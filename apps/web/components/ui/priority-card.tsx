@@ -1,0 +1,116 @@
+"use client"
+
+import * as React from 'react'
+import { cn } from '@/lib/utils'
+import { AlertCircle, Clock, Star, TrendingUp } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+
+interface PriorityCardProps {
+  title: string
+  sender: string
+  senderAvatar?: string
+  preview: string
+  channel: 'gmail' | 'slack' | 'discord'
+  priority: 'urgent' | 'high' | 'trending' | 'starred'
+  timestamp: string
+  onClick?: () => void
+  className?: string
+}
+
+const priorityConfig = {
+  urgent: {
+    icon: AlertCircle,
+    color: 'bg-red-500/10 border-red-500/20 hover:border-red-500/40',
+    iconColor: 'text-red-500',
+    label: 'Urgent'
+  },
+  high: {
+    icon: Clock,
+    color: 'bg-orange-500/10 border-orange-500/20 hover:border-orange-500/40',
+    iconColor: 'text-orange-500',
+    label: 'High Priority'
+  },
+  trending: {
+    icon: TrendingUp,
+    color: 'bg-purple-500/10 border-purple-500/20 hover:border-purple-500/40',
+    iconColor: 'text-purple-500',
+    label: 'Trending'
+  },
+  starred: {
+    icon: Star,
+    color: 'bg-yellow-500/10 border-yellow-500/20 hover:border-yellow-500/40',
+    iconColor: 'text-yellow-500',
+    label: 'Starred'
+  }
+}
+
+export function PriorityCard({
+  title,
+  sender,
+  senderAvatar,
+  preview,
+  channel,
+  priority,
+  timestamp,
+  onClick,
+  className
+}: PriorityCardProps) {
+  const config = priorityConfig[priority]
+  const Icon = config.icon
+
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "w-full p-4 rounded-xl border-2 transition-all duration-300",
+        "hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0",
+        "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
+        "text-left group relative overflow-hidden",
+        config.color,
+        className
+      )}
+      aria-label={`${config.label} message from ${sender}: ${title}`}
+      role="article"
+    >
+      {/* Animated background gradient */}
+      <div
+        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+        style={{
+          background: `radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.1), transparent 50%)`
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10 ring-2 ring-background">
+              <AvatarImage src={senderAvatar} alt={sender} />
+              <AvatarFallback>{sender[0]}</AvatarFallback>
+            </Avatar>
+            <div>
+              <h3 className="font-semibold text-sm">{sender}</h3>
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <Icon className={cn("h-3 w-3", config.iconColor)} aria-hidden="true" />
+                {config.label} • {channel}
+              </p>
+            </div>
+          </div>
+          <time className="text-xs text-muted-foreground" dateTime={timestamp}>
+            {timestamp}
+          </time>
+        </div>
+
+        {/* Content */}
+        <div>
+          <h4 className="font-medium text-sm mb-1 line-clamp-1">{title}</h4>
+          <p className="text-sm text-muted-foreground line-clamp-2">{preview}</p>
+        </div>
+
+        {/* Hover indicator */}
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/50 via-primary to-primary/50 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" aria-hidden="true" />
+      </div>
+    </button>
+  )
+}

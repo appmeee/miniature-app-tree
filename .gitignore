@@ -36,3 +36,38 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Bun
+bun.lockb
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Prisma
+prisma/migrations/dev/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Supabase
+**/supabase/.branches
+**/supabase/.temp

@@ -1,135 +1,214 @@
-# Turborepo starter
+# AppMeee - Unified Messaging Platform
 
-This Turborepo starter is maintained by the Turborepo core team.
+A real-time synchronous messaging platform that unifies multiple communication channels (Gmail, Slack, Discord, and more) into a single, powerful interface.
 
-## Using this example
+## Features
 
-Run the following command:
+- **Unified Inbox**: View all messages from different platforms in one place
+- **Smart Reply**: AI-powered reply suggestions using LLMs
+- **Real-time Sync**: Instant updates across all connected channels
+- **Multi-Channel Support**: Gmail, Slack, Discord (more coming soon)
+- **Modern UI**: Clean, responsive interface built with Next.js and Tailwind CSS
+- **Zero Trust Security**: Enterprise-grade security with continuous verification
 
-```sh
-npx create-turbo@latest
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **Language**: TypeScript
+- **Database**: PostgreSQL with Prisma ORM
+- **Authentication**: NextAuth.js with OAuth providers
+- **UI**: Tailwind CSS + shadcn/ui components
+- **Real-time**: Supabase Realtime
+- **Background Jobs**: Trigger.dev
+- **Monorepo**: Turborepo with Bun
+
+## Project Structure
+
+```
+AppMeee/
+├── apps/
+│   └── web/                 # Main Next.js application
+│       ├── app/             # App router pages and layouts
+│       ├── components/      # React components
+│       │   ├── ui/         # Base UI components
+│       │   ├── sidebar/    # Sidebar components
+│       │   ├── inbox/      # Inbox components
+│       │   └── conversation/ # Conversation view components
+│       ├── lib/            # Utilities and configurations
+│       │   ├── auth/       # NextAuth configuration
+│       │   ├── db/         # Database client
+│       │   └── integrations/ # Channel integrations
+│       └── prisma/         # Database schema
+└── packages/               # Shared packages
+    ├── ui/                # Shared UI components
+    ├── eslint-config/     # ESLint configuration
+    └── typescript-config/ # TypeScript configuration
 ```
 
-## What's inside?
+## Getting Started
 
-This Turborepo includes the following packages/apps:
+### Prerequisites
 
-### Apps and Packages
+- Node.js 18+ and Bun
+- PostgreSQL database
+- OAuth credentials for:
+  - Google (Gmail integration)
+  - Slack
+  - Discord
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+### Environment Setup
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+1. Copy the environment example file:
+```bash
+cp apps/web/.env.example apps/web/.env
+```
 
-### Utilities
+2. Fill in your environment variables in `apps/web/.env`:
+   - Database connection string
+   - NextAuth secret
+   - OAuth credentials for each platform
+   - Supabase credentials
+   - OpenAI API key
 
-This Turborepo has some additional tools already setup for you:
+### Installation
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+```bash
+# Install dependencies
+bun install
+
+# Generate Prisma client
+cd apps/web
+bun run db:generate
+
+# Push database schema
+bun run db:push
+```
+
+### Development
+
+```bash
+# Run all apps in development mode
+bun dev
+
+# Run only the web app
+cd apps/web
+bun dev
+```
+
+The application will be available at http://localhost:3000
 
 ### Build
 
-To build all apps and packages, run the following command:
+```bash
+# Build all apps
+bun build
 
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+# Build only the web app
+cd apps/web
+bun build
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+## OAuth Setup
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
+### Gmail
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select existing
+3. Enable Gmail API
+4. Create OAuth 2.0 credentials
+5. Add redirect URI: `http://localhost:3000/api/auth/callback/google`
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+### Slack
+1. Go to [Slack API](https://api.slack.com/apps)
+2. Create a new app
+3. Add OAuth redirect URL: `http://localhost:3000/api/auth/callback/slack`
+4. Request necessary scopes
 
-### Develop
+### Discord
+1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
+2. Create a new application
+3. Add OAuth2 redirect: `http://localhost:3000/api/auth/callback/discord`
 
-To develop all apps and packages, run the following command:
+## Security Features (Zero Trust Architecture)
 
-```
-cd my-turborepo
+AppMeee implements comprehensive Zero Trust security controls:
 
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
+### Authentication & Authorization
+- **Continuous Verification**: Every request is authenticated and authorized
+- **Session Management**: Automatic session expiry and renewal
+- **Device Fingerprinting**: Detects and alerts on device changes
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
+### Data Protection
+- **Encryption at Rest**: All sensitive data (OAuth tokens, credentials) encrypted using AES-256-GCM
+- **Encryption in Transit**: TLS 1.3 for all communications
+- **Secure Token Storage**: Encrypted storage of authentication tokens
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+### API Security
+- **Rate Limiting**: Prevents abuse with configurable limits per endpoint
+- **Input Validation**: All inputs validated using Zod schemas
+- **CSRF Protection**: Built-in CSRF protection for all state-changing operations
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+### Security Headers
+- **Content Security Policy**: Prevents XSS attacks
+- **Strict Transport Security**: Forces HTTPS connections
+- **X-Frame-Options**: Prevents clickjacking
+- **X-Content-Type-Options**: Prevents MIME type sniffing
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+### Audit & Monitoring
+- **Comprehensive Audit Logging**: All access attempts logged
+- **Real-time Monitoring**: Track authentication events and API usage
+- **Security Alerts**: Automatic alerts for suspicious activity
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+### Environment Variables
+```bash
+# Security Configuration
+ENCRYPTION_KEY="your-32-character-encryption-key"  # Generate with: openssl rand -hex 32
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+## Deployment
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+### Vercel Deployment
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+1. Install Vercel CLI:
+```bash
+npm i -g vercel
 ```
 
-## Useful Links
+2. Link to Vercel project:
+```bash
+vercel link
+```
 
-Learn more about the power of Turborepo:
+3. Deploy to production:
+```bash
+vercel --prod
+```
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+### Environment Variables for Vercel
+
+Add these environment variables in your Vercel project settings:
+
+- `DATABASE_URL` - PostgreSQL connection string
+- `NEXTAUTH_URL` - Your production URL
+- `NEXTAUTH_SECRET` - Generate with `openssl rand -base64 32`
+- OAuth credentials for each provider
+- `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase anon key
+
+### Supabase Setup
+
+1. Create a new Supabase project at [supabase.com](https://supabase.com)
+2. Get your project URL and anon key from project settings
+3. Enable Row Level Security (RLS) on all tables
+4. Set up real-time subscriptions for messages table
+
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## License
+
+MIT License
