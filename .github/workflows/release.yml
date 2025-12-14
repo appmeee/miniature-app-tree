@@ -1,0 +1,214 @@
+name: Release Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v1.0.0)'
+        required: false
+        type: string
+
+env:
+  MAUTRIX_IMESSAGE_VERSION: "0.4.1"
+
+jobs:
+  build-macos:
+    name: Build macOS
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download mautrix-imessage bridge
+        run: |
+          mkdir -p apps/desktop/resources/bridges/imessage
+          cd apps/desktop/resources/bridges/imessage
+
+          # Download mautrix-imessage binary for macOS ARM64
+          curl -L -o mautrix-imessage.tar.gz \
+            "https://github.com/mautrix/imessage/releases/download/v${MAUTRIX_IMESSAGE_VERSION}/mautrix-imessage-darwin-arm64.tar.gz"
+          tar -xzf mautrix-imessage.tar.gz
+          rm mautrix-imessage.tar.gz
+          chmod +x mautrix-imessage
+
+          # Download libolm for encryption support
+          curl -L -o libolm.3.dylib \
+            "https://github.com/nicpottier/libsignal-protocol-go/releases/download/v0.0.1/libolm.3.dylib" || \
+          curl -L -o libolm.3.dylib \
+            "https://mau.lu/libolm/libolm.3.dylib" || \
+          echo "Warning: Could not download libolm, encryption may not work"
+
+          ls -la
+
+      - name: Generate Prisma client
+        run: cd apps/web && pnpm db:generate
+
+      - name: Build web application
+        run: cd apps/web && pnpm build
+        env:
+          SKIP_ENV_VALIDATION: true
+
+      - name: Build desktop application
+        run: |
+          cd apps/desktop
+          pnpm run build
+          pnpm run copy:web
+
+      - name: Package desktop app (unsigned)
+        run: |
+          cd apps/desktop
+          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --config.mac.identity=null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppMeee-Desktop-macOS
+          path: |
+            apps/desktop/release/**/*.dmg
+            apps/desktop/release/**/*.zip
+          retention-days: 30
+
+  build-macos-intel:
+    name: Build macOS (Intel)
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download mautrix-imessage bridge (Intel)
+        run: |
+          mkdir -p apps/desktop/resources/bridges/imessage
+          cd apps/desktop/resources/bridges/imessage
+
+          # Download mautrix-imessage binary for macOS x64
+          curl -L -o mautrix-imessage.tar.gz \
+            "https://github.com/mautrix/imessage/releases/download/v${MAUTRIX_IMESSAGE_VERSION}/mautrix-imessage-darwin-amd64.tar.gz"
+          tar -xzf mautrix-imessage.tar.gz
+          rm mautrix-imessage.tar.gz
+          chmod +x mautrix-imessage
+
+          ls -la
+
+      - name: Generate Prisma client
+        run: cd apps/web && pnpm db:generate
+
+      - name: Build web application
+        run: cd apps/web && pnpm build
+        env:
+          SKIP_ENV_VALIDATION: true
+
+      - name: Build desktop application
+        run: |
+          cd apps/desktop
+          pnpm run build
+          pnpm run copy:web
+
+      - name: Package desktop app (unsigned)
+        run: |
+          cd apps/desktop
+          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --x64 --config.mac.identity=null
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload DMG artifact (Intel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppMeee-Desktop-macOS-Intel
+          path: |
+            apps/desktop/release/**/*.dmg
+            apps/desktop/release/**/*.zip
+          retention-days: 30
+
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: [build-macos, build-macos-intel]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download macOS ARM64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AppMeee-Desktop-macOS
+          path: release/arm64
+
+      - name: Download macOS Intel artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AppMeee-Desktop-macOS-Intel
+          path: release/x64
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AppMeee ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            release/**/*.dmg
+            release/**/*.zip
+          body: |
+            ## AppMeee ${{ github.ref_name }}
+
+            Unified messaging platform for busy professionals.
+
+            ### Downloads
+
+            - **macOS (Apple Silicon)**: `AppMeee-Desktop-*-arm64.dmg`
+            - **macOS (Intel)**: `AppMeee-Desktop-*-x64.dmg`
+
+            ### Installation
+
+            1. Download the appropriate DMG for your Mac
+            2. Open the DMG and drag AppMeee to Applications
+            3. Launch AppMeee Desktop
+            4. Grant Full Disk Access permission (System Settings > Privacy & Security)
+            5. Sign in with your account
+
+            ### Requirements
+
+            - macOS 12.0 or later
+            - Full Disk Access permission (required for iMessage sync)
+
+            ### Included Components
+
+            - AppMeee Desktop application
+            - mautrix-imessage bridge (bundled)
+            - Matrix E2E encryption support
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
