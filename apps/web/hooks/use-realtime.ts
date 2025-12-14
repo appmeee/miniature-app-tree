@@ -11,7 +11,7 @@ interface UseRealtimeOptions {
   filter?: string
 }
 
-export function useRealtime<T = any>(
+export function useRealtime<T extends { [key: string]: any } = any>(
   channelName: string,
   options: UseRealtimeOptions = {},
   callback: (payload: RealtimePostgresChangesPayload<T>) => void
@@ -26,7 +26,7 @@ export function useRealtime<T = any>(
     const newChannel = supabase
       .channel(channelName)
       .on(
-        'postgres_changes',
+        'postgres_changes' as any,
         {
           event,
           schema,
@@ -34,7 +34,7 @@ export function useRealtime<T = any>(
           filter,
         },
         (payload) => {
-          callback(payload as RealtimePostgresChangesPayload<T>)
+          callback(payload as unknown as RealtimePostgresChangesPayload<T>)
         }
       )
       .subscribe((status) => {

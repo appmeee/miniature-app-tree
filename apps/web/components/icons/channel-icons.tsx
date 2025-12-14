@@ -1,11 +1,15 @@
-import React from 'react'
+import React from "react";
+import Image from "next/image";
 
 interface IconProps {
-  className?: string
-  size?: number
+  className?: string;
+  size?: number;
 }
 
-export function GmailIcon({ className, size = 24 }: IconProps) {
+export const GmailIcon = React.memo(function GmailIcon({
+  className,
+  size = 24,
+}: IconProps) {
   return (
     <svg
       width={size}
@@ -26,14 +30,10 @@ export function GmailIcon({ className, size = 24 }: IconProps) {
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <path
-        d="M2 6l10 7 10-7v12H2V6z"
-        fill="#fff"
-        fillOpacity="0.1"
-      />
+      <path d="M2 6l10 7 10-7v12H2V6z" fill="#fff" fillOpacity="0.1" />
     </svg>
-  )
-}
+  );
+});
 
 export function SlackIcon({ className, size = 24 }: IconProps) {
   return (
@@ -66,11 +66,30 @@ export function SlackIcon({ className, size = 24 }: IconProps) {
       </g>
       <defs>
         <clipPath id="slack-clip">
-          <rect width="24" height="24" fill="#fff"/>
+          <rect width="24" height="24" fill="#fff" />
         </clipPath>
       </defs>
     </svg>
-  )
+  );
+}
+
+export function WhatsAppIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="WhatsApp"
+    >
+      <path
+        d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"
+        fill="#25D366"
+      />
+    </svg>
+  );
 }
 
 export function DiscordIcon({ className, size = 24 }: IconProps) {
@@ -89,73 +108,88 @@ export function DiscordIcon({ className, size = 24 }: IconProps) {
         fill="#5865F2"
       />
     </svg>
-  )
+  );
 }
 
-export function AppMeeeIcon({ className, size = 32 }: IconProps) {
+export function SignalIcon({ className, size = 24 }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="AppMeee"
+      aria-label="Signal"
     >
-      {/* Outer ring with gradient */}
-      <defs>
-        <linearGradient id="app-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3b82f6" />
-          <stop offset="50%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-        <linearGradient id="pulse-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2" />
-          <stop offset="100%" stopColor="#ec4899" stopOpacity="0.2" />
-        </linearGradient>
-      </defs>
-
-      {/* Animated pulse ring */}
-      <circle
-        cx="16"
-        cy="16"
-        r="14"
-        fill="url(#pulse-gradient)"
-        className="animate-pulse"
+      <path
+        d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1.884 1.884 0 002.312 2.311l3.032-.892A9.96 9.96 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"
+        fill="#3A76F0"
       />
-
-      {/* Main ring */}
-      <circle
-        cx="16"
-        cy="16"
-        r="12"
-        fill="none"
-        stroke="url(#app-gradient)"
-        strokeWidth="2"
+      <path
+        d="M17.5 14.382c0 .256-.07.506-.203.728a1.988 1.988 0 01-.556.602c-.236.166-.507.29-.797.364a3.67 3.67 0 01-.884.112c-.69 0-1.357-.148-2.002-.443a7.524 7.524 0 01-1.884-1.175 10.052 10.052 0 01-1.632-1.633 7.524 7.524 0 01-1.175-1.884A5.612 5.612 0 017.924 9.05c0-.297.038-.595.112-.893.074-.298.198-.568.364-.797.166-.236.375-.422.602-.556a1.51 1.51 0 01.728-.203c.093 0 .198.023.316.07a2.7 2.7 0 01.343.166c.111.056.246.149.406.278.16.13.357.316.593.559.222.222.389.423.5.602.111.18.167.354.167.522 0 .121-.037.246-.112.375a2.21 2.21 0 01-.278.382c-.111.13-.227.253-.346.371a2.764 2.764 0 00-.278.317.559.559 0 00-.112.325c0 .056.014.116.042.18a1.1 1.1 0 00.098.18c.037.056.088.121.153.195a9.374 9.374 0 00.195.237c.334.389.69.749 1.069 1.079.379.33.787.638 1.226.925l.237.153c.074.05.139.093.195.13.056.037.116.065.18.084a.488.488 0 00.167.028.51.51 0 00.325-.112c.093-.074.19-.167.292-.278.102-.111.214-.222.337-.334.13-.118.256-.214.382-.29a.69.69 0 01.364-.111c.168 0 .342.055.522.167.18.111.38.278.602.5.243.236.43.433.559.593.13.16.222.295.278.406.056.111.107.223.153.334.046.111.07.22.07.325z"
+        fill="#fff"
       />
-
-      {/* Central hub */}
-      <circle cx="16" cy="16" r="3" fill="url(#app-gradient)" />
-
-      {/* Connection nodes */}
-      <g>
-        {/* Top node */}
-        <circle cx="16" cy="6" r="2" fill="#3b82f6" />
-        <line x1="16" y1="8" x2="16" y2="13" stroke="#3b82f6" strokeWidth="1.5" />
-
-        {/* Right node */}
-        <circle cx="26" cy="16" r="2" fill="#8b5cf6" />
-        <line x1="24" y1="16" x2="19" y2="16" stroke="#8b5cf6" strokeWidth="1.5" />
-
-        {/* Bottom node */}
-        <circle cx="16" cy="26" r="2" fill="#ec4899" />
-        <line x1="16" y1="24" x2="16" y2="19" stroke="#ec4899" strokeWidth="1.5" />
-
-        {/* Left node */}
-        <circle cx="6" cy="16" r="2" fill="#10b981" />
-        <line x1="8" y1="16" x2="13" y2="16" stroke="#10b981" strokeWidth="1.5" />
-      </g>
     </svg>
-  )
+  );
+}
+
+export function OutlookIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Outlook"
+    >
+      <path
+        d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-8-5z"
+        fill="#0078D4"
+      />
+      <path
+        d="M12 20.5c-3.69-.91-6.5-4.98-6.5-9.5V8.12L12 5.26l6.5 2.86V11c0 4.52-2.81 8.59-6.5 9.5z"
+        fill="#fff"
+        fillOpacity="0.9"
+      />
+      <path
+        d="M12 8a4 4 0 100 8 4 4 0 000-8zm0 6a2 2 0 110-4 2 2 0 010 4z"
+        fill="#0078D4"
+      />
+    </svg>
+  );
+}
+
+export function IMessageIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="iMessage"
+    >
+      <path
+        d="M12 2C6.477 2 2 5.813 2 10.5c0 2.07.862 3.965 2.287 5.442-.125 1.496-.825 2.852-1.954 3.891a.5.5 0 00.325.867c2.063-.04 3.898-.814 5.227-2.006.683.134 1.394.206 2.115.206 5.523 0 10-3.813 10-8.5S17.523 2 12 2z"
+        fill="#34C759"
+      />
+    </svg>
+  );
+}
+
+export function AppMeeeIcon({ className, size = 32 }: IconProps) {
+  return (
+    <Image
+      src="/icon.svg"
+      alt="AppMeee"
+      width={size}
+      height={size}
+      className={`rounded-[22%] ${className || ''}`}
+      unoptimized
+    />
+  );
 }

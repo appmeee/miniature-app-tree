@@ -1,0 +1,73 @@
+# AppMeee Matrix Bridges
+# All mautrix bridges for unified messaging
+
+services:
+  # WhatsApp Bridge
+  mautrix-whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    container_name: appmeee-bridge-whatsapp
+    restart: unless-stopped
+    volumes:
+      - ./whatsapp:/data
+    networks:
+      - matrix
+    depends_on:
+      - synapse
+
+  # Discord Bridge
+  mautrix-discord:
+    image: dock.mau.dev/mautrix/discord:latest
+    container_name: appmeee-bridge-discord
+    restart: unless-stopped
+    volumes:
+      - ./discord:/data
+    networks:
+      - matrix
+    depends_on:
+      - synapse
+
+  # Slack Bridge
+  mautrix-slack:
+    image: dock.mau.dev/mautrix/slack:latest
+    container_name: appmeee-bridge-slack
+    restart: unless-stopped
+    volumes:
+      - ./slack:/data
+    networks:
+      - matrix
+    depends_on:
+      - synapse
+
+  # Telegram Bridge
+  mautrix-telegram:
+    image: dock.mau.dev/mautrix/telegram:latest
+    container_name: appmeee-bridge-telegram
+    restart: unless-stopped
+    volumes:
+      - ./telegram:/data
+    networks:
+      - matrix
+    depends_on:
+      - synapse
+
+  # Signal Bridge
+  mautrix-signal:
+    image: dock.mau.dev/mautrix/signal:latest
+    container_name: appmeee-bridge-signal
+    restart: unless-stopped
+    volumes:
+      - ./signal:/data
+    networks:
+      - matrix
+    depends_on:
+      - synapse
+
+  # Reference to Synapse from parent directory
+  synapse:
+    extends:
+      file: ../synapse/docker-compose.yml
+      service: synapse
+
+networks:
+  matrix:
+    driver: bridge

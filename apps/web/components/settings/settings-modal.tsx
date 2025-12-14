@@ -10,8 +10,6 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
@@ -24,8 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import {
   User,
   Bell,
@@ -34,56 +30,96 @@ import {
   Globe,
   Key,
   Link2,
-  Plus,
   Trash2,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  Camera,
   Moon,
   Sun,
-  Monitor
+  Monitor,
+  MessageSquare
 } from 'lucide-react'
-import { GmailIcon, SlackIcon, DiscordIcon } from '@/components/icons/channel-icons'
+import {
+  SlackIcon,
+  DiscordIcon,
+  WhatsAppIcon,
+  GmailIcon,
+  OutlookIcon,
+  SignalIcon,
+  IMessageIcon
+} from '@/components/icons/channel-icons'
+import { useSession } from 'next-auth/react'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
+import type { BridgeType } from '@/lib/matrix/client'
 
 interface SettingsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-const connectedChannels = [
+// Channel configuration - these are the available integrations
+const availableChannels = [
   {
-    id: 'gmail',
-    name: 'Gmail',
-    icon: GmailIcon,
-    email: 'user@gmail.com',
-    status: 'connected' as const,
-    lastSync: '2 minutes ago'
+    id: 'imessage',
+    name: 'iMessage',
+    icon: IMessageIcon,
+    bridgeType: 'imessage' as const,
+    description: 'Apple iMessage (requires desktop app)'
   },
   {
-    id: 'slack',
-    name: 'Slack',
-    icon: SlackIcon,
-    workspace: 'Workspace Name',
-    status: 'connected' as const,
-    lastSync: '5 minutes ago'
+    id: 'whatsapp',
+    name: 'WhatsApp',
+    icon: WhatsAppIcon,
+    bridgeType: 'whatsapp' as const,
+    description: 'Connect via QR code'
   },
   {
     id: 'discord',
     name: 'Discord',
     icon: DiscordIcon,
-    username: 'User#1234',
-    status: 'syncing' as const,
-    lastSync: 'Syncing...'
-  }
+    bridgeType: 'discord' as const,
+    description: 'Connect your Discord account'
+  },
+  {
+    id: 'slack',
+    name: 'Slack',
+    icon: SlackIcon,
+    bridgeType: 'slack' as const,
+    description: 'Connect your Slack workspace'
+  },
+  {
+    id: 'signal',
+    name: 'Signal',
+    icon: SignalIcon,
+    bridgeType: 'signal' as const,
+    description: 'Secure messaging'
+  },
+  {
+    id: 'gmail',
+    name: 'Gmail',
+    icon: GmailIcon,
+    bridgeType: 'gmail' as const,
+    description: 'Google email'
+  },
+  {
+    id: 'outlook',
+    name: 'Outlook',
+    icon: OutlookIcon,
+    bridgeType: 'outlook' as const,
+    description: 'Microsoft email'
+  },
+  {
+    id: 'matrix',
+    name: 'Matrix',
+    icon: MessageSquare,
+    bridgeType: null,
+    description: 'Direct Matrix protocol'
+  },
 ]
 
 export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
-  const [userData, setUserData] = React.useState({
-    name: 'User Name',
-    email: 'user@example.com',
-    image: '/avatar.png'
-  })
+  const { data: session } = useSession()
+  const { isConnected: matrixConnected, readReceiptPrivacy, setReadReceiptPrivacy } = useMatrixCore()
+  const { bridgeStatuses, disconnectBridge } = useMatrixBridges()
+  const [disconnectingBridge, setDisconnectingBridge] = React.useState<string | null>(null)
 
   const [preferences, setPreferences] = React.useState({
     theme: 'system',
@@ -95,30 +131,25 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
     highContrast: false
   })
 
-  React.useEffect(() => {
-    const demoUser = localStorage.getItem('demoUser')
-    if (demoUser) {
-      const parsed = JSON.parse(demoUser)
-      setUserData({
-        name: parsed.name || 'User Name',
-        email: parsed.email || 'user@example.com',
-        image: parsed.image || '/avatar.png'
-      })
-    }
-  }, [open])
+  // Get user data from session
+  const userData = {
+    name: session?.user?.name || '',
+    email: session?.user?.email || '',
+    image: session?.user?.image || ''
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0">
-        <DialogHeader className="p-6 pb-0">
+      <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col overflow-hidden">
+        <DialogHeader className="p-6 pb-0 shrink-0">
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>
             Manage your account settings, connected channels, and preferences.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="profile" className="flex-1">
-          <div className="px-6">
+        <Tabs defaultValue="profile" className="flex-1 flex flex-col min-h-0">
+          <div className="px-6 shrink-0">
             <TabsList className="w-full justify-start">
               <TabsTrigger value="profile" className="gap-2">
                 <User className="h-4 w-4" />
@@ -143,7 +174,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
             </TabsList>
           </div>
 
-          <ScrollArea className="flex-1 max-h-[calc(90vh-200px)]">
+          <ScrollArea className="flex-1 min-h-0 mt-4">
             <div className="p-6">
               {/* Profile Tab */}
               <TabsContent value="profile" className="space-y-6">
@@ -152,32 +183,15 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                   <div className="space-y-4">
                     <div className="flex items-center gap-4">
                       <Avatar className="h-20 w-20 ring-4 ring-background">
-                        <AvatarImage src={userData.image} />
-                        <AvatarFallback>{userData.name[0]}</AvatarFallback>
+                        {userData.image && <AvatarImage src={userData.image} />}
+                        <AvatarFallback className="text-2xl">
+                          {userData.name?.[0]?.toUpperCase() || userData.email?.[0]?.toUpperCase() || 'U'}
+                        </AvatarFallback>
                       </Avatar>
-                      <Button variant="outline" size="sm" className="gap-2">
-                        <Camera className="h-4 w-4" />
-                        Change Photo
-                      </Button>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Name</Label>
-                      <Input
-                        id="name"
-                        value={userData.name}
-                        onChange={(e) => setUserData({ ...userData, name: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={userData.email}
-                        onChange={(e) => setUserData({ ...userData, email: e.target.value })}
-                      />
+                      <div className="space-y-1">
+                        <p className="text-lg font-medium">{userData.name || userData.email?.split('@')[0] || 'User'}</p>
+                        <p className="text-sm text-muted-foreground">{userData.email}</p>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -188,9 +202,12 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                   <h3 className="text-lg font-medium mb-4">Account Settings</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">Language</p>
-                        <p className="text-sm text-muted-foreground">Select your preferred language</p>
+                      <div className="flex items-center gap-3">
+                        <Globe className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                          <p className="font-medium">Language</p>
+                          <p className="text-sm text-muted-foreground">Select your preferred language</p>
+                        </div>
                       </div>
                       <Select value="en">
                         <SelectTrigger className="w-40">
@@ -229,57 +246,78 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               {/* Channels Tab */}
               <TabsContent value="channels" className="space-y-6">
                 <div>
-                  <h3 className="text-lg font-medium mb-4">Connected Channels</h3>
+                  <h3 className="text-lg font-medium mb-4">Integrations</h3>
                   <div className="space-y-3">
-                    {connectedChannels.map((channel) => {
+                    {availableChannels.map((channel) => {
                       const Icon = channel.icon
+                      // Get actual connection status
+                      const isMatrix = channel.id === 'matrix'
+                      // Check bridgeStatuses for all supported bridge types
+                      const supportedBridges = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'] as const
+                      const isSupportedBridge = channel.bridgeType && supportedBridges.includes(channel.bridgeType as any)
+                      const bridgeStatus = isSupportedBridge ? bridgeStatuses[channel.bridgeType as keyof typeof bridgeStatuses] : null
+                      const isConnected = isMatrix ? matrixConnected : bridgeStatus?.connected ?? false
+                      const connectedUsername = bridgeStatus?.username
+                      const statusText = isConnected
+                        ? (connectedUsername ? `Connected as ${connectedUsername}` : 'Connected')
+                        : 'Not connected'
+
                       return (
-                        <Card key={channel.id} className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
-                                <Icon size={20} />
-                              </div>
-                              <div>
-                                <p className="font-medium">{channel.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  {channel.email || channel.workspace || channel.username}
-                                </p>
-                              </div>
+                        <div
+                          key={channel.id}
+                          className="flex items-center justify-between p-4 rounded-2xl border bg-card hover:bg-accent/50 transition-colors"
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="h-12 w-12 rounded-xl bg-muted flex items-center justify-center">
+                              <Icon className="h-6 w-6" />
                             </div>
-                            <div className="flex items-center gap-3">
-                              <div className="text-right">
-                                <Badge
-                                  variant={channel.status === 'connected' ? 'default' : 'secondary'}
-                                  className="gap-1"
-                                >
-                                  {channel.status === 'connected' ? (
-                                    <CheckCircle className="h-3 w-3" />
-                                  ) : (
-                                    <Clock className="h-3 w-3 animate-spin" />
-                                  )}
-                                  {channel.status}
-                                </Badge>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  {channel.lastSync}
-                                </p>
-                              </div>
-                              <Button variant="ghost" size="icon">
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                            <div>
+                              <p className="font-medium">{channel.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {channel.description}
+                              </p>
                             </div>
                           </div>
-                        </Card>
+                          <div className="flex items-center gap-3">
+                            {isConnected ? (
+                              <>
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-2 rounded-full bg-green-500" />
+                                  <span className="text-sm text-muted-foreground">{statusText}</span>
+                                </div>
+                                {isSupportedBridge && channel.bridgeType && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="rounded-xl h-9 w-9 hover:bg-destructive/10 hover:text-destructive"
+                                    disabled={disconnectingBridge === channel.id}
+                                    onClick={async () => {
+                                      setDisconnectingBridge(channel.id)
+                                      try {
+                                        await disconnectBridge(channel.bridgeType as BridgeType)
+                                      } finally {
+                                        setDisconnectingBridge(null)
+                                      }
+                                    }}
+                                  >
+                                    {disconnectingBridge === channel.id ? (
+                                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                    ) : (
+                                      <Trash2 className="h-4 w-4 text-muted-foreground" />
+                                    )}
+                                  </Button>
+                                )}
+                              </>
+                            ) : (
+                              <Button variant="outline" size="sm" className="rounded-xl">
+                                Connect
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       )
                     })}
                   </div>
-                </div>
-
-                <div>
-                  <Button className="w-full" variant="outline">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add New Channel
-                  </Button>
                 </div>
               </TabsContent>
 
@@ -434,12 +472,12 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
 
                     <div className="space-y-3">
                       <p className="text-sm font-medium">Notification channels:</p>
-                      {connectedChannels.map((channel) => {
+                      {availableChannels.map((channel) => {
                         const Icon = channel.icon
                         return (
                           <div key={channel.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <Icon size={16} />
+                              <Icon className="h-4 w-4" />
                               <span className="text-sm">{channel.name}</span>
                             </div>
                             <Switch defaultChecked />
@@ -456,42 +494,31 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 <div>
                   <h3 className="text-lg font-medium mb-4">Security Settings</h3>
                   <div className="space-y-4">
-                    <Card className="p-4 border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20">
-                      <div className="flex items-start gap-3">
-                        <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5" />
-                        <div>
-                          <p className="font-medium text-amber-900 dark:text-amber-100">Demo Account</p>
-                          <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                            You're using a demo account. Sign in with OAuth to access full security features.
-                          </p>
-                        </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Two-Factor Authentication</p>
+                        <p className="text-sm text-muted-foreground">Add an extra layer of security</p>
                       </div>
-                    </Card>
+                      <Button variant="outline" size="sm">Enable</Button>
+                    </div>
 
-                    <div className="space-y-4 opacity-50 pointer-events-none">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Two-Factor Authentication</p>
-                          <p className="text-sm text-muted-foreground">Add an extra layer of security</p>
-                        </div>
-                        <Button variant="outline" size="sm">Enable</Button>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Session Management</p>
+                        <p className="text-sm text-muted-foreground">View and manage active sessions</p>
                       </div>
+                      <Button variant="outline" size="sm">View Sessions</Button>
+                    </div>
 
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">Session Management</p>
-                          <p className="text-sm text-muted-foreground">View and manage active sessions</p>
-                        </div>
-                        <Button variant="outline" size="sm">View Sessions</Button>
-                      </div>
-
-                      <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Key className="h-5 w-5 text-muted-foreground" />
                         <div>
                           <p className="font-medium">API Keys</p>
                           <p className="text-sm text-muted-foreground">Manage API access tokens</p>
                         </div>
-                        <Button variant="outline" size="sm">Manage Keys</Button>
                       </div>
+                      <Button variant="outline" size="sm">Manage Keys</Button>
                     </div>
                   </div>
                 </div>
@@ -501,6 +528,19 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 <div>
                   <h3 className="text-lg font-medium mb-4">Privacy</h3>
                   <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Private Read Receipts</p>
+                        <p className="text-sm text-muted-foreground">
+                          Hide when you&apos;ve read messages from other users
+                        </p>
+                      </div>
+                      <Switch
+                        checked={readReceiptPrivacy}
+                        onCheckedChange={setReadReceiptPrivacy}
+                      />
+                    </div>
+
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">Data Collection</p>
@@ -534,17 +574,16 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
           </ScrollArea>
         </Tabs>
 
-        <DialogFooter className="p-6 pt-0">
+        <DialogFooter className="p-6 border-t shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Close
           </Button>
           <Button onClick={() => {
-            // Save settings
-            localStorage.setItem('demoUser', JSON.stringify(userData))
+            // Save preferences to localStorage
             localStorage.setItem('userPreferences', JSON.stringify(preferences))
             onOpenChange(false)
           }}>
-            Save Changes
+            Save Preferences
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,30 +1,32 @@
 "use client"
 
-import React from 'react'
+import React, { Suspense } from 'react'
 import { signIn } from 'next-auth/react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mail, MessageSquare, Hash, Shield, Lock, AlertCircle, User, Eye, EyeOff } from 'lucide-react'
-import { GmailIcon, SlackIcon, DiscordIcon } from '@/components/icons/channel-icons'
+import { Mail, MessageSquare, Hash, Shield, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
+import { AppMeeeIcon } from '@/components/icons/channel-icons'
 
-export default function SignInPage() {
+function SignInForm() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const callbackUrl = searchParams.get('callbackUrl') || '/'
+  const callbackUrl = searchParams.get('callbackUrl') || '/app'
   const error = searchParams.get('error')
 
-  // Demo login state
-  const [username, setUsername] = React.useState('')
+  // Email/Password login state
+  const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [showPassword, setShowPassword] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(false)
-  const [demoError, setDemoError] = React.useState('')
+  const [authError, setAuthError] = React.useState('')
 
   const providers = [
     {
@@ -32,12 +34,6 @@ export default function SignInPage() {
       name: 'Google',
       icon: GmailIcon,
       description: 'Sign in with your Google account'
-    },
-    {
-      id: 'slack',
-      name: 'Slack',
-      icon: SlackIcon,
-      description: 'Sign in with your Slack workspace'
     },
     {
       id: 'discord',
@@ -48,192 +44,284 @@ export default function SignInPage() {
   ]
 
   const handleSignIn = async (provider: string) => {
+    setIsLoading(true)
     await signIn(provider, { callbackUrl })
   }
 
-  // Temporary demo login
-  const handleDemoLogin = async (e: React.FormEvent) => {
+  const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    setDemoError('')
+    setAuthError('')
 
-    // Simulate login delay
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    try {
+      const result = await signIn('credentials', {
+        email,
+        password,
+        redirect: false,
+        callbackUrl
+      })
 
-    // Check demo credentials
-    if (username === 'demo' && password === 'demo123') {
-      // Set demo cookie
-      document.cookie = `demo-user=true; path=/; max-age=3600` // 1 hour
-
-      // Store demo session in localStorage (temporary)
-      localStorage.setItem('demoUser', JSON.stringify({
-        id: 'demo-user-1',
-        name: 'Demo User',
-        email: 'demo@appmeee.com',
-        image: '/avatar-demo.png'
-      }))
-      router.push(callbackUrl)
-    } else {
-      setDemoError('Invalid credentials. Use username: demo, password: demo123')
+      if (result?.error) {
+        setAuthError('Invalid email or password. Please try again.')
+        setIsLoading(false)
+      } else if (result?.ok) {
+        router.push(callbackUrl)
+      }
+    } catch (error) {
+      setAuthError('An error occurred. Please try again.')
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Shield className="h-10 w-10 text-primary" />
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
+      bg-gradient-to-br from-slate-50 via-blue-50/50 to-slate-100
+      dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
+
+      {/* Atmospheric Background */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-teal-500/10 dark:bg-teal-500/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-cyan-500/10 dark:bg-cyan-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/5 dark:bg-emerald-500/3 rounded-full blur-3xl" />
+      </div>
+
+      <motion.div
+        className="w-full max-w-md relative z-10"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        {/* Card */}
+        <div className="rounded-2xl border shadow-xl backdrop-blur-sm
+          bg-white/80 border-slate-200
+          dark:bg-gray-900/80 dark:border-gray-800">
+
+          {/* Header */}
+          <div className="text-center space-y-4 p-8 pb-6">
+            <motion.div
+              className="flex justify-center"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <div className="p-4 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-2xl border border-teal-500/20">
+                <AppMeeeIcon size={48} />
+              </div>
+            </motion.div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
+                Welcome to AppMeee
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
+                Sign in to access your unified messaging platform
+              </p>
             </div>
           </div>
-          <CardTitle className="text-2xl">Welcome to AppMeee</CardTitle>
-          <CardDescription>
-            Secure unified messaging platform
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent className="space-y-6">
-          {/* Error Message */}
-          {(error || demoError) && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                {demoError || (error === 'SessionExpired'
-                  ? 'Your session has expired. Please sign in again.'
-                  : 'An error occurred during sign in. Please try again.')}
+          {/* Content */}
+          <div className="px-8 pb-8 space-y-6">
+            {/* Error Messages */}
+            {(error || authError) && (
+              <Alert variant="destructive" className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  {authError || (error === 'SessionExpired'
+                    ? 'Your session has expired. Please sign in again.'
+                    : 'An error occurred during sign in. Please try again.')}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Zero Trust Notice */}
+            <Alert className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
+              <Lock className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <AlertDescription className="text-sm text-teal-800 dark:text-teal-200">
+                <strong>Zero Trust Security</strong>
+                <br />
+                <span className="text-teal-600 dark:text-teal-400">
+                  All sessions are continuously verified for your security.
+                </span>
               </AlertDescription>
             </Alert>
-          )}
 
-          {/* Zero Trust Notice */}
-          <Alert className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-            <Lock className="h-4 w-4" />
-            <AlertDescription className="text-sm">
-              <strong>Zero Trust Security</strong>
-              <br />
-              All sessions are continuously verified for your security.
-            </AlertDescription>
-          </Alert>
-
-          <Tabs defaultValue="demo" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="demo">Demo Login</TabsTrigger>
-              <TabsTrigger value="oauth">OAuth Login</TabsTrigger>
-            </TabsList>
-
-            {/* Demo Login Tab */}
-            <TabsContent value="demo" className="space-y-4">
-              <form onSubmit={handleDemoLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="username">Username</Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="username"
-                      placeholder="Enter demo"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="pl-10"
-                      required
-                      autoComplete="username"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="Enter demo123"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10"
-                      required
-                      autoComplete="current-password"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <Alert>
-                  <AlertDescription className="text-xs">
-                    <strong>Demo Credentials:</strong>
-                    <br />
-                    Username: <code>demo</code>
-                    <br />
-                    Password: <code>demo123</code>
-                  </AlertDescription>
-                </Alert>
-
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isLoading}
+            <Tabs defaultValue="email" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 bg-slate-100 dark:bg-gray-800/50 p-1 rounded-xl">
+                <TabsTrigger
+                  value="email"
+                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
                 >
-                  {isLoading ? 'Signing in...' : 'Sign in to Demo'}
-                </Button>
-              </form>
-            </TabsContent>
+                  Email
+                </TabsTrigger>
+                <TabsTrigger
+                  value="oauth"
+                  className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
+                >
+                  OAuth
+                </TabsTrigger>
+              </TabsList>
 
-            {/* OAuth Login Tab */}
-            <TabsContent value="oauth" className="space-y-3">
-              {providers.map((provider) => {
-                const Icon = provider.icon
-                return (
+              {/* Email Login Tab */}
+              <TabsContent value="email" className="space-y-4 mt-6">
+                <form onSubmit={handleEmailSignIn} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="you@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
+                        required
+                        autoComplete="email"
+                        disabled={isLoading}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
+                        required
+                        autoComplete="current-password"
+                        disabled={isLoading}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        disabled={isLoading}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
                   <Button
-                    key={provider.id}
-                    onClick={() => handleSignIn(provider.id)}
-                    variant="outline"
-                    className="w-full h-12 justify-start gap-3"
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 transition-all"
+                    disabled={isLoading}
                   >
-                    <Icon size={20} />
-                    <span className="flex-1 text-left">Continue with {provider.name}</span>
+                    {isLoading ? 'Signing in...' : 'Sign in'}
                   </Button>
-                )
-              })}
-            </TabsContent>
-          </Tabs>
-        </CardContent>
 
-        <CardFooter className="flex flex-col space-y-4">
-          <Separator />
-          <p className="text-center text-xs text-muted-foreground">
-            By signing in, you agree to our{' '}
-            <a href="#" className="font-medium text-primary hover:underline">
-              Terms of Service
-            </a>{' '}
-            and{' '}
-            <a href="#" className="font-medium text-primary hover:underline">
-              Privacy Policy
-            </a>
-          </p>
+                  <div className="text-center text-sm">
+                    <span className="text-slate-500 dark:text-gray-400">Don't have an account? </span>
+                    <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium">
+                      Sign up
+                    </Link>
+                  </div>
+                </form>
+              </TabsContent>
 
-          {/* Security Features */}
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">
-              🔒 End-to-end encryption • 🛡️ Zero Trust architecture • 📊 Audit logging
-            </p>
+              {/* OAuth Login Tab */}
+              <TabsContent value="oauth" className="space-y-3 mt-6">
+                {providers.map((provider) => {
+                  const Icon = provider.icon
+                  return (
+                    <Button
+                      key={provider.id}
+                      onClick={() => handleSignIn(provider.id)}
+                      variant="outline"
+                      className="w-full h-12 justify-start gap-3 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 hover:bg-slate-50 dark:hover:bg-gray-700 hover:border-teal-500/50 transition-all"
+                      disabled={isLoading}
+                    >
+                      <Icon size={20} />
+                      <span className="flex-1 text-left text-slate-700 dark:text-gray-200">
+                        Continue with {provider.name}
+                      </span>
+                    </Button>
+                  )
+                })}
+
+                <div className="relative my-6">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="bg-slate-200 dark:bg-gray-700" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
+                      Or
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-center text-sm">
+                  <span className="text-slate-500 dark:text-gray-400">New to AppMeee? </span>
+                  <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium">
+                    Create an account
+                  </Link>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
-        </CardFooter>
-      </Card>
+
+          {/* Footer */}
+          <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800 space-y-4">
+            <p className="text-center text-xs text-slate-500 dark:text-gray-500">
+              By signing in, you agree to our{' '}
+              <a href="#" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+                Terms of Service
+              </a>{' '}
+              and{' '}
+              <a href="#" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+                Privacy Policy
+              </a>
+            </p>
+
+            {/* Security Features */}
+            <div className="text-center">
+              <p className="text-xs text-slate-400 dark:text-gray-500">
+                🔒 End-to-end encryption • 🛡️ Zero Trust architecture • 📊 Audit logging
+              </p>
+            </div>
+
+            {/* AppMeee Features */}
+            <div className="flex justify-center gap-6 text-xs text-slate-400 dark:text-gray-500">
+              <span className="flex items-center gap-1">
+                <MessageSquare className="h-3 w-3" />
+                Unified messaging
+              </span>
+              <span className="flex items-center gap-1">
+                <Hash className="h-3 w-3" />
+                Channel management
+              </span>
+              <span className="flex items-center gap-1">
+                <Shield className="h-3 w-3" />
+                Enterprise security
+              </span>
+            </div>
+          </div>
+        </div>
+      </motion.div>
     </div>
+  )
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-gray-950 dark:to-gray-900">
+        <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
+      </div>
+    }>
+      <SignInForm />
+    </Suspense>
   )
 }

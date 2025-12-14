@@ -1,40 +1,58 @@
 "use client"
 
-import React from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { Send, Paperclip, Smile, Sparkles } from 'lucide-react'
+import { Send, MoreHorizontal, CheckCheck, Paperclip, Image as ImageIcon, X, File, Loader2, Smile, Reply, CornerDownRight, Clock } from 'lucide-react'
 import { format } from 'date-fns'
+import { toast } from 'sonner'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import type { ReadReceipt } from '@/components/providers/matrix/types'
+import { EmojiPicker } from '@/components/ui/emoji-picker'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import {
+  DisappearingMessagesSettings,
+  formatDisappearingTimer
+} from '@/components/conversation/disappearing-messages'
 
-// Mock messages - will be replaced with real data
-const mockMessages = [
-  {
-    id: '1',
-    from: 'John Doe',
-    email: 'john@example.com',
-    content: 'Hey, I wanted to update you on the latest progress with the project. We\'ve completed the initial design phase and are moving into development.',
-    timestamp: new Date(2024, 0, 15, 14, 30),
-    isOutbound: false,
-  },
-  {
-    id: '2',
-    from: 'You',
-    email: 'me@example.com',
-    content: 'That sounds great! Can you share the design mockups? I\'d like to review them before we proceed.',
-    timestamp: new Date(2024, 0, 15, 14, 35),
-    isOutbound: true,
-  },
-  {
-    id: '3',
-    from: 'John Doe',
-    email: 'john@example.com',
-    content: 'Absolutely! I\'ll send them over in the next hour. We\'re really excited about the direction this is taking.',
-    timestamp: new Date(2024, 0, 15, 14, 40),
-    isOutbound: false,
-  },
-]
+interface ReplyInfo {
+  eventId: string
+  sender: string
+  body: string
+}
+
+interface Message {
+  id: string
+  from: string
+  content: string
+  sentAt: string
+  isRead: boolean
+  direction: 'INBOUND' | 'OUTBOUND'
+  channel?: {
+    type: string
+    name: string
+  }
+  // Matrix-specific fields for read receipts
+  matrixEventId?: string
+  // Reply information
+  replyTo?: ReplyInfo
+}
+
+interface ConversationDetails {
+  id: string
+  title: string
+  channel: {
+    type: string
+    name: string
+  }
+  metadata?: any
+}
 
 interface ConversationViewProps {
   conversationId?: string
@@ -42,121 +60,754 @@ interface ConversationViewProps {
 }
 
 export function ConversationView({ conversationId, className }: ConversationViewProps) {
-  const [message, setMessage] = React.useState('')
-  const [showSmartReply, setShowSmartReply] = React.useState(false)
+  const [message, setMessage] = useState('')
+  const [messages, setMessages] = useState<Message[]>([])
+  const [conversation, setConversation] = useState<ConversationDetails | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [isInitialLoad, setIsInitialLoad] = useState(true)
+  const [isSending, setIsSending] = useState(false)
+  const scrollAreaRef = React.useRef<HTMLDivElement>(null)
 
-  // Mock smart reply suggestions
-  const smartReplies = [
-    "Thanks for the update! Looking forward to seeing the mockups.",
-    "Great progress! Let me know if you need any feedback.",
-    "Sounds good. What's the timeline for the development phase?",
-  ]
+  // Matrix context for sending messages and read receipts
+  const { sendMessage, sendAttachment, isConnected: matrixConnected, client: matrixClient, rooms, sendReadReceipt, getReadReceipts, getDisappearingTimer } = useMatrixCore()
+
+  // Track read receipts for outbound messages
+  const [messageReceipts, setMessageReceipts] = useState<Record<string, ReadReceipt[]>>({})
+  const lastReadReceiptSentRef = useRef<string | null>(null)
+
+  // Attachment handling
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [uploadProgress, setUploadProgress] = useState<number>(0)
+  const [isUploading, setIsUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Emoji picker
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const messageInputRef = useRef<HTMLInputElement>(null)
+
+  // Reply state
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null)
+
+  // Disappearing messages popover state
+  const [showDisappearingSettings, setShowDisappearingSettings] = useState(false)
+
+  useEffect(() => {
+    if (conversationId) {
+      setIsInitialLoad(true)
+      fetchConversationDetails(conversationId)
+      // For Matrix rooms, messages are loaded from Matrix timeline in a separate useEffect
+      // Only fetch from API for non-Matrix conversations
+      if (!conversationId.startsWith('matrix:')) {
+        fetchMessages(conversationId)
+      }
+      // Matrix messages are received in real-time via Matrix sync
+      // No polling needed - reduces UI flickering and improves performance
+    }
+  }, [conversationId])
+
+  // For Matrix rooms, get details directly from Matrix client
+  useEffect(() => {
+    if (!conversationId?.startsWith('matrix:') || !matrixClient) return
+
+    const matrixRoomId = conversationId.replace('matrix:', '')
+    const room = rooms.find((r: any) => r.roomId === matrixRoomId)
+
+    if (room) {
+      // Get room members to determine channel type
+      const members = room.getJoinedMembers?.() || []
+      const memberIds = members.map((m: any) => m.userId?.toLowerCase() || '')
+
+      let channelType = 'matrix'
+      if (memberIds.some((id: string) => id.includes('discord'))) {
+        channelType = 'discord'
+      } else if (memberIds.some((id: string) => id.includes('slack'))) {
+        channelType = 'slack'
+      } else if (memberIds.some((id: string) => id.includes('whatsapp'))) {
+        channelType = 'whatsapp'
+      } else if (memberIds.some((id: string) => id.includes('imessage'))) {
+        channelType = 'imessage'
+      }
+
+      // Get room name - try to use other member's name for DMs
+      let displayName = room.name || 'Matrix Room'
+      const isRawBridgeId = /^(discord|slack|whatsapp|signal)_\d+$/i.test(room.name || '')
+      const isEmptyRoom = !room.name || room.name === 'Empty room'
+
+      if (isEmptyRoom || isRawBridgeId) {
+        const otherMember = members.find((m: any) =>
+          !m.userId?.includes('appmeee') &&
+          !m.userId?.includes('bot') &&
+          !m.userId?.includes('bridge')
+        )
+        if (otherMember) {
+          const memberName = otherMember.name || otherMember.rawDisplayName
+          if (memberName && !memberName.match(/^@?[a-z]+_\d+:/i)) {
+            displayName = memberName
+          } else {
+            displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} User`
+          }
+        } else if (isRawBridgeId) {
+          displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} Conversation`
+        }
+      }
+
+      setConversation({
+        id: conversationId,
+        title: displayName,
+        channel: {
+          type: channelType,
+          name: channelType.charAt(0).toUpperCase() + channelType.slice(1)
+        },
+        metadata: { matrixRoomId }
+      })
+    }
+  }, [conversationId, matrixClient, rooms])
+
+  // For Matrix rooms, load messages directly from Matrix timeline (decrypted)
+  // This bypasses the Prisma database which may have encrypted/error content
+  useEffect(() => {
+    if (!conversationId?.startsWith('matrix:') || !matrixClient) return
+
+    const matrixRoomId = conversationId.replace('matrix:', '')
+    const room = rooms.find((r: any) => r.roomId === matrixRoomId)
+
+    if (!room) return
+
+    const loadMatrixMessages = () => {
+      const timeline = room.getLiveTimeline?.()
+      const events = timeline?.getEvents?.() || []
+      const myUserId = matrixClient.getUserId?.()
+
+      // Convert Matrix events to Message format
+      const matrixMessages: Message[] = events
+        .filter((event: any) => {
+          const eventType = event.getType?.()
+          return eventType === 'm.room.message' || eventType === 'm.room.encrypted'
+        })
+        .map((event: any) => {
+          const content = event.getContent?.()
+          const sender = event.getSender?.()
+          const isOutbound = sender === myUserId
+          const eventId = event.getId?.()
+          const timestamp = event.getDate?.()
+
+          // Get message body - handle encrypted messages
+          let messageBody = content?.body || ''
+
+          // Check if this is a decryption failure
+          if (event.isDecryptionFailure?.()) {
+            messageBody = '** Unable to decrypt: ' + (content?.body || 'Decryption failed') + ' **'
+          } else if (event.isEncrypted?.() && !content?.body) {
+            messageBody = '** Encrypted message **'
+          }
+
+          // Get sender display name
+          const member = room.getMember?.(sender)
+          const displayName = member?.name || member?.rawDisplayName || sender?.split(':')[0]?.replace('@', '') || 'Unknown'
+
+          // Check for reply
+          let replyTo: ReplyInfo | undefined
+          const relatesTo = content?.['m.relates_to']
+          if (relatesTo?.['m.in_reply_to']?.event_id) {
+            const replyEventId = relatesTo['m.in_reply_to'].event_id
+            const replyEvent = events.find((e: any) => e.getId?.() === replyEventId)
+            if (replyEvent) {
+              replyTo = {
+                eventId: replyEventId,
+                sender: replyEvent.getSender?.() || '',
+                body: replyEvent.getContent?.()?.body || ''
+              }
+            }
+          }
+
+          return {
+            id: eventId || `matrix-${Date.now()}-${Math.random()}`,
+            from: displayName,
+            content: messageBody,
+            sentAt: timestamp?.toISOString() || new Date().toISOString(),
+            isRead: true,
+            direction: isOutbound ? 'OUTBOUND' : 'INBOUND',
+            matrixEventId: eventId,
+            replyTo,
+          } as Message
+        })
+        .sort((a: Message, b: Message) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
+
+      setMessages(matrixMessages)
+      setLoading(false)
+      setIsInitialLoad(false)
+    }
+
+    // Load initially
+    loadMatrixMessages()
+
+    // Listen for new timeline events
+    const handleTimeline = () => {
+      loadMatrixMessages()
+    }
+
+    room.on?.('Room.timeline', handleTimeline)
+
+    return () => {
+      room.off?.('Room.timeline', handleTimeline)
+    }
+  }, [conversationId, matrixClient, rooms])
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    if (scrollAreaRef.current && messages.length > 0) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]')
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight
+      }
+    }
+  }, [messages])
+
+  // Send read receipt for the last inbound message when viewing conversation
+  useEffect(() => {
+    if (!conversationId?.startsWith('matrix:') || !matrixConnected || messages.length === 0) return
+
+    const matrixRoomId = conversationId.replace('matrix:', '')
+
+    // Find the last inbound message with a Matrix event ID
+    const lastInboundMessage = [...messages]
+      .reverse()
+      .find(msg => msg.direction === 'INBOUND' && msg.matrixEventId)
+
+    if (lastInboundMessage?.matrixEventId && lastInboundMessage.matrixEventId !== lastReadReceiptSentRef.current) {
+      // Send read receipt for this message
+      sendReadReceipt(matrixRoomId, lastInboundMessage.matrixEventId)
+      lastReadReceiptSentRef.current = lastInboundMessage.matrixEventId
+    }
+  }, [conversationId, matrixConnected, messages, sendReadReceipt])
+
+  // Fetch read receipts for outbound messages
+  useEffect(() => {
+    if (!conversationId?.startsWith('matrix:') || !matrixConnected) return
+
+    const matrixRoomId = conversationId.replace('matrix:', '')
+
+    // Get receipts for all outbound messages that have Matrix event IDs
+    const outboundMessages = messages.filter(msg => msg.direction === 'OUTBOUND' && msg.matrixEventId)
+
+    const receiptsMap: Record<string, ReadReceipt[]> = {}
+    for (const msg of outboundMessages) {
+      if (msg.matrixEventId) {
+        const receipts = getReadReceipts(matrixRoomId, msg.matrixEventId)
+        if (receipts.length > 0) {
+          receiptsMap[msg.id] = receipts
+        }
+      }
+    }
+
+    setMessageReceipts(receiptsMap)
+  }, [conversationId, matrixConnected, messages, getReadReceipts])
+
+  const fetchConversationDetails = async (convId: string) => {
+    try {
+      const response = await fetch('/api/conversations')
+      if (response.ok) {
+        const data = await response.json()
+        const conv = data.conversations.find((c: any) => c.id === convId)
+        if (conv) {
+          setConversation({
+            id: conv.id,
+            title: conv.subject || conv.from,
+            channel: {
+              type: conv.channel,
+              name: conv.channelName
+            },
+            metadata: conv.metadata
+          })
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching conversation details:', error)
+    }
+  }
+
+  const fetchMessages = async (convId: string) => {
+    try {
+      // Only show loading on initial load
+      if (isInitialLoad) {
+        setLoading(true)
+      }
+      const response = await fetch(`/api/messages?conversationId=${convId}`)
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch messages')
+      }
+
+      const data = await response.json()
+      setMessages(data.messages || [])
+    } catch (error) {
+      console.error('Error fetching messages:', error)
+      toast.error('Failed to load messages')
+    } finally {
+      setLoading(false)
+      setIsInitialLoad(false)
+    }
+  }
+
+  // Send message handler
+  const handleSendMessage = useCallback(async () => {
+    if (!message.trim() || !conversationId || isSending) return
+
+    setIsSending(true)
+    const messageText = message.trim()
+    const currentReply = replyingTo
+    setMessage('') // Clear immediately for responsiveness
+    setReplyingTo(null) // Clear reply
+
+    try {
+      // Try to find Matrix room ID from conversation metadata
+      const matrixRoomId = conversation?.metadata?.matrixRoomId
+
+      if (matrixRoomId && matrixConnected) {
+        // Send via Matrix (with optional reply)
+        await sendMessage(matrixRoomId, messageText, currentReply?.matrixEventId)
+
+        // Optimistically add message to UI
+        const optimisticMessage: Message = {
+          id: `temp-${Date.now()}`,
+          from: 'You',
+          content: messageText,
+          sentAt: new Date().toISOString(),
+          isRead: true,
+          direction: 'OUTBOUND',
+          replyTo: currentReply ? {
+            eventId: currentReply.matrixEventId || currentReply.id,
+            sender: currentReply.from,
+            body: currentReply.content,
+          } : undefined,
+        }
+        setMessages(prev => [...prev, optimisticMessage])
+      } else {
+        // Fallback to API
+        const response = await fetch('/api/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversationId,
+            content: messageText,
+          }),
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to send message')
+        }
+
+        // Refresh messages
+        fetchMessages(conversationId)
+      }
+    } catch (error) {
+      console.error('Error sending message:', error)
+      toast.error('Failed to send message')
+      setMessage(messageText) // Restore message on error
+      setReplyingTo(currentReply) // Restore reply on error
+    } finally {
+      setIsSending(false)
+    }
+  }, [message, conversationId, conversation, matrixConnected, sendMessage, isSending, replyingTo])
+
+  // Handle file selection
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Check file size (25MB limit for Matrix)
+      if (file.size > 25 * 1024 * 1024) {
+        toast.error('File too large. Maximum size is 25MB.')
+        return
+      }
+      setSelectedFile(file)
+    }
+  }, [])
+
+  // Handle sending attachment
+  const handleSendAttachment = useCallback(async () => {
+    if (!selectedFile || !conversationId || isUploading) return
+
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected) {
+      toast.error('Cannot send attachments in this conversation')
+      return
+    }
+
+    setIsUploading(true)
+    setUploadProgress(0)
+
+    try {
+      await sendAttachment(matrixRoomId, selectedFile, (progress) => {
+        setUploadProgress(progress)
+      })
+
+      // Optimistically add message to UI
+      const optimisticMessage: Message = {
+        id: `temp-${Date.now()}`,
+        from: 'You',
+        content: `📎 ${selectedFile.name}`,
+        sentAt: new Date().toISOString(),
+        isRead: true,
+        direction: 'OUTBOUND',
+      }
+      setMessages(prev => [...prev, optimisticMessage])
+      setSelectedFile(null)
+      toast.success('File sent successfully')
+    } catch (error) {
+      console.error('Error sending attachment:', error)
+      toast.error('Failed to send file')
+    } finally {
+      setIsUploading(false)
+      setUploadProgress(0)
+    }
+  }, [selectedFile, conversationId, conversation, matrixConnected, sendAttachment, isUploading])
+
+  // Clear selected file
+  const clearSelectedFile = useCallback(() => {
+    setSelectedFile(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }, [])
+
+  // Handle emoji selection
+  const handleEmojiSelect = useCallback((emoji: string) => {
+    setMessage(prev => prev + emoji)
+    setShowEmojiPicker(false)
+    // Focus back on input
+    messageInputRef.current?.focus()
+  }, [])
 
   if (!conversationId) {
     return (
-      <div className={cn("flex items-center justify-center h-full bg-muted/10", className)}>
-        <p className="text-muted-foreground">Select a conversation to start messaging</p>
+      <div className={cn(
+        "flex items-center justify-center h-full",
+        "bg-slate-50 dark:bg-gray-950",
+        className
+      )}>
+        <div className="text-center space-y-2">
+          <p className="text-slate-500 dark:text-gray-400">Select a conversation</p>
+          <p className="text-sm text-slate-400 dark:text-gray-500">Choose from your inbox to start messaging</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className={cn("flex flex-col h-full", className)}>
-      {/* Header */}
-      <div className="p-4 border-b bg-background">
+    <div className={cn(
+      "flex flex-col h-full",
+      "bg-slate-50 dark:bg-gray-950",
+      className
+    )}>
+      {/* Header - minimal */}
+      <div className="h-16 px-6 border-b border-slate-200 dark:border-gray-800 flex items-center justify-between bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <Avatar>
-            <AvatarImage src="/avatar-1.png" />
-            <AvatarFallback>JD</AvatarFallback>
+          <Avatar className="h-9 w-9 ring-2 ring-slate-200 dark:ring-gray-800">
+            <AvatarFallback className="text-sm bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-300">
+              {conversation?.title?.charAt(0).toUpperCase() || '?'}
+            </AvatarFallback>
           </Avatar>
           <div>
-            <p className="font-medium">John Doe</p>
-            <p className="text-sm text-muted-foreground">john@example.com</p>
+            <p className="font-medium text-sm">{conversation?.title || 'Loading...'}</p>
+            <p className="text-xs text-muted-foreground">
+              {conversation?.channel.name || 'Matrix'}
+            </p>
           </div>
+        </div>
+        <div className="flex items-center gap-1">
+          {/* Disappearing Messages Button */}
+          {conversationId?.startsWith('matrix:') && (
+            <Popover open={showDisappearingSettings} onOpenChange={setShowDisappearingSettings}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-muted-foreground">
+                  <Clock className={cn(
+                    "h-4 w-4",
+                    getDisappearingTimer(conversationId.replace('matrix:', '')) && "text-primary"
+                  )} />
+                  <span className="text-xs">
+                    {formatDisappearingTimer(getDisappearingTimer(conversationId.replace('matrix:', '')))}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-4">
+                <DisappearingMessagesSettings
+                  roomId={conversationId.replace('matrix:', '')}
+                  onClose={() => setShowDisappearingSettings(false)}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+
+          <Button variant="ghost" size="icon" className="h-8 w-8">
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
         </div>
       </div>
 
-      {/* Messages */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
-          {mockMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className={cn(
-                "flex gap-3",
-                msg.isOutbound && "flex-row-reverse"
-              )}
-            >
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={msg.isOutbound ? "/avatar-me.png" : "/avatar-1.png"} />
-                <AvatarFallback>{msg.from[0]}</AvatarFallback>
-              </Avatar>
-              <div className={cn(
-                "flex-1 max-w-[70%]",
-                msg.isOutbound && "items-end"
-              )}>
-                <div className={cn(
-                  "rounded-lg p-3",
-                  msg.isOutbound
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted"
-                )}>
-                  <p className="text-sm">{msg.content}</p>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {format(msg.timestamp, 'h:mm a')}
-                </p>
-              </div>
+      {/* Messages - clean layout */}
+      <ScrollArea ref={scrollAreaRef} className="flex-1">
+        <div className="px-6 py-4 space-y-4">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
             </div>
-          ))}
+          ) : messages.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground text-sm">No messages yet</p>
+            </div>
+          ) : (
+            messages.map((msg) => {
+              const isOutbound = msg.direction === 'OUTBOUND'
+              const receipts = messageReceipts[msg.id] || []
+              return (
+                <div
+                  key={msg.id}
+                  className={cn("flex group", isOutbound ? "justify-end" : "justify-start")}
+                >
+                  {/* Reply button for inbound messages (left side) */}
+                  {!isOutbound && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity self-center mr-1"
+                      onClick={() => {
+                        setReplyingTo(msg)
+                        messageInputRef.current?.focus()
+                      }}
+                    >
+                      <Reply className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+
+                  <div className={cn("max-w-[75%] space-y-1", isOutbound && "items-end")}>
+                    {!isOutbound && (
+                      <p className="text-xs text-muted-foreground px-1">{msg.from}</p>
+                    )}
+
+                    {/* Reply context */}
+                    {msg.replyTo && (
+                      <div className={cn(
+                        "flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs mb-1",
+                        isOutbound
+                          ? "bg-primary/80 text-primary-foreground/80"
+                          : "bg-muted/80"
+                      )}>
+                        <CornerDownRight className="h-3 w-3 flex-shrink-0" />
+                        <span className="font-medium">{msg.replyTo.sender}:</span>
+                        <span className="truncate">{msg.replyTo.body}</span>
+                      </div>
+                    )}
+
+                    <div
+                      className={cn(
+                        "px-4 py-2.5 rounded-2xl text-sm break-words overflow-hidden",
+                        isOutbound
+                          ? "bg-primary text-primary-foreground rounded-br-md"
+                          : "bg-muted rounded-bl-md"
+                      )}
+                    >
+                      <span className="break-all">{msg.content}</span>
+                    </div>
+                    <div className={cn(
+                      "flex items-center gap-1 px-1",
+                      isOutbound && "justify-end"
+                    )}>
+                      <p className="text-[10px] text-muted-foreground">
+                        {format(new Date(msg.sentAt), 'h:mm a')}
+                      </p>
+                      {/* Read receipts for outbound messages */}
+                      {isOutbound && receipts.length > 0 && (
+                        <div className="flex items-center -space-x-1.5 ml-1">
+                          {receipts.slice(0, 3).map((receipt) => (
+                            <Avatar
+                              key={receipt.userId}
+                              className="h-3.5 w-3.5 border border-background"
+                              title={`Read by ${receipt.displayName || receipt.userId}`}
+                            >
+                              {receipt.avatarUrl && (
+                                <AvatarImage src={receipt.avatarUrl} />
+                              )}
+                              <AvatarFallback className="text-[6px]">
+                                {(receipt.displayName || receipt.userId).charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                          ))}
+                          {receipts.length > 3 && (
+                            <span className="text-[9px] text-muted-foreground ml-1">
+                              +{receipts.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {/* Double check for delivered/read (single chat) */}
+                      {isOutbound && receipts.length === 0 && msg.isRead && (
+                        <CheckCheck className="h-3 w-3 text-teal-500 ml-0.5" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Reply button for outbound messages (right side) */}
+                  {isOutbound && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity self-center ml-1"
+                      onClick={() => {
+                        setReplyingTo(msg)
+                        messageInputRef.current?.focus()
+                      }}
+                    >
+                      <Reply className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              )
+            })
+          )}
         </div>
       </ScrollArea>
 
-      {/* Smart Reply Suggestions */}
-      {showSmartReply && (
-        <div className="p-3 border-t bg-muted/30">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <p className="text-sm font-medium">Smart Reply Suggestions</p>
-          </div>
-          <div className="space-y-2">
-            {smartReplies.map((reply, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setMessage(reply)
-                  setShowSmartReply(false)
-                }}
-                className="block w-full text-left text-sm p-2 rounded-md hover:bg-accent transition-colors"
+      {/* Message Input - minimal */}
+      <div className="border-t border-slate-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
+        {/* Reply preview */}
+        {replyingTo && (
+          <div className="px-4 pt-3 pb-2">
+            <div className="flex items-center gap-2 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg border-l-2 border-teal-500">
+              <Reply className="h-4 w-4 text-teal-500 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-teal-700 dark:text-teal-400">
+                  Replying to {replyingTo.from}
+                </p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {replyingTo.content}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={() => setReplyingTo(null)}
               >
-                {reply}
-              </button>
-            ))}
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Message Input */}
-      <div className="p-4 border-t bg-background">
-        <div className="flex gap-2">
-          <Button variant="ghost" size="icon">
-            <Paperclip className="h-4 w-4" />
-          </Button>
-          <div className="flex-1 relative">
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onFocus={() => setShowSmartReply(true)}
-              placeholder="Type a message..."
-              className="w-full min-h-[40px] max-h-[120px] px-3 py-2 rounded-md border bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring"
-              rows={1}
-            />
+        {/* Selected file preview */}
+        {selectedFile && (
+          <div className="px-4 pt-3 pb-2">
+            <div className="flex items-center gap-2 p-2 bg-slate-100 dark:bg-gray-800 rounded-lg">
+              {selectedFile.type.startsWith('image/') ? (
+                <ImageIcon className="h-5 w-5 text-teal-500" />
+              ) : (
+                <File className="h-5 w-5 text-slate-500" />
+              )}
+              <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
+              <span className="text-xs text-muted-foreground">
+                {(selectedFile.size / 1024).toFixed(1)} KB
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={clearSelectedFile}
+                disabled={isUploading}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+            {isUploading && (
+              <div className="mt-2">
+                <div className="h-1.5 bg-slate-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-teal-500 to-cyan-500 transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1 text-center">
+                  Uploading... {uploadProgress}%
+                </p>
+              </div>
+            )}
           </div>
-          <Button variant="ghost" size="icon">
-            <Smile className="h-4 w-4" />
+        )}
+
+        <div className="p-4 flex items-center gap-2">
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={handleFileSelect}
+            className="hidden"
+            accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip"
+          />
+
+          {/* Attachment button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isSending || isUploading}
+          >
+            <Paperclip className="h-5 w-5" />
           </Button>
-          <Button size="icon" disabled={!message.trim()}>
-            <Send className="h-4 w-4" />
+
+          {/* Emoji picker */}
+          <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
+                disabled={isSending || isUploading}
+              >
+                <Smile className="h-5 w-5" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="start"
+              className="w-auto p-0 border-0 bg-transparent shadow-none"
+            >
+              <EmojiPicker
+                onSelect={handleEmojiSelect}
+                onClose={() => setShowEmojiPicker(false)}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <input
+            ref={messageInputRef}
+            type="text"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Type a message..."
+            className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                if (selectedFile) {
+                  handleSendAttachment()
+                } else {
+                  handleSendMessage()
+                }
+              }
+            }}
+            disabled={isSending || isUploading}
+          />
+          <Button
+            size="icon"
+            className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
+            disabled={(!message.trim() && !selectedFile) || isSending || isUploading}
+            onClick={selectedFile ? handleSendAttachment : handleSendMessage}
+          >
+            {isSending || isUploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
           </Button>
         </div>
       </div>

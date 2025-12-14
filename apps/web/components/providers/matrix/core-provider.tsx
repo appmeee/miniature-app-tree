@@ -1,0 +1,1955 @@
+'use client';
+
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
+import { useSession } from 'next-auth/react';
+import { MATRIX_CONFIG, BRIDGE_BOTS } from '@/lib/matrix/client';
+import type {
+  MatrixClient,
+  Room,
+  MatrixCoreContextValue,
+  ReadReceipt,
+  SecuritySetupPhase,
+} from './types';
+import {
+  SYNC_STORE_NAME,
+  CRYPTO_STORE_NAME,
+  generateStoragePassword,
+} from './constants';
+import { detectBridgeType } from './utils/bridge-detection';
+import { syncMessageToPrisma } from './utils/sync';
+
+// Create the core context
+const MatrixCoreContext = createContext<MatrixCoreContextValue | null>(null);
+
+interface MatrixCoreProviderProps {
+  children: ReactNode;
+}
+
+export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
+  const { data: session, status: sessionStatus } = useSession();
+  const [client, setClient] = useState<MatrixClient | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [isCryptoEnabled, setIsCryptoEnabled] = useState(false);
+  const [cryptoVersion, setCryptoVersion] = useState<string | null>(null);
+
+  // Read receipt privacy state (true = private/hidden from others)
+  const [readReceiptPrivacy, setReadReceiptPrivacyState] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('matrix-read-receipt-privacy');
+      return stored === 'true';
+    }
+    return false;
+  });
+
+  // Disappearing messages state (MSC3827 room retention policies)
+  const [roomRetentionPolicies, setRoomRetentionPolicies] = useState<Record<string, number | null>>({});
+
+  // Security setup state (4S / Secret Storage)
+  const [securitySetupPhase, setSecuritySetupPhase] = useState<SecuritySetupPhase>('idle');
+  const [securitySetupError, setSecuritySetupError] = useState<string | null>(null);
+  const [hasExistingBackup, setHasExistingBackup] = useState(false);
+  const pendingRecoveryKeyRef = useRef<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>(null);
+  const matrixPasswordRef = useRef<string | null>(null);
+
+  // Store SDK module reference
+  const sdkRef = useRef<typeof import('matrix-js-sdk') | null>(null);
+  const initializingRef = useRef(false);
+  const currentDeviceIdRef = useRef<string | null>(null);
+  const roomCacheRef = useRef<Record<string, string>>({});
+
+  // Load SDK dynamically
+  const loadSdk = useCallback(async () => {
+    if (sdkRef.current) return sdkRef.current;
+    const sdk = await import('matrix-js-sdk');
+    sdkRef.current = sdk;
+    return sdk;
+  }, []);
+
+  // Fetch Matrix credentials from API
+  const fetchMatrixCredentials = useCallback(async (forceNew = false) => {
+    console.log('[Matrix] Fetching Matrix credentials...', { forceNew });
+
+    const url = forceNew ? '/api/matrix/account?forceNewDevice=true' : '/api/matrix/account';
+    const response = await fetch(url, {
+      method: forceNew ? 'POST' : 'GET',
+      credentials: 'include',
+    });
+
+    const contentType = response.headers.get('content-type');
+    if (!contentType?.includes('application/json')) {
+      const text = await response.text();
+      console.error('[Matrix] API returned non-JSON response:', {
+        status: response.status,
+        contentType,
+        bodyPreview: text.substring(0, 200),
+      });
+      throw new Error(`API returned ${contentType || 'unknown'} instead of JSON (status: ${response.status})`);
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('[Matrix] API error:', data);
+      throw new Error(data.error || 'Failed to get Matrix credentials');
+    }
+
+    console.log('[Matrix] Fresh device credentials received:', {
+      userId: data.userId,
+      deviceId: data.deviceId,
+      homeserver: data.homeserver,
+    });
+    return data;
+  }, []);
+
+  // Helper to clear IndexedDB stores
+  const clearStores = useCallback(async (excludeDeviceId?: string, forceAll = false) => {
+    console.log('[Matrix] Cleaning up IndexedDB stores...', { excludeDeviceId, forceAll });
+    try {
+      const databases = await window.indexedDB.databases();
+      const deletePromises: Promise<void>[] = [];
+
+      for (const db of databases) {
+        if (!db.name) continue;
+        if (!db.name.includes('appmeee-matrix') && !db.name.includes('matrix-js-sdk')) continue;
+        if (excludeDeviceId && db.name.includes(excludeDeviceId)) {
+          console.log(`[Matrix] Keeping current store: ${db.name}`);
+          continue;
+        }
+        if (!forceAll && (db.name === 'matrix-js-sdk::matrix-sdk-crypto' || db.name === 'matrix-js-sdk::matrix-sdk-crypto-meta')) {
+          console.log(`[Matrix] Keeping SDK crypto store: ${db.name}`);
+          continue;
+        }
+        console.log(`[Matrix] Deleting store: ${db.name}`);
+
+        const dbName = db.name;
+        deletePromises.push(new Promise<void>((resolve) => {
+          const request = window.indexedDB.deleteDatabase(dbName);
+          request.onsuccess = () => {
+            console.log(`[Matrix] Successfully deleted: ${dbName}`);
+            resolve();
+          };
+          request.onerror = () => {
+            console.warn(`[Matrix] Failed to delete: ${dbName}`, request.error);
+            resolve();
+          };
+          request.onblocked = () => {
+            console.warn(`[Matrix] Delete blocked for: ${dbName} - database in use`);
+            resolve();
+          };
+        }));
+      }
+
+      if (deletePromises.length > 0) {
+        console.log(`[Matrix] Waiting for ${deletePromises.length} database deletions...`);
+        await Promise.all(deletePromises);
+        console.log('[Matrix] All database deletions completed');
+      }
+    } catch (err) {
+      console.warn('[Matrix] Failed to enumerate databases:', err);
+    }
+  }, []);
+
+  // Request new device credentials from the API
+  const requestNewDevice = useCallback(async () => {
+    console.log('[Matrix] Requesting new device credentials...');
+    const response = await fetch('/api/matrix/account?forceNewDevice=true', {
+      method: 'POST',
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(error.error || 'Failed to get new device');
+    }
+
+    return response.json();
+  }, []);
+
+  // Check if crypto store exists for a device
+  const checkCryptoStoreExists = useCallback(async (deviceId: string): Promise<boolean> => {
+    try {
+      const databases = await window.indexedDB.databases();
+      const cryptoStoreName = `${CRYPTO_STORE_NAME}-${deviceId}`;
+      return databases.some(db => db.name === cryptoStoreName);
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Helper to ensure room is registered with crypto before encryption
+  const ensureRoomCryptoRegistered = useCallback(async (room: Room) => {
+    if (!client || !room) return;
+
+    const crypto = client.getCrypto();
+    if (!crypto) return;
+
+    if (!room.hasEncryptionStateEvent()) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cryptoBackend = crypto as any;
+    if (typeof cryptoBackend.onCryptoEvent !== 'function') {
+      console.log('[Matrix] onCryptoEvent not available on crypto backend');
+      return;
+    }
+
+    const sdk = await loadSdk();
+    const timeline = room.getLiveTimeline();
+    const state = timeline?.getState?.(sdk.EventTimeline?.FORWARDS ?? 'f');
+    const encryptionEvent = state?.getStateEvents?.('m.room.encryption', '');
+
+    if (!encryptionEvent) {
+      console.log(`[Matrix] Room ${room.roomId} has encryption flag but no state event`);
+      return;
+    }
+
+    console.log(`[Matrix] Ensuring room ${room.roomId} is registered with crypto...`);
+    try {
+      await cryptoBackend.onCryptoEvent(room, encryptionEvent);
+      console.log(`[Matrix] Room ${room.roomId} registered with crypto successfully`);
+    } catch (err: unknown) {
+      const error = err as Error;
+      if (!error?.message?.includes('already')) {
+        console.warn(`[Matrix] Failed to register room with crypto:`, err);
+      }
+    }
+  }, [client, loadSdk]);
+
+  // Get or create DM room with a user
+  const getOrCreateDMRoom = useCallback(async (targetUserId: string): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    // Check cache first
+    if (roomCacheRef.current[targetUserId]) {
+      const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
+      if (cachedRoom) {
+        console.log(`[Matrix] Using cached room for ${targetUserId}: ${roomCacheRef.current[targetUserId]}`);
+        return roomCacheRef.current[targetUserId];
+      }
+      delete roomCacheRef.current[targetUserId];
+    }
+
+    // Check for existing room with this user
+    const existingRooms = client.getRooms();
+    let bestRoom: { roomId: string; isDirect: boolean; memberCount: number } | null = null;
+
+    for (const room of existingRooms) {
+      const allMembers = [
+        ...room.getJoinedMembers(),
+        ...room.getMembersWithMembership('invite'),
+      ];
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const hasTarget = allMembers.some((m: any) => m.userId === targetUserId);
+      if (!hasTarget) continue;
+
+      const isDirect = room.isDmRoom?.() ?? false;
+      const memberCount = allMembers.length;
+
+      if (!bestRoom ||
+          (isDirect && !bestRoom.isDirect) ||
+          (!bestRoom.isDirect && !isDirect && memberCount < bestRoom.memberCount)) {
+        bestRoom = { roomId: room.roomId, isDirect, memberCount };
+      }
+
+      if (isDirect && memberCount === 2) {
+        console.log(`[Matrix] Found existing DM room with ${targetUserId}: ${room.roomId}`);
+        roomCacheRef.current[targetUserId] = room.roomId;
+        return room.roomId;
+      }
+    }
+
+    if (bestRoom) {
+      console.log(`[Matrix] Found existing room with ${targetUserId}: ${bestRoom.roomId}`);
+      roomCacheRef.current[targetUserId] = bestRoom.roomId;
+      return bestRoom.roomId;
+    }
+
+    // No existing room found - create a new DM
+    console.log(`[Matrix] No existing room found with ${targetUserId}, creating new DM...`);
+    const sdk = await loadSdk();
+    let retries = 3;
+    let delay = 1000;
+
+    while (retries > 0) {
+      try {
+        const result = await client.createRoom({
+          is_direct: true,
+          invite: [targetUserId],
+          preset: sdk.Preset.TrustedPrivateChat,
+          initial_state: [
+            {
+              type: 'm.room.encryption',
+              state_key: '',
+              content: {
+                algorithm: 'm.megolm.v1.aes-sha2',
+              },
+            },
+          ],
+        });
+
+        console.log(`Created encrypted DM room ${result.room_id} with ${targetUserId}`);
+        roomCacheRef.current[targetUserId] = result.room_id;
+        return result.room_id;
+      } catch (err: unknown) {
+        const error = err as { httpStatus?: number; data?: { retry_after_ms?: number } };
+        if (error.httpStatus === 429 && retries > 1) {
+          const retryAfter = error.data?.retry_after_ms || delay;
+          console.log(`Rate limited, waiting ${retryAfter}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, retryAfter));
+          delay *= 2;
+          retries--;
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    throw new Error('Failed to create room after retries');
+  }, [client, loadSdk]);
+
+  // Initialize Matrix client with credentials and E2E encryption
+  const initializeClient = useCallback(async (accessToken: string, matrixUserId: string, deviceId: string, password?: string, isRetry = false) => {
+    if (currentDeviceIdRef.current === deviceId && client) {
+      console.log('[Matrix] Already initialized with device', deviceId, ', skipping...');
+      return;
+    }
+    currentDeviceIdRef.current = deviceId;
+
+    if (password) {
+      matrixPasswordRef.current = password;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let tempClient: any = null;
+
+    try {
+      const sdk = await loadSdk();
+
+      const hasCryptoStore = await checkCryptoStoreExists(deviceId);
+      if (!hasCryptoStore && !isRetry) {
+        console.log(`[Matrix] No crypto store found for device ${deviceId}, requesting new device...`);
+        await clearStores(undefined, true);
+        initializingRef.current = false;
+        currentDeviceIdRef.current = null;
+        const newCreds = await requestNewDevice();
+        return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+      }
+
+      const actualDeviceId = deviceId;
+      console.log(`[Matrix] Initializing client for device: ${actualDeviceId}`);
+
+      await clearStores(actualDeviceId);
+
+      const syncStoreName = `${SYNC_STORE_NAME}-${actualDeviceId}`;
+      const cryptoStoreName = `${CRYPTO_STORE_NAME}-${actualDeviceId}`;
+
+      const indexedDBStore = new sdk.IndexedDBStore({
+        indexedDB: window.indexedDB,
+        localStorage: window.localStorage,
+        dbName: syncStoreName,
+      });
+
+      const cryptoStore = new sdk.IndexedDBCryptoStore(
+        window.indexedDB,
+        cryptoStoreName
+      );
+
+      const matrixClient = sdk.createClient({
+        baseUrl: MATRIX_CONFIG.homeserverUrl,
+        accessToken,
+        userId: matrixUserId,
+        deviceId: actualDeviceId,
+        store: indexedDBStore,
+        cryptoStore,
+        timelineSupport: true,
+        useAuthorizationHeader: true,
+        cryptoCallbacks: {
+          getSecretStorageKey: async ({ keys }: { keys?: Record<string, object> }) => {
+            const keyId = Object.keys(keys || {})[0];
+
+            if (keyId && pendingRecoveryKeyRef.current?.privateKey) {
+              console.log('[Matrix Crypto] getSecretStorageKey called, returning pending key for:', keyId);
+              return [keyId, pendingRecoveryKeyRef.current.privateKey];
+            }
+
+            try {
+              const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+              const cachedKey = localStorage.getItem(storageKey);
+              if (cachedKey && keyId) {
+                console.log('[Matrix Crypto] getSecretStorageKey called, loading cached key for:', keyId);
+                const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+                const decodedKey = decodeRecoveryKey(cachedKey);
+                pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedKey };
+                return [keyId, decodedKey];
+              }
+            } catch (cacheErr) {
+              console.warn('[Matrix Crypto] Failed to load cached recovery key:', cacheErr);
+            }
+
+            console.warn('[Matrix Crypto] getSecretStorageKey called but no pending key available');
+            throw new Error('Recovery key required - please enter your recovery key');
+          },
+        },
+      });
+      tempClient = matrixClient;
+
+      console.log('[Matrix] Starting IndexedDB store...');
+      await indexedDBStore.startup();
+
+      const storagePassword = generateStoragePassword(matrixUserId, actualDeviceId);
+
+      console.log('Initializing Rust crypto for E2E encryption...');
+      await matrixClient.initRustCrypto({
+        storagePassword,
+      });
+
+      const crypto = matrixClient.getCrypto();
+      if (crypto) {
+        setIsCryptoEnabled(true);
+        const version = await crypto.getVersion();
+        setCryptoVersion(version || 'Rust Crypto');
+        console.log('Rust crypto initialized successfully, version:', version);
+
+        // Set device isolation mode
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const cryptoApi = await import('matrix-js-sdk').then((m: any) => m.cryptoApi || m);
+          if (cryptoApi?.AllDevicesIsolationMode) {
+            crypto.setDeviceIsolationMode(new cryptoApi.AllDevicesIsolationMode(false));
+            console.log('[Matrix Crypto] Device isolation mode set to AllDevices');
+          }
+        } catch (isolationErr) {
+          console.warn('[Matrix Crypto] Failed to set device isolation mode:', isolationErr);
+        }
+
+        // Bootstrap cross-signing
+        try {
+          const crossSigningStatus = await crypto.getCrossSigningStatus();
+          console.log('[Matrix Crypto] Cross-signing status:', crossSigningStatus);
+
+          const needsBootstrap = !crossSigningStatus.privateKeysInSecretStorage &&
+                                  !crossSigningStatus.privateKeysCachedLocally;
+
+          if (needsBootstrap) {
+            console.log('[Matrix Crypto] Bootstrapping cross-signing (first time setup)...');
+            await crypto.bootstrapCrossSigning({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              authUploadDeviceSigningKeys: async (makeRequest: any) => {
+                try {
+                  await makeRequest(null);
+                } catch (err: unknown) {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const uiaErr = err as any;
+                  if (uiaErr?.data?.flows && password) {
+                    console.log('[Matrix Crypto] UIA required, authenticating with password...');
+                    const session = uiaErr?.data?.session;
+                    await makeRequest({
+                      type: 'm.login.password',
+                      identifier: {
+                        type: 'm.id.user',
+                        user: matrixUserId,
+                      },
+                      password,
+                      session,
+                    });
+                    console.log('[Matrix Crypto] UIA completed successfully');
+                    return;
+                  }
+                  throw err;
+                }
+              },
+            });
+            console.log('[Matrix Crypto] Cross-signing bootstrapped successfully');
+          } else {
+            console.log('[Matrix Crypto] Cross-signing already set up, skipping bootstrap');
+          }
+        } catch (crossSignErr: unknown) {
+          const err = crossSignErr as { message?: string; httpStatus?: number; data?: { flows?: unknown[] } };
+          const errMsg = err?.message || String(crossSignErr);
+          const httpStatus = err?.httpStatus;
+          if (errMsg.includes('404') || errMsg.includes('not found')) {
+            console.log('[Matrix Crypto] Cross-signing not available on homeserver (this is OK)');
+          } else if (errMsg.includes('already') || errMsg.includes('exist')) {
+            console.log('[Matrix Crypto] Cross-signing keys already set up by another device');
+          } else if (httpStatus === 401 || errMsg.includes('401') || errMsg.includes('Unauthorized')) {
+            console.log('[Matrix Crypto] Cross-signing upload requires re-authentication (UIA) - skipping');
+          } else if (err?.data?.flows) {
+            console.log('[Matrix Crypto] Cross-signing requires interactive auth - skipping for now');
+          } else {
+            console.warn('[Matrix Crypto] Cross-signing bootstrap skipped:', errMsg);
+          }
+        }
+
+        // Check secret storage
+        try {
+          console.log('[Matrix Crypto] Checking secret storage and key backup status...');
+
+          const hasSecretStorage = await matrixClient.secretStorage.hasKey();
+          const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+          const cachedRecoveryKey = localStorage.getItem(storageKey);
+
+          console.log('[Matrix Crypto] Secret storage exists:', hasSecretStorage);
+          console.log('[Matrix Crypto] Cached recovery key exists:', !!cachedRecoveryKey);
+
+          if (hasSecretStorage && cachedRecoveryKey) {
+            console.log('[Matrix Crypto] Found cached recovery key, auto-bootstrapping...');
+            try {
+              const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+              const decodedKey = decodeRecoveryKey(cachedRecoveryKey);
+              pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedRecoveryKey };
+              await crypto.bootstrapSecretStorage({
+                createSecretStorageKey: async () => ({ privateKey: decodedKey }),
+              });
+              console.log('[Matrix Crypto] Secret storage bootstrap complete');
+
+              // Load the session backup private key from secret storage immediately
+              // This is essential for decrypting messages from backup on page reload
+              try {
+                await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+                console.log('[Matrix Crypto] Session backup key loaded from secret storage');
+
+                // Verify backup is enabled and trusted
+                const backupInfo = await crypto.checkKeyBackupAndEnable();
+                console.log('[Matrix Crypto] Backup trust after loading:', backupInfo?.trustInfo);
+              } catch (backupKeyErr) {
+                console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
+              }
+
+              // Cross-signing keys will be loaded after first sync completes
+              // (public keys arrive via /keys/query during sync)
+              console.log('[Matrix Crypto] Secret storage ready, cross-signing keys will load after sync');
+            } catch (autoBootstrapErr: unknown) {
+              console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', (autoBootstrapErr as Error)?.message);
+              localStorage.removeItem(storageKey);
+              pendingRecoveryKeyRef.current = null;
+            }
+          }
+
+          const currentKeyBackup = await crypto.checkKeyBackupAndEnable();
+          const activeVersion = await crypto.getActiveSessionBackupVersion();
+
+          console.log('[Matrix Crypto] Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
+          console.log('[Matrix Crypto] Active backup version we trust:', activeVersion);
+
+          if (!hasSecretStorage && !currentKeyBackup) {
+            console.log('[Matrix Crypto] No security setup found, prompting user...');
+            setHasExistingBackup(false);
+            setSecuritySetupPhase('choose_method');
+          } else if ((hasSecretStorage || currentKeyBackup) && !activeVersion && !cachedRecoveryKey) {
+            console.log('[Matrix Crypto] No cached recovery key, prompting user...');
+            setHasExistingBackup(true);
+            setSecuritySetupPhase('choose_method');
+          } else if (activeVersion) {
+            console.log('[Matrix Crypto] Key backup is trusted and active');
+            try {
+              await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+              const backupInfo = await crypto.getKeyBackupInfo();
+              if (backupInfo) {
+                console.log('[Matrix Crypto] Restoring keys from backup...');
+                await crypto.restoreKeyBackup();
+                console.log('[Matrix Crypto] Key restore complete');
+              }
+              setSecuritySetupPhase('idle');
+            } catch (restoreErr) {
+              console.warn('[Matrix Crypto] Failed to restore from backup:', restoreErr);
+              setSecuritySetupPhase('idle');
+            }
+          } else {
+            console.log('[Matrix Crypto] Security setup state unclear, staying idle');
+            setSecuritySetupPhase('idle');
+          }
+        } catch (secretStorageErr: unknown) {
+          console.warn('[Matrix Crypto] Secret storage check failed, assuming fresh setup:', (secretStorageErr as Error)?.message);
+          setHasExistingBackup(false);
+          setSecuritySetupPhase('choose_method');
+        }
+      } else {
+        setIsCryptoEnabled(false);
+        setCryptoVersion(null);
+        console.warn('Crypto initialization returned no crypto instance');
+      }
+
+      // Set up event handlers
+      let roomReconciliationDone = false;
+      let crossSigningKeyLoadDone = false;
+
+      // Inline function to reconcile room mappings
+      const reconcileRoomMappingsForClient = async (clientInstance: MatrixClient) => {
+        try {
+          console.log('[Matrix] Reconciling room mappings with actual membership...');
+
+          const joinedRooms = clientInstance.getRooms();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const joinedRoomIds = new Set(joinedRooms.map((r: any) => r.roomId));
+          console.log(`[Matrix] Client is joined to ${joinedRoomIds.size} rooms`);
+
+          const response = await fetch('/api/matrix/rooms', {
+            credentials: 'include',
+          });
+
+          if (!response.ok) {
+            console.error('[Matrix] Failed to fetch room mappings:', await response.text());
+            return;
+          }
+
+          const data = await response.json();
+          const dbRooms: Array<{
+            conversationId: string;
+            matrixRoomId: string;
+            title: string;
+            bridgeType: string;
+          }> = data.rooms || [];
+
+          console.log(`[Matrix] Database has ${dbRooms.length} room mappings`);
+
+          const staleRoomIds: string[] = [];
+          const roomsRejoined: string[] = [];
+          const roomsToVerify: string[] = [];
+
+          for (const dbRoom of dbRooms) {
+            if (!joinedRoomIds.has(dbRoom.matrixRoomId)) {
+              console.log(`[Matrix] Stale mapping detected: ${dbRoom.title} (${dbRoom.matrixRoomId})`);
+
+              try {
+                console.log(`[Matrix] Attempting to rejoin room ${dbRoom.matrixRoomId}...`);
+                await clientInstance.joinRoom(dbRoom.matrixRoomId);
+                console.log(`[Matrix] Successfully rejoined room ${dbRoom.matrixRoomId}`);
+                roomsRejoined.push(dbRoom.matrixRoomId);
+              } catch (joinErr: unknown) {
+                const errMsg = (joinErr as { message?: string; data?: { error?: string } })?.message || (joinErr as { data?: { error?: string } })?.data?.error || String(joinErr);
+                console.log(`[Matrix] Cannot rejoin room ${dbRoom.matrixRoomId}: ${errMsg}`);
+                staleRoomIds.push(dbRoom.matrixRoomId);
+              }
+            } else {
+              roomsToVerify.push(dbRoom.matrixRoomId);
+            }
+          }
+
+          console.log(`[Matrix] Verifying membership for ${roomsToVerify.length} rooms...`);
+          for (const roomId of roomsToVerify) {
+            const room = clientInstance.getRoom(roomId);
+            if (room) {
+              const myMembership = room.getMyMembership();
+              if (myMembership !== 'join') {
+                console.log(`[Matrix] Room ${roomId} has membership '${myMembership}', attempting to rejoin...`);
+                try {
+                  await clientInstance.joinRoom(roomId);
+                  console.log(`[Matrix] Successfully rejoined room ${roomId}`);
+                  roomsRejoined.push(roomId);
+                } catch (joinErr: unknown) {
+                  const errMsg = (joinErr as { message?: string; data?: { error?: string } })?.message || (joinErr as { data?: { error?: string } })?.data?.error || String(joinErr);
+                  console.log(`[Matrix] Cannot rejoin room ${roomId}: ${errMsg}`);
+                  staleRoomIds.push(roomId);
+                }
+              }
+            }
+          }
+
+          if (staleRoomIds.length > 0) {
+            console.log(`[Matrix] Deleting ${staleRoomIds.length} stale room mappings...`);
+
+            const deleteResponse = await fetch('/api/matrix/rooms', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({ roomIds: staleRoomIds }),
+            });
+
+            if (deleteResponse.ok) {
+              const result = await deleteResponse.json();
+              console.log(`[Matrix] Cleaned up ${result.deleted} stale room mappings`);
+            } else {
+              console.error('[Matrix] Failed to delete stale mappings:', await deleteResponse.text());
+            }
+          }
+
+          console.log(`[Matrix] Room reconciliation complete:`, {
+            joinedRooms: joinedRoomIds.size,
+            dbMappings: dbRooms.length,
+            rejoinedRooms: roomsRejoined.length,
+            deletedStale: staleRoomIds.length,
+          });
+        } catch (err) {
+          console.error('[Matrix] Room reconciliation failed:', err);
+        }
+      };
+
+      // Track sync cycles for debugging
+      let syncCycleCount = 0;
+      let electronBridgesInitialized = false;
+
+      matrixClient.on(sdk.ClientEvent.Sync, (state: string, prevState: string | null, data?: { nextSyncToken?: string; catchingUp?: boolean }) => {
+        syncCycleCount++;
+        console.log(`Matrix sync state: ${prevState} -> ${state} (cycle #${syncCycleCount}, token: ${data?.nextSyncToken?.substring(0, 20)}..., catchingUp: ${data?.catchingUp})`);
+        setIsConnected(state === 'PREPARED' || state === 'SYNCING');
+
+        // Log detailed sync state periodically
+        if (syncCycleCount % 10 === 0 || state === 'SYNCING') {
+          console.log(`[Matrix Sync] Cycle ${syncCycleCount}: state=${state}, rooms=${matrixClient.getRooms().length}`);
+        }
+
+        if (state === 'PREPARED') {
+          setRooms(matrixClient.getRooms());
+
+          // Initialize Electron bridges when Matrix is ready (macOS iMessage bridge)
+          if (!electronBridgesInitialized && typeof window !== 'undefined' && 'electron' in window) {
+            electronBridgesInitialized = true;
+            const electronApi = window.electron as {
+              invoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
+            };
+            const matrixUserId = matrixClient.getUserId();
+            if (matrixUserId) {
+              console.log('[Matrix] Initializing Electron bridges with Matrix config...');
+              electronApi.invoke('mautrix-imessage:initialize', {
+                homeserverUrl: MATRIX_CONFIG.homeserverUrl,
+                userId: matrixUserId,
+                accessToken: matrixClient.getAccessToken(),
+              }).then(() => {
+                console.log('[Matrix] Electron iMessage bridge initialized');
+              }).catch((err: Error) => {
+                console.warn('[Matrix] Failed to initialize Electron iMessage bridge:', err.message);
+              });
+            }
+          }
+
+          if (!roomReconciliationDone) {
+            roomReconciliationDone = true;
+            (async () => {
+              try {
+                await reconcileRoomMappingsForClient(matrixClient);
+
+                console.log('[Matrix] Syncing existing bridge rooms to database...');
+                const allRooms = matrixClient.getRooms();
+                console.log(`[Matrix] Client has ${allRooms.length} rooms`);
+
+                let syncedCount = 0;
+
+                for (const room of allRooms) {
+                  const members = room.getJoinedMembers() || [];
+
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const bridgeType = detectBridgeType(members.map((m: any) => ({ userId: m.userId, displayName: m.name })));
+
+                  if (bridgeType) {
+                    try {
+                      await fetch('/api/matrix/sync', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                          action: 'syncRoom',
+                          data: {
+                            matrixRoomId: room.roomId,
+                            name: room.name || `${bridgeType} DM`,
+                            isDirect: room.getJoinedMemberCount() === 2,
+                            bridgeType,
+                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                            members: members.map((m: any) => ({
+                              userId: m.userId,
+                              displayName: m.name,
+                            })),
+                          },
+                        }),
+                      });
+                      syncedCount++;
+
+                      try {
+                        await matrixClient.scrollback(room, 50);
+                        console.log(`[Matrix] Scrollback complete for room: ${room.name}`);
+                      } catch (scrollErr) {
+                        console.log(`[Matrix] Scrollback not available for ${room.name}:`, scrollErr);
+                      }
+
+                      const timeline = room.getLiveTimeline();
+                      const events = timeline?.getEvents() || [];
+                      console.log(`[Matrix] Timeline has ${events.length} events for ${room.name || room.roomId}`);
+
+                      let msgCount = 0;
+                      let skippedEncrypted = 0;
+                      let skippedNoContent = 0;
+
+                      for (const event of events) {
+                        const eventType = event.getType();
+                        let msgContent: { body?: string; formatted_body?: string } | null = null;
+                        let wasEncrypted = false;
+
+                        if (eventType === 'm.room.encrypted') {
+                          wasEncrypted = true;
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                          const clearEvent = (event as any).getClearContent?.();
+                          if (clearEvent?.body) {
+                            msgContent = clearEvent as { body?: string; formatted_body?: string };
+                          } else {
+                            try {
+                              if (event.isEncrypted?.() && !(event as { isBeingDecrypted?: () => boolean })?.isBeingDecrypted?.()) {
+                                await matrixClient.decryptEventIfNeeded(event);
+                              }
+                              const decryptedContent = event.getClearContent?.() || event.getContent?.();
+                              if (decryptedContent?.body && !String(decryptedContent.body).includes('m.megolm.v1')) {
+                                msgContent = decryptedContent as { body?: string; formatted_body?: string };
+                              } else {
+                                skippedEncrypted++;
+                              }
+                            } catch {
+                              skippedEncrypted++;
+                            }
+                          }
+                        } else if (eventType === 'm.room.message') {
+                          const content = event.getContent();
+                          if (content?.body) {
+                            msgContent = content as { body?: string; formatted_body?: string };
+                          } else {
+                            skippedNoContent++;
+                          }
+                        }
+
+                        if (msgContent?.body && !msgContent.body.includes('m.megolm.v1.aes-sha2')) {
+                          const eventSender = event.getSender();
+
+                          try {
+                            await fetch('/api/matrix/sync', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              credentials: 'include',
+                              body: JSON.stringify({
+                                action: 'syncMessage',
+                                data: {
+                                  matrixEventId: event.getId(),
+                                  matrixRoomId: room.roomId,
+                                  sender: eventSender,
+                                  senderDisplayName: room.getMember(eventSender || '')?.name,
+                                  content: msgContent.body,
+                                  htmlContent: msgContent.formatted_body,
+                                  timestamp: event.getTs(),
+                                  isEncrypted: wasEncrypted || event.isEncrypted?.() || false,
+                                  eventType: wasEncrypted ? 'm.room.encrypted' : eventType,
+                                  direction: eventSender === matrixClient.getUserId() ? 'OUTBOUND' : 'INBOUND',
+                                },
+                              }),
+                            });
+                            msgCount++;
+                          } catch {
+                            // Silently skip failed messages
+                          }
+                        }
+                      }
+                      console.log(`[Matrix] Synced ${msgCount} messages from ${room.name || room.roomId}`, {
+                        skippedEncrypted,
+                        skippedNoContent,
+                        totalEventsProcessed: events.length,
+                      });
+                    } catch (err) {
+                      console.error(`[Matrix] Failed to sync room ${room.roomId}:`, err);
+                    }
+                  }
+                }
+
+                console.log(`[Matrix] Synced ${syncedCount} bridge rooms to database`);
+              } catch (err) {
+                console.error('[Matrix] Room sync error:', err);
+              }
+            })();
+          }
+        }
+      });
+
+      const processedEventIds = new Set<string>();
+
+      let roomUpdateTimeout: NodeJS.Timeout | null = null;
+      const scheduleRoomUpdate = () => {
+        if (roomUpdateTimeout) return;
+        roomUpdateTimeout = setTimeout(() => {
+          roomUpdateTimeout = null;
+          setRooms([...matrixClient.getRooms()]);
+        }, 500);
+      };
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      matrixClient.on(sdk.RoomEvent.Timeline, async (event: any, room: any, toStartOfTimeline?: boolean) => {
+        scheduleRoomUpdate();
+
+        const eventType = event.getType();
+        const sender = event.getSender?.();
+        const roomId = room?.roomId;
+
+        // Debug: Log ALL events for bridge bot rooms (not just messages)
+        const isBridgeBotRoom = room?.getJoinedMembers?.()?.some((m: { userId: string }) =>
+          m.userId.includes('whatsappbot') || m.userId.includes('discordbot') ||
+          m.userId.includes('slackbot') || m.userId.includes('signalbot')
+        );
+        if (isBridgeBotRoom) {
+          console.log(`[Matrix Debug] Timeline event in bridge room:`, {
+            roomId,
+            eventType,
+            sender,
+            eventId: event.getId?.(),
+            toStartOfTimeline,
+            isEncrypted: event.isEncrypted?.(),
+            isBeingDecrypted: event.isBeingDecrypted?.(),
+            isDecryptionFailure: event.isDecryptionFailure?.(),
+          });
+        }
+
+        if (eventType !== 'm.room.message' && eventType !== 'm.room.encrypted') return;
+
+        const eventId = event.getId();
+
+        if (processedEventIds.has(eventId)) return;
+        processedEventIds.add(eventId);
+
+        if (processedEventIds.size > 1000) {
+          const iterator = processedEventIds.values();
+          for (let i = 0; i < 500; i++) iterator.next();
+          processedEventIds.clear();
+        }
+
+        const isHistorical = toStartOfTimeline === true || event.getAge() > 30000;
+
+        if (event.isBeingDecrypted?.()) return;
+        if (event.isDecryptionFailure?.()) {
+          console.log('[Matrix] Decryption failed for event:', eventId);
+          return;
+        }
+
+        let content = event.getContent();
+        const wasEncrypted = eventType === 'm.room.encrypted';
+
+        if (wasEncrypted) {
+          const clearContent = event.getClearContent?.();
+          if (clearContent?.body) {
+            content = clearContent;
+            console.log('[Matrix] Using decrypted content for event:', eventId);
+          } else if (!content?.body || String(content.body).includes('m.megolm.v1')) {
+            console.log('[Matrix] Event still encrypted, waiting for decryption:', eventId);
+            return;
+          }
+        }
+
+        if (!content?.body) return;
+
+        if (!isHistorical) {
+          console.log('[Matrix] New message in room:', roomId, 'from:', sender);
+        }
+
+        const messageContent = content.body;
+        if (!messageContent || messageContent.includes('m.megolm.v1.aes-sha2')) {
+          console.log('[Matrix] Skipping sync - content appears to be encrypted ciphertext');
+          return;
+        }
+
+        syncMessageToPrisma({
+          matrixEventId: eventId,
+          matrixRoomId: roomId,
+          sender,
+          senderDisplayName: room?.getMember(sender)?.name,
+          content: messageContent,
+          htmlContent: content.formatted_body,
+          timestamp: event.getTs(),
+          isEncrypted: wasEncrypted || event.isEncrypted?.() || false,
+          eventType: wasEncrypted ? 'm.room.encrypted' : eventType,
+          direction: sender === matrixClient.getUserId() ? 'OUTBOUND' : 'INBOUND',
+        }, {
+          matrixRoomId: roomId,
+          name: room?.name,
+          isDirect: room?.getJoinedMemberCount?.() === 2,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          members: room?.getJoinedMembers?.()?.map((m: any) => ({
+            userId: m.userId,
+            displayName: m.name,
+          })),
+        }).catch(err => {
+          console.error('[Matrix] Failed to sync message:', err);
+        });
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      matrixClient.on(sdk.RoomMemberEvent.Membership, async (event: any, member: any) => {
+        if (member.membership === 'invite' && member.userId === matrixClient.getUserId()) {
+          const sender = event.getSender();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (sender && Object.values(BRIDGE_BOTS).includes(sender as any)) {
+            console.log(`Auto-accepting invite from bridge bot: ${sender}`);
+            try {
+              await matrixClient.joinRoom(member.roomId);
+              console.log(`Successfully joined room ${member.roomId} from ${sender}`);
+
+              setTimeout(async () => {
+                const room = matrixClient.getRoom(member.roomId);
+                if (room) {
+                  console.log(`[Matrix] Syncing newly joined room: ${room.name || member.roomId}`);
+
+                  let bridgeType: string | undefined;
+                  if (sender.includes('@discordbot:')) bridgeType = 'DISCORD';
+                  else if (sender.includes('@whatsappbot:')) bridgeType = 'WHATSAPP';
+                  else if (sender.includes('@slackbot:')) bridgeType = 'SLACK';
+                  else if (sender.includes('@signalbot:')) bridgeType = 'SIGNAL';
+                  else if (sender.includes('@telegrambot:')) bridgeType = 'TELEGRAM';
+                  else if (sender.includes('@imessagebot:')) bridgeType = 'IMESSAGE';
+
+                  const members = room.getJoinedMembers() || [];
+
+                  try {
+                    await fetch('/api/matrix/sync', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({
+                        action: 'syncRoom',
+                        data: {
+                          matrixRoomId: member.roomId,
+                          name: room.name || `${bridgeType || 'Bridge'} DM`,
+                          isDirect: room.getJoinedMemberCount() === 2,
+                          bridgeType,
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                          members: members.map((m: any) => ({
+                            userId: m.userId,
+                            displayName: m.name,
+                          })),
+                        },
+                      }),
+                    });
+                    console.log(`[Matrix] Successfully synced new ${bridgeType} room`);
+                  } catch (err) {
+                    console.error(`[Matrix] Failed to sync new room:`, err);
+                  }
+                }
+              }, 1000);
+            } catch (err) {
+              console.error(`Failed to join room ${member.roomId}:`, err);
+            }
+          }
+        }
+      });
+
+      // Handle crypto events
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crypto.verificationRequestReceived', (request: any) => {
+        console.log('[Matrix Crypto] Verification request received:', request?.userId);
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crypto.keyBackupStatus', (enabled: boolean) => {
+        console.log('[Matrix Crypto] Key backup status:', enabled);
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crossSigning.keysChanged', async () => {
+        console.log('[Matrix Crypto] Cross-signing keys changed');
+
+        // Now that public keys have arrived, try to load private keys from secret storage
+        if (!crossSigningKeyLoadDone && crypto && pendingRecoveryKeyRef.current) {
+          crossSigningKeyLoadDone = true;
+          try {
+            const csStatus = await crypto.getCrossSigningStatus();
+            console.log('[Matrix Crypto] Status after keysChanged:', csStatus);
+
+            if (csStatus.publicKeysOnDevice &&
+                csStatus.privateKeysInSecretStorage &&
+                (!csStatus.privateKeysCachedLocally?.masterKey ||
+                 !csStatus.privateKeysCachedLocally?.selfSigningKey ||
+                 !csStatus.privateKeysCachedLocally?.userSigningKey)) {
+              console.log('[Matrix Crypto] Loading cross-signing private keys from secret storage...');
+              await crypto.bootstrapCrossSigning({
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                authUploadDeviceSigningKeys: async (makeRequest: any) => {
+                  await makeRequest(null);
+                },
+              });
+              console.log('[Matrix Crypto] Cross-signing keys loaded successfully');
+
+              // Load the session backup private key from secret storage
+              // This is essential for decrypting messages from backup
+              try {
+                await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+                console.log('[Matrix Crypto] Session backup key loaded from secret storage');
+              } catch (backupKeyErr) {
+                console.log('[Matrix Crypto] Failed to load backup key:', (backupKeyErr as Error)?.message);
+              }
+
+              // Now check and enable key backup
+              const backupVersion = await crypto.getActiveSessionBackupVersion();
+              console.log('[Matrix Crypto] Active backup version after key load:', backupVersion);
+
+              // Verify backup is properly enabled
+              const backupInfo = await crypto.checkKeyBackupAndEnable();
+              console.log('[Matrix Crypto] Backup trust after key load:', backupInfo?.trustInfo);
+            }
+          } catch (err) {
+            console.log('[Matrix Crypto] Cross-signing key load attempt:', (err as Error)?.message);
+          }
+        }
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crypto.devicesUpdated', (userIds: string[], initialFetch: boolean) => {
+        console.log('[Matrix Crypto] Devices updated for:', userIds, 'initial:', initialFetch);
+      });
+
+      // Log to-device events (room key sharing)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      matrixClient.on(sdk.ClientEvent.ToDeviceEvent, (event: any) => {
+        const eventType = event.getType?.();
+        const sender = event.getSender?.();
+        console.log(`[Matrix ToDevice] Received to-device event:`, {
+          type: eventType,
+          sender,
+          content: event.getContent?.(),
+        });
+      });
+
+      // Log room key events from crypto
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crypto.roomKeyReceived', (roomId: string, sessionId: string) => {
+        console.log(`[Matrix Crypto] Room key received for room ${roomId}, session ${sessionId}`);
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (matrixClient as any).on('crypto.roomKeyRequestCancellation', (req: any) => {
+        console.log('[Matrix Crypto] Room key request cancellation:', req);
+      });
+
+      matrixClient.on(sdk.HttpApiEvent.SessionLoggedOut, () => {
+        console.log('[Matrix] Session logged out');
+        setIsConnected(false);
+        setError('Session logged out');
+      });
+
+      // Handle decryption events
+      const decryptionFailures = new Set<string>();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      matrixClient.on(sdk.MatrixEventEvent.Decrypted, (event: any) => {
+        const eventId = event.getId?.();
+        const roomId = event.getRoomId?.();
+        const sender = event.getSender?.();
+
+        if (event.isDecryptionFailure?.()) {
+          if (!decryptionFailures.has(eventId)) {
+            decryptionFailures.add(eventId);
+            if (decryptionFailures.size <= 5) {
+              console.log('[Matrix Crypto] Cannot decrypt event (missing room keys):', {
+                eventId,
+                roomId,
+                sender,
+                error: event.getDecryptionFailureReason?.(),
+              });
+            } else if (decryptionFailures.size === 6) {
+              console.log('[Matrix Crypto] Additional decryption failures suppressed');
+            }
+          }
+        } else {
+          // Successful decryption
+          console.log('[Matrix Crypto] Successfully decrypted event:', {
+            eventId,
+            roomId,
+            sender,
+            hasBody: !!event.getContent?.()?.body,
+          });
+        }
+      });
+
+      // Handle sync errors
+      matrixClient.on(sdk.ClientEvent.SyncUnexpectedError, (error: Error) => {
+        console.error('[Matrix Sync] Unexpected sync error:', error);
+      });
+
+      await matrixClient.startClient({
+        initialSyncLimit: 20,
+        lazyLoadMembers: true,
+      });
+
+      setClient(matrixClient);
+      setUserId(matrixUserId);
+      setError(null);
+
+      // Debug: expose client globally for console diagnostics
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window as any).__MATRIX_CLIENT__ = matrixClient;
+
+      console.log('Matrix client initialized with Rust E2E encryption');
+    } catch (err: unknown) {
+      console.error('Failed to initialize Matrix client:', err);
+
+      const error = err as { message?: string; data?: { error?: string }; errcode?: string };
+      const errorStr = JSON.stringify(err);
+      const isKeyConflict =
+        error?.message?.includes('already exists') ||
+        error?.message?.includes('unpickling') ||
+        error?.message?.includes('failed to be decrypted') ||
+        error?.data?.error?.includes('already exists') ||
+        (error?.errcode === 'M_UNKNOWN' && errorStr.includes('already exists')) ||
+        errorStr.includes('unpickling');
+
+      if (isKeyConflict && !isRetry) {
+        console.log('[Matrix] Key conflict detected, stopping client and clearing ALL stores...');
+
+        if (tempClient) {
+          try {
+            tempClient.stopClient();
+            tempClient.removeAllListeners();
+            console.log('[Matrix] Client stopped for key conflict recovery');
+          } catch (stopErr) {
+            console.warn('[Matrix] Error stopping client:', stopErr);
+          }
+        }
+
+        await clearStores(undefined, true);
+        initializingRef.current = false;
+        try {
+          const newCreds = await requestNewDevice();
+          return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+        } catch (recoverErr) {
+          console.error('[Matrix] Failed to get new device:', recoverErr);
+          setError('Failed to recover from key conflict');
+          throw recoverErr;
+        }
+      }
+
+      setError(err instanceof Error ? err.message : 'Failed to initialize crypto');
+      throw err;
+    } finally {
+      initializingRef.current = false;
+    }
+  }, [loadSdk, clearStores, requestNewDevice, checkCryptoStoreExists, client]);
+
+  // Auto-connect when session is available
+  useEffect(() => {
+    if (sessionStatus === 'loading') return;
+    if (!session?.user) {
+      setIsLoading(false);
+      return;
+    }
+    if (client || initializingRef.current) return;
+
+    initializingRef.current = true;
+
+    const connect = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const credentials = await fetchMatrixCredentials();
+        if (credentials.provisioned) {
+          await initializeClient(
+            credentials.accessToken,
+            credentials.userId,
+            credentials.deviceId,
+            credentials.password
+          );
+        }
+      } catch (err) {
+        console.error('Failed to connect to Matrix:', err);
+        setError(err instanceof Error ? err.message : 'Failed to connect');
+        initializingRef.current = false;
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    connect();
+  }, [session, sessionStatus, client, fetchMatrixCredentials, initializeClient]);
+
+  // Reconnect manually
+  const reconnect = useCallback(async () => {
+    if (client) {
+      client.stopClient();
+      client.removeAllListeners();
+      setClient(null);
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const credentials = await fetchMatrixCredentials();
+      if (credentials.provisioned) {
+        await initializeClient(
+          credentials.accessToken,
+          credentials.userId,
+          credentials.deviceId,
+          credentials.password
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reconnect');
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [client, fetchMatrixCredentials, initializeClient]);
+
+  // Disconnect
+  const disconnect = useCallback(() => {
+    if (client) {
+      client.stopClient();
+      client.removeAllListeners();
+    }
+    setClient(null);
+    setIsConnected(false);
+    setUserId(null);
+    setRooms([]);
+    setError(null);
+    setIsCryptoEnabled(false);
+    setCryptoVersion(null);
+  }, [client]);
+
+  const getRoom = useCallback((roomId: string) => {
+    return client?.getRoom(roomId) || null;
+  }, [client]);
+
+  const isRoomEncrypted = useCallback((roomId: string): boolean => {
+    const room = client?.getRoom(roomId);
+    return room?.hasEncryptionStateEvent() ?? false;
+  }, [client]);
+
+  // Send message
+  const sendMessage = useCallback(async (roomId: string, message: string, replyToEventId?: string, retryCount = 0) => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    const room = client.getRoom(roomId);
+    const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
+
+    if (isEncrypted && room) {
+      console.log(`[Matrix] Room ${roomId} is encrypted, preparing to encrypt...`);
+      try {
+        await ensureRoomCryptoRegistered(room);
+
+        const crypto = client.getCrypto();
+        if (crypto) {
+          const members = room.getJoinedMembers();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const memberIds = members.map((m: any) => m.userId);
+
+          // Find bridge bot users - they need special handling for E2E
+          const bridgeBotIds = memberIds.filter((id: string) =>
+            id.includes('bot:') ||
+            Object.values(BRIDGE_BOTS).some(botId => id === botId)
+          );
+
+          console.log(`[Matrix] Downloading keys for ${memberIds.length} room members (${bridgeBotIds.length} bridge bots)...`);
+
+          // Download device keys with forced refresh via crypto API
+          const deviceInfo = await crypto.getUserDeviceInfo(memberIds, true);
+
+          // Log device info for debugging
+          for (const botId of bridgeBotIds) {
+            const botDevices = deviceInfo.get(botId);
+            if (botDevices && botDevices.size > 0) {
+              console.log(`[Matrix] Bridge bot ${botId} has ${botDevices.size} device(s)`);
+              for (const [deviceId] of botDevices) {
+                console.log(`[Matrix]   - Device: ${deviceId}`);
+              }
+            } else {
+              console.log(`[Matrix] Bridge bot ${botId} has no known devices - keys may not be shared`);
+            }
+          }
+
+          console.log(`[Matrix] Device keys downloaded for room members`);
+
+          // Small delay to ensure crypto backend has processed device keys
+          await new Promise(resolve => setTimeout(resolve, 100));
+
+          await crypto.prepareToEncrypt(room);
+          console.log(`[Matrix] Encryption prepared for room ${roomId}`);
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to prepare encryption for room ${roomId}:`, err);
+      }
+    }
+
+    try {
+      const content: Record<string, unknown> = {
+        msgtype: 'm.text',
+        body: message,
+      };
+
+      if (replyToEventId) {
+        const replyEvent = room?.findEventById(replyToEventId);
+        const replyBody = replyEvent?.getContent()?.body || '';
+        const replySender = replyEvent?.getSender() || '';
+
+        content.body = `> <${replySender}> ${replyBody.split('\n')[0]}\n\n${message}`;
+        content.format = 'org.matrix.custom.html';
+        content.formatted_body = `<mx-reply><blockquote><a href="https://matrix.to/#/${roomId}/${replyToEventId}">In reply to</a> <a href="https://matrix.to/#/${replySender}">${replySender}</a><br/>${replyBody}</blockquote></mx-reply>${message}`;
+        content['m.relates_to'] = {
+          'm.in_reply_to': {
+            event_id: replyToEventId,
+          },
+        };
+      }
+
+      await client.sendMessage(roomId, content);
+    } catch (err: unknown) {
+      const error = err as { errcode?: string; message?: string; data?: { errcode?: string; error?: string } };
+      const errCode = error?.errcode || error?.data?.errcode;
+      const errMsg = error?.message || error?.data?.error || String(err);
+
+      if ((errCode === 'M_FORBIDDEN' && errMsg.includes('not in room')) && retryCount === 0) {
+        console.log(`[Matrix] Not in room ${roomId}, attempting to rejoin...`);
+
+        try {
+          await client.joinRoom(roomId);
+          console.log(`[Matrix] Successfully rejoined room ${roomId}, retrying send...`);
+          await new Promise(resolve => setTimeout(resolve, 500));
+          return sendMessage(roomId, message, replyToEventId, 1);
+        } catch (joinErr: unknown) {
+          const joinErrMsg = (joinErr as { message?: string; data?: { error?: string } })?.message || (joinErr as { data?: { error?: string } })?.data?.error || String(joinErr);
+          console.error(`[Matrix] Failed to rejoin room ${roomId}:`, joinErrMsg);
+
+          console.log(`[Matrix] Marking stale room for cleanup: ${roomId}`);
+
+          try {
+            await fetch('/api/matrix/rooms', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({ roomIds: [roomId] }),
+            });
+            console.log(`[Matrix] Stale room ${roomId} removed from database`);
+          } catch (cleanupErr) {
+            console.error(`[Matrix] Failed to cleanup stale room:`, cleanupErr);
+          }
+
+          throw new Error('This conversation is no longer available. The contact may need to message you again to start a new conversation.');
+        }
+      }
+
+      throw err;
+    }
+  }, [client, ensureRoomCryptoRegistered]);
+
+  // Send attachment
+  const sendAttachment = useCallback(async (
+    roomId: string,
+    file: File,
+    progressCallback?: (percent: number) => void
+  ): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    const room = client.getRoom(roomId);
+    const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
+
+    let msgtype: string;
+    if (file.type.startsWith('image/')) {
+      msgtype = 'm.image';
+    } else if (file.type.startsWith('video/')) {
+      msgtype = 'm.video';
+    } else if (file.type.startsWith('audio/')) {
+      msgtype = 'm.audio';
+    } else {
+      msgtype = 'm.file';
+    }
+
+    if (isEncrypted && room) {
+      try {
+        await ensureRoomCryptoRegistered(room);
+        const crypto = client.getCrypto();
+        if (crypto) {
+          const members = room.getJoinedMembers();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const memberIds = members.map((m: any) => m.userId);
+          await crypto.getUserDeviceInfo(memberIds, true);
+          await crypto.prepareToEncrypt(room);
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to prepare encryption for attachment:`, err);
+      }
+    }
+
+    try {
+      console.log(`[Matrix] Uploading file: ${file.name} (${file.size} bytes, ${file.type})`);
+
+      const uploadResponse = await client.uploadContent(file, {
+        name: file.name,
+        progressHandler: (progress: { loaded: number; total: number }) => {
+          if (progressCallback && progress.total > 0) {
+            progressCallback(Math.round((progress.loaded / progress.total) * 100));
+          }
+        },
+      });
+
+      const mxcUrl = uploadResponse.content_uri;
+      console.log(`[Matrix] File uploaded, MXC URL: ${mxcUrl}`);
+
+      const content: Record<string, unknown> = {
+        msgtype,
+        body: file.name,
+        url: mxcUrl,
+        info: {
+          size: file.size,
+          mimetype: file.type,
+        },
+      };
+
+      if (msgtype === 'm.image' && typeof window !== 'undefined') {
+        try {
+          const dimensions = await getImageDimensions(file);
+          (content.info as Record<string, unknown>).w = dimensions.width;
+          (content.info as Record<string, unknown>).h = dimensions.height;
+        } catch {
+          // Ignore dimension errors
+        }
+      }
+
+      await client.sendMessage(roomId, content);
+      console.log(`[Matrix] Attachment sent successfully`);
+
+      return mxcUrl;
+    } catch (err) {
+      console.error(`[Matrix] Failed to send attachment:`, err);
+      throw err;
+    }
+  }, [client, ensureRoomCryptoRegistered]);
+
+  // Helper to get image dimensions
+  const getImageDimensions = (file: File): Promise<{ width: number; height: number }> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.width, height: img.height });
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
+  // Read receipt functions
+  const setReadReceiptPrivacy = useCallback((isPrivate: boolean) => {
+    setReadReceiptPrivacyState(isPrivate);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('matrix-read-receipt-privacy', String(isPrivate));
+    }
+    console.log(`[Matrix] Read receipt privacy set to: ${isPrivate ? 'private' : 'public'}`);
+  }, []);
+
+  const sendReadReceipt = useCallback(async (roomId: string, eventId: string) => {
+    if (!client) {
+      console.warn('[Matrix] Cannot send read receipt: not connected');
+      return;
+    }
+
+    try {
+      const room = client.getRoom(roomId);
+      if (!room) {
+        console.warn('[Matrix] Cannot send read receipt: room not found');
+        return;
+      }
+
+      const event = room.findEventById(eventId);
+      if (!event) {
+        console.warn('[Matrix] Cannot send read receipt: event not found');
+        return;
+      }
+
+      const receiptType = readReceiptPrivacy ? 'm.read.private' : 'm.read';
+      await client.sendReadReceipt(event, receiptType);
+      console.log(`[Matrix] Sent ${receiptType} receipt for event ${eventId}`);
+    } catch (err) {
+      console.error('[Matrix] Failed to send read receipt:', err);
+    }
+  }, [client, readReceiptPrivacy]);
+
+  const getReadReceipts = useCallback((roomId: string, eventId: string): ReadReceipt[] => {
+    if (!client) return [];
+
+    try {
+      const room = client.getRoom(roomId);
+      if (!room) return [];
+
+      const event = room.findEventById(eventId);
+      if (!event) return [];
+
+      const receipts = room.getReceiptsForEvent(event);
+      if (!receipts || !receipts.length) return [];
+
+      return receipts
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .filter((r: any) => r.type === 'm.read')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((r: any) => {
+          const member = room.getMember(r.userId);
+          return {
+            userId: r.userId,
+            displayName: member?.name,
+            avatarUrl: member?.getAvatarUrl?.(client.baseUrl, 24, 24, 'crop', false),
+            timestamp: r.data?.ts || Date.now(),
+          };
+        })
+        .filter((r: ReadReceipt) => r.userId !== client.getUserId());
+    } catch (err) {
+      console.error('[Matrix] Failed to get read receipts:', err);
+      return [];
+    }
+  }, [client]);
+
+  // MSC3827 Disappearing Messages Functions
+  const getDisappearingTimer = useCallback((roomId: string): number | null => {
+    if (roomRetentionPolicies[roomId] !== undefined) {
+      return roomRetentionPolicies[roomId];
+    }
+
+    if (!client) return null;
+
+    try {
+      const room = client.getRoom(roomId);
+      if (!room) return null;
+
+      const retentionEvent = room.currentState?.getStateEvents('m.room.retention', '');
+      if (retentionEvent) {
+        const content = retentionEvent.getContent();
+        const maxLifetime = content?.max_lifetime;
+        if (typeof maxLifetime === 'number' && maxLifetime > 0) {
+          return maxLifetime;
+        }
+      }
+    } catch (err) {
+      console.error('[Matrix] Failed to get disappearing timer:', err);
+    }
+
+    return null;
+  }, [client, roomRetentionPolicies]);
+
+  const setDisappearingTimer = useCallback(async (roomId: string, durationMs: number | null): Promise<void> => {
+    if (!client) {
+      throw new Error('Not connected to Matrix');
+    }
+
+    try {
+      const room = client.getRoom(roomId);
+      if (!room) {
+        throw new Error('Room not found');
+      }
+
+      console.log(`[Matrix] Setting disappearing timer for room ${roomId}:`, durationMs);
+
+      const retentionContent = durationMs !== null
+        ? {
+            max_lifetime: durationMs,
+            min_lifetime: 0,
+          }
+        : {
+            max_lifetime: 0,
+          };
+
+      await client.sendStateEvent(roomId, 'm.room.retention', retentionContent, '');
+
+      setRoomRetentionPolicies(prev => ({
+        ...prev,
+        [roomId]: durationMs,
+      }));
+
+      console.log(`[Matrix] Disappearing timer set successfully for room ${roomId}`);
+    } catch (err) {
+      console.error('[Matrix] Failed to set disappearing timer:', err);
+      throw err;
+    }
+  }, [client]);
+
+  // Security setup functions
+  const createSecretStorageWithPassphrase = useCallback(async (passphrase: string): Promise<{ recoveryKey: string } | null> => {
+    if (!client) {
+      setSecuritySetupError('Matrix client not connected');
+      return null;
+    }
+    try {
+      const crypto = client.getCrypto();
+      if (!crypto) {
+        setSecuritySetupError('Encryption not available');
+        return null;
+      }
+
+      const recoveryKey = await crypto.createRecoveryKeyFromPassphrase(passphrase);
+      pendingRecoveryKeyRef.current = recoveryKey;
+
+      console.log('[Matrix Crypto] Bootstrapping cross-signing...');
+      await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: true, // Force new keys even if orphaned keys exist locally
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        authUploadDeviceSigningKeys: async (makeRequest: any) => {
+          try {
+            await makeRequest(null);
+          } catch (err: unknown) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const uiaErr = err as any;
+            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+              console.log('[Matrix Crypto] UIA required, authenticating with password...');
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+            } else {
+              throw err;
+            }
+          }
+        },
+      });
+
+      console.log('[Matrix Crypto] Bootstrapping secret storage...');
+      await crypto.bootstrapSecretStorage({
+        setupNewSecretStorage: true, // Force new storage even if orphaned data exists
+        createSecretStorageKey: async () => recoveryKey,
+        setupNewKeyBackup: true,
+      });
+
+      console.log('[Matrix Crypto] Secret storage bootstrapped with passphrase');
+      return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
+    } catch (err) {
+      console.error('[Matrix Crypto] Failed to create secret storage:', err);
+      setSecuritySetupError(err instanceof Error ? err.message : 'Failed to create security key');
+      return null;
+    }
+  }, [client, userId]);
+
+  const createSecretStorageWithGeneratedKey = useCallback(async (): Promise<{ recoveryKey: string } | null> => {
+    if (!client) {
+      setSecuritySetupError('Matrix client not connected');
+      return null;
+    }
+    try {
+      const crypto = client.getCrypto();
+      if (!crypto) {
+        setSecuritySetupError('Encryption not available');
+        return null;
+      }
+
+      const recoveryKey = await crypto.createRecoveryKeyFromPassphrase();
+      pendingRecoveryKeyRef.current = recoveryKey;
+
+      console.log('[Matrix Crypto] Bootstrapping cross-signing...');
+      await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: true, // Force new keys even if orphaned keys exist locally
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        authUploadDeviceSigningKeys: async (makeRequest: any) => {
+          try {
+            await makeRequest(null);
+          } catch (err: unknown) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const uiaErr = err as any;
+            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+              console.log('[Matrix Crypto] UIA required, authenticating with password...');
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+            } else {
+              throw err;
+            }
+          }
+        },
+      });
+
+      console.log('[Matrix Crypto] Bootstrapping secret storage...');
+      await crypto.bootstrapSecretStorage({
+        setupNewSecretStorage: true, // Force new storage even if orphaned data exists
+        createSecretStorageKey: async () => recoveryKey,
+        setupNewKeyBackup: true,
+      });
+
+      console.log('[Matrix Crypto] Secret storage bootstrapped with generated key');
+
+      try {
+        const matrixUserId = client.getUserId();
+        if (matrixUserId && recoveryKey.encodedPrivateKey) {
+          const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+          localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+          console.log('[Matrix Crypto] Recovery key cached for device');
+        }
+      } catch (storageErr) {
+        console.warn('[Matrix Crypto] Failed to cache recovery key:', storageErr);
+      }
+
+      return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
+    } catch (err) {
+      console.error('[Matrix Crypto] Failed to create secret storage:', err);
+      setSecuritySetupError(err instanceof Error ? err.message : 'Failed to generate security key');
+      return null;
+    }
+  }, [client, userId]);
+
+  const restoreWithRecoveryKey = useCallback(async (recoveryKey: string): Promise<boolean> => {
+    if (!client) {
+      setSecuritySetupError('Matrix client not connected');
+      return false;
+    }
+    try {
+      const crypto = client.getCrypto();
+      if (!crypto) {
+        setSecuritySetupError('Encryption not available');
+        return false;
+      }
+
+      const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+      const decodedKey = decodeRecoveryKey(recoveryKey);
+
+      pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: recoveryKey };
+      console.log('[Matrix Crypto] Set pending recovery key for restore');
+
+      await crypto.bootstrapSecretStorage({
+        createSecretStorageKey: async () => ({ privateKey: decodedKey }),
+      });
+
+      try {
+        const matrixUserId = client.getUserId();
+        if (matrixUserId) {
+          const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+          localStorage.setItem(storageKey, recoveryKey);
+          console.log('[Matrix Crypto] Recovery key cached for device');
+        }
+      } catch (storageErr) {
+        console.warn('[Matrix Crypto] Failed to cache recovery key:', storageErr);
+      }
+
+      await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+
+      const backupInfo = await crypto.getKeyBackupInfo();
+      if (backupInfo) {
+        console.log('[Matrix Crypto] Restoring keys from backup...');
+        await crypto.restoreKeyBackup();
+        console.log('[Matrix Crypto] Key restore complete');
+      }
+
+      return true;
+    } catch (err) {
+      console.error('[Matrix Crypto] Failed to restore with recovery key:', err);
+      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid recovery key or passphrase');
+      return false;
+    }
+  }, [client]);
+
+  const restoreWithPassphrase = useCallback(async (passphrase: string): Promise<boolean> => {
+    if (!client) {
+      setSecuritySetupError('Matrix client not connected');
+      return false;
+    }
+    try {
+      const crypto = client.getCrypto();
+      if (!crypto) {
+        setSecuritySetupError('Encryption not available');
+        return false;
+      }
+
+      const keyInfo = await client.secretStorage.getDefaultKeyId();
+      if (!keyInfo) {
+        setSecuritySetupError('No secret storage key found');
+        return false;
+      }
+
+      const keys = await client.secretStorage.isStored('m.cross_signing.master');
+      if (!keys || !keys[keyInfo]) {
+        setSecuritySetupError('Secret storage not properly configured');
+        return false;
+      }
+
+      const keyDescription = keys[keyInfo];
+      if (!keyDescription.passphrase) {
+        setSecuritySetupError('This backup was not created with a passphrase');
+        return false;
+      }
+
+      const { deriveRecoveryKeyFromPassphrase } = await import('matrix-js-sdk/lib/crypto-api/key-passphrase');
+      const derivedKey = await deriveRecoveryKeyFromPassphrase(
+        passphrase,
+        keyDescription.passphrase.salt,
+        keyDescription.passphrase.iterations
+      );
+
+      await crypto.bootstrapSecretStorage({
+        createSecretStorageKey: async () => ({ privateKey: derivedKey }),
+      });
+
+      await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+
+      const backupInfo = await crypto.getKeyBackupInfo();
+      if (backupInfo) {
+        console.log('[Matrix Crypto] Restoring keys from backup...');
+        await crypto.restoreKeyBackup();
+        console.log('[Matrix Crypto] Key restore complete');
+      }
+
+      return true;
+    } catch (err) {
+      console.error('[Matrix Crypto] Failed to restore with passphrase:', err);
+      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid passphrase');
+      return false;
+    }
+  }, [client]);
+
+  const skipSecuritySetup = useCallback(() => {
+    setSecuritySetupPhase('idle');
+    setSecuritySetupError(null);
+    console.log('[Matrix Crypto] User skipped security setup');
+  }, []);
+
+  const completeSecuritySetup = useCallback(() => {
+    setSecuritySetupPhase('idle');
+    setSecuritySetupError(null);
+    pendingRecoveryKeyRef.current = null;
+    console.log('[Matrix Crypto] Security setup completed');
+  }, []);
+
+  return (
+    <MatrixCoreContext.Provider
+      value={{
+        client,
+        isConnected,
+        isLoading,
+        error,
+        userId,
+        isCryptoEnabled,
+        cryptoVersion,
+        // Security setup
+        securitySetupPhase,
+        securitySetupError,
+        hasExistingBackup,
+        setSecuritySetupPhase,
+        createSecretStorageWithPassphrase,
+        createSecretStorageWithGeneratedKey,
+        restoreWithRecoveryKey,
+        restoreWithPassphrase,
+        skipSecuritySetup,
+        completeSecuritySetup,
+        // Connection
+        reconnect,
+        disconnect,
+        rooms,
+        getRoom,
+        isRoomEncrypted,
+        sendMessage,
+        sendAttachment,
+        // Read receipts
+        sendReadReceipt,
+        getReadReceipts,
+        readReceiptPrivacy,
+        setReadReceiptPrivacy,
+        // Disappearing messages (MSC3827)
+        getDisappearingTimer,
+        setDisappearingTimer,
+        roomRetentionPolicies,
+        // Internal helpers for bridges provider
+        getOrCreateDMRoom,
+        ensureRoomCryptoRegistered,
+        loadSdk,
+      }}
+    >
+      {children}
+    </MatrixCoreContext.Provider>
+  );
+}
+
+export function useMatrixCore(): MatrixCoreContextValue {
+  const context = useContext(MatrixCoreContext);
+  if (!context) {
+    throw new Error('useMatrixCore must be used within a MatrixCoreProvider');
+  }
+  return context;
+}
+
+export { MatrixCoreContext };

@@ -1,0 +1,415 @@
+import { DiscordClient, DiscordMessageData, DiscordChannelData } from './client';
+import { prisma } from '@/lib/db/prisma';
+import { MessageDirection, ChannelType } from '@prisma/client';
+
+interface SyncResult {
+  synced: number;
+  errors: number;
+  channels: number;
+}
+
+export class DiscordSyncService {
+  private client: DiscordClient;
+  private userId: string;
+
+  constructor(userId: string) {
+    this.userId = userId;
+    this.client = new DiscordClient(userId);
+  }
+
+  async syncChannels(): Promise<number> {
+    await this.client.initialize();
+
+    // Get all Discord channels
+    const discordChannels = await this.client.getChannels();
+
+    // Get our stored channel
+    const channel = await prisma.channel.findFirst({
+      where: {
+        userId: this.userId,
+        type: ChannelType.DISCORD,
+        isActive: true,
+      },
+    });
+
+    if (!channel) {
+      throw new Error('Discord channel not found');
+    }
+
+    let syncedCount = 0;
+
+    for (const discordChannel of discordChannels) {
+      try {
+        // Create or update conversation
+        await prisma.conversation.upsert({
+          where: {
+            channelId_externalId: {
+              channelId: channel.id,
+              externalId: discordChannel.id,
+            },
+          },
+          update: {
+            title: this.getChannelDisplayName(discordChannel),
+            metadata: {
+              type: discordChannel.type,
+              guildId: discordChannel.guildId,
+              guildName: discordChannel.guildName,
+              position: discordChannel.position,
+              parentId: discordChannel.parentId,
+            },
+          },
+          create: {
+            userId: this.userId,
+            channelId: channel.id,
+            externalId: discordChannel.id,
+            title: this.getChannelDisplayName(discordChannel),
+            metadata: {
+              type: discordChannel.type,
+              guildId: discordChannel.guildId,
+              guildName: discordChannel.guildName,
+              position: discordChannel.position,
+              parentId: discordChannel.parentId,
+            },
+          },
+        });
+
+        syncedCount++;
+      } catch (error) {
+        console.error(`Error syncing Discord channel ${discordChannel.id}:`, error);
+      }
+    }
+
+    return syncedCount;
+  }
+
+  private getChannelDisplayName(channel: DiscordChannelData): string {
+    if (channel.type === 'dm') {
+      return channel.name;
+    }
+    if (channel.guildName) {
+      return `${channel.guildName} > #${channel.name}`;
+    }
+    return `#${channel.name}`;
+  }
+
+  async syncMessages(since?: Date): Promise<SyncResult> {
+    const result: SyncResult = { synced: 0, errors: 0, channels: 0 };
+
+    try {
+      await this.client.initialize();
+
+      // First sync channels
+      result.channels = await this.syncChannels();
+
+      // Get all conversations
+      const conversations = await prisma.conversation.findMany({
+        where: {
+          channel: {
+            userId: this.userId,
+            type: ChannelType.DISCORD,
+            isActive: true,
+          },
+        },
+        include: {
+          channel: true,
+        },
+      });
+
+      // Sync messages for each conversation
+      for (const conversation of conversations) {
+        try {
+          const messages = await this.client.getMessages(conversation.externalId);
+
+          for (const discordMessage of messages) {
+            // Skip messages older than 'since' if provided
+            if (since && discordMessage.createdAt < since) {
+              continue;
+            }
+
+            try {
+              await this.saveMessage(discordMessage, conversation.channelId, conversation.id);
+              result.synced++;
+            } catch (error) {
+              console.error(`Error saving Discord message ${discordMessage.id}:`, error);
+              result.errors++;
+            }
+          }
+
+          // Update conversation last message time
+          if (messages.length > 0) {
+            const latestMessage = messages.reduce((latest, msg) =>
+              msg.createdAt > latest.createdAt ? msg : latest
+            );
+
+            await prisma.conversation.update({
+              where: { id: conversation.id },
+              data: {
+                lastMessageAt: latestMessage.createdAt,
+              },
+            });
+          }
+        } catch (error) {
+          console.error(`Error syncing messages for conversation ${conversation.externalId}:`, error);
+          result.errors++;
+        }
+      }
+
+      // Update last sync timestamp
+      await prisma.channel.updateMany({
+        where: {
+          userId: this.userId,
+          type: ChannelType.DISCORD,
+          isActive: true,
+        },
+        data: {
+          lastSyncAt: new Date(),
+        },
+      });
+    } catch (error) {
+      console.error('Discord sync error:', error);
+      throw error;
+    }
+
+    return result;
+  }
+
+  private async saveMessage(
+    discordMessage: DiscordMessageData,
+    channelId: string,
+    conversationId: string
+  ): Promise<void> {
+    // Process message text to replace user mentions with names
+    let processedContent = discordMessage.content;
+
+    // Find all user mentions in the format <@userId> or <@!userId>
+    const userMentions = processedContent.match(/<@!?(\d+)>/g) || [];
+
+    if (userMentions.length > 0) {
+      // Extract unique user IDs
+      const userIds = [...new Set(userMentions.map(mention => {
+        const match = mention.match(/<@!?(\d+)>/);
+        return match ? match[1] : null;
+      }).filter(Boolean) as string[])];
+
+      // Fetch user information for all mentioned users
+      const userInfo = await this.client.getUsersInfo(userIds);
+
+      // Replace each mention with the user's name
+      for (const mention of userMentions) {
+        const match = mention.match(/<@!?(\d+)>/);
+        if (match) {
+          const userId = match[1];
+          const user = userInfo[userId];
+          if (user) {
+            processedContent = processedContent.replace(
+              new RegExp(`<@!?${userId}>`, 'g'),
+              `@${user.username}`
+            );
+          }
+        }
+      }
+    }
+
+    // Replace channel mentions <#channelId> with channel names
+    const channelMentions = processedContent.match(/<#(\d+)>/g) || [];
+    if (channelMentions.length > 0) {
+      for (const mention of channelMentions) {
+        const mentionedChannelId = mention.slice(2, -1);
+        const channelInfo = await this.client.getChannelInfo(mentionedChannelId);
+        if (channelInfo) {
+          processedContent = processedContent.replace(mention, `#${channelInfo.name}`);
+        } else {
+          processedContent = processedContent.replace(mention, `#channel-${mentionedChannelId}`);
+        }
+      }
+    }
+
+    // Replace role mentions <@&roleId> with role names
+    // Note: Role names would require guild-specific lookups, keeping simple for now
+    const roleMentions = processedContent.match(/<@&(\d+)>/g) || [];
+    if (roleMentions.length > 0) {
+      roleMentions.forEach(mention => {
+        const roleId = mention.slice(3, -1);
+        processedContent = processedContent.replace(mention, `@role-${roleId}`);
+      });
+    }
+
+    // Check if message already exists
+    const existingMessage = await prisma.message.findFirst({
+      where: {
+        channelId,
+        externalId: discordMessage.id,
+      },
+    });
+
+    const messageData = {
+      from: `${discordMessage.author.username}#${discordMessage.author.discriminator}`,
+      content: processedContent,
+      direction: MessageDirection.INBOUND,
+      isRead: true, // Discord doesn't have read/unread for bots
+      sentAt: discordMessage.createdAt,
+      metadata: {
+        authorId: discordMessage.author.id,
+        authorUsername: discordMessage.author.username,
+        authorAvatar: discordMessage.author.avatar,
+        guildId: discordMessage.guildId,
+        attachments: discordMessage.attachments,
+        mentions: discordMessage.mentions,
+        replyTo: discordMessage.replyTo,
+        editedAt: discordMessage.editedAt,
+      },
+    };
+
+    if (existingMessage) {
+      // Update existing message
+      await prisma.message.update({
+        where: { id: existingMessage.id },
+        data: messageData,
+      });
+    } else {
+      // Create new message
+      await prisma.message.create({
+        data: {
+          userId: this.userId,
+          channelId,
+          conversationId,
+          externalId: discordMessage.id,
+          ...messageData,
+        },
+      });
+    }
+  }
+
+  async startRealtimeSync(): Promise<void> {
+    await this.client.initialize();
+
+    // Set up realtime handlers
+    this.client.setupRealtimeHandlers(
+      // On new message
+      async (message) => {
+        try {
+          const conversation = await prisma.conversation.findFirst({
+            where: {
+              channel: {
+                userId: this.userId,
+                type: ChannelType.DISCORD,
+              },
+              externalId: message.channelId,
+            },
+            include: {
+              channel: true,
+            },
+          });
+
+          if (conversation) {
+            await this.saveMessage(message, conversation.channel.id, conversation.id);
+
+            // Update conversation last message time
+            await prisma.conversation.update({
+              where: { id: conversation.id },
+              data: { lastMessageAt: message.createdAt },
+            });
+          }
+        } catch (error) {
+          console.error('Error processing Discord message:', error);
+        }
+      },
+
+      // On message update
+      async (oldMessage, newMessage) => {
+        try {
+          const existingMessage = await prisma.message.findFirst({
+            where: {
+              externalId: newMessage.id,
+              channel: {
+                userId: this.userId,
+                type: ChannelType.DISCORD,
+              },
+            },
+          });
+
+          if (existingMessage) {
+            await prisma.message.update({
+              where: { id: existingMessage.id },
+              data: {
+                content: newMessage.content,
+                metadata: {
+                  ...((existingMessage.metadata as any) || {}),
+                  editedAt: newMessage.editedAt,
+                },
+              },
+            });
+          }
+        } catch (error) {
+          console.error('Error updating Discord message:', error);
+        }
+      },
+
+      // On message delete
+      async (messageId, channelId) => {
+        try {
+          await prisma.message.deleteMany({
+            where: {
+              externalId: messageId,
+              channel: {
+                userId: this.userId,
+                type: ChannelType.DISCORD,
+              },
+            },
+          });
+        } catch (error) {
+          console.error('Error deleting Discord message:', error);
+        }
+      }
+    );
+  }
+
+  async sendMessage(
+    conversationId: string,
+    text: string,
+    replyToMessageId?: string
+  ): Promise<void> {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { channel: true },
+    });
+
+    if (!conversation) {
+      throw new Error('Conversation not found');
+    }
+
+    // Get the external message ID if replying
+    let replyToExternalId: string | undefined;
+    if (replyToMessageId) {
+      const replyToMessage = await prisma.message.findUnique({
+        where: { id: replyToMessageId },
+      });
+      replyToExternalId = replyToMessage?.externalId;
+    }
+
+    // Send message via Discord
+    const messageId = await this.client.sendMessage(
+      conversation.externalId,
+      text,
+      replyToExternalId
+    );
+
+    // Save sent message to database
+    await prisma.message.create({
+      data: {
+        userId: this.userId,
+        channelId: conversation.channelId,
+        conversationId: conversation.id,
+        externalId: messageId,
+        from: 'Me',
+        content: text,
+        direction: MessageDirection.OUTBOUND,
+        isRead: true,
+        sentAt: new Date(),
+        metadata: {
+          replyTo: replyToExternalId,
+        },
+      },
+    });
+  }
+}

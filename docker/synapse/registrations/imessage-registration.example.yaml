@@ -1,0 +1,30 @@
+# iMessage Bridge Registration (Example)
+# Copy to imessage-registration.yaml and generate real tokens
+
+# Generate tokens with: openssl rand -hex 32
+id: imessage
+url: http://host.containers.internal:29183
+as_token: <generate-with-openssl-rand-hex-32>
+hs_token: <generate-with-openssl-rand-hex-32>
+
+# Use a random sender_localpart so @imessagebot can use /sync for E2E crypto
+# Generate with: openssl rand -hex 16
+sender_localpart: imessage_as_sender_<random>
+rate_limited: false
+
+namespaces:
+  users:
+    # iMessage ghost users
+    - regex: ^@imessage_.*:appmeee\.local$
+      exclusive: true
+    # Bridge bot
+    - regex: ^@imessagebot:appmeee\.local$
+      exclusive: true
+  aliases:
+    # iMessage portal rooms
+    - regex: ^#imessage_.*:appmeee\.local$
+      exclusive: true
+  rooms: []
+
+de.sorunome.msc2409.push_ephemeral: true
+push_ephemeral: true

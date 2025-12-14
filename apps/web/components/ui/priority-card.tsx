@@ -20,31 +20,31 @@ interface PriorityCardProps {
 const priorityConfig = {
   urgent: {
     icon: AlertCircle,
-    color: 'bg-red-500/10 border-red-500/20 hover:border-red-500/40',
-    iconColor: 'text-red-500',
+    color: 'bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40',
+    iconColor: 'text-teal-500',
     label: 'Urgent'
   },
   high: {
     icon: Clock,
-    color: 'bg-orange-500/10 border-orange-500/20 hover:border-orange-500/40',
-    iconColor: 'text-orange-500',
+    color: 'bg-cyan-500/10 border-cyan-500/20 hover:border-cyan-500/40',
+    iconColor: 'text-cyan-500',
     label: 'High Priority'
   },
   trending: {
     icon: TrendingUp,
-    color: 'bg-purple-500/10 border-purple-500/20 hover:border-purple-500/40',
-    iconColor: 'text-purple-500',
+    color: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40',
+    iconColor: 'text-emerald-500',
     label: 'Trending'
   },
   starred: {
     icon: Star,
-    color: 'bg-yellow-500/10 border-yellow-500/20 hover:border-yellow-500/40',
-    iconColor: 'text-yellow-500',
+    color: 'bg-teal-400/10 border-teal-400/20 hover:border-teal-400/40',
+    iconColor: 'text-teal-400',
     label: 'Starred'
   }
 }
 
-export function PriorityCard({
+export const PriorityCard = React.memo(function PriorityCard({
   title,
   sender,
   senderAvatar,
@@ -113,4 +113,4 @@ export function PriorityCard({
       </div>
     </button>
   )
-}
+})

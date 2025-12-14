@@ -1,127 +1,96 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authConfig } from '@/lib/auth/auth.config';
-import { IMessageClient, isMacOS } from '@/lib/integrations/imessage/client';
-
-// Only enable on macOS
-const isEnabled = isMacOS();
-let client: IMessageClient | null = null;
-
-if (isEnabled) {
-  client = new IMessageClient();
-}
+import { auth } from '@/auth';
+import { IMessageSyncService } from '@/lib/integrations/imessage/sync';
 
 export async function GET(req: NextRequest) {
   try {
-    // Check authentication
-    const session = await getServerSession(authConfig);
-    if (!session) {
+    const session = await auth();
+    if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if running on macOS
-    if (!isEnabled || !client) {
-      return NextResponse.json({
-        error: 'iMessage integration is only available on macOS',
-        platform: process.platform
-      }, { status: 400 });
-    }
-
-    // Check permissions
-    const permissions = await client.checkPermissions();
-    if (!permissions.hasFullDiskAccess) {
-      return NextResponse.json({
-        error: 'Full Disk Access permission required',
-        instructions: 'Go to System Settings > Privacy & Security > Full Disk Access and add this application',
-        permissions
-      }, { status: 403 });
-    }
+    const syncService = new IMessageSyncService(session.user.id);
 
     // Get query parameters
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action');
 
     switch (action) {
-      case 'permissions':
-        return NextResponse.json({ permissions });
-
-      case 'messages':
-        const limit = parseInt(searchParams.get('limit') || '50');
-        const messages = await client.getRecentMessages(limit);
-        return NextResponse.json({ messages });
-
-      case 'chats':
-        const chatsLimit = parseInt(searchParams.get('limit') || '20');
-        const chats = await client.getRecentChats(chatsLimit);
-        return NextResponse.json({ chats });
+      case 'status':
+        const status = await syncService.getDesktopConnectionStatus();
+        return NextResponse.json(status);
 
       default:
         return NextResponse.json({
           available: true,
+          requiresDesktop: true,
           platform: process.platform,
-          permissions
         });
     }
   } catch (error) {
     console.error('iMessage API error:', error);
     return NextResponse.json({
       error: 'Failed to access iMessage',
-      message: error.message
+      message: error instanceof Error ? error.message : 'Unknown error'
     }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    // Check authentication
-    const session = await getServerSession(authConfig);
-    if (!session) {
+    const session = await auth();
+    if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if running on macOS
-    if (!isEnabled || !client) {
-      return NextResponse.json({
-        error: 'iMessage integration is only available on macOS'
-      }, { status: 400 });
-    }
-
-    // Check permissions
-    const permissions = await client.checkPermissions();
-    if (!permissions.hasAutomationPermission) {
-      return NextResponse.json({
-        error: 'Automation permission required',
-        instructions: 'Go to System Settings > Privacy & Security > Automation and allow Messages access',
-        permissions
-      }, { status: 403 });
-    }
-
-    // Parse request body
     const body = await req.json();
-    const { recipient, message } = body;
+    const { action } = body;
 
-    if (!recipient || !message) {
-      return NextResponse.json({
-        error: 'Missing required fields: recipient, message'
-      }, { status: 400 });
+    const syncService = new IMessageSyncService(session.user.id);
+
+    switch (action) {
+      case 'sync':
+        // Sync messages from desktop
+        const { messages, chats } = body;
+
+        if (!messages || !chats) {
+          return NextResponse.json({
+            error: 'Missing required fields: messages, chats'
+          }, { status: 400 });
+        }
+
+        const result = await syncService.syncWithDesktop(messages, chats);
+
+        return NextResponse.json({
+          success: true,
+          result,
+          timestamp: new Date().toISOString()
+        });
+
+      case 'send':
+        // Send message through desktop
+        const { conversationId, recipient, message } = body;
+
+        if (!conversationId || !recipient || !message) {
+          return NextResponse.json({
+            error: 'Missing required fields: conversationId, recipient, message'
+          }, { status: 400 });
+        }
+
+        const sendResult = await syncService.sendMessage(conversationId, recipient, message);
+
+        return NextResponse.json(sendResult);
+
+      default:
+        return NextResponse.json({
+          error: 'Invalid action'
+        }, { status: 400 });
     }
-
-    // Send message
-    const success = await client.sendMessage(recipient, message);
-
-    // Log to audit trail
-    console.log(`iMessage sent by ${session.user?.email} to ${recipient}`);
-
-    return NextResponse.json({
-      success,
-      recipient,
-      timestamp: new Date().toISOString()
-    });
   } catch (error) {
-    console.error('iMessage send error:', error);
+    console.error('iMessage API error:', error);
     return NextResponse.json({
-      error: 'Failed to send iMessage',
-      message: error.message
+      error: 'Failed to process iMessage request',
+      message: error instanceof Error ? error.message : 'Unknown error'
     }, { status: 500 });
   }
 }

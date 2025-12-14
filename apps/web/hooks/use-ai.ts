@@ -1,0 +1,251 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+
+interface Message {
+  id: string;
+  content: string;
+  sender: string;
+  senderName?: string;
+  timestamp: Date;
+  channel: string;
+  isFromMe?: boolean;
+}
+
+interface MessagePriority {
+  messageId: string;
+  priority: 'urgent' | 'high' | 'normal' | 'low';
+  reason: string;
+  suggestedAction?: string;
+}
+
+interface ConversationSummary {
+  summary: string;
+  keyPoints: string[];
+  actionItems: string[];
+  sentiment: 'positive' | 'neutral' | 'negative' | 'mixed';
+  participants: string[];
+}
+
+interface ActionItem {
+  task: string;
+  assignee?: string;
+  deadline?: string;
+  source: string;
+}
+
+interface SmartReply {
+  text: string;
+  tone: 'professional' | 'casual' | 'friendly' | 'formal';
+  confidence: number;
+}
+
+/**
+ * Hook for AI-powered message features
+ * Uses Gemini Flash for fast, cost-effective processing
+ */
+export function useAI() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Prioritize a list of messages by urgency
+   */
+  const prioritizeMessages = useCallback(async (messages: Message[]): Promise<MessagePriority[]> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/ai/prioritize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: messages.map(m => ({
+            ...m,
+            timestamp: m.timestamp.toISOString(),
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to prioritize messages');
+      }
+
+      const data = await response.json();
+      return data.priorities;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Prioritization failed';
+      setError(message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  /**
+   * Summarize a conversation thread
+   */
+  const summarizeConversation = useCallback(async (messages: Message[]): Promise<ConversationSummary> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/ai/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: messages.map(m => ({
+            ...m,
+            timestamp: m.timestamp.toISOString(),
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to summarize conversation');
+      }
+
+      const data = await response.json();
+      return data.summary;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Summarization failed';
+      setError(message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  /**
+   * Extract action items from messages
+   */
+  const extractActionItems = useCallback(async (messages: Message[]): Promise<ActionItem[]> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/ai/action-items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: messages.map(m => ({
+            ...m,
+            timestamp: m.timestamp.toISOString(),
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to extract action items');
+      }
+
+      const data = await response.json();
+      return data.actionItems;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Extraction failed';
+      setError(message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  /**
+   * Generate smart reply suggestions
+   */
+  const generateSmartReplies = useCallback(async (
+    messageId: string,
+    options?: {
+      tone?: 'professional' | 'friendly' | 'casual' | 'formal';
+      length?: 'short' | 'medium' | 'long';
+    }
+  ): Promise<SmartReply[]> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/ai/smart-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messageId, options }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to generate replies');
+      }
+
+      const data = await response.json();
+      return data.replies.map((r: { suggestion: string; confidence: number }) => ({
+        text: r.suggestion,
+        tone: options?.tone || 'professional',
+        confidence: r.confidence,
+      }));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Reply generation failed';
+      setError(message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  return {
+    isLoading,
+    error,
+    prioritizeMessages,
+    summarizeConversation,
+    extractActionItems,
+    generateSmartReplies,
+  };
+}
+
+/**
+ * Hook for real-time inbox prioritization
+ * Automatically prioritizes new messages as they arrive
+ */
+export function useInboxPrioritization(messages: Message[]) {
+  const [priorities, setPriorities] = useState<Map<string, MessagePriority>>(new Map());
+  const { prioritizeMessages, isLoading } = useAI();
+
+  const refreshPriorities = useCallback(async () => {
+    if (messages.length === 0) return;
+
+    try {
+      const results = await prioritizeMessages(messages);
+      const newPriorities = new Map<string, MessagePriority>();
+      results.forEach(p => newPriorities.set(p.messageId, p));
+      setPriorities(newPriorities);
+    } catch (error) {
+      console.error('Failed to prioritize messages:', error);
+    }
+  }, [messages, prioritizeMessages]);
+
+  const getPriority = useCallback((messageId: string): MessagePriority | undefined => {
+    return priorities.get(messageId);
+  }, [priorities]);
+
+  const getUrgentMessages = useCallback((): string[] => {
+    return Array.from(priorities.entries())
+      .filter(([_, p]) => p.priority === 'urgent')
+      .map(([id]) => id);
+  }, [priorities]);
+
+  const getHighPriorityMessages = useCallback((): string[] => {
+    return Array.from(priorities.entries())
+      .filter(([_, p]) => p.priority === 'urgent' || p.priority === 'high')
+      .map(([id]) => id);
+  }, [priorities]);
+
+  return {
+    priorities,
+    isLoading,
+    refreshPriorities,
+    getPriority,
+    getUrgentMessages,
+    getHighPriorityMessages,
+  };
+}

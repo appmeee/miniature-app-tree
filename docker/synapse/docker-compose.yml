@@ -1,0 +1,61 @@
+# AppMeee Matrix Infrastructure
+# Local PostgreSQL for Synapse (separate from app's Supabase database)
+
+services:
+  # Local PostgreSQL for Synapse
+  synapse-db:
+    image: postgres:15-alpine
+    container_name: appmeee-synapse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: synapse_dev_password
+      POSTGRES_DB: synapse
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - synapse_postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse -d synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - matrix
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: appmeee-synapse
+    restart: unless-stopped
+    depends_on:
+      synapse-db:
+        condition: service_healthy
+    environment:
+      - SYNAPSE_SERVER_NAME=appmeee.local
+      - SYNAPSE_REPORT_STATS=no
+      - SYNAPSE_CONFIG_DIR=/data
+      - SYNAPSE_DATA_DIR=/data
+      - UID=1000
+      - GID=1000
+    volumes:
+      - ./data:/data
+      - ./homeserver.yaml:/data/homeserver.yaml:ro
+      - ./appmeee.log.config:/data/appmeee.log.config:ro
+      - ./registrations:/data/registrations:ro
+    ports:
+      - "8008:8008"  # Client-Server API
+      - "9000:9000"  # Metrics (optional)
+    healthcheck:
+      test: ["CMD", "curl", "-fSs", "http://localhost:8008/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - matrix
+
+volumes:
+  synapse_postgres_data:
+
+networks:
+  matrix:
+    driver: bridge

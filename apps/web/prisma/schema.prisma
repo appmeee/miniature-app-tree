@@ -7,7 +7,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // Auth models (for NextAuth)
@@ -15,18 +14,22 @@ model User {
   id            String    @id @default(cuid())
   email         String?   @unique
   name          String?
+  password      String?   // Hashed password for email/password auth
   image         String?
   emailVerified DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts      Account[]
-  sessions      Session[]
-  channels      Channel[]
-  messages      Message[]
-  contacts      Contact[]
-  conversations Conversation[]
-  smartReplies  SmartReply[]
+  accounts            Account[]
+  sessions            Session[]
+  channels            Channel[]
+  messages            Message[]
+  contacts            Contact[]
+  conversations       Conversation[]
+  smartReplies        SmartReply[]
+  auditLogs           AuditLog[]
+  matrixBridges       MatrixBridge[]
+  matrixEncryptionKeys MatrixEncryptionKey[]
 }
 
 model Account {
@@ -69,9 +72,16 @@ model Channel {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  // Matrix-specific fields
+  matrixHomeserver String?   // Matrix homeserver URL
+  matrixUserId     String?   // Matrix user ID (@user:homeserver)
+  matrixDeviceId   String?   // Matrix device ID for E2E encryption
+  matrixAccessToken String?  @db.Text // Encrypted Matrix access token
+
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversations Conversation[]
   messages      Message[]
+  matrixBridges MatrixBridge[]
 
   @@unique([userId, type, accountId])
 }
@@ -94,6 +104,7 @@ model Conversation {
   channel  Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
   messages Message[]
   contacts ConversationContact[]
+  matrixRoomMapping MatrixRoomMapping?
 
   @@unique([channelId, externalId])
   @@index([userId, lastMessageAt])
@@ -116,10 +127,14 @@ model Message {
   metadata       Json?     // Platform-specific metadata
   createdAt      DateTime  @default(now())
 
+  // Matrix-specific fields
+  isEncrypted    Boolean   @default(false) // Whether message uses E2E encryption
+
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel      Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   smartReplies SmartReply[]
+  matrixEventSync MatrixEventSync?
 
   @@unique([channelId, externalId])
   @@index([userId, sentAt])
@@ -171,6 +186,125 @@ model SmartReply {
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
+// Audit logs
+model AuditLog {
+  id           String         @id @default(cuid())
+  timestamp    DateTime       @default(now())
+  userId       String?
+  action       AuditLogAction
+  level        AuditLogLevel
+  ipAddress    String?
+  userAgent    String?
+  resource     String?
+  resourceId   String?
+  metadata     Json?
+  message      String
+  stackTrace   String?        @db.Text
+  duration     Int?
+  statusCode   Int?
+  method       String?
+  path         String?
+  queryParams  Json?
+  requestBody  Json?
+  responseBody Json?
+  errorCode    String?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@index([level])
+  @@index([resource, resourceId])
+}
+
+// Performance metrics
+model PerformanceMetric {
+  id           String   @id @default(cuid())
+  timestamp    DateTime @default(now())
+  endpoint     String
+  method       String
+  duration     Int
+  statusCode   Int
+  userId       String?
+  cpuUsage     Float?
+  memoryUsage  Float?
+  responseSize Int?
+
+  @@index([timestamp])
+  @@index([endpoint, method])
+}
+
+// Matrix Room Mapping - links conversations to Matrix rooms
+model MatrixRoomMapping {
+  id              String   @id @default(cuid())
+  conversationId  String   @unique
+  matrixRoomId    String   @unique // !room:homeserver format
+  bridgeType      BridgeType
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([matrixRoomId])
+  @@index([bridgeType])
+}
+
+// Matrix Event Sync - tracks synced events between Matrix and local messages
+model MatrixEventSync {
+  id            String   @id @default(cuid())
+  matrixEventId String   @unique // $event_id format
+  messageId     String   @unique
+  roomId        String
+  eventType     String   @default("m.room.message")
+  syncedAt      DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([matrixEventId])
+}
+
+// Matrix Bridge - tracks bridge configurations and status per user
+model MatrixBridge {
+  id          String      @id @default(cuid())
+  userId      String
+  channelId   String?
+  bridgeType  BridgeType
+  status      BridgeStatus @default(DISCONNECTED)
+  config      Json?       // Bridge-specific configuration
+  credentials Json?       // Encrypted bridge credentials
+  lastError   String?     @db.Text
+  lastSyncAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, bridgeType])
+  @@index([bridgeType])
+  @@index([status])
+}
+
+// Matrix Encryption Keys - stores E2E encryption keys
+model MatrixEncryptionKey {
+  id            String   @id @default(cuid())
+  userId        String
+  deviceId      String
+  keyType       String   // "megolm_v1" or "olm_v1"
+  sessionId     String
+  encryptedKey  String   @db.Text // Encrypted with user's master key
+  roomId        String?  // For room-specific keys
+  createdAt     DateTime @default(now())
+  expiresAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId, sessionId])
+  @@index([roomId])
+}
+
 // Enums
 enum ChannelType {
   GMAIL
@@ -179,6 +313,10 @@ enum ChannelType {
   TWITTER
   OUTLOOK
   IMESSAGE
+  WHATSAPP
+  TELEGRAM
+  SIGNAL
+  MATRIX
 }
 
 enum MessageDirection {
@@ -192,4 +330,65 @@ enum ContactRole {
   PARTICIPANT
   CC
   BCC
+}
+
+enum AuditLogLevel {
+  INFO
+  WARNING
+  ERROR
+  SECURITY
+  CRITICAL
+}
+
+enum AuditLogAction {
+  USER_LOGIN
+  USER_LOGOUT
+  USER_REGISTER
+  PASSWORD_CHANGE
+  EMAIL_VERIFIED
+  TWO_FACTOR_ENABLED
+  TWO_FACTOR_DISABLED
+  SESSION_EXPIRED
+  CHANNEL_CONNECTED
+  CHANNEL_DISCONNECTED
+  CHANNEL_ERROR
+  MESSAGE_SENT
+  MESSAGE_RECEIVED
+  MESSAGE_DELETED
+  SMART_REPLY_GENERATED
+  SMART_REPLY_USED
+  API_KEY_CREATED
+  API_KEY_REVOKED
+  PERMISSION_GRANTED
+  PERMISSION_REVOKED
+  DATA_EXPORT
+  ACCOUNT_DELETED
+  SUSPICIOUS_ACTIVITY
+  RATE_LIMIT_EXCEEDED
+  MATRIX_BRIDGE_CONNECTED
+  MATRIX_BRIDGE_DISCONNECTED
+  MATRIX_BRIDGE_ERROR
+  MATRIX_ROOM_CREATED
+  MATRIX_MESSAGE_BRIDGED
+}
+
+// Bridge type enum for Matrix bridges
+enum BridgeType {
+  IMESSAGE
+  WHATSAPP
+  DISCORD
+  SLACK
+  TELEGRAM
+  SIGNAL
+  GMAIL
+  TWITTER
+}
+
+// Bridge status enum
+enum BridgeStatus {
+  CONNECTED
+  CONNECTING
+  DISCONNECTED
+  ERROR
+  PAUSED
 }

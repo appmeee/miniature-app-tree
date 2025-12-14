@@ -1,0 +1,440 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+
+// Bridge status type
+type BridgeType = 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'telegram' | 'signal';
+
+interface BridgeStatus {
+  type: BridgeType;
+  connected: boolean;
+  lastSync?: string;
+  error?: string;
+  roomCount: number;
+  pendingMessages: number;
+}
+
+interface MatrixRoom {
+  roomId: string;
+  name: string;
+  topic?: string;
+  isDirect: boolean;
+  memberCount: number;
+  isEncrypted?: boolean;
+}
+
+interface MatrixMessage {
+  id: string;
+  roomId: string;
+  sender: string;
+  content: {
+    body: string;
+    msgtype: string;
+  };
+  timestamp: number;
+  isEncrypted?: boolean;
+}
+
+// ElectronAPI type (mirrors preload script)
+interface ElectronAPI {
+  getAppVersion: () => Promise<string>;
+  getPlatform: () => Promise<string>;
+  isElectron: () => boolean;
+  minimizeToTray: () => Promise<boolean>;
+  toggleFullscreen: () => Promise<void>;
+  getSettings: () => Promise<Record<string, unknown>>;
+  updateSettings: (settings: Record<string, unknown>) => Promise<boolean>;
+  onNavigate: (callback: (path: string) => void) => () => void;
+  navigate: (path: string) => Promise<void>;
+  onOAuthCallback: (callback: (data: { provider: string; code: string }) => void) => () => void;
+  onFullscreenChanged: (callback: (isFullscreen: boolean) => void) => () => void;
+  matrix: {
+    initialize: (config: { homeserverUrl: string; accessToken: string; userId: string; deviceId?: string }) => Promise<void>;
+    isConnected: () => Promise<boolean>;
+    getUserId: () => Promise<string | null>;
+    getRooms: () => Promise<MatrixRoom[]>;
+    createRoom: (options: { name?: string; topic?: string; invite?: string[]; isDirect?: boolean; enableEncryption?: boolean }) => Promise<string>;
+    joinRoom: (roomIdOrAlias: string) => Promise<string>;
+    leaveRoom: (roomId: string) => Promise<void>;
+    getMessages: (roomId: string, limit?: number) => Promise<MatrixMessage[]>;
+    sendMessage: (roomId: string, message: string, options?: { formatted?: string; replyTo?: string }) => Promise<string>;
+    isRoomEncrypted: (roomId: string) => Promise<boolean>;
+    enableRoomEncryption: (roomId: string) => Promise<void>;
+    onMessage: (callback: (message: MatrixMessage) => void) => () => void;
+    onRoomCreated: (callback: (room: MatrixRoom) => void) => () => void;
+    onSyncReady: (callback: () => void) => () => void;
+    onConnected: (callback: () => void) => () => void;
+    onDisconnected: (callback: () => void) => () => void;
+    stop: () => Promise<void>;
+  };
+  bridges: {
+    initialize: (matrixConfig: { homeserverUrl: string; accessToken: string; userId: string }) => Promise<void>;
+    getAllStatuses: () => Promise<BridgeStatus[]>;
+    getStatus: (type: BridgeType) => Promise<BridgeStatus | undefined>;
+    enableBridge: (type: BridgeType, credentials?: Record<string, string>) => Promise<void>;
+    disableBridge: (type: BridgeType) => Promise<void>;
+    getEnabledBridges: () => Promise<BridgeType[]>;
+    sendMessage: (bridgeType: BridgeType, recipient: string, content: string) => Promise<string>;
+    onBridgeConnected: (callback: (type: BridgeType) => void) => () => void;
+    onBridgeDisconnected: (callback: (type: BridgeType) => void) => () => void;
+    onBridgeError: (callback: (data: { type: BridgeType; error: string }) => void) => () => void;
+    onMessage: (callback: (data: { bridge: BridgeType; message: unknown }) => void) => () => void;
+    stopAll: () => Promise<void>;
+    // QR code login
+    startQRLogin: (type: BridgeType) => Promise<void>;
+    cancelQRLogin: (type: BridgeType) => Promise<void>;
+    logout: (type: BridgeType) => Promise<void>;
+    // QR code events
+    onQRCode: (callback: (data: { type: BridgeType; qrCode: string; timeout: number }) => void) => () => void;
+    onLoginSuccess: (callback: (data: { type: BridgeType; phone?: string; displayName?: string }) => void) => () => void;
+    onLoginCancelled: (callback: (type: BridgeType) => void) => () => void;
+    onQRTimeout: (callback: (type: BridgeType) => void) => () => void;
+  };
+  imessage: {
+    isAvailable: () => Promise<boolean>;
+    getStatus: () => Promise<{ initialized: boolean; matrixConnected: boolean; imessageConnected: boolean; bridgedRooms: number; pendingMessages: number }>;
+    initialize: () => Promise<void>;
+    sendMessage: (recipient: string, text: string) => Promise<unknown>;
+    getRoomForContact: (contact: string) => Promise<string>;
+    getBridgedRooms: () => Promise<Array<{ imessageConversation: string; matrixRoomId: string }>>;
+    onMessageBridged: (callback: (message: unknown) => void) => () => void;
+    stop: () => Promise<void>;
+  };
+  encryption: {
+    getStatus: () => Promise<{ initialized: boolean; deviceId: string | null; crossSigningReady: boolean; backupEnabled: boolean }>;
+    createKeyBackup: () => Promise<unknown>;
+    exportRoomKeys: (password: string) => Promise<string>;
+    importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
+    getUserDevices: (userId: string) => Promise<Array<{ deviceId: string; displayName: string; verified: boolean }>>;
+    verifyDevice: (userId: string, deviceId: string) => Promise<void>;
+  };
+  discord: {
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+  slack: {
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; cookie?: string; teamId?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { token: string; cookie?: string; teamId?: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+  removeAllListeners: (channel: string) => void;
+}
+
+declare global {
+  interface Window {
+    electronAPI?: ElectronAPI;
+  }
+}
+
+/**
+ * Hook to detect if running in Electron and access native APIs
+ */
+export function useElectron() {
+  const [isElectron, setIsElectron] = useState(false);
+  const [platform, setPlatform] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Check if we're in Electron
+    const electronAPI = typeof window !== 'undefined' ? window.electronAPI : null;
+
+    if (electronAPI?.isElectron?.()) {
+      setIsElectron(true);
+
+      // Get platform and version
+      electronAPI.getPlatform().then(setPlatform);
+      electronAPI.getAppVersion().then(setAppVersion);
+    }
+  }, []);
+
+  // Get the Electron API (returns null if not in Electron)
+  const getAPI = useCallback((): ElectronAPI | null => {
+    if (typeof window === 'undefined') return null;
+    return window.electronAPI ?? null;
+  }, []);
+
+  return {
+    isElectron,
+    platform,
+    appVersion,
+    api: getAPI(),
+  };
+}
+
+/**
+ * Hook to handle navigation from Electron
+ */
+export function useElectronNavigation(onNavigate: (path: string) => void) {
+  const { api } = useElectron();
+
+  useEffect(() => {
+    if (!api) return;
+
+    const cleanup = api.onNavigate(onNavigate);
+    return cleanup;
+  }, [api, onNavigate]);
+}
+
+/**
+ * Hook to access Matrix service via Electron
+ */
+export function useElectronMatrix() {
+  const { api, isElectron } = useElectron();
+  const [isConnected, setIsConnected] = useState(false);
+  const [rooms, setRooms] = useState<MatrixRoom[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!api?.matrix) return;
+
+    // Set up event listeners
+    const cleanupConnected = api.matrix.onConnected(() => {
+      setIsConnected(true);
+      // Refresh rooms when connected
+      api.matrix.getRooms().then(setRooms);
+      api.matrix.getUserId().then(setUserId);
+    });
+
+    const cleanupDisconnected = api.matrix.onDisconnected(() => {
+      setIsConnected(false);
+    });
+
+    const cleanupRoomCreated = api.matrix.onRoomCreated((room) => {
+      setRooms((prev) => [...prev, room]);
+    });
+
+    // Check initial state
+    api.matrix.isConnected().then((connected) => {
+      setIsConnected(connected);
+      if (connected) {
+        api.matrix.getRooms().then(setRooms);
+        api.matrix.getUserId().then(setUserId);
+      }
+    });
+
+    return () => {
+      cleanupConnected();
+      cleanupDisconnected();
+      cleanupRoomCreated();
+    };
+  }, [api]);
+
+  const initialize = useCallback(async (config: {
+    homeserverUrl: string;
+    accessToken: string;
+    userId: string;
+    deviceId?: string;
+  }) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    await api.matrix.initialize(config);
+  }, [api]);
+
+  const sendMessage = useCallback(async (
+    roomId: string,
+    message: string,
+    options?: { formatted?: string; replyTo?: string }
+  ) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    return api.matrix.sendMessage(roomId, message, options);
+  }, [api]);
+
+  const createRoom = useCallback(async (options: {
+    name?: string;
+    topic?: string;
+    invite?: string[];
+    isDirect?: boolean;
+    enableEncryption?: boolean;
+  }) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    return api.matrix.createRoom(options);
+  }, [api]);
+
+  return {
+    isAvailable: isElectron && !!api?.matrix,
+    isConnected,
+    rooms,
+    userId,
+    initialize,
+    sendMessage,
+    createRoom,
+    getMessages: api?.matrix?.getMessages,
+    joinRoom: api?.matrix?.joinRoom,
+    leaveRoom: api?.matrix?.leaveRoom,
+    enableRoomEncryption: api?.matrix?.enableRoomEncryption,
+    isRoomEncrypted: api?.matrix?.isRoomEncrypted,
+    stop: api?.matrix?.stop,
+  };
+}
+
+/**
+ * Hook to access bridge manager via Electron
+ */
+export function useElectronBridges() {
+  const { api, isElectron } = useElectron();
+  const [bridgeStatuses, setBridgeStatuses] = useState<BridgeStatus[]>([]);
+  const [enabledBridges, setEnabledBridges] = useState<BridgeType[]>([]);
+
+  useEffect(() => {
+    if (!api?.bridges) return;
+
+    // Set up event listeners
+    const cleanupConnected = api.bridges.onBridgeConnected((type) => {
+      setBridgeStatuses((prev) =>
+        prev.map((b) => (b.type === type ? { ...b, connected: true } : b))
+      );
+    });
+
+    const cleanupDisconnected = api.bridges.onBridgeDisconnected((type) => {
+      setBridgeStatuses((prev) =>
+        prev.map((b) => (b.type === type ? { ...b, connected: false } : b))
+      );
+    });
+
+    const cleanupError = api.bridges.onBridgeError(({ type, error }) => {
+      setBridgeStatuses((prev) =>
+        prev.map((b) => (b.type === type ? { ...b, error } : b))
+      );
+    });
+
+    // Load initial state
+    api.bridges.getAllStatuses().then(setBridgeStatuses);
+    api.bridges.getEnabledBridges().then(setEnabledBridges);
+
+    return () => {
+      cleanupConnected();
+      cleanupDisconnected();
+      cleanupError();
+    };
+  }, [api]);
+
+  const enableBridge = useCallback(async (type: BridgeType, credentials?: Record<string, string>) => {
+    if (!api?.bridges) throw new Error('Bridges API not available');
+    await api.bridges.enableBridge(type, credentials);
+    setEnabledBridges((prev) => [...prev, type]);
+  }, [api]);
+
+  const disableBridge = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges) throw new Error('Bridges API not available');
+    await api.bridges.disableBridge(type);
+    setEnabledBridges((prev) => prev.filter((b) => b !== type));
+  }, [api]);
+
+  // QR code login functions
+  const startQRLogin = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.startQRLogin) throw new Error('QR Login API not available');
+    await api.bridges.startQRLogin(type);
+  }, [api]);
+
+  const cancelQRLogin = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.cancelQRLogin) throw new Error('QR Login API not available');
+    await api.bridges.cancelQRLogin(type);
+  }, [api]);
+
+  const logout = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.logout) throw new Error('Logout API not available');
+    await api.bridges.logout(type);
+  }, [api]);
+
+  return {
+    isAvailable: isElectron && !!api?.bridges,
+    bridgeStatuses,
+    enabledBridges,
+    enableBridge,
+    disableBridge,
+    sendMessage: api?.bridges?.sendMessage,
+    initialize: api?.bridges?.initialize,
+    stopAll: api?.bridges?.stopAll,
+    // QR code login
+    startQRLogin,
+    cancelQRLogin,
+    logout,
+    // QR code event listeners
+    onQRCode: api?.bridges?.onQRCode,
+    onLoginSuccess: api?.bridges?.onLoginSuccess,
+    onLoginCancelled: api?.bridges?.onLoginCancelled,
+    onQRTimeout: api?.bridges?.onQRTimeout,
+  };
+}
+
+/**
+ * Hook to access iMessage bridge via Electron (macOS only)
+ */
+export function useElectronIMessage() {
+  const { api, isElectron, platform } = useElectron();
+  const [isAvailable, setIsAvailable] = useState(false);
+  const [status, setStatus] = useState<{
+    initialized: boolean;
+    matrixConnected: boolean;
+    imessageConnected: boolean;
+    bridgedRooms: number;
+    pendingMessages: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!api?.imessage || platform !== 'darwin') {
+      setIsAvailable(false);
+      return;
+    }
+
+    api.imessage.isAvailable().then(setIsAvailable);
+    api.imessage.getStatus().then(setStatus);
+
+    const cleanup = api.imessage.onMessageBridged(() => {
+      // Refresh status when message is bridged
+      api.imessage.getStatus().then(setStatus);
+    });
+
+    return cleanup;
+  }, [api, platform]);
+
+  return {
+    isAvailable: isElectron && isAvailable,
+    status,
+    initialize: api?.imessage?.initialize,
+    sendMessage: api?.imessage?.sendMessage,
+    getRoomForContact: api?.imessage?.getRoomForContact,
+    getBridgedRooms: api?.imessage?.getBridgedRooms,
+    stop: api?.imessage?.stop,
+  };
+}
+
+/**
+ * Hook to access encryption service via Electron
+ */
+export function useElectronEncryption() {
+  const { api, isElectron } = useElectron();
+  const [status, setStatus] = useState<{
+    initialized: boolean;
+    deviceId: string | null;
+    crossSigningReady: boolean;
+    backupEnabled: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!api?.encryption) return;
+
+    api.encryption.getStatus().then(setStatus);
+  }, [api]);
+
+  return {
+    isAvailable: isElectron && !!api?.encryption,
+    status,
+    createKeyBackup: api?.encryption?.createKeyBackup,
+    exportRoomKeys: api?.encryption?.exportRoomKeys,
+    importRoomKeys: api?.encryption?.importRoomKeys,
+    getUserDevices: api?.encryption?.getUserDevices,
+    verifyDevice: api?.encryption?.verifyDevice,
+  };
+}
+
+// Export types
+export type { BridgeType, BridgeStatus, MatrixRoom, MatrixMessage, ElectronAPI };

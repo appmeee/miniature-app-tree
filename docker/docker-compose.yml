@@ -1,0 +1,199 @@
+# AppMeee Complete Matrix Infrastructure
+# Synapse homeserver + all mautrix bridges
+# Based on best practices from https://github.com/matrix-org/synapse
+
+services:
+  # PostgreSQL Database for Synapse and Bridges
+  synapse-db:
+    image: postgres:16-alpine
+    container_name: appmeee-synapse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${MATRIX_DB_USER:-synapse}
+      POSTGRES_PASSWORD: ${MATRIX_DB_PASSWORD:-synapse_dev_password}
+      POSTGRES_DB: ${MATRIX_DB_NAME:-synapse}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - synapse-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse -d synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - appmeee-matrix
+
+  # Database initialization service (runs every compose up, ensures all DBs exist)
+  # Also checks/repairs bridge crypto state mismatches
+  db-init:
+    image: postgres:16-alpine
+    container_name: appmeee-db-init
+    depends_on:
+      synapse-db:
+        condition: service_healthy
+    environment:
+      PGHOST: appmeee-synapse-db
+      PGUSER: ${MATRIX_DB_USER:-synapse}
+      PGPASSWORD: ${MATRIX_DB_PASSWORD:-synapse_dev_password}
+    volumes:
+      - ./synapse/ensure-dbs.sh:/ensure-dbs.sh:ro
+      - ./synapse/check-bridge-crypto.sh:/check-bridge-crypto.sh:ro
+    entrypoint: ["/bin/sh", "-c", "/ensure-dbs.sh && /check-bridge-crypto.sh"]
+    restart: "no"
+    networks:
+      - appmeee-matrix
+
+  # Matrix Homeserver
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: appmeee-synapse
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    env_file:
+      - ./synapse/.env
+    environment:
+      - SYNAPSE_SERVER_NAME=${MATRIX_SERVER_NAME:-appmeee.local}
+      - SYNAPSE_REPORT_STATS=no
+      - SYNAPSE_CONFIG_DIR=/data
+      - SYNAPSE_DATA_DIR=/data
+      - TZ=UTC
+    volumes:
+      - ./synapse/data:/data
+      - ./synapse/homeserver.yaml:/data/homeserver.yaml:ro
+      - ./synapse/appmeee.log.config:/data/appmeee.log.config:ro
+      - ./synapse/registrations:/data/registrations:ro
+    ports:
+      - "8008:8008"   # Client/Federation API
+      - "9000:9000"   # Metrics (Prometheus)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:8008/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - appmeee-matrix
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+  # WhatsApp Bridge (mautrix-whatsapp)
+  whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    container_name: appmeee-bridge-whatsapp
+    restart: unless-stopped
+    volumes:
+      - ./bridges/whatsapp:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-whatsapp", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29318/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # Discord Bridge (mautrix-discord)
+  discord:
+    image: dock.mau.dev/mautrix/discord:latest
+    container_name: appmeee-bridge-discord
+    restart: unless-stopped
+    volumes:
+      - ./bridges/discord:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-discord", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29334/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # Slack Bridge (mautrix-slack)
+  slack:
+    image: dock.mau.dev/mautrix/slack:latest
+    container_name: appmeee-bridge-slack
+    restart: unless-stopped
+    volumes:
+      - ./bridges/slack:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-slack", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29335/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # Telegram Bridge (mautrix-telegram)
+  telegram:
+    image: dock.mau.dev/mautrix/telegram:latest
+    container_name: appmeee-bridge-telegram
+    restart: unless-stopped
+    volumes:
+      - ./bridges/telegram:/data
+    environment:
+      - TZ=UTC
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29317/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # Signal Bridge (mautrix-signal)
+  signal:
+    image: dock.mau.dev/mautrix/signal:latest
+    container_name: appmeee-bridge-signal
+    restart: unless-stopped
+    volumes:
+      - ./bridges/signal:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-signal", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29328/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+volumes:
+  synapse-db-data:
+    name: appmeee-synapse-db-data
+
+networks:
+  appmeee-matrix:
+    driver: bridge
+    name: appmeee-matrix
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
