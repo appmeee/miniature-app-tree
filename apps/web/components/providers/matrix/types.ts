@@ -11,7 +11,7 @@ export type MatrixClient = any;
 export type Room = any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type MatrixEvent = any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 export type MatrixSdk = typeof import('matrix-js-sdk');
 
 // Read receipt type
