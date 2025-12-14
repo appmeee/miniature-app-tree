@@ -1,0 +1,304 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import {
+  MessageSquare,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  RefreshCw,
+  ArrowLeft,
+  Server,
+  Database,
+  Shield,
+  Wifi,
+  Clock
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+interface ServiceStatus {
+  name: string;
+  status: 'operational' | 'degraded' | 'outage' | 'checking';
+  description: string;
+  icon: typeof Server;
+  lastChecked?: Date;
+  responseTime?: number;
+}
+
+const StatusIcon = ({ status }: { status: ServiceStatus['status'] }) => {
+  switch (status) {
+    case 'operational':
+      return <CheckCircle2 className="h-5 w-5 text-emerald-500" />;
+    case 'degraded':
+      return <AlertCircle className="h-5 w-5 text-amber-500" />;
+    case 'outage':
+      return <XCircle className="h-5 w-5 text-red-500" />;
+    case 'checking':
+      return <RefreshCw className="h-5 w-5 text-gray-400 animate-spin" />;
+  }
+};
+
+const statusColors = {
+  operational: 'bg-emerald-500',
+  degraded: 'bg-amber-500',
+  outage: 'bg-red-500',
+  checking: 'bg-gray-400',
+};
+
+const statusText = {
+  operational: 'Operational',
+  degraded: 'Degraded',
+  outage: 'Outage',
+  checking: 'Checking...',
+};
+
+export default function StatusPage() {
+  const [services, setServices] = useState<ServiceStatus[]>([
+    { name: 'API Server', status: 'checking', description: 'Main application API', icon: Server },
+    { name: 'Database', status: 'checking', description: 'PostgreSQL database', icon: Database },
+    { name: 'Matrix Homeserver', status: 'checking', description: 'Synapse Matrix server', icon: Wifi },
+    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: MessageSquare },
+    { name: 'Authentication', status: 'checking', description: 'NextAuth service', icon: Shield },
+  ]);
+
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const checkServices = async () => {
+    // Only run in browser environment
+    if (typeof window === 'undefined') return;
+
+    setIsRefreshing(true);
+
+    try {
+      // Check API health
+      try {
+      const start = Date.now();
+      const apiRes = await fetch('/api/monitoring/health', { cache: 'no-store' });
+      const apiTime = Date.now() - start;
+      const apiData = await apiRes.json();
+
+      setServices(prev => prev.map(s => {
+        if (s.name === 'API Server') {
+          return {
+            ...s,
+            status: apiRes.ok ? 'operational' : 'outage',
+            responseTime: apiTime,
+            lastChecked: new Date()
+          };
+        }
+        if (s.name === 'Database') {
+          return {
+            ...s,
+            status: apiData.database === 'connected' ? 'operational' : 'outage',
+            lastChecked: new Date()
+          };
+        }
+        return s;
+      }));
+    } catch {
+      setServices(prev => prev.map(s =>
+        s.name === 'API Server' || s.name === 'Database'
+          ? { ...s, status: 'outage', lastChecked: new Date() }
+          : s
+      ));
+    }
+
+    // Check Matrix homeserver
+    try {
+      const matrixRes = await fetch('http://localhost:8008/_matrix/client/versions', {
+        cache: 'no-store',
+        mode: 'cors',
+        headers: {
+          'Accept': 'application/json'
+        }
+      }).catch(() => null);
+
+      setServices(prev => prev.map(s =>
+        s.name === 'Matrix Homeserver'
+          ? { ...s, status: matrixRes?.ok ? 'operational' : 'outage', lastChecked: new Date() }
+          : s
+      ));
+    } catch (error) {
+      console.warn('Matrix homeserver check failed:', error);
+      setServices(prev => prev.map(s =>
+        s.name === 'Matrix Homeserver'
+          ? { ...s, status: 'outage', lastChecked: new Date() }
+          : s
+      ));
+    }
+
+    // Check bridge status via API
+    try {
+      const bridgeRes = await fetch('/api/matrix/bridge-status', { cache: 'no-store' });
+      const bridgeData = await bridgeRes.json();
+      setServices(prev => prev.map(s => {
+        if (s.name === 'Discord Bridge') {
+          const discordBridge = bridgeData.bridges?.find((b: { type: string }) => b.type === 'discord');
+          return {
+            ...s,
+            status: discordBridge?.connected ? 'operational' : discordBridge ? 'degraded' : 'outage',
+            lastChecked: new Date()
+          };
+        }
+        return s;
+      }));
+    } catch {
+      setServices(prev => prev.map(s =>
+        s.name === 'Discord Bridge'
+          ? { ...s, status: 'degraded', lastChecked: new Date() }
+          : s
+      ));
+    }
+
+    // Auth is operational if API is working
+    setServices(prev => prev.map(s =>
+      s.name === 'Authentication'
+        ? { ...s, status: prev.find(p => p.name === 'API Server')?.status === 'operational' ? 'operational' : 'outage', lastChecked: new Date() }
+        : s
+    ));
+
+    setLastUpdated(new Date());
+    } catch (error) {
+      console.error('Service check error:', error);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    checkServices();
+    const interval = setInterval(checkServices, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, []);
+
+  const overallStatus = services.some(s => s.status === 'outage')
+    ? 'outage'
+    : services.some(s => s.status === 'degraded')
+      ? 'degraded'
+      : services.every(s => s.status === 'operational')
+        ? 'operational'
+        : 'checking';
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0f] text-white">
+      {/* Header */}
+      <header className="border-b border-white/5">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="text-sm">Back to AppMeee</span>
+          </Link>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={checkServices}
+            disabled={isRefreshing}
+            className="text-gray-400 hover:text-white"
+          >
+            <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-12">
+        {/* Title */}
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+              <MessageSquare className="h-6 w-6 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold">AppMeee Status</h1>
+          </div>
+          <p className="text-gray-400">Current status of all services</p>
+        </div>
+
+        {/* Overall Status */}
+        <div className={cn(
+          "p-6 rounded-2xl mb-8 border",
+          overallStatus === 'operational' && "bg-emerald-950/20 border-emerald-500/20",
+          overallStatus === 'degraded' && "bg-amber-950/20 border-amber-500/20",
+          overallStatus === 'outage' && "bg-red-950/20 border-red-500/20",
+          overallStatus === 'checking' && "bg-gray-900/50 border-white/10"
+        )}>
+          <div className="flex items-center gap-4">
+            <div className={cn("w-4 h-4 rounded-full", statusColors[overallStatus])} />
+            <div>
+              <h2 className="text-xl font-semibold">
+                {overallStatus === 'operational' && 'All Systems Operational'}
+                {overallStatus === 'degraded' && 'Some Systems Degraded'}
+                {overallStatus === 'outage' && 'System Outage Detected'}
+                {overallStatus === 'checking' && 'Checking Systems...'}
+              </h2>
+              {lastUpdated && (
+                <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+                  <Clock className="h-3 w-3" />
+                  Last updated: {lastUpdated.toLocaleTimeString()}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Services List */}
+        <div className="space-y-3">
+          {services.map((service) => (
+            <div
+              key={service.name}
+              className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
+                  <service.icon className="h-5 w-5 text-gray-400" />
+                </div>
+                <div>
+                  <h3 className="font-medium">{service.name}</h3>
+                  <p className="text-sm text-gray-500">{service.description}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {service.responseTime && (
+                  <span className="text-xs text-gray-500">{service.responseTime}ms</span>
+                )}
+                <div className="flex items-center gap-2">
+                  <StatusIcon status={service.status} />
+                  <span className={cn(
+                    "text-sm",
+                    service.status === 'operational' && "text-emerald-400",
+                    service.status === 'degraded' && "text-amber-400",
+                    service.status === 'outage' && "text-red-400",
+                    service.status === 'checking' && "text-gray-400"
+                  )}>
+                    {statusText[service.status]}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Info */}
+        <div className="mt-12 p-6 rounded-xl bg-white/5 border border-white/5">
+          <h3 className="font-semibold mb-2">About this page</h3>
+          <p className="text-sm text-gray-400">
+            This page shows the real-time status of AppMeee services. The status is automatically
+            refreshed every minute. If you&apos;re experiencing issues that aren&apos;t reflected here,
+            please check your local network connection or contact support.
+          </p>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-gray-600">
+          <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

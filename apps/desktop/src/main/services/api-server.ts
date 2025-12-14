@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import { Server } from 'socket.io';
+import { Server, Socket } from 'socket.io';
 import { createServer } from 'http';
 import { IMessageService } from './imessage-service';
 import crypto from 'crypto';
@@ -56,7 +56,7 @@ export function createAPIServer(options: APIServerOptions) {
   // REST API Endpoints
 
   // Health check
-  app.get('/health', (req, res) => {
+  app.get('/health', (_, res) => {
     res.json({
       status: 'ok',
       connected: messageService.isConnected(),
@@ -65,12 +65,12 @@ export function createAPIServer(options: APIServerOptions) {
   });
 
   // Get permissions
-  app.get('/api/permissions', authenticate, async (req, res) => {
+  app.get('/api/permissions', authenticate, async (_, res) => {
     try {
       const permissions = await messageService.checkPermissions();
       res.json(permissions);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -81,7 +81,7 @@ export function createAPIServer(options: APIServerOptions) {
       const messages = await messageService.getRecentMessages(limit);
       res.json({ messages });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -92,7 +92,7 @@ export function createAPIServer(options: APIServerOptions) {
       const conversations = await messageService.getConversations(limit);
       res.json({ conversations });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -108,7 +108,7 @@ export function createAPIServer(options: APIServerOptions) {
       const success = await messageService.sendMessage(recipient, message);
       res.json({ success, timestamp: new Date().toISOString() });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -141,7 +141,7 @@ export function createAPIServer(options: APIServerOptions) {
         const messages = await messageService.getRecentMessages(limit || 50);
         callback({ success: true, messages });
       } catch (error) {
-        callback({ success: false, error: error.message });
+        callback({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
       }
     });
 
@@ -151,7 +151,7 @@ export function createAPIServer(options: APIServerOptions) {
         const conversations = await messageService.getConversations(limit || 20);
         callback({ success: true, conversations });
       } catch (error) {
-        callback({ success: false, error: error.message });
+        callback({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
       }
     });
 
@@ -168,14 +168,16 @@ export function createAPIServer(options: APIServerOptions) {
           timestamp: new Date().toISOString()
         });
       } catch (error) {
-        callback({ success: false, error: error.message });
+        callback({ success: false, error: error instanceof Error ? error.message : 'Unknown error' });
       }
     });
 
     socket.on('disconnect', () => {
-      console.log(`Client disconnected: ${socket.clientId}`);
-      connectedClients.delete(socket.clientId);
-      onDisconnection?.(socket.clientId);
+      if (socket.clientId) {
+        console.log(`Client disconnected: ${socket.clientId}`);
+        connectedClients.delete(socket.clientId);
+        onDisconnection?.(socket.clientId);
+      }
     });
   });
 

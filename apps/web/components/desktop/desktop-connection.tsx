@@ -48,7 +48,7 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
     try {
       await refreshMessages(50)
     } catch (err) {
-      setError(err.message)
+      setError(err instanceof Error ? err.message : 'Failed to refresh messages')
     } finally {
       setLoading(false)
     }
@@ -66,15 +66,15 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
           className="gap-1"
         >
           {connected ? (
-            <>
+            <React.Fragment>
               <CheckCircle className="h-3 w-3" />
               Connected
-            </>
+            </React.Fragment>
           ) : (
-            <>
+            <React.Fragment>
               <XCircle className="h-3 w-3" />
               Disconnected
-            </>
+            </React.Fragment>
           )}
         </Badge>
       </div>

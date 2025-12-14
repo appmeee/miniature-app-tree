@@ -31,57 +31,57 @@ interface SearchModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-// Mock search results
+// Placeholder search results - will be populated from real data
 const mockResults = {
   messages: [
     {
       id: '1',
-      content: 'Hey team, the Q4 budget review meeting has been rescheduled to Thursday at 2 PM. Please update your calendars accordingly.',
-      author: 'Sarah Chen',
+      content: 'Sample message content. Connect your channels to search real messages.',
+      author: 'User A',
       channel: 'slack',
-      channelName: '#general',
-      timestamp: new Date(2025, 0, 14, 9, 30),
-      hasAttachment: true
+      channelName: '#channel',
+      timestamp: new Date(),
+      hasAttachment: false
     },
     {
       id: '2',
-      content: 'Just pushed the latest updates to the staging environment. The new dashboard features are ready for testing!',
-      author: 'Mike Johnson',
+      content: 'Another sample message for search demonstration purposes.',
+      author: 'User B',
       channel: 'discord',
-      channelName: 'dev-chat',
-      timestamp: new Date(2025, 0, 13, 16, 45)
+      channelName: 'server',
+      timestamp: new Date(Date.now() - 86400000)
     },
     {
       id: '3',
-      content: "Thanks for the quick turnaround on the proposal. I've reviewed it and left some comments in the document.",
-      author: 'John Doe',
+      content: 'Third sample message. Your real messages will appear here after connecting accounts.',
+      author: 'User C',
       channel: 'gmail',
       channelName: 'Email',
-      timestamp: new Date(2025, 0, 12, 11, 20)
+      timestamp: new Date(Date.now() - 172800000)
     }
   ],
   people: [
     {
       id: '1',
-      name: 'Sarah Chen',
-      email: 'sarah@team.slack',
-      avatar: '/avatar-sarah.png',
+      name: 'Contact 1',
+      email: 'contact1@example.com',
+      avatar: undefined as string | undefined,
       lastActive: 'Active now',
       channels: ['slack', 'discord']
     },
     {
       id: '2',
-      name: 'Mike Johnson',
-      email: 'mike#1234',
-      avatar: '/avatar-mike.png',
+      name: 'Contact 2',
+      email: 'contact2@example.com',
+      avatar: undefined as string | undefined,
       lastActive: '2 hours ago',
       channels: ['discord']
     },
     {
       id: '3',
-      name: 'John Doe',
-      email: 'john@example.com',
-      avatar: '/avatar-john.png',
+      name: 'Contact 3',
+      email: 'contact3@example.com',
+      avatar: undefined as string | undefined,
       lastActive: 'Yesterday',
       channels: ['gmail', 'slack']
     }
@@ -91,25 +91,25 @@ const mockResults = {
       id: '1',
       name: '#general',
       platform: 'slack',
-      description: 'Company-wide announcements and discussions',
-      memberCount: 245,
-      lastActivity: '5 min ago'
+      description: 'General channel placeholder',
+      memberCount: 0,
+      lastActivity: 'Recently'
     },
     {
       id: '2',
-      name: 'dev-chat',
+      name: 'server',
       platform: 'discord',
-      description: 'Development team discussions',
-      memberCount: 32,
-      lastActivity: '1 hour ago'
+      description: 'Discord server placeholder',
+      memberCount: 0,
+      lastActivity: 'Recently'
     },
     {
       id: '3',
-      name: 'project-apollo',
-      platform: 'slack',
-      description: 'Apollo project coordination',
-      memberCount: 18,
-      lastActivity: '3 hours ago'
+      name: 'inbox',
+      platform: 'gmail',
+      description: 'Email inbox placeholder',
+      memberCount: 0,
+      lastActivity: 'Recently'
     }
   ]
 }
@@ -184,7 +184,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[85vh] p-0">
+      <DialogContent className="max-w-3xl h-[85vh] p-0 !grid-rows-[auto_1fr_auto] overflow-hidden">
         <DialogTitle className="sr-only">Search Messages</DialogTitle>
 
         {/* Search Header */}
@@ -267,7 +267,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
 
         {/* Search Results */}
         {search ? (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="overflow-hidden flex flex-col">
             <div className="px-4 pt-2">
               <TabsList className="w-full justify-start">
                 <TabsTrigger value="all" className="gap-2">
@@ -305,8 +305,8 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
               </TabsList>
             </div>
 
-            <ScrollArea className="flex-1 max-h-[calc(85vh-200px)]">
-              <div className="p-4">
+            <ScrollArea className="flex-1 overflow-auto">
+              <div className="p-4 pb-6">
                 {/* All Results */}
                 <TabsContent value="all" className="mt-0 space-y-6">
                   {filteredResults.messages.length > 0 && (
@@ -322,7 +322,9 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                             <button
                               key={msg.id}
                               type="button"
-                              className="w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
+                              className={cn(
+                                "w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
+                              )}
                             >
                               <div className="flex items-start gap-3">
                                 <Icon size={16} className="mt-0.5 text-muted-foreground" />
@@ -371,8 +373,9 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                           >
                             <div className="flex items-center gap-3">
                               <Avatar className="h-10 w-10">
-                                <AvatarImage src={person.avatar} />
-                                <AvatarFallback>{person.name[0]}</AvatarFallback>
+                                <AvatarFallback>
+                                  {person.name[0] || <User className="h-5 w-5" />}
+                                </AvatarFallback>
                               </Avatar>
                               <div className="flex-1">
                                 <p className="font-medium text-sm">
@@ -491,7 +494,9 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                           <div className="flex items-center gap-4">
                             <Avatar className="h-12 w-12">
                               <AvatarImage src={person.avatar} />
-                              <AvatarFallback>{person.name[0]}</AvatarFallback>
+                              <AvatarFallback>
+                                {person.avatar ? person.name[0] : <User className="h-6 w-6" />}
+                              </AvatarFallback>
                             </Avatar>
                             <div className="flex-1">
                               <p className="font-medium">
@@ -563,8 +568,8 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
           </Tabs>
         ) : (
           /* Recent Searches / Quick Access */
-          <div className="p-4">
-            <div className="space-y-4">
+          <ScrollArea className="overflow-auto">
+            <div className="p-4 space-y-4">
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground mb-3">Recent Searches</h3>
                 <div className="space-y-1">
@@ -600,7 +605,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollArea>
         )}
 
         {/* Footer Shortcuts */}

@@ -1,0 +1,16 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - bufferutil
+  - esbuild
+  - protobufjs
+  - sharp
+  - utf-8-validate
+  - zlib-sync
+  - better-sqlite3
+  - electron

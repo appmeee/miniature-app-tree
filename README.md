@@ -1,214 +1,316 @@
 # AppMeee - Unified Messaging Platform
 
-A real-time synchronous messaging platform that unifies multiple communication channels (Gmail, Slack, Discord, and more) into a single, powerful interface.
+A desktop-first unified messaging platform that aggregates iMessage, Discord, Slack, Gmail, and Matrix into a single inbox with AI-powered smart replies and end-to-end encryption.
 
 ## Features
 
-- **Unified Inbox**: View all messages from different platforms in one place
-- **Smart Reply**: AI-powered reply suggestions using LLMs
+- **Unified Inbox**: All messages from different platforms in one interface
+- **Matrix E2E Encryption**: Secure messaging with cross-signing and key backup
+- **Smart Reply**: AI-powered reply suggestions using OpenAI
 - **Real-time Sync**: Instant updates across all connected channels
-- **Multi-Channel Support**: Gmail, Slack, Discord (more coming soon)
-- **Modern UI**: Clean, responsive interface built with Next.js and Tailwind CSS
+- **Desktop App**: Native macOS app with iMessage access and secure credential storage
 - **Zero Trust Security**: Enterprise-grade security with continuous verification
 
 ## Tech Stack
 
-- **Framework**: Next.js 14 (App Router)
-- **Language**: TypeScript
-- **Database**: PostgreSQL with Prisma ORM
-- **Authentication**: NextAuth.js with OAuth providers
-- **UI**: Tailwind CSS + shadcn/ui components
-- **Real-time**: Supabase Realtime
-- **Background Jobs**: Trigger.dev
-- **Monorepo**: Turborepo with Bun
+| Layer | Technology |
+|-------|------------|
+| **Monorepo** | Turborepo + pnpm 10.24 |
+| **Web** | Next.js 16 (App Router), React 19, Tailwind CSS |
+| **Desktop** | Electron 25, esbuild |
+| **Database** | PostgreSQL + Prisma ORM 7.1 |
+| **Auth** | NextAuth.js 5.0 (Google, Discord, Credentials) |
+| **Realtime** | Supabase Realtime + Socket.io |
+| **Matrix** | Synapse homeserver + mautrix bridges |
+| **AI** | OpenAI API |
 
 ## Project Structure
 
 ```
 AppMeee/
 ├── apps/
-│   └── web/                 # Main Next.js application
-│       ├── app/             # App router pages and layouts
-│       ├── components/      # React components
-│       │   ├── ui/         # Base UI components
-│       │   ├── sidebar/    # Sidebar components
-│       │   ├── inbox/      # Inbox components
-│       │   └── conversation/ # Conversation view components
-│       ├── lib/            # Utilities and configurations
-│       │   ├── auth/       # NextAuth configuration
-│       │   ├── db/         # Database client
-│       │   └── integrations/ # Channel integrations
-│       └── prisma/         # Database schema
-└── packages/               # Shared packages
-    ├── ui/                # Shared UI components
-    ├── eslint-config/     # ESLint configuration
-    └── typescript-config/ # TypeScript configuration
+│   ├── web/                    # Next.js 16 main application
+│   │   ├── app/                # App router (pages, API routes)
+│   │   ├── components/         # React components
+│   │   ├── lib/                # Utilities, integrations, security
+│   │   └── prisma/             # Database schema
+│   └── desktop/                # Electron companion app (macOS)
+│       ├── src/main/           # Main process, IPC handlers
+│       └── src/preload/        # Preload scripts
+├── packages/
+│   └── eslint-config/          # Shared ESLint config
+└── docker/                     # Matrix Synapse + bridges
+    ├── docker-compose.yml      # Full Matrix infrastructure
+    ├── synapse/                # Synapse homeserver config
+    └── bridges/                # mautrix bridge configs
 ```
 
-## Getting Started
+## Quick Start
 
 ### Prerequisites
 
-- Node.js 18+ and Bun
-- PostgreSQL database
-- OAuth credentials for:
-  - Google (Gmail integration)
-  - Slack
-  - Discord
-
-### Environment Setup
-
-1. Copy the environment example file:
-```bash
-cp apps/web/.env.example apps/web/.env
-```
-
-2. Fill in your environment variables in `apps/web/.env`:
-   - Database connection string
-   - NextAuth secret
-   - OAuth credentials for each platform
-   - Supabase credentials
-   - OpenAI API key
+- Node.js 18+
+- pnpm 10.24+
+- Podman or Docker (for Matrix infrastructure)
+- PostgreSQL database (or use Supabase)
 
 ### Installation
 
 ```bash
 # Install dependencies
-bun install
+pnpm install
+
+# Start Matrix infrastructure
+pnpm matrix:up
 
 # Generate Prisma client
-cd apps/web
-bun run db:generate
+cd apps/web && pnpm db:generate && pnpm db:push
 
-# Push database schema
-bun run db:push
+# Run development server
+pnpm dev
 ```
 
-### Development
+### Matrix Commands
 
 ```bash
-# Run all apps in development mode
-bun dev
-
-# Run only the web app
-cd apps/web
-bun dev
+pnpm matrix:up       # Start Synapse + all bridges
+pnpm matrix:down     # Stop all Matrix services
+pnpm matrix:status   # Show container status
+pnpm matrix:logs     # Follow Synapse logs
+pnpm matrix:start    # Start existing containers
+pnpm matrix:stop     # Stop containers (preserves data)
+pnpm matrix:restart  # Restart all containers
 ```
 
-The application will be available at http://localhost:3000
+## Environment Setup
 
-### Build
+Copy `apps/web/.env.example` to `apps/web/.env.local`:
 
 ```bash
-# Build all apps
-bun build
+# Core
+DATABASE_URL=postgresql://...
+NEXTAUTH_SECRET=              # openssl rand -base64 32
+NEXTAUTH_URL=http://localhost:3000
+ENCRYPTION_KEY=               # openssl rand -hex 32
 
-# Build only the web app
-cd apps/web
-bun build
+# Supabase (realtime)
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
+# OAuth (per integration)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+SLACK_CLIENT_ID=
+SLACK_CLIENT_SECRET=
+
+# AI
+OPENAI_API_KEY=
 ```
 
-## OAuth Setup
+Matrix credentials are in `docker/synapse/.env` (gitignored).
 
-### Gmail
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing
-3. Enable Gmail API
-4. Create OAuth 2.0 credentials
-5. Add redirect URI: `http://localhost:3000/api/auth/callback/google`
+---
 
-### Slack
-1. Go to [Slack API](https://api.slack.com/apps)
-2. Create a new app
-3. Add OAuth redirect URL: `http://localhost:3000/api/auth/callback/slack`
-4. Request necessary scopes
+## Code Guidelines
 
-### Discord
-1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
-2. Create a new application
-3. Add OAuth2 redirect: `http://localhost:3000/api/auth/callback/discord`
+### TypeScript Standards
 
-## Security Features (Zero Trust Architecture)
+- **Strict mode always** - No `any` types; use `unknown` with type guards
+- **Explicit return types** on exported functions
+- **Prefer `const` assertions** for literal types
+- **Use discriminated unions** over optional properties where appropriate
 
-AppMeee implements comprehensive Zero Trust security controls:
+```typescript
+// Good
+type Result<T> = { success: true; data: T } | { success: false; error: string }
 
-### Authentication & Authorization
-- **Continuous Verification**: Every request is authenticated and authorized
-- **Session Management**: Automatic session expiry and renewal
-- **Device Fingerprinting**: Detects and alerts on device changes
+// Avoid
+type Result<T> = { success: boolean; data?: T; error?: string }
+```
 
-### Data Protection
-- **Encryption at Rest**: All sensitive data (OAuth tokens, credentials) encrypted using AES-256-GCM
-- **Encryption in Transit**: TLS 1.3 for all communications
-- **Secure Token Storage**: Encrypted storage of authentication tokens
+### Code Style
 
-### API Security
-- **Rate Limiting**: Prevents abuse with configurable limits per endpoint
-- **Input Validation**: All inputs validated using Zod schemas
-- **CSRF Protection**: Built-in CSRF protection for all state-changing operations
+- **Early returns** to reduce nesting
+- **Small, single-purpose functions** (< 50 lines)
+- **Meaningful names** over comments
+- **Functional patterns** over classes where appropriate
 
-### Security Headers
-- **Content Security Policy**: Prevents XSS attacks
-- **Strict Transport Security**: Forces HTTPS connections
-- **X-Frame-Options**: Prevents clickjacking
-- **X-Content-Type-Options**: Prevents MIME type sniffing
+```typescript
+// Good - early return
+function processUser(user: User | null) {
+  if (!user) return null
+  if (!user.isActive) return null
+  return transformUser(user)
+}
 
-### Audit & Monitoring
-- **Comprehensive Audit Logging**: All access attempts logged
-- **Real-time Monitoring**: Track authentication events and API usage
-- **Security Alerts**: Automatic alerts for suspicious activity
+// Avoid - nested conditionals
+function processUser(user: User | null) {
+  if (user) {
+    if (user.isActive) {
+      return transformUser(user)
+    }
+  }
+  return null
+}
+```
 
-### Environment Variables
+### Security Requirements
+
+- **Never commit secrets** - Use environment variables
+- **Validate all user input** at API boundaries with Zod
+- **Use parameterized queries** - Prisma handles this
+- **Encrypt sensitive data** at rest (see `lib/security/encryption.ts`)
+- **Principle of least privilege** - Request minimal OAuth scopes
+
+### API Patterns
+
+```typescript
+// Standard route handler pattern
+import { auth } from '@/auth'
+import { prisma } from '@/lib/db/prisma'
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+
+const schema = z.object({
+  id: z.string().uuid(),
+})
+
+export async function GET(request: Request) {
+  // 1. Auth check
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  // 2. Input validation
+  const { searchParams } = new URL(request.url)
+  const result = schema.safeParse(Object.fromEntries(searchParams))
+  if (!result.success) {
+    return NextResponse.json({ error: result.error.message }, { status: 400 })
+  }
+
+  // 3. Business logic with user scoping
+  const data = await prisma.item.findFirst({
+    where: { id: result.data.id, userId: session.user.id },
+  })
+
+  return NextResponse.json(data)
+}
+```
+
+### Component Patterns
+
+- **UI primitives**: Radix UI + Tailwind (shadcn/ui style) in `components/ui/`
+- **Server components by default** - Use `'use client'` only when needed
+- **Colocate related files**:
+
+```
+components/
+└── feature-name/
+    ├── feature-name.tsx      # Main component
+    ├── use-feature-name.ts   # Hook (if needed)
+    └── index.ts              # Re-export
+```
+
+### Git Conventions
+
+- **Branch naming**: `feature/`, `fix/`, `chore/`, `refactor/`
+- **Commit messages**: Imperative mood, max 72 chars first line
+- **Squash merge** feature branches
+- **Never commit**: `.env` files, `node_modules`, generated files
+
+### What NOT to Do
+
+- Don't add features beyond what's requested
+- Don't over-engineer or add unnecessary abstractions
+- Don't add backwards-compatibility shims - just change the code
+- Don't commit credentials, even for "testing"
+- Don't use `// @ts-ignore` or `any` without explicit justification
+
+---
+
+## Architecture
+
+### Unified Message Model
+
+All platforms normalize to: `User → Channel → Conversation → Message`
+
+```
+User           → Authenticated user
+Channel        → Connected platform (GMAIL, SLACK, DISCORD, IMESSAGE, MATRIX)
+Conversation   → Unified thread across platforms
+Message        → Individual message (INBOUND/OUTBOUND)
+Contact        → Unified contact list
+SmartReply     → AI-generated suggestions
+AuditLog       → Security audit trail
+```
+
+### Matrix Infrastructure
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    PODMAN NETWORK                       │
+├─────────────────────────────────────────────────────────┤
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
+│  │  PostgreSQL  │  │   Synapse    │  │   db-init    │  │
+│  │  (synapse-db)│──│ (homeserver) │  │ (one-shot)   │  │
+│  └──────────────┘  └──────┬───────┘  └──────────────┘  │
+│                           │                             │
+│  ┌────────────────────────┼────────────────────────┐   │
+│  │                    BRIDGES                       │   │
+│  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌────────┐ │   │
+│  │  │ Discord │ │  Slack  │ │ Signal  │ │WhatsApp│ │   │
+│  │  └─────────┘ └─────────┘ └─────────┘ └────────┘ │   │
+│  └──────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────┘
+```
+
+The `db-init` service runs on every `compose up` to:
+1. Ensure all databases exist
+2. Check for crypto state mismatches
+3. Auto-repair bridge encryption issues
+
+### Desktop Bridge Pattern
+
+Electron app embeds Next.js server and provides:
+- Native iMessage access via SQLite
+- Secure credential storage (macOS Keychain)
+- Matrix E2E encryption with Rust Crypto SDK
+
+---
+
+## Troubleshooting
+
+### Prisma client out of sync
 ```bash
-# Security Configuration
-ENCRYPTION_KEY="your-32-character-encryption-key"  # Generate with: openssl rand -hex 32
+cd apps/web && pnpm db:generate
 ```
 
-## Deployment
-
-### Vercel Deployment
-
-1. Install Vercel CLI:
+### Port already in use
 ```bash
-npm i -g vercel
+lsof -i :3000 | grep LISTEN | awk '{print $2}' | xargs kill
 ```
 
-2. Link to Vercel project:
+### Matrix homeserver not running
 ```bash
-vercel link
+pnpm matrix:status    # Check status
+pnpm matrix:up        # Start services
+pnpm matrix:logs      # Check Synapse logs
 ```
 
-3. Deploy to production:
+### Bridge crypto mismatch
+If bridges fail with "Failed to verify with recovery key", the `db-init` service auto-repairs on next `compose up`. Or manually restart:
 ```bash
-vercel --prod
+pnpm matrix:down && pnpm matrix:up
 ```
 
-### Environment Variables for Vercel
-
-Add these environment variables in your Vercel project settings:
-
-- `DATABASE_URL` - PostgreSQL connection string
-- `NEXTAUTH_URL` - Your production URL
-- `NEXTAUTH_SECRET` - Generate with `openssl rand -base64 32`
-- OAuth credentials for each provider
-- `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase anon key
-
-### Supabase Setup
-
-1. Create a new Supabase project at [supabase.com](https://supabase.com)
-2. Get your project URL and anon key from project settings
-3. Enable Row Level Security (RLS) on all tables
-4. Set up real-time subscriptions for messages table
-
-## Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+---
 
 ## License
 
-MIT License
+Proprietary - All Rights Reserved
+
+Copyright (c) 2024 AppMeee. Unauthorized copying, modification, distribution, or use of this software is strictly prohibited.

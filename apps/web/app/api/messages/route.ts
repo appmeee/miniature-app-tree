@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authConfig } from '@/lib/auth/auth.config'
+import { auth } from '@/auth'
 import { prisma } from '@/lib/db/prisma'
-import { RateLimiter, createAuditLog } from '@/lib/security/session'
 import { z } from 'zod'
+import { auditLogger } from '@/lib/monitoring/audit-logger'
+
+// Simple rate limiter implementation
+class RateLimiter {
+  private limits = new Map<string, { count: number; resetTime: number }>();
+
+  constructor(private maxRequests: number, private windowMs: number) {}
+
+  async checkLimit(key: string): Promise<{ allowed: boolean; retryAfter?: number }> {
+    const now = Date.now();
+    const limit = this.limits.get(key);
+
+    if (!limit || limit.resetTime <= now) {
+      this.limits.set(key, { count: 1, resetTime: now + this.windowMs });
+      return { allowed: true };
+    }
+
+    if (limit.count >= this.maxRequests) {
+      return {
+        allowed: false,
+        retryAfter: Math.ceil((limit.resetTime - now) / 1000)
+      };
+    }
+
+    limit.count++;
+    return { allowed: true };
+  }
+}
 
 // Rate limiter instances
 const readRateLimiter = new RateLimiter(100, 60000) // 100 requests per minute
@@ -11,16 +37,41 @@ const writeRateLimiter = new RateLimiter(20, 60000) // 20 requests per minute
 
 // Input validation schemas
 const getMessagesSchema = z.object({
-  conversationId: z.string().uuid(),
+  conversationId: z.string(), // Can be Prisma ID or "matrix:!roomId:server"
   limit: z.number().int().min(1).max(100).default(50),
-  cursor: z.string().optional()
+  cursor: z.string().optional().nullable()
 })
+
+// Helper to resolve conversation ID (handles Matrix room IDs)
+async function resolveConversationId(rawId: string, userId: string): Promise<string | null> {
+  // Check if this is a Matrix room ID (format: "matrix:!roomId:server")
+  if (rawId.startsWith('matrix:')) {
+    const matrixRoomId = rawId.replace('matrix:', '')
+
+    // Look up the room mapping
+    const roomMapping = await prisma.matrixRoomMapping.findUnique({
+      where: { matrixRoomId },
+      include: { conversation: true }
+    })
+
+    if (roomMapping && roomMapping.conversation.userId === userId) {
+      return roomMapping.conversationId
+    }
+
+    // Room not synced yet - try to sync it first
+    // For now, return null and let the caller handle it
+    return null
+  }
+
+  // Already a Prisma conversation ID
+  return rawId
+}
 
 // Zero Trust API: Get messages
 export async function GET(request: NextRequest) {
   try {
     // 1. Authenticate user
-    const session = await getServerSession(authConfig)
+    const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -30,13 +81,9 @@ export async function GET(request: NextRequest) {
     const { allowed, retryAfter } = await readRateLimiter.checkLimit(rateLimitKey)
 
     if (!allowed) {
-      await createAuditLog(
-        session.user.id,
-        'READ_MESSAGES_RATE_LIMITED',
+      await auditLogger.logRateLimitExceeded(
         request.url,
-        request.headers.get('x-forwarded-for') || 'unknown',
-        request.headers.get('user-agent') || 'unknown',
-        false,
+        session.user.id,
         { retryAfter }
       )
 
@@ -54,35 +101,45 @@ export async function GET(request: NextRequest) {
     const params = getMessagesSchema.parse({
       conversationId: searchParams.get('conversationId'),
       limit: searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : undefined,
-      cursor: searchParams.get('cursor')
+      cursor: searchParams.get('cursor') || undefined
     })
 
-    // 4. Verify user has access to conversation (Zero Trust - verify every access)
+    // 4. Resolve conversation ID (handles Matrix room IDs like "matrix:!roomId:server")
+    const resolvedConversationId = await resolveConversationId(params.conversationId, session.user.id)
+
+    if (!resolvedConversationId) {
+      // Matrix room not synced yet - return empty messages
+      // The client should sync the room first
+      console.log(`[Messages API] Matrix room not synced: ${params.conversationId}`)
+      return NextResponse.json({
+        messages: [],
+        nextCursor: null,
+        roomNotSynced: true
+      })
+    }
+
+    // 5. Verify user has access to conversation (Zero Trust - verify every access)
     const conversation = await prisma.conversation.findFirst({
       where: {
-        id: params.conversationId,
+        id: resolvedConversationId,
         userId: session.user.id
       }
     })
 
     if (!conversation) {
-      await createAuditLog(
+      await auditLogger.logSuspiciousActivity(
+        'Attempted to access unauthorized conversation',
         session.user.id,
-        'READ_MESSAGES_UNAUTHORIZED',
-        request.url,
-        request.headers.get('x-forwarded-for') || 'unknown',
-        request.headers.get('user-agent') || 'unknown',
-        false,
-        { conversationId: params.conversationId }
+        { conversationId: params.conversationId, resolvedId: resolvedConversationId }
       )
 
       return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
     }
 
-    // 5. Fetch messages with pagination
+    // 6. Fetch messages with pagination
     const messages = await prisma.message.findMany({
       where: {
-        conversationId: params.conversationId,
+        conversationId: resolvedConversationId,
         userId: session.user.id // Double-check user ownership
       },
       take: params.limit,
@@ -90,7 +147,7 @@ export async function GET(request: NextRequest) {
         cursor: { id: params.cursor },
         skip: 1
       }),
-      orderBy: { sentAt: 'desc' },
+      orderBy: { sentAt: 'asc' },
       select: {
         id: true,
         from: true,
@@ -104,22 +161,19 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // 6. Audit successful access
-    await createAuditLog(
+    // 7. Audit successful access
+    await auditLogger.logMessageActivity(
       session.user.id,
-      'READ_MESSAGES_SUCCESS',
-      request.url,
-      request.headers.get('x-forwarded-for') || 'unknown',
-      request.headers.get('user-agent') || 'unknown',
-      true,
-      { conversationId: params.conversationId, messageCount: messages.length }
+      'MESSAGE_RECEIVED',
+      resolvedConversationId,
+      'API'
     )
 
-    // 7. Return response with security headers
+    // 8. Return response with security headers
     return NextResponse.json(
       {
         messages,
-        nextCursor: messages.length === params.limit ? messages[messages.length - 1].id : null
+        nextCursor: messages.length === params.limit ? messages[messages.length - 1]?.id : null
       },
       {
         headers: {
@@ -150,7 +204,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Similar Zero Trust checks for write operations
-    const session = await getServerSession(authConfig)
+    const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

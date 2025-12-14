@@ -1,0 +1,77 @@
+// Type definitions for Electron API exposed via preload script
+// These are only available when running inside the Electron desktop app
+
+interface ElectronAPI {
+  // Check if running in Electron
+  isElectron: () => boolean;
+
+  // Discord Browser Login
+  discord: {
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // Slack Browser Login
+  slack: {
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; teamId?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { token: string; teamId?: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // Matrix
+  matrix: {
+    initialize: (config: { homeserverUrl: string; accessToken: string; userId: string; deviceId?: string }) => Promise<void>;
+    isConnected: () => Promise<boolean>;
+    getUserId: () => Promise<string | null>;
+    getRooms: () => Promise<unknown[]>;
+    sendMessage: (roomId: string, message: string, options?: unknown) => Promise<string>;
+    stop: () => Promise<void>;
+  };
+
+  // Bridges
+  bridges: {
+    initialize: (matrixConfig: { homeserverUrl: string; accessToken: string; userId: string }) => Promise<void>;
+    getAllStatuses: () => Promise<unknown[]>;
+    getStatus: (type: string) => Promise<unknown>;
+    enableBridge: (type: string, credentials?: Record<string, string>) => Promise<void>;
+    disableBridge: (type: string) => Promise<void>;
+    startQRLogin: (type: string) => Promise<void>;
+    cancelQRLogin: (type: string) => Promise<void>;
+    logout: (type: string) => Promise<void>;
+    onQRCode: (callback: (data: { type: string; qrCode: string; timeout: number }) => void) => () => void;
+    onLoginSuccess: (callback: (data: { type: string; phone?: string; displayName?: string }) => void) => () => void;
+    stopAll: () => Promise<void>;
+  };
+
+  // iMessage
+  imessage: {
+    isAvailable: () => Promise<boolean>;
+    getStatus: () => Promise<unknown>;
+    initialize: () => Promise<void>;
+    sendMessage: (recipient: string, text: string) => Promise<unknown>;
+    stop: () => Promise<void>;
+  };
+
+  // Encryption
+  encryption: {
+    getStatus: () => Promise<unknown>;
+    createKeyBackup: () => Promise<unknown>;
+    exportRoomKeys: (password: string) => Promise<string>;
+    importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
+  };
+}
+
+declare global {
+  interface Window {
+    electronAPI?: ElectronAPI;
+  }
+}

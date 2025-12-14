@@ -1,10 +1,10 @@
-import Database from 'better-sqlite3';
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { IMessageBridge } from './imessage/bridge/bridge';
+import { IMessageRegistrationProvider } from './imessage/registration/provider';
+import { MacAuthManager } from './imessage/registration/mac-auth';
+import { isNativeBindingAvailable } from './imessage/native';
+import { BridgeMessage, BridgeConnectionState } from './imessage/bridge/types';
 import { homedir } from 'os';
 import { join } from 'path';
-
-const execAsync = promisify(exec);
 
 export interface Message {
   id: string;
@@ -29,206 +29,123 @@ export interface Conversation {
 }
 
 export class IMessageService {
-  private dbPath: string;
-  private db?: Database.Database;
-  private lastMessageId: string = '0';
+  private bridge: IMessageBridge;
+  private registrationProvider: IMessageRegistrationProvider;
+  private authManager: MacAuthManager;
+  private messageHandlers: ((message: Message) => void)[] = [];
 
   constructor() {
-    this.dbPath = join(homedir(), 'Library', 'Messages', 'chat.db');
+    // dbPath is used internally by the bridge for accessing chat.db
+    const _dbPath = join(homedir(), 'Library', 'Messages', 'chat.db');
+    void _dbPath; // Mark as intentionally unused (bridge handles DB access)
+    this.authManager = new MacAuthManager();
+    this.registrationProvider = new IMessageRegistrationProvider();
+    this.bridge = new IMessageBridge(this.registrationProvider, {
+      autoConnect: true,
+      autoReconnect: true,
+    });
+
+    // Set up bridge event handlers
+    this.setupBridgeHandlers();
+  }
+
+  private setupBridgeHandlers(): void {
+    // Handle incoming messages
+    this.bridge.on('message', (bridgeMessage: BridgeMessage) => {
+      const message: Message = {
+        id: bridgeMessage.id,
+        conversationId: bridgeMessage.conversationId || '',
+        text: bridgeMessage.text,
+        date: new Date(bridgeMessage.timestamp),
+        isFromMe: bridgeMessage.isFromMe,
+        sender: bridgeMessage.from,
+        recipient: bridgeMessage.to,
+        attachments: bridgeMessage.attachments?.map(a => a.url) || [],
+        readReceipts: bridgeMessage.status === 'read',
+        delivered: bridgeMessage.status === 'delivered' || bridgeMessage.status === 'read',
+      };
+
+      // Notify all message handlers
+      this.messageHandlers.forEach(handler => handler(message));
+    });
+
+    this.bridge.on('connected', () => {
+      console.log('iMessage bridge connected');
+    });
+
+    this.bridge.on('disconnected', () => {
+      console.log('iMessage bridge disconnected');
+    });
+
+    this.bridge.on('error', (error) => {
+      console.error('iMessage bridge error:', error);
+    });
+  }
+
+  async initialize(): Promise<void> {
+    if (!isNativeBindingAvailable()) {
+      throw new Error('iMessage native binding not available. Please build native modules.');
+    }
+
+    await this.bridge.initialize();
   }
 
   async checkPermissions() {
-    const permissions = {
-      hasFullDiskAccess: false,
-      hasAutomationPermission: false,
-      hasContactsAccess: false
+    const authStatus = await this.authManager.checkPermissions();
+    const systemInfo = await this.authManager.getSystemInfo();
+
+    return {
+      ...authStatus,
+      ...systemInfo,
+      nativeBindingAvailable: isNativeBindingAvailable(),
+      isSupportedMacOS: this.authManager.isSupportedMacOSVersion(),
     };
-
-    try {
-      // Check Full Disk Access by trying to open the database
-      const testDb = new Database(this.dbPath, { readonly: true });
-      testDb.close();
-      permissions.hasFullDiskAccess = true;
-    } catch (error) {
-      console.error('Full Disk Access denied:', error);
-    }
-
-    try {
-      // Check Automation permission
-      await execAsync(`osascript -e 'tell application "Messages" to get version'`);
-      permissions.hasAutomationPermission = true;
-    } catch (error) {
-      console.error('Automation permission denied:', error);
-    }
-
-    return permissions;
   }
 
   isConnected(): boolean {
-    return !!this.db;
+    const status = this.bridge.getStatus();
+    return status.state === BridgeConnectionState.CONNECTED;
   }
 
-  connect() {
-    if (!this.db) {
-      try {
-        this.db = new Database(this.dbPath, { readonly: true });
-        console.log('Connected to Messages database');
-      } catch (error) {
-        console.error('Failed to connect to Messages database:', error);
-        throw error;
-      }
-    }
+  async connect() {
+    await this.bridge.connect();
   }
 
-  disconnect() {
-    if (this.db) {
-      this.db.close();
-      this.db = undefined;
-      console.log('Disconnected from Messages database');
-    }
+  async disconnect() {
+    await this.bridge.disconnect();
   }
 
-  async getRecentMessages(limit = 50, sinceId?: string): Promise<Message[]> {
-    this.connect();
-
-    const query = `
-      SELECT
-        message.ROWID as id,
-        message.text,
-        message.date/1000000000 + 978307200 as unix_date,
-        message.is_from_me,
-        message.is_delivered,
-        message.is_read,
-        handle.id as handle_id,
-        chat.chat_identifier as chat_id,
-        chat.display_name as chat_display_name
-      FROM message
-      LEFT JOIN handle ON message.handle_id = handle.ROWID
-      LEFT JOIN chat_message_join ON message.ROWID = chat_message_join.message_id
-      LEFT JOIN chat ON chat_message_join.chat_id = chat.ROWID
-      WHERE message.text IS NOT NULL
-      ${sinceId ? 'AND message.ROWID > ?' : ''}
-      ORDER BY message.date DESC
-      LIMIT ?
-    `;
-
-    try {
-      const params = sinceId ? [sinceId, limit] : [limit];
-      const rows = this.db!.prepare(query).all(...params) as any[];
-
-      return rows.map(row => ({
-        id: row.id.toString(),
-        conversationId: row.chat_id || row.handle_id,
-        text: row.text,
-        date: new Date(row.unix_date * 1000),
-        isFromMe: Boolean(row.is_from_me),
-        sender: row.is_from_me ? 'Me' : (row.handle_id || 'Unknown'),
-        recipient: row.is_from_me ? (row.handle_id || 'Unknown') : 'Me',
-        attachments: [], // Would need additional query for attachments
-        readReceipts: Boolean(row.is_read),
-        delivered: Boolean(row.is_delivered)
-      }));
-    } catch (error) {
-      console.error('Failed to fetch messages:', error);
-      throw error;
-    }
+  async getRecentMessages(_limit = 50): Promise<Message[]> {
+    // TODO: Implement message history retrieval from native binding
+    // For now, return empty array
+    console.warn('Message history retrieval not yet implemented in bridge mode');
+    return [];
   }
 
   async getNewMessages(): Promise<Message[]> {
-    const messages = await this.getRecentMessages(100, this.lastMessageId);
-    if (messages.length > 0) {
-      this.lastMessageId = messages[0].id;
-    }
-    return messages;
+    // Real-time messages are handled via the bridge event system
+    return [];
   }
 
-  async getConversations(limit = 20): Promise<Conversation[]> {
-    this.connect();
-
-    const query = `
-      SELECT
-        chat.ROWID as id,
-        chat.chat_identifier,
-        chat.display_name,
-        GROUP_CONCAT(handle.id) as participants,
-        (
-          SELECT text FROM message
-          WHERE message.ROWID = (
-            SELECT MAX(message_id) FROM chat_message_join
-            WHERE chat_id = chat.ROWID
-          )
-        ) as last_message,
-        (
-          SELECT date/1000000000 + 978307200 FROM message
-          WHERE message.ROWID = (
-            SELECT MAX(message_id) FROM chat_message_join
-            WHERE chat_id = chat.ROWID
-          )
-        ) as last_message_date,
-        (
-          SELECT COUNT(*) FROM message
-          JOIN chat_message_join ON message.ROWID = chat_message_join.message_id
-          WHERE chat_message_join.chat_id = chat.ROWID
-          AND message.is_read = 0
-          AND message.is_from_me = 0
-        ) as unread_count
-      FROM chat
-      LEFT JOIN chat_handle_join ON chat.ROWID = chat_handle_join.chat_id
-      LEFT JOIN handle ON chat_handle_join.handle_id = handle.ROWID
-      GROUP BY chat.ROWID
-      ORDER BY last_message_date DESC
-      LIMIT ?
-    `;
-
-    try {
-      const rows = this.db!.prepare(query).all(limit) as any[];
-
-      return rows.map(row => ({
-        id: row.chat_identifier || row.id.toString(),
-        participants: row.participants ? row.participants.split(',') : [],
-        lastMessage: row.last_message || '',
-        lastMessageDate: new Date(row.last_message_date * 1000),
-        unreadCount: row.unread_count || 0,
-        displayName: row.display_name
-      }));
-    } catch (error) {
-      console.error('Failed to fetch conversations:', error);
-      throw error;
-    }
+  async getConversations(_limit = 20): Promise<Conversation[]> {
+    // TODO: Implement conversation retrieval from native binding
+    console.warn('Conversation retrieval not yet implemented in bridge mode');
+    return [];
   }
 
   async sendMessage(recipient: string, message: string): Promise<boolean> {
-    const script = `
-      on run argv
-        set targetBuddy to item 1 of argv
-        set targetMessage to item 2 of argv
-
-        tell application "Messages"
-          set targetService to 1st service whose service type = iMessage
-          set targetContact to participant targetBuddy of targetService
-
-          send targetMessage to targetContact
-
-          -- Return success
-          return "sent"
-        end tell
-      end run
-    `;
-
     try {
-      const { stdout } = await execAsync(
-        `osascript -e '${script.replace(/'/g, "'\\''")}' '${recipient}' '${message}'`
-      );
-      return stdout.trim() === 'sent';
+      const bridgeMessage = await this.bridge.sendMessage(recipient, message);
+      return bridgeMessage.status === 'sent' || bridgeMessage.status === 'delivered';
     } catch (error) {
       console.error('Failed to send iMessage:', error);
-      throw new Error(`Failed to send message: ${error.message}`);
+      throw new Error(`Failed to send message: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
   async markAsRead(messageId: string): Promise<void> {
-    // Note: Messages.app doesn't provide a way to mark messages as read programmatically
-    console.log(`Would mark message ${messageId} as read (not supported by Messages.app)`);
+    // TODO: Implement mark as read functionality
+    console.log(`Mark as read not yet implemented for message ${messageId}`);
   }
 
   formatPhoneNumber(phone: string): string {
@@ -241,5 +158,45 @@ export class IMessageService {
     }
 
     return phone;
+  }
+
+  /**
+   * Bridge-specific methods
+   */
+
+  getBridgeStatus() {
+    return this.bridge.getStatus();
+  }
+
+  async generateRegistration() {
+    return this.registrationProvider.generateRegistrationData();
+  }
+
+  async getStoredRegistration() {
+    return this.registrationProvider.getStoredRegistration();
+  }
+
+  async refreshRegistration() {
+    return this.registrationProvider.refreshRegistration();
+  }
+
+  onMessage(handler: (message: Message) => void) {
+    this.messageHandlers.push(handler);
+  }
+
+  removeMessageHandler(handler: (message: Message) => void) {
+    const index = this.messageHandlers.indexOf(handler);
+    if (index > -1) {
+      this.messageHandlers.splice(index, 1);
+    }
+  }
+
+  getQueueStatus() {
+    return this.bridge.getQueueStatus();
+  }
+
+  destroy() {
+    this.bridge.destroy();
+    this.messageHandlers = [];
   }
 }

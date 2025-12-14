@@ -1,0 +1,158 @@
+import type { SyncMessage, SyncRoom } from '../types';
+import { detectBridgeType } from './bridge-detection';
+
+// Cache of already-synced message IDs to reduce API calls
+const syncedMessages = new Set<string>();
+
+/**
+ * Sync a message to Prisma database
+ */
+export async function syncMessageToPrisma(message: SyncMessage, room: SyncRoom): Promise<void> {
+  // Skip if already synced (client-side cache)
+  if (syncedMessages.has(message.matrixEventId)) {
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/matrix/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        action: 'syncMessage',
+        data: message,
+      }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json();
+
+      // If room not mapped, sync the room first
+      if (data.error?.includes('Room not mapped')) {
+        console.log('[Matrix] Room not mapped, syncing room first...');
+
+        const bridgeType = detectBridgeType(room.members);
+
+        const roomSyncResponse = await fetch('/api/matrix/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            action: 'syncRoom',
+            data: { ...room, bridgeType },
+          }),
+        });
+
+        if (!roomSyncResponse.ok) {
+          const roomError = await roomSyncResponse.json();
+          console.error('[Matrix] Room sync failed:', roomError);
+          return;
+        }
+
+        console.log('[Matrix] Room synced successfully, retrying message sync...');
+
+        // Retry message sync
+        const retryResponse = await fetch('/api/matrix/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            action: 'syncMessage',
+            data: message,
+          }),
+        });
+
+        if (!retryResponse.ok) {
+          const retryError = await retryResponse.json();
+          console.error('[Matrix] Message sync retry failed:', retryError);
+          return;
+        }
+      } else {
+        console.error('[Matrix] Message sync failed:', data);
+        return;
+      }
+    }
+
+    // Add to cache after successful sync
+    syncedMessages.add(message.matrixEventId);
+  } catch (err) {
+    console.error('[Matrix] Sync error:', err);
+  }
+}
+
+/**
+ * Sync a room to Prisma database
+ */
+export async function syncRoomToPrisma(room: SyncRoom): Promise<boolean> {
+  try {
+    const response = await fetch('/api/matrix/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        action: 'syncRoom',
+        data: room,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('[Matrix] Room sync failed:', error);
+      return false;
+    }
+
+    return true;
+  } catch (err) {
+    console.error('[Matrix] Room sync error:', err);
+    return false;
+  }
+}
+
+/**
+ * Delete stale room mappings from database
+ */
+export async function deleteStaleRoomMappings(roomIds: string[]): Promise<number> {
+  if (roomIds.length === 0) return 0;
+
+  try {
+    const response = await fetch('/api/matrix/rooms', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ roomIds }),
+    });
+
+    if (response.ok) {
+      const result = await response.json();
+      console.log(`[Matrix] Cleaned up ${result.deleted} stale room mappings`);
+      return result.deleted;
+    } else {
+      console.error('[Matrix] Failed to delete stale mappings:', await response.text());
+      return 0;
+    }
+  } catch (err) {
+    console.error('[Matrix] Failed to delete stale room mappings:', err);
+    return 0;
+  }
+}
+
+/**
+ * Clear the synced messages cache
+ */
+export function clearSyncedMessagesCache(): void {
+  syncedMessages.clear();
+}
+
+/**
+ * Check if a message has been synced
+ */
+export function isMessageSynced(eventId: string): boolean {
+  return syncedMessages.has(eventId);
+}
+
+/**
+ * Get synced messages cache size (for debugging)
+ */
+export function getSyncedMessagesCacheSize(): number {
+  return syncedMessages.size;
+}

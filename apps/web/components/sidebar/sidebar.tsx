@@ -1,7 +1,8 @@
 "use client"
 
 import React from 'react'
-import { Plus, Settings, Command, Bell, Search } from 'lucide-react'
+import { Plus, Settings, LogOut } from 'lucide-react'
+import { signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -10,7 +11,9 @@ import {
   GmailIcon,
   SlackIcon,
   DiscordIcon,
-  AppMeeeIcon
+  WhatsAppIcon,
+  AppMeeeIcon,
+  IMessageIcon
 } from '@/components/icons/channel-icons'
 import {
   PriorityPulseIcon,
@@ -25,14 +28,31 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { SettingsModal } from '@/components/settings/settings-modal'
 import { SearchModal } from '@/components/search/search-modal'
+import { AddChannelModal } from '@/components/channels/add-channel-modal'
+import { IntegrationsModal } from '@/components/integrations/integrations-modal'
+import { useSession } from 'next-auth/react'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
+import { useElectron } from '@/hooks/use-electron'
 
-const channels = [
+import type { BridgeType } from '@/lib/matrix/client';
+
+interface ChannelConfig {
+  id: string;
+  name: string;
+  icon: React.ComponentType<{ className?: string; size?: number }>;
+  count: number;
+  bridgeType?: BridgeType;
+  description: string;
+}
+
+const channels: ChannelConfig[] = [
   {
     id: 'gmail',
     name: 'Gmail',
     icon: GmailIcon,
     count: 12,
-    status: 'connected' as const,
+    bridgeType: undefined,
     description: 'Personal and work emails'
   },
   {
@@ -40,52 +60,104 @@ const channels = [
     name: 'Slack',
     icon: SlackIcon,
     count: 5,
-    status: 'connected' as const,
-    description: 'Team communications'
+    bridgeType: 'slack',
+    description: 'Team integration'
   },
   {
     id: 'discord',
     name: 'Discord',
     icon: DiscordIcon,
     count: 3,
-    status: 'syncing' as const,
-    description: 'Community chats'
+    bridgeType: 'discord',
+    description: 'Discord integration'
   },
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp',
+    icon: WhatsAppIcon,
+    count: 0,
+    bridgeType: 'whatsapp',
+    description: 'Whatsapp integration'
+  },
+  {
+    id: 'imessage',
+    name: 'iMessage',
+    icon: IMessageIcon,
+    count: 14,
+    bridgeType: 'imessage',
+    description: 'iMessage integration'
+  }
 ]
 
 interface SidebarProps {
   className?: string
   onSearchClick?: () => void
+  onChannelSelect?: (channelId: string) => void
+  selectedChannel?: string
+  channelCounts?: Record<string, number>
+  onCollapsedChange?: (collapsed: boolean) => void
 }
 
-export function Sidebar({ className, onSearchClick }: SidebarProps) {
-  const [selectedChannel, setSelectedChannel] = React.useState('all')
-  const [collapsed, setCollapsed] = React.useState(false)
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
+export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange }: SidebarProps) {
+  const [selectedChannel, setSelectedChannel] = React.useState(selectedChannelProp || 'all')
+  const [collapsed, setCollapsedInternal] = React.useState(false)
 
-  // Check for demo user
-  const [demoUser, setDemoUser] = React.useState<any>(null)
-  React.useEffect(() => {
-    const userData = localStorage.getItem('demoUser')
-    if (userData) {
-      setDemoUser(JSON.parse(userData))
-    }
-  }, [])
+  // Wrapper to notify parent when collapsed state changes
+  const setCollapsed = React.useCallback((value: boolean | ((prev: boolean) => boolean)) => {
+    setCollapsedInternal(prev => {
+      const newValue = typeof value === 'function' ? value(prev) : value
+      onCollapsedChange?.(newValue)
+      return newValue
+    })
+  }, [onCollapsedChange])
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [searchOpen, setSearchOpen] = React.useState(false)
+  const [addChannelOpen, setAddChannelOpen] = React.useState(false)
+  const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
+  const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
+
+  // Get authenticated user session
+  const { data: session } = useSession()
+
+  // Get Matrix bridge statuses
+  const { isConnected: matrixConnected } = useMatrixCore()
+  const { bridgeStatuses } = useMatrixBridges()
+
+  // Detect Electron for macOS traffic light padding
+  const { isElectron, platform } = useElectron()
+  const isMacElectron = isElectron && platform === 'darwin'
+
+  // Get connected channels (in real app, fetch from API)
+  const connectedChannels = channels.map(ch => ch.id)
+
+  // Calculate total message count
+  const totalCount = Object.values(channelCounts).reduce((sum, count) => sum + count, 0)
 
   return (
     <TooltipProvider delayDuration={0}>
       <aside
         className={cn(
-          "flex flex-col h-full bg-muted/40 border-r transition-all duration-300",
+          "flex flex-col h-full transition-all duration-300 border-r",
+          // Light mode: clean slate/blue tones
+          "bg-slate-50 border-slate-200 text-slate-900",
+          // Dark mode: rich dark tones matching inbox
+          "dark:bg-gray-950 dark:border-gray-800 dark:text-gray-100",
           collapsed ? "w-16" : "w-64",
           className
         )}
         aria-label="Main navigation"
       >
-        {/* Logo and Brand */}
-        <div className="p-4 border-b">
+        {/* Logo and Brand - with macOS traffic light padding in Electron */}
+        <div className={cn(
+          "p-4 border-b border-slate-200 dark:border-gray-800",
+          isMacElectron && "pt-8" // Extra top padding for macOS traffic lights
+        )}>
           <div className="flex items-center justify-between">
-            <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
+            <div className={cn(
+              "flex items-center gap-3",
+              collapsed && "justify-center",
+              isMacElectron && collapsed && "mt-2" // Extra margin when collapsed
+            )}>
               <AppMeeeIcon size={32} className="flex-shrink-0" />
               {!collapsed && (
                 <div className="animate-in slide-in-from-left duration-300">
@@ -103,7 +175,7 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                 className="animate-in fade-in duration-300"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </Button>
             )}
@@ -111,16 +183,16 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
         </div>
 
         {/* User Profile Section */}
-        <div className="p-4 border-b">
+        <div className={cn("p-4 border-b border-slate-200 dark:border-gray-800", collapsed && "border-b-0 pb-2")}>
           <div className={cn("flex items-center gap-3", collapsed && "flex-col gap-2")}>
             <Avatar className="ring-2 ring-background">
-              <AvatarImage src={demoUser?.image || "/avatar.png"} />
-              <AvatarFallback>{demoUser?.name?.[0] || 'U'}</AvatarFallback>
+              {session?.user?.image && <AvatarImage src={session.user.image} />}
+              <AvatarFallback>{session?.user?.name?.charAt(0)?.toUpperCase() || session?.user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
             {!collapsed && (
               <div className="flex-1 animate-in slide-in-from-left duration-300">
-                <p className="text-sm font-medium">{demoUser?.name || 'User Name'}</p>
-                <p className="text-xs text-muted-foreground">{demoUser?.email || 'user@example.com'}</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-gray-100">{session?.user?.name || session?.user?.email?.split('@')[0] || 'User'}</p>
+                <p className="text-xs text-slate-500 dark:text-gray-400">{session?.user?.email || 'Loading...'}</p>
               </div>
             )}
             {!collapsed ? (
@@ -161,39 +233,19 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
           </div>
         </div>
 
-        {/* Quick Actions */}
+        {/* Sign Out Button */}
         {!collapsed && (
-          <div className="p-4 flex gap-2 animate-in slide-in-from-left duration-300">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="Command palette">
-                  <Command className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Command palette (⌘K)</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="Search" onClick={onSearchClick}>
-                  <Search className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Search messages</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="Notifications">
-                  <Bell className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Notifications</p>
-              </TooltipContent>
-            </Tooltip>
+          <div className="px-4 pb-2 animate-in slide-in-from-left duration-300">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-muted-foreground hover:text-foreground"
+              aria-label="Sign out"
+              onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign out
+            </Button>
           </div>
         )}
 
@@ -218,9 +270,13 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                   variant={selectedChannel === 'all' ? 'secondary' : 'ghost'}
                   className={cn(
                     "w-full justify-start mb-2 group",
-                    collapsed && "justify-center px-0 h-10 w-10 mx-auto"
+                    collapsed && "justify-center px-0 h-10 w-10 mx-auto",
+                    collapsed && selectedChannel === 'all' && "bg-accent/50"
                   )}
-                  onClick={() => setSelectedChannel('all')}
+                  onClick={() => {
+                    setSelectedChannel('all')
+                    onChannelSelect?.('all')
+                  }}
                   aria-label="All messages"
                   aria-current={selectedChannel === 'all' ? 'page' : undefined}
                 >
@@ -228,16 +284,18 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                   {!collapsed && (
                     <>
                       <span className="ml-2">All Messages</span>
-                      <Badge variant="secondary" className="ml-auto">
-                        20
-                      </Badge>
+                      {totalCount > 0 && (
+                        <Badge variant="secondary" className="ml-auto">
+                          {totalCount}
+                        </Badge>
+                      )}
                     </>
                   )}
                 </Button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right">
-                  <p>All Messages (20)</p>
+                  <p>All Messages{totalCount > 0 && ` (${totalCount})`}</p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -246,6 +304,11 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
             {channels.map((channel) => {
               const Icon = channel.icon
               const isSelected = selectedChannel === channel.id
+              // Get connection status from Matrix bridge
+              const bridgeType = channel.bridgeType
+              const bridgeStatus = bridgeType ? bridgeStatuses[bridgeType] : null
+              const isChannelConnected = bridgeStatus?.connected ?? false
+              const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
 
               return (
                 <Tooltip key={channel.id}>
@@ -254,15 +317,28 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                       variant={isSelected ? 'secondary' : 'ghost'}
                       className={cn(
                         "w-full justify-start mb-1 group relative",
-                        collapsed && "justify-center px-0 h-10 w-10 mx-auto"
+                        collapsed && "justify-center px-0 h-10 w-10 mx-auto",
+                        collapsed && isSelected && "bg-accent/50"
                       )}
-                      onClick={() => setSelectedChannel(channel.id)}
+                      onClick={() => {
+                        // If not connected, open integrations modal
+                        if (!isChannelConnected && bridgeType) {
+                          setSelectedIntegration(channel.id)
+                          setIntegrationsOpen(true)
+                        } else {
+                          setSelectedChannel(channel.id)
+                          onChannelSelect?.(channel.id)
+                        }
+                      }}
                       aria-label={`${channel.name} - ${channel.description}`}
                       aria-current={isSelected ? 'page' : undefined}
                     >
                       <div className="relative flex items-center justify-center">
                         <Icon className="h-4 w-4 flex-shrink-0" />
-                        {channel.status === 'syncing' && (
+                        {isChannelConnected && (
+                          <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-background" />
+                        )}
+                        {isSyncing && (
                           <PriorityPulseIcon
                             size={8}
                             className="absolute -top-1 -right-1 text-primary"
@@ -272,12 +348,18 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                       {!collapsed && (
                         <>
                           <span className="ml-2">{channel.name}</span>
-                          {channel.count > 0 && (
-                            <Badge
-                              variant={isSelected ? "default" : "outline"}
-                              className="ml-auto"
-                            >
-                              {channel.count}
+                          {isChannelConnected ? (
+                            (channelCounts[channel.id] || 0) > 0 && (
+                              <Badge
+                                variant={isSelected ? "default" : "outline"}
+                                className="ml-auto"
+                              >
+                                {channelCounts[channel.id]}
+                              </Badge>
+                            )
+                          ) : bridgeType && (
+                            <Badge variant="outline" className="ml-auto text-xs text-muted-foreground">
+                              Connect
                             </Badge>
                           )}
                         </>
@@ -286,8 +368,10 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
                   </TooltipTrigger>
                   {collapsed && (
                     <TooltipContent side="right">
-                      <p>{channel.name} ({channel.count})</p>
-                      <p className="text-xs text-muted-foreground">{channel.description}</p>
+                      <p>{channel.name}{(channelCounts[channel.id] || 0) > 0 && ` (${channelCounts[channel.id]})`}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isChannelConnected ? 'Connected' : channel.description}
+                      </p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -297,19 +381,19 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
         </ScrollArea>
 
         {/* Add Channel Button */}
-        <div className={cn("p-4 border-t", collapsed && "flex justify-center p-2")}>
+        <div className={cn("p-4 border-t", collapsed && "flex justify-center p-2 border-t-0")}>
           {collapsed ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   size="icon"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => setCollapsed(false)}
                   aria-label="Expand sidebar"
                   className="h-10 w-10"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </Button>
               </TooltipTrigger>
@@ -318,7 +402,11 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
               </TooltipContent>
             </Tooltip>
           ) : (
-            <Button className="w-full" variant="outline">
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={() => setAddChannelOpen(true)}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Channel
             </Button>
@@ -328,6 +416,26 @@ export function Sidebar({ className, onSearchClick }: SidebarProps) {
 
       {/* Settings Modal */}
       <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+
+      {/* Search Modal */}
+      <SearchModal open={searchOpen} onOpenChange={setSearchOpen} />
+
+      {/* Add Channel Modal */}
+      <AddChannelModal
+        open={addChannelOpen}
+        onOpenChange={setAddChannelOpen}
+        connectedChannels={connectedChannels}
+      />
+
+      {/* Integrations Modal */}
+      <IntegrationsModal
+        open={integrationsOpen}
+        onOpenChange={(open) => {
+          setIntegrationsOpen(open)
+          if (!open) setSelectedIntegration(undefined)
+        }}
+        initialPlatform={selectedIntegration}
+      />
     </TooltipProvider>
   )
 }

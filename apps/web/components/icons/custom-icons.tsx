@@ -5,7 +5,7 @@ interface IconProps {
   size?: number
 }
 
-export function PriorityPulseIcon({ className, size = 24 }: IconProps) {
+export const PriorityPulseIcon = React.memo(function PriorityPulseIcon({ className, size = 24 }: IconProps) {
   return (
     <svg
       width={size}
@@ -40,7 +40,7 @@ export function PriorityPulseIcon({ className, size = 24 }: IconProps) {
       </g>
     </svg>
   )
-}
+})
 
 export function ThreadConnectionIcon({ className, size = 24 }: IconProps) {
   return (

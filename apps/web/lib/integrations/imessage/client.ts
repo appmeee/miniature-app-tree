@@ -95,7 +95,7 @@ export class IMessageClient {
       return stdout.trim() === 'sent';
     } catch (error) {
       console.error('Failed to send iMessage:', error);
-      throw new Error(`Failed to send message: ${error.message}`);
+      throw new Error(`Failed to send message: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -137,7 +137,7 @@ export class IMessageClient {
       }));
     } catch (error) {
       console.error('Failed to fetch messages:', error);
-      throw new Error(`Failed to fetch messages: ${error.message}`);
+      throw new Error(`Failed to fetch messages: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -190,7 +190,7 @@ export class IMessageClient {
       }));
     } catch (error) {
       console.error('Failed to fetch chats:', error);
-      throw new Error(`Failed to fetch chats: ${error.message}`);
+      throw new Error(`Failed to fetch chats: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

@@ -1,0 +1,437 @@
+import { useCallback, useMemo } from 'react';
+import type { BridgeType, BridgeStatus, BridgeContextValue, MatrixClient } from '../../types';
+import { BRIDGE_BOTS } from '@/lib/matrix/client';
+import { BRIDGE_COMMAND_TIMEOUT, BRIDGE_POLL_INTERVAL } from '../../constants';
+
+interface UseBridgeBaseOptions {
+  bridge: BridgeType;
+  client: MatrixClient | null;
+  bridgeStatuses: Record<BridgeType, BridgeStatus | null>;
+  getOrCreateDMRoom: (targetUserId: string) => Promise<string>;
+  ensureRoomCryptoRegistered: (room: unknown) => Promise<void>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loadSdk: () => Promise<any>;
+  setBridgeStatuses: React.Dispatch<React.SetStateAction<Record<BridgeType, BridgeStatus | null>>>;
+}
+
+/**
+ * Base hook factory for bridge functionality
+ * Creates a hook with bridge-specific methods for a given bridge type
+ */
+export function useBridgeBase({
+  bridge,
+  client,
+  bridgeStatuses,
+  getOrCreateDMRoom,
+  ensureRoomCryptoRegistered,
+  loadSdk,
+  setBridgeStatuses,
+}: UseBridgeBaseOptions): BridgeContextValue {
+  const botUserId = BRIDGE_BOTS[bridge];
+  const status = bridgeStatuses[bridge];
+
+  // Send a command to this bridge
+  const sendCommand = useCallback(async (command: string): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    // Load SDK to get proper event enum names
+    const sdk = await loadSdk();
+
+    console.log(`[Matrix] sendBridgeCommand: bridge=${bridge}, command=${command}, botUserId=${botUserId}`);
+
+    const roomId = await getOrCreateDMRoom(botUserId);
+    console.log(`[Matrix] sendBridgeCommand: roomId=${roomId}`);
+
+    // Prepare encryption if room is encrypted
+    const room = client.getRoom(roomId);
+    if (room?.hasEncryptionStateEvent()) {
+      try {
+        await ensureRoomCryptoRegistered(room);
+        const crypto = client.getCrypto();
+        if (crypto) {
+          const members = room.getJoinedMembers();
+          const memberIds = members.map((m: { userId: string }) => m.userId);
+          await crypto.getUserDeviceInfo(memberIds, true);
+          await crypto.prepareToEncrypt(room);
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to prepare encryption for bridge room:`, err);
+      }
+    }
+
+    // Create a promise that will resolve when we get a response
+    const responsePromise = new Promise<string>((resolve, reject) => {
+      let pollInterval: NodeJS.Timeout | null = null;
+      const pendingEvents = new Set<string>();
+      let resolved = false;
+      let ourEventId: string | null = null;
+
+      // Sync event handler - defined early so cleanup can reference it
+      const handleSync = (state: string) => {
+        if (state === 'SYNCING') {
+          const currentRoom = client.getRoom(roomId);
+          const eventCount = currentRoom?.getLiveTimeline()?.getEvents()?.length || 0;
+          console.log(`[Bridge ${bridge}] Sync completed, room has ${eventCount} events`);
+        }
+      };
+
+      const cleanup = () => {
+        client.removeListener(sdk.RoomEvent.Timeline, handleTimeline);
+        client.removeListener(sdk.MatrixEventEvent.Decrypted, handleDecrypted);
+        client.removeListener(sdk.ClientEvent.Sync, handleSync);
+        if (pollInterval) clearInterval(pollInterval);
+      };
+
+      const timeout = setTimeout(() => {
+        console.log(`[Matrix] Bridge command timeout for ${bridge}`);
+        cleanup();
+        reject(new Error('Bridge response timeout after 30s'));
+      }, BRIDGE_COMMAND_TIMEOUT);
+
+      const tryResolve = (event: {
+        getRoomId?: () => string;
+        getSender?: () => string;
+        getId?: () => string;
+        isEncrypted?: () => boolean;
+        isDecryptionFailure?: () => boolean;
+        getContent?: () => { body?: string; msgtype?: string };
+        room_id?: string;
+        sender?: string;
+      }) => {
+        if (resolved) return;
+
+        const eventRoomId = event.getRoomId?.() || event.room_id;
+        const sender = event.getSender?.() || event.sender;
+        const eventId = event.getId?.();
+
+        if (eventRoomId !== roomId) return;
+        if (eventId === ourEventId) return;
+        if (sender !== botUserId) return;
+
+        if (event.isEncrypted?.() && !event.isDecryptionFailure?.()) {
+          const content = event.getContent?.();
+          if (!content?.body) {
+            if (eventId) pendingEvents.add(eventId);
+            return;
+          }
+        }
+
+        const content = event.getContent?.();
+        const body = content?.body;
+
+        if (body && typeof body === 'string') {
+          // For login commands, wait for actual QR data, not just instruction text
+          // WhatsApp QR codes start with "2@" followed by base64 data
+          const isLoginCommand = command.toLowerCase().includes('login');
+          const isQRData = body.match(/^2@[A-Za-z0-9+/=,]+/) || body.length > 100 && !body.includes(' ');
+          const isInstructionOnly = body.toLowerCase().includes('scan the qr') ||
+                                    body.toLowerCase().includes('scan qr') ||
+                                    body.toLowerCase().includes('open whatsapp');
+
+          // Skip instruction messages for login commands, wait for QR data
+          if (isLoginCommand && isInstructionOnly && !isQRData) {
+            console.log(`[Matrix] Bridge ${bridge} skipping instruction message, waiting for QR data...`);
+            return;
+          }
+
+          resolved = true;
+          clearTimeout(timeout);
+          cleanup();
+          console.log(`[Matrix] Bridge ${bridge} response received:`, body.substring(0, 500));
+          resolve(body);
+        }
+      };
+
+      const handleTimeline = (event: unknown, _room: unknown, toStartOfTimeline: boolean) => {
+        if (toStartOfTimeline) return;
+        const typedEvent = event as { getRoomId?: () => string; getSender?: () => string; getId?: () => string; isEncrypted?: () => boolean; getContent?: () => { body?: string } };
+        console.log(`[Bridge ${bridge}] Room.timeline event:`, {
+          roomId: typedEvent.getRoomId?.(),
+          sender: typedEvent.getSender?.(),
+          eventId: typedEvent.getId?.(),
+          isEncrypted: typedEvent.isEncrypted?.(),
+          hasBody: !!typedEvent.getContent?.()?.body,
+          targetRoom: roomId,
+          targetBot: botUserId,
+        });
+        tryResolve(event as Parameters<typeof tryResolve>[0]);
+      };
+
+      const handleDecrypted = (event: unknown) => {
+        const typedEvent = event as { getId?: () => string; getRoomId?: () => string; getSender?: () => string; getContent?: () => { body?: string } };
+        const eventId = typedEvent.getId?.();
+        console.log(`[Bridge ${bridge}] Event.decrypted:`, {
+          eventId,
+          roomId: typedEvent.getRoomId?.(),
+          sender: typedEvent.getSender?.(),
+          hasBody: !!typedEvent.getContent?.()?.body,
+          isPending: eventId ? pendingEvents.has(eventId) : false,
+        });
+        if (eventId && pendingEvents.has(eventId)) {
+          pendingEvents.delete(eventId);
+        }
+        tryResolve(event as Parameters<typeof tryResolve>[0]);
+      };
+
+      console.log(`[Bridge ${bridge}] Setting up event listeners for room ${roomId}`);
+      client.on(sdk.RoomEvent.Timeline, handleTimeline);
+      client.on(sdk.MatrixEventEvent.Decrypted, handleDecrypted);
+      client.on(sdk.ClientEvent.Sync, handleSync);
+
+      client.once(sdk.RoomEvent.LocalEchoUpdated, (event: { getId?: () => string }) => {
+        ourEventId = event.getId?.() || null;
+        console.log(`[Bridge ${bridge}] Our event ID: ${ourEventId}`);
+      });
+
+      // Fallback: Poll the room timeline for responses
+      pollInterval = setInterval(() => {
+        if (resolved) {
+          cleanup();
+          return;
+        }
+
+        try {
+          const currentRoom = client.getRoom(roomId);
+          if (!currentRoom) {
+            console.log(`[Bridge ${bridge}] Poll: room not found`);
+            return;
+          }
+
+          const timeline = currentRoom.getLiveTimeline();
+          const events = timeline.getEvents();
+          console.log(`[Bridge ${bridge}] Poll: checking ${events.length} events, looking for bot=${botUserId}`);
+
+          for (let i = events.length - 1; i >= Math.max(0, events.length - 10); i--) {
+            const event = events[i];
+            const sender = event.getSender?.();
+            const eventId = event.getId?.();
+
+            if (sender !== botUserId) continue;
+            if (eventId === ourEventId) continue;
+            if (pendingEvents.has(eventId || '')) continue;
+
+            const content = event.getContent?.();
+            const body = content?.body;
+
+            if (body && typeof body === 'string') {
+              resolved = true;
+              clearTimeout(timeout);
+              cleanup();
+              console.log(`[Matrix] Bridge ${bridge} response (polled):`, body.substring(0, 500));
+              resolve(body);
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('[Matrix] Error polling room timeline:', err);
+        }
+      }, BRIDGE_POLL_INTERVAL);
+    });
+
+    // Send the command
+    console.log(`[Matrix] Sending bridge command to ${bridge}: ${command}`);
+    await client.sendMessage(roomId, {
+      msgtype: 'm.text',
+      body: command,
+    });
+
+    return responsePromise;
+  }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk]);
+
+  // Refresh status for this bridge
+  const refreshStatus = useCallback(async () => {
+    if (!client) return;
+
+    const sdk = await loadSdk();
+
+    const protocolIds: Record<BridgeType, string> = {
+      discord: 'discordgo',
+      slack: 'slackgo',
+      whatsapp: 'whatsappgo',
+      signal: 'signalgo',
+      imessage: 'imessage',
+    };
+
+    try {
+      const protocolId = protocolIds[bridge];
+      console.log(`[Matrix] Refreshing ${bridge} status by checking room state for protocol: ${protocolId}`);
+
+      const allRooms = client.getRooms();
+      let isConnected = false;
+      let username: string | undefined;
+
+      for (const room of allRooms) {
+        try {
+          const timeline = room.getLiveTimeline();
+          const state = timeline?.getState?.(sdk.EventTimeline?.FORWARDS ?? 'f');
+
+          const bridgeEvents = [
+            ...(state?.getStateEvents?.('m.bridge') || []),
+            ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
+          ];
+
+          for (const event of bridgeEvents) {
+            const content = event.getContent?.();
+            if (content?.protocol?.id === protocolId) {
+              isConnected = true;
+              username = content.network?.displayname || content.channel?.displayname;
+              console.log(`[Matrix] Found ${bridge} bridge room: ${room.roomId}, network: ${username}`);
+              break;
+            }
+          }
+
+          if (isConnected) break;
+        } catch {
+          // Skip rooms that fail to read state
+        }
+      }
+
+      console.log(`[Matrix] ${bridge} bridge status from room state: ${isConnected ? 'CONNECTED' : 'NOT CONNECTED'}, roomStateUsername: ${username}`);
+
+      // Only update status if we found a connection, or if not already connected
+      // This prevents room state refresh from overwriting a successful login
+      setBridgeStatuses(prev => {
+        const currentStatus = prev[bridge];
+        // Don't overwrite a connected status with NOT CONNECTED from room state
+        // Room state detection may not work for all bridge types
+        if (!isConnected && currentStatus?.connected) {
+          console.log(`[Matrix] ${bridge} keeping existing connected status (room state detection incomplete)`);
+          return prev;
+        }
+        // Prefer existing username over room state username (room state often has channel/server names, not user names)
+        // Only use room state username if we don't have an existing one
+        const finalUsername = currentStatus?.username || username;
+        return {
+          ...prev,
+          [bridge]: { bridge, connected: isConnected, username: finalUsername },
+        };
+      });
+
+      // Only update database if we're setting to connected, or current status is not connected
+      if (isConnected) {
+        await updateBridgeStatusInDb(bridge, isConnected);
+      }
+    } catch (err) {
+      console.error(`[Matrix] Failed to refresh ${bridge} status:`, err);
+      setBridgeStatuses(prev => ({
+        ...prev,
+        [bridge]: {
+          bridge,
+          connected: false,
+          error: err instanceof Error ? err.message : 'Unknown error',
+        },
+      }));
+    }
+  }, [client, bridge, loadSdk, setBridgeStatuses]);
+
+  // Set connection status
+  const setConnected = useCallback((connected: boolean, username?: string) => {
+    console.log(`[Matrix] Setting ${bridge} bridge status: connected=${connected}, username=${username}`);
+    setBridgeStatuses(prev => ({
+      ...prev,
+      [bridge]: { bridge, connected, username },
+    }));
+    updateBridgeStatusInDb(bridge, connected);
+  }, [bridge, setBridgeStatuses]);
+
+  // Disconnect this bridge
+  const disconnect = useCallback(async (): Promise<boolean> => {
+    if (!client) {
+      console.error('[Matrix] Cannot disconnect bridge: not connected to Matrix');
+      return false;
+    }
+
+    try {
+      console.log(`[Matrix] Disconnecting ${bridge} bridge...`);
+      const response = await sendCommand('logout');
+      console.log(`[Matrix] ${bridge} logout response:`, response);
+
+      const lowerResponse = response?.toLowerCase() || '';
+      const isSuccess = !lowerResponse.includes('error') &&
+                        !lowerResponse.includes('failed') &&
+                        !lowerResponse.includes('not logged in');
+
+      if (isSuccess || lowerResponse.includes('logged out')) {
+        setConnected(false);
+        console.log(`[Matrix] ${bridge} bridge disconnected successfully`);
+        return true;
+      } else {
+        console.error(`[Matrix] ${bridge} logout may have failed:`, response);
+        setConnected(false);
+        return true;
+      }
+    } catch (err) {
+      console.error(`[Matrix] Failed to disconnect ${bridge}:`, err);
+      setConnected(false);
+      return false;
+    }
+  }, [client, bridge, sendCommand, setConnected]);
+
+  // Create DM room with this bridge's bot
+  const createDM = useCallback(async (): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+    return getOrCreateDMRoom(botUserId);
+  }, [client, botUserId, getOrCreateDMRoom]);
+
+  // Recreate bridge room (leave old encrypted one, create new unencrypted one)
+  const recreateRoom = useCallback(async (): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    console.log(`[Matrix] Recreating ${bridge} bridge room (unencrypted)...`);
+
+    // Find and leave existing room with this bot
+    const existingRooms = client.getRooms();
+    for (const room of existingRooms) {
+      const members = room.getJoinedMembers();
+      if (members.some((m: { userId: string }) => m.userId === botUserId)) {
+        console.log(`[Matrix] Leaving old ${bridge} room: ${room.roomId}`);
+        try {
+          await client.leave(room.roomId);
+        } catch (err) {
+          console.error(`[Matrix] Failed to leave old room:`, err);
+        }
+      }
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Create new UNENCRYPTED room
+    const sdk = await loadSdk();
+    const result = await client.createRoom({
+      is_direct: true,
+      invite: [botUserId],
+      preset: sdk.Preset.TrustedPrivateChat,
+    });
+
+    console.log(`[Matrix] Created new UNENCRYPTED ${bridge} room: ${result.room_id}`);
+    return result.room_id;
+  }, [client, bridge, botUserId, loadSdk]);
+
+  return useMemo(() => ({
+    status,
+    sendCommand,
+    refreshStatus,
+    setConnected,
+    disconnect,
+    createDM,
+    recreateRoom,
+  }), [status, sendCommand, refreshStatus, setConnected, disconnect, createDM, recreateRoom]);
+}
+
+// Helper to update bridge status in database
+async function updateBridgeStatusInDb(bridge: BridgeType, connected: boolean, error?: string): Promise<void> {
+  try {
+    await fetch('/api/matrix/bridge-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        bridge,
+        status: connected ? 'CONNECTED' : 'DISCONNECTED',
+        error,
+      }),
+    });
+  } catch (err) {
+    console.error('[Matrix] Failed to update bridge status:', err);
+  }
+}

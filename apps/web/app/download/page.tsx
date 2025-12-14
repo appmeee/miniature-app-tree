@@ -1,0 +1,119 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  MessageSquare,
+  ArrowLeft,
+  Apple,
+  Monitor,
+  CheckCircle2,
+  Download
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { motion } from 'framer-motion';
+
+const features = [
+  'Native iMessage integration',
+  'End-to-end encryption via Matrix',
+  'Discord, Slack, Gmail bridges',
+  'AI-powered smart replies',
+  'Offline message sync',
+  'System tray quick access'
+];
+
+export default function DownloadPage() {
+  return (
+    <div className="min-h-screen bg-[#0a0a0f] text-white">
+      {/* Header */}
+      <header className="border-b border-white/5">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
+            <ArrowLeft className="h-4 w-4" />
+            <span className="text-sm">Back to AppMeee</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center"
+        >
+          {/* Icon */}
+          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-500/20">
+            <MessageSquare className="h-12 w-12 text-white" />
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl font-bold mb-4">
+            Download AppMeee
+          </h1>
+          <p className="text-xl text-gray-400 mb-12 max-w-xl mx-auto">
+            The best way to use AppMeee. Native performance with iMessage integration.
+          </p>
+
+          {/* Download Button */}
+          <div className="mb-12">
+            <a
+              href="https://github.com/appmeee/releases/latest/download/AppMeee-Desktop.dmg"
+              className="inline-block"
+            >
+              <Button size="lg" className="bg-white text-black hover:bg-gray-100 text-lg px-10 py-7 gap-3 shadow-xl">
+                <Apple className="h-7 w-7" />
+                Download for macOS
+              </Button>
+            </a>
+
+            <div className="mt-4 flex items-center justify-center gap-4 text-sm text-gray-500">
+              <span className="flex items-center gap-1">
+                <Monitor className="h-4 w-4" />
+                macOS 12+
+              </span>
+              <span>|</span>
+              <span>Apple Silicon & Intel</span>
+              <span>|</span>
+              <span>v1.0.0</span>
+            </div>
+          </div>
+
+          {/* Features */}
+          <div className="max-w-md mx-auto">
+            <h2 className="text-lg font-semibold mb-6 text-gray-300">What&apos;s included</h2>
+            <div className="grid gap-3 text-left">
+              {features.map((feature, i) => (
+                <motion.div
+                  key={feature}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1 + i * 0.05 }}
+                  className="flex items-center gap-3 p-3 rounded-lg bg-white/5"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-emerald-400 flex-shrink-0" />
+                  <span className="text-gray-300">{feature}</span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Alternative */}
+          <div className="mt-16 pt-8 border-t border-white/10">
+            <p className="text-gray-500 mb-4">Don&apos;t want to download?</p>
+            <Link href="/auth/signup">
+              <Button variant="outline" className="border-white/20 text-white hover:bg-white/10 gap-2">
+                <Download className="h-4 w-4" />
+                Try Web Version
+              </Button>
+            </Link>
+          </div>
+        </motion.div>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-gray-600">
+          <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

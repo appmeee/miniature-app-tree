@@ -1,0 +1,517 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import {
+  GmailIcon,
+  SlackIcon,
+  DiscordIcon,
+  WhatsAppIcon,
+  IMessageIcon,
+} from '@/components/icons/channel-icons';
+import {
+  CheckCircle,
+  XCircle,
+  Loader2,
+  ArrowLeft,
+  ExternalLink,
+  Cloud,
+  Monitor,
+  AlertCircle,
+  RefreshCw,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
+import type { BridgeType } from '@/lib/matrix/client';
+import { toast } from 'sonner';
+import { DiscordLogin } from '@/components/integrations/discord-login';
+import { SlackLogin } from '@/components/integrations/slack-login';
+import { WhatsAppLogin } from '@/components/integrations/whatsapp-login';
+import { IMessageLogin } from '@/components/integrations/imessage-login';
+
+// Platform configuration
+interface Platform {
+  id: string;
+  name: string;
+  icon: React.ComponentType<{ className?: string; size?: number }>;
+  description: string;
+  bridgeType?: BridgeType;
+  authType: 'oauth' | 'qr' | 'phone' | 'desktop';
+  color: string;
+  bgColor: string;
+  cloudNote?: string;
+}
+
+const platforms: Platform[] = [
+  {
+    id: 'discord',
+    name: 'Discord',
+    icon: DiscordIcon,
+    description: 'Connect your Discord account to receive and send messages',
+    bridgeType: 'discord',
+    authType: 'oauth',
+    color: 'text-indigo-600',
+    bgColor: 'bg-indigo-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
+    id: 'slack',
+    name: 'Slack',
+    icon: SlackIcon,
+    description: 'Connect your Slack workspace for team communication',
+    bridgeType: 'slack',
+    authType: 'oauth',
+    color: 'text-purple-600',
+    bgColor: 'bg-purple-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
+    id: 'gmail',
+    name: 'Gmail',
+    icon: GmailIcon,
+    description: 'Connect your Gmail account to manage emails',
+    authType: 'oauth',
+    color: 'text-red-600',
+    bgColor: 'bg-red-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp',
+    icon: WhatsAppIcon,
+    description: 'Connect your WhatsApp account via QR code',
+    bridgeType: 'whatsapp',
+    authType: 'qr',
+    color: 'text-green-600',
+    bgColor: 'bg-green-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
+    id: 'imessage',
+    name: 'iMessage',
+    icon: IMessageIcon,
+    description: 'Connect iMessage via the desktop app',
+    bridgeType: 'imessage',
+    authType: 'desktop',
+    color: 'text-green-600',
+    bgColor: 'bg-green-100',
+  },
+];
+
+interface IntegrationsModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialPlatform?: string;
+}
+
+export function IntegrationsModal({ open, onOpenChange, initialPlatform }: IntegrationsModalProps) {
+  const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const { isConnected: matrixConnected } = useMatrixCore();
+  const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus } = useMatrixBridges();
+
+  // Handle initial platform selection
+  useEffect(() => {
+    if (open && initialPlatform) {
+      const platform = platforms.find(p => p.id === initialPlatform);
+      if (platform) {
+        setSelectedPlatform(platform);
+      }
+    } else if (!open) {
+      // Reset state when modal closes
+      setSelectedPlatform(null);
+      setError(null);
+      setIsConnecting(false);
+    }
+  }, [open, initialPlatform]);
+
+  // Get bridge status for a platform
+  const getBridgeStatus = useCallback((platform: Platform) => {
+    if (!platform.bridgeType) return null;
+    return bridgeStatuses[platform.bridgeType];
+  }, [bridgeStatuses]);
+
+  // Handle OAuth login - redirects to platform's OAuth page
+  const handleOAuthLogin = useCallback(async (platform: Platform) => {
+    setIsConnecting(true);
+    setError(null);
+
+    // For Discord, redirect to Discord OAuth
+    if (platform.id === 'discord') {
+      try {
+        // Redirect to our Discord OAuth endpoint which will redirect to Discord
+        window.location.href = `/api/integrations/discord/auth`;
+      } catch (err) {
+        setError('Failed to initiate Discord login');
+        setIsConnecting(false);
+      }
+      return;
+    }
+
+    // For other platforms with Matrix bridges, try login command
+    if (platform.bridgeType && matrixConnected) {
+      try {
+        console.log(`[Integrations] Sending login command to ${platform.bridgeType} bridge...`);
+        const roomId = await sendBridgeCommand(platform.bridgeType, 'login');
+        console.log(`[Integrations] Login command sent to room ${roomId}`);
+
+        toast.success('Login initiated', {
+          description: `Check your inbox for login instructions.`,
+          duration: 5000,
+        });
+
+        setTimeout(() => {
+          onOpenChange(false);
+        }, 2000);
+
+        setIsConnecting(false);
+      } catch (err) {
+        console.error('[Integrations] Login error:', err);
+        setError('Login failed. Make sure Matrix is connected.');
+        setIsConnecting(false);
+      }
+    } else {
+      // For non-Matrix OAuth (Gmail), redirect to OAuth endpoint
+      try {
+        window.location.href = `/api/integrations/${platform.id}/auth`;
+      } catch (err) {
+        setError('Failed to initiate login');
+        setIsConnecting(false);
+      }
+    }
+  }, [matrixConnected, sendBridgeCommand, onOpenChange]);
+
+  // Handle logout
+  const handleLogout = useCallback(async (platform: Platform) => {
+    if (!platform.bridgeType || !matrixConnected) return;
+
+    setIsConnecting(true);
+    setError(null);
+
+    try {
+      await sendBridgeCommand(platform.bridgeType, 'logout');
+      toast.success('Logged out', {
+        description: `Disconnected from ${platform.name}`,
+      });
+
+      setTimeout(() => {
+        if (platform.bridgeType) {
+          refreshBridgeStatus(platform.bridgeType);
+        }
+      }, 1000);
+    } catch (err) {
+      setError('Failed to logout');
+    } finally {
+      setIsConnecting(false);
+    }
+  }, [matrixConnected, sendBridgeCommand, refreshBridgeStatus]);
+
+  // Handle refresh status
+  const handleRefresh = useCallback(async (platform: Platform) => {
+    if (!platform.bridgeType) return;
+
+    try {
+      await refreshBridgeStatus(platform.bridgeType);
+      toast.info('Checking status...', {
+        description: 'Pinging bridge bot',
+      });
+    } catch (err) {
+      console.error('Refresh error:', err);
+    }
+  }, [refreshBridgeStatus]);
+
+  // Render platform list view
+  const renderPlatformList = () => (
+    <div className="space-y-3 p-1">
+      {platforms.map((platform) => {
+        const Icon = platform.icon;
+        const status = getBridgeStatus(platform);
+        const isConnectedToPlatform = status?.connected;
+
+        return (
+          <Card
+            key={platform.id}
+            className={cn(
+              "p-4 cursor-pointer transition-all hover:shadow-md border-2",
+              isConnectedToPlatform ? "border-green-200 bg-green-50/50" : "hover:border-primary/30"
+            )}
+            onClick={() => setSelectedPlatform(platform)}
+          >
+            <div className="flex items-center gap-4">
+              <div className={cn(
+                "w-12 h-12 rounded-xl flex items-center justify-center",
+                platform.bgColor
+              )}>
+                <Icon className={cn("h-6 w-6", platform.color)} />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold">{platform.name}</h3>
+                  {isConnectedToPlatform && (
+                    <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">
+                      <CheckCircle className="w-3 h-3 mr-1" />
+                      Connected
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground truncate">
+                  {isConnectedToPlatform && status?.username
+                    ? `Logged in as ${status.username}`
+                    : platform.description}
+                </p>
+              </div>
+
+              <ExternalLink className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+
+  // Render platform detail view
+  const renderPlatformDetail = () => {
+    if (!selectedPlatform) return null;
+
+    const Icon = selectedPlatform.icon;
+    const status = getBridgeStatus(selectedPlatform);
+    const isConnectedToPlatform = status?.connected;
+
+    return (
+      <div className="space-y-6">
+        {/* Header with icon */}
+        <div className="text-center space-y-4">
+          <div className={cn(
+            "w-20 h-20 rounded-2xl flex items-center justify-center mx-auto",
+            selectedPlatform.bgColor
+          )}>
+            <Icon className={cn("h-10 w-10", selectedPlatform.color)} />
+          </div>
+
+          <div>
+            <h2 className="text-2xl font-bold">{selectedPlatform.name}</h2>
+            <p className="text-muted-foreground mt-1">
+              {isConnectedToPlatform
+                ? `Connected${status?.username ? ` as ${status.username}` : ''}`
+                : selectedPlatform.description}
+            </p>
+          </div>
+        </div>
+
+        {/* Error display */}
+        {error && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
+            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Connection status */}
+        {status?.error && !error && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-yellow-50 text-yellow-700 text-sm">
+            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            <span>{status.error}</span>
+          </div>
+        )}
+
+        <Separator />
+
+        {/* Login form based on auth type */}
+        {!isConnectedToPlatform ? (
+          <div className="space-y-4">
+            {/* Discord uses custom QR/browser login */}
+            {selectedPlatform.id === 'discord' && (
+              <DiscordLogin
+                onSuccess={() => {
+                  toast.success('Discord connected', {
+                    description: 'Your account has been linked successfully.',
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Slack uses OAuth via Matrix bridge */}
+            {selectedPlatform.id === 'slack' && (
+              <SlackLogin
+                onSuccess={() => {
+                  toast.success('Slack connected', {
+                    description: 'Your workspace has been linked successfully.',
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* WhatsApp uses QR code via Matrix bridge */}
+            {selectedPlatform.id === 'whatsapp' && (
+              <WhatsAppLogin
+                onSuccess={() => {
+                  toast.success('WhatsApp connected', {
+                    description: 'Your account has been linked successfully.',
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* iMessage uses desktop bridge */}
+            {selectedPlatform.id === 'imessage' && (
+              <IMessageLogin
+                onSuccess={() => {
+                  toast.success('iMessage connected', {
+                    description: 'Your messages are now syncing.',
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
+            {/* Other platforms use OAuth redirect */}
+            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && (
+              <Button
+                className="w-full h-12 text-base"
+                onClick={() => handleOAuthLogin(selectedPlatform)}
+                disabled={isConnecting}
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    Log in with {selectedPlatform.name}
+                    <ExternalLink className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            )}
+
+            {selectedPlatform.authType === 'desktop' && selectedPlatform.id !== 'imessage' && (
+              <div className="text-center space-y-4">
+                <div className="p-4 rounded-lg bg-muted/50">
+                  <Monitor className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
+                    {selectedPlatform.name} requires the desktop app for secure access.
+                  </p>
+                </div>
+                <Button variant="outline" className="w-full">
+                  Download Desktop App
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Connected state - show manage options */
+          <div className="space-y-4">
+            <div className="flex items-center justify-center gap-2 p-4 rounded-lg bg-green-50">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              <span className="font-medium text-green-700">
+                Connected{status?.username ? ` as ${status.username}` : ''}
+              </span>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => handleRefresh(selectedPlatform)}
+                disabled={isConnecting}
+              >
+                <RefreshCw className={cn("mr-2 h-4 w-4", isConnecting && "animate-spin")} />
+                Refresh
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-1 text-red-600 hover:bg-red-50"
+                onClick={() => handleLogout(selectedPlatform)}
+                disabled={isConnecting}
+              >
+                <XCircle className="mr-2 h-4 w-4" />
+                Disconnect
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Cloud notice */}
+        {selectedPlatform.cloudNote && (
+          <>
+            <Separator />
+            <div className="flex items-start gap-3 text-sm text-muted-foreground">
+              <Cloud className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-foreground mb-1">
+                  This integration runs on the cloud.
+                </p>
+                <p>{selectedPlatform.cloudNote}</p>
+                <button className="text-primary hover:underline mt-1">
+                  Learn more.
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader className="space-y-3">
+          {selectedPlatform && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="absolute left-4 top-4 p-2 h-auto"
+              onClick={() => {
+                setSelectedPlatform(null);
+                setError(null);
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          )}
+          <DialogTitle className="text-center">
+            {selectedPlatform ? 'Add an account' : 'Connect Your Accounts'}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="mt-2">
+          {selectedPlatform ? renderPlatformDetail() : renderPlatformList()}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

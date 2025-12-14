@@ -1,0 +1,321 @@
+import { google } from 'googleapis';
+import { prisma } from '@/lib/db/prisma';
+import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
+import { ChannelType } from '@prisma/client';
+
+export interface GmailMessage {
+  id: string;
+  threadId: string;
+  from: string;
+  to: string;
+  subject: string;
+  snippet: string;
+  body: string;
+  date: Date;
+  attachments: Array<{
+    filename: string;
+    mimeType: string;
+    size: number;
+    attachmentId: string;
+  }>;
+  labels: string[];
+}
+
+export class GmailClient {
+  private oauth2Client: any;
+  private gmail: any;
+  private userId: string;
+
+  constructor(userId: string) {
+    this.userId = userId;
+    this.oauth2Client = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_SECRET,
+      process.env.GOOGLE_REDIRECT_URI
+    );
+  }
+
+  async initialize() {
+    // Get stored tokens from database
+    const channel = await prisma.channel.findFirst({
+      where: {
+        userId: this.userId,
+        type: ChannelType.GMAIL,
+        isActive: true,
+      },
+    });
+
+    if (!channel || !channel.credentials) {
+      throw new Error('Gmail channel not found or not active');
+    }
+
+    // Decrypt stored tokens
+    const tokens = await decryptCredentials(channel.credentials as string);
+    this.oauth2Client.setCredentials(tokens);
+
+    // Initialize Gmail API
+    this.gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+
+    // Refresh token if needed
+    if (this.isTokenExpired(tokens)) {
+      await this.refreshAccessToken(channel.id);
+    }
+  }
+
+  private isTokenExpired(tokens: any): boolean {
+    if (!tokens.expiry_date) return true;
+    return Date.now() >= tokens.expiry_date;
+  }
+
+  private async refreshAccessToken(channelId: string) {
+    try {
+      const { credentials } = await this.oauth2Client.refreshAccessToken();
+      this.oauth2Client.setCredentials(credentials);
+
+      // Update stored tokens
+      await prisma.channel.update({
+        where: { id: channelId },
+        data: {
+          credentials: await encryptCredentials(credentials),
+        },
+      });
+    } catch (error) {
+      throw new Error('Failed to refresh Gmail access token');
+    }
+  }
+
+  async getAuthUrl(state: string): Promise<string> {
+    const scopes = [
+      'https://www.googleapis.com/auth/gmail.readonly',
+      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
+      'https://www.googleapis.com/auth/gmail.modify',
+    ];
+
+    return this.oauth2Client.generateAuthUrl({
+      access_type: 'offline',
+      scope: scopes,
+      state,
+      prompt: 'consent',
+    });
+  }
+
+  async handleCallback(code: string, email: string): Promise<void> {
+    const { tokens } = await this.oauth2Client.getToken(code);
+
+    // Store tokens in database
+    await prisma.channel.upsert({
+      where: {
+        userId_type_accountId: {
+          userId: this.userId,
+          type: ChannelType.GMAIL,
+          accountId: email,
+        },
+      },
+      update: {
+        credentials: await encryptCredentials(tokens),
+        isActive: true,
+      },
+      create: {
+        userId: this.userId,
+        type: ChannelType.GMAIL,
+        name: `Gmail - ${email}`,
+        accountId: email,
+        credentials: await encryptCredentials(tokens),
+        isActive: true,
+      },
+    });
+  }
+
+  async listMessages(query = 'in:inbox', maxResults = 50): Promise<GmailMessage[]> {
+    await this.initialize();
+
+    try {
+      const response = await this.gmail.users.messages.list({
+        userId: 'me',
+        q: query,
+        maxResults,
+      });
+
+      if (!response.data.messages) {
+        return [];
+      }
+
+      const messages = await Promise.all(
+        response.data.messages.map((message: any) =>
+          this.getMessage(message.id)
+        )
+      );
+
+      return messages;
+    } catch (error) {
+      console.error('Error listing Gmail messages:', error);
+      throw error;
+    }
+  }
+
+  async getMessage(messageId: string): Promise<GmailMessage> {
+    try {
+      const response = await this.gmail.users.messages.get({
+        userId: 'me',
+        id: messageId,
+        format: 'full',
+      });
+
+      const message = response.data;
+      const headers = message.payload.headers;
+
+      const getHeader = (name: string) =>
+        headers.find((h: any) => h.name === name)?.value || '';
+
+      // Parse message body
+      const body = this.extractBody(message.payload);
+
+      // Extract attachments
+      const attachments = this.extractAttachments(message.payload);
+
+      return {
+        id: message.id,
+        threadId: message.threadId,
+        from: getHeader('From'),
+        to: getHeader('To'),
+        subject: getHeader('Subject'),
+        snippet: message.snippet,
+        body,
+        date: new Date(parseInt(message.internalDate)),
+        attachments,
+        labels: message.labelIds || [],
+      };
+    } catch (error) {
+      console.error('Error getting Gmail message:', error);
+      throw error;
+    }
+  }
+
+  private extractBody(payload: any): string {
+    let body = '';
+
+    if (payload.body?.data) {
+      body = this.decodeBase64(payload.body.data);
+    } else if (payload.parts) {
+      for (const part of payload.parts) {
+        if (part.mimeType === 'text/plain' && part.body?.data) {
+          body = this.decodeBase64(part.body.data);
+          break;
+        } else if (part.mimeType === 'text/html' && part.body?.data) {
+          body = this.decodeBase64(part.body.data);
+        }
+      }
+    }
+
+    return body;
+  }
+
+  private extractAttachments(payload: any): any[] {
+    const attachments: any[] = [];
+
+    const processPartForAttachments = (part: any) => {
+      if (part.filename && part.body?.attachmentId) {
+        attachments.push({
+          filename: part.filename,
+          mimeType: part.mimeType,
+          size: part.body.size,
+          attachmentId: part.body.attachmentId,
+        });
+      }
+
+      if (part.parts) {
+        part.parts.forEach(processPartForAttachments);
+      }
+    };
+
+    if (payload.parts) {
+      payload.parts.forEach(processPartForAttachments);
+    }
+
+    return attachments;
+  }
+
+  private decodeBase64(data: string): string {
+    return Buffer.from(data, 'base64url').toString('utf-8');
+  }
+
+  async sendMessage(to: string, subject: string, body: string): Promise<string> {
+    await this.initialize();
+
+    const message = [
+      'Content-Type: text/plain; charset=utf-8',
+      'MIME-Version: 1.0',
+      `To: ${to}`,
+      `Subject: ${subject}`,
+      '',
+      body,
+    ].join('\n');
+
+    const encodedMessage = Buffer.from(message)
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    try {
+      const response = await this.gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+          raw: encodedMessage,
+        },
+      });
+
+      return response.data.id;
+    } catch (error) {
+      console.error('Error sending Gmail message:', error);
+      throw error;
+    }
+  }
+
+  async watchForNewMessages(callback: (message: GmailMessage) => void) {
+    // Note: Gmail API doesn't support real-time push notifications for individual messages
+    // We'll need to implement polling or use Gmail Push Notifications (Pub/Sub)
+    // For now, this is a placeholder for the watch functionality
+
+    // Poll for new messages every 30 seconds
+    setInterval(async () => {
+      try {
+        const messages = await this.listMessages('is:unread', 10);
+        // Process new messages
+        messages.forEach(callback);
+      } catch (error) {
+        console.error('Error watching for Gmail messages:', error);
+      }
+    }, 30000);
+  }
+
+  async markAsRead(messageId: string): Promise<void> {
+    await this.initialize();
+
+    try {
+      await this.gmail.users.messages.modify({
+        userId: 'me',
+        id: messageId,
+        requestBody: {
+          removeLabelIds: ['UNREAD'],
+        },
+      });
+    } catch (error) {
+      console.error('Error marking message as read:', error);
+      throw error;
+    }
+  }
+
+  async disconnect(): Promise<void> {
+    await prisma.channel.updateMany({
+      where: {
+        userId: this.userId,
+        type: ChannelType.GMAIL,
+      },
+      data: {
+        isActive: false,
+      },
+    });
+  }
+}

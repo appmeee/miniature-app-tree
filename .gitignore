@@ -71,3 +71,43 @@ temp/
 # Supabase
 **/supabase/.branches
 **/supabase/.temp
+
+# Synapse secrets
+docker/synapse/.env
+docker/synapse/data/
+docker/synapse/homeserver.yaml
+
+# Synapse registration files (contain tokens)
+docker/synapse/registrations/*.yaml
+!docker/synapse/registrations/*.example.yaml
+
+# Bridge configs (contain credentials when configured)
+docker/bridges/*/config.yaml
+docker/bridges/*/registration.yaml
+docker/bridges/*/*.db
+
+# Desktop app bridge configs (contain credentials)
+apps/desktop/resources/bridges/*/config.yaml
+apps/desktop/resources/bridges/*/registration.yaml
+apps/desktop/resources/bridges/*/*.db
+apps/desktop/resources/bridges/*/logs/
+
+# Test files
+test/
+
+# Desktop release builds
+apps/desktop/release/
+
+# Desktop web resources (build artifacts)
+apps/desktop/resources/web/
+
+# Native build artifacts
+apps/desktop/src/main/services/imessage/native/build/
+apps/desktop/src/main/services/imessage/native/swift/.build/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Large binary files (downloaded separately)
+apps/desktop/resources/bridges/*/mautrix-*
+apps/desktop/resources/bridges/*/*.dylib

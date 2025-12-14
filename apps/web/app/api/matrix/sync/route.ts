@@ -1,0 +1,368 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+
+// Schema for syncing a Matrix message
+const syncMessageSchema = z.object({
+  matrixEventId: z.string(),
+  matrixRoomId: z.string(),
+  sender: z.string(),
+  senderDisplayName: z.string().optional(),
+  content: z.string(),
+  htmlContent: z.string().optional(),
+  timestamp: z.number(), // Unix timestamp in ms
+  isEncrypted: z.boolean().default(false),
+  eventType: z.string().default('m.room.message'),
+  direction: z.enum(['INBOUND', 'OUTBOUND']),
+});
+
+// Schema for syncing a Matrix room
+const syncRoomSchema = z.object({
+  matrixRoomId: z.string(),
+  name: z.string().optional(),
+  isDirect: z.boolean().default(false),
+  bridgeType: z.enum(['IMESSAGE', 'WHATSAPP', 'DISCORD', 'SLACK', 'TELEGRAM', 'SIGNAL', 'GMAIL', 'TWITTER']).optional(),
+  members: z.array(z.object({
+    userId: z.string(),
+    displayName: z.string().optional(),
+  })).optional(),
+});
+
+// POST - Sync a Matrix message to Prisma
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { action } = body;
+
+    if (action === 'syncMessage') {
+      return await syncMessage(session.user.id, body.data);
+    } else if (action === 'syncRoom') {
+      return await syncRoom(session.user.id, body.data);
+    } else if (action === 'syncBatch') {
+      return await syncBatch(session.user.id, body.messages, body.room);
+    } else if (action === 'syncDiscordRooms') {
+      return await syncDiscordRooms(session.user.id);
+    } else {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    }
+  } catch (error) {
+    console.error('[Matrix Sync] Error:', error);
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'Invalid request data', details: error.errors },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
+
+// Sync a single message
+async function syncMessage(userId: string, data: unknown) {
+  const message = syncMessageSchema.parse(data);
+
+  // Check if already synced
+  const existing = await prisma.matrixEventSync.findUnique({
+    where: { matrixEventId: message.matrixEventId },
+  });
+
+  if (existing) {
+    return NextResponse.json({ synced: false, reason: 'already_synced', messageId: existing.messageId });
+  }
+
+  // Find or create the conversation for this room
+  const roomMapping = await prisma.matrixRoomMapping.findUnique({
+    where: { matrixRoomId: message.matrixRoomId },
+    include: { conversation: { include: { channel: true } } },
+  });
+
+  if (!roomMapping) {
+    return NextResponse.json(
+      { error: 'Room not mapped. Sync room first.' },
+      { status: 400 }
+    );
+  }
+
+  // Upsert the message (avoid unique constraint errors)
+  const newMessage = await prisma.message.upsert({
+    where: {
+      channelId_externalId: {
+        channelId: roomMapping.conversation.channelId,
+        externalId: message.matrixEventId,
+      },
+    },
+    update: {
+      // Update if exists (shouldn't normally happen)
+      content: message.content,
+      htmlContent: message.htmlContent || null,
+    },
+    create: {
+      userId,
+      channelId: roomMapping.conversation.channelId,
+      conversationId: roomMapping.conversationId,
+      externalId: message.matrixEventId,
+      from: message.senderDisplayName || message.sender,
+      content: message.content,
+      htmlContent: message.htmlContent,
+      direction: message.direction,
+      isRead: message.direction === 'OUTBOUND',
+      sentAt: new Date(message.timestamp),
+      isEncrypted: message.isEncrypted,
+      metadata: {
+        matrixSender: message.sender,
+        matrixRoomId: message.matrixRoomId,
+      },
+    },
+  });
+
+  // Upsert the event sync record (avoid duplicate constraint errors)
+  await prisma.matrixEventSync.upsert({
+    where: { matrixEventId: message.matrixEventId },
+    update: { messageId: newMessage.id },
+    create: {
+      matrixEventId: message.matrixEventId,
+      messageId: newMessage.id,
+      roomId: message.matrixRoomId,
+      eventType: message.eventType,
+    },
+  });
+
+  // Update conversation last message time
+  await prisma.conversation.update({
+    where: { id: roomMapping.conversationId },
+    data: {
+      lastMessageAt: new Date(message.timestamp),
+      isRead: message.direction === 'OUTBOUND',
+    },
+  });
+
+  return NextResponse.json({ synced: true, messageId: newMessage.id });
+}
+
+// Sync a room (create conversation + mapping if needed)
+async function syncRoom(userId: string, data: unknown) {
+  const room = syncRoomSchema.parse(data);
+
+  // Check if room already mapped
+  const existingMapping = await prisma.matrixRoomMapping.findUnique({
+    where: { matrixRoomId: room.matrixRoomId },
+    include: { conversation: true },
+  });
+
+  if (existingMapping) {
+    // Update conversation title if provided
+    if (room.name && room.name !== existingMapping.conversation.title) {
+      await prisma.conversation.update({
+        where: { id: existingMapping.conversationId },
+        data: { title: room.name },
+      });
+    }
+    return NextResponse.json({
+      synced: false,
+      reason: 'already_mapped',
+      conversationId: existingMapping.conversationId,
+    });
+  }
+
+  // Find or create the Matrix channel for this user
+  let matrixChannel = await prisma.channel.findFirst({
+    where: { userId, type: 'MATRIX' },
+  });
+
+  if (!matrixChannel) {
+    matrixChannel = await prisma.channel.create({
+      data: {
+        userId,
+        type: 'MATRIX',
+        name: 'Matrix',
+        accountId: `matrix-${userId}`,
+      },
+    });
+  }
+
+  // Determine the bridge type from room members or provided type
+  let bridgeType = room.bridgeType;
+  if (!bridgeType && room.members) {
+    // Detect bridge type from bot user IDs
+    for (const member of room.members) {
+      if (member.userId.includes('whatsappbot')) bridgeType = 'WHATSAPP';
+      else if (member.userId.includes('discordbot')) bridgeType = 'DISCORD';
+      else if (member.userId.includes('slackbot')) bridgeType = 'SLACK';
+      else if (member.userId.includes('signalbot')) bridgeType = 'SIGNAL';
+      else if (member.userId.includes('telegrambot')) bridgeType = 'TELEGRAM';
+      else if (member.userId.includes('imessagebot')) bridgeType = 'IMESSAGE';
+    }
+  }
+
+  // Upsert conversation (avoid unique constraint errors)
+  const conversation = await prisma.conversation.upsert({
+    where: {
+      channelId_externalId: {
+        channelId: matrixChannel.id,
+        externalId: room.matrixRoomId,
+      },
+    },
+    update: {
+      title: room.name || 'Matrix Room',
+      metadata: {
+        isDirect: room.isDirect,
+        members: room.members,
+        bridgeType,
+      },
+    },
+    create: {
+      userId,
+      channelId: matrixChannel.id,
+      externalId: room.matrixRoomId,
+      title: room.name || 'Matrix Room',
+      metadata: {
+        isDirect: room.isDirect,
+        members: room.members,
+        bridgeType,
+      },
+    },
+  });
+
+  // Upsert room mapping
+  await prisma.matrixRoomMapping.upsert({
+    where: { matrixRoomId: room.matrixRoomId },
+    update: {
+      conversationId: conversation.id,
+      bridgeType: bridgeType || 'DISCORD',
+    },
+    create: {
+      conversationId: conversation.id,
+      matrixRoomId: room.matrixRoomId,
+      bridgeType: bridgeType || 'DISCORD', // Default to DISCORD if unknown
+    },
+  });
+
+  return NextResponse.json({ synced: true, conversationId: conversation.id });
+}
+
+// Sync batch of messages (more efficient)
+async function syncBatch(userId: string, messages: unknown[], roomData: unknown) {
+  // First ensure the room is synced
+  const roomResult = await syncRoom(userId, roomData);
+  const roomJson = await roomResult.json();
+
+  if (roomJson.error) {
+    return NextResponse.json(roomJson, { status: 400 });
+  }
+
+  const conversationId = roomJson.conversationId;
+
+  // Get the conversation to find the channel
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { channelId: true },
+  });
+
+  if (!conversation) {
+    return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
+  }
+
+  // Get existing synced event IDs to avoid duplicates
+  const parsedMessages = messages.map(m => syncMessageSchema.parse(m));
+  const eventIds = parsedMessages.map(m => m.matrixEventId);
+
+  const existingSyncs = await prisma.matrixEventSync.findMany({
+    where: { matrixEventId: { in: eventIds } },
+    select: { matrixEventId: true },
+  });
+  const existingIds = new Set(existingSyncs.map(s => s.matrixEventId));
+
+  // Filter out already synced messages
+  const newMessages = parsedMessages.filter(m => !existingIds.has(m.matrixEventId));
+
+  if (newMessages.length === 0) {
+    return NextResponse.json({ synced: 0, skipped: messages.length });
+  }
+
+  // Create all new messages
+  const createdMessages = await prisma.$transaction(
+    newMessages.map(msg =>
+      prisma.message.create({
+        data: {
+          userId,
+          channelId: conversation.channelId,
+          conversationId,
+          externalId: msg.matrixEventId,
+          from: msg.senderDisplayName || msg.sender,
+          content: msg.content,
+          htmlContent: msg.htmlContent,
+          direction: msg.direction,
+          isRead: msg.direction === 'OUTBOUND',
+          sentAt: new Date(msg.timestamp),
+          isEncrypted: msg.isEncrypted,
+          metadata: {
+            matrixSender: msg.sender,
+          },
+        },
+      })
+    )
+  );
+
+  // Create event sync records
+  await prisma.$transaction(
+    createdMessages.map((msg, i) =>
+      prisma.matrixEventSync.create({
+        data: {
+          matrixEventId: newMessages[i].matrixEventId,
+          messageId: msg.id,
+          roomId: newMessages[i].matrixRoomId,
+          eventType: newMessages[i].eventType,
+        },
+      })
+    )
+  );
+
+  // Update conversation last message time
+  const latestTimestamp = Math.max(...newMessages.map(m => m.timestamp));
+  await prisma.conversation.update({
+    where: { id: conversationId },
+    data: { lastMessageAt: new Date(latestTimestamp) },
+  });
+
+  return NextResponse.json({
+    synced: newMessages.length,
+    skipped: messages.length - newMessages.length,
+    conversationId,
+  });
+}
+
+// Sync all Discord rooms from Matrix
+async function syncDiscordRooms(userId: string) {
+  console.log('[Matrix Sync] Starting Discord rooms sync...');
+
+  // We need the Matrix client to get rooms, but we don't have access to it here
+  // Instead, let's query existing Matrix room mappings and check which are Discord rooms
+  const matrixRoomMappings = await prisma.matrixRoomMapping.findMany({
+    where: {
+      conversation: { userId },
+      bridgeType: 'DISCORD'
+    },
+    include: {
+      conversation: true
+    },
+  });
+
+  console.log(`[Matrix Sync] Found ${matrixRoomMappings.length} existing Discord room mappings`);
+
+  // Get Discord rooms from mautrix-discord database via our Matrix rooms
+  // We'll need to rely on room syncs as messages come in
+
+  return NextResponse.json({
+    message: 'Discord room sync relies on real-time message syncing. Send a message in your Discord DMs to sync them.',
+    existingRooms: matrixRoomMappings.length,
+  });
+}

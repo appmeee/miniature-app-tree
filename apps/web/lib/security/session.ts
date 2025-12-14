@@ -16,8 +16,8 @@ interface SessionValidation {
 }
 
 // Generate device fingerprint for Zero Trust verification
-export function generateDeviceFingerprint(req: Request): string {
-  const headersList = headers()
+export async function generateDeviceFingerprint(req: Request): Promise<string> {
+  const headersList = await headers()
 
   const fingerprint: DeviceFingerprint = {
     userAgent: headersList.get('user-agent') || '',

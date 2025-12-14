@@ -1,0 +1,53 @@
+'use client';
+
+import { SessionProvider } from 'next-auth/react';
+import { ReactNode } from 'react';
+import { MatrixCoreProvider, useMatrixCore } from './providers/matrix/core-provider';
+import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridges-provider';
+import { SecuritySetupWrapper } from './security/security-setup-wrapper';
+
+// Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
+if (typeof Promise.withResolvers === 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (Promise as any).withResolvers = function <T>() {
+    let resolve: (value: T | PromiseLike<T>) => void;
+    let reject: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve: resolve!, reject: reject! };
+  };
+}
+
+/**
+ * Wrapper that passes core context values to the bridges provider
+ */
+function MatrixBridgesWrapper({ children }: { children: ReactNode }) {
+  const core = useMatrixCore();
+
+  return (
+    <MatrixBridgesProvider
+      client={core.client}
+      isConnected={core.isConnected}
+      getOrCreateDMRoom={core.getOrCreateDMRoom}
+      ensureRoomCryptoRegistered={core.ensureRoomCryptoRegistered}
+      loadSdk={core.loadSdk}
+    >
+      {children}
+    </MatrixBridgesProvider>
+  );
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <SessionProvider>
+      <MatrixCoreProvider>
+        <MatrixBridgesWrapper>
+          <SecuritySetupWrapper />
+          {children}
+        </MatrixBridgesWrapper>
+      </MatrixCoreProvider>
+    </SessionProvider>
+  );
+}
