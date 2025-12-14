@@ -1,0 +1,92 @@
+
+import { create } from 'zustand';
+
+export type UnifiedMessage = {
+    id: string;
+    conversationId: string;
+    platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix';
+    from: {
+        name: string;
+        email?: string;
+        avatar?: string;
+    };
+    subject?: string;
+    content: string;
+    timestamp: Date | string;
+    isRead: boolean;
+    category: 'important' | 'updates' | 'social' | 'promotions' | 'forums';
+    priority: 1 | 2 | 3 | 4 | 5;
+    tags?: string[];
+    isStarred?: boolean;
+    isArchived?: boolean;
+    attachments?: number;
+    metadata?: {
+        matrixRoomId?: string;
+        bridgeType?: string;
+        [key: string]: any;
+    };
+};
+
+export type ViewMode = 'timeline' | 'priority' | 'category';
+
+export interface ActionItem {
+    task: string;
+    assignee?: string;
+    deadline?: string;
+    source: string; // Message ID or context
+    platform?: string;
+}
+
+interface InboxState {
+    messages: UnifiedMessage[];
+    viewMode: ViewMode;
+    isLoading: boolean;
+    isPrioritizing: boolean; // Agentic state
+    isActionMode: boolean;
+    actionItems: ActionItem[];
+
+    // Actions
+    setMessages: (messages: UnifiedMessage[]) => void;
+    setViewMode: (mode: ViewMode) => void;
+    setLoading: (loading: boolean) => void;
+    updateMessage: (id: string, updates: Partial<UnifiedMessage>) => void;
+
+    // Agentic Actions
+    enterSmartMode: () => void; // Triggered by /prioritize
+    setActionMode: (isOpen: boolean) => void;
+    setActionItems: (items: ActionItem[]) => void;
+    resetView: () => void;
+}
+
+export const useInboxStore = create<InboxState>((set) => ({
+    messages: [],
+    viewMode: 'timeline',
+    isLoading: false,
+    isPrioritizing: false,
+    isActionMode: false,
+    actionItems: [],
+
+    setMessages: (messages) => set({ messages }),
+    setViewMode: (viewMode) => set({ viewMode }),
+    setLoading: (isLoading) => set({ isLoading }),
+
+    updateMessage: (id, updates) => set((state) => ({
+        messages: state.messages.map((msg) =>
+            msg.id === id ? { ...msg, ...updates } : msg
+        )
+    })),
+
+    enterSmartMode: () => set({
+        viewMode: 'priority',
+        isPrioritizing: true
+    }),
+
+    setActionMode: (isOpen) => set({ isActionMode: isOpen }),
+    setActionItems: (items) => set({ actionItems: items }),
+
+    resetView: () => set({
+        viewMode: 'timeline',
+        isPrioritizing: false,
+        isActionMode: false
+    })
+}));

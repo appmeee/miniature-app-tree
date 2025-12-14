@@ -5,21 +5,15 @@ import { prisma } from '@/lib/db/prisma';
 
 export async function GET(request: NextRequest) {
   try {
-    // Check for monitoring header or admin authentication
+    // Check for monitoring header or admin authentication for detailed metrics
     const monitoringKey = request.headers.get('x-monitoring-key');
     const isValidMonitoringKey = monitoringKey === process.env.MONITORING_SECRET;
+    const session = await auth();
+    const isAuthenticated = isValidMonitoringKey || !!session?.user?.id;
 
-    // Allow access with valid monitoring key or authenticated session
-    if (!isValidMonitoringKey) {
-      const session = await auth();
-      if (!session?.user?.id) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-    }
-
-    // Basic health check
+    // Basic health check - always available (for status page)
     const healthChecks = {
-      database: false,
+      database: 'unknown' as 'connected' | 'disconnected' | 'unknown',
       system: false,
       timestamp: new Date().toISOString(),
     };
@@ -27,27 +21,40 @@ export async function GET(request: NextRequest) {
     // Check database connection
     try {
       await prisma.$queryRaw`SELECT 1`;
-      healthChecks.database = true;
+      healthChecks.database = 'connected';
     } catch (error) {
       console.error('Database health check failed:', error);
+      healthChecks.database = 'disconnected';
     }
 
-    // Get system health metrics
-    const systemHealth = await performanceMonitor.getSystemHealth();
+    // Get system health metrics (only for authenticated requests)
+    let systemHealth = null;
+    if (isAuthenticated) {
+      systemHealth = await performanceMonitor.getSystemHealth();
+    }
     healthChecks.system = true;
 
-    const status = healthChecks.database && healthChecks.system ? 'healthy' : 'unhealthy';
+    const status = healthChecks.database === 'connected' && healthChecks.system ? 'healthy' : 'unhealthy';
 
-    return NextResponse.json({
+    // Return basic info for public, detailed metrics for authenticated
+    const response: Record<string, unknown> = {
       status,
-      checks: healthChecks,
-      metrics: systemHealth,
-    });
+      database: healthChecks.database,
+      timestamp: healthChecks.timestamp,
+    };
+
+    if (isAuthenticated && systemHealth) {
+      response.checks = healthChecks;
+      response.metrics = systemHealth;
+    }
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error('Health check error:', error);
     return NextResponse.json(
       {
         status: 'error',
+        database: 'unknown',
         error: error instanceof Error ? error.message : 'Health check failed',
       },
       { status: 503 }

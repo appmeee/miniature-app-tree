@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-
-
 import { GmailClient } from '@/lib/integrations/gmail/client';
 import { z } from 'zod';
 import { google } from 'googleapis';
+
+// Gmail OAuth configuration - uses Brand credentials
+const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID_BRAND;
+const GMAIL_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET_BRAND;
+const GMAIL_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI ||
+  (process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth` : 'http://localhost:3000/api/integrations/gmail/auth');
 
 const stateSchema = z.object({
   userId: z.string(),
@@ -64,11 +68,15 @@ export async function GET(request: NextRequest) {
         // Exchange code for tokens and get user profile
         const gmailClient = new GmailClient(session.user.id);
 
-        // First get the tokens
+        // First get the tokens using Brand credentials
+        if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET) {
+          throw new Error('Gmail OAuth credentials not configured');
+        }
+
         const oauth2Client = new google.auth.OAuth2(
-          process.env.GOOGLE_CLIENT_ID,
-          process.env.GOOGLE_CLIENT_SECRET,
-          process.env.GOOGLE_REDIRECT_URI
+          GMAIL_CLIENT_ID,
+          GMAIL_CLIENT_SECRET,
+          GMAIL_REDIRECT_URI
         );
 
         const { tokens } = await oauth2Client.getToken(code);

@@ -22,6 +22,7 @@ interface MatrixBridgesProviderProps {
   ensureRoomCryptoRegistered: (room: Room) => Promise<void>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadSdk: () => Promise<any>;
+  reconnect: () => Promise<void>;
 }
 
 export function MatrixBridgesProvider({
@@ -31,6 +32,7 @@ export function MatrixBridgesProvider({
   getOrCreateDMRoom,
   ensureRoomCryptoRegistered,
   loadSdk,
+  reconnect,
 }: MatrixBridgesProviderProps) {
   const [bridgeStatuses, setBridgeStatuses] = useState<Record<BridgeType, BridgeStatus | null>>({
     whatsapp: null,
@@ -52,6 +54,7 @@ export function MatrixBridgesProvider({
     ensureRoomCryptoRegistered,
     loadSdk,
     setBridgeStatuses,
+    reconnect,
   });
 
   const discordBridge = useBridgeBase({
@@ -62,6 +65,7 @@ export function MatrixBridgesProvider({
     ensureRoomCryptoRegistered,
     loadSdk,
     setBridgeStatuses,
+    reconnect,
   });
 
   const slackBridge = useBridgeBase({
@@ -72,6 +76,7 @@ export function MatrixBridgesProvider({
     ensureRoomCryptoRegistered,
     loadSdk,
     setBridgeStatuses,
+    reconnect,
   });
 
   const signalBridge = useBridgeBase({
@@ -82,6 +87,7 @@ export function MatrixBridgesProvider({
     ensureRoomCryptoRegistered,
     loadSdk,
     setBridgeStatuses,
+    reconnect,
   });
 
   const imessageBridge = useBridgeBase({
@@ -92,6 +98,7 @@ export function MatrixBridgesProvider({
     ensureRoomCryptoRegistered,
     loadSdk,
     setBridgeStatuses,
+    reconnect,
   });
 
   // Load stored bridge statuses from database

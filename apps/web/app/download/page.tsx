@@ -41,7 +41,7 @@ export default function DownloadPage() {
           className="text-center"
         >
           {/* Icon */}
-          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-500/20">
+          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-2xl shadow-teal-500/20">
             <MessageSquare className="h-12 w-12 text-white" />
           </div>
 
