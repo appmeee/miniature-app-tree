@@ -30,6 +30,8 @@ model User {
   auditLogs           AuditLog[]
   matrixBridges       MatrixBridge[]
   matrixEncryptionKeys MatrixEncryptionKey[]
+  gmailState          GmailState?
+  gmailThreads        GmailThread[]
 }
 
 model Account {
@@ -391,4 +393,34 @@ enum BridgeStatus {
   DISCONNECTED
   ERROR
   PAUSED
+}
+
+// Gmail Integration Models
+model GmailState {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  historyId       String?   // Last synced history ID from Gmail
+  lastSyncAt      DateTime  @default(now())
+  watchExpiration DateTime? // When the push notification watch expires
+  resourceId      String?   // Watch resource ID
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GmailThread {
+  id            String    @id @default(cuid())
+  userId        String
+  gmailThreadId String
+  matrixRoomId  String    // The Matrix room ID this thread maps to
+  subject       String?
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gmailThreadId])
+  @@index([userId, matrixRoomId])
 }

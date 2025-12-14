@@ -12,6 +12,8 @@ import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { useAI } from '@/hooks/use-ai'
 import { useElectron } from '@/hooks/use-electron'
 import { Button } from '@/components/ui/button'
+import { useInboxStore } from '@/stores/inbox-store'
+import { ActionOverlay } from '@/components/inbox/action-overlay'
 import {
   Tooltip,
   TooltipContent,
@@ -23,8 +25,10 @@ import {
   MessageSquare, Zap, Filter,
   Volume2, VolumeX, ChevronLeft, ChevronRight,
   Activity, TrendingUp, Clock, AlertCircle,
-  Moon, Sun, Maximize2, Minimize2
+  Moon, Sun, Maximize2, Minimize2,
+  Settings, User, BarChart3
 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
@@ -73,6 +77,7 @@ const priorityMessages = [
 ]
 
 export default function Home() {
+  const router = useRouter()
   const [selectedConversation, setSelectedConversation] = React.useState<string>()
   const [selectedChannel, setSelectedChannel] = React.useState<string>('all')
   const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
@@ -85,6 +90,37 @@ export default function Home() {
   const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
   const [soundEnabled, setSoundEnabled] = React.useState(true)
   const [theme, setTheme] = React.useState<'dark' | 'light'>('dark')
+
+  // Navigation commands for command palette
+  const navigationCommands = React.useMemo(() => [
+    {
+      id: 'status',
+      title: 'System Status',
+      description: 'View service health and bridge status',
+      icon: BarChart3,
+      action: () => router.push('/status'),
+      category: 'Navigation',
+      keywords: ['status', 'health', 'services', 'bridges', 'operational', 'outage']
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      description: 'Manage your account and preferences',
+      icon: Settings,
+      action: () => toast.info('Settings coming soon'),
+      category: 'Navigation',
+      keywords: ['settings', 'preferences', 'account', 'configuration']
+    },
+    {
+      id: 'profile',
+      title: 'Profile',
+      description: 'View and edit your profile',
+      icon: User,
+      action: () => toast.info('Profile coming soon'),
+      category: 'Navigation',
+      keywords: ['profile', 'user', 'account']
+    },
+  ], [router])
 
   // Sync theme with document class for Tailwind dark mode
   React.useEffect(() => {
@@ -104,52 +140,85 @@ export default function Home() {
 
   // Handle AI commands from command palette
   const handleAICommand = React.useCallback(async (command: string, args: string) => {
-    const mockMessages = [
-      {
-        id: '1',
-        content: 'Sample message for AI processing',
-        sender: 'user@example.com',
-        senderName: 'User',
-        timestamp: new Date(),
-        channel: 'slack',
-      },
-      {
-        id: '2',
-        content: 'Another sample message for demonstration',
-        sender: 'system@example.com',
-        senderName: 'System',
-        timestamp: new Date(Date.now() - 15 * 60 * 1000),
-        channel: 'discord',
-      },
-    ]
+    // Get real messages from store
+    const store = useInboxStore.getState()
+    const messages = store.messages
+
+    // Map to AI format
+    const aiInputMessages = messages.map(msg => ({
+      id: msg.id,
+      content: msg.content,
+      sender: msg.from.email || msg.from.name,
+      senderName: msg.from.name,
+      timestamp: new Date(msg.timestamp),
+      channel: msg.platform,
+      isFromMe: false
+    }))
 
     try {
       switch (command) {
         case 'prioritize':
-          toast.loading('Analyzing message priorities...')
-          const priorities = await prioritizeMessages(mockMessages)
+          toast.loading('Analyzing message urgency with AI...')
+
+          // 1. Call AI Hook
+          const priorities = await prioritizeMessages(aiInputMessages)
+
+          // 2. Update Store
+          priorities.forEach(p => {
+            // Map AI priority string to 1-5 number
+            // urgent=1, high=2, normal=3, low=4
+            let level: 1 | 2 | 3 | 4 | 5 = 3
+            if (p.priority === 'urgent') level = 1
+            else if (p.priority === 'high') level = 2
+            else if (p.priority === 'low') level = 4
+
+            store.updateMessage(p.messageId, { priority: level })
+          })
+
+          // 3. Switch View
+          store.enterSmartMode()
+
           toast.dismiss()
-          toast.success(`Prioritized ${priorities.length} messages`)
+          toast.success(`AI prioritized ${priorities.length} messages`)
           break
 
         case 'summarize':
-          toast.loading('Summarizing conversation...')
-          const summary = await summarizeConversation(mockMessages)
+          toast.loading('Summarizing inbox...')
+          const summary = await summarizeConversation(aiInputMessages.slice(0, 10)) // Summarize top 10 for now
           toast.dismiss()
-          toast.success('Conversation Summary', {
+          toast.success('Inbox Summary', {
             description: summary.summary,
             duration: 10000,
           })
           break
 
         case 'actions':
-          toast.loading('Finding action items...')
-          const actions = await extractActionItems(mockMessages)
-          toast.dismiss()
-          if (actions.length > 0) {
-            toast.success(`Found ${actions.length} action items`)
+          toast.loading('Analyzing inbox for tasks...')
+          // 1. Call AI extraction
+          const extractedActions = await extractActionItems(aiInputMessages.slice(0, 20)) // Limit to 20 for speed
+
+          // 2. Map actions to include source platform from message
+          const mappedActions = extractedActions.map(action => {
+            // Find original message to get platform
+            // Note: useAI hook usually returns source string, ideally we'd pass IDs through.
+            // For now, we'll try to match or default to 'email' if unknown.
+            const sourceMsg = messages.find(m => m.content.includes(action.source.substring(0, 20)))
+            return {
+              ...action,
+              source: action.source, // Keep original source text
+              platform: sourceMsg?.platform || 'gmail' // Add platform for UI differentiation
+            }
+          })
+
+          // 3. Update Store to show Overlay
+          if (mappedActions.length > 0) {
+            store.setActionItems(mappedActions)
+            store.setActionMode(true)
+            toast.dismiss()
+            toast.success(`Found ${mappedActions.length} action items`)
           } else {
-            toast.info('No action items found')
+            toast.dismiss()
+            toast.info('No explicit action items found')
           }
           break
 
@@ -172,6 +241,7 @@ export default function Home() {
           toast.error(`Unknown AI command: ${command}`)
       }
     } catch (error) {
+      console.error('AI Command Error:', error)
       toast.error('AI processing failed')
     }
   }, [prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, selectedConversation])
@@ -566,13 +636,16 @@ export default function Home() {
                 />
               </motion.div>
             </motion.main>
+
+            {/* AI Overlays */}
+            <ActionOverlay />
           </div>
 
           {/* Command Palette */}
           <CommandPalette
             open={commandPaletteOpen}
             onOpenChange={setCommandPaletteOpen}
-            commands={[]}
+            commands={navigationCommands}
             onAICommand={handleAICommand}
             conversationId={selectedConversation}
           />

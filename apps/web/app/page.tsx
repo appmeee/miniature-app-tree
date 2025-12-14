@@ -42,9 +42,9 @@ function WebLandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white">
+    <div className="min-h-screen bg-gradient-to-b from-[#0a1a1a] via-[#0d1515] to-[#0a1212] text-white">
       {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-[#0a0a0f]/90 backdrop-blur-md border-b border-white/5">
+      <nav className="fixed w-full z-50 bg-[#0a1a1a]/90 backdrop-blur-md border-b border-white/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
@@ -68,7 +68,7 @@ function WebLandingPage() {
                 </Button>
               </Link>
               <Link href="/download">
-                <Button size="sm" className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 border-0">
+                <Button size="sm" className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 border-0">
                   <Download className="h-4 w-4 mr-2" />
                   Download
                 </Button>
@@ -93,13 +93,13 @@ function WebLandingPage() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="md:hidden bg-[#0a0a0f] border-b border-white/5 px-4 py-4"
+            className="md:hidden bg-[#0a1a1a] border-b border-white/5 px-4 py-4"
           >
             <div className="flex flex-col gap-3">
               <Link href="/status" className="text-gray-400 hover:text-white py-2">Status</Link>
               <Link href="/auth/signin" className="text-gray-400 hover:text-white py-2">Sign In</Link>
               <Link href="/download">
-                <Button className="w-full bg-gradient-to-r from-indigo-500 to-purple-600">
+                <Button className="w-full bg-gradient-to-r from-teal-500 to-cyan-500">
                   <Download className="h-4 w-4 mr-2" />
                   Download
                 </Button>
@@ -112,9 +112,8 @@ function WebLandingPage() {
       <main>
         {/* Hero Section */}
         <section className="min-h-screen flex items-center justify-center pt-16 pb-24 px-4 relative overflow-hidden">
-          {/* Background gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-indigo-900/20 via-transparent to-transparent" />
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-r from-indigo-500/10 to-purple-500/10 rounded-full blur-3xl" />
+          {/* Soft ambient glow */}
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-teal-500/8 rounded-full blur-[150px]" />
 
           <div className="max-w-4xl mx-auto text-center relative z-10">
             <motion.div
@@ -125,7 +124,7 @@ function WebLandingPage() {
               <h1 className="text-5xl sm:text-7xl font-bold tracking-tight mb-6">
                 One inbox for
                 <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-400">
                   all your chats
                 </span>
               </h1>
@@ -136,13 +135,13 @@ function WebLandingPage() {
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
                 <Link href="/download">
-                  <Button size="lg" className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 border-0 text-lg px-8 py-6 gap-2">
+                  <Button size="lg" className="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 border-0 text-lg px-8 py-6 gap-2">
                     <Download className="h-5 w-5" />
                     Download for macOS
                   </Button>
                 </Link>
                 <Link href="/auth/signup">
-                  <Button size="lg" variant="outline" className="border-white/20 text-white hover:bg-white/10 text-lg px-8 py-6 gap-2">
+                  <Button size="lg" className="bg-gray-900/80 border-2 border-teal-500/50 text-white hover:bg-gray-800 hover:border-teal-400 text-lg px-8 py-6 gap-2">
                     Try Web Version
                     <ChevronRight className="h-5 w-5" />
                   </Button>
@@ -171,7 +170,7 @@ function WebLandingPage() {
         </section>
 
         {/* Features Section */}
-        <section className="py-24 px-4 bg-gradient-to-b from-transparent to-indigo-950/20">
+        <section className="py-24 px-4">
           <div className="max-w-6xl mx-auto">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -179,29 +178,67 @@ function WebLandingPage() {
               viewport={{ once: true }}
               className="text-center mb-16"
             >
-              <h2 className="text-4xl font-bold mb-4">Why AppMeee?</h2>
-              <p className="text-gray-400 text-lg">Everything you need in one place</p>
+              <h2 className="text-4xl font-bold mb-4">Stop App Switching. Start Living.</h2>
+              <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+                Your team uses Slack. Your friends use Discord. Your family texts on iMessage.
+                You shouldn&apos;t need 6 apps open to stay connected.
+              </p>
             </motion.div>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            {/* Main Value Prop */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mb-16 p-8 rounded-3xl bg-gradient-to-br from-teal-500/10 to-cyan-500/5 border border-teal-500/20"
+            >
+              <div className="grid md:grid-cols-2 gap-8 items-center">
+                <div>
+                  <h3 className="text-3xl font-bold mb-4">One Inbox. Every Platform.</h3>
+                  <p className="text-gray-300 text-lg leading-relaxed mb-6">
+                    AppMeee bridges your conversations from Discord, Slack, Gmail, iMessage, WhatsApp, and Signal
+                    into a single, beautiful inbox. Reply from anywhere. Miss nothing.
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    {platforms.map((p) => (
+                      <div key={p.name} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
+                        <p.icon className={`h-4 w-4 ${p.color}`} />
+                        <span className="text-sm text-gray-300">{p.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="hidden md:flex items-center justify-center">
+                  <div className="relative">
+                    <div className="w-48 h-48 rounded-full bg-gradient-to-br from-teal-500/20 to-cyan-500/10 flex items-center justify-center">
+                      <div className="text-6xl font-bold text-teal-400">6→1</div>
+                    </div>
+                    <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-sm text-gray-500 whitespace-nowrap">apps consolidated</div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Feature Grid */}
+            <div className="grid md:grid-cols-3 gap-6">
               {[
                 {
                   icon: Zap,
-                  title: 'AI-Powered',
-                  description: 'Smart replies, message prioritization, and intelligent summaries powered by AI.',
+                  title: 'AI That Actually Helps',
+                  description: 'Smart replies that match your tone. Priority inbox that surfaces what matters. Summaries for threads you missed.',
                   gradient: 'from-amber-500 to-orange-500'
                 },
                 {
                   icon: Shield,
-                  title: 'Privacy First',
-                  description: 'End-to-end encryption via Matrix. Your messages stay private.',
+                  title: 'Your Data, Your Control',
+                  description: 'Built on Matrix protocol with end-to-end encryption. Your messages stay private. We never read them.',
                   gradient: 'from-emerald-500 to-teal-500'
                 },
                 {
                   icon: Smartphone,
-                  title: 'Native Performance',
-                  description: 'Desktop app with native integrations for iMessage and more.',
-                  gradient: 'from-indigo-500 to-purple-500'
+                  title: 'iMessage on Mac',
+                  description: 'Full iMessage integration with our desktop app. See and reply to all your texts alongside your other chats.',
+                  gradient: 'from-teal-500 to-cyan-500'
                 }
               ].map((feature, i) => (
                 <motion.div
@@ -210,13 +247,13 @@ function WebLandingPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
-                  className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition-colors"
+                  className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-teal-500/30 transition-all hover:bg-white/[0.07]"
                 >
                   <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-4`}>
                     <feature.icon className="h-6 w-6 text-white" />
                   </div>
                   <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-gray-400">{feature.description}</p>
+                  <p className="text-gray-400 leading-relaxed">{feature.description}</p>
                 </motion.div>
               ))}
             </div>
@@ -461,8 +498,8 @@ export default function LandingPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#0a1a1a] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
