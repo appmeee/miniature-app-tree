@@ -1,6 +1,6 @@
 {
   "name": "appmeee-desktop",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "AppMeee Desktop - Unified messaging platform for busy professionals",
   "author": "AppMeee Team",
   "main": "dist/main/index.js",
