@@ -237,4 +237,4 @@ cd apps/web && pnpm db:generate && pnpm db:push
 
 Proprietary - All Rights Reserved
 
-Copyright 2024 AppMeee
+Copyright 2025 AppMeee
