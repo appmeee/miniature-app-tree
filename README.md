@@ -1,104 +1,110 @@
-# AppMeee - Unified Messaging Platform
+# AppMeee
 
-A desktop-first unified messaging platform that aggregates iMessage, Discord, Slack, Gmail, and Matrix into a single inbox with AI-powered smart replies and end-to-end encryption.
+A unified messaging platform for busy professionals. Aggregates iMessage, Discord, Slack, Gmail, and Matrix into a single inbox with AI-powered smart replies and end-to-end encryption.
+
+## Overview
+
+AppMeee consolidates your messaging platforms into one interface. Instead of switching between apps, view and respond to all conversations from a single dashboard. The desktop companion app enables iMessage access from any device while keeping messages secure on your Mac.
 
 ## Features
 
-- **Unified Inbox**: All messages from different platforms in one interface
-- **Matrix E2E Encryption**: Secure messaging with cross-signing and key backup
-- **Smart Reply**: AI-powered reply suggestions using OpenAI
-- **Real-time Sync**: Instant updates across all connected channels
-- **Desktop App**: Native macOS app with iMessage access and secure credential storage
-- **Zero Trust Security**: Enterprise-grade security with continuous verification
+**Unified Inbox**
+- View messages from all platforms in one timeline
+- Search across all conversations
+- Consistent UI regardless of source platform
 
-## Tech Stack
+**iMessage Integration**
+- Access iMessage through the macOS desktop app
+- Messages stay local on your machine
+- Full end-to-end encryption via Matrix protocol
 
-| Layer | Technology |
-|-------|------------|
-| **Monorepo** | Turborepo + pnpm 10.24 |
-| **Web** | Next.js 16 (App Router), React 19, Tailwind CSS |
-| **Desktop** | Electron 25, esbuild |
-| **Database** | PostgreSQL + Prisma ORM 7.1 |
-| **Auth** | NextAuth.js 5.0 (Google, Discord, Credentials) |
-| **Realtime** | Supabase Realtime + Socket.io |
-| **Matrix** | Synapse homeserver + mautrix bridges |
-| **AI** | OpenAI API |
+**Smart Replies**
+- AI-generated reply suggestions
+- Context-aware responses
+- One-click send
+
+**Security**
+- Matrix E2E encryption with cross-signing
+- OAuth tokens encrypted at rest (AES-256-GCM)
+- Zero-trust architecture with continuous verification
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 18 or higher
+- pnpm 10 or higher
+- Podman or Docker (for Matrix infrastructure)
+- macOS (required for iMessage integration)
+
+### Setup
+
+```bash
+git clone https://github.com/DrDrewCain/miniature-app-tree.git
+cd miniature-app-tree
+./scripts/appmeee.sh setup
+```
+
+The setup script will:
+1. Verify prerequisites
+2. Install dependencies
+3. Create environment files
+4. Initialize the database
+5. Start Matrix homeserver
+
+### Running
+
+```bash
+# Start everything (web + desktop + Matrix)
+./scripts/appmeee.sh dev
+
+# Web app only
+./scripts/appmeee.sh dev web
+
+# Desktop app only
+./scripts/appmeee.sh dev desktop
+```
+
+### Commands
+
+| Command | Description |
+|---------|-------------|
+| `./scripts/appmeee.sh setup` | Initial setup |
+| `./scripts/appmeee.sh dev` | Development mode |
+| `./scripts/appmeee.sh build` | Production build |
+| `./scripts/appmeee.sh start` | Start production |
+| `./scripts/appmeee.sh stop` | Stop all services |
+| `./scripts/appmeee.sh status` | Service status |
+| `./scripts/appmeee.sh logs` | View logs |
+| `./scripts/appmeee.sh reset` | Reset to clean state |
 
 ## Project Structure
 
 ```
 AppMeee/
 ├── apps/
-│   ├── web/                    # Next.js 16 main application
-│   │   ├── app/                # App router (pages, API routes)
-│   │   ├── components/         # React components
-│   │   ├── lib/                # Utilities, integrations, security
-│   │   └── prisma/             # Database schema
-│   └── desktop/                # Electron companion app (macOS)
-│       ├── src/main/           # Main process, IPC handlers
-│       └── src/preload/        # Preload scripts
-├── packages/
-│   └── eslint-config/          # Shared ESLint config
-└── docker/                     # Matrix Synapse + bridges
-    ├── docker-compose.yml      # Full Matrix infrastructure
-    ├── synapse/                # Synapse homeserver config
-    └── bridges/                # mautrix bridge configs
+│   ├── web/              # Next.js web application
+│   └── desktop/          # Electron macOS companion
+├── docker/               # Matrix Synapse configuration
+├── packages/             # Shared packages
+└── scripts/              # Setup and utility scripts
 ```
 
-## Quick Start
+## Configuration
 
-### Prerequisites
-
-- Node.js 18+
-- pnpm 10.24+
-- Podman or Docker (for Matrix infrastructure)
-- PostgreSQL database (or use Supabase)
-
-### Installation
+After setup, configure `apps/web/.env.local`:
 
 ```bash
-# Install dependencies
-pnpm install
+# Required
+DATABASE_URL=postgresql://user:pass@host:5432/db
+NEXTAUTH_SECRET=           # openssl rand -base64 32
+ENCRYPTION_KEY=            # openssl rand -hex 32
 
-# Start Matrix infrastructure
-pnpm matrix:up
-
-# Generate Prisma client
-cd apps/web && pnpm db:generate && pnpm db:push
-
-# Run development server
-pnpm dev
-```
-
-### Matrix Commands
-
-```bash
-pnpm matrix:up       # Start Synapse + all bridges
-pnpm matrix:down     # Stop all Matrix services
-pnpm matrix:status   # Show container status
-pnpm matrix:logs     # Follow Synapse logs
-pnpm matrix:start    # Start existing containers
-pnpm matrix:stop     # Stop containers (preserves data)
-pnpm matrix:restart  # Restart all containers
-```
-
-## Environment Setup
-
-Copy `apps/web/.env.example` to `apps/web/.env.local`:
-
-```bash
-# Core
-DATABASE_URL=postgresql://...
-NEXTAUTH_SECRET=              # openssl rand -base64 32
-NEXTAUTH_URL=http://localhost:3000
-ENCRYPTION_KEY=               # openssl rand -hex 32
-
-# Supabase (realtime)
+# Realtime (Supabase)
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
 
-# OAuth (per integration)
+# OAuth Integrations
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 DISCORD_CLIENT_ID=
@@ -106,211 +112,129 @@ DISCORD_CLIENT_SECRET=
 SLACK_CLIENT_ID=
 SLACK_CLIENT_SECRET=
 
-# AI
+# AI Features
 OPENAI_API_KEY=
 ```
 
-Matrix credentials are in `docker/synapse/.env` (gitignored).
+## Deployment
 
----
+### Web Application
 
-## Code Guidelines
+**Vercel (Recommended)**
 
-### TypeScript Standards
+1. Connect repository to Vercel
+2. Set environment variables in project settings
+3. Deploy
 
-- **Strict mode always** - No `any` types; use `unknown` with type guards
-- **Explicit return types** on exported functions
-- **Prefer `const` assertions** for literal types
-- **Use discriminated unions** over optional properties where appropriate
+**Self-Hosted**
 
-```typescript
-// Good
-type Result<T> = { success: true; data: T } | { success: false; error: string }
-
-// Avoid
-type Result<T> = { success: boolean; data?: T; error?: string }
+```bash
+./scripts/appmeee.sh build
+./scripts/appmeee.sh start
 ```
 
-### Code Style
-
-- **Early returns** to reduce nesting
-- **Small, single-purpose functions** (< 50 lines)
-- **Meaningful names** over comments
-- **Functional patterns** over classes where appropriate
-
-```typescript
-// Good - early return
-function processUser(user: User | null) {
-  if (!user) return null
-  if (!user.isActive) return null
-  return transformUser(user)
-}
-
-// Avoid - nested conditionals
-function processUser(user: User | null) {
-  if (user) {
-    if (user.isActive) {
-      return transformUser(user)
-    }
-  }
-  return null
-}
-```
-
-### Security Requirements
-
-- **Never commit secrets** - Use environment variables
-- **Validate all user input** at API boundaries with Zod
-- **Use parameterized queries** - Prisma handles this
-- **Encrypt sensitive data** at rest (see `lib/security/encryption.ts`)
-- **Principle of least privilege** - Request minimal OAuth scopes
-
-### API Patterns
-
-```typescript
-// Standard route handler pattern
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
-
-const schema = z.object({
-  id: z.string().uuid(),
-})
-
-export async function GET(request: Request) {
-  // 1. Auth check
-  const session = await auth()
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  // 2. Input validation
-  const { searchParams } = new URL(request.url)
-  const result = schema.safeParse(Object.fromEntries(searchParams))
-  if (!result.success) {
-    return NextResponse.json({ error: result.error.message }, { status: 400 })
-  }
-
-  // 3. Business logic with user scoping
-  const data = await prisma.item.findFirst({
-    where: { id: result.data.id, userId: session.user.id },
-  })
-
-  return NextResponse.json(data)
-}
-```
-
-### Component Patterns
-
-- **UI primitives**: Radix UI + Tailwind (shadcn/ui style) in `components/ui/`
-- **Server components by default** - Use `'use client'` only when needed
-- **Colocate related files**:
-
-```
-components/
-└── feature-name/
-    ├── feature-name.tsx      # Main component
-    ├── use-feature-name.ts   # Hook (if needed)
-    └── index.ts              # Re-export
-```
-
-### Git Conventions
-
-- **Branch naming**: `feature/`, `fix/`, `chore/`, `refactor/`
-- **Commit messages**: Imperative mood, max 72 chars first line
-- **Squash merge** feature branches
-- **Never commit**: `.env` files, `node_modules`, generated files
-
-### What NOT to Do
-
-- Don't add features beyond what's requested
-- Don't over-engineer or add unnecessary abstractions
-- Don't add backwards-compatibility shims - just change the code
-- Don't commit credentials, even for "testing"
-- Don't use `// @ts-ignore` or `any` without explicit justification
-
----
-
-## Architecture
-
-### Unified Message Model
-
-All platforms normalize to: `User → Channel → Conversation → Message`
-
-```
-User           → Authenticated user
-Channel        → Connected platform (GMAIL, SLACK, DISCORD, IMESSAGE, MATRIX)
-Conversation   → Unified thread across platforms
-Message        → Individual message (INBOUND/OUTBOUND)
-Contact        → Unified contact list
-SmartReply     → AI-generated suggestions
-AuditLog       → Security audit trail
-```
+The web app runs on port 3000 by default.
 
 ### Matrix Infrastructure
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    PODMAN NETWORK                       │
-├─────────────────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │  PostgreSQL  │  │   Synapse    │  │   db-init    │  │
-│  │  (synapse-db)│──│ (homeserver) │  │ (one-shot)   │  │
-│  └──────────────┘  └──────┬───────┘  └──────────────┘  │
-│                           │                             │
-│  ┌────────────────────────┼────────────────────────┐   │
-│  │                    BRIDGES                       │   │
-│  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌────────┐ │   │
-│  │  │ Discord │ │  Slack  │ │ Signal  │ │WhatsApp│ │   │
-│  │  └─────────┘ └─────────┘ └─────────┘ └────────┘ │   │
-│  └──────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────┘
+For production, configure `docker/synapse/.env`:
+
+```bash
+MATRIX_SERVER_NAME=your-domain.com
+DATABASE_PASSWORD=secure-password
+SYNAPSE_REGISTRATION_SECRET=    # openssl rand -hex 32
 ```
 
-The `db-init` service runs on every `compose up` to:
-1. Ensure all databases exist
-2. Check for crypto state mismatches
-3. Auto-repair bridge encryption issues
+Then start the infrastructure:
 
-### Desktop Bridge Pattern
+```bash
+cd docker/synapse
+podman-compose up -d
+```
 
-Electron app embeds Next.js server and provides:
-- Native iMessage access via SQLite
-- Secure credential storage (macOS Keychain)
-- Matrix E2E encryption with Rust Crypto SDK
+### Desktop Application
 
----
+Build the macOS DMG:
+
+```bash
+cd apps/desktop
+pnpm dist
+```
+
+The installer will be in `apps/desktop/release/`.
+
+**Distribution Requirements:**
+- Apple Developer certificate for code signing
+- Notarization for Gatekeeper approval
+
+## Architecture
+
+### Message Flow
+
+```
+External Platform --> Matrix Bridge --> Synapse --> Web App
+                                                --> Desktop App
+```
+
+All platforms normalize to the Matrix protocol. The web and desktop apps connect to Synapse as Matrix clients with full E2E encryption support.
+
+### Data Model
+
+```
+User --> Channel --> Conversation --> Message
+```
+
+- **Channel**: Connected platform (Discord, Slack, Gmail, iMessage, Matrix)
+- **Conversation**: Unified thread that may span platforms
+- **Message**: Individual message with platform-specific metadata
+
+## Integrations
+
+| Platform | Method | Status |
+|----------|--------|--------|
+| iMessage | Native macOS access | Available |
+| Discord | OAuth + API | Available |
+| Slack | OAuth + API | Available |
+| Gmail | Google OAuth | Available |
+| Matrix | Native client | Available |
+| WhatsApp | Matrix bridge | Planned |
+| Telegram | Matrix bridge | Planned |
+| Signal | Matrix bridge | Planned |
+
+## Development
+
+See the individual README files for technical details:
+
+- [Web Application](apps/web/README.md) - Next.js architecture and API patterns
+- [Desktop Application](apps/desktop/README.md) - Electron and native module development
+
+For code style and conventions, see [CLAUDE.md](CLAUDE.md).
 
 ## Troubleshooting
 
-### Prisma client out of sync
-```bash
-cd apps/web && pnpm db:generate
-```
-
-### Port already in use
+**Port 3000 in use**
 ```bash
 lsof -i :3000 | grep LISTEN | awk '{print $2}' | xargs kill
 ```
 
-### Matrix homeserver not running
+**Database connection failed**
 ```bash
-pnpm matrix:status    # Check status
-pnpm matrix:up        # Start services
-pnpm matrix:logs      # Check Synapse logs
+cd apps/web && pnpm db:generate && pnpm db:push
 ```
 
-### Bridge crypto mismatch
-If bridges fail with "Failed to verify with recovery key", the `db-init` service auto-repairs on next `compose up`. Or manually restart:
+**Matrix services not starting**
 ```bash
-pnpm matrix:down && pnpm matrix:up
+./scripts/appmeee.sh status
+./scripts/appmeee.sh logs
 ```
 
----
+**iMessage not accessible**
+1. System Settings > Privacy and Security > Full Disk Access
+2. Add AppMeee Desktop to the list
+3. Restart the desktop app
 
 ## License
 
 Proprietary - All Rights Reserved
 
-Copyright (c) 2024 AppMeee. Unauthorized copying, modification, distribution, or use of this software is strictly prohibited.
+Copyright 2024 AppMeee
