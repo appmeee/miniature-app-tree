@@ -101,8 +101,8 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-teal-400">7. Contact Us</h2>
             <p className="text-gray-300 leading-relaxed">
               If you have questions about this Privacy Policy, please contact us at{' '}
-              <a href="mailto:privacy@appmeee.com" className="text-teal-400 hover:text-teal-300">
-                privacy@appmeee.com
+              <a href="mailto:privacy@voxmatch.org" className="text-teal-400 hover:text-teal-300">
+                privacy@voxmatch.org
               </a>
             </p>
           </section>
