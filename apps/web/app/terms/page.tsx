@@ -120,8 +120,8 @@ export default function TermsPage() {
             <h2 className="text-2xl font-semibold mb-4 text-teal-400">11. Contact</h2>
             <p className="text-gray-300 leading-relaxed">
               For questions about these Terms, please contact us at{' '}
-              <a href="mailto:legal@appmeee.com" className="text-teal-400 hover:text-teal-300">
-                legal@appmeee.com
+              <a href="mailto:legal@voxmatch.org" className="text-teal-400 hover:text-teal-300">
+                legal@voxmatch.org
               </a>
             </p>
           </section>
