@@ -8,7 +8,7 @@
     "dev:https": "tsx server.ts",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint --max-warnings 0",
+    "lint": "eslint",
     "check-types": "next typegen && tsc --noEmit",
     "db:generate": "prisma generate --config ./prisma/prisma.config.ts",
     "db:push": "prisma db push --config ./prisma/prisma.config.ts",

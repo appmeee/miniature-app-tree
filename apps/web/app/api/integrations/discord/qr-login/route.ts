@@ -38,7 +38,7 @@ export async function POST() {
     // Find or create DM with Discord bridge bot
     // Use the server name from config, not from the homeserver URL
     const bridgeBotId = `@discordbot:${MATRIX_CONFIG.serverName}`;
-    let roomId = await findOrCreateBridgeRoom(homeserver, accessToken, bridgeBotId);
+    const roomId = await findOrCreateBridgeRoom(homeserver, accessToken, bridgeBotId);
 
     if (!roomId) {
       return NextResponse.json({
