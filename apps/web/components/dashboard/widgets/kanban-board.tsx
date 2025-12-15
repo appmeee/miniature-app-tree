@@ -1,5 +1,3 @@
-
-import React from 'react'
 import { motion } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
 import { MoreHorizontal, Plus } from 'lucide-react'
