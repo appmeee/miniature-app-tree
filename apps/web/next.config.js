@@ -42,10 +42,8 @@ const nextConfig = {
               },
               mangle: {
                 safari10: true,
-                properties: {
-                  // Mangle property names (aggressive obfuscation)
-                  regex: /^_/,           // Only mangle properties starting with _
-                },
+                // Note: Property mangling disabled - breaks React/Next.js internals
+                // Variable and function names are still mangled for obfuscation
               },
               format: {
                 comments: false,         // Remove all comments
