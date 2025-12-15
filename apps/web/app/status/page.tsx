@@ -222,11 +222,11 @@ export default function StatusPage() {
         : 'checking';
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100 dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
       {/* Header */}
-      <header className="border-b border-white/5">
+      <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
+          <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
             <ArrowLeft className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
           </Link>
@@ -236,7 +236,7 @@ export default function StatusPage() {
             size="sm"
             onClick={checkServices}
             disabled={isRefreshing}
-            className="text-gray-400 hover:text-white"
+            className="text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"
           >
             <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
             Refresh
@@ -251,16 +251,16 @@ export default function StatusPage() {
             <AppLogo size="lg" />
             <h1 className="text-3xl font-bold">AppMeee Status</h1>
           </div>
-          <p className="text-gray-400">Current status of all services</p>
+          <p className="text-slate-500 dark:text-gray-400">Current status of all services</p>
         </div>
 
         {/* Overall Status */}
         <div className={cn(
           "p-6 rounded-2xl mb-8 border",
-          overallStatus === 'operational' && "bg-emerald-950/20 border-emerald-500/20",
-          overallStatus === 'degraded' && "bg-amber-950/20 border-amber-500/20",
-          overallStatus === 'outage' && "bg-red-950/20 border-red-500/20",
-          overallStatus === 'checking' && "bg-gray-900/50 border-white/10"
+          overallStatus === 'operational' && "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-500/20",
+          overallStatus === 'degraded' && "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-500/20",
+          overallStatus === 'outage' && "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-500/20",
+          overallStatus === 'checking' && "bg-slate-100 dark:bg-gray-900/50 border-slate-200 dark:border-white/10"
         )}>
           <div className="flex items-center gap-4">
             <div className={cn("w-4 h-4 rounded-full", statusColors[overallStatus])} />
@@ -272,7 +272,7 @@ export default function StatusPage() {
                 {overallStatus === 'checking' && 'Checking Systems...'}
               </h2>
               {lastUpdated && (
-                <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+                <p className="text-sm text-slate-500 dark:text-gray-500 flex items-center gap-1 mt-1">
                   <Clock className="h-3 w-3" />
                   Last updated: {lastUpdated.toLocaleTimeString()}
                 </p>
@@ -283,7 +283,7 @@ export default function StatusPage() {
 
         {/* Public Services - visible to everyone */}
         <div className="mb-8">
-          <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3">
+          <h2 className="text-sm font-medium text-slate-500 dark:text-gray-400 uppercase tracking-wider mb-3">
             Infrastructure Services
           </h2>
           <div className="space-y-3">
@@ -292,30 +292,30 @@ export default function StatusPage() {
               .map((service) => (
                 <div
                   key={service.name}
-                  className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
+                  className="p-4 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-center justify-between shadow-sm"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
-                      <service.icon className="h-5 w-5 text-gray-400" />
+                    <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center">
+                      <service.icon className="h-5 w-5 text-slate-500 dark:text-gray-400" />
                     </div>
                     <div>
                       <h3 className="font-medium">{service.name}</h3>
-                      <p className="text-sm text-gray-500">{service.description}</p>
+                      <p className="text-sm text-slate-500 dark:text-gray-500">{service.description}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
                     {service.responseTime && (
-                      <span className="text-xs text-gray-500">{service.responseTime}ms</span>
+                      <span className="text-xs text-slate-500 dark:text-gray-500">{service.responseTime}ms</span>
                     )}
                     <div className="flex items-center gap-2">
                       <StatusIcon status={service.status} />
                       <span className={cn(
                         "text-sm",
-                        service.status === 'operational' && "text-emerald-400",
-                        service.status === 'degraded' && "text-amber-400",
-                        service.status === 'outage' && "text-red-400",
-                        service.status === 'checking' && "text-gray-400"
+                        service.status === 'operational' && "text-emerald-600 dark:text-emerald-400",
+                        service.status === 'degraded' && "text-amber-600 dark:text-amber-400",
+                        service.status === 'outage' && "text-red-600 dark:text-red-400",
+                        service.status === 'checking' && "text-slate-400 dark:text-gray-400"
                       )}>
                         {statusText[service.status]}
                       </span>
@@ -329,7 +329,7 @@ export default function StatusPage() {
         {/* Bridge Services - only for authenticated users */}
         {isAuthenticated ? (
           <div>
-            <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <h2 className="text-sm font-medium text-slate-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Lock className="h-3 w-3" />
               Your Connected Bridges
             </h2>
@@ -339,15 +339,15 @@ export default function StatusPage() {
                 .map((service) => (
                   <div
                     key={service.name}
-                    className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
+                    className="p-4 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-center justify-between shadow-sm"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
-                        <service.icon className="h-5 w-5 text-gray-400" />
+                      <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center">
+                        <service.icon className="h-5 w-5 text-slate-500 dark:text-gray-400" />
                       </div>
                       <div>
                         <h3 className="font-medium">{service.name}</h3>
-                        <p className="text-sm text-gray-500">{service.description}</p>
+                        <p className="text-sm text-slate-500 dark:text-gray-500">{service.description}</p>
                       </div>
                     </div>
 
@@ -356,10 +356,10 @@ export default function StatusPage() {
                         <StatusIcon status={service.status} />
                         <span className={cn(
                           "text-sm",
-                          service.status === 'operational' && "text-emerald-400",
-                          service.status === 'degraded' && "text-amber-400",
-                          service.status === 'outage' && "text-red-400",
-                          service.status === 'checking' && "text-gray-400"
+                          service.status === 'operational' && "text-emerald-600 dark:text-emerald-400",
+                          service.status === 'degraded' && "text-amber-600 dark:text-amber-400",
+                          service.status === 'outage' && "text-red-600 dark:text-red-400",
+                          service.status === 'checking' && "text-slate-400 dark:text-gray-400"
                         )}>
                           {statusText[service.status]}
                         </span>
@@ -370,13 +370,13 @@ export default function StatusPage() {
             </div>
           </div>
         ) : (
-          <div className="p-6 rounded-xl bg-white/5 border border-white/5 border-dashed">
-            <div className="flex items-center gap-3 text-gray-400">
+          <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 border-dashed shadow-sm">
+            <div className="flex items-center gap-3 text-slate-500 dark:text-gray-400">
               <Lock className="h-5 w-5" />
               <div>
-                <h3 className="font-medium text-gray-300">Bridge Status</h3>
+                <h3 className="font-medium text-slate-700 dark:text-gray-300">Bridge Status</h3>
                 <p className="text-sm">
-                  <Link href="/auth/signin" className="text-indigo-400 hover:text-indigo-300">
+                  <Link href="/auth/signin" className="text-teal-600 dark:text-indigo-400 hover:text-teal-700 dark:hover:text-indigo-300">
                     Sign in
                   </Link>
                   {' '}to view your connected messaging bridges status
@@ -387,9 +387,9 @@ export default function StatusPage() {
         )}
 
         {/* Info */}
-        <div className="mt-12 p-6 rounded-xl bg-white/5 border border-white/5">
+        <div className="mt-12 p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 shadow-sm">
           <h3 className="font-semibold mb-2">About this page</h3>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-slate-600 dark:text-gray-400">
             This page shows the real-time status of AppMeee services. The status is automatically
             refreshed every minute. If you&apos;re experiencing issues that aren&apos;t reflected here,
             please check your local network connection or contact support.
@@ -398,8 +398,8 @@ export default function StatusPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 mt-12">
-        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-gray-600">
+      <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
+        <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
           <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
         </div>
       </footer>
