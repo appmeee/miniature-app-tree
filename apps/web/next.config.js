@@ -1,10 +1,22 @@
 import { createRequire } from 'module';
+import TerserPlugin from 'terser-webpack-plugin';
 const require = createRequire(import.meta.url);
+
+const isProduction = process.env.NODE_ENV === 'production';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for embedding in Electron
   output: 'standalone',
+
+  // Production security: disable source maps to hide code structure
+  productionBrowserSourceMaps: false,
+
+  // Disable x-powered-by header (hides Next.js usage)
+  poweredByHeader: false,
+
+  // Production: compress responses
+  compress: true,
 
   // External packages for server components
   serverExternalPackages: ['discord.js', '@discordjs/ws', 'zlib-sync'],
@@ -14,6 +26,38 @@ const nextConfig = {
 
   // Webpack config for handling Discord.js dependencies
   webpack: (config, { isServer }) => {
+    // Production: aggressive minification and obfuscation
+    if (isProduction && !isServer) {
+      config.optimization = {
+        ...config.optimization,
+        minimize: true,
+        minimizer: [
+          new TerserPlugin({
+            terserOptions: {
+              compress: {
+                drop_console: true,      // Remove console.log
+                drop_debugger: true,     // Remove debugger statements
+                pure_funcs: ['console.log', 'console.info', 'console.debug'],
+                passes: 2,               // Multiple passes for better compression
+              },
+              mangle: {
+                safari10: true,
+                // Note: Property mangling disabled - breaks React/Next.js internals
+                // Variable and function names are still mangled for obfuscation
+              },
+              format: {
+                comments: false,         // Remove all comments
+                ascii_only: true,        // Escape Unicode characters
+              },
+              toplevel: true,            // Mangle top-level names
+              keep_classnames: false,    // Don't preserve class names
+              keep_fnames: false,        // Don't preserve function names
+            },
+            extractComments: false,      // Don't extract comments to separate file
+          }),
+        ],
+      };
+    }
     // Handle Discord.js dependencies
     if (isServer) {
       config.externals = config.externals || [];
