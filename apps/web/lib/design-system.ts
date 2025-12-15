@@ -92,7 +92,7 @@ export const colors = {
     }
   },
 
-  // Sophisticated neutrals
+  // Sophisticated neutrals (dark mode base)
   gray: {
     50: '#fafafa',
     100: '#f4f4f5',
@@ -106,6 +106,83 @@ export const colors = {
     850: '#1f1f23',
     900: '#18181b',
     950: '#0a0a0b',
+  },
+
+  // Slate neutrals (light mode base)
+  slate: {
+    50: '#f8fafc',
+    100: '#f1f5f9',
+    200: '#e2e8f0',
+    300: '#cbd5e1',
+    400: '#94a3b8',
+    500: '#64748b',
+    600: '#475569',
+    700: '#334155',
+    800: '#1e293b',
+    900: '#0f172a',
+    950: '#020617',
+  },
+
+  // Theme-aware semantic colors
+  theme: {
+    // Light mode
+    light: {
+      bg: {
+        primary: '#f8fafc',      // slate-50
+        secondary: '#f1f5f9',    // slate-100
+        tertiary: '#ffffff',     // white
+        accent: 'rgba(239, 246, 255, 0.5)', // blue-50/50
+      },
+      surface: {
+        primary: 'rgba(255, 255, 255, 0.8)',  // white/80
+        secondary: '#f1f5f9',    // slate-100
+        elevated: '#ffffff',     // white
+      },
+      border: {
+        primary: '#e2e8f0',      // slate-200
+        secondary: '#cbd5e1',    // slate-300
+        muted: 'rgba(226, 232, 240, 0.5)', // slate-200/50
+      },
+      text: {
+        primary: '#0f172a',      // slate-900
+        secondary: '#334155',    // slate-700
+        tertiary: '#475569',     // slate-600
+        muted: '#64748b',        // slate-500
+        subtle: '#94a3b8',       // slate-400
+      },
+      gradient: {
+        page: 'linear-gradient(to bottom right, #f8fafc, rgba(239, 246, 255, 0.3), #f1f5f9)',
+      }
+    },
+    // Dark mode
+    dark: {
+      bg: {
+        primary: '#0a1a1a',
+        secondary: '#0d1515',
+        tertiary: '#0a1212',
+        accent: 'rgba(20, 184, 166, 0.08)',
+      },
+      surface: {
+        primary: 'rgba(255, 255, 255, 0.05)',
+        secondary: '#18181b',    // gray-900
+        elevated: '#27272a',     // gray-800
+      },
+      border: {
+        primary: 'rgba(255, 255, 255, 0.1)',
+        secondary: 'rgba(255, 255, 255, 0.05)',
+        muted: 'rgba(255, 255, 255, 0.03)',
+      },
+      text: {
+        primary: '#ffffff',
+        secondary: '#d4d4d8',    // gray-300
+        tertiary: '#a1a1aa',     // gray-400
+        muted: '#71717a',        // gray-500
+        subtle: '#52525b',       // gray-600
+      },
+      gradient: {
+        page: 'linear-gradient(to bottom, #0a1a1a, #0d1515, #0a1212)',
+      }
+    }
   },
 
   // Semantic colors with personality
