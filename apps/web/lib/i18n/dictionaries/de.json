@@ -1,0 +1,133 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "Einheitliche Messaging-Plattform",
+    "send": "Senden",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "close": "Schließen",
+    "loading": "Wird geladen...",
+    "error": "Fehler",
+    "success": "Erfolg",
+    "search": "Suchen",
+    "settings": "Einstellungen",
+    "profile": "Profil",
+    "signOut": "Abmelden",
+    "signIn": "Anmelden",
+    "signUp": "Registrieren"
+  },
+  "navigation": {
+    "home": "Startseite",
+    "inbox": "Posteingang",
+    "messages": "Nachrichten",
+    "contacts": "Kontakte",
+    "integrations": "Integrationen",
+    "settings": "Einstellungen",
+    "download": "Herunterladen",
+    "status": "Status"
+  },
+  "landing": {
+    "hero": {
+      "title": "Alle Ihre Nachrichten, Ein Posteingang",
+      "subtitle": "Verbinden Sie iMessage, Discord, Slack, Gmail und mehr. Verpassen Sie nie wieder eine Nachricht.",
+      "cta": "Kostenlos Starten",
+      "secondaryCta": "Mehr Erfahren"
+    },
+    "features": {
+      "unified": {
+        "title": "Einheitlicher Posteingang",
+        "description": "Sehen Sie alle Ihre Nachrichten von jeder Plattform in einer schönen Oberfläche."
+      },
+      "smart": {
+        "title": "Intelligente Antworten",
+        "description": "KI-gestützte Vorschläge helfen Ihnen, schneller und effektiver zu antworten."
+      },
+      "secure": {
+        "title": "Unternehmens-Sicherheit",
+        "description": "Ende-zu-Ende-Verschlüsselung und Zero-Trust-Architektur schützen Ihre Daten."
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Willkommen Zurück",
+      "subtitle": "Melden Sie sich bei Ihrem Konto an",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "forgotPassword": "Passwort vergessen?",
+      "noAccount": "Kein Konto?",
+      "continueWith": "Oder fortfahren mit"
+    },
+    "signUp": {
+      "title": "Konto Erstellen",
+      "subtitle": "Starten Sie mit AppMeee",
+      "name": "Vollständiger Name",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "confirmPassword": "Passwort Bestätigen",
+      "hasAccount": "Haben Sie bereits ein Konto?",
+      "terms": "Mit der Registrierung akzeptieren Sie unsere"
+    }
+  },
+  "inbox": {
+    "title": "Posteingang",
+    "empty": "Noch keine Nachrichten",
+    "emptySubtitle": "Verbinden Sie eine Integration, um Nachrichten zu empfangen",
+    "compose": "Verfassen",
+    "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
+    "archive": "Archivieren",
+    "delete": "Löschen"
+  },
+  "conversation": {
+    "typeMessage": "Nachricht eingeben...",
+    "send": "Senden",
+    "smartReply": "Intelligente Antwort",
+    "generating": "Antwort wird generiert..."
+  },
+  "integrations": {
+    "title": "Integrationen",
+    "subtitle": "Verbinden Sie Ihre Messaging-Plattformen",
+    "connect": "Verbinden",
+    "disconnect": "Trennen",
+    "connected": "Verbunden",
+    "discord": {
+      "name": "Discord",
+      "description": "Verbinden Sie Ihre Discord-Server und Direktnachrichten"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "Verbinden Sie Ihre Slack-Arbeitsbereiche"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "Verbinden Sie Ihren Gmail-Posteingang"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "Verbinden Sie iMessage über die Desktop-App"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "general": "Allgemein",
+    "appearance": "Erscheinungsbild",
+    "notifications": "Benachrichtigungen",
+    "privacy": "Datenschutz und Sicherheit",
+    "language": "Sprache",
+    "theme": {
+      "title": "Thema",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "System"
+    }
+  },
+  "errors": {
+    "generic": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut.",
+    "network": "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.",
+    "unauthorized": "Sie müssen angemeldet sein, um auf diese Seite zuzugreifen.",
+    "notFound": "Seite nicht gefunden."
+  }
+}

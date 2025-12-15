@@ -1,0 +1,133 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "Plataforma de Mensajería Unificada",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "close": "Cerrar",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "search": "Buscar",
+    "settings": "Configuración",
+    "profile": "Perfil",
+    "signOut": "Cerrar Sesión",
+    "signIn": "Iniciar Sesión",
+    "signUp": "Registrarse"
+  },
+  "navigation": {
+    "home": "Inicio",
+    "inbox": "Bandeja de Entrada",
+    "messages": "Mensajes",
+    "contacts": "Contactos",
+    "integrations": "Integraciones",
+    "settings": "Configuración",
+    "download": "Descargar",
+    "status": "Estado"
+  },
+  "landing": {
+    "hero": {
+      "title": "Todos Tus Mensajes, Una Bandeja",
+      "subtitle": "Conecta iMessage, Discord, Slack, Gmail y más. Nunca pierdas un mensaje.",
+      "cta": "Comenzar Gratis",
+      "secondaryCta": "Saber Más"
+    },
+    "features": {
+      "unified": {
+        "title": "Bandeja Unificada",
+        "description": "Ve todos tus mensajes de cada plataforma en una interfaz hermosa."
+      },
+      "smart": {
+        "title": "Respuestas Inteligentes",
+        "description": "Sugerencias impulsadas por IA te ayudan a responder más rápido y efectivamente."
+      },
+      "secure": {
+        "title": "Seguridad Empresarial",
+        "description": "Cifrado de extremo a extremo y arquitectura zero-trust mantienen tus datos seguros."
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Bienvenido de Nuevo",
+      "subtitle": "Inicia sesión en tu cuenta",
+      "email": "Correo Electrónico",
+      "password": "Contraseña",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "noAccount": "¿No tienes cuenta?",
+      "continueWith": "O continúa con"
+    },
+    "signUp": {
+      "title": "Crear Cuenta",
+      "subtitle": "Comienza con AppMeee",
+      "name": "Nombre Completo",
+      "email": "Correo Electrónico",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar Contraseña",
+      "hasAccount": "¿Ya tienes cuenta?",
+      "terms": "Al registrarte, aceptas nuestros"
+    }
+  },
+  "inbox": {
+    "title": "Bandeja de Entrada",
+    "empty": "Sin mensajes aún",
+    "emptySubtitle": "Conecta una integración para empezar a recibir mensajes",
+    "compose": "Redactar",
+    "markRead": "Marcar como leído",
+    "markUnread": "Marcar como no leído",
+    "archive": "Archivar",
+    "delete": "Eliminar"
+  },
+  "conversation": {
+    "typeMessage": "Escribe un mensaje...",
+    "send": "Enviar",
+    "smartReply": "Respuesta Inteligente",
+    "generating": "Generando respuesta..."
+  },
+  "integrations": {
+    "title": "Integraciones",
+    "subtitle": "Conecta tus plataformas de mensajería",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "connected": "Conectado",
+    "discord": {
+      "name": "Discord",
+      "description": "Conecta tus servidores y mensajes de Discord"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "Conecta tus espacios de trabajo de Slack"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "Conecta tu bandeja de Gmail"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "Conecta iMessage a través de la app de escritorio"
+    }
+  },
+  "settings": {
+    "title": "Configuración",
+    "general": "General",
+    "appearance": "Apariencia",
+    "notifications": "Notificaciones",
+    "privacy": "Privacidad y Seguridad",
+    "language": "Idioma",
+    "theme": {
+      "title": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "system": "Sistema"
+    }
+  },
+  "errors": {
+    "generic": "Algo salió mal. Por favor, intenta de nuevo.",
+    "network": "Error de red. Por favor, verifica tu conexión.",
+    "unauthorized": "Debes iniciar sesión para acceder a esta página.",
+    "notFound": "Página no encontrada."
+  }
+}

@@ -1,20 +1,54 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-// Zero Trust Security Middleware
-export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
+// i18n Configuration (inline to avoid import issues in Edge runtime)
+const locales = ['en', 'es', 'fr', 'de'] as const
+type Locale = (typeof locales)[number]
+const defaultLocale: Locale = 'en'
 
-  // Public paths that don't require authentication
-  const publicPaths = ['/', '/auth/signin', '/auth/signup', '/auth/error', '/api/auth', '/api/matrix', '/api/monitoring/health', '/.well-known', '/status', '/download', '/privacy', '/terms']
-  const isPublicPath = publicPaths.some(path =>
-    path === '/' ? pathname === '/' : pathname.startsWith(path)
-  )
+// Get locale from pathname (e.g., /en/app -> 'en')
+function getLocaleFromPathname(pathname: string): Locale | null {
+  const segments = pathname.split('/')
+  const maybeLocale = segments[1]
+  if (locales.includes(maybeLocale as Locale)) {
+    return maybeLocale as Locale
+  }
+  return null
+}
 
-  // Security Headers (applied to all responses)
-  const response = NextResponse.next()
+// Get preferred locale from cookie, Accept-Language header, or default
+function getPreferredLocale(request: NextRequest): Locale {
+  // First check for saved preference in cookie
+  const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value
+  if (cookieLocale && locales.includes(cookieLocale as Locale)) {
+    return cookieLocale as Locale
+  }
 
-  // Implement security headers
+  // Fall back to Accept-Language header
+  const acceptLanguage = request.headers.get('accept-language')
+  if (!acceptLanguage) return defaultLocale
+
+  // Parse Accept-Language header (e.g., "en-US,en;q=0.9,es;q=0.8")
+  const languages = acceptLanguage
+    .split(',')
+    .map(lang => {
+      const [code, qValue] = lang.trim().split(';q=')
+      return { code: code.split('-')[0].toLowerCase(), q: qValue ? parseFloat(qValue) : 1 }
+    })
+    .sort((a, b) => b.q - a.q)
+
+  // Find first matching locale
+  for (const { code } of languages) {
+    if (locales.includes(code as Locale)) {
+      return code as Locale
+    }
+  }
+
+  return defaultLocale
+}
+
+// Apply security headers to response
+function applySecurityHeaders(request: NextRequest, response: NextResponse): NextResponse {
   response.headers.set('X-Frame-Options', 'DENY')
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('X-XSS-Protection', '1; mode=block')
@@ -31,11 +65,46 @@ export async function middleware(request: NextRequest) {
     "frame-src 'self' https://*.hcaptcha.com; " +
     "connect-src 'self' https: wss: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*"
   )
-
-  // Strict Transport Security
   if (request.url.startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
   }
+  return response
+}
+
+// Zero Trust Security Middleware
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Skip locale handling for API routes and static files
+  if (pathname.startsWith('/api/') || pathname.startsWith('/_next/')) {
+    return applySecurityHeaders(request, NextResponse.next())
+  }
+
+  // Check if pathname already has a locale
+  const pathnameLocale = getLocaleFromPathname(pathname)
+
+  // If no locale in URL, redirect to locale-prefixed version
+  if (!pathnameLocale) {
+    const locale = getPreferredLocale(request)
+    const newUrl = new URL(`/${locale}${pathname === '/' ? '' : pathname}`, request.url)
+    newUrl.search = request.nextUrl.search
+    return NextResponse.redirect(newUrl)
+  }
+
+  // Remove locale prefix for path matching
+  const pathnameWithoutLocale = pathname.replace(`/${pathnameLocale}`, '') || '/'
+
+  // Public paths that don't require authentication
+  const publicPaths = ['/', '/auth/signin', '/auth/signup', '/auth/error', '/.well-known', '/status', '/download', '/privacy', '/terms']
+  const isPublicPath = publicPaths.some(path =>
+    path === '/' ? pathnameWithoutLocale === '/' : pathnameWithoutLocale.startsWith(path)
+  )
+
+  // Create response with security headers
+  const response = applySecurityHeaders(request, NextResponse.next())
+
+  // Add locale to response headers for downstream use
+  response.headers.set('X-Locale', pathnameLocale)
 
   // Skip auth check for public paths
   if (isPublicPath) {
@@ -54,8 +123,8 @@ export async function middleware(request: NextRequest) {
     const session = await sessionResponse.json()
 
     if (!session?.user) {
-      // No valid session - redirect to sign in
-      const signInUrl = new URL('/auth/signin', request.nextUrl.origin)
+      // No valid session - redirect to sign in (with locale prefix)
+      const signInUrl = new URL(`/${pathnameLocale}/auth/signin`, request.nextUrl.origin)
       signInUrl.searchParams.set('callbackUrl', request.nextUrl.pathname)
       return NextResponse.redirect(signInUrl)
     }
