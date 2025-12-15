@@ -15,6 +15,7 @@ import { useElectron } from '@/hooks/use-electron'
 import { Button } from '@/components/ui/button'
 import { useInboxStore } from '@/stores/inbox-store'
 import { ActionOverlay } from '@/components/inbox/action-overlay'
+import { GenerativeDashboard } from '@/components/dashboard/generative-dashboard'
 import {
   Tooltip,
   TooltipContent,
@@ -138,7 +139,7 @@ export default function Home() {
   const isMacElectron = isElectron && platform === 'darwin'
 
   // AI hook for Gemini-powered features
-  const { prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies } = useAI()
+  const { prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard } = useAI()
 
   // Handle AI commands from command palette
   const handleAICommand = React.useCallback(async (command: string, args: string) => {
@@ -239,6 +240,28 @@ export default function Home() {
           }
           break
 
+        case 'dashboard':
+        case 'show':
+          toast.loading('Generating dashboard layout...')
+          try {
+            // Pass the command args as "query" (e.g. "show me a kanban...")
+            const query = args || "Show me a dashboard of my inbox"
+
+            // 1. Call AI Hook
+            const dashboardConfig = await generateDashboard(query, aiInputMessages)
+
+            // 2. Open Dashboard
+            store.setDashboardConfig(dashboardConfig)
+            store.setDashboardOpen(true)
+
+            toast.dismiss()
+            toast.success('Dashboard Generated')
+          } catch (e) {
+            console.error(e)
+            toast.error('Failed to generate dashboard')
+          }
+          break
+
         default:
           toast.error(`Unknown AI command: ${command}`)
       }
@@ -246,7 +269,7 @@ export default function Home() {
       console.error('AI Command Error:', error)
       toast.error('AI processing failed')
     }
-  }, [prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, selectedConversation])
+  }, [prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard, selectedConversation])
 
   // Play sound effect
   const playSound = (sound: 'click' | 'notification' | 'success') => {
@@ -662,6 +685,7 @@ export default function Home() {
 
             {/* AI Overlays */}
             <ActionOverlay />
+            <GenerativeDashboard />
           </div>
 
           {/* Command Palette */}
