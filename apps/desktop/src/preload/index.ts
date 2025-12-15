@@ -355,6 +355,55 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // ============================================================
+  // Notifications API
+  // ============================================================
+  notifications: {
+    // Check if notifications are supported
+    isSupported: () => ipcRenderer.invoke('notification:isSupported') as Promise<boolean>,
+
+    // Show a notification
+    show: (options: { title: string; body: string; icon?: string; silent?: boolean; tag?: string; data?: Record<string, unknown> }) =>
+      ipcRenderer.invoke('notification:show', options) as Promise<boolean>,
+
+    // Show a message notification
+    showMessage: (params: { senderName: string; message: string; channelType: string; conversationId: string; avatar?: string }) =>
+      ipcRenderer.invoke('notification:showMessage', params) as Promise<boolean>,
+
+    // Get notification preferences
+    getPreferences: () => ipcRenderer.invoke('notification:getPreferences') as Promise<{
+      enabled: boolean;
+      soundEnabled: boolean;
+      badgeEnabled: boolean;
+      notifyFor: { allMessages: boolean; directMessages: boolean; mentions: boolean; priority: boolean };
+      channels: Record<string, boolean>;
+      doNotDisturb: { enabled: boolean; startTime: string; endTime: string };
+    }>,
+
+    // Update notification preferences
+    setPreferences: (updates: Partial<{
+      enabled: boolean;
+      soundEnabled: boolean;
+      badgeEnabled: boolean;
+      notifyFor: Partial<{ allMessages: boolean; directMessages: boolean; mentions: boolean; priority: boolean }>;
+      channels: Record<string, boolean>;
+      doNotDisturb: Partial<{ enabled: boolean; startTime: string; endTime: string }>;
+    }>) => ipcRenderer.invoke('notification:setPreferences', updates) as Promise<boolean>,
+
+    // Set channel notification preference
+    setChannelEnabled: (channelType: string, enabled: boolean) =>
+      ipcRenderer.invoke('notification:setChannelEnabled', channelType, enabled) as Promise<boolean>,
+
+    // Badge management
+    setBadgeCount: (count: number) => ipcRenderer.invoke('notification:setBadgeCount', count) as Promise<boolean>,
+    incrementBadge: () => ipcRenderer.invoke('notification:incrementBadge') as Promise<number>,
+    clearBadge: () => ipcRenderer.invoke('notification:clearBadge') as Promise<boolean>,
+    getBadgeCount: () => ipcRenderer.invoke('notification:getBadgeCount') as Promise<number>,
+
+    // Reset to defaults
+    resetPreferences: () => ipcRenderer.invoke('notification:resetPreferences') as Promise<boolean>,
+  },
+
+  // ============================================================
   // Discord Browser Login API
   // ============================================================
   discord: {
@@ -531,6 +580,35 @@ export interface ElectronAPI {
     importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
     getUserDevices: (userId: string) => Promise<Array<{ deviceId: string; displayName: string; verified: boolean }>>;
     verifyDevice: (userId: string, deviceId: string) => Promise<void>;
+  };
+
+  // Notifications
+  notifications: {
+    isSupported: () => Promise<boolean>;
+    show: (options: { title: string; body: string; icon?: string; silent?: boolean; tag?: string; data?: Record<string, unknown> }) => Promise<boolean>;
+    showMessage: (params: { senderName: string; message: string; channelType: string; conversationId: string; avatar?: string }) => Promise<boolean>;
+    getPreferences: () => Promise<{
+      enabled: boolean;
+      soundEnabled: boolean;
+      badgeEnabled: boolean;
+      notifyFor: { allMessages: boolean; directMessages: boolean; mentions: boolean; priority: boolean };
+      channels: Record<string, boolean>;
+      doNotDisturb: { enabled: boolean; startTime: string; endTime: string };
+    }>;
+    setPreferences: (updates: Partial<{
+      enabled: boolean;
+      soundEnabled: boolean;
+      badgeEnabled: boolean;
+      notifyFor: Partial<{ allMessages: boolean; directMessages: boolean; mentions: boolean; priority: boolean }>;
+      channels: Record<string, boolean>;
+      doNotDisturb: Partial<{ enabled: boolean; startTime: string; endTime: string }>;
+    }>) => Promise<boolean>;
+    setChannelEnabled: (channelType: string, enabled: boolean) => Promise<boolean>;
+    setBadgeCount: (count: number) => Promise<boolean>;
+    incrementBadge: () => Promise<number>;
+    clearBadge: () => Promise<boolean>;
+    getBadgeCount: () => Promise<number>;
+    resetPreferences: () => Promise<boolean>;
   };
 
   // Discord Browser Login
