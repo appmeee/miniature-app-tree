@@ -1,5 +1,3 @@
-
-import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInboxStore } from '@/stores/inbox-store'
 import { X, LayoutDashboard, Sparkles } from 'lucide-react'
@@ -19,7 +17,11 @@ export function GenerativeDashboard() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col overflow-hidden"
+                className={cn(
+                    "fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col overflow-hidden",
+                    // Future proofing: Add conditional classes here based on config
+                    dashboardConfig.type === 'metrics' && "bg-gray-950/95"
+                )}
             >
                 {/* Header */}
                 <div className="flex-shrink-0 h-16 border-b border-gray-800 flex items-center justify-between px-6 bg-gray-950/50">

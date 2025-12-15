@@ -52,14 +52,18 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
   },
 };
 
+interface StoreSchema {
+  preferences: NotificationPreferences;
+}
+
 class NotificationService {
   private static instance: NotificationService;
-  private store: Store;
+  private store: Store<StoreSchema>;
   private unreadCount: number = 0;
   private mainWindow: BrowserWindow | null = null;
 
   private constructor() {
-    this.store = new Store({
+    this.store = new Store<StoreSchema>({
       name: 'notification-preferences',
       defaults: {
         preferences: DEFAULT_PREFERENCES,
@@ -211,7 +215,7 @@ class NotificationService {
         }
 
         // Show dock icon on macOS
-        if (process.platform === 'darwin') {
+        if (process.platform === 'darwin' && app.dock) {
           app.dock.show();
         }
       });
@@ -265,7 +269,7 @@ class NotificationService {
 
     this.unreadCount = count;
 
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' && app.dock) {
       if (count > 0) {
         app.dock.setBadge(count > 99 ? '99+' : count.toString());
       } else {
@@ -299,7 +303,7 @@ class NotificationService {
   clearBadge(): void {
     this.unreadCount = 0;
 
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' && app.dock) {
       app.dock.setBadge('');
     }
 
