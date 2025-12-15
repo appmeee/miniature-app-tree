@@ -143,7 +143,7 @@ function createTray() {
       label: 'Show AppMeee',
       click: () => {
         mainWindow?.show();
-        if (process.platform === 'darwin') {
+        if (process.platform === 'darwin' && app.dock) {
           app.dock.show();
         }
       }
@@ -182,7 +182,7 @@ function createTray() {
   // Show window on tray click
   tray.on('click', () => {
     mainWindow?.show();
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' && app.dock) {
       app.dock.show();
     }
   });
@@ -280,7 +280,7 @@ ipcMain.handle('get-platform', () => {
 
 ipcMain.handle('minimize-to-tray', () => {
   mainWindow?.hide();
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && app.dock) {
     app.dock.hide();
   }
   return true;
@@ -990,7 +990,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(menu);
 
   // Set dock icon (macOS)
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && app.dock) {
     const iconPath = join(__dirname, '..', '..', 'assets', 'icon.png');
     app.dock.setIcon(iconPath);
   }

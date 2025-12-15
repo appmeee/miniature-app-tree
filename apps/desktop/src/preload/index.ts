@@ -59,8 +59,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Navigation
   // ============================================================
   onNavigate: (callback: (path: string) => void) => {
-    ipcRenderer.on('navigate', (_, path) => callback(path));
-    return () => ipcRenderer.removeListener('navigate', callback);
+    const handler = (_: unknown, path: string) => callback(path);
+    ipcRenderer.on('navigate', handler);
+    return () => ipcRenderer.removeListener('navigate', handler);
   },
   navigate: (path: string) => ipcRenderer.invoke('navigate-to', path),
 
@@ -68,16 +69,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // OAuth
   // ============================================================
   onOAuthCallback: (callback: (data: { provider: string; code: string }) => void) => {
-    ipcRenderer.on('oauth-callback', (_, data) => callback(data));
-    return () => ipcRenderer.removeListener('oauth-callback', callback);
+    const handler = (_: unknown, data: { provider: string; code: string }) => callback(data);
+    ipcRenderer.on('oauth-callback', handler);
+    return () => ipcRenderer.removeListener('oauth-callback', handler);
   },
 
   // ============================================================
   // Window State
   // ============================================================
   onFullscreenChanged: (callback: (isFullscreen: boolean) => void) => {
-    ipcRenderer.on('fullscreen-changed', (_, isFullscreen) => callback(isFullscreen));
-    return () => ipcRenderer.removeListener('fullscreen-changed', callback);
+    const handler = (_: unknown, isFullscreen: boolean) => callback(isFullscreen);
+    ipcRenderer.on('fullscreen-changed', handler);
+    return () => ipcRenderer.removeListener('fullscreen-changed', handler);
   },
 
   // ============================================================
