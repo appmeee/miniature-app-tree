@@ -8,6 +8,7 @@ import { ConversationView } from '@/components/conversation/conversation-view'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { PriorityCard } from '@/components/ui/priority-card'
 import { SearchModal } from '@/components/search/search-modal'
+import { SettingsModal } from '@/components/settings/settings-modal'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { useAI } from '@/hooks/use-ai'
 import { useElectron } from '@/hooks/use-electron'
@@ -83,6 +84,8 @@ export default function Home() {
   const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false)
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security'>('profile')
   const [priorityPanelOpen, setPriorityPanelOpen] = React.useState(true)
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
   const [inboxCollapsed, setInboxCollapsed] = React.useState(false)
@@ -107,7 +110,10 @@ export default function Home() {
       title: 'Settings',
       description: 'Manage your account and preferences',
       icon: Settings,
-      action: () => toast.info('Settings coming soon'),
+      action: () => {
+        setSettingsTab('preferences')
+        setSettingsOpen(true)
+      },
       category: 'Navigation',
       keywords: ['settings', 'preferences', 'account', 'configuration']
     },
@@ -116,7 +122,10 @@ export default function Home() {
       title: 'Profile',
       description: 'View and edit your profile',
       icon: User,
-      action: () => toast.info('Profile coming soon'),
+      action: () => {
+        setSettingsTab('profile')
+        setSettingsOpen(true)
+      },
       category: 'Navigation',
       keywords: ['profile', 'user', 'account']
     },
@@ -261,7 +270,8 @@ export default function Home() {
       description: 'Open command palette'
     },
     {
-      key: '/',
+      key: 'f',
+      cmd: true,
       action: () => setSearchOpen(true),
       description: 'Open search'
     },
@@ -349,7 +359,7 @@ export default function Home() {
                   <span className="text-sm">Search messages...</span>
                   <div className="ml-auto flex items-center gap-1 opacity-50">
                     <kbd className="px-2 py-0.5 text-xs bg-gray-800/50 rounded border border-gray-700">⌘</kbd>
-                    <kbd className="px-2 py-0.5 text-xs bg-gray-800/50 rounded border border-gray-700">K</kbd>
+                    <kbd className="px-2 py-0.5 text-xs bg-gray-800/50 rounded border border-gray-700">F</kbd>
                   </div>
                 </button>
               </div>
@@ -654,6 +664,13 @@ export default function Home() {
           <SearchModal
             open={searchOpen}
             onOpenChange={setSearchOpen}
+          />
+
+          {/* Settings Modal */}
+          <SettingsModal
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            initialTab={settingsTab}
           />
         </LayoutGroup>
 
