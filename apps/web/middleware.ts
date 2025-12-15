@@ -75,8 +75,8 @@ function applySecurityHeaders(request: NextRequest, response: NextResponse): Nex
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Skip locale handling for API routes and static files
-  if (pathname.startsWith('/api/') || pathname.startsWith('/_next/')) {
+  // Skip locale handling for API routes, static files, and Vercel system paths
+  if (pathname.startsWith('/api/') || pathname.startsWith('/_next/') || pathname.startsWith('/_vercel/')) {
     return applySecurityHeaders(request, NextResponse.next())
   }
 
