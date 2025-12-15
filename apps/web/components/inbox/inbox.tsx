@@ -540,8 +540,8 @@ export const Inbox = React.memo(function Inbox({
       "flex flex-col h-full",
       // Light mode: clean white with subtle teal tint
       "bg-white/60 backdrop-blur-sm",
-      // Dark mode: rich dark tones
-      "dark:bg-gradient-to-b dark:from-gray-950/50 dark:via-gray-900/30 dark:to-gray-950/50",
+      // Dark mode: solid dark background
+      "dark:bg-gray-950",
       className
     )}>
       {/* Header with view controls */}
