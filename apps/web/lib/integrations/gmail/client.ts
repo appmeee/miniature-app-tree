@@ -1,4 +1,4 @@
-import { google } from 'googleapis';
+import { google, gmail_v1 } from 'googleapis';
 import { prisma } from '@/lib/db/prisma';
 import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
 import { ChannelType } from '@prisma/client';
@@ -21,17 +21,31 @@ export interface GmailMessage {
   labels: string[];
 }
 
+// Gmail OAuth configuration - uses Brand credentials for Gmail-specific access
+const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID_BRAND;
+const GMAIL_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET_BRAND;
+const GMAIL_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI ||
+  (process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth` : 'http://localhost:3000/api/integrations/gmail/auth');
+
+// Type for OAuth2Client to avoid version mismatches between google-auth-library versions
+type OAuth2ClientType = InstanceType<typeof google.auth.OAuth2>;
+
 export class GmailClient {
-  private oauth2Client: any;
-  private gmail: any;
+  private oauth2Client: OAuth2ClientType;
+  private gmail: gmail_v1.Gmail | null = null;
   private userId: string;
 
   constructor(userId: string) {
     this.userId = userId;
+
+    if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET) {
+      throw new Error('Gmail OAuth credentials not configured. Set GOOGLE_CLIENT_ID_BRAND and GOOGLE_CLIENT_SECRET_BRAND environment variables.');
+    }
+
     this.oauth2Client = new google.auth.OAuth2(
-      process.env.GOOGLE_CLIENT_ID,
-      process.env.GOOGLE_CLIENT_SECRET,
-      process.env.GOOGLE_REDIRECT_URI
+      GMAIL_CLIENT_ID,
+      GMAIL_CLIENT_SECRET,
+      GMAIL_REDIRECT_URI
     );
   }
 
@@ -127,11 +141,19 @@ export class GmailClient {
     });
   }
 
+  private getGmail(): gmail_v1.Gmail {
+    if (!this.gmail) {
+      throw new Error('Gmail client not initialized. Call initialize() first.');
+    }
+    return this.gmail;
+  }
+
   async listMessages(query = 'in:inbox', maxResults = 50): Promise<GmailMessage[]> {
     await this.initialize();
+    const gmail = this.getGmail();
 
     try {
-      const response = await this.gmail.users.messages.list({
+      const response = await gmail.users.messages.list({
         userId: 'me',
         q: query,
         maxResults,
@@ -155,18 +177,20 @@ export class GmailClient {
   }
 
   async getMessage(messageId: string): Promise<GmailMessage> {
+    const gmail = this.getGmail();
+
     try {
-      const response = await this.gmail.users.messages.get({
+      const response = await gmail.users.messages.get({
         userId: 'me',
         id: messageId,
         format: 'full',
       });
 
       const message = response.data;
-      const headers = message.payload.headers;
+      const headers = message.payload?.headers || [];
 
       const getHeader = (name: string) =>
-        headers.find((h: any) => h.name === name)?.value || '';
+        headers.find((h) => h.name === name)?.value || '';
 
       // Parse message body
       const body = this.extractBody(message.payload);
@@ -175,14 +199,14 @@ export class GmailClient {
       const attachments = this.extractAttachments(message.payload);
 
       return {
-        id: message.id,
-        threadId: message.threadId,
+        id: message.id || '',
+        threadId: message.threadId || '',
         from: getHeader('From'),
         to: getHeader('To'),
         subject: getHeader('Subject'),
-        snippet: message.snippet,
+        snippet: message.snippet || '',
         body,
-        date: new Date(parseInt(message.internalDate)),
+        date: new Date(parseInt(message.internalDate || '0')),
         attachments,
         labels: message.labelIds || [],
       };
@@ -242,6 +266,7 @@ export class GmailClient {
 
   async sendMessage(to: string, subject: string, body: string): Promise<string> {
     await this.initialize();
+    const gmail = this.getGmail();
 
     const message = [
       'Content-Type: text/plain; charset=utf-8',
@@ -259,14 +284,14 @@ export class GmailClient {
       .replace(/=+$/, '');
 
     try {
-      const response = await this.gmail.users.messages.send({
+      const response = await gmail.users.messages.send({
         userId: 'me',
         requestBody: {
           raw: encodedMessage,
         },
       });
 
-      return response.data.id;
+      return response.data.id || '';
     } catch (error) {
       console.error('Error sending Gmail message:', error);
       throw error;
@@ -292,9 +317,10 @@ export class GmailClient {
 
   async markAsRead(messageId: string): Promise<void> {
     await this.initialize();
+    const gmail = this.getGmail();
 
     try {
-      await this.gmail.users.messages.modify({
+      await gmail.users.messages.modify({
         userId: 'me',
         id: messageId,
         requestBody: {
