@@ -23,10 +23,23 @@ AppMeee consolidates your messaging platforms into one interface. Instead of swi
 - Context-aware responses
 - One-click send
 
+**Internationalization (i18n)**
+- Multi-language support (English, Spanish, French, German)
+- Locale-prefixed URLs (`/en/app`, `/es/app`, etc.)
+- Auto-detection from browser language
+- Persistent language preference
+
+**Push Notifications**
+- Browser notifications via Web Push API
+- Per-channel notification preferences
+- Do Not Disturb scheduling
+- Sound toggle with notification filters
+
 **Security**
 - Matrix E2E encryption with cross-signing
 - OAuth tokens encrypted at rest (AES-256-GCM)
 - Zero-trust architecture with continuous verification
+- Production code obfuscation and source map protection
 
 ## Quick Start
 

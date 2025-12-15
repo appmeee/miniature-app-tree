@@ -40,6 +40,13 @@ interface SmartReply {
   confidence: number;
 }
 
+export interface DashboardConfig {
+  type: 'kanban' | 'metrics';
+  title: string;
+  description: string;
+  data: any;
+}
+
 /**
  * Hook for AI-powered message features
  * Uses Gemini Flash for fast, cost-effective processing
@@ -193,6 +200,42 @@ export function useAI() {
     }
   }, []);
 
+  /**
+   * Generate a dashboard configuration based on query and messages
+   */
+  const generateDashboard = useCallback(async (query: string, messages: Message[]): Promise<DashboardConfig> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/ai/dashboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          messages: messages.map(m => ({
+            ...m,
+            timestamp: m.timestamp.toISOString(),
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to generate dashboard');
+      }
+
+      const data = await response.json();
+      return data.config;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Dashboard generation failed';
+      setError(message);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   return {
     isLoading,
     error,
@@ -200,6 +243,7 @@ export function useAI() {
     summarizeConversation,
     extractActionItems,
     generateSmartReplies,
+    generateDashboard,
   };
 }
 
