@@ -538,8 +538,8 @@ export const Inbox = React.memo(function Inbox({
   return (
     <div className={cn(
       "flex flex-col h-full",
-      // Light mode: teal/mint gradient matching app theme
-      "bg-gradient-to-b from-white/50 via-teal-50/30 to-cyan-50/20",
+      // Light mode: clean white with subtle teal tint
+      "bg-white/60 backdrop-blur-sm",
       // Dark mode: rich dark tones
       "dark:bg-gradient-to-b dark:from-gray-950/50 dark:via-gray-900/30 dark:to-gray-950/50",
       className
