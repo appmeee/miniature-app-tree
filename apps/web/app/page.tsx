@@ -63,7 +63,7 @@ function WebLandingPage() {
                 GitHub
               </Link>
               <Link href="/auth/signin">
-                <Button variant="ghost" size="sm" className="text-gray-300 hover:text-white">
+                <Button size="sm" className="bg-transparent text-gray-300 hover:text-white hover:bg-white/10 border-0">
                   Sign In
                 </Button>
               </Link>
