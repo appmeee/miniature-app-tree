@@ -284,9 +284,20 @@ const hasAccess = systemPreferences.isTrustedAccessibilityClient(false)
 | Mode | URL |
 |------|-----|
 | Development | `https://localhost:3000` |
-| Production | Embedded in `resources/web/` |
+| Production | `https://www.voxmatch.org` or embedded |
 
-Production mode serves the bundled Next.js standalone build via the embedded server.
+The web app serves as the landing page and authentication portal. The desktop app handles native integrations (iMessage, Matrix bridges) while connecting to the web app for the UI.
+
+### Features Split
+
+| Feature | Desktop | Web |
+|---------|---------|-----|
+| iMessage access | ✅ Native | ❌ |
+| Matrix E2E encryption | ✅ Full | ✅ Via desktop |
+| Push notifications | ✅ Electron API | ✅ Browser API |
+| OAuth flows | ✅ Protocol handler | ✅ Redirect |
+| Background sync | ✅ Always running | ❌ Serverless |
+| Dock badge | ✅ macOS native | ❌ |
 
 ## Debugging
 

@@ -546,10 +546,10 @@ export class EncryptionService extends EventEmitter {
     try {
       // The matrix-js-sdk handles key requests automatically in most cases,
       // but we can explicitly request keys for specific sessions
-      console.log(`Requesting room key for session ${sessionId} in room ${roomId}`);
+      console.log(`Requesting room key for session ${sessionId} (sender: ${senderKey}) in room ${roomId}`);
 
       // Emit event so the UI knows we're trying to get keys
-      this.emit('key:requesting', { roomId, sessionId });
+      this.emit('key:requesting', { roomId, sessionId, senderKey });
 
       // For mautrix bridges with allow_key_sharing: true, the bridge will
       // respond to key requests automatically. We just need to ensure
@@ -559,10 +559,10 @@ export class EncryptionService extends EventEmitter {
       await this.restoreFromBackup();
 
       console.log('Key request initiated');
-      this.emit('key:requested', { roomId, sessionId });
+      this.emit('key:requested', { roomId, sessionId, senderKey });
     } catch (error) {
       console.error('Failed to request room key:', error);
-      this.emit('key:request_failed', { roomId, sessionId, error });
+      this.emit('key:request_failed', { roomId, sessionId, senderKey, error });
     }
   }
 
