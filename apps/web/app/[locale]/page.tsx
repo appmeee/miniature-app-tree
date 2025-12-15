@@ -210,8 +210,14 @@ function WebLandingPage() {
                 </div>
                 <div className="hidden md:flex items-center justify-center">
                   <div className="relative">
-                    <div className="w-48 h-48 rounded-full bg-gradient-to-br from-teal-500/20 to-cyan-500/10 flex items-center justify-center">
-                      <div className="text-6xl font-bold text-teal-500 dark:text-teal-400">6→1</div>
+                    {/* Spinning border ring */}
+                    <div className="absolute inset-0 w-52 h-52 -m-2 rounded-full animate-spin-slow">
+                      <div className="w-full h-full rounded-full bg-gradient-to-r from-teal-500 via-transparent to-cyan-500 opacity-60" />
+                    </div>
+                    {/* Inner circle */}
+                    <div className="relative w-48 h-48 rounded-full bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+                      <div className="absolute inset-1 rounded-full bg-gradient-to-br from-teal-500/20 to-cyan-500/10" />
+                      <div className="relative text-6xl font-bold text-teal-500 dark:text-teal-400">6→1</div>
                     </div>
                     <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-sm text-slate-500 dark:text-gray-500 whitespace-nowrap">apps consolidated</div>
                   </div>
