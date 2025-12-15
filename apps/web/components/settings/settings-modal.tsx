@@ -34,7 +34,13 @@ import {
   Moon,
   Sun,
   Monitor,
-  MessageSquare
+  MessageSquare,
+  BellOff,
+  BellRing,
+  Volume2,
+  VolumeX,
+  Clock,
+  AlertCircle
 } from 'lucide-react'
 import {
   SlackIcon,
@@ -53,6 +59,7 @@ import type { BridgeType } from '@/lib/matrix/client'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
 import { useTranslation } from '@/lib/i18n'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
+import { useNotifications } from '@/hooks/use-notifications'
 
 interface SettingsModalProps {
   open: boolean
@@ -130,6 +137,17 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
   const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
   const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
   const { t } = useTranslation()
+  const {
+    permission: notificationPermission,
+    isSupported: notificationsSupported,
+    preferences: notificationPrefs,
+    requestPermission,
+    setEnabled: setNotificationsEnabled,
+    setSoundEnabled: setNotificationSoundEnabled,
+    setChannelEnabled: setChannelNotificationEnabled,
+    setNotifyFor,
+    setDoNotDisturb,
+  } = useNotifications()
 
   // Reset to initialTab when modal opens
   React.useEffect(() => {
@@ -456,17 +474,93 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
 
               {/* Notifications Tab */}
               <TabsContent value="notifications" className="space-y-6">
+                {/* Permission Banner */}
+                {notificationsSupported && notificationPermission !== 'granted' && (
+                  <div className={`p-4 rounded-xl border ${
+                    notificationPermission === 'denied'
+                      ? 'bg-destructive/10 border-destructive/20'
+                      : 'bg-primary/10 border-primary/20'
+                  }`}>
+                    <div className="flex items-start gap-3">
+                      {notificationPermission === 'denied' ? (
+                        <BellOff className="h-5 w-5 text-destructive mt-0.5" />
+                      ) : (
+                        <BellRing className="h-5 w-5 text-primary mt-0.5" />
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium">
+                          {notificationPermission === 'denied'
+                            ? 'Notifications Blocked'
+                            : 'Enable Browser Notifications'}
+                        </p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {notificationPermission === 'denied'
+                            ? 'You have blocked notifications. Please enable them in your browser settings to receive alerts.'
+                            : 'Get notified when you receive new messages, even when the app is in the background.'}
+                        </p>
+                        {notificationPermission === 'default' && (
+                          <Button
+                            size="sm"
+                            className="mt-3"
+                            onClick={requestPermission}
+                          >
+                            <Bell className="h-4 w-4 mr-2" />
+                            Enable Notifications
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!notificationsSupported && (
+                  <div className="p-4 rounded-xl border bg-muted/50">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 text-muted-foreground mt-0.5" />
+                      <div>
+                        <p className="font-medium">Notifications Not Supported</p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Your browser doesn&apos;t support notifications. Try using a modern browser like Chrome, Firefox, or Safari.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <h3 className="text-lg font-medium mb-4">Notification Preferences</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">Enable Notifications</p>
-                        <p className="text-sm text-muted-foreground">Receive notifications for new messages</p>
+                      <div className="flex items-center gap-3">
+                        <Bell className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                          <p className="font-medium">Enable Notifications</p>
+                          <p className="text-sm text-muted-foreground">Receive notifications for new messages</p>
+                        </div>
                       </div>
                       <Switch
-                        checked={preferences.notifications}
-                        onCheckedChange={(checked) => setPreferences({ ...preferences, notifications: checked })}
+                        checked={notificationPrefs.enabled}
+                        onCheckedChange={setNotificationsEnabled}
+                        disabled={notificationPermission !== 'granted'}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        {notificationPrefs.soundEnabled ? (
+                          <Volume2 className="h-5 w-5 text-muted-foreground" />
+                        ) : (
+                          <VolumeX className="h-5 w-5 text-muted-foreground" />
+                        )}
+                        <div>
+                          <p className="font-medium">Notification Sound</p>
+                          <p className="text-sm text-muted-foreground">Play a sound when notifications arrive</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={notificationPrefs.soundEnabled}
+                        onCheckedChange={setNotificationSoundEnabled}
+                        disabled={!notificationPrefs.enabled}
                       />
                     </div>
 
@@ -474,12 +568,79 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
 
                     <div className="space-y-3">
                       <p className="text-sm font-medium">Notify me about:</p>
-                      {['All messages', 'Direct messages only', 'Mentions only', 'Priority messages'].map((option) => (
-                        <label key={option} className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" className="rounded" defaultChecked={option === 'All messages'} />
-                          <span className="text-sm">{option}</span>
-                        </label>
-                      ))}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">All messages</span>
+                        <Switch
+                          checked={notificationPrefs.notifyFor.allMessages}
+                          onCheckedChange={(checked) => setNotifyFor('allMessages', checked)}
+                          disabled={!notificationPrefs.enabled}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Direct messages</span>
+                        <Switch
+                          checked={notificationPrefs.notifyFor.directMessages}
+                          onCheckedChange={(checked) => setNotifyFor('directMessages', checked)}
+                          disabled={!notificationPrefs.enabled}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Mentions</span>
+                        <Switch
+                          checked={notificationPrefs.notifyFor.mentions}
+                          onCheckedChange={(checked) => setNotifyFor('mentions', checked)}
+                          disabled={!notificationPrefs.enabled}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Priority messages</span>
+                        <Switch
+                          checked={notificationPrefs.notifyFor.priority}
+                          onCheckedChange={(checked) => setNotifyFor('priority', checked)}
+                          disabled={!notificationPrefs.enabled}
+                        />
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                      <div className="flex items-center gap-3 mb-4">
+                        <Clock className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                          <p className="font-medium">Do Not Disturb</p>
+                          <p className="text-sm text-muted-foreground">Pause notifications during specific hours</p>
+                        </div>
+                        <div className="ml-auto">
+                          <Switch
+                            checked={notificationPrefs.doNotDisturb.enabled}
+                            onCheckedChange={(checked) => setDoNotDisturb({ enabled: checked })}
+                            disabled={!notificationPrefs.enabled}
+                          />
+                        </div>
+                      </div>
+                      {notificationPrefs.doNotDisturb.enabled && (
+                        <div className="flex items-center gap-4 pl-8">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">From</span>
+                            <input
+                              type="time"
+                              value={notificationPrefs.doNotDisturb.startTime}
+                              onChange={(e) => setDoNotDisturb({ startTime: e.target.value })}
+                              className="bg-background border rounded px-2 py-1 text-sm"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">to</span>
+                            <input
+                              type="time"
+                              value={notificationPrefs.doNotDisturb.endTime}
+                              onChange={(e) => setDoNotDisturb({ endTime: e.target.value })}
+                              className="bg-background border rounded px-2 py-1 text-sm"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <Separator />
@@ -488,13 +649,18 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                       <p className="text-sm font-medium">Notification channels:</p>
                       {availableChannels.map((channel) => {
                         const Icon = channel.icon
+                        const isEnabled = notificationPrefs.channels[channel.id] ?? true
                         return (
                           <div key={channel.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Icon className="h-4 w-4" />
                               <span className="text-sm">{channel.name}</span>
                             </div>
-                            <Switch defaultChecked />
+                            <Switch
+                              checked={isEnabled}
+                              onCheckedChange={(checked) => setChannelNotificationEnabled(channel.id, checked)}
+                              disabled={!notificationPrefs.enabled}
+                            />
                           </div>
                         )
                       })}

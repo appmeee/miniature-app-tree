@@ -37,6 +37,13 @@ export interface ActionItem {
     platform?: string;
 }
 
+export interface DashboardConfig {
+    type: 'kanban' | 'metrics';
+    title: string;
+    description: string;
+    data: any;
+}
+
 interface InboxState {
     messages: UnifiedMessage[];
     viewMode: ViewMode;
@@ -44,6 +51,8 @@ interface InboxState {
     isPrioritizing: boolean; // Agentic state
     isActionMode: boolean;
     actionItems: ActionItem[];
+    isDashboardOpen: boolean;
+    dashboardConfig: DashboardConfig | null;
 
     // Actions
     setMessages: (messages: UnifiedMessage[]) => void;
@@ -55,6 +64,8 @@ interface InboxState {
     enterSmartMode: () => void; // Triggered by /prioritize
     setActionMode: (isOpen: boolean) => void;
     setActionItems: (items: ActionItem[]) => void;
+    setDashboardOpen: (isOpen: boolean) => void;
+    setDashboardConfig: (config: DashboardConfig | null) => void;
     resetView: () => void;
 }
 
@@ -65,6 +76,8 @@ export const useInboxStore = create<InboxState>((set) => ({
     isPrioritizing: false,
     isActionMode: false,
     actionItems: [],
+    isDashboardOpen: false,
+    dashboardConfig: null,
 
     setMessages: (messages) => set({ messages }),
     setViewMode: (viewMode) => set({ viewMode }),
@@ -83,10 +96,14 @@ export const useInboxStore = create<InboxState>((set) => ({
 
     setActionMode: (isOpen) => set({ isActionMode: isOpen }),
     setActionItems: (items) => set({ actionItems: items }),
+    setDashboardOpen: (isOpen) => set({ isDashboardOpen: isOpen }),
+    setDashboardConfig: (config) => set({ dashboardConfig: config }),
 
     resetView: () => set({
         viewMode: 'timeline',
         isPrioritizing: false,
-        isActionMode: false
+        isActionMode: false,
+        isDashboardOpen: false,
+        dashboardConfig: null
     })
 }));
