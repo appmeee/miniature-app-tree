@@ -582,14 +582,19 @@ export default function Home() {
                       !isDark && "border-gray-200"
                     )}
                   >
-                    {/* Collapse button */}
+                    {/* Collapse button - positioned on the right edge */}
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setInboxCollapsed(true)}
-                      className="absolute top-3 right-2 z-10 h-7 w-7 text-gray-400 hover:text-gray-100"
+                      className={cn(
+                        "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
+                        isDark
+                          ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
+                          : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
+                      )}
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-3 w-3" />
                     </Button>
                     <Inbox
                       className="h-full"
