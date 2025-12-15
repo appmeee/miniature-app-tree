@@ -53,6 +53,7 @@ import type { BridgeType } from '@/lib/matrix/client'
 interface SettingsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialTab?: 'profile' | 'channels' | 'preferences' | 'notifications' | 'security'
 }
 
 // Channel configuration - these are the available integrations
@@ -115,11 +116,19 @@ const availableChannels = [
   },
 ]
 
-export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
+export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: SettingsModalProps) {
   const { data: session } = useSession()
   const { isConnected: matrixConnected, readReceiptPrivacy, setReadReceiptPrivacy } = useMatrixCore()
   const { bridgeStatuses, disconnectBridge } = useMatrixBridges()
   const [disconnectingBridge, setDisconnectingBridge] = React.useState<string | null>(null)
+  const [activeTab, setActiveTab] = React.useState(initialTab)
+
+  // Reset to initialTab when modal opens
+  React.useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab)
+    }
+  }, [open, initialTab])
 
   const [preferences, setPreferences] = React.useState({
     theme: 'system',
@@ -148,7 +157,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="profile" className="flex-1 flex flex-col min-h-0">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="flex-1 flex flex-col min-h-0">
           <div className="px-6 shrink-0">
             <TabsList className="w-full justify-start">
               <TabsTrigger value="profile" className="gap-2">
