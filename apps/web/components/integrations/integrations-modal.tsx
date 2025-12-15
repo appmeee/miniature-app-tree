@@ -396,8 +396,32 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               />
             )}
 
+            {/* Gmail uses OAuth redirect */}
+            {selectedPlatform.id === 'gmail' && (
+              <Button
+                className="w-full h-12 text-base"
+                onClick={() => {
+                  setIsConnecting(true);
+                  window.location.href = '/api/integrations/gmail/auth';
+                }}
+                disabled={isConnecting}
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <GmailIcon className="mr-2 h-5 w-5" />
+                    Connect Gmail Account
+                  </>
+                )}
+              </Button>
+            )}
+
             {/* Other platforms use OAuth redirect */}
-            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && (
+            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && (
               <Button
                 className="w-full h-12 text-base"
                 onClick={() => handleOAuthLogin(selectedPlatform)}
@@ -496,8 +520,14 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               size="sm"
               className="absolute left-4 top-4 p-2 h-auto"
               onClick={() => {
-                setSelectedPlatform(null);
-                setError(null);
+                // If opened from a specific channel click, close the modal entirely
+                // Otherwise, go back to the platform list
+                if (initialPlatform) {
+                  onOpenChange(false);
+                } else {
+                  setSelectedPlatform(null);
+                  setError(null);
+                }
               }}
             >
               <ArrowLeft className="h-4 w-4" />

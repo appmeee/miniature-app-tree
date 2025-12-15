@@ -319,11 +319,11 @@ export function CommandPalette({
         <DialogTitle className="sr-only">Command Palette</DialogTitle>
 
         {/* Search Input */}
-        <div className="flex items-center px-4 py-3 border-b">
+        <div className="flex items-center pl-5 pr-14 py-4 border-b border-border/50">
           {isAIMode ? (
-            <Bot className="mr-3 h-4 w-4 text-primary" aria-hidden="true" />
+            <Bot className="mr-4 h-5 w-5 text-primary" aria-hidden="true" />
           ) : (
-            <Search className="mr-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Search className="mr-4 h-5 w-5 text-muted-foreground" aria-hidden="true" />
           )}
           <input
             ref={inputRef}
@@ -331,48 +331,50 @@ export function CommandPalette({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Type a command, / for AI, or 'gemini...' to ask AI"
-            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
+            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
             aria-label="Command search"
             aria-describedby="command-description"
           />
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-xs text-muted-foreground ml-4">
             {isElectron && (
-              <span className="flex items-center gap-1 text-green-600">
-                <Wifi className="h-3 w-3" />
+              <span className="flex items-center gap-1.5 text-green-600 font-medium">
+                <Wifi className="h-3.5 w-3.5" />
                 Desktop
               </span>
             )}
-            <kbd className="px-1.5 py-0.5 bg-muted rounded">↵</kbd>
-            <span>Select</span>
+            <kbd className="px-2 py-1 bg-muted/80 rounded-md font-mono text-[10px]">↵</kbd>
+            <span className="text-muted-foreground/70">Select</span>
           </div>
         </div>
 
         {/* AI Mode Display */}
         {isAIMode && (
-          <div className="px-4 py-3 bg-primary/5 border-b">
-            <div className="flex items-center gap-2">
-              <Bot className="h-5 w-5 text-primary" />
+          <div className="px-5 py-4 bg-primary/5 border-b border-border/50">
+            <div className="flex items-center gap-4">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Bot className="h-5 w-5 text-primary" />
+              </div>
               <div className="flex-1">
-                <div className="text-sm font-medium">
+                <div className="text-sm font-semibold">
                   AI Command: <span className="text-primary">/{aiCommand?.command}</span>
                 </div>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs text-muted-foreground mt-0.5">
                   {AI_COMMANDS.find(c => c.command === aiCommand?.command)?.description || 'Processing your request...'}
                 </div>
               </div>
               {isProcessingAI ? (
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
               ) : (
                 <button
                   onClick={executeAICommand}
-                  className="px-3 py-1.5 bg-primary text-primary-foreground text-xs rounded-md hover:bg-primary/90 transition-colors"
+                  className="px-4 py-2 bg-primary text-primary-foreground text-xs font-medium rounded-lg hover:bg-primary/90 transition-all duration-150 shadow-sm"
                 >
                   Run
                 </button>
               )}
             </div>
             {aiResult && (
-              <div className="mt-2 p-2 bg-background rounded text-xs">
+              <div className="mt-3 p-3 bg-background rounded-lg text-xs border border-border/50">
                 {aiResult}
               </div>
             )}
@@ -382,75 +384,83 @@ export function CommandPalette({
         {/* Commands List */}
         {!isAIMode && (
           <div
-            className="max-h-[400px] overflow-y-auto p-2"
+            className="max-h-[420px] overflow-y-auto px-3 py-4"
             role="listbox"
             aria-label="Available commands"
             id="command-description"
           >
-            {Object.entries(groupedCommands).map(([category, items]) => (
-              <div key={category} role="group" aria-label={category}>
-                <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground flex items-center gap-2">
+            {Object.entries(groupedCommands).map(([category, items], groupIndex) => (
+              <div
+                key={category}
+                role="group"
+                aria-label={category}
+                className={cn(groupIndex > 0 && "mt-6 pt-5 border-t border-border/50")}
+              >
+                <div className="px-3 pb-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   {category}
                   {category === 'Desktop' && (
-                    <span className="text-green-600">(Native)</span>
+                    <span className="text-green-600 font-medium normal-case tracking-normal">(Native)</span>
                   )}
                   {category === 'AI Commands' && (
-                    <Bot className="h-3 w-3 text-primary" />
+                    <Bot className="h-3.5 w-3.5 text-primary" />
                   )}
                 </div>
-                {items.map((command) => {
-                  currentIndex++
-                  const isSelected = currentIndex === selectedIndex
-                  const Icon = command.icon as React.ElementType | undefined
+                <div className="space-y-1">
+                  {items.map((command) => {
+                    currentIndex++
+                    const isSelected = currentIndex === selectedIndex
+                    const Icon = command.icon as React.ElementType | undefined
 
-                  return (
-                    <button
-                      key={command.id}
-                      type="button"
-                      onClick={() => {
-                        command.action()
-                        onOpenChange(false)
-                      }}
-                      className={cn(
-                        "w-full flex items-center gap-3 px-2 py-2.5 rounded-lg text-left transition-colors",
-                        "hover:bg-accent hover:text-accent-foreground",
-                        "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                        isSelected && "bg-accent text-accent-foreground",
-                        command.isAI && "border-l-2 border-primary/50"
-                      )}
-                      role="option"
-                      aria-selected={isSelected ? "true" : "false"}
-                      aria-label={`${command.title}. ${command.description || ''}`}
-                    >
-                      {Icon && React.createElement(Icon, {
-                        className: cn(
-                          "h-4 w-4 flex-shrink-0",
-                          command.isAI && "text-primary"
-                        ),
-                        "aria-hidden": "true"
-                      })}
-                      <div className="flex-1">
-                        <div className="text-sm font-medium">{command.title}</div>
-                        {command.description && (
-                          <div className="text-xs text-muted-foreground">{command.description}</div>
+                    return (
+                      <button
+                        key={command.id}
+                        type="button"
+                        onClick={() => {
+                          command.action()
+                          onOpenChange(false)
+                        }}
+                        className={cn(
+                          "w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-left transition-all duration-150",
+                          "hover:bg-accent/80 hover:text-accent-foreground",
+                          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                          isSelected && "bg-accent text-accent-foreground shadow-sm",
+                          command.isAI && "border-l-2 border-primary/60 ml-1"
                         )}
-                      </div>
-                      {isSelected && (
-                        <div className="ml-auto">
-                          <Sparkles className="h-3 w-3 text-primary animate-pulse" aria-hidden="true" />
+                        role="option"
+                        aria-selected={isSelected ? "true" : "false"}
+                        aria-label={`${command.title}. ${command.description || ''}`}
+                      >
+                        {Icon && React.createElement(Icon, {
+                          className: cn(
+                            "h-5 w-5 flex-shrink-0 text-muted-foreground",
+                            command.isAI && "text-primary",
+                            isSelected && "text-foreground"
+                          ),
+                          "aria-hidden": "true"
+                        })}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium leading-tight">{command.title}</div>
+                          {command.description && (
+                            <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{command.description}</div>
+                          )}
                         </div>
-                      )}
-                    </button>
-                  )
-                })}
+                        {isSelected && (
+                          <div className="ml-auto flex-shrink-0">
+                            <Sparkles className="h-4 w-4 text-primary animate-pulse" aria-hidden="true" />
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ))}
 
             {filteredCommands.length === 0 && !isAIMode && (
-              <div className="py-8 text-center text-sm text-muted-foreground">
+              <div className="py-12 text-center text-sm text-muted-foreground">
                 <p>No commands found for &ldquo;{search}&rdquo;</p>
-                <p className="mt-2 text-xs">
-                  Try <code className="px-1 py-0.5 bg-muted rounded">/prioritize</code> or <code className="px-1 py-0.5 bg-muted rounded">gemini summarize</code>
+                <p className="mt-3 text-xs">
+                  Try <code className="px-2 py-1 bg-muted rounded-md">/prioritize</code> or <code className="px-2 py-1 bg-muted rounded-md">gemini summarize</code>
                 </p>
               </div>
             )}
@@ -459,17 +469,17 @@ export function CommandPalette({
 
         {/* AI Quick Actions */}
         {!isAIMode && search === '' && (
-          <div className="border-t px-4 py-3 bg-muted/30">
-            <div className="text-xs text-muted-foreground mb-2">AI Quick Actions</div>
-            <div className="flex flex-wrap gap-2">
+          <div className="border-t border-border/50 px-5 py-4 bg-muted/20">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">AI Quick Actions</div>
+            <div className="flex flex-wrap gap-2.5">
               {AI_COMMANDS.slice(0, 4).map(cmd => (
                 <button
                   key={cmd.command}
                   type="button"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-background border rounded-md hover:border-primary hover:text-primary transition-colors"
+                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary hover:bg-primary/5 transition-all duration-150"
                   onClick={() => setSearch(`/${cmd.command}`)}
                 >
-                  <Bot className="h-3 w-3" />
+                  <Bot className="h-3.5 w-3.5" />
                   /{cmd.command}
                 </button>
               ))}
@@ -479,14 +489,16 @@ export function CommandPalette({
 
         {/* Gemini Hint */}
         {search && !isAIMode && (
-          <div className="border-t px-4 py-3 bg-muted/30">
+          <div className="border-t border-border/50 px-5 py-4 bg-muted/20">
             <button
               type="button"
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-3 text-sm text-muted-foreground hover:text-foreground transition-all duration-150 group"
               onClick={() => setSearch(`gemini ${search}`)}
             >
-              <Zap className="h-3 w-3" />
-              Ask Gemini: &ldquo;{search}&rdquo;
+              <div className="p-1.5 bg-primary/10 rounded-md group-hover:bg-primary/20 transition-colors">
+                <Zap className="h-3.5 w-3.5 text-primary" />
+              </div>
+              <span>Ask Gemini: &ldquo;<span className="text-foreground font-medium">{search}</span>&rdquo;</span>
             </button>
           </div>
         )}
