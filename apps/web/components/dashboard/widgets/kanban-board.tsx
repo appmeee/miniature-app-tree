@@ -1,6 +1,9 @@
-import { motion } from 'framer-motion'
+'use client'
+
+import { motion, AnimatePresence } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
-import { MoreHorizontal, Plus } from 'lucide-react'
+import { MoreHorizontal, Plus, Copy, ChevronUp } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
 
 // Simple Kanban Props
 export interface KanbanData {
@@ -12,65 +15,200 @@ export interface KanbanData {
     messages: UnifiedMessage[];
 }
 
+interface ColumnMenuProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onCollapse: () => void;
+    onCopyIds: () => void;
+    columnTitle: string;
+}
+
+function ColumnMenu({ isOpen, onClose, onCollapse, onCopyIds, columnTitle }: ColumnMenuProps) {
+    const menuRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                onClose()
+            }
+        }
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside)
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside)
+    }, [isOpen, onClose])
+
+    if (!isOpen) return null
+
+    return (
+        <motion.div
+            ref={menuRef}
+            initial={{ opacity: 0, scale: 0.95, y: -5 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -5 }}
+            className="absolute right-0 top-full mt-1 z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-1 min-w-[160px]"
+        >
+            <button
+                onClick={onCollapse}
+                className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
+            >
+                <ChevronUp className="h-4 w-4" />
+                Collapse Column
+            </button>
+            <button
+                onClick={onCopyIds}
+                className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
+            >
+                <Copy className="h-4 w-4" />
+                Copy Message IDs
+            </button>
+        </motion.div>
+    )
+}
+
 export function KanbanBoard({ data }: { data: KanbanData }) {
+    const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(new Set())
+    const [openMenu, setOpenMenu] = useState<string | null>(null)
+    const [toast, setToast] = useState<string | null>(null)
+
     // Helper to find message object by ID
     const getMessage = (id: string) => data.messages.find(m => m.id === id)
 
+    const toggleCollapse = (columnId: string) => {
+        setCollapsedColumns(prev => {
+            const next = new Set(prev)
+            if (next.has(columnId)) {
+                next.delete(columnId)
+            } else {
+                next.add(columnId)
+            }
+            return next
+        })
+        setOpenMenu(null)
+    }
+
+    const copyMessageIds = (messageIds: string[]) => {
+        navigator.clipboard.writeText(messageIds.join('\n'))
+        setToast('Message IDs copied to clipboard')
+        setOpenMenu(null)
+        setTimeout(() => setToast(null), 2000)
+    }
+
+    const handleAddItem = () => {
+        setToast('This is a read-only generated dashboard')
+        setTimeout(() => setToast(null), 2000)
+    }
+
     return (
-        <div className="flex gap-4 h-full overflow-x-auto pb-4">
-            {data.columns.map((col, colIndex) => (
-                <div key={col.id} className="min-w-[300px] flex flex-col bg-gray-900/50 rounded-xl border border-gray-800 h-full">
-                    <div className="p-4 border-b border-gray-800 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <h3 className="font-semibold text-gray-200">{col.title}</h3>
-                            <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">
-                                {col.messageIds.length}
-                            </span>
-                        </div>
-                        <button className="text-gray-500 hover:text-white">
-                            <MoreHorizontal className="h-4 w-4" />
-                        </button>
-                    </div>
+        <div className="relative flex gap-4 h-full overflow-x-auto pb-4">
+            {/* Toast notification */}
+            <AnimatePresence>
+                {toast && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-gray-800 text-gray-200 px-4 py-2 rounded-lg shadow-lg border border-gray-700 text-sm"
+                    >
+                        {toast}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
-                    <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-                        {col.messageIds.map((msgId, index) => {
-                            const msg = getMessage(msgId)
-                            if (!msg) return null
+            {data.columns.map((col, colIndex) => {
+                const isCollapsed = collapsedColumns.has(col.id)
 
-                            return (
-                                <motion.div
-                                    key={msgId}
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: index * 0.05 + colIndex * 0.1 }}
-                                    className="bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-700 hover:border-gray-500 cursor-grab"
+                return (
+                    <div
+                        key={col.id}
+                        className={`flex flex-col bg-gray-900/50 rounded-xl border border-gray-800 h-full transition-all ${isCollapsed ? 'min-w-[60px] w-[60px]' : 'min-w-[300px]'
+                            }`}
+                    >
+                        <div className="p-4 border-b border-gray-800 flex items-center justify-between relative">
+                            {isCollapsed ? (
+                                <button
+                                    onClick={() => toggleCollapse(col.id)}
+                                    className="w-full flex flex-col items-center gap-2 text-gray-400 hover:text-white"
                                 >
-                                    <div className="text-sm font-medium text-gray-200 mb-1 leading-snug">
-                                        {msg.subject || msg.content.substring(0, 50)}
+                                    <span className="text-xs font-medium writing-mode-vertical rotate-180" style={{ writingMode: 'vertical-rl' }}>
+                                        {col.title}
+                                    </span>
+                                    <span className="text-xs bg-gray-800 px-1.5 py-0.5 rounded-full">
+                                        {col.messageIds.length}
+                                    </span>
+                                </button>
+                            ) : (
+                                <>
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="font-semibold text-gray-200">{col.title}</h3>
+                                        <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">
+                                            {col.messageIds.length}
+                                        </span>
                                     </div>
-                                    <div className="flex items-center justify-between mt-2">
-                                        <div className="flex items-center gap-1">
-                                            <div className="w-5 h-5 rounded-full bg-teal-900/50 flex items-center justify-center text-[10px] text-teal-400 font-medium">
-                                                {msg.from.name.charAt(0)}
+                                    <button
+                                        onClick={() => setOpenMenu(openMenu === col.id ? null : col.id)}
+                                        className="text-gray-500 hover:text-white"
+                                    >
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </button>
+                                    <AnimatePresence>
+                                        <ColumnMenu
+                                            isOpen={openMenu === col.id}
+                                            onClose={() => setOpenMenu(null)}
+                                            onCollapse={() => toggleCollapse(col.id)}
+                                            onCopyIds={() => copyMessageIds(col.messageIds)}
+                                            columnTitle={col.title}
+                                        />
+                                    </AnimatePresence>
+                                </>
+                            )}
+                        </div>
+
+                        {!isCollapsed && (
+                            <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                                {col.messageIds.map((msgId, index) => {
+                                    const msg = getMessage(msgId)
+                                    if (!msg) return null
+
+                                    return (
+                                        <motion.div
+                                            key={msgId}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: index * 0.05 + colIndex * 0.1 }}
+                                            className="bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-700 hover:border-gray-500 cursor-grab"
+                                        >
+                                            <div className="text-sm font-medium text-gray-200 mb-1 leading-snug">
+                                                {msg.subject || msg.content.substring(0, 50)}
                                             </div>
-                                            <span className="text-xs text-gray-500 truncate max-w-[100px]">
-                                                {msg.from.name}
-                                            </span>
-                                        </div>
-                                        {msg.priority <= 2 && (
-                                            <div className="w-2 h-2 rounded-full bg-red-500" title="High Priority" />
-                                        )}
-                                    </div>
-                                </motion.div>
-                            )
-                        })}
-                        <button className="w-full py-2 flex items-center justify-center text-sm text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 rounded-lg border border-dashed border-gray-800 hover:border-gray-700 transition-all">
-                            <Plus className="h-4 w-4 mr-1" />
-                            Add Item
-                        </button>
+                                            <div className="flex items-center justify-between mt-2">
+                                                <div className="flex items-center gap-1">
+                                                    <div className="w-5 h-5 rounded-full bg-teal-900/50 flex items-center justify-center text-[10px] text-teal-400 font-medium">
+                                                        {msg.from.name.charAt(0)}
+                                                    </div>
+                                                    <span className="text-xs text-gray-500 truncate max-w-[100px]">
+                                                        {msg.from.name}
+                                                    </span>
+                                                </div>
+                                                {msg.priority <= 2 && (
+                                                    <div className="w-2 h-2 rounded-full bg-red-500" title="High Priority" />
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    )
+                                })}
+                                <button
+                                    onClick={handleAddItem}
+                                    className="w-full py-2 flex items-center justify-center text-sm text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 rounded-lg border border-dashed border-gray-800 hover:border-gray-700 transition-all"
+                                >
+                                    <Plus className="h-4 w-4 mr-1" />
+                                    Add Item
+                                </button>
+                            </div>
+                        )}
                     </div>
-                </div>
-            ))}
+                )
+            })}
         </div>
     )
 }

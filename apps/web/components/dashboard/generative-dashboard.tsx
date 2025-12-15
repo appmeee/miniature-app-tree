@@ -1,3 +1,6 @@
+'use client'
+
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInboxStore } from '@/stores/inbox-store'
 import { X, LayoutDashboard, Sparkles } from 'lucide-react'
@@ -8,11 +11,28 @@ import { cn } from '@/lib/utils'
 
 export function GenerativeDashboard() {
     const { isDashboardOpen, dashboardConfig, setDashboardOpen } = useInboxStore()
+    const [toast, setToast] = useState<string | null>(null)
+
+    const handleEditLayout = () => {
+        setToast('Layout editing coming soon')
+        setTimeout(() => setToast(null), 2000)
+    }
 
     if (!isDashboardOpen || !dashboardConfig) return null
 
     return (
         <AnimatePresence>
+            {/* Toast notification */}
+            {toast && (
+                <motion.div
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-gray-800 text-gray-200 px-4 py-2 rounded-lg shadow-lg border border-gray-700 text-sm"
+                >
+                    {toast}
+                </motion.div>
+            )}
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -43,7 +63,7 @@ export function GenerativeDashboard() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Button variant="ghost" className="text-gray-400 hover:text-white" onClick={() => { }}>
+                        <Button variant="ghost" className="text-gray-400 hover:text-white" onClick={handleEditLayout}>
                             <LayoutDashboard className="h-4 w-4 mr-2" />
                             Edit Layout
                         </Button>
