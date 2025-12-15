@@ -64,7 +64,7 @@ function SignUpForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
-      bg-gradient-to-br from-slate-50 via-blue-50/50 to-slate-100
+      bg-gradient-to-br from-teal-100 via-cyan-50 to-white
       dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
 
       {/* Atmospheric Background */}
@@ -249,7 +249,7 @@ function SignUpForm() {
 export default function SignUpPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-gray-950 dark:to-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-gray-950 dark:to-gray-900">
         <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
     }>

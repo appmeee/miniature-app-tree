@@ -42,9 +42,9 @@ function WebLandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100 dark:from-[#0a1a1a] dark:via-[#0d1515] dark:to-[#0a1212] text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a1a1a] dark:via-[#0d1515] dark:to-[#0a1212] text-slate-900 dark:text-white">
       {/* Navigation */}
-      <nav className="fixed w-full z-50 bg-white/90 dark:bg-[#0a1a1a]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/5">
+      <nav className="fixed w-full z-50 bg-white/80 dark:bg-[#0a1a1a]/90 backdrop-blur-md border-b border-teal-100 dark:border-white/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
