@@ -1,0 +1,133 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "Plateforme de Messagerie Unifiée",
+    "send": "Envoyer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "search": "Rechercher",
+    "settings": "Paramètres",
+    "profile": "Profil",
+    "signOut": "Déconnexion",
+    "signIn": "Connexion",
+    "signUp": "S'inscrire"
+  },
+  "navigation": {
+    "home": "Accueil",
+    "inbox": "Boîte de Réception",
+    "messages": "Messages",
+    "contacts": "Contacts",
+    "integrations": "Intégrations",
+    "settings": "Paramètres",
+    "download": "Télécharger",
+    "status": "Statut"
+  },
+  "landing": {
+    "hero": {
+      "title": "Tous Vos Messages, Une Boîte",
+      "subtitle": "Connectez iMessage, Discord, Slack, Gmail et plus. Ne manquez plus jamais un message.",
+      "cta": "Commencer Gratuitement",
+      "secondaryCta": "En Savoir Plus"
+    },
+    "features": {
+      "unified": {
+        "title": "Boîte Unifiée",
+        "description": "Voyez tous vos messages de chaque plateforme dans une belle interface."
+      },
+      "smart": {
+        "title": "Réponses Intelligentes",
+        "description": "Des suggestions alimentées par l'IA vous aident à répondre plus vite et efficacement."
+      },
+      "secure": {
+        "title": "Sécurité Entreprise",
+        "description": "Chiffrement de bout en bout et architecture zero-trust gardent vos données en sécurité."
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Bon Retour",
+      "subtitle": "Connectez-vous à votre compte",
+      "email": "E-mail",
+      "password": "Mot de Passe",
+      "forgotPassword": "Mot de passe oublié?",
+      "noAccount": "Pas de compte?",
+      "continueWith": "Ou continuez avec"
+    },
+    "signUp": {
+      "title": "Créer un Compte",
+      "subtitle": "Commencez avec AppMeee",
+      "name": "Nom Complet",
+      "email": "E-mail",
+      "password": "Mot de Passe",
+      "confirmPassword": "Confirmer le Mot de Passe",
+      "hasAccount": "Vous avez déjà un compte?",
+      "terms": "En vous inscrivant, vous acceptez nos"
+    }
+  },
+  "inbox": {
+    "title": "Boîte de Réception",
+    "empty": "Pas encore de messages",
+    "emptySubtitle": "Connectez une intégration pour commencer à recevoir des messages",
+    "compose": "Rédiger",
+    "markRead": "Marquer comme lu",
+    "markUnread": "Marquer comme non lu",
+    "archive": "Archiver",
+    "delete": "Supprimer"
+  },
+  "conversation": {
+    "typeMessage": "Écrivez un message...",
+    "send": "Envoyer",
+    "smartReply": "Réponse Intelligente",
+    "generating": "Génération de la réponse..."
+  },
+  "integrations": {
+    "title": "Intégrations",
+    "subtitle": "Connectez vos plateformes de messagerie",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "connected": "Connecté",
+    "discord": {
+      "name": "Discord",
+      "description": "Connectez vos serveurs et messages Discord"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "Connectez vos espaces de travail Slack"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "Connectez votre boîte Gmail"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "Connectez iMessage via l'app de bureau"
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "general": "Général",
+    "appearance": "Apparence",
+    "notifications": "Notifications",
+    "privacy": "Confidentialité et Sécurité",
+    "language": "Langue",
+    "theme": {
+      "title": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    }
+  },
+  "errors": {
+    "generic": "Une erreur s'est produite. Veuillez réessayer.",
+    "network": "Erreur réseau. Veuillez vérifier votre connexion.",
+    "unauthorized": "Vous devez être connecté pour accéder à cette page.",
+    "notFound": "Page non trouvée."
+  }
+}
