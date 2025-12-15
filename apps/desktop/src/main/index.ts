@@ -9,6 +9,7 @@ import { getNextServer, EmbeddedNextServer } from './services/nextjs-server';
 import { getDiscordLoginService, DiscordLoginService } from './services/discord-login';
 import { getSlackLoginService, SlackLoginService } from './services/slack-login';
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
+import { getNotificationService, NotificationService } from './services/notification-service';
 
 // Increase memory limit for V8
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=4096');
@@ -27,6 +28,7 @@ let nextServer: EmbeddedNextServer | null = null;
 let discordLoginService: DiscordLoginService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
+let notificationService: NotificationService | null = null;
 
 // Security: Enable sandbox for all renderers
 app.enableSandbox();
@@ -141,7 +143,7 @@ function createTray() {
       label: 'Show AppMeee',
       click: () => {
         mainWindow?.show();
-        if (process.platform === 'darwin') {
+        if (process.platform === 'darwin' && app.dock) {
           app.dock.show();
         }
       }
@@ -180,7 +182,7 @@ function createTray() {
   // Show window on tray click
   tray.on('click', () => {
     mainWindow?.show();
-    if (process.platform === 'darwin') {
+    if (process.platform === 'darwin' && app.dock) {
       app.dock.show();
     }
   });
@@ -194,6 +196,8 @@ async function initializeServices() {
   matrixService = getMatrixService();
   bridgeManager = getBridgeManager();
   imessageBridge = getIMessageBridge();
+  notificationService = getNotificationService();
+  notificationService.setMainWindow(mainWindow);
 
   // Set up Matrix service event forwarding
   matrixService.on('message', (message) => {
@@ -276,7 +280,7 @@ ipcMain.handle('get-platform', () => {
 
 ipcMain.handle('minimize-to-tray', () => {
   mainWindow?.hide();
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && app.dock) {
     app.dock.hide();
   }
   return true;
@@ -306,6 +310,91 @@ ipcMain.handle('navigate-to', async (_, path) => {
 // Handle OAuth callbacks
 ipcMain.handle('oauth-callback', async (_, provider, code) => {
   mainWindow?.webContents.send('oauth-callback', { provider, code });
+});
+
+// ============================================================
+// IPC Handlers - Notifications
+// ============================================================
+
+ipcMain.handle('notification:isSupported', async () => {
+  return notificationService?.isSupported() ?? false;
+});
+
+ipcMain.handle('notification:show', async (_, options) => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+    notificationService.setMainWindow(mainWindow);
+  }
+  const notification = notificationService.show(options);
+  return notification !== null;
+});
+
+ipcMain.handle('notification:showMessage', async (_, params) => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+    notificationService.setMainWindow(mainWindow);
+  }
+  const notification = notificationService.showMessageNotification(params);
+  return notification !== null;
+});
+
+ipcMain.handle('notification:getPreferences', async () => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  return notificationService.getPreferences();
+});
+
+ipcMain.handle('notification:setPreferences', async (_, updates) => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.setPreferences(updates);
+  return true;
+});
+
+ipcMain.handle('notification:setChannelEnabled', async (_, channelType, enabled) => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.setChannelEnabled(channelType, enabled);
+  return true;
+});
+
+ipcMain.handle('notification:setBadgeCount', async (_, count) => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.setBadgeCount(count);
+  return true;
+});
+
+ipcMain.handle('notification:incrementBadge', async () => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.incrementBadge();
+  return notificationService.getBadgeCount();
+});
+
+ipcMain.handle('notification:clearBadge', async () => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.clearBadge();
+  return true;
+});
+
+ipcMain.handle('notification:getBadgeCount', async () => {
+  return notificationService?.getBadgeCount() ?? 0;
+});
+
+ipcMain.handle('notification:resetPreferences', async () => {
+  if (!notificationService) {
+    notificationService = getNotificationService();
+  }
+  notificationService.resetPreferences();
+  return true;
 });
 
 // ============================================================
@@ -901,7 +990,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(menu);
 
   // Set dock icon (macOS)
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && app.dock) {
     const iconPath = join(__dirname, '..', '..', 'assets', 'icon.png');
     app.dock.setIcon(iconPath);
   }

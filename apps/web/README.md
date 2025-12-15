@@ -18,12 +18,16 @@ Next.js 16 application with App Router, React 19, and Tailwind CSS.
 ```
 apps/web/
 ├── app/
-│   ├── auth/                      # Authentication pages
-│   │   ├── signin/
-│   │   └── signup/
-│   ├── (authenticated)/           # Protected routes
-│   │   ├── app/                   # Main dashboard
-│   │   └── monitoring/            # System monitoring
+│   └── [locale]/                  # Locale-prefixed routes (i18n)
+│       ├── auth/                  # Authentication pages
+│       │   ├── signin/
+│       │   └── signup/
+│       ├── (authenticated)/       # Protected routes
+│       │   ├── app/               # Main dashboard
+│       │   └── monitoring/        # System monitoring
+│       ├── error.tsx              # Error boundary
+│       ├── layout.tsx             # Locale layout with I18nProvider
+│       └── page.tsx               # Landing page
 │   └── api/
 │       ├── auth/                  # NextAuth endpoints
 │       ├── messages/              # Message CRUD
@@ -41,13 +45,23 @@ apps/web/
 │   ├── inbox/                     # Message list view
 │   ├── conversation/              # Thread view
 │   ├── integrations/              # Platform connection UIs
+│   ├── settings/                  # Settings modal
+│   ├── i18n/                      # Internationalization components
+│   │   ├── locale-switcher.tsx    # Language dropdown
+│   │   └── locale-link.tsx        # Locale-aware Link
 │   ├── providers/                 # Context providers
 │   │   └── matrix/                # Matrix client provider
 │   └── smart-reply/               # AI suggestions
 ├── lib/
 │   ├── db/                        # Prisma client
 │   ├── auth/                      # Auth utilities
-│   ├── security/                  # Encryption, rate limiting
+│   ├── security/                  # Encryption, rate limiting, API response
+│   ├── i18n/                      # Internationalization
+│   │   ├── config.ts              # Locale configuration
+│   │   ├── context.tsx            # I18nProvider & hooks
+│   │   └── dictionaries/          # Translation JSON files (en, es, fr, de)
+│   ├── notifications/             # Push notification service
+│   │   └── notification-service.ts
 │   ├── integrations/              # Platform API clients
 │   │   ├── discord/
 │   │   ├── slack/
@@ -56,7 +70,8 @@ apps/web/
 │   ├── matrix/                    # Matrix client utilities
 │   ├── ai/                        # OpenAI integration
 │   └── monitoring/                # Logging, metrics
-├── hooks/                         # React hooks
+├── hooks/
+│   └── use-notifications.ts       # Push notifications hook
 ├── types/                         # TypeScript definitions
 └── prisma/
     ├── schema.prisma              # Database schema
@@ -338,6 +353,109 @@ components/
 
 - Default to Server Components
 - Add `'use client'` only when required (hooks, event handlers, browser APIs)
+
+## Internationalization (i18n)
+
+The app supports multiple languages with locale-prefixed URLs.
+
+### Supported Locales
+
+| Code | Language |
+|------|----------|
+| `en` | English (default) |
+| `es` | Spanish |
+| `fr` | French |
+| `de` | German |
+
+### URL Structure
+
+All routes are prefixed with the locale:
+- `/en/app` - English dashboard
+- `/es/app` - Spanish dashboard
+- `/fr/auth/signin` - French sign-in
+
+### Components
+
+```typescript
+// Use translations in components
+import { useTranslation } from '@/lib/i18n'
+
+function MyComponent() {
+  const { t, locale } = useTranslation()
+  return <h1>{t('settings.title')}</h1>
+}
+
+// Locale-aware navigation
+import { LocaleLink } from '@/components/i18n/locale-link'
+
+<LocaleLink href="/app">Dashboard</LocaleLink>  // Becomes /en/app
+
+// Language switcher
+import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
+
+<LocaleSwitcher />
+```
+
+### Adding Translations
+
+Edit JSON files in `lib/i18n/dictionaries/`:
+- `en.json` - English
+- `es.json` - Spanish
+- `fr.json` - French
+- `de.json` - German
+
+## Push Notifications
+
+Browser notifications via Web Push API.
+
+### Usage
+
+```typescript
+import { useNotifications } from '@/hooks/use-notifications'
+
+function MyComponent() {
+  const {
+    permission,
+    isSupported,
+    requestPermission,
+    showNotification,
+    preferences,
+    setEnabled,
+  } = useNotifications()
+
+  // Request permission
+  await requestPermission()
+
+  // Show notification
+  await showNotification({
+    title: 'New Message',
+    body: 'You have a new message from John',
+    data: { conversationId: '123' },
+  })
+}
+```
+
+### Preferences
+
+| Setting | Description |
+|---------|-------------|
+| `enabled` | Master toggle |
+| `soundEnabled` | Play notification sound |
+| `notifyFor.allMessages` | All message notifications |
+| `notifyFor.directMessages` | DM notifications only |
+| `notifyFor.mentions` | Mention notifications |
+| `notifyFor.priority` | Priority messages |
+| `channels[id]` | Per-channel toggles |
+| `doNotDisturb` | Scheduled quiet hours |
+
+### Service
+
+The singleton service at `lib/notifications/notification-service.ts` handles:
+- Permission requests
+- Notification display
+- Sound playback (Web Audio API)
+- Preference persistence (localStorage)
+- Do Not Disturb scheduling
 
 ## Debugging
 
