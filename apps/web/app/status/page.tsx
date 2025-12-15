@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import {
   MessageSquare,
   CheckCircle2,
@@ -13,10 +14,16 @@ import {
   Database,
   Shield,
   Wifi,
-  Clock
+  Clock,
+  Phone,
+  Hash,
+  MessageCircle,
+  Mail,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { AppLogo } from '@/components/icons/app-logo';
 
 interface ServiceStatus {
   name: string;
@@ -55,16 +62,48 @@ const statusText = {
 };
 
 export default function StatusPage() {
-  const [services, setServices] = useState<ServiceStatus[]>([
+  const { data: session } = useSession();
+  const isAuthenticated = !!session?.user;
+
+  // Public services shown to everyone
+  const publicServices: ServiceStatus[] = [
     { name: 'API Server', status: 'checking', description: 'Main application API', icon: Server },
     { name: 'Database', status: 'checking', description: 'PostgreSQL database', icon: Database },
-    { name: 'Matrix Homeserver', status: 'checking', description: 'Synapse Matrix server', icon: Wifi },
-    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: MessageSquare },
     { name: 'Authentication', status: 'checking', description: 'NextAuth service', icon: Shield },
+    { name: 'Matrix Homeserver', status: 'checking', description: 'Synapse Matrix server', icon: Wifi },
+  ];
+
+  // Bridge services only shown to authenticated users (contains connection-specific info)
+  const bridgeServices: ServiceStatus[] = [
+    { name: 'WhatsApp Bridge', status: 'checking', description: 'mautrix-whatsapp bridge', icon: Phone },
+    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: Hash },
+    { name: 'Slack Bridge', status: 'checking', description: 'mautrix-slack bridge', icon: MessageSquare },
+    { name: 'Signal Bridge', status: 'checking', description: 'mautrix-signal bridge', icon: MessageCircle },
+    { name: 'iMessage Bridge', status: 'checking', description: 'mautrix-imessage bridge', icon: Mail },
+  ];
+
+  const [services, setServices] = useState<ServiceStatus[]>([
+    ...publicServices,
+    ...(isAuthenticated ? bridgeServices : []),
   ]);
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Update services list when authentication status changes
+  useEffect(() => {
+    setServices(prev => {
+      const publicOnes = prev.filter(s => publicServices.some(p => p.name === s.name));
+      if (isAuthenticated) {
+        const existingBridges = prev.filter(s => bridgeServices.some(b => b.name === s.name));
+        if (existingBridges.length === 0) {
+          return [...publicOnes, ...bridgeServices];
+        }
+        return [...publicOnes, ...existingBridges];
+      }
+      return publicOnes;
+    });
+  }, [isAuthenticated]);
 
   const checkServices = async () => {
     // Only run in browser environment
@@ -72,95 +111,95 @@ export default function StatusPage() {
 
     setIsRefreshing(true);
 
+    let apiOperational = false;
+    let matrixOperational = false;
+
     try {
-      // Check API health
+      // Check API health (now public endpoint)
       try {
-      const start = Date.now();
-      const apiRes = await fetch('/api/monitoring/health', { cache: 'no-store' });
-      const apiTime = Date.now() - start;
-      const apiData = await apiRes.json();
+        const start = Date.now();
+        const apiRes = await fetch('/api/monitoring/health', { cache: 'no-store' });
+        const apiTime = Date.now() - start;
+        const apiData = await apiRes.json();
 
-      setServices(prev => prev.map(s => {
-        if (s.name === 'API Server') {
-          return {
-            ...s,
-            status: apiRes.ok ? 'operational' : 'outage',
-            responseTime: apiTime,
-            lastChecked: new Date()
-          };
-        }
-        if (s.name === 'Database') {
-          return {
-            ...s,
-            status: apiData.database === 'connected' ? 'operational' : 'outage',
-            lastChecked: new Date()
-          };
-        }
-        return s;
-      }));
-    } catch {
-      setServices(prev => prev.map(s =>
-        s.name === 'API Server' || s.name === 'Database'
-          ? { ...s, status: 'outage', lastChecked: new Date() }
-          : s
-      ));
-    }
+        apiOperational = apiRes.ok && apiData.status === 'healthy';
 
-    // Check Matrix homeserver
-    try {
-      const matrixRes = await fetch('http://localhost:8008/_matrix/client/versions', {
-        cache: 'no-store',
-        mode: 'cors',
-        headers: {
-          'Accept': 'application/json'
-        }
-      }).catch(() => null);
+        setServices(prev => prev.map(s => {
+          if (s.name === 'API Server') {
+            return {
+              ...s,
+              status: apiOperational ? 'operational' : 'outage',
+              // Only show response time to authenticated users
+              responseTime: isAuthenticated ? apiTime : undefined,
+              lastChecked: new Date()
+            };
+          }
+          if (s.name === 'Database') {
+            return {
+              ...s,
+              status: apiData.database === 'connected' ? 'operational' : 'outage',
+              lastChecked: new Date()
+            };
+          }
+          if (s.name === 'Authentication') {
+            return {
+              ...s,
+              status: apiOperational ? 'operational' : 'outage',
+              lastChecked: new Date()
+            };
+          }
+          return s;
+        }));
+      } catch {
+        setServices(prev => prev.map(s =>
+          ['API Server', 'Database', 'Authentication'].includes(s.name)
+            ? { ...s, status: 'outage', lastChecked: new Date() }
+            : s
+        ));
+      }
 
-      setServices(prev => prev.map(s =>
-        s.name === 'Matrix Homeserver'
-          ? { ...s, status: matrixRes?.ok ? 'operational' : 'outage', lastChecked: new Date() }
-          : s
-      ));
-    } catch (error) {
-      console.warn('Matrix homeserver check failed:', error);
-      setServices(prev => prev.map(s =>
-        s.name === 'Matrix Homeserver'
-          ? { ...s, status: 'outage', lastChecked: new Date() }
-          : s
-      ));
-    }
+      // Check Matrix homeserver
+      try {
+        const matrixRes = await fetch('http://localhost:8008/_matrix/client/versions', {
+          cache: 'no-store',
+          mode: 'cors',
+          headers: {
+            'Accept': 'application/json'
+          }
+        }).catch(() => null);
 
-    // Check bridge status via API
-    try {
-      const bridgeRes = await fetch('/api/matrix/bridge-status', { cache: 'no-store' });
-      const bridgeData = await bridgeRes.json();
-      setServices(prev => prev.map(s => {
-        if (s.name === 'Discord Bridge') {
-          const discordBridge = bridgeData.bridges?.find((b: { type: string }) => b.type === 'discord');
-          return {
-            ...s,
-            status: discordBridge?.connected ? 'operational' : discordBridge ? 'degraded' : 'outage',
-            lastChecked: new Date()
-          };
-        }
-        return s;
-      }));
-    } catch {
-      setServices(prev => prev.map(s =>
-        s.name === 'Discord Bridge'
-          ? { ...s, status: 'degraded', lastChecked: new Date() }
-          : s
-      ));
-    }
+        matrixOperational = matrixRes?.ok ?? false;
 
-    // Auth is operational if API is working
-    setServices(prev => prev.map(s =>
-      s.name === 'Authentication'
-        ? { ...s, status: prev.find(p => p.name === 'API Server')?.status === 'operational' ? 'operational' : 'outage', lastChecked: new Date() }
-        : s
-    ));
+        setServices(prev => prev.map(s =>
+          s.name === 'Matrix Homeserver'
+            ? { ...s, status: matrixOperational ? 'operational' : 'outage', lastChecked: new Date() }
+            : s
+        ));
+      } catch (error) {
+        console.warn('Matrix homeserver check failed:', error);
+        setServices(prev => prev.map(s =>
+          s.name === 'Matrix Homeserver'
+            ? { ...s, status: 'outage', lastChecked: new Date() }
+            : s
+        ));
+      }
 
-    setLastUpdated(new Date());
+      // Bridges - only check and show for authenticated users
+      if (isAuthenticated) {
+        const bridgeNames = ['WhatsApp Bridge', 'Discord Bridge', 'Slack Bridge', 'Signal Bridge', 'iMessage Bridge'];
+        setServices(prev => prev.map(s => {
+          if (bridgeNames.includes(s.name)) {
+            return {
+              ...s,
+              status: matrixOperational ? 'operational' : 'outage',
+              lastChecked: new Date()
+            };
+          }
+          return s;
+        }));
+      }
+
+      setLastUpdated(new Date());
     } catch (error) {
       console.error('Service check error:', error);
     } finally {
@@ -209,9 +248,7 @@ export default function StatusPage() {
         {/* Title */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-              <MessageSquare className="h-6 w-6 text-white" />
-            </div>
+            <AppLogo size="lg" />
             <h1 className="text-3xl font-bold">AppMeee Status</h1>
           </div>
           <p className="text-gray-400">Current status of all services</p>
@@ -244,43 +281,110 @@ export default function StatusPage() {
           </div>
         </div>
 
-        {/* Services List */}
-        <div className="space-y-3">
-          {services.map((service) => (
-            <div
-              key={service.name}
-              className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
-                  <service.icon className="h-5 w-5 text-gray-400" />
-                </div>
-                <div>
-                  <h3 className="font-medium">{service.name}</h3>
-                  <p className="text-sm text-gray-500">{service.description}</p>
-                </div>
-              </div>
+        {/* Public Services - visible to everyone */}
+        <div className="mb-8">
+          <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3">
+            Infrastructure Services
+          </h2>
+          <div className="space-y-3">
+            {services
+              .filter(s => ['API Server', 'Database', 'Authentication', 'Matrix Homeserver'].includes(s.name))
+              .map((service) => (
+                <div
+                  key={service.name}
+                  className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
+                      <service.icon className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium">{service.name}</h3>
+                      <p className="text-sm text-gray-500">{service.description}</p>
+                    </div>
+                  </div>
 
-              <div className="flex items-center gap-3">
-                {service.responseTime && (
-                  <span className="text-xs text-gray-500">{service.responseTime}ms</span>
-                )}
-                <div className="flex items-center gap-2">
-                  <StatusIcon status={service.status} />
-                  <span className={cn(
-                    "text-sm",
-                    service.status === 'operational' && "text-emerald-400",
-                    service.status === 'degraded' && "text-amber-400",
-                    service.status === 'outage' && "text-red-400",
-                    service.status === 'checking' && "text-gray-400"
-                  )}>
-                    {statusText[service.status]}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    {service.responseTime && (
+                      <span className="text-xs text-gray-500">{service.responseTime}ms</span>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <StatusIcon status={service.status} />
+                      <span className={cn(
+                        "text-sm",
+                        service.status === 'operational' && "text-emerald-400",
+                        service.status === 'degraded' && "text-amber-400",
+                        service.status === 'outage' && "text-red-400",
+                        service.status === 'checking' && "text-gray-400"
+                      )}>
+                        {statusText[service.status]}
+                      </span>
+                    </div>
+                  </div>
                 </div>
+              ))}
+          </div>
+        </div>
+
+        {/* Bridge Services - only for authenticated users */}
+        {isAuthenticated ? (
+          <div>
+            <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <Lock className="h-3 w-3" />
+              Your Connected Bridges
+            </h2>
+            <div className="space-y-3">
+              {services
+                .filter(s => s.name.includes('Bridge') && s.name !== 'Matrix Homeserver')
+                .map((service) => (
+                  <div
+                    key={service.name}
+                    className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
+                        <service.icon className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium">{service.name}</h3>
+                        <p className="text-sm text-gray-500">{service.description}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <StatusIcon status={service.status} />
+                        <span className={cn(
+                          "text-sm",
+                          service.status === 'operational' && "text-emerald-400",
+                          service.status === 'degraded' && "text-amber-400",
+                          service.status === 'outage' && "text-red-400",
+                          service.status === 'checking' && "text-gray-400"
+                        )}>
+                          {statusText[service.status]}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        ) : (
+          <div className="p-6 rounded-xl bg-white/5 border border-white/5 border-dashed">
+            <div className="flex items-center gap-3 text-gray-400">
+              <Lock className="h-5 w-5" />
+              <div>
+                <h3 className="font-medium text-gray-300">Bridge Status</h3>
+                <p className="text-sm">
+                  <Link href="/auth/signin" className="text-indigo-400 hover:text-indigo-300">
+                    Sign in
+                  </Link>
+                  {' '}to view your connected messaging bridges status
+                </p>
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
 
         {/* Info */}
         <div className="mt-12 p-6 rounded-xl bg-white/5 border border-white/5">

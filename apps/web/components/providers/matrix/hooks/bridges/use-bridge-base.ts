@@ -12,6 +12,36 @@ interface UseBridgeBaseOptions {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadSdk: () => Promise<any>;
   setBridgeStatuses: React.Dispatch<React.SetStateAction<Record<BridgeType, BridgeStatus | null>>>;
+  reconnect: () => Promise<void>;
+}
+
+/**
+ * Check if an error is a 401 authentication error
+ */
+function isAuthenticationError(err: unknown): boolean {
+  const error = err as {
+    httpStatus?: number;
+    errcode?: string;
+    message?: string;
+    data?: { errcode?: string; error?: string };
+  };
+
+  // Check HTTP status
+  if (error?.httpStatus === 401) return true;
+
+  // Check Matrix error codes
+  if (error?.errcode === 'M_UNKNOWN_TOKEN') return true;
+  if (error?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
+
+  // Check error message patterns
+  const message = error?.message || error?.data?.error || String(err);
+  if (message.includes('Invalid access token') ||
+      message.includes('[401]') ||
+      message.includes('M_UNKNOWN_TOKEN')) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -26,12 +56,13 @@ export function useBridgeBase({
   ensureRoomCryptoRegistered,
   loadSdk,
   setBridgeStatuses,
+  reconnect,
 }: UseBridgeBaseOptions): BridgeContextValue {
   const botUserId = BRIDGE_BOTS[bridge];
   const status = bridgeStatuses[bridge];
 
-  // Send a command to this bridge
-  const sendCommand = useCallback(async (command: string): Promise<string> => {
+  // Send a command to this bridge with automatic retry on auth errors
+  const sendCommand = useCallback(async (command: string, isRetry = false): Promise<string> => {
     if (!client) throw new Error('Not connected to Matrix');
 
     // Load SDK to get proper event enum names
@@ -39,7 +70,24 @@ export function useBridgeBase({
 
     console.log(`[Matrix] sendBridgeCommand: bridge=${bridge}, command=${command}, botUserId=${botUserId}`);
 
-    const roomId = await getOrCreateDMRoom(botUserId);
+    let roomId: string;
+    try {
+      roomId = await getOrCreateDMRoom(botUserId);
+    } catch (err) {
+      // Check if this is an authentication error
+      if (isAuthenticationError(err) && !isRetry) {
+        console.warn(`[Matrix] Authentication error getting DM room, attempting reconnect...`, err);
+        try {
+          await reconnect();
+          console.log(`[Matrix] Reconnected successfully, retrying command...`);
+          return sendCommand(command, true);
+        } catch (reconnectErr) {
+          console.error(`[Matrix] Failed to reconnect:`, reconnectErr);
+          throw new Error('Session expired. Please refresh the page and try again.');
+        }
+      }
+      throw err;
+    }
     console.log(`[Matrix] sendBridgeCommand: roomId=${roomId}`);
 
     // Prepare encryption if room is encrypted
@@ -55,6 +103,19 @@ export function useBridgeBase({
           await crypto.prepareToEncrypt(room);
         }
       } catch (err) {
+        // Check if this is an authentication error (401 / invalid token)
+        if (isAuthenticationError(err) && !isRetry) {
+          console.warn(`[Matrix] Authentication error in bridge room, attempting reconnect...`, err);
+          try {
+            await reconnect();
+            console.log(`[Matrix] Reconnected successfully, retrying command...`);
+            // Retry the command with fresh credentials
+            return sendCommand(command, true);
+          } catch (reconnectErr) {
+            console.error(`[Matrix] Failed to reconnect:`, reconnectErr);
+            throw new Error('Session expired. Please refresh the page and try again.');
+          }
+        }
         console.warn(`[Matrix] Failed to prepare encryption for bridge room:`, err);
       }
     }
@@ -236,7 +297,7 @@ export function useBridgeBase({
     });
 
     return responsePromise;
-  }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk]);
+  }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk, reconnect]);
 
   // Refresh status for this bridge
   const refreshStatus = useCallback(async () => {

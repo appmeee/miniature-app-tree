@@ -33,6 +33,7 @@ function MatrixBridgesWrapper({ children }: { children: ReactNode }) {
       getOrCreateDMRoom={core.getOrCreateDMRoom}
       ensureRoomCryptoRegistered={core.ensureRoomCryptoRegistered}
       loadSdk={core.loadSdk}
+      reconnect={core.reconnect}
     >
       {children}
     </MatrixBridgesProvider>
