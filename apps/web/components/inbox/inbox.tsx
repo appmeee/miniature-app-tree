@@ -538,14 +538,14 @@ export const Inbox = React.memo(function Inbox({
   return (
     <div className={cn(
       "flex flex-col h-full",
-      // Light mode: light blue-gray gradient
-      "bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100",
+      // Light mode: teal/mint gradient matching app theme
+      "bg-gradient-to-b from-white/50 via-teal-50/30 to-cyan-50/20",
       // Dark mode: rich dark tones
       "dark:bg-gradient-to-b dark:from-gray-950/50 dark:via-gray-900/30 dark:to-gray-950/50",
       className
     )}>
       {/* Header with view controls */}
-      <div className="border-b border-slate-200 bg-white/80 backdrop-blur-sm dark:border-gray-900 dark:bg-gray-950/80">
+      <div className="border-b border-teal-200/50 bg-white/70 backdrop-blur-sm dark:border-gray-900 dark:bg-gray-950/80">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-4">
             <h2 className="font-semibold text-base text-slate-900 dark:text-gray-100">Inbox</h2>
