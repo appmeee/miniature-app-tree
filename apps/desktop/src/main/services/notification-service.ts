@@ -210,7 +210,11 @@ class NotificationService {
 
           // Navigate to conversation if data includes conversationId
           if (options.data?.conversationId) {
-            this.mainWindow.webContents.send('navigate', `/app?conversation=${options.data.conversationId}`);
+            // Sanitize conversationId - only allow alphanumeric, dash, and underscore
+            const safeConversationId = String(options.data.conversationId).replace(/[^a-zA-Z0-9_-]/g, '');
+            if (safeConversationId) {
+              this.mainWindow.webContents.send('navigate', `/app?conversation=${safeConversationId}`);
+            }
           }
         }
 

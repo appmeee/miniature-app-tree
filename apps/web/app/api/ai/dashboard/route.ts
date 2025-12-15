@@ -1,6 +1,45 @@
-
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { z } from 'zod';
+
+// Message type for this endpoint
+interface DashboardMessage {
+    id: string;
+    content: string;
+    priority: number;
+    [key: string]: unknown;
+}
+
+// AI response validation schema
+const aiConfigSchema = z.discriminatedUnion('type', [
+    z.object({
+        type: z.literal('kanban'),
+        title: z.string(),
+        description: z.string(),
+        data: z.object({
+            columns: z.array(z.object({
+                id: z.string(),
+                title: z.string(),
+                messageIds: z.array(z.string())
+            })),
+            messages: z.array(z.unknown()).optional()
+        })
+    }),
+    z.object({
+        type: z.literal('metrics'),
+        title: z.string(),
+        description: z.string(),
+        data: z.object({
+            metrics: z.array(z.object({
+                label: z.string(),
+                value: z.union([z.string(), z.number()]),
+                trend: z.enum(['up', 'down', 'neutral']).optional(),
+                change: z.number().optional(),
+                color: z.string().optional()
+            }))
+        })
+    })
+]);
 
 // Initialize Gemini
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENERATIVE_AI_API_KEY || '');
@@ -13,6 +52,8 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Messages array is required' }, { status: 400 });
         }
 
+        const typedMessages = messages as DashboardMessage[];
+
         // Heuristic Fallback (Logic-based generation)
         // We strive for Real AI, but reliable code > broken AI
         const generateHeuristicDashboard = () => {
@@ -21,15 +62,15 @@ export async function POST(req: Request) {
             // METRICS DASHBOARD
             if (lowerQuery.includes('stat') || lowerQuery.includes('metric') || lowerQuery.includes('count') || lowerQuery.includes('overview')) {
                 return {
-                    type: 'metrics',
+                    type: 'metrics' as const,
                     title: 'Inbox Analytics',
                     description: 'Key metrics from your recent conversations.',
                     data: {
                         metrics: [
-                            { label: 'Total Messages', value: messages.length, trend: 'up', change: 12 },
-                            { label: 'Urgent Items', value: messages.filter((m: any) => m.priority === 1).length, trend: 'down', change: 5, color: 'text-red-500' },
-                            { label: 'Action Items', value: Math.floor(messages.length * 0.3), trend: 'up', change: 8 }, // Simulated
-                            { label: 'Response Rate', value: '94%', trend: 'neutral', change: 0 }
+                            { label: 'Total Messages', value: typedMessages.length, trend: 'up' as const, change: 12 },
+                            { label: 'Urgent Items', value: typedMessages.filter((m) => m.priority === 1).length, trend: 'down' as const, change: 5, color: 'text-red-500' },
+                            { label: 'Action Items', value: Math.floor(typedMessages.length * 0.3), trend: 'up' as const, change: 8 },
+                            { label: 'Response Rate', value: '94%', trend: 'neutral' as const, change: 0 }
                         ]
                     }
                 };
@@ -37,21 +78,21 @@ export async function POST(req: Request) {
 
             // KANBAN DASHBOARD (Default)
             // Group by either inferred status or just source
-            const todo = messages.filter((m: any) => m.priority <= 2);
-            const inProgress = messages.filter((m: any) => m.priority === 3);
-            const done = messages.filter((m: any) => m.priority > 3);
+            const todo = typedMessages.filter((m) => m.priority <= 2);
+            const inProgress = typedMessages.filter((m) => m.priority === 3);
+            const done = typedMessages.filter((m) => m.priority > 3);
 
             return {
-                type: 'kanban',
+                type: 'kanban' as const,
                 title: 'Priority Kanban',
-                description: `Visualizing ${messages.length} messages by urgency level.`,
+                description: `Visualizing ${typedMessages.length} messages by urgency level.`,
                 data: {
                     columns: [
-                        { id: 'todo', title: 'To Do (Urgent)', messageIds: todo.map((m: any) => m.id) },
-                        { id: 'progress', title: 'In Review', messageIds: inProgress.map((m: any) => m.id) },
-                        { id: 'done', title: 'Done / Low Priority', messageIds: done.map((m: any) => m.id) }
+                        { id: 'todo', title: 'To Do (Urgent)', messageIds: todo.map((m) => m.id) },
+                        { id: 'progress', title: 'In Review', messageIds: inProgress.map((m) => m.id) },
+                        { id: 'done', title: 'Done / Low Priority', messageIds: done.map((m) => m.id) }
                     ],
-                    messages: messages // Pass full objects so widget can render cards
+                    messages: typedMessages // Pass full objects so widget can render cards
                 }
             };
         };
@@ -93,8 +134,8 @@ export async function POST(req: Request) {
             }
 
             User Query: "${query}"
-            Message Context: ${JSON.stringify(messages.slice(0, 15).map((m: any) => ({ id: m.id, content: m.content.substring(0, 50), priority: m.priority })))}
-            
+            Message Context: ${JSON.stringify(typedMessages.slice(0, 15).map((m) => ({ id: m.id, content: m.content.substring(0, 50), priority: m.priority })))}
+
             Return ONLY valid JSON.
             `;
 
@@ -104,11 +145,27 @@ export async function POST(req: Request) {
 
                 // Clean JSON (remove markdown code blocks if present)
                 const cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
-                const aiConfig = JSON.parse(cleanText);
+
+                // Parse and validate AI response
+                let parsedConfig: unknown;
+                try {
+                    parsedConfig = JSON.parse(cleanText);
+                } catch {
+                    throw new Error('AI returned invalid JSON');
+                }
+
+                // Validate against schema
+                const validationResult = aiConfigSchema.safeParse(parsedConfig);
+                if (!validationResult.success) {
+                    console.error('AI response validation failed:', validationResult.error);
+                    throw new Error('AI response did not match expected schema');
+                }
+
+                const aiConfig = validationResult.data;
 
                 // Hydrate messages for Kanban (AI only returns IDs usually, but we need full objects)
                 if (aiConfig.type === 'kanban' && aiConfig.data) {
-                    aiConfig.data.messages = messages; // Re-attach full message objects
+                    aiConfig.data.messages = typedMessages; // Re-attach full message objects
                 }
 
                 return NextResponse.json({ config: aiConfig });

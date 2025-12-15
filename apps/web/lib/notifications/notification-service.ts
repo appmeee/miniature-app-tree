@@ -140,7 +140,11 @@ class NotificationService {
         // Navigate to conversation if data includes conversationId
         const data = options.data
         if (data?.conversationId) {
-          window.location.href = `/app?conversation=${data.conversationId}`
+          // Sanitize conversationId - only allow alphanumeric, dash, and underscore
+          const safeConversationId = String(data.conversationId).replace(/[^a-zA-Z0-9_-]/g, '')
+          if (safeConversationId) {
+            window.location.href = `/app?conversation=${safeConversationId}`
+          }
         }
 
         notification.close()
