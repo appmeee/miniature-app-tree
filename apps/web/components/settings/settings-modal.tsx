@@ -51,6 +51,8 @@ import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import type { BridgeType } from '@/lib/matrix/client'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
+import { useTranslation } from '@/lib/i18n'
+import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 
 interface SettingsModalProps {
   open: boolean
@@ -127,6 +129,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
   const [activeTab, setActiveTab] = React.useState(initialTab)
   const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
   const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
+  const { t } = useTranslation()
 
   // Reset to initialTab when modal opens
   React.useEffect(() => {
@@ -155,7 +158,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col overflow-hidden">
         <DialogHeader className="p-6 pb-0 shrink-0">
-          <DialogTitle>Settings</DialogTitle>
+          <DialogTitle>{t('settings.title')}</DialogTitle>
           <DialogDescription>
             Manage your account settings, connected channels, and preferences.
           </DialogDescription>
@@ -166,7 +169,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
             <TabsList className="w-full justify-start">
               <TabsTrigger value="profile" className="gap-2">
                 <User className="h-4 w-4" />
-                Profile
+                {t('common.profile')}
               </TabsTrigger>
               <TabsTrigger value="channels" className="gap-2">
                 <Link2 className="h-4 w-4" />
@@ -178,7 +181,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
               </TabsTrigger>
               <TabsTrigger value="notifications" className="gap-2">
                 <Bell className="h-4 w-4" />
-                Notifications
+                {t('settings.notifications')}
               </TabsTrigger>
               <TabsTrigger value="security" className="gap-2">
                 <Shield className="h-4 w-4" />
@@ -222,17 +225,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                           <p className="text-sm text-muted-foreground">Select your preferred language</p>
                         </div>
                       </div>
-                      <Select value="en">
-                        <SelectTrigger className="w-40">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en">English</SelectItem>
-                          <SelectItem value="es">Español</SelectItem>
-                          <SelectItem value="fr">Français</SelectItem>
-                          <SelectItem value="de">Deutsch</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <LocaleSwitcher showIcon={false} />
                     </div>
 
                     <div className="flex items-center justify-between">
