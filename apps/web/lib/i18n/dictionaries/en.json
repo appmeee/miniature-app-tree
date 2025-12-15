@@ -1,0 +1,133 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "Unified Messaging Platform",
+    "send": "Send",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "search": "Search",
+    "settings": "Settings",
+    "profile": "Profile",
+    "signOut": "Sign Out",
+    "signIn": "Sign In",
+    "signUp": "Sign Up"
+  },
+  "navigation": {
+    "home": "Home",
+    "inbox": "Inbox",
+    "messages": "Messages",
+    "contacts": "Contacts",
+    "integrations": "Integrations",
+    "settings": "Settings",
+    "download": "Download",
+    "status": "Status"
+  },
+  "landing": {
+    "hero": {
+      "title": "All Your Messages, One Inbox",
+      "subtitle": "Connect iMessage, Discord, Slack, Gmail, and more. Never miss a message again.",
+      "cta": "Get Started Free",
+      "secondaryCta": "Learn More"
+    },
+    "features": {
+      "unified": {
+        "title": "Unified Inbox",
+        "description": "See all your messages from every platform in one beautiful interface."
+      },
+      "smart": {
+        "title": "Smart Replies",
+        "description": "AI-powered suggestions help you respond faster and more effectively."
+      },
+      "secure": {
+        "title": "Enterprise Security",
+        "description": "End-to-end encryption and zero-trust architecture keep your data safe."
+      }
+    }
+  },
+  "auth": {
+    "signIn": {
+      "title": "Welcome Back",
+      "subtitle": "Sign in to your account",
+      "email": "Email",
+      "password": "Password",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?",
+      "continueWith": "Or continue with"
+    },
+    "signUp": {
+      "title": "Create Account",
+      "subtitle": "Get started with AppMeee",
+      "name": "Full Name",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "hasAccount": "Already have an account?",
+      "terms": "By signing up, you agree to our"
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "empty": "No messages yet",
+    "emptySubtitle": "Connect an integration to start receiving messages",
+    "compose": "Compose",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "archive": "Archive",
+    "delete": "Delete"
+  },
+  "conversation": {
+    "typeMessage": "Type a message...",
+    "send": "Send",
+    "smartReply": "Smart Reply",
+    "generating": "Generating reply..."
+  },
+  "integrations": {
+    "title": "Integrations",
+    "subtitle": "Connect your messaging platforms",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "connected": "Connected",
+    "discord": {
+      "name": "Discord",
+      "description": "Connect your Discord servers and DMs"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "Connect your Slack workspaces"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "Connect your Gmail inbox"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "Connect iMessage via the desktop app"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "appearance": "Appearance",
+    "notifications": "Notifications",
+    "privacy": "Privacy & Security",
+    "language": "Language",
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Network error. Please check your connection.",
+    "unauthorized": "You must be signed in to access this page.",
+    "notFound": "Page not found."
+  }
+}
