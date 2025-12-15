@@ -41,7 +41,7 @@ export default function DownloadPage() {
           className="text-center"
         >
           {/* Icon */}
-          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-500/20">
+          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-2xl shadow-teal-500/20">
             <MessageSquare className="h-12 w-12 text-white" />
           </div>
 
@@ -99,7 +99,7 @@ export default function DownloadPage() {
           <div className="mt-16 pt-8 border-t border-white/10">
             <p className="text-gray-500 mb-4">Don&apos;t want to download?</p>
             <Link href="/auth/signup">
-              <Button variant="outline" className="border-white/20 text-white hover:bg-white/10 gap-2">
+              <Button className="bg-gray-800 border border-teal-500/50 text-teal-400 hover:bg-gray-700 hover:text-teal-300 gap-2">
                 <Download className="h-4 w-4" />
                 Try Web Version
               </Button>

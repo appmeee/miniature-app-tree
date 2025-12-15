@@ -34,34 +34,9 @@ import {
   WhatsAppIcon,
   SignalIcon,
 } from '@/components/icons/channel-icons'
+import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
 
-// Message interface with smart categorization
-interface UnifiedMessage {
-  id: string
-  conversationId: string
-  platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix'
-  from: {
-    name: string
-    email?: string
-    avatar?: string
-  }
-  subject?: string
-  content: string
-  timestamp: Date | string
-  isRead: boolean
-  // Smart categorization
-  category: 'important' | 'updates' | 'social' | 'promotions' | 'forums'
-  priority: 1 | 2 | 3 | 4 | 5 // 1 = highest
-  tags?: string[]
-  // Actions
-  isStarred?: boolean
-  isArchived?: boolean
-  attachments?: number
-  // Matrix specific
-  metadata?: {
-    matrixRoomId?: string
-  }
-}
+// UnifiedMessage imported from store
 
 // Platform configuration
 const platformConfig = {
@@ -114,7 +89,7 @@ const categoryConfig = {
 }
 
 // View modes
-type ViewMode = 'timeline' | 'priority' | 'category'
+// ViewMode imported from store
 
 // Convert Matrix mxc:// URL to authenticated HTTP URL
 function mxcToHttp(
@@ -149,9 +124,16 @@ export const Inbox = React.memo(function Inbox({
   selectedChannel = 'all',
   onChannelCountsChange
 }: InboxProps) {
-  const [messages, setMessages] = useState<UnifiedMessage[]>([])
-  const [loading, setLoading] = useState(true)
-  const [viewMode, setViewMode] = useState<ViewMode>('timeline')
+  const {
+    messages,
+    viewMode,
+    isLoading: loading,
+    setMessages,
+    setViewMode,
+    setLoading,
+    updateMessage
+  } = useInboxStore()
+
   const [expandedHours, setExpandedHours] = useState<Set<string>>(new Set())
   const [starredOnly, setStarredOnly] = useState(false)
 
@@ -307,7 +289,7 @@ export const Inbox = React.memo(function Inbox({
         isStarred: false,
         isArchived: false,
         attachments: 0,
-        metadata: { matrixRoomId: room.roomId, bridgeType }
+        metadata: { matrixRoomId: room.roomId, bridgeType: bridgeType || undefined }
       }
     })
   }, [rooms, matrixConnected, accessToken])
@@ -419,10 +401,8 @@ export const Inbox = React.memo(function Inbox({
   // Toggle star
   const toggleStar = useCallback((messageId: string, e: React.MouseEvent) => {
     e.stopPropagation()
-    setMessages(prev => prev.map(msg =>
-      msg.id === messageId ? { ...msg, isStarred: !msg.isStarred } : msg
-    ))
-  }, [])
+    updateMessage(messageId, { isStarred: !messages.find(m => m.id === messageId)?.isStarred })
+  }, [messages, updateMessage])
 
   // Message item component
   const MessageItem = ({ message }: { message: UnifiedMessage }) => {
