@@ -23,7 +23,7 @@ const features = [
 
 export default function DownloadPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-100 dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
       {/* Header */}
       <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
