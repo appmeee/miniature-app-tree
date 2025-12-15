@@ -1,6 +1,7 @@
 'use client';
 
 import { SessionProvider } from 'next-auth/react';
+import { ThemeProvider } from 'next-themes';
 import { ReactNode } from 'react';
 import { MatrixCoreProvider, useMatrixCore } from './providers/matrix/core-provider';
 import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridges-provider';
@@ -42,13 +43,20 @@ function MatrixBridgesWrapper({ children }: { children: ReactNode }) {
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <SessionProvider>
-      <MatrixCoreProvider>
-        <MatrixBridgesWrapper>
-          <SecuritySetupWrapper />
-          {children}
-        </MatrixBridgesWrapper>
-      </MatrixCoreProvider>
-    </SessionProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <SessionProvider>
+        <MatrixCoreProvider>
+          <MatrixBridgesWrapper>
+            <SecuritySetupWrapper />
+            {children}
+          </MatrixBridgesWrapper>
+        </MatrixCoreProvider>
+      </SessionProvider>
+    </ThemeProvider>
   );
 }

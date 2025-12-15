@@ -43,6 +43,7 @@ interface ChannelConfig {
   icon: React.ComponentType<{ className?: string; size?: number }>;
   count: number;
   bridgeType?: BridgeType;
+  requiresAuth?: boolean; // For OAuth-based integrations like Gmail
   description: string;
 }
 
@@ -53,6 +54,7 @@ const channels: ChannelConfig[] = [
     icon: GmailIcon,
     count: 12,
     bridgeType: undefined,
+    requiresAuth: true,
     description: 'Personal and work emails'
   },
   {
@@ -309,6 +311,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               const bridgeStatus = bridgeType ? bridgeStatuses[bridgeType] : null
               const isChannelConnected = bridgeStatus?.connected ?? false
               const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
+              // Check if channel needs connection (bridge or OAuth)
+              const needsConnection = bridgeType || channel.requiresAuth
 
               return (
                 <Tooltip key={channel.id}>
@@ -321,8 +325,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                         collapsed && isSelected && "bg-accent/50"
                       )}
                       onClick={() => {
-                        // If not connected, open integrations modal
-                        if (!isChannelConnected && bridgeType) {
+                        // If not connected and needs auth, open integrations modal
+                        if (!isChannelConnected && needsConnection) {
                           setSelectedIntegration(channel.id)
                           setIntegrationsOpen(true)
                         } else {
@@ -357,7 +361,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                                 {channelCounts[channel.id]}
                               </Badge>
                             )
-                          ) : bridgeType && (
+                          ) : needsConnection && (
                             <Badge variant="outline" className="ml-auto text-xs text-muted-foreground">
                               Connect
                             </Badge>

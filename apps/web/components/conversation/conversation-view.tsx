@@ -407,6 +407,8 @@ export function ConversationView({ conversationId, className }: ConversationView
       setReplyingTo(currentReply) // Restore reply on error
     } finally {
       setIsSending(false)
+      // Keep focus on input for continuous messaging
+      messageInputRef.current?.focus()
     }
   }, [message, conversationId, conversation, matrixConnected, sendMessage, isSending, replyingTo])
 
@@ -459,6 +461,8 @@ export function ConversationView({ conversationId, className }: ConversationView
     } finally {
       setIsUploading(false)
       setUploadProgress(0)
+      // Keep focus on input for continuous messaging
+      messageInputRef.current?.focus()
     }
   }, [selectedFile, conversationId, conversation, matrixConnected, sendAttachment, isUploading])
 
