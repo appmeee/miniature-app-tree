@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mail, MessageSquare, Hash, Shield, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 
@@ -75,7 +75,7 @@ function SignInForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-4
-      bg-gradient-to-br from-slate-50 via-blue-50/50 to-slate-100
+      bg-gradient-to-br from-teal-100 via-cyan-50 to-white
       dark:bg-gradient-to-br dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
 
       {/* Atmospheric Background */}
@@ -273,40 +273,17 @@ function SignInForm() {
           </div>
 
           {/* Footer */}
-          <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800 space-y-4">
+          <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
             <p className="text-center text-xs text-slate-500 dark:text-gray-500">
               By signing in, you agree to our{' '}
-              <a href="#" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
                 Terms of Service
-              </a>{' '}
+              </Link>{' '}
               and{' '}
-              <a href="#" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
                 Privacy Policy
-              </a>
+              </Link>
             </p>
-
-            {/* Security Features */}
-            <div className="text-center">
-              <p className="text-xs text-slate-400 dark:text-gray-500">
-                🔒 End-to-end encryption • 🛡️ Zero Trust architecture • 📊 Audit logging
-              </p>
-            </div>
-
-            {/* AppMeee Features */}
-            <div className="flex justify-center gap-6 text-xs text-slate-400 dark:text-gray-500">
-              <span className="flex items-center gap-1">
-                <MessageSquare className="h-3 w-3" />
-                Unified messaging
-              </span>
-              <span className="flex items-center gap-1">
-                <Hash className="h-3 w-3" />
-                Channel management
-              </span>
-              <span className="flex items-center gap-1">
-                <Shield className="h-3 w-3" />
-                Enterprise security
-              </span>
-            </div>
           </div>
         </div>
       </motion.div>
@@ -317,7 +294,7 @@ function SignInForm() {
 export default function SignInPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-gray-950 dark:to-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-gray-950 dark:to-gray-900">
         <div className="animate-spin h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full"></div>
       </div>
     }>
