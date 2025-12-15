@@ -625,8 +625,8 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                 <span>Close</span>
               </div>
             </div>
-            <div>
-              Press <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">/</kbd> to search anytime
+            <div className="flex items-center gap-1">
+              Press <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">⌘</kbd><kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">F</kbd> to search anytime
             </div>
           </div>
         </div>

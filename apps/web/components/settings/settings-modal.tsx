@@ -46,13 +46,16 @@ import {
   IMessageIcon
 } from '@/components/icons/channel-icons'
 import { useSession } from 'next-auth/react'
+import { useTheme } from 'next-themes'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import type { BridgeType } from '@/lib/matrix/client'
+import { IntegrationsModal } from '@/components/integrations/integrations-modal'
 
 interface SettingsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialTab?: 'profile' | 'channels' | 'preferences' | 'notifications' | 'security'
 }
 
 // Channel configuration - these are the available integrations
@@ -115,14 +118,24 @@ const availableChannels = [
   },
 ]
 
-export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
+export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: SettingsModalProps) {
   const { data: session } = useSession()
+  const { theme, setTheme } = useTheme()
   const { isConnected: matrixConnected, readReceiptPrivacy, setReadReceiptPrivacy } = useMatrixCore()
   const { bridgeStatuses, disconnectBridge } = useMatrixBridges()
   const [disconnectingBridge, setDisconnectingBridge] = React.useState<string | null>(null)
+  const [activeTab, setActiveTab] = React.useState(initialTab)
+  const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
+  const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
+
+  // Reset to initialTab when modal opens
+  React.useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab)
+    }
+  }, [open, initialTab])
 
   const [preferences, setPreferences] = React.useState({
-    theme: 'system',
     notifications: true,
     soundEnabled: true,
     autoSync: true,
@@ -148,7 +161,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="profile" className="flex-1 flex flex-col min-h-0">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="flex-1 flex flex-col min-h-0">
           <div className="px-6 shrink-0">
             <TabsList className="w-full justify-start">
               <TabsTrigger value="profile" className="gap-2">
@@ -309,7 +322,15 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                                 )}
                               </>
                             ) : (
-                              <Button variant="outline" size="sm" className="rounded-xl">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="rounded-xl"
+                                onClick={() => {
+                                  setSelectedIntegration(channel.id)
+                                  setIntegrationsOpen(true)
+                                }}
+                              >
                                 Connect
                               </Button>
                             )}
@@ -331,7 +352,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                         <p className="font-medium">Theme</p>
                         <p className="text-sm text-muted-foreground">Select your preferred theme</p>
                       </div>
-                      <Select value={preferences.theme} onValueChange={(value) => setPreferences({ ...preferences, theme: value })}>
+                      <Select value={theme} onValueChange={setTheme}>
                         <SelectTrigger className="w-40">
                           <SelectValue />
                         </SelectTrigger>
@@ -587,6 +608,16 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Integrations Modal for connecting channels */}
+      <IntegrationsModal
+        open={integrationsOpen}
+        onOpenChange={(open) => {
+          setIntegrationsOpen(open)
+          if (!open) setSelectedIntegration(undefined)
+        }}
+        initialPlatform={selectedIntegration}
+      />
     </Dialog>
   )
 }

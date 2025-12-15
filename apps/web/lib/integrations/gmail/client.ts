@@ -298,6 +298,87 @@ export class GmailClient {
     }
   }
 
+  /**
+   * Reply to an existing email thread
+   */
+  async replyToThread(threadId: string, body: string): Promise<string> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      // Get the thread to find the last message
+      const threadResponse = await gmail.users.threads.get({
+        userId: 'me',
+        id: threadId,
+        format: 'metadata',
+        metadataHeaders: ['From', 'To', 'Subject', 'Message-ID', 'References'],
+      });
+
+      const messages = threadResponse.data.messages || [];
+      if (messages.length === 0) {
+        throw new Error('No messages in thread');
+      }
+
+      const lastMessage = messages[messages.length - 1];
+      const headers = lastMessage.payload?.headers || [];
+
+      const getHeader = (name: string) =>
+        headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value || '';
+
+      const originalFrom = getHeader('From');
+      const originalSubject = getHeader('Subject');
+      const messageId = getHeader('Message-ID');
+      const existingReferences = getHeader('References');
+
+      // Build reply subject
+      const replySubject = originalSubject.startsWith('Re:')
+        ? originalSubject
+        : `Re: ${originalSubject}`;
+
+      // Build references header (chain of message IDs)
+      const references = existingReferences
+        ? `${existingReferences} ${messageId}`
+        : messageId;
+
+      // Construct the reply message
+      const messageParts = [
+        'Content-Type: text/plain; charset=utf-8',
+        'MIME-Version: 1.0',
+        `To: ${originalFrom}`,
+        `Subject: ${replySubject}`,
+      ];
+
+      if (messageId) {
+        messageParts.push(`In-Reply-To: ${messageId}`);
+      }
+      if (references) {
+        messageParts.push(`References: ${references.trim()}`);
+      }
+
+      messageParts.push('', body);
+
+      const rawMessage = messageParts.join('\r\n');
+      const encodedMessage = Buffer.from(rawMessage)
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
+      const response = await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+          raw: encodedMessage,
+          threadId: threadId,
+        },
+      });
+
+      return response.data.id || '';
+    } catch (error) {
+      console.error('Error replying to Gmail thread:', error);
+      throw error;
+    }
+  }
+
   async watchForNewMessages(callback: (message: GmailMessage) => void) {
     // Note: Gmail API doesn't support real-time push notifications for individual messages
     // We'll need to implement polling or use Gmail Push Notifications (Pub/Sub)

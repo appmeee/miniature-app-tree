@@ -8,6 +8,7 @@ import { ConversationView } from '@/components/conversation/conversation-view'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { PriorityCard } from '@/components/ui/priority-card'
 import { SearchModal } from '@/components/search/search-modal'
+import { SettingsModal } from '@/components/settings/settings-modal'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { useAI } from '@/hooks/use-ai'
 import { useElectron } from '@/hooks/use-electron'
@@ -31,6 +32,7 @@ import {
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useTheme } from 'next-themes'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -83,13 +85,16 @@ export default function Home() {
   const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false)
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security'>('profile')
   const [priorityPanelOpen, setPriorityPanelOpen] = React.useState(true)
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
   const [inboxCollapsed, setInboxCollapsed] = React.useState(false)
   const [conversationMaximized, setConversationMaximized] = React.useState(false)
   const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
   const [soundEnabled, setSoundEnabled] = React.useState(true)
-  const [theme, setTheme] = React.useState<'dark' | 'light'>('dark')
+  const { setTheme, resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === 'dark'
 
   // Navigation commands for command palette
   const navigationCommands = React.useMemo(() => [
@@ -107,7 +112,10 @@ export default function Home() {
       title: 'Settings',
       description: 'Manage your account and preferences',
       icon: Settings,
-      action: () => toast.info('Settings coming soon'),
+      action: () => {
+        setSettingsTab('preferences')
+        setSettingsOpen(true)
+      },
       category: 'Navigation',
       keywords: ['settings', 'preferences', 'account', 'configuration']
     },
@@ -116,20 +124,14 @@ export default function Home() {
       title: 'Profile',
       description: 'View and edit your profile',
       icon: User,
-      action: () => toast.info('Profile coming soon'),
+      action: () => {
+        setSettingsTab('profile')
+        setSettingsOpen(true)
+      },
       category: 'Navigation',
       keywords: ['profile', 'user', 'account']
     },
   ], [router])
-
-  // Sync theme with document class for Tailwind dark mode
-  React.useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [theme])
 
   // Detect Electron for macOS traffic light padding
   const { isElectron, platform } = useElectron()
@@ -261,7 +263,8 @@ export default function Home() {
       description: 'Open command palette'
     },
     {
-      key: '/',
+      key: 'f',
+      cmd: true,
       action: () => setSearchOpen(true),
       description: 'Open search'
     },
@@ -286,14 +289,23 @@ export default function Home() {
         "min-h-screen bg-gray-950 text-gray-100 overflow-hidden",
         mono.variable,
         archivo.variable,
-        theme === 'light' && "bg-gray-50 text-gray-900"
+        !isDark && "bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50 text-gray-900"
       )}>
         <LayoutGroup>
           {/* Atmospheric Background */}
           <div className="fixed inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-emerald-500/3 rounded-full blur-3xl" />
+            <div className={cn(
+              "absolute top-0 left-1/4 w-96 h-96 rounded-full blur-3xl",
+              isDark ? "bg-teal-500/5" : "bg-teal-400/20"
+            )} />
+            <div className={cn(
+              "absolute bottom-0 right-1/4 w-[600px] h-[600px] rounded-full blur-3xl",
+              isDark ? "bg-cyan-500/5" : "bg-cyan-400/15"
+            )} />
+            <div className={cn(
+              "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full blur-3xl",
+              isDark ? "bg-emerald-500/3" : "bg-emerald-400/10"
+            )} />
           </div>
 
           {/* Command Bar */}
@@ -301,7 +313,7 @@ export default function Home() {
             layout
             className={cn(
               "fixed top-0 left-0 right-0 z-40 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800",
-              theme === 'light' && "bg-white/80 border-gray-200"
+              !isDark && "bg-white/70 border-teal-200/50"
             )}
             initial={{ y: -100 }}
             animate={{ y: 0 }}
@@ -318,17 +330,17 @@ export default function Home() {
                   <span className="font-archivo font-semibold text-sm">COMMAND CENTER</span>
                 </div>
 
-                <div className="h-6 w-px bg-gray-800" />
+                <div className={cn("h-6 w-px", isDark ? "bg-gray-800" : "bg-teal-200")} />
 
                 {/* Quick Stats */}
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <TrendingUp className="h-4 w-4 text-emerald-500" />
-                    <span className="text-xs text-gray-400">24 active</span>
+                    <span className={cn("text-xs", isDark ? "text-gray-400" : "text-gray-600")}>24 active</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-cyan-500" />
-                    <span className="text-xs text-gray-400">3 urgent</span>
+                    <span className={cn("text-xs", isDark ? "text-gray-400" : "text-gray-600")}>3 urgent</span>
                   </div>
                 </div>
               </div>
@@ -338,18 +350,24 @@ export default function Home() {
                 <button
                   onClick={() => setSearchOpen(true)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl",
-                    "bg-gray-900/50 border border-gray-800 hover:border-gray-700",
-                    "text-gray-400 hover:text-gray-300 transition-all",
-                    "group",
-                    theme === 'light' && "bg-gray-100 border-gray-300 hover:border-gray-400"
+                    "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
+                    isDark
+                      ? "bg-gray-900/50 border border-gray-800 hover:border-gray-700 text-gray-400 hover:text-gray-300"
+                      : "bg-white/60 border border-teal-200 hover:border-teal-300 text-gray-500 hover:text-gray-700",
+                    "group"
                   )}
                 >
                   <Search className="h-4 w-4" />
                   <span className="text-sm">Search messages...</span>
                   <div className="ml-auto flex items-center gap-1 opacity-50">
-                    <kbd className="px-2 py-0.5 text-xs bg-gray-800/50 rounded border border-gray-700">⌘</kbd>
-                    <kbd className="px-2 py-0.5 text-xs bg-gray-800/50 rounded border border-gray-700">K</kbd>
+                    <kbd className={cn(
+                      "px-2 py-0.5 text-xs rounded border",
+                      isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
+                    )}>⌘</kbd>
+                    <kbd className={cn(
+                      "px-2 py-0.5 text-xs rounded border",
+                      isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
+                    )}>F</kbd>
                   </div>
                 </button>
               </div>
@@ -407,19 +425,19 @@ export default function Home() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                      onClick={() => setTheme(isDark ? 'light' : 'dark')}
                     >
-                      {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                      {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Toggle Theme</TooltipContent>
                 </Tooltip>
 
-                <div className="h-6 w-px bg-gray-800 mx-2" />
+                <div className={cn("h-6 w-px mx-2", isDark ? "bg-gray-800" : "bg-teal-200")} />
 
                 <Button
                   onClick={() => setCommandPaletteOpen(true)}
-                  className="bg-teal-500 hover:bg-teal-600 text-white"
+                  className="bg-teal-500 hover:bg-teal-600 text-white shadow-lg shadow-teal-500/20"
                   size="sm"
                 >
                   <Command className="h-4 w-4 mr-2" />
@@ -435,7 +453,7 @@ export default function Home() {
             <Sidebar
               className={cn(
                 "h-full flex-shrink-0",
-                theme === 'light' && "border-gray-200"
+                !isDark && "border-gray-200"
               )}
               onSearchClick={() => setSearchOpen(true)}
               onChannelSelect={setSelectedChannel}
@@ -454,7 +472,7 @@ export default function Home() {
                   transition={{ type: "spring", damping: 20 }}
                   className={cn(
                     "relative border-r border-gray-800 bg-gray-900/50 flex-shrink-0 overflow-hidden",
-                    theme === 'light' && "border-gray-200 bg-gray-50"
+                    !isDark && "border-gray-200 bg-gray-50"
                   )}
                 >
                   <div className="h-full overflow-y-auto p-6">
@@ -561,7 +579,7 @@ export default function Home() {
                     transition={{ type: "spring", damping: 20 }}
                     className={cn(
                       "border-r border-gray-800 overflow-hidden flex-shrink-0 relative",
-                      theme === 'light' && "border-gray-200"
+                      !isDark && "border-gray-200"
                     )}
                   >
                     {/* Collapse button */}
@@ -591,7 +609,7 @@ export default function Home() {
               {inboxCollapsed && !conversationMaximized && (
                 <div className={cn(
                   "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
-                  theme === 'light' && "border-gray-200"
+                  !isDark && "border-gray-200"
                 )}>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -654,6 +672,13 @@ export default function Home() {
           <SearchModal
             open={searchOpen}
             onOpenChange={setSearchOpen}
+          />
+
+          {/* Settings Modal */}
+          <SettingsModal
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            initialTab={settingsTab}
           />
         </LayoutGroup>
 
