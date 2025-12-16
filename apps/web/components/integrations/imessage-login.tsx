@@ -150,18 +150,57 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
         return;
       }
 
-      electronAPI.mautrixImessage.onConnected(() => {
+      // Set up listeners before initializing
+      const unsubConnected = electronAPI.mautrixImessage.onConnected(() => {
         setState(s => ({ ...s, status: 'connected' }));
         setBridgeConnected('imessage', true);
         onSuccess();
       });
 
-      electronAPI.mautrixImessage.onError((data) => {
+      const unsubError = electronAPI.mautrixImessage.onError((data) => {
         setState(s => ({ ...s, status: 'error', error: data.error }));
         onError(data.error);
       });
 
       await electronAPI.mautrixImessage.initialize(matrixCredentials);
+
+      // After initialize, check status in case we're already connected
+      // (the callback might not fire if already connected before listener was set up)
+      const statusAfterInit = await electronAPI.mautrixImessage.getStatus();
+      if (statusAfterInit.connected) {
+        unsubConnected?.();
+        unsubError?.();
+        setState(s => ({ ...s, status: 'connected' }));
+        setBridgeConnected('imessage', true);
+        onSuccess();
+        return;
+      }
+
+      // If not connected yet, poll status a few times to catch quick connections
+      let attempts = 0;
+      const maxAttempts = 10;
+      const pollStatus = async () => {
+        if (attempts >= maxAttempts) return;
+        if (!electronAPI.mautrixImessage) return;
+        attempts++;
+
+        const status = await electronAPI.mautrixImessage.getStatus();
+        if (status.connected) {
+          unsubConnected?.();
+          unsubError?.();
+          setState(s => ({ ...s, status: 'connected' }));
+          setBridgeConnected('imessage', true);
+          onSuccess();
+        } else if (status.error) {
+          unsubConnected?.();
+          unsubError?.();
+          setState(s => ({ ...s, status: 'error', error: status.error || null }));
+          onError(status.error);
+        } else {
+          setTimeout(pollStatus, 1000);
+        }
+      };
+      setTimeout(pollStatus, 1000);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to start bridge';
       setState(s => ({ ...s, status: 'error', error: message }));

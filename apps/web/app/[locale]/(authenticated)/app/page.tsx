@@ -94,8 +94,12 @@ export default function Home() {
   const [conversationMaximized, setConversationMaximized] = React.useState(false)
   const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
   const [soundEnabled, setSoundEnabled] = React.useState(true)
+  const [mounted, setMounted] = React.useState(false)
   const { setTheme, resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
+
+  // Prevent hydration mismatch - only use theme after mount
+  React.useEffect(() => setMounted(true), [])
+  const isDark = mounted && resolvedTheme === 'dark'
 
   // Navigation commands for command palette
   const navigationCommands = React.useMemo(() => [

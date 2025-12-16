@@ -314,6 +314,33 @@ export function useBridgeBase({
     };
 
     try {
+      // For iMessage, check Electron API status (not database or room state)
+      // iMessage is a local bridge managed by Electron, not a server-side integration
+      if (bridge === 'imessage') {
+        try {
+          const electronAPI = (window as unknown as { electronAPI?: {
+            mautrixImessage?: {
+              getStatus: () => Promise<{ running: boolean; connected: boolean; error?: string }>;
+            };
+          } }).electronAPI;
+
+          if (electronAPI?.mautrixImessage) {
+            const status = await electronAPI.mautrixImessage.getStatus();
+            console.log(`[Matrix] iMessage status from Electron: running=${status.running}, connected=${status.connected}`);
+            setBridgeStatuses(prev => ({
+              ...prev,
+              [bridge]: { bridge, connected: status.connected, error: status.error },
+            }));
+          } else {
+            // Not in Electron - iMessage not available
+            console.log('[Matrix] iMessage status: Not in Electron app');
+          }
+        } catch (err) {
+          console.warn('[Matrix] Failed to check iMessage Electron status:', err);
+        }
+        return; // Always return for iMessage - don't use room state
+      }
+
       const protocolId = protocolIds[bridge];
       console.log(`[Matrix] Refreshing ${bridge} status by checking room state for protocol: ${protocolId}`);
 
