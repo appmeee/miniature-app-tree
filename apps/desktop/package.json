@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "AppMeee Desktop - Unified messaging platform for busy professionals",
   "author": "AppMeee Team",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DrDrewCain/miniature-app-tree.git"
+  },
   "main": "dist/main/index.js",
   "scripts": {
     "dev": "node esbuild.config.mjs --dev && pnpm run start:dev",
