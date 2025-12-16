@@ -203,7 +203,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">12. Children&apos;s Privacy</h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              AppMeee is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us at{' '}
+              AppMeee is not intended for children under 13 years of age (or 16 years of age in the European Economic Area), or below the minimum legal age in your jurisdiction. We do not knowingly collect personal information from children under these age thresholds. If you are a parent or guardian and believe your child has provided us with personal information, please contact us at{' '}
               <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>{' '}
               and we will delete such information.
             </p>
