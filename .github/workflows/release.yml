@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install libolm
+        run: brew install libolm
+
       - name: Build mautrix-imessage bridge
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
@@ -47,15 +50,16 @@ jobs:
           cd /tmp/mautrix-imessage
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Build for macOS ARM64
+          # Build for macOS ARM64 with libolm
+          export CGO_CFLAGS="-I/opt/homebrew/include"
+          export CGO_LDFLAGS="-L/opt/homebrew/lib"
           CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -o mautrix-imessage .
 
           # Move binary to resources
           mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
           chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
 
-          # Install libolm via Homebrew for encryption support
-          brew install libolm
+          # Copy libolm dylib for runtime
           cp /opt/homebrew/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
           cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
           echo "Warning: Could not copy libolm"
@@ -117,6 +121,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install libolm
+        run: brew install libolm
+
       - name: Build mautrix-imessage bridge (Intel)
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
@@ -126,15 +133,18 @@ jobs:
           cd /tmp/mautrix-imessage
           git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Build for macOS x64 (Intel)
+          # Build for macOS x64 (Intel) with libolm
+          # macos-15 runner uses /opt/homebrew on ARM but we need x64 build
+          export CGO_CFLAGS="-I/opt/homebrew/include -I/usr/local/include"
+          export CGO_LDFLAGS="-L/opt/homebrew/lib -L/usr/local/lib"
           CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 go build -o mautrix-imessage .
 
           # Move binary to resources
           mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
           chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
 
-          # Install libolm via Homebrew for encryption support
-          brew install libolm
+          # Copy libolm dylib for runtime
+          cp /opt/homebrew/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
           cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
           echo "Warning: Could not copy libolm"
 
