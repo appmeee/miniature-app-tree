@@ -12,7 +12,7 @@ on:
         type: string
 
 env:
-  MAUTRIX_IMESSAGE_VERSION: "0.4.1"
+  MAUTRIX_IMESSAGE_COMMIT: "main"
 
 jobs:
   build-macos:
@@ -20,6 +20,11 @@ jobs:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -33,26 +38,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Download mautrix-imessage bridge
+      - name: Build mautrix-imessage bridge
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
-          cd apps/desktop/resources/bridges/imessage
 
-          # Download mautrix-imessage binary for macOS ARM64
-          curl -L -o mautrix-imessage.tar.gz \
-            "https://github.com/mautrix/imessage/releases/download/v${MAUTRIX_IMESSAGE_VERSION}/mautrix-imessage-darwin-arm64.tar.gz"
-          tar -xzf mautrix-imessage.tar.gz
-          rm mautrix-imessage.tar.gz
-          chmod +x mautrix-imessage
+          # Clone mautrix-imessage from mau.dev
+          git clone https://mau.dev/mautrix/imessage.git /tmp/mautrix-imessage
+          cd /tmp/mautrix-imessage
+          git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          # Download libolm for encryption support
-          curl -L -o libolm.3.dylib \
-            "https://github.com/nicpottier/libsignal-protocol-go/releases/download/v0.0.1/libolm.3.dylib" || \
-          curl -L -o libolm.3.dylib \
-            "https://mau.lu/libolm/libolm.3.dylib" || \
-          echo "Warning: Could not download libolm, encryption may not work"
+          # Build for macOS ARM64
+          CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -o mautrix-imessage .
 
-          ls -la
+          # Move binary to resources
+          mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
+          chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
+
+          # Install libolm via Homebrew for encryption support
+          brew install libolm
+          cp /opt/homebrew/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
+          cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
+          echo "Warning: Could not copy libolm"
+
+          ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
 
       - name: Generate Prisma client
         run: cd apps/web && pnpm db:generate
@@ -92,6 +100,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
@@ -104,19 +117,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Download mautrix-imessage bridge (Intel)
+      - name: Build mautrix-imessage bridge (Intel)
         run: |
           mkdir -p apps/desktop/resources/bridges/imessage
-          cd apps/desktop/resources/bridges/imessage
 
-          # Download mautrix-imessage binary for macOS x64
-          curl -L -o mautrix-imessage.tar.gz \
-            "https://github.com/mautrix/imessage/releases/download/v${MAUTRIX_IMESSAGE_VERSION}/mautrix-imessage-darwin-amd64.tar.gz"
-          tar -xzf mautrix-imessage.tar.gz
-          rm mautrix-imessage.tar.gz
-          chmod +x mautrix-imessage
+          # Clone mautrix-imessage from mau.dev
+          git clone https://mau.dev/mautrix/imessage.git /tmp/mautrix-imessage
+          cd /tmp/mautrix-imessage
+          git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
 
-          ls -la
+          # Build for macOS x64 (Intel)
+          CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 go build -o mautrix-imessage .
+
+          # Move binary to resources
+          mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
+          chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
+
+          # Install libolm via Homebrew for encryption support
+          brew install libolm
+          cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
+          echo "Warning: Could not copy libolm"
+
+          ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
 
       - name: Generate Prisma client
         run: cd apps/web && pnpm db:generate
