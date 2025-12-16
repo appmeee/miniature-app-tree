@@ -263,14 +263,14 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
   // Main QR code view (idle or showing_qr)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Device type toggle */}
       <div className="flex rounded-lg border border-border overflow-hidden">
         <button
           type="button"
           onClick={() => setDeviceType('iphone')}
           className={cn(
-            "flex-1 py-2 text-sm font-medium transition-colors",
+            "flex-1 py-1.5 text-sm font-medium transition-colors",
             deviceType === 'iphone'
               ? "bg-green-600 text-white"
               : "bg-transparent text-muted-foreground hover:bg-muted"
@@ -282,7 +282,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           type="button"
           onClick={() => setDeviceType('android')}
           className={cn(
-            "flex-1 py-2 text-sm font-medium transition-colors",
+            "flex-1 py-1.5 text-sm font-medium transition-colors",
             deviceType === 'android'
               ? "bg-green-600 text-white"
               : "bg-transparent text-muted-foreground hover:bg-muted"
@@ -292,20 +292,20 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         </button>
       </div>
 
-      {/* Instructions */}
-      <div className="space-y-2">
+      {/* Instructions - compact */}
+      <div className="space-y-1">
         {instructions.map((instruction, index) => (
-          <div key={index} className="flex items-start gap-3">
-            <div className="flex-shrink-0 w-6 h-6 rounded-full border border-border flex items-center justify-center text-xs text-muted-foreground">
+          <div key={index} className="flex items-start gap-2">
+            <div className="flex-shrink-0 w-5 h-5 rounded-full border border-border flex items-center justify-center text-xs text-muted-foreground">
               {index + 1}
             </div>
-            <div className="pt-0.5">
+            <div>
               {typeof instruction === 'string' ? (
-                <p className="text-sm">{instruction}</p>
+                <p className="text-sm leading-5">{instruction}</p>
               ) : (
                 <>
-                  <p className="text-sm">{instruction.text}</p>
-                  <p className="text-xs text-muted-foreground">{instruction.subtext}</p>
+                  <p className="text-sm leading-5">{instruction.text}</p>
+                  <p className="text-xs text-muted-foreground leading-4">{instruction.subtext}</p>
                 </>
               )}
             </div>
@@ -313,21 +313,21 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         ))}
       </div>
 
-      {/* QR Code */}
+      {/* QR Code - smaller */}
       {state.qrUrl ? (
-        <div className="flex justify-center py-2">
-          <div className="p-3 bg-white rounded-lg shadow-sm">
+        <div className="flex justify-center py-1">
+          <div className="p-2 bg-white rounded-lg shadow-sm">
             <QRCodeSVG
               value={state.qrUrl}
-              size={160}
+              size={140}
               level="M"
               marginSize={0}
             />
           </div>
         </div>
       ) : (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <div className="flex justify-center py-4">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       )}
 
@@ -337,7 +337,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           variant="ghost"
           size="sm"
           onClick={initiateLogin}
-          className="text-muted-foreground text-xs h-8"
+          className="text-muted-foreground text-xs h-7"
         >
           <RefreshCw className="mr-1.5 h-3 w-3" />
           Refresh QR Code
@@ -345,7 +345,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       </div>
 
       {/* Syncing note */}
-      <p className="text-xs text-muted-foreground text-center border-t border-border pt-3">
+      <p className="text-xs text-muted-foreground text-center border-t border-border pt-2">
         Keep WhatsApp open on your phone during initial sync.
       </p>
     </div>

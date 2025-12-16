@@ -7,6 +7,7 @@ export interface ConnectionManagerOptions {
   reconnectInterval?: number;
   maxReconnectAttempts?: number;
   heartbeatInterval?: number;
+  messagePollInterval?: number;
 }
 
 export class ConnectionManager extends EventEmitter {
@@ -16,15 +17,18 @@ export class ConnectionManager extends EventEmitter {
   private reconnectAttempts = 0;
   private reconnectTimer?: NodeJS.Timeout;
   private heartbeatTimer?: NodeJS.Timeout;
+  private messagePollTimer?: NodeJS.Timeout;
   private messagesProcessed = 0;
   private lastError?: string;
   private registration?: RegistrationData;
+  private lastMessageTimestamp?: number;
 
   private options: Required<ConnectionManagerOptions> = {
     autoReconnect: true,
     reconnectInterval: 5000,
     maxReconnectAttempts: 10,
     heartbeatInterval: 30000,
+    messagePollInterval: 2000, // Poll for new messages every 2 seconds
   };
 
   constructor(options?: ConnectionManagerOptions) {
@@ -60,6 +64,7 @@ export class ConnectionManager extends EventEmitter {
         this.reconnectAttempts = 0;
         this.setState(BridgeConnectionState.CONNECTED);
         this.startHeartbeat();
+        this.startMessagePolling();
         this.emit('connected');
       } else {
         throw new Error('Connection failed');
@@ -77,6 +82,7 @@ export class ConnectionManager extends EventEmitter {
 
   async disconnect(): Promise<void> {
     this.stopHeartbeat();
+    this.stopMessagePolling();
     this.stopReconnect();
 
     if (this.native && this.state === BridgeConnectionState.CONNECTED) {
@@ -149,6 +155,70 @@ export class ConnectionManager extends EventEmitter {
     }
   }
 
+  private startMessagePolling(): void {
+    this.stopMessagePolling();
+
+    console.log('[iMessage] Starting message polling every', this.options.messagePollInterval, 'ms');
+
+    // Do an initial poll immediately
+    this.pollMessages();
+
+    this.messagePollTimer = setInterval(() => {
+      this.pollMessages();
+    }, this.options.messagePollInterval);
+  }
+
+  private stopMessagePolling(): void {
+    if (this.messagePollTimer) {
+      clearInterval(this.messagePollTimer);
+      this.messagePollTimer = undefined;
+      console.log('[iMessage] Stopped message polling');
+    }
+  }
+
+  private async pollMessages(): Promise<void> {
+    if (!this.native || !this.isConnected()) {
+      return;
+    }
+
+    try {
+      const messages = await this.native.getMessages();
+
+      if (messages && messages.length > 0) {
+        // Filter to only new messages (after lastMessageTimestamp)
+        const newMessages = this.lastMessageTimestamp
+          ? messages.filter((msg: { timestamp?: number; date?: number }) => {
+              const msgTime = msg.timestamp || msg.date || 0;
+              return msgTime > (this.lastMessageTimestamp || 0);
+            })
+          : messages;
+
+        if (newMessages.length > 0) {
+          // Update last message timestamp
+          const latestTimestamp = Math.max(
+            ...newMessages.map((msg: { timestamp?: number; date?: number }) =>
+              msg.timestamp || msg.date || 0
+            )
+          );
+          if (latestTimestamp > 0) {
+            this.lastMessageTimestamp = latestTimestamp;
+          }
+
+          // Emit each new message
+          for (const message of newMessages) {
+            this.emit('message:received', message);
+            this.messagesProcessed++;
+          }
+
+          console.log(`[iMessage] Received ${newMessages.length} new message(s)`);
+        }
+      }
+    } catch (error) {
+      console.error('[iMessage] Error polling messages:', error);
+      // Don't emit error here to avoid triggering reconnect for polling failures
+    }
+  }
+
   private scheduleReconnect(): void {
     if (this.reconnectTimer || !this.registration) {
       return;
@@ -187,6 +257,7 @@ export class ConnectionManager extends EventEmitter {
 
   destroy(): void {
     this.stopHeartbeat();
+    this.stopMessagePolling();
     this.stopReconnect();
     this.disconnect();
     this.removeAllListeners();

@@ -214,12 +214,37 @@ export function MatrixBridgesProvider({
   }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
 
   const disconnectBridge = useCallback(async (bridge: BridgeType): Promise<boolean> => {
+    // iMessage uses REST API (client-side integration, not Matrix bridge)
+    if (bridge === 'imessage') {
+      try {
+        console.log('[Matrix] Disconnecting iMessage via REST API...');
+        const response = await fetch('/api/integrations/imessage/disconnect', {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          console.error('[Matrix] iMessage disconnect failed:', data.error);
+          // Still update local state even if API fails
+        }
+
+        imessageBridge.setConnected(false);
+        console.log('[Matrix] iMessage disconnected successfully');
+        return true;
+      } catch (err) {
+        console.error('[Matrix] iMessage disconnect error:', err);
+        imessageBridge.setConnected(false);
+        return false;
+      }
+    }
+
+    // Other bridges use Matrix bridge commands
     switch (bridge) {
       case 'whatsapp': return whatsappBridge.disconnect();
       case 'discord': return discordBridge.disconnect();
       case 'slack': return slackBridge.disconnect();
       case 'signal': return signalBridge.disconnect();
-      case 'imessage': return imessageBridge.disconnect();
       default: return false;
     }
   }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);

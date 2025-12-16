@@ -3,6 +3,8 @@ import { prisma } from '@/lib/db/prisma';
 import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
 import { ChannelType } from '@prisma/client';
 
+const SLACK_REDIRECT_URI = process.env.SLACK_REDIRECT_URI || 'https://localhost:3000/api/integrations/slack/auth';
+
 export interface SlackMessage {
   id: string;
   channelId: string;
@@ -111,7 +113,7 @@ export class SlackClient {
       client_id: process.env.SLACK_CLIENT_ID!,
       scope: scopes.join(','),
       user_scope: userScopes.join(','),
-      redirect_uri: process.env.SLACK_REDIRECT_URI!,
+      redirect_uri: SLACK_REDIRECT_URI!,
       state,
     });
 
@@ -129,7 +131,7 @@ export class SlackClient {
         client_id: process.env.SLACK_CLIENT_ID!,
         client_secret: process.env.SLACK_CLIENT_SECRET!,
         code,
-        redirect_uri: process.env.SLACK_REDIRECT_URI!,
+        redirect_uri: SLACK_REDIRECT_URI!,
       }),
     });
 
