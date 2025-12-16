@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
 import { IMessageSyncService } from '@/lib/integrations/imessage/sync';
 
 export async function GET(req: NextRequest) {
@@ -9,16 +10,25 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const syncService = new IMessageSyncService(session.user.id);
-
     // Get query parameters
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action');
 
     switch (action) {
-      case 'status':
-        const status = await syncService.getDesktopConnectionStatus();
-        return NextResponse.json(status);
+      case 'status': {
+        // Check database for iMessage channel to determine connection status
+        const channel = await prisma.channel.findFirst({
+          where: {
+            userId: session.user.id,
+            type: 'IMESSAGE',
+          },
+        });
+
+        return NextResponse.json({
+          connected: channel !== null,
+          username: channel?.name || undefined,
+        });
+      }
 
       default:
         return NextResponse.json({

@@ -169,12 +169,17 @@ export function ConversationView({ conversationId, className }: ConversationView
     if (!conversationId?.startsWith('matrix:') || !matrixClient) return
 
     const matrixRoomId = conversationId.replace('matrix:', '')
-    const room = rooms.find((r: any) => r.roomId === matrixRoomId)
+    // Get room directly from client to avoid stale references from rooms state
+    const room = matrixClient.getRoom?.(matrixRoomId)
 
     if (!room) return
 
     const loadMatrixMessages = () => {
-      const timeline = room.getLiveTimeline?.()
+      // Re-fetch room to ensure we have latest state
+      const currentRoom = matrixClient.getRoom?.(matrixRoomId)
+      if (!currentRoom) return
+
+      const timeline = currentRoom.getLiveTimeline?.()
       const events = timeline?.getEvents?.() || []
       const myUserId = matrixClient.getUserId?.()
 
@@ -202,7 +207,7 @@ export function ConversationView({ conversationId, className }: ConversationView
           }
 
           // Get sender display name
-          const member = room.getMember?.(sender)
+          const member = currentRoom.getMember?.(sender)
           const displayName = member?.name || member?.rawDisplayName || sender?.split(':')[0]?.replace('@', '') || 'Unknown'
 
           // Check for reply
@@ -233,6 +238,23 @@ export function ConversationView({ conversationId, className }: ConversationView
         })
         .sort((a: Message, b: Message) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
 
+      // Check for decryption failures and trigger key backup restore if needed
+      const hasDecryptionFailures = events.some((e: any) => e.isDecryptionFailure?.())
+      if (hasDecryptionFailures) {
+        // Trigger key backup restoration for this room in the background
+        const crypto = matrixClient.getCrypto?.()
+        if (crypto) {
+          console.log('[Matrix] Decryption failures detected, triggering key backup restore for room:', matrixRoomId)
+          // restoreKeyBackup can optionally take a targetRoomId parameter
+          crypto.restoreKeyBackup?.({
+            targetRoomId: matrixRoomId
+          } as any).catch((err: any) => {
+            // Ignore errors - backup might not be available
+            console.log('[Matrix] Key backup restore attempt:', err?.message || 'completed')
+          })
+        }
+      }
+
       setMessages(matrixMessages)
       setLoading(false)
       setIsInitialLoad(false)
@@ -241,17 +263,57 @@ export function ConversationView({ conversationId, className }: ConversationView
     // Load initially
     loadMatrixMessages()
 
-    // Listen for new timeline events
-    const handleTimeline = () => {
-      loadMatrixMessages()
+    // Listen for new timeline events at the CLIENT level for this room
+    // This is more reliable than room.on() since the room reference can change
+    const handleTimeline = (event: any, eventRoom: any) => {
+      if (eventRoom?.roomId === matrixRoomId) {
+        loadMatrixMessages()
+      }
     }
 
-    room.on?.('Room.timeline', handleTimeline)
+    // Listen for successful decryptions - when keys arrive from backup,
+    // events that previously failed to decrypt will fire this event
+    const handleDecrypted = (event: any) => {
+      const eventRoomId = event.getRoomId?.()
+      if (eventRoomId === matrixRoomId && !event.isDecryptionFailure?.()) {
+        // Event successfully decrypted, reload messages to show decrypted content
+        loadMatrixMessages()
+      }
+    }
+
+    // Only set up Matrix event listeners if matrixClient is a proper Matrix SDK client
+    // Check for the actual MatrixClient instance methods
+    const hasEventEmitter = matrixClient &&
+      typeof (matrixClient as any).on === 'function' &&
+      typeof (matrixClient as any).off === 'function' &&
+      typeof (matrixClient as any).getRoom === 'function';
+
+    if (hasEventEmitter) {
+      try {
+        // Use the string event name directly - 'Room.timeline' is the event emitted by Matrix SDK
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (matrixClient as any).on('Room.timeline', handleTimeline)
+        // Listen for Event.decrypted to catch when keys arrive from backup
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (matrixClient as any).on('Event.decrypted', handleDecrypted)
+      } catch (e) {
+        console.warn('[ConversationView] Failed to attach Matrix event listeners:', e)
+      }
+    }
 
     return () => {
-      room.off?.('Room.timeline', handleTimeline)
+      try {
+        if (matrixClient && typeof (matrixClient as any).off === 'function') {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (matrixClient as any).off('Room.timeline', handleTimeline)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (matrixClient as any).off('Event.decrypted', handleDecrypted)
+        }
+      } catch (e) {
+        // Silently ignore cleanup errors
+      }
     }
-  }, [conversationId, matrixClient, rooms])
+  }, [conversationId, matrixClient])
 
   // Scroll to bottom when messages change
   useEffect(() => {

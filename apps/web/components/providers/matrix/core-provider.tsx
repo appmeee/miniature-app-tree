@@ -696,18 +696,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           setRooms(matrixClient.getRooms());
 
           // Initialize Electron bridges when Matrix is ready (macOS iMessage bridge)
-          if (!electronBridgesInitialized && typeof window !== 'undefined' && 'electron' in window) {
+          if (!electronBridgesInitialized && typeof window !== 'undefined' && 'electronAPI' in window) {
             electronBridgesInitialized = true;
-            const electronApi = window.electron as {
-              invoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
+            const electronApi = window.electronAPI as {
+              mautrixImessage?: {
+                initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
+              };
             };
             const matrixUserId = matrixClient.getUserId();
-            if (matrixUserId) {
+            if (matrixUserId && electronApi.mautrixImessage) {
               console.log('[Matrix] Initializing Electron bridges with Matrix config...');
-              electronApi.invoke('mautrix-imessage:initialize', {
+              electronApi.mautrixImessage.initialize({
                 homeserverUrl: MATRIX_CONFIG.homeserverUrl,
                 userId: matrixUserId,
-                accessToken: matrixClient.getAccessToken(),
+                accessToken: matrixClient.getAccessToken() || '',
               }).then(() => {
                 console.log('[Matrix] Electron iMessage bridge initialized');
               }).catch((err: Error) => {
