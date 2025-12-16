@@ -82,6 +82,11 @@ jobs:
           pnpm run build
           pnpm run copy:web
 
+      - name: Build native iMessage bindings
+        run: |
+          cd apps/desktop
+          pnpm run build:native
+
       - name: Package desktop app (unsigned)
         run: |
           cd apps/desktop
