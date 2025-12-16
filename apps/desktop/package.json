@@ -80,10 +80,6 @@
       {
         "from": "src/main/services/imessage/native/build/Release",
         "to": "native"
-      },
-      {
-        "from": "src/main/services/imessage/native/swift/.build/release/libIMessageBridge.dylib",
-        "to": "native/libIMessageBridge.dylib"
       }
     ],
     "asar": true,
