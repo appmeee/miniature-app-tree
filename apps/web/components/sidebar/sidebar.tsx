@@ -102,16 +102,12 @@ interface SidebarProps {
 
 export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange }: SidebarProps) {
   const [selectedChannel, setSelectedChannel] = React.useState(selectedChannelProp || 'all')
-  const [collapsed, setCollapsedInternal] = React.useState(false)
+  const [collapsed, setCollapsed] = React.useState(false)
 
-  // Wrapper to notify parent when collapsed state changes
-  const setCollapsed = React.useCallback((value: boolean | ((prev: boolean) => boolean)) => {
-    setCollapsedInternal(prev => {
-      const newValue = typeof value === 'function' ? value(prev) : value
-      onCollapsedChange?.(newValue)
-      return newValue
-    })
-  }, [onCollapsedChange])
+  // Notify parent when collapsed state changes
+  React.useEffect(() => {
+    onCollapsedChange?.(collapsed)
+  }, [collapsed, onCollapsedChange])
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [searchOpen, setSearchOpen] = React.useState(false)
   const [addChannelOpen, setAddChannelOpen] = React.useState(false)
@@ -124,6 +120,19 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   // Get Matrix bridge statuses
   const { isConnected: matrixConnected } = useMatrixCore()
   const { bridgeStatuses } = useMatrixBridges()
+
+  // Gmail status (non-Matrix integration)
+  const [gmailConnected, setGmailConnected] = React.useState(false)
+
+  // Fetch Gmail status on mount
+  React.useEffect(() => {
+    fetch('/api/integrations/gmail/status')
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data) setGmailConnected(data.connected)
+      })
+      .catch(() => {})
+  }, [])
 
   // Detect Electron for macOS traffic light padding
   const { isElectron, platform } = useElectron()
@@ -306,10 +315,13 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
             {channels.map((channel) => {
               const Icon = channel.icon
               const isSelected = selectedChannel === channel.id
-              // Get connection status from Matrix bridge
+              // Get connection status from Matrix bridge or Gmail status
               const bridgeType = channel.bridgeType
               const bridgeStatus = bridgeType ? bridgeStatuses[bridgeType] : null
-              const isChannelConnected = bridgeStatus?.connected ?? false
+              // Gmail uses separate status check (non-Matrix integration)
+              const isChannelConnected = channel.id === 'gmail'
+                ? gmailConnected
+                : (bridgeStatus?.connected ?? false)
               const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
               // Check if channel needs connection (bridge or OAuth)
               const needsConnection = bridgeType || channel.requiresAuth

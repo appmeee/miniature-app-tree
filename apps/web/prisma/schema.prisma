@@ -188,28 +188,60 @@ model SmartReply {
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 }
 
-// Audit logs
+// Audit logs - comprehensive for fraud detection & bug tracking
+// Privacy: No raw IP addresses stored - only rough geography derived from IP
 model AuditLog {
-  id           String         @id @default(cuid())
-  timestamp    DateTime       @default(now())
-  userId       String?
-  action       AuditLogAction
-  level        AuditLogLevel
-  ipAddress    String?
-  userAgent    String?
-  resource     String?
-  resourceId   String?
-  metadata     Json?
-  message      String
-  stackTrace   String?        @db.Text
-  duration     Int?
-  statusCode   Int?
-  method       String?
-  path         String?
-  queryParams  Json?
-  requestBody  Json?
-  responseBody Json?
-  errorCode    String?
+  id            String         @id @default(cuid())
+  timestamp     DateTime       @default(now())
+  userId        String?
+  action        AuditLogAction
+  level         AuditLogLevel
+
+  // Rough geography (derived from IP, IP not stored)
+  country       String?        // ISO country code, e.g., "US"
+  region        String?        // State/province, e.g., "California"
+  timezone      String?        // e.g., "America/Los_Angeles"
+
+  // Device info (privacy-first)
+  userAgent     String?
+  deviceType    String?        // desktop, mobile, tablet
+  browserName   String?        // Chrome, Safari, Firefox, Electron
+  browserVersion String?
+  osName        String?        // macOS, Windows, iOS, Android
+  osVersion     String?
+  isElectron    Boolean        @default(false)
+  screenResolution String?     // e.g., "1920x1080"
+
+  // Session & correlation (for bug tracking)
+  sessionId     String?        // Link related events in a session
+  correlationId String?        // Trace requests across services
+  requestId     String?        // Unique per request
+
+  // Resource tracking
+  resource      String?
+  resourceId    String?
+
+  // Request/Response details (sanitized - no secrets)
+  method        String?
+  path          String?
+  queryParams   Json?
+  requestBody   Json?
+  responseBody  Json?
+  statusCode    Int?
+  duration      Int?           // milliseconds
+
+  // Error tracking
+  errorCode     String?
+  errorMessage  String?
+  stackTrace    String?        @db.Text
+
+  // Context
+  message       String
+  metadata      Json?          // Additional structured data
+
+  // Fraud detection
+  riskScore     Int?           // 0-100, calculated risk level
+  riskFactors   Json?          // Array of detected risk indicators
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -218,6 +250,10 @@ model AuditLog {
   @@index([action])
   @@index([level])
   @@index([resource, resourceId])
+  @@index([sessionId])
+  @@index([correlationId])
+  @@index([country])
+  @@index([riskScore])
 }
 
 // Performance metrics
@@ -365,6 +401,8 @@ enum AuditLogAction {
   PERMISSION_REVOKED
   DATA_EXPORT
   ACCOUNT_DELETED
+  SETTINGS_CHANGED
+  API_REQUEST
   SUSPICIOUS_ACTIVITY
   RATE_LIMIT_EXCEEDED
   MATRIX_BRIDGE_CONNECTED

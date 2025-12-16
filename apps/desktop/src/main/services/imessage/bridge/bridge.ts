@@ -175,6 +175,11 @@ export class IMessageBridge extends EventEmitter {
       this.externalHandlers.onError?.(error);
     });
 
+    // Handle incoming messages from polling
+    this.connectionManager.on('message:received', (rawMessage: any) => {
+      this.messageHandler.handleIncomingMessage(rawMessage);
+    });
+
     // Message events
     this.messageHandler.on('message:sent', (message: BridgeMessage) => {
       this.emit('message:sent', message);

@@ -21,11 +21,11 @@ export interface GmailMessage {
   labels: string[];
 }
 
-// Gmail OAuth configuration - uses Brand credentials for Gmail-specific access
-const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID_BRAND;
-const GMAIL_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET_BRAND;
+// Gmail OAuth configuration
+const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+const GMAIL_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const GMAIL_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI ||
-  (process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth` : 'http://localhost:3000/api/integrations/gmail/auth');
+  (process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth` : 'https://localhost:3000/api/integrations/gmail/auth');
 
 // Type for OAuth2Client to avoid version mismatches between google-auth-library versions
 type OAuth2ClientType = InstanceType<typeof google.auth.OAuth2>;
@@ -39,7 +39,7 @@ export class GmailClient {
     this.userId = userId;
 
     if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET) {
-      throw new Error('Gmail OAuth credentials not configured. Set GOOGLE_CLIENT_ID_BRAND and GOOGLE_CLIENT_SECRET_BRAND environment variables.');
+      throw new Error('Gmail OAuth credentials not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.');
     }
 
     this.oauth2Client = new google.auth.OAuth2(
@@ -110,14 +110,12 @@ export class GmailClient {
       access_type: 'offline',
       scope: scopes,
       state,
-      prompt: 'consent',
+      include_granted_scopes: true,
     });
   }
 
-  async handleCallback(code: string, email: string): Promise<void> {
-    const { tokens } = await this.oauth2Client.getToken(code);
-
-    // Store tokens in database
+  async handleCallback(tokens: any, email: string): Promise<void> {
+    // Store tokens in database (tokens already exchanged by auth route)
     await prisma.channel.upsert({
       where: {
         userId_type_accountId: {

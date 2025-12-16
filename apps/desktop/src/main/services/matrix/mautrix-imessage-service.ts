@@ -46,9 +46,11 @@ export class MautrixImessageService extends EventEmitter {
     this.store = new Store({ name: 'mautrix-imessage' });
 
     // Set up paths based on environment
+    // In dev mode, __dirname is dist/main/ so we go up 2 levels to apps/desktop/
+    // In packaged mode, use process.resourcesPath
     const resourcesPath = app.isPackaged
       ? path.join(process.resourcesPath, 'bridges', 'imessage')
-      : path.join(__dirname, '..', '..', '..', '..', 'resources', 'bridges', 'imessage');
+      : path.join(__dirname, '..', '..', 'resources', 'bridges', 'imessage');
 
     this.binaryPath = path.join(resourcesPath, 'mautrix-imessage');
     this.dataDir = path.join(app.getPath('userData'), 'mautrix-imessage');
@@ -282,6 +284,8 @@ export class MautrixImessageService extends EventEmitter {
       'Successfully logged in',
       'Startup complete',
       'Starting iMessage handler',
+      'Already running',
+      'Service initialized',
     ];
 
     if (!this.isConnected && successIndicators.some(s => message.includes(s))) {
@@ -409,9 +413,13 @@ export class MautrixImessageService extends EventEmitter {
    * Get current status
    */
   getStatus(): MautrixImessageStatus {
+    // If the process is running with no errors, consider it connected
+    // (the bridge successfully syncs messages even if we missed the connection log message)
+    const effectivelyConnected = this.isConnected || (this.isRunning && !this.lastError);
+
     return {
       running: this.isRunning,
-      connected: this.isConnected,
+      connected: effectivelyConnected,
       error: this.lastError || undefined,
       processId: this.process?.pid,
     };
