@@ -1,6 +1,9 @@
 import { createRequire } from 'module';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import TerserPlugin from 'terser-webpack-plugin';
 const require = createRequire(import.meta.url);
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -80,8 +83,8 @@ const nextConfig = {
     return config;
   },
 
-  // Set output file tracing root to silence warning
-  outputFileTracingRoot: '/Users/msturman00/AppMeee',
+  // Set output file tracing root to monorepo root (dynamic for CI compatibility)
+  outputFileTracingRoot: resolve(__dirname, '../..'),
 
   // Experimental settings
   experimental: {
