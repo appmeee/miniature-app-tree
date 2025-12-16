@@ -114,13 +114,42 @@ interface IntegrationsModalProps {
   initialPlatform?: string;
 }
 
+// Gmail status type (non-Matrix integration)
+interface GmailStatus {
+  connected: boolean;
+  username?: string;
+  name?: string;
+  lastSyncAt?: string;
+}
+
 export function IntegrationsModal({ open, onOpenChange, initialPlatform }: IntegrationsModalProps) {
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gmailStatus, setGmailStatus] = useState<GmailStatus | null>(null);
 
   const { isConnected: matrixConnected } = useMatrixCore();
-  const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus } = useMatrixBridges();
+  const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected } = useMatrixBridges();
+
+  // Fetch Gmail status (non-Matrix integration)
+  const fetchGmailStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/integrations/gmail/status');
+      if (res.ok) {
+        const data = await res.json();
+        setGmailStatus(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch Gmail status:', err);
+    }
+  }, []);
+
+  // Fetch Gmail status when modal opens
+  useEffect(() => {
+    if (open) {
+      fetchGmailStatus();
+    }
+  }, [open, fetchGmailStatus]);
 
   // Handle initial platform selection
   useEffect(() => {
@@ -139,9 +168,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
   // Get bridge status for a platform
   const getBridgeStatus = useCallback((platform: Platform) => {
+    // Gmail uses direct OAuth, not Matrix bridge
+    if (platform.id === 'gmail') {
+      return gmailStatus ? { connected: gmailStatus.connected, username: gmailStatus.username } : null;
+    }
     if (!platform.bridgeType) return null;
     return bridgeStatuses[platform.bridgeType];
-  }, [bridgeStatuses]);
+  }, [bridgeStatuses, gmailStatus]);
 
   // Handle OAuth login - redirects to platform's OAuth page
   const handleOAuthLogin = useCallback(async (platform: Platform) => {
@@ -195,13 +228,49 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
   // Handle logout
   const handleLogout = useCallback(async (platform: Platform) => {
-    if (!platform.bridgeType || !matrixConnected) return;
+    console.log('[Integrations] handleLogout called for:', platform.id, platform.bridgeType);
 
     setIsConnecting(true);
     setError(null);
 
     try {
-      await sendBridgeCommand(platform.bridgeType, 'logout');
+      // Gmail uses REST API (direct OAuth, not Matrix bridge)
+      if (platform.id === 'gmail') {
+        console.log('[Integrations] Using REST API for Gmail disconnect');
+        const response = await fetch('/api/integrations/gmail/disconnect', {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Failed to disconnect');
+        }
+
+        // Update local state
+        setGmailStatus({ connected: false });
+      } else if (platform.id === 'imessage') {
+        // iMessage uses REST API (client-side integration, not Matrix bridge)
+        console.log('[Integrations] Using REST API for iMessage disconnect');
+        const response = await fetch('/api/integrations/imessage/disconnect', {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Failed to disconnect');
+        }
+
+        // Update local state
+        setBridgeConnected('imessage', false);
+      } else if (platform.bridgeType && matrixConnected) {
+        // Other bridges use Matrix bridge commands
+        await sendBridgeCommand(platform.bridgeType, 'logout');
+      } else if (platform.bridgeType) {
+        throw new Error('Matrix not connected');
+      }
+
       toast.success('Logged out', {
         description: `Disconnected from ${platform.name}`,
       });
@@ -212,17 +281,24 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         }
       }, 1000);
     } catch (err) {
-      setError('Failed to logout');
+      setError(err instanceof Error ? err.message : 'Failed to logout');
     } finally {
       setIsConnecting(false);
     }
-  }, [matrixConnected, sendBridgeCommand, refreshBridgeStatus]);
+  }, [matrixConnected, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected]);
 
   // Handle refresh status
   const handleRefresh = useCallback(async (platform: Platform) => {
-    if (!platform.bridgeType) return;
-
     try {
+      // Gmail uses REST API
+      if (platform.id === 'gmail') {
+        await fetchGmailStatus();
+        toast.info('Status refreshed');
+        return;
+      }
+
+      if (!platform.bridgeType) return;
+
       await refreshBridgeStatus(platform.bridgeType);
       toast.info('Checking status...', {
         description: 'Pinging bridge bot',
@@ -230,7 +306,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     } catch (err) {
       console.error('Refresh error:', err);
     }
-  }, [refreshBridgeStatus]);
+  }, [refreshBridgeStatus, fetchGmailStatus]);
 
   // Render platform list view
   const renderPlatformList = () => (
@@ -512,7 +588,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader className="space-y-3">
           {selectedPlatform && (
             <Button

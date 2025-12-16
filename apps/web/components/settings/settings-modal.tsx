@@ -137,6 +137,34 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
   const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
   const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
   const { t } = useTranslation()
+
+  // Gmail status (non-Matrix integration)
+  const [gmailStatus, setGmailStatus] = React.useState<{ connected: boolean; username?: string } | null>(null)
+
+  // Fetch Gmail status when modal opens
+  React.useEffect(() => {
+    if (open) {
+      fetch('/api/integrations/gmail/status')
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (data) setGmailStatus({ connected: data.connected, username: data.username })
+        })
+        .catch(() => {})
+    }
+  }, [open])
+
+  // Handle Gmail disconnect
+  const handleGmailDisconnect = async () => {
+    setDisconnectingBridge('gmail')
+    try {
+      const res = await fetch('/api/integrations/gmail/disconnect', { method: 'POST' })
+      if (res.ok) {
+        setGmailStatus({ connected: false })
+      }
+    } finally {
+      setDisconnectingBridge(null)
+    }
+  }
   const {
     permission: notificationPermission,
     isSupported: notificationsSupported,
@@ -276,12 +304,18 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                       const Icon = channel.icon
                       // Get actual connection status
                       const isMatrix = channel.id === 'matrix'
+                      const isGmail = channel.id === 'gmail'
                       // Check bridgeStatuses for all supported bridge types
                       const supportedBridges = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'] as const
                       const isSupportedBridge = channel.bridgeType && supportedBridges.includes(channel.bridgeType as any)
                       const bridgeStatus = isSupportedBridge ? bridgeStatuses[channel.bridgeType as keyof typeof bridgeStatuses] : null
-                      const isConnected = isMatrix ? matrixConnected : bridgeStatus?.connected ?? false
-                      const connectedUsername = bridgeStatus?.username
+                      // Gmail uses separate status check (non-Matrix integration)
+                      const isConnected = isMatrix
+                        ? matrixConnected
+                        : isGmail
+                          ? gmailStatus?.connected ?? false
+                          : bridgeStatus?.connected ?? false
+                      const connectedUsername = isGmail ? gmailStatus?.username : bridgeStatus?.username
                       const statusText = isConnected
                         ? (connectedUsername ? `Connected as ${connectedUsername}` : 'Connected')
                         : 'Not connected'
@@ -309,18 +343,22 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                                   <div className="h-2 w-2 rounded-full bg-green-500" />
                                   <span className="text-sm text-muted-foreground">{statusText}</span>
                                 </div>
-                                {isSupportedBridge && channel.bridgeType && (
+                                {(isSupportedBridge || isGmail) && (
                                   <Button
                                     variant="ghost"
                                     size="icon"
                                     className="rounded-xl h-9 w-9 hover:bg-destructive/10 hover:text-destructive"
                                     disabled={disconnectingBridge === channel.id}
                                     onClick={async () => {
-                                      setDisconnectingBridge(channel.id)
-                                      try {
-                                        await disconnectBridge(channel.bridgeType as BridgeType)
-                                      } finally {
-                                        setDisconnectingBridge(null)
+                                      if (isGmail) {
+                                        await handleGmailDisconnect()
+                                      } else {
+                                        setDisconnectingBridge(channel.id)
+                                        try {
+                                          await disconnectBridge(channel.bridgeType as BridgeType)
+                                        } finally {
+                                          setDisconnectingBridge(null)
+                                        }
                                       }
                                     }}
                                   >

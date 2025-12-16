@@ -57,12 +57,12 @@ function applySecurityHeaders(request: NextRequest, response: NextResponse): Nex
   response.headers.set(
     'Content-Security-Policy',
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.hcaptcha.com https://newassets.hcaptcha.com https://va.vercel-scripts.com; " +
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com; " +
-    "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.hcaptcha.com https://newassets.hcaptcha.com https://va.vercel-scripts.com https://*.google.com https://*.gstatic.com https://accounts.google.com; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com https://*.google.com https://*.gstatic.com; " +
+    "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com https://*.google.com https://*.gstatic.com; " +
     "img-src 'self' data: https: http: blob:; " +
-    "font-src 'self' https://fonts.gstatic.com; " +
-    "frame-src 'self' https://*.hcaptcha.com; " +
+    "font-src 'self' https://fonts.gstatic.com https://*.google.com; " +
+    "frame-src 'self' https://*.hcaptcha.com https://accounts.google.com https://*.google.com https://*.youtube.com https://*.gstatic.com; " +
     "connect-src 'self' https: wss: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*"
   )
   if (request.url.startsWith('https://')) {
