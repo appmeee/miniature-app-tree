@@ -12,7 +12,7 @@ on:
         type: string
 
 env:
-  MAUTRIX_IMESSAGE_COMMIT: "main"
+  MAUTRIX_IMESSAGE_COMMIT: "master"
 
 jobs:
   build-macos:
