@@ -1,16 +1,19 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   MessageSquare,
   ArrowLeft,
   Apple,
   Monitor,
   CheckCircle2,
-  Download
+  Download,
+  X,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const features = [
   'Native iMessage integration',
@@ -22,6 +25,8 @@ const features = [
 ];
 
 export default function DownloadPage() {
+  const [showComingSoon, setShowComingSoon] = useState(false);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
       {/* Header */}
@@ -54,15 +59,14 @@ export default function DownloadPage() {
 
           {/* Download Button */}
           <div className="mb-12">
-            <a
-              href="https://github.com/appmeee/releases/latest/download/AppMeee-Desktop.dmg"
-              className="inline-block"
+            <Button
+              size="lg"
+              onClick={() => setShowComingSoon(true)}
+              className="bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-gray-100 text-lg px-10 py-7 gap-3 shadow-xl"
             >
-              <Button size="lg" className="bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-gray-100 text-lg px-10 py-7 gap-3 shadow-xl">
-                <Apple className="h-7 w-7" />
-                Download for macOS
-              </Button>
-            </a>
+              <Apple className="h-7 w-7" />
+              Download for macOS
+            </Button>
 
             <div className="mt-4 flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500">
               <span className="flex items-center gap-1">
@@ -70,11 +74,69 @@ export default function DownloadPage() {
                 macOS 12+
               </span>
               <span>|</span>
-              <span>Apple Silicon & Intel</span>
+              <span>Apple Silicon</span>
               <span>|</span>
-              <span>v1.0.0</span>
+              <span>v0.1.0-alpha</span>
             </div>
           </div>
+
+          {/* Coming Soon Modal */}
+          <AnimatePresence>
+            {showComingSoon && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+                onClick={() => setShowComingSoon(false)}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative bg-white dark:bg-gray-900 rounded-2xl p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-gray-800"
+                >
+                  <button
+                    onClick={() => setShowComingSoon(false)}
+                    className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-gray-300"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+
+                  <div className="text-center">
+                    <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                      <Clock className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+                    </div>
+
+                    <h3 className="text-2xl font-bold mb-3 text-slate-900 dark:text-white">
+                      Coming Soon
+                    </h3>
+
+                    <p className="text-slate-600 dark:text-gray-400 mb-6">
+                      The desktop app is ready, but we&apos;re still setting up the server infrastructure. Check back soon!
+                    </p>
+
+                    <div className="space-y-3">
+                      <Link href="/auth/signup" className="block">
+                        <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white">
+                          Try Web Version Instead
+                        </Button>
+                      </Link>
+
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowComingSoon(false)}
+                        className="w-full"
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Features */}
           <div className="max-w-md mx-auto">
