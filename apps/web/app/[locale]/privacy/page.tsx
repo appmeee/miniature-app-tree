@@ -41,7 +41,7 @@ export default function PrivacyPage() {
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Connected Services Data</h3>
                 <p className="leading-relaxed">To provide our unified inbox feature, we request access to your messaging platforms (Discord, Slack, Gmail, iMessage, etc.). We collect:</p>
                 <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
-                  <li>OAuth tokens (encrypted with AES-256-GCM)</li>
+                  <li>OAuth tokens (encrypted at rest)</li>
                   <li>Message content, metadata, and attachments</li>
                   <li>Contact information from connected services</li>
                   <li>Channel/conversation membership data</li>
@@ -101,11 +101,11 @@ export default function PrivacyPage() {
             <div className="space-y-3 text-slate-600 dark:text-gray-300">
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">Cloud Infrastructure</h4>
-                <p className="text-sm mt-1">Vercel, Supabase (data hosting and processing in US/EU regions)</p>
+                <p className="text-sm mt-1">Cloud hosting and database providers for data storage and processing</p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">AI Services</h4>
-                <p className="text-sm mt-1">OpenAI (for smart reply generation - message content may be sent to their API with your consent)</p>
+                <p className="text-sm mt-1">Third-party AI providers for smart reply generation (message content may be processed with your consent)</p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">Matrix Protocol</h4>
@@ -120,12 +120,11 @@ export default function PrivacyPage() {
               We implement comprehensive security measures to protect your data:
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>Encryption at Rest:</strong> All stored credentials encrypted with AES-256-GCM</li>
-              <li><strong>Encryption in Transit:</strong> TLS 1.3 for all network communications</li>
-              <li><strong>End-to-End Encryption:</strong> Matrix protocol for message bridging with Megolm encryption</li>
+              <li><strong>Encryption at Rest:</strong> All stored credentials are encrypted</li>
+              <li><strong>Encryption in Transit:</strong> Secure connections for all network communications</li>
+              <li><strong>End-to-End Encryption:</strong> Matrix protocol for secure message bridging</li>
               <li><strong>Access Controls:</strong> Role-based access with principle of least privilege</li>
-              <li><strong>Audit Logging:</strong> Comprehensive logging of security-relevant events</li>
-              <li><strong>Regular Security Reviews:</strong> Periodic security assessments and dependency updates</li>
+              <li><strong>Regular Security Reviews:</strong> Periodic security assessments</li>
             </ul>
           </section>
 
@@ -136,13 +135,10 @@ export default function PrivacyPage() {
                 <strong>Active Accounts:</strong> We retain your data for as long as your account is active and as needed to provide our services.
               </p>
               <p className="leading-relaxed">
-                <strong>Account Deletion:</strong> Upon account deletion request, we will delete your personal data within 30 days, except where we are required to retain it for legal, tax, or audit purposes (up to 7 years for financial records).
+                <strong>Account Deletion:</strong> Upon account deletion request, we will delete your personal data in a reasonable timeframe, except where we are required to retain it for legal or regulatory purposes.
               </p>
               <p className="leading-relaxed">
                 <strong>Message Data:</strong> Synced messages are retained while your account is active. You can delete individual messages or disconnect services at any time.
-              </p>
-              <p className="leading-relaxed">
-                <strong>Backups:</strong> Backup copies may persist for up to 90 days after deletion before being permanently removed.
               </p>
             </div>
           </section>
@@ -216,7 +212,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">13. Security Incident Response</h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              In the event of a data breach affecting your personal information, we will notify affected users within 72 hours of discovery via email and through our service. We will also notify relevant supervisory authorities as required by applicable law.
+              In the event of a data breach affecting your personal information, we will promptly notify affected users via email and through our service. We will also notify relevant supervisory authorities as required by applicable law.
             </p>
           </section>
 

@@ -193,7 +193,7 @@ export default function TermsPage() {
               <li>THIRD-PARTY SERVICE INTEGRATIONS OR THEIR FAILURES</li>
             </ul>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed uppercase text-sm mt-4">
-              IN NO EVENT SHALL OUR TOTAL LIABILITY TO YOU FOR ALL CLAIMS EXCEED THE GREATER OF (A) ONE HUNDRED U.S. DOLLARS (USD $100.00) OR (B) THE AMOUNTS PAID BY YOU TO US IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+              IN NO EVENT SHALL OUR TOTAL LIABILITY TO YOU FOR ALL CLAIMS EXCEED THE TOTAL AMOUNT PAID BY YOU TO US FOR THE SERVICE DURING THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
             </p>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed text-sm mt-4 normal-case">
               Some jurisdictions do not allow the limitation or exclusion of liability for incidental or consequential damages, so the above limitations may not apply to you. In such jurisdictions, our liability will be limited to the greatest extent permitted by law.
