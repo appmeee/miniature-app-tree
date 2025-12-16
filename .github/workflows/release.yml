@@ -98,111 +98,21 @@ jobs:
             apps/desktop/release/**/*.zip
           retention-days: 30
 
-  build-macos-intel:
-    name: Build macOS (Intel)
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.22'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install libolm
-        run: brew install libolm
-
-      - name: Build mautrix-imessage bridge (Intel)
-        run: |
-          mkdir -p apps/desktop/resources/bridges/imessage
-
-          # Clone mautrix-imessage from mau.dev
-          git clone https://mau.dev/mautrix/imessage.git /tmp/mautrix-imessage
-          cd /tmp/mautrix-imessage
-          git checkout ${{ env.MAUTRIX_IMESSAGE_COMMIT }}
-
-          # Build for macOS x64 (Intel) with libolm
-          # macos-15 runner uses /opt/homebrew on ARM but we need x64 build
-          export CGO_CFLAGS="-I/opt/homebrew/include -I/usr/local/include"
-          export CGO_LDFLAGS="-L/opt/homebrew/lib -L/usr/local/lib"
-          CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 go build -o mautrix-imessage .
-
-          # Move binary to resources
-          mv mautrix-imessage $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
-          chmod +x $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/mautrix-imessage
-
-          # Copy libolm dylib for runtime
-          cp /opt/homebrew/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
-          cp /usr/local/lib/libolm.3.dylib $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/ || \
-          echo "Warning: Could not copy libolm"
-
-          ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
-
-      - name: Generate Prisma client
-        run: cd apps/web && pnpm db:generate
-
-      - name: Build web application
-        run: cd apps/web && pnpm build
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
-          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
-
-      - name: Build desktop application
-        run: |
-          cd apps/desktop
-          pnpm run build
-          pnpm run copy:web
-
-      - name: Package desktop app (unsigned)
-        run: |
-          cd apps/desktop
-          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --x64 --config.mac.identity=null
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload DMG artifact (Intel)
-        uses: actions/upload-artifact@v4
-        with:
-          name: AppMeee-Desktop-macOS-Intel
-          path: |
-            apps/desktop/release/**/*.dmg
-            apps/desktop/release/**/*.zip
-          retention-days: 30
-
   release:
     name: Create Release
     runs-on: ubuntu-latest
-    needs: [build-macos, build-macos-intel]
+    needs: [build-macos]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download macOS ARM64 artifact
+      - name: Download macOS artifact
         uses: actions/download-artifact@v4
         with:
           name: AppMeee-Desktop-macOS
-          path: release/arm64
-
-      - name: Download macOS Intel artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: AppMeee-Desktop-macOS-Intel
-          path: release/x64
+          path: release
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -213,7 +123,6 @@ jobs:
           generate_release_notes: true
           files: |
             release/**/*.dmg
-            release/**/*.zip
           body: |
             ## AppMeee ${{ github.ref_name }}
 
@@ -221,12 +130,12 @@ jobs:
 
             ### Downloads
 
-            - **macOS (Apple Silicon)**: `AppMeee-Desktop-*-arm64.dmg`
-            - **macOS (Intel)**: `AppMeee-Desktop-*-x64.dmg`
+            - **macOS (Apple Silicon)**: Download the DMG below
+            - Intel Macs can run via Rosetta 2
 
             ### Installation
 
-            1. Download the appropriate DMG for your Mac
+            1. Download the DMG
             2. Open the DMG and drag AppMeee to Applications
             3. Launch AppMeee Desktop
             4. Grant Full Disk Access permission (System Settings > Privacy & Security)
@@ -235,6 +144,7 @@ jobs:
             ### Requirements
 
             - macOS 12.0 or later
+            - Apple Silicon Mac (Intel Macs supported via Rosetta 2)
             - Full Disk Access permission (required for iMessage sync)
 
             ### Included Components
