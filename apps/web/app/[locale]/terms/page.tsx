@@ -47,7 +47,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">3. Eligibility</h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              You must be at least 13 years old to use AppMeee. If you are between 13 and 18 years old, you must have parental or guardian consent to use this service. By using AppMeee, you represent and warrant that you meet these eligibility requirements and have the legal capacity to enter into these Terms.
+              You must be at least 13 years old, or the minimum legal age in your country or jurisdiction, to use AppMeee. If you are located in the European Economic Area (EEA), you must be at least 16 years old to use AppMeee. If you are between the minimum age and 18 years old, you must have parental or guardian consent to use this service. By using AppMeee, you represent and warrant that you meet these eligibility requirements and have the legal capacity to enter into these Terms.
             </p>
           </section>
 
