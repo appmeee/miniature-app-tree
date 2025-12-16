@@ -48,8 +48,8 @@ export default function PrivacyPage() {
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Device and Usage Information</h3>
-                <p className="leading-relaxed">We automatically collect device identifiers, IP addresses, browser type, operating system, and usage patterns to improve our service and maintain security.</p>
+                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Server Logs and Analytics</h3>
+                <p className="leading-relaxed">Standard server logs may capture IP addresses and request metadata for security purposes. We use third-party analytics services (such as Google Analytics) for anonymized usage statistics to help improve the service.</p>
               </div>
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">iMessage Data (Desktop App)</h3>
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
                 <li><strong>Do not allow humans to read</strong> your Google data unless you provide affirmative consent, it is necessary for security purposes, to comply with law, or the data is aggregated and anonymized for internal operations</li>
               </ul>
               <p className="mt-4 text-sm bg-blue-100 dark:bg-blue-900/50 p-3 rounded-lg">
-                <strong>Gmail Scopes Used:</strong> We request read-only access to Gmail messages (<code>gmail.readonly</code>) and the ability to send emails on your behalf (<code>gmail.send</code>) when you choose to reply through AppMeee. We do not request access to modify or delete your existing emails.
+                <strong>Gmail Access:</strong> We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. We do not modify or delete your existing emails.
               </p>
             </div>
           </section>
