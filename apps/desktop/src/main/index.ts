@@ -36,8 +36,8 @@ app.enableSandbox();
 // Configuration
 const isDev = process.env.NODE_ENV !== 'production';
 // webAppUrl is now set dynamically after the embedded server starts
-// Use HTTPS for production (embedded server uses HTTPS wrapper)
-let webAppUrl: string = isDev ? 'http://localhost:3000' : 'https://localhost:3000';
+// Always use HTTPS for localhost
+let webAppUrl: string = 'https://localhost:3000';
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -853,10 +853,10 @@ app.whenReady().then(async () => {
   // In development: connect to external web dev server
   // In production: start embedded Next.js server
   if (isDev) {
-    // Development mode - use external web server
-    webAppUrl = 'http://localhost:3000';
+    // Development mode - use external web server with HTTPS
+    webAppUrl = 'https://localhost:3000';
     console.log(`[App] Dev mode - connecting to external server at ${webAppUrl}`);
-    console.log('[App] Make sure to run "pnpm dev" in apps/web first!');
+    console.log('[App] Make sure to run "pnpm dev:https" in apps/web first!');
   } else {
     // Production mode - start embedded server
     console.log('[App] Starting embedded Next.js server...');
@@ -892,16 +892,16 @@ app.whenReady().then(async () => {
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        // Updated CSP to allow embedded HTTPS server, hCaptcha, and all required connections
+        // Updated CSP to allow embedded HTTPS server, hCaptcha, Google OAuth, and all required connections
         'Content-Security-Policy': [
           "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://localhost:* http://localhost:* https://127.0.0.1:* http://127.0.0.1:*; " +
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://localhost:* http://localhost:* https://js.hcaptcha.com https://newassets.hcaptcha.com; " +
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://localhost:* http://localhost:* https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.google.com https://*.gstatic.com https://accounts.google.com; " +
           "worker-src 'self' blob: https://newassets.hcaptcha.com; " +
-          "connect-src 'self' https://localhost:* http://localhost:* ws://localhost:* wss://localhost:* https://127.0.0.1:* http://127.0.0.1:* ws://127.0.0.1:* wss://127.0.0.1:* https://api.openai.com https://*.supabase.co wss://*.supabase.co https://*.discord.com wss://*.discord.com https://*.discord.gg wss://*.discord.gg https://discord.com wss://discord.com https://*.matrix.org wss://*.matrix.org https://sentry.io wss://sentry.io https://*.sentry.io wss://*.sentry.io https://*.hcaptcha.com; " +
+          "connect-src 'self' https://localhost:* http://localhost:* ws://localhost:* wss://localhost:* https://127.0.0.1:* http://127.0.0.1:* ws://127.0.0.1:* wss://127.0.0.1:* https://api.openai.com https://*.supabase.co wss://*.supabase.co https://*.discord.com wss://*.discord.com https://*.discord.gg wss://*.discord.gg https://discord.com wss://discord.com https://*.matrix.org wss://*.matrix.org https://sentry.io wss://sentry.io https://*.sentry.io wss://*.sentry.io https://*.hcaptcha.com https://*.google.com https://*.googleapis.com https://accounts.google.com https://play.google.com; " +
           "img-src 'self' data: https: http://localhost:* http://127.0.0.1:* blob:; " +
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com; " +
-          "font-src 'self' https://fonts.gstatic.com; " +
-          "frame-src 'self' https://*.hcaptcha.com;"
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com https://*.google.com https://*.gstatic.com; " +
+          "font-src 'self' https://fonts.gstatic.com https://*.google.com; " +
+          "frame-src 'self' https://*.hcaptcha.com https://*.google.com https://*.youtube.com https://accounts.google.com;"
         ]
       }
     });
@@ -1047,8 +1047,11 @@ app.on('web-contents-created', (_, contents) => {
   ];
 
   contents.on('will-navigate', (event, navigationUrl) => {
-    // Allow navigation to our app URLs
-    if (navigationUrl.startsWith(webAppUrl) || navigationUrl.startsWith('data:')) {
+    // Allow navigation to our app URLs (handle both http and https for dev mode)
+    if (navigationUrl.startsWith(webAppUrl) ||
+        navigationUrl.startsWith('data:') ||
+        navigationUrl.startsWith('http://localhost:3000') ||
+        navigationUrl.startsWith('https://localhost:3000')) {
       return;
     }
 

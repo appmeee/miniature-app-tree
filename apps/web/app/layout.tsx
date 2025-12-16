@@ -5,6 +5,9 @@ import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/react";
 import { locales, type Locale } from "@/lib/i18n/config";
 
+// Only load Vercel Analytics in production on Vercel
+const isVercel = process.env.VERCEL === '1';
+
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
@@ -42,7 +45,7 @@ export default async function RootLayout({
         <Providers>
           {children}
         </Providers>
-        <Analytics />
+        {isVercel && <Analytics />}
       </body>
     </html>
   );

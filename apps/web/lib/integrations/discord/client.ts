@@ -3,6 +3,8 @@ import { prisma } from '@/lib/db/prisma';
 import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
 import { ChannelType } from '@prisma/client';
 
+const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || 'https://localhost:3000/api/integrations/discord/auth';
+
 export interface DiscordMessageData {
   id: string;
   channelId: string;
@@ -113,7 +115,7 @@ export class DiscordClient {
     const params = new URLSearchParams({
       client_id: process.env.DISCORD_CLIENT_ID!,
       response_type: 'code',
-      redirect_uri: process.env.DISCORD_REDIRECT_URI!,
+      redirect_uri: DISCORD_REDIRECT_URI!,
       integration_type: '0',  // User installation (supports all scopes)
       scope: scopes.join(' '),
       permissions: permissions.toString(),  // Bot permissions
@@ -126,7 +128,7 @@ export class DiscordClient {
     console.log('Generated Discord OAuth URL:', authUrl);
     console.log('OAuth URL Parameters:', {
       client_id: process.env.DISCORD_CLIENT_ID,
-      redirect_uri: process.env.DISCORD_REDIRECT_URI,
+      redirect_uri: DISCORD_REDIRECT_URI,
       integration_type: '1',
       scopes: scopes.join(' '),
       permissions: permissions.toString(),
@@ -151,7 +153,7 @@ export class DiscordClient {
         client_secret: process.env.DISCORD_CLIENT_SECRET!,
         grant_type: 'authorization_code',
         code,
-        redirect_uri: process.env.DISCORD_REDIRECT_URI!,
+        redirect_uri: DISCORD_REDIRECT_URI!,
       }),
     });
 

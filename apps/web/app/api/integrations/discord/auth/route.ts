@@ -4,6 +4,8 @@ import { DiscordClient } from '@/lib/integrations/discord/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/db/prisma';
 
+const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || 'https://localhost:3000/api/integrations/discord/auth';
+
 const stateSchema = z.object({
   userId: z.string(),
   returnUrl: z.string().optional(),
@@ -56,7 +58,7 @@ export async function GET(request: NextRequest) {
       console.log('State being sent:', state);
       console.log('Environment variables check:');
       console.log('DISCORD_CLIENT_ID:', process.env.DISCORD_CLIENT_ID);
-      console.log('DISCORD_REDIRECT_URI:', process.env.DISCORD_REDIRECT_URI);
+      console.log('DISCORD_REDIRECT_URI:', DISCORD_REDIRECT_URI);
 
       return NextResponse.redirect(authUrl);
     }

@@ -44,19 +44,21 @@ export class GmailSyncService {
         }
       }
 
-      // Update last sync timestamp
-      await prisma.channel.update({
+      // Update last sync timestamp - find the channel first since accountId varies
+      const channel = await prisma.channel.findFirst({
         where: {
-          userId_type_accountId: {
-            userId: this.userId,
-            type: ChannelType.GMAIL,
-            accountId: 'primary',
-          },
-        },
-        data: {
-          lastSyncAt: new Date(),
+          userId: this.userId,
+          type: ChannelType.GMAIL,
+          isActive: true,
         },
       });
+
+      if (channel) {
+        await prisma.channel.update({
+          where: { id: channel.id },
+          data: { lastSyncAt: new Date() },
+        });
+      }
 
       // Log successful sync
       await auditLogger.log({
