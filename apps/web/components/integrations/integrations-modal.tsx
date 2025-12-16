@@ -120,6 +120,7 @@ interface GmailStatus {
   username?: string;
   name?: string;
   lastSyncAt?: string;
+  error?: string;
 }
 
 export function IntegrationsModal({ open, onOpenChange, initialPlatform }: IntegrationsModalProps) {
@@ -170,7 +171,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
   const getBridgeStatus = useCallback((platform: Platform) => {
     // Gmail uses direct OAuth, not Matrix bridge
     if (platform.id === 'gmail') {
-      return gmailStatus ? { connected: gmailStatus.connected, username: gmailStatus.username } : null;
+      return gmailStatus ? { connected: gmailStatus.connected, username: gmailStatus.username, error: gmailStatus.error } : null;
     }
     if (!platform.bridgeType) return null;
     return bridgeStatuses[platform.bridgeType];
