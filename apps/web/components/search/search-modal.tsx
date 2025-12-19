@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -20,167 +20,306 @@ import {
   AtSign,
   Filter,
   X,
-  ChevronRight
+  ChevronRight,
+  Loader2,
+  Phone
 } from 'lucide-react'
-import { GmailIcon, SlackIcon, DiscordIcon } from '@/components/icons/channel-icons'
+import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { formatDistanceToNow } from 'date-fns'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface SearchModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSelectConversation?: (conversationId: string) => void
 }
 
-// Placeholder search results - will be populated from real data
-const mockResults = {
-  messages: [
-    {
-      id: '1',
-      content: 'Sample message content. Connect your channels to search real messages.',
-      author: 'User A',
-      channel: 'slack',
-      channelName: '#channel',
-      timestamp: new Date(),
-      hasAttachment: false
-    },
-    {
-      id: '2',
-      content: 'Another sample message for search demonstration purposes.',
-      author: 'User B',
-      channel: 'discord',
-      channelName: 'server',
-      timestamp: new Date(Date.now() - 86400000)
-    },
-    {
-      id: '3',
-      content: 'Third sample message. Your real messages will appear here after connecting accounts.',
-      author: 'User C',
-      channel: 'gmail',
-      channelName: 'Email',
-      timestamp: new Date(Date.now() - 172800000)
-    }
-  ],
-  people: [
-    {
-      id: '1',
-      name: 'Contact 1',
-      email: 'contact1@example.com',
-      avatar: undefined as string | undefined,
-      lastActive: 'Active now',
-      channels: ['slack', 'discord']
-    },
-    {
-      id: '2',
-      name: 'Contact 2',
-      email: 'contact2@example.com',
-      avatar: undefined as string | undefined,
-      lastActive: '2 hours ago',
-      channels: ['discord']
-    },
-    {
-      id: '3',
-      name: 'Contact 3',
-      email: 'contact3@example.com',
-      avatar: undefined as string | undefined,
-      lastActive: 'Yesterday',
-      channels: ['gmail', 'slack']
-    }
-  ],
-  channels: [
-    {
-      id: '1',
-      name: '#general',
-      platform: 'slack',
-      description: 'General channel placeholder',
-      memberCount: 0,
-      lastActivity: 'Recently'
-    },
-    {
-      id: '2',
-      name: 'server',
-      platform: 'discord',
-      description: 'Discord server placeholder',
-      memberCount: 0,
-      lastActivity: 'Recently'
-    },
-    {
-      id: '3',
-      name: 'inbox',
-      platform: 'gmail',
-      description: 'Email inbox placeholder',
-      memberCount: 0,
-      lastActivity: 'Recently'
-    }
-  ]
+interface SearchResult {
+  id: string
+  content: string
+  author: string
+  channel: string
+  channelName: string
+  conversationId?: string
+  timestamp: Date
+  hasAttachment?: boolean
 }
 
-export function SearchModal({ open, onOpenChange }: SearchModalProps) {
-  const [search, setSearch] = React.useState('')
-  const [activeTab, setActiveTab] = React.useState('all')
-  const [filters, setFilters] = React.useState({
+interface ConversationResult {
+  id: string
+  title: string
+  platform: string
+  description: string
+  lastActivity: Date
+  externalId?: string
+}
+
+interface ContactResult {
+  id: string
+  name: string
+  email?: string
+  phone?: string
+  avatar?: string
+  lastActive?: Date
+}
+
+interface SearchResults {
+  messages: SearchResult[]
+  conversations: ConversationResult[]
+  contacts: ContactResult[]
+}
+
+export function SearchModal({ open, onOpenChange, onSelectConversation }: SearchModalProps) {
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 300)
+  const [activeTab, setActiveTab] = useState('all')
+  const [filters, setFilters] = useState({
     channel: 'all',
     dateRange: 'all',
     hasAttachment: false
   })
-  const [showFilters, setShowFilters] = React.useState(false)
+  const [showFilters, setShowFilters] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [results, setResults] = useState<SearchResults>({
+    messages: [],
+    conversations: [],
+    contacts: []
+  })
+  const [recentSearches, setRecentSearches] = useState<string[]>([])
   const inputRef = React.useRef<HTMLInputElement>(null)
 
-  React.useEffect(() => {
+  // Matrix context for searching rooms
+  const { rooms, isConnected: matrixConnected } = useMatrixCore()
+
+  // Load recent searches from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('recentSearches')
+    if (saved) {
+      try {
+        setRecentSearches(JSON.parse(saved))
+      } catch {
+        // Ignore parse errors
+      }
+    }
+  }, [])
+
+  // Save search to recent searches
+  const saveRecentSearch = useCallback((term: string) => {
+    if (!term.trim()) return
+    setRecentSearches(prev => {
+      const updated = [term, ...prev.filter(s => s !== term)].slice(0, 5)
+      localStorage.setItem('recentSearches', JSON.stringify(updated))
+      return updated
+    })
+  }, [])
+
+  // Clear all recent searches
+  const clearAllRecentSearches = useCallback(() => {
+    setRecentSearches([])
+    localStorage.removeItem('recentSearches')
+  }, [])
+
+  // Remove a single recent search
+  const removeRecentSearch = useCallback((term: string) => {
+    setRecentSearches(prev => {
+      const updated = prev.filter(s => s !== term)
+      localStorage.setItem('recentSearches', JSON.stringify(updated))
+      return updated
+    })
+  }, [])
+
+  useEffect(() => {
     if (open) {
       setSearch('')
       setActiveTab('all')
+      setResults({ messages: [], conversations: [], contacts: [] })
       setTimeout(() => inputRef.current?.focus(), 100)
     }
   }, [open])
 
+  // Client-side search (Matrix rooms) - primary search method for privacy
+  // Server API is optional fallback for any server-stored data
+  useEffect(() => {
+    if (!debouncedSearch.trim()) {
+      setResults({ messages: [], conversations: [], contacts: [] })
+      return
+    }
+
+    const performSearch = async () => {
+      setIsLoading(true)
+
+      try {
+        const searchLower = debouncedSearch.toLowerCase()
+        const isPhoneSearch = /^[\d+\-\s()]+$/.test(debouncedSearch.replace(/\s/g, ''))
+
+        // Primary: Client-side Matrix search (privacy-first)
+        let matrixMessages: SearchResult[] = []
+        let matrixConversations: ConversationResult[] = []
+
+        if (matrixConnected && rooms?.length > 0) {
+          for (const room of rooms) {
+            const roomName = room.name || ''
+            const roomId = room.roomId || ''
+
+            // Detect platform from room members
+            let platform = 'matrix'
+            const members = room.getJoinedMembers?.() || []
+            for (const member of members) {
+              const userId = member.userId?.toLowerCase() || ''
+              if (userId.includes('discord')) platform = 'discord'
+              else if (userId.includes('whatsapp')) platform = 'whatsapp'
+              else if (userId.includes('slack')) platform = 'slack'
+              else if (userId.includes('imessage')) platform = 'imessage'
+            }
+
+            // Filter by channel if specified
+            if (filters.channel !== 'all' && platform !== filters.channel && filters.channel !== 'matrix') {
+              continue
+            }
+
+            // Check if room matches search (name or room ID for phone numbers)
+            const nameMatches = roomName.toLowerCase().includes(searchLower)
+            const idMatches = isPhoneSearch && roomId.toLowerCase().includes(debouncedSearch.replace(/[\s\-()]/g, '').toLowerCase())
+
+            if (nameMatches || idMatches) {
+              matrixConversations.push({
+                id: `matrix:${roomId}`,
+                title: roomName || 'Matrix Room',
+                platform,
+                description: `${members.length} members`,
+                lastActivity: new Date(),
+                externalId: roomId
+              })
+            }
+
+            // Search in room timeline
+            const timeline = room.getLiveTimeline?.()
+            const events = timeline?.getEvents?.() || []
+
+            // Get date filter
+            let dateFilter: Date | undefined
+            if (filters.dateRange !== 'all') {
+              const now = new Date()
+              switch (filters.dateRange) {
+                case 'today':
+                  dateFilter = new Date(now.setHours(0, 0, 0, 0))
+                  break
+                case 'week':
+                  dateFilter = new Date(now.setDate(now.getDate() - 7))
+                  break
+                case 'month':
+                  dateFilter = new Date(now.setMonth(now.getMonth() - 1))
+                  break
+              }
+            }
+
+            for (const event of events.slice(-200)) { // Search last 200 events per room
+              if (event.getType?.() !== 'm.room.message') continue
+
+              const content = event.getContent?.()
+              const body = content?.body || ''
+              const eventDate = event.getDate?.()
+
+              // Apply date filter
+              if (dateFilter && eventDate && eventDate < dateFilter) continue
+
+              // Apply attachment filter
+              const hasAttachment = content?.msgtype === 'm.file' || content?.msgtype === 'm.image'
+              if (filters.hasAttachment && !hasAttachment) continue
+
+              // Check if message matches search
+              const sender = event.getSender?.()
+              const senderMember = room.getMember?.(sender)
+              const displayName = senderMember?.name || sender?.split(':')[0]?.replace('@', '') || 'Unknown'
+
+              const bodyMatches = body.toLowerCase().includes(searchLower)
+              const senderMatches = displayName.toLowerCase().includes(searchLower)
+
+              if (bodyMatches || senderMatches) {
+                matrixMessages.push({
+                  id: event.getId?.() || `matrix-${Date.now()}-${Math.random()}`,
+                  content: body,
+                  author: displayName,
+                  channel: platform,
+                  channelName: roomName || 'Matrix Room',
+                  conversationId: `matrix:${roomId}`,
+                  timestamp: eventDate || new Date(),
+                  hasAttachment
+                })
+              }
+            }
+          }
+        }
+
+        // Sort messages by timestamp (newest first)
+        matrixMessages.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+
+        // Limit results
+        matrixMessages = matrixMessages.slice(0, 100)
+
+        setResults({
+          messages: matrixMessages,
+          conversations: matrixConversations,
+          contacts: [] // Contacts would come from server if needed
+        })
+
+        // Save to recent searches
+        saveRecentSearch(debouncedSearch)
+      } catch (error) {
+        console.error('[Search] Error:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    performSearch()
+  }, [debouncedSearch, filters, matrixConnected, rooms, saveRecentSearch])
+
   const getChannelIcon = (channel: string) => {
-    switch (channel) {
+    switch (channel.toLowerCase()) {
       case 'gmail': return GmailIcon
       case 'slack': return SlackIcon
       case 'discord': return DiscordIcon
+      case 'imessage': return IMessageIcon
+      case 'whatsapp': return WhatsAppIcon
       default: return MessageSquare
     }
   }
 
   const highlightMatch = (text: string, query: string) => {
     if (!query) return text
-    const parts = text.split(new RegExp(`(${query})`, 'gi'))
-    return (
-      <>
-        {parts.map((part, i) =>
-          part.toLowerCase() === query.toLowerCase() ? (
-            <mark key={i} className="bg-yellow-200 dark:bg-yellow-900/50 text-inherit rounded-sm px-0.5">
-              {part}
-            </mark>
-          ) : (
-            part
-          )
-        )}
-      </>
-    )
+    try {
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const parts = text.split(new RegExp(`(${escapedQuery})`, 'gi'))
+      return (
+        <>
+          {parts.map((part, i) =>
+            part.toLowerCase() === query.toLowerCase() ? (
+              <mark key={i} className="bg-yellow-200 dark:bg-yellow-900/50 text-inherit rounded-sm px-0.5">
+                {part}
+              </mark>
+            ) : (
+              part
+            )
+          )}
+        </>
+      )
+    } catch {
+      return text
+    }
   }
 
-  const filteredResults = React.useMemo(() => {
-    if (!search) return { messages: [], people: [], channels: [] }
-
-    const searchLower = search.toLowerCase()
-    return {
-      messages: mockResults.messages.filter(msg =>
-        msg.content.toLowerCase().includes(searchLower) ||
-        msg.author.toLowerCase().includes(searchLower)
-      ),
-      people: mockResults.people.filter(person =>
-        person.name.toLowerCase().includes(searchLower) ||
-        person.email.toLowerCase().includes(searchLower)
-      ),
-      channels: mockResults.channels.filter(channel =>
-        channel.name.toLowerCase().includes(searchLower) ||
-        channel.description.toLowerCase().includes(searchLower)
-      )
+  const handleSelectResult = (conversationId: string | undefined) => {
+    if (conversationId) {
+      onSelectConversation?.(conversationId)
+      onOpenChange(false)
     }
-  }, [search])
+  }
 
-  const totalResults = filteredResults.messages.length + filteredResults.people.length + filteredResults.channels.length
+  const totalResults = results.messages.length + results.conversations.length + results.contacts.length
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -195,7 +334,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
               ref={inputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search messages, people, or channels..."
+              placeholder="Search messages, people, phone numbers..."
               className="pl-10 pr-10 h-11"
             />
             {search && (
@@ -238,6 +377,9 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                   <option value="gmail">Gmail</option>
                   <option value="slack">Slack</option>
                   <option value="discord">Discord</option>
+                  <option value="imessage">iMessage</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="matrix">Matrix</option>
                 </select>
 
                 <select
@@ -272,7 +414,7 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
               <TabsList className="w-full justify-start">
                 <TabsTrigger value="all" className="gap-2">
                   All
-                  {totalResults > 0 && (
+                  {!isLoading && totalResults > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
                       {totalResults}
                     </Badge>
@@ -280,25 +422,25 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
                 </TabsTrigger>
                 <TabsTrigger value="messages" className="gap-2">
                   Messages
-                  {filteredResults.messages.length > 0 && (
+                  {!isLoading && results.messages.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
-                      {filteredResults.messages.length}
+                      {results.messages.length}
                     </Badge>
                   )}
                 </TabsTrigger>
-                <TabsTrigger value="people" className="gap-2">
-                  People
-                  {filteredResults.people.length > 0 && (
+                <TabsTrigger value="conversations" className="gap-2">
+                  Conversations
+                  {!isLoading && results.conversations.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
-                      {filteredResults.people.length}
+                      {results.conversations.length}
                     </Badge>
                   )}
                 </TabsTrigger>
-                <TabsTrigger value="channels" className="gap-2">
-                  Channels
-                  {filteredResults.channels.length > 0 && (
+                <TabsTrigger value="contacts" className="gap-2">
+                  Contacts
+                  {!isLoading && results.contacts.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
-                      {filteredResults.channels.length}
+                      {results.contacts.length}
                     </Badge>
                   )}
                 </TabsTrigger>
@@ -307,262 +449,126 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
 
             <ScrollArea className="flex-1 overflow-auto">
               <div className="p-4 pb-6">
-                {/* All Results */}
-                <TabsContent value="all" className="mt-0 space-y-6">
-                  {filteredResults.messages.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
-                        Messages
-                        <span className="text-xs">{filteredResults.messages.length} results</span>
-                      </h3>
-                      <div className="space-y-2">
-                        {filteredResults.messages.slice(0, 3).map((msg) => {
-                          const Icon = getChannelIcon(msg.channel)
-                          return (
-                            <button
-                              key={msg.id}
-                              type="button"
-                              className={cn(
-                                "w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                              )}
-                            >
-                              <div className="flex items-start gap-3">
-                                <Icon size={16} className="mt-0.5 text-muted-foreground" />
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <span className="font-medium text-sm">{msg.author}</span>
-                                    <span className="text-xs text-muted-foreground">{msg.channelName}</span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {msg.timestamp.toLocaleDateString()}
-                                    </span>
-                                  </div>
-                                  <p className="text-sm text-muted-foreground line-clamp-2">
-                                    {highlightMatch(msg.content, search)}
-                                  </p>
-                                </div>
-                                <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                      {filteredResults.messages.length > 3 && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('messages')}
-                          className="text-sm text-primary hover:underline mt-2"
-                        >
-                          View all {filteredResults.messages.length} messages
-                        </button>
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    {/* All Results */}
+                    <TabsContent value="all" className="mt-0 space-y-6">
+                      {totalResults === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No results found for &ldquo;{search}&rdquo;
+                        </div>
+                      ) : (
+                        <>
+                          {results.messages.length > 0 && (
+                            <ResultSection
+                              title="Messages"
+                              count={results.messages.length}
+                              items={results.messages.slice(0, 5)}
+                              search={search}
+                              type="messages"
+                              onViewAll={() => setActiveTab('messages')}
+                              onSelect={handleSelectResult}
+                              getChannelIcon={getChannelIcon}
+                              highlightMatch={highlightMatch}
+                            />
+                          )}
+
+                          {results.conversations.length > 0 && (
+                            <ConversationSection
+                              title="Conversations"
+                              count={results.conversations.length}
+                              items={results.conversations.slice(0, 5)}
+                              search={search}
+                              onViewAll={() => setActiveTab('conversations')}
+                              onSelect={handleSelectResult}
+                              getChannelIcon={getChannelIcon}
+                              highlightMatch={highlightMatch}
+                            />
+                          )}
+
+                          {results.contacts.length > 0 && (
+                            <ContactSection
+                              title="Contacts"
+                              count={results.contacts.length}
+                              items={results.contacts.slice(0, 5)}
+                              search={search}
+                              onViewAll={() => setActiveTab('contacts')}
+                              highlightMatch={highlightMatch}
+                            />
+                          )}
+                        </>
                       )}
-                    </div>
-                  )}
+                    </TabsContent>
 
-                  {filteredResults.people.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
-                        People
-                        <span className="text-xs">{filteredResults.people.length} results</span>
-                      </h3>
-                      <div className="space-y-2">
-                        {filteredResults.people.slice(0, 3).map((person) => (
-                          <button
-                            key={person.id}
-                            type="button"
-                            className="w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                          >
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-10 w-10">
-                                <AvatarFallback>
-                                  {person.name[0] || <User className="h-5 w-5" />}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1">
-                                <p className="font-medium text-sm">
-                                  {highlightMatch(person.name, search)}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {highlightMatch(person.email, search)}
-                                </p>
-                              </div>
-                              <span className="text-xs text-muted-foreground">{person.lastActive}</span>
-                              <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    {/* Messages Tab */}
+                    <TabsContent value="messages" className="mt-0">
+                      {results.messages.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No messages found for &ldquo;{search}&rdquo;
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {results.messages.map((msg) => (
+                            <MessageResultItem
+                              key={msg.id}
+                              message={msg}
+                              search={search}
+                              onSelect={handleSelectResult}
+                              getChannelIcon={getChannelIcon}
+                              highlightMatch={highlightMatch}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </TabsContent>
 
-                  {filteredResults.channels.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
-                        Channels
-                        <span className="text-xs">{filteredResults.channels.length} results</span>
-                      </h3>
-                      <div className="space-y-2">
-                        {filteredResults.channels.map((channel) => {
-                          const Icon = getChannelIcon(channel.platform)
-                          return (
-                            <button
-                              key={channel.id}
-                              type="button"
-                              className="w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                            >
-                              <div className="flex items-center gap-3">
-                                <Icon size={16} className="text-muted-foreground" />
-                                <div className="flex-1">
-                                  <p className="font-medium text-sm">
-                                    {highlightMatch(channel.name, search)}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {highlightMatch(channel.description, search)}
-                                  </p>
-                                </div>
-                                <div className="text-right">
-                                  <p className="text-xs text-muted-foreground">{channel.memberCount} members</p>
-                                  <p className="text-xs text-muted-foreground">{channel.lastActivity}</p>
-                                </div>
-                                <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </TabsContent>
+                    {/* Conversations Tab */}
+                    <TabsContent value="conversations" className="mt-0">
+                      {results.conversations.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No conversations found for &ldquo;{search}&rdquo;
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {results.conversations.map((conv) => (
+                            <ConversationResultItem
+                              key={conv.id}
+                              conversation={conv}
+                              search={search}
+                              onSelect={handleSelectResult}
+                              getChannelIcon={getChannelIcon}
+                              highlightMatch={highlightMatch}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </TabsContent>
 
-                {/* Messages Tab */}
-                <TabsContent value="messages" className="mt-0">
-                  {filteredResults.messages.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No messages found for &ldquo;{search}&rdquo;
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredResults.messages.map((msg) => {
-                        const Icon = getChannelIcon(msg.channel)
-                        return (
-                          <button
-                            key={msg.id}
-                            type="button"
-                            className="w-full p-4 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                          >
-                            <div className="flex items-start gap-3">
-                              <Icon size={20} className="mt-0.5 text-muted-foreground" />
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <span className="font-medium">{msg.author}</span>
-                                  <span className="text-sm text-muted-foreground">{msg.channelName}</span>
-                                  <span className="text-sm text-muted-foreground">
-                                    {msg.timestamp.toLocaleDateString()}
-                                  </span>
-                                  {msg.hasAttachment && (
-                                    <Badge variant="outline" className="text-xs">
-                                      Has attachment
-                                    </Badge>
-                                  )}
-                                </div>
-                                <p className="text-sm text-muted-foreground">
-                                  {highlightMatch(msg.content, search)}
-                                </p>
-                              </div>
-                              <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                </TabsContent>
-
-                {/* People Tab */}
-                <TabsContent value="people" className="mt-0">
-                  {filteredResults.people.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No people found for &ldquo;{search}&rdquo;
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredResults.people.map((person) => (
-                        <button
-                          key={person.id}
-                          type="button"
-                          className="w-full p-4 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                        >
-                          <div className="flex items-center gap-4">
-                            <Avatar className="h-12 w-12">
-                              <AvatarImage src={person.avatar} />
-                              <AvatarFallback>
-                                {person.avatar ? person.name[0] : <User className="h-6 w-6" />}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1">
-                              <p className="font-medium">
-                                {highlightMatch(person.name, search)}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
-                                {highlightMatch(person.email, search)}
-                              </p>
-                              <div className="flex gap-2 mt-1">
-                                {person.channels.map(channel => {
-                                  const Icon = getChannelIcon(channel)
-                                  return <Icon key={channel} size={14} className="text-muted-foreground" />
-                                })}
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm text-muted-foreground">{person.lastActive}</p>
-                            </div>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </TabsContent>
-
-                {/* Channels Tab */}
-                <TabsContent value="channels" className="mt-0">
-                  {filteredResults.channels.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No channels found for &ldquo;{search}&rdquo;
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredResults.channels.map((channel) => {
-                        const Icon = getChannelIcon(channel.platform)
-                        return (
-                          <button
-                            key={channel.id}
-                            type="button"
-                            className="w-full p-4 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
-                          >
-                            <div className="flex items-center gap-4">
-                              <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
-                                <Icon size={20} />
-                              </div>
-                              <div className="flex-1">
-                                <p className="font-medium">
-                                  {highlightMatch(channel.name, search)}
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                  {highlightMatch(channel.description, search)}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-sm font-medium">{channel.memberCount} members</p>
-                                <p className="text-xs text-muted-foreground">{channel.lastActivity}</p>
-                              </div>
-                              <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                </TabsContent>
+                    {/* Contacts Tab */}
+                    <TabsContent value="contacts" className="mt-0">
+                      {results.contacts.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No contacts found for &ldquo;{search}&rdquo;
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {results.contacts.map((contact) => (
+                            <ContactResultItem
+                              key={contact.id}
+                              contact={contact}
+                              search={search}
+                              highlightMatch={highlightMatch}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </TabsContent>
+                  </>
+                )}
               </div>
             </ScrollArea>
           </Tabs>
@@ -570,33 +576,64 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
           /* Recent Searches / Quick Access */
           <ScrollArea className="overflow-auto">
             <div className="p-4 space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-3">Recent Searches</h3>
-                <div className="space-y-1">
-                  {['Q4 budget', 'staging deployment', 'team meeting', 'project apollo'].map((term) => (
-                    <button
-                      key={term}
-                      type="button"
-                      onClick={() => setSearch(term)}
-                      className="w-full px-3 py-2 text-sm text-left rounded-md hover:bg-accent transition-colors flex items-center gap-2"
+              {recentSearches.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">Recent Searches</h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearAllRecentSearches}
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      <Search className="h-3 w-3 text-muted-foreground" />
-                      {term}
-                    </button>
-                  ))}
+                      Clear all
+                    </Button>
+                  </div>
+                  <div className="space-y-1">
+                    {recentSearches.map((term) => (
+                      <div
+                        key={term}
+                        className="group flex items-center gap-2 px-3 py-2 rounded-md hover:bg-accent transition-colors"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSearch(term)}
+                          className="flex-1 text-sm text-left flex items-center gap-2"
+                        >
+                          <Search className="h-3 w-3 text-muted-foreground" />
+                          {term}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            removeRecentSearch(term)
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted transition-opacity"
+                          aria-label={`Remove "${term}" from recent searches`}
+                        >
+                          <X className="h-3 w-3 text-muted-foreground" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
                 <h3 className="text-sm font-medium text-muted-foreground mb-3">Search Tips</h3>
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    <span>Search by phone number for iMessage contacts</span>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <AtSign className="h-4 w-4" />
-                    <span>Use @ to search for people</span>
+                    <span>Search for people by name or email</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Hash className="h-4 w-4" />
-                    <span>Use # to search for channels</span>
+                    <span>Search conversation names</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
@@ -632,5 +669,272 @@ export function SearchModal({ open, onOpenChange }: SearchModalProps) {
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Sub-components for cleaner code
+
+interface ResultSectionProps {
+  title: string
+  count: number
+  items: SearchResult[]
+  search: string
+  type: string
+  onViewAll: () => void
+  onSelect: (id: string | undefined) => void
+  getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
+  highlightMatch: (text: string, query: string) => React.ReactNode
+}
+
+function ResultSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch }: ResultSectionProps) {
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
+        {title}
+        <span className="text-xs">{count} results</span>
+      </h3>
+      <div className="space-y-2">
+        {items.map((msg) => (
+          <MessageResultItem
+            key={msg.id}
+            message={msg}
+            search={search}
+            onSelect={onSelect}
+            getChannelIcon={getChannelIcon}
+            highlightMatch={highlightMatch}
+            compact
+          />
+        ))}
+      </div>
+      {count > 5 && (
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-sm text-primary hover:underline mt-2"
+        >
+          View all {count} messages
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface MessageResultItemProps {
+  message: SearchResult
+  search: string
+  onSelect: (id: string | undefined) => void
+  getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
+  highlightMatch: (text: string, query: string) => React.ReactNode
+  compact?: boolean
+}
+
+function MessageResultItem({ message, search, onSelect, getChannelIcon, highlightMatch, compact }: MessageResultItemProps) {
+  const Icon = getChannelIcon(message.channel)
+  return (
+    <button
+      type="button"
+      className={cn(
+        "w-full rounded-lg border hover:bg-accent/50 transition-colors text-left group",
+        compact ? "p-3" : "p-4"
+      )}
+      onClick={() => onSelect(message.conversationId)}
+    >
+      <div className="flex items-start gap-3">
+        <Icon size={compact ? 16 : 20} className="mt-0.5 text-muted-foreground flex-shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="font-medium text-sm">{message.author}</span>
+            <span className="text-xs text-muted-foreground">{message.channelName}</span>
+            <span className="text-xs text-muted-foreground">
+              {formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}
+            </span>
+            {message.hasAttachment && (
+              <Badge variant="outline" className="text-xs">
+                Attachment
+              </Badge>
+            )}
+          </div>
+          <p className={cn("text-sm text-muted-foreground", compact ? "line-clamp-2" : "")}>
+            {highlightMatch(message.content, search)}
+          </p>
+        </div>
+        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+      </div>
+    </button>
+  )
+}
+
+interface ConversationSectionProps {
+  title: string
+  count: number
+  items: ConversationResult[]
+  search: string
+  onViewAll: () => void
+  onSelect: (id: string) => void
+  getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
+  highlightMatch: (text: string, query: string) => React.ReactNode
+}
+
+function ConversationSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch }: ConversationSectionProps) {
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
+        {title}
+        <span className="text-xs">{count} results</span>
+      </h3>
+      <div className="space-y-2">
+        {items.map((conv) => (
+          <ConversationResultItem
+            key={conv.id}
+            conversation={conv}
+            search={search}
+            onSelect={onSelect}
+            getChannelIcon={getChannelIcon}
+            highlightMatch={highlightMatch}
+          />
+        ))}
+      </div>
+      {count > 5 && (
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-sm text-primary hover:underline mt-2"
+        >
+          View all {count} conversations
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface ConversationResultItemProps {
+  conversation: ConversationResult
+  search: string
+  onSelect: (id: string) => void
+  getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
+  highlightMatch: (text: string, query: string) => React.ReactNode
+}
+
+function ConversationResultItem({ conversation, search, onSelect, getChannelIcon, highlightMatch }: ConversationResultItemProps) {
+  const Icon = getChannelIcon(conversation.platform)
+  // Check if title looks like a phone number
+  const isPhoneNumber = /^[\d+\-\s()]+$/.test(conversation.title.replace(/\s/g, ''))
+
+  return (
+    <button
+      type="button"
+      className="w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
+      onClick={() => onSelect(conversation.id)}
+    >
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center flex-shrink-0">
+          <Icon size={20} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="font-medium text-sm truncate">
+              {highlightMatch(conversation.title, search)}
+            </p>
+            {isPhoneNumber && (
+              <Phone className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {conversation.description}
+          </p>
+        </div>
+        <div className="text-right flex-shrink-0">
+          <p className="text-xs text-muted-foreground">
+            {formatDistanceToNow(new Date(conversation.lastActivity), { addSuffix: true })}
+          </p>
+        </div>
+        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+      </div>
+    </button>
+  )
+}
+
+interface ContactSectionProps {
+  title: string
+  count: number
+  items: ContactResult[]
+  search: string
+  onViewAll: () => void
+  highlightMatch: (text: string, query: string) => React.ReactNode
+}
+
+function ContactSection({ title, count, items, search, onViewAll, highlightMatch }: ContactSectionProps) {
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
+        {title}
+        <span className="text-xs">{count} results</span>
+      </h3>
+      <div className="space-y-2">
+        {items.map((contact) => (
+          <ContactResultItem
+            key={contact.id}
+            contact={contact}
+            search={search}
+            highlightMatch={highlightMatch}
+          />
+        ))}
+      </div>
+      {count > 5 && (
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="text-sm text-primary hover:underline mt-2"
+        >
+          View all {count} contacts
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface ContactResultItemProps {
+  contact: ContactResult
+  search: string
+  highlightMatch: (text: string, query: string) => React.ReactNode
+}
+
+function ContactResultItem({ contact, search, highlightMatch }: ContactResultItemProps) {
+  return (
+    <button
+      type="button"
+      className="w-full p-3 rounded-lg border hover:bg-accent/50 transition-colors text-left group"
+    >
+      <div className="flex items-center gap-3">
+        <Avatar className="h-10 w-10">
+          {contact.avatar && <AvatarImage src={contact.avatar} />}
+          <AvatarFallback>
+            {contact.name?.[0]?.toUpperCase() || <User className="h-5 w-5" />}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm">
+            {highlightMatch(contact.name, search)}
+          </p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {contact.email && (
+              <span>{highlightMatch(contact.email, search)}</span>
+            )}
+            {contact.phone && (
+              <span className="flex items-center gap-1">
+                <Phone className="h-3 w-3" />
+                {highlightMatch(contact.phone, search)}
+              </span>
+            )}
+          </div>
+        </div>
+        {contact.lastActive && (
+          <span className="text-xs text-muted-foreground">
+            {formatDistanceToNow(new Date(contact.lastActive), { addSuffix: true })}
+          </span>
+        )}
+        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+      </div>
+    </button>
   )
 }

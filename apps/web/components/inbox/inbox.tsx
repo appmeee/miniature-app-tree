@@ -1,8 +1,14 @@
 'use client'
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react'
+import React, { useEffect, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { format, isToday, isYesterday, startOfHour } from 'date-fns'
+import {
+  isToday,
+  isYesterday,
+  isThisWeek,
+  format,
+  differenceInMinutes
+} from 'date-fns'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -11,11 +17,9 @@ import { cn } from '@/lib/utils'
 import { designSystem as ds } from '@/lib/design-system'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useTranslation } from '@/lib/i18n'
 import {
   MessageSquare,
-  ChevronDown,
-  ChevronRight,
-  Clock,
   Star,
   Archive,
   Sparkles,
@@ -23,9 +27,22 @@ import {
   Users,
   ShoppingBag,
   Hash,
-  Zap,
-  Mail
+  Mail,
+  MoreHorizontal,
+  Paperclip,
+  Filter,
+  ChevronDown,
+  AlertCircle,
+  Inbox as InboxIcon,
+  Check
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   GmailIcon,
   SlackIcon,
@@ -36,17 +53,46 @@ import {
 } from '@/components/icons/channel-icons'
 import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
 
-// UnifiedMessage imported from store
+// Translation function type for time formatting
+type TimeTranslator = (key: string, params?: Record<string, string | number>) => string
 
-// Platform configuration
+// Platform configuration with brand colors
 const platformConfig = {
-  discord: { icon: DiscordIcon, color: ds.colors.platforms.discord.base },
-  slack: { icon: SlackIcon, color: ds.colors.platforms.slack.base },
-  gmail: { icon: GmailIcon, color: ds.colors.platforms.gmail.base },
-  imessage: { icon: IMessageIcon, color: ds.colors.platforms.imessage.base },
-  whatsapp: { icon: WhatsAppIcon, color: ds.colors.platforms.whatsapp.base },
-  signal: { icon: SignalIcon, color: ds.colors.platforms.signal.base },
-  matrix: { icon: MessageSquare, color: ds.colors.platforms.matrix.base },
+  discord: {
+    icon: DiscordIcon,
+    color: '#5865f2',
+    label: 'Discord'
+  },
+  slack: {
+    icon: SlackIcon,
+    color: '#4a154b',
+    label: 'Slack'
+  },
+  gmail: {
+    icon: GmailIcon,
+    color: '#ea4335',
+    label: 'Gmail'
+  },
+  imessage: {
+    icon: IMessageIcon,
+    color: '#34c759',
+    label: 'iMessage'
+  },
+  whatsapp: {
+    icon: WhatsAppIcon,
+    color: '#25d366',
+    label: 'WhatsApp'
+  },
+  signal: {
+    icon: SignalIcon,
+    color: '#3a76f0',
+    label: 'Signal'
+  },
+  matrix: {
+    icon: MessageSquare,
+    color: '#0dbd8b',
+    label: 'Matrix'
+  },
 }
 
 // Smart category configuration
@@ -55,41 +101,50 @@ const categoryConfig = {
     label: 'Important',
     icon: Sparkles,
     color: ds.colors.semantic.error.base,
-    bg: 'rgba(239, 68, 68, 0.1)',
-    description: 'Urgent messages requiring attention'
   },
   updates: {
     label: 'Updates',
     icon: Bell,
     color: ds.colors.semantic.info.base,
-    bg: 'rgba(59, 130, 246, 0.1)',
-    description: 'System updates and notifications'
   },
   social: {
     label: 'Social',
     icon: Users,
     color: ds.colors.semantic.success.base,
-    bg: 'rgba(16, 185, 129, 0.1)',
-    description: 'Personal conversations'
   },
   promotions: {
     label: 'Promotions',
     icon: ShoppingBag,
     color: ds.colors.semantic.warning.base,
-    bg: 'rgba(245, 158, 11, 0.1)',
-    description: 'Marketing and deals'
   },
   forums: {
     label: 'Forums',
     icon: Hash,
     color: ds.colors.brand[500],
-    bg: ds.colors.platforms.discord.bg,
-    description: 'Community discussions'
   }
 }
 
-// View modes
-// ViewMode imported from store
+// Contextual time formatting with i18n support
+function getContextualTime(date: Date | string, t: TimeTranslator): string {
+  const d = new Date(date)
+  const now = new Date()
+  const minutes = differenceInMinutes(now, d)
+
+  if (minutes < 1) return t('inbox.time.justNow')
+  if (minutes < 5) return t('inbox.time.momentsAgo')
+  if (minutes < 60) return t('inbox.time.minutesAgo', { count: minutes })
+
+  if (isToday(d)) {
+    const hours = Math.floor(minutes / 60)
+    if (hours < 2) return t('inbox.time.hoursAgo', { count: hours })
+    return format(d, 'h:mm a')
+  }
+
+  if (isYesterday(d)) return t('inbox.time.yesterday')
+  if (isThisWeek(d)) return format(d, 'EEEE') // Day name
+
+  return format(d, 'MMM d')
+}
 
 // Convert Matrix mxc:// URL to authenticated HTTP URL
 function mxcToHttp(
@@ -101,7 +156,6 @@ function mxcToHttp(
   const parts = mxcUrl.replace('mxc://', '').split('/')
   if (parts.length < 2) return undefined
   const [server, mediaId] = parts
-  // Use authenticated media endpoint (Matrix 1.11+) which requires access token
   const baseUrl = `${homeserver}/_matrix/client/v1/media/thumbnail/${server}/${mediaId}?width=80&height=80`
   if (accessToken) {
     return `${baseUrl}&access_token=${encodeURIComponent(accessToken)}`
@@ -124,18 +178,18 @@ export const Inbox = React.memo(function Inbox({
   selectedChannel = 'all',
   onChannelCountsChange
 }: InboxProps) {
+  const { t } = useTranslation()
   const {
     messages,
-    viewMode,
     isLoading: loading,
     setMessages,
-    setViewMode,
     setLoading,
     updateMessage
   } = useInboxStore()
 
-  const [expandedHours, setExpandedHours] = useState<Set<string>>(new Set())
-  const [starredOnly, setStarredOnly] = useState(false)
+  const [starredOnly, setStarredOnly] = React.useState(false)
+  const [focusedIndex, setFocusedIndex] = React.useState(-1)
+  const [activeFilter, setActiveFilter] = React.useState<'all' | 'unread' | 'priority' | 'archived'>('all')
 
   // Get Matrix rooms and client for authenticated media access
   const { rooms, isConnected: matrixConnected, client: matrixClient } = useMatrixCore()
@@ -157,7 +211,6 @@ export const Inbox = React.memo(function Inbox({
       const data = await response.json()
       const conversations = data.conversations || []
 
-      // Convert to unified message format with smart categorization
       const unifiedMessages: UnifiedMessage[] = conversations.map((conv: any) => ({
         id: conv.id,
         conversationId: conv.id,
@@ -171,30 +224,20 @@ export const Inbox = React.memo(function Inbox({
         content: conv.preview || conv.subject || 'No preview',
         timestamp: new Date(conv.timestamp),
         isRead: !conv.unread,
-        // Smart categorization - in production this would be ML-powered
         category: categorizeMessage(conv),
         priority: calculatePriority(conv),
         tags: extractTags(conv),
         isStarred: false,
         isArchived: false,
-        attachments: 0,
+        attachments: conv.attachments || 0,
         metadata: conv.metadata
       }))
 
       setMessages(unifiedMessages)
-
-      if (onChannelCountsChange) {
-        const counts: Record<string, number> = {}
-        unifiedMessages.forEach((msg) => {
-          if (!msg.isRead) {
-            counts[msg.platform] = (counts[msg.platform] || 0) + 1
-          }
-        })
-        onChannelCountsChange(counts)
-      }
+      // Note: Channel counts are now updated via effect when allMessages changes
     } catch (error) {
       console.error('Error fetching messages:', error)
-      toast.error('Failed to load messages')
+      toast.error(t('errors.loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -203,11 +246,9 @@ export const Inbox = React.memo(function Inbox({
   // Helper to detect bridge type from room state or members
   const detectBridgeType = (room: any): string | null => {
     try {
-      // First, check m.bridge room state (most reliable)
       const timeline = room.getLiveTimeline?.()
-      const state = timeline?.getState?.('f') // Forward state
+      const state = timeline?.getState?.('f')
       if (state) {
-        // Check both m.bridge and uk.half-shot.bridge state events
         const bridgeEvents = [
           ...(state.getStateEvents?.('m.bridge') || []),
           ...(state.getStateEvents?.('uk.half-shot.bridge') || []),
@@ -224,7 +265,6 @@ export const Inbox = React.memo(function Inbox({
         }
       }
 
-      // Fallback: check room members
       const members = room.getJoinedMembers?.() || []
       for (const member of members) {
         const userId = member.userId || ''
@@ -252,15 +292,12 @@ export const Inbox = React.memo(function Inbox({
       const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.()
       const avatarUrl = mxcToHttp(roomAvatarMxc, accessToken)
 
-      // Detect bridge type for tagging and platform icon
       const bridgeType = detectBridgeType(room)
       const tags: string[] = []
       if (bridgeType) {
         tags.push(bridgeType)
       }
 
-      // Map bridge type to platform for correct icon display
-      // Discord-bridged rooms should show Discord icon, etc.
       let platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix' = 'matrix'
       if (bridgeType) {
         const bridgeLower = bridgeType.toLowerCase()
@@ -294,10 +331,8 @@ export const Inbox = React.memo(function Inbox({
     })
   }, [rooms, matrixConnected, accessToken])
 
-  // Merge all messages, deduplicating by Matrix room ID
+  // Merge all messages
   const allMessages = useMemo(() => {
-    // Build a set of Matrix room IDs from live Matrix data
-    // These take precedence over database entries
     const liveMatrixRoomIds = new Set<string>()
     for (const msg of matrixMessages) {
       const roomId = msg.metadata?.matrixRoomId
@@ -306,17 +341,14 @@ export const Inbox = React.memo(function Inbox({
       }
     }
 
-    // Filter database messages to exclude those that have live Matrix equivalents
     const filteredDbMessages = messages.filter(msg => {
       const roomId = (msg.metadata as { matrixRoomId?: string })?.matrixRoomId
-      // If this database message has a Matrix room ID that's in our live data, skip it
       if (roomId && liveMatrixRoomIds.has(roomId)) {
         return false
       }
       return true
     })
 
-    // Merge filtered database messages with live Matrix messages
     const merged = [...filteredDbMessages, ...matrixMessages]
     const uniqueIds = new Set<string>()
 
@@ -327,457 +359,517 @@ export const Inbox = React.memo(function Inbox({
         return true
       })
       .sort((a, b) => {
+        // Sort by timestamp descending (most recent first)
         const timeA = new Date(a.timestamp).getTime()
         const timeB = new Date(b.timestamp).getTime()
         return timeB - timeA
       })
   }, [messages, matrixMessages])
 
-  // Filter messages based on sidebar channel selection
+  // Update channel counts when messages change (including Matrix messages)
+  useEffect(() => {
+    if (onChannelCountsChange && allMessages.length > 0) {
+      const counts: Record<string, number> = {}
+      allMessages.forEach((msg) => {
+        if (!msg.isRead) {
+          counts[msg.platform] = (counts[msg.platform] || 0) + 1
+        }
+      })
+      onChannelCountsChange(counts)
+    }
+  }, [allMessages, onChannelCountsChange])
+
+  // Sync all messages (including Matrix) to the store so they're accessible app-wide
+  useEffect(() => {
+    if (allMessages.length > 0) {
+      // Only update if there are Matrix messages not yet in the store
+      const storeIds = new Set(messages.map(m => m.id))
+      const hasNewMessages = allMessages.some(m => !storeIds.has(m.id))
+      if (hasNewMessages) {
+        setMessages(allMessages)
+      }
+    }
+  }, [allMessages, messages, setMessages])
+
+  // Filter and sort messages
   const filteredMessages = useMemo(() => {
     let filtered = [...allMessages]
 
-    // Filter by channel selected in sidebar
+    // Channel filter
     if (selectedChannel !== 'all') {
       filtered = filtered.filter(m => m.platform === selectedChannel)
     }
 
+    // Starred filter
     if (starredOnly) {
       filtered = filtered.filter(m => m.isStarred)
     }
 
-    return filtered
-  }, [allMessages, selectedChannel, starredOnly])
-
-  // Group messages by hour for timeline view
-  const groupedByHour = useMemo(() => {
-    const groups: Record<string, UnifiedMessage[]> = {}
-
-    filteredMessages.forEach(message => {
-      const hourKey = startOfHour(new Date(message.timestamp)).toISOString()
-      if (!groups[hourKey]) {
-        groups[hourKey] = []
-      }
-      groups[hourKey].push(message)
-    })
-
-    return groups
-  }, [filteredMessages])
-
-  // Auto-expand the most recent hour group on initial load
-  useEffect(() => {
-    const hourKeys = Object.keys(groupedByHour)
-    if (hourKeys.length > 0 && expandedHours.size === 0) {
-      // Expand the first (most recent) hour group
-      setExpandedHours(new Set([hourKeys[0]]))
+    // Active filter (unread, priority, archived)
+    switch (activeFilter) {
+      case 'unread':
+        filtered = filtered.filter(m => !m.isRead)
+        break
+      case 'priority':
+        // Priority 1 = urgent, 2 = high
+        filtered = filtered.filter(m => m.priority <= 2)
+        break
+      case 'archived':
+        filtered = filtered.filter(m => m.isArchived)
+        break
+      case 'all':
+      default:
+        // Exclude archived from "all" view
+        filtered = filtered.filter(m => !m.isArchived)
+        break
     }
-  }, [groupedByHour])
 
-  // Toggle hour expansion
-  const toggleHour = useCallback((hourKey: string) => {
-    setExpandedHours(prev => {
-      const next = new Set(prev)
-      if (next.has(hourKey)) {
-        next.delete(hourKey)
-      } else {
-        next.add(hourKey)
-      }
-      return next
+    // Sort: unread first, then by timestamp (most recent first)
+    return filtered.sort((a, b) => {
+      // Unread messages come first
+      if (!a.isRead && b.isRead) return -1
+      if (a.isRead && !b.isRead) return 1
+
+      // Within same read status, sort by timestamp (most recent first)
+      const timeA = new Date(a.timestamp).getTime()
+      const timeB = new Date(b.timestamp).getTime()
+      return timeB - timeA
     })
-  }, [])
-
-  // Get time label for hour group
-  const getTimeLabel = (dateStr: string) => {
-    const date = new Date(dateStr)
-    if (isToday(date)) {
-      return `Today, ${format(date, 'h:00 a')}`
-    } else if (isYesterday(date)) {
-      return `Yesterday, ${format(date, 'h:00 a')}`
-    } else {
-      return format(date, 'MMM d, h:00 a')
-    }
-  }
+  }, [allMessages, selectedChannel, starredOnly, activeFilter])
 
   // Toggle star
-  const toggleStar = useCallback((messageId: string, e: React.MouseEvent) => {
+  const toggleStar = useCallback((messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
     updateMessage(messageId, { isStarred: !messages.find(m => m.id === messageId)?.isStarred })
   }, [messages, updateMessage])
 
-  // Message item component
-  const MessageItem = ({ message }: { message: UnifiedMessage }) => {
-    const PlatformIcon = platformConfig[message.platform].icon
-    const CategoryConfig = categoryConfig[message.category]
-    const isSelected = selectedId === message.id
+  // Mark as read
+  const markAsRead = useCallback((messageId: string) => {
+    updateMessage(messageId, { isRead: true })
+  }, [updateMessage])
 
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.2 }}
-        onClick={() => onSelectConversation?.(message.id)}
-        className={cn(
-          'group relative px-4 py-3 cursor-pointer transition-all border-l-4',
-          // Light mode
-          'hover:bg-slate-100/80',
-          // Dark mode
-          'dark:hover:bg-gray-900/50',
-          // Selected state
-          isSelected
-            ? 'bg-slate-100 dark:bg-gray-900/50 border-l-teal-500'
-            : 'border-l-transparent hover:border-l-slate-300 dark:hover:border-l-gray-800',
-          // Unread state
-          !message.isRead && 'bg-blue-50/50 dark:bg-gray-950/50'
-        )}
-      >
-        <div className="flex items-start gap-3">
-          {/* Avatar with platform indicator */}
-          <div className="relative">
-            <Avatar className="h-10 w-10 ring-2 ring-slate-300 dark:ring-gray-800">
-              {message.from.avatar && <AvatarImage src={message.from.avatar} />}
-              <AvatarFallback className="text-sm font-medium bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-300">
-                {message.from.name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-gray-950 p-0.5 flex items-center justify-center"
-              style={{ boxShadow: `0 0 0 2px ${platformConfig[message.platform].color}` }}
-            >
-              <PlatformIcon className="h-3 w-3" style={{ color: platformConfig[message.platform].color }} />
-            </div>
-          </div>
+  // Keyboard navigation
+  const handleKeyDown = useCallback((e: React.KeyboardEvent, index: number, message: UnifiedMessage) => {
+    switch (e.key) {
+      case 'Enter':
+      case ' ':
+        e.preventDefault()
+        markAsRead(message.id)
+        onSelectConversation?.(message.id)
+        break
+      case 'ArrowDown':
+        e.preventDefault()
+        setFocusedIndex(Math.min(index + 1, filteredMessages.length - 1))
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        setFocusedIndex(Math.max(index - 1, 0))
+        break
+      case 's':
+        e.preventDefault()
+        toggleStar(message.id, e)
+        break
+      case 'a':
+        e.preventDefault()
+        updateMessage(message.id, { isArchived: true })
+        toast.success(t('inbox.archived'))
+        break
+    }
+  }, [filteredMessages.length, markAsRead, onSelectConversation, toggleStar, updateMessage])
 
-          {/* Message content */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2 mb-0.5">
-              <div className="flex items-center gap-2">
-                <span className={cn(
-                  "font-medium truncate text-slate-900 dark:text-gray-100",
-                  !message.isRead && "text-slate-900 dark:text-gray-50"
-                )}>
-                  {message.from.name}
-                </span>
-                {message.subject && (
-                  <span className="text-slate-500 dark:text-gray-500 text-sm truncate">
-                    · {message.subject}
-                  </span>
-                )}
-              </div>
+  // Focus management
+  useEffect(() => {
+    if (focusedIndex >= 0) {
+      const element = document.querySelector(`[data-message-index="${focusedIndex}"]`) as HTMLElement
+      element?.focus()
+    }
+  }, [focusedIndex])
 
-              <div className="flex items-center gap-1 flex-shrink-0">
-                {/* Priority indicator */}
-                {message.priority <= 2 && (
-                  <Zap className={cn(
-                    "h-3.5 w-3.5",
-                    message.priority === 1 ? "text-red-500" : "text-orange-500"
-                  )} />
-                )}
-
-                {/* Time */}
-                <span className="text-xs text-slate-500 dark:text-gray-500">
-                  {format(new Date(message.timestamp), 'h:mm a')}
-                </span>
-              </div>
-            </div>
-
-            <p className={cn(
-              "text-sm truncate pr-4",
-              message.isRead
-                ? "text-slate-500 dark:text-gray-400"
-                : "text-slate-700 dark:text-gray-200"
-            )}>
-              {message.content}
-            </p>
-
-            {/* Tags and category */}
-            <div className="flex items-center gap-2 mt-1.5">
-              <Badge
-                className="text-[10px] px-1.5 py-0 h-4"
-                style={{
-                  backgroundColor: CategoryConfig.bg,
-                  color: CategoryConfig.color,
-                  borderColor: CategoryConfig.color
-                }}
-              >
-                <CategoryConfig.icon className="h-2.5 w-2.5 mr-0.5" />
-                {CategoryConfig.label}
-              </Badge>
-
-              {message.tags?.map(tag => (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className="text-[10px] px-1.5 py-0 h-4 border-slate-300 dark:border-gray-800"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick actions */}
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7"
-              onClick={(e) => toggleStar(message.id, e)}
-            >
-              <Star className={cn("h-3.5 w-3.5", message.isStarred && "fill-current text-yellow-500")} />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7">
-              <Archive className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-      </motion.div>
-    )
-  }
+  // Unread count
+  const unreadCount = filteredMessages.filter(m => !m.isRead).length
 
   return (
-    <div className={cn(
-      "flex flex-col h-full",
-      // Light mode: clean white with subtle teal tint
-      "bg-white/60 backdrop-blur-sm",
-      // Dark mode: solid dark background
-      "dark:bg-gray-950",
-      className
-    )}>
-      {/* Header with view controls */}
-      <div className="border-b border-teal-200/50 bg-white/70 backdrop-blur-sm dark:border-gray-900 dark:bg-gray-950/80">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
-            <h2 className="font-semibold text-base text-slate-900 dark:text-gray-100">Inbox</h2>
-            <Badge className="bg-teal-500/10 text-teal-600 border-teal-500/20 dark:bg-brand-500/10 dark:text-brand-400 dark:border-brand-500/20">
-              {filteredMessages.filter(m => !m.isRead).length} unread
-            </Badge>
-          </div>
+    <div
+      className={cn(
+        "flex flex-col h-full",
+        "bg-white dark:bg-gray-950",
+        className
+      )}
+      role="region"
+      aria-label={t('accessibility.messageInbox')}
+    >
+      {/* Header */}
+      <header className="flex-shrink-0 border-b border-slate-200/80 dark:border-gray-800/80">
+        <div className="px-5 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-gray-50">
+                {t('inbox.title')}
+              </h1>
+              {unreadCount > 0 && (
+                <Badge
+                  className="bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400
+                             border-0 font-medium tabular-nums"
+                  aria-label={`${unreadCount} ${t('common.unread')}`}
+                >
+                  {unreadCount} {t('common.unread')}
+                </Badge>
+              )}
+            </div>
 
-          {/* View mode selector */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setStarredOnly(!starredOnly)}
-              className={cn(starredOnly && "bg-slate-200 dark:bg-gray-900")}
-            >
-              <Star className={cn("h-4 w-4", starredOnly && "fill-current text-yellow-500")} />
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Filter Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                      "gap-2 text-slate-600 dark:text-gray-400",
+                      activeFilter !== 'all' && "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"
+                    )}
+                  >
+                    <Filter className="h-4 w-4" />
+                    <span className="text-sm">
+                      {activeFilter === 'all' && t('inbox.filters.all')}
+                      {activeFilter === 'unread' && t('inbox.filters.unread')}
+                      {activeFilter === 'priority' && t('inbox.filters.priority')}
+                      {activeFilter === 'archived' && t('inbox.filters.archived')}
+                    </span>
+                    <ChevronDown className="h-3 w-3 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => setActiveFilter('all')}
+                    className="gap-2"
+                  >
+                    <InboxIcon className="h-4 w-4" />
+                    {t('inbox.filters.all')}
+                    {activeFilter === 'all' && <Check className="h-4 w-4 ml-auto" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setActiveFilter('unread')}
+                    className="gap-2"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {t('inbox.filters.unread')}
+                    {activeFilter === 'unread' && <Check className="h-4 w-4 ml-auto" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setActiveFilter('priority')}
+                    className="gap-2"
+                  >
+                    <AlertCircle className="h-4 w-4" />
+                    {t('inbox.filters.priority')}
+                    {activeFilter === 'priority' && <Check className="h-4 w-4 ml-auto" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setActiveFilter('archived')}
+                    className="gap-2"
+                  >
+                    <Archive className="h-4 w-4" />
+                    {t('inbox.filters.archived')}
+                    {activeFilter === 'archived' && <Check className="h-4 w-4 ml-auto" />}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-            <div className="flex items-center border rounded-lg border-slate-200 dark:border-gray-800 p-0.5 bg-slate-100 dark:bg-gray-900">
+              {/* Starred Button */}
               <Button
-                variant={viewMode === 'timeline' ? 'secondary' : 'ghost'}
+                variant="ghost"
                 size="sm"
-                className="h-7 px-2"
-                onClick={() => setViewMode('timeline')}
-                title="Timeline view"
+                onClick={() => setStarredOnly(!starredOnly)}
+                className={cn(
+                  "gap-2 text-slate-600 dark:text-gray-400",
+                  starredOnly && "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"
+                )}
+                aria-pressed={starredOnly}
+                aria-label={starredOnly ? t('common.all') : t('common.starred')}
               >
-                <Clock className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={viewMode === 'priority' ? 'secondary' : 'ghost'}
-                size="sm"
-                className="h-7 px-2"
-                onClick={() => setViewMode('priority')}
-                title="Priority view"
-              >
-                <Zap className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={viewMode === 'category' ? 'secondary' : 'ghost'}
-                size="sm"
-                className="h-7 px-2"
-                onClick={() => setViewMode('category')}
-                title="Category view"
-              >
-                <Sparkles className="h-4 w-4" />
+                <Star className={cn("h-4 w-4", starredOnly && "fill-current")} />
+                <span className="text-sm">{t('common.starred')}</span>
               </Button>
             </div>
           </div>
         </div>
+      </header>
 
-      </div>
-
-      {/* Message list */}
+      {/* Message List */}
       <ScrollArea className="flex-1">
-        <AnimatePresence mode="popLayout">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="h-5 w-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-          ) : filteredMessages.length === 0 ? (
-            <div className="text-center py-12 px-4">
-              <div className="w-12 h-12 rounded-full bg-slate-200 dark:bg-gray-900 flex items-center justify-center mx-auto mb-3">
-                <Mail className="h-6 w-6 text-slate-500 dark:text-gray-600" />
+        <div
+          role="list"
+          aria-label={t('accessibility.messageList')}
+          className="divide-y divide-slate-100 dark:divide-gray-900"
+        >
+          <AnimatePresence mode="popLayout">
+            {loading ? (
+              <div className="flex items-center justify-center py-16" role="status" aria-label={t('inbox.loadingMessages')}>
+                <div className="flex flex-col items-center gap-3">
+                  <div className="h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-sm text-slate-500 dark:text-gray-500">{t('inbox.loadingMessages')}</span>
+                </div>
               </div>
-              <p className="text-slate-600 dark:text-gray-500 text-sm font-medium">No messages</p>
-              <p className="text-xs text-slate-500 dark:text-gray-600 mt-1">
-                Connect your accounts to get started
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Timeline View */}
-              {viewMode === 'timeline' && (
-                <div className="py-2">
-                  {Object.entries(groupedByHour).map(([hourKey, hourMessages]) => {
-                    const isExpanded = expandedHours.has(hourKey)
-
-                    return (
-                      <div key={hourKey}>
-                        {/* Hour header */}
-                        <button
-                          type="button"
-                          onClick={() => toggleHour(hourKey)}
-                          className="w-full flex items-center gap-2 px-4 py-2 transition-colors sticky top-0 z-10
-                            hover:bg-slate-200/80 bg-slate-100/95 backdrop-blur-sm
-                            dark:hover:bg-gray-900/80 dark:bg-gray-900/95"
-                        >
-                          {isExpanded ? (
-                            <ChevronDown className="h-4 w-4 text-slate-500 dark:text-gray-600" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-slate-500 dark:text-gray-600" />
-                          )}
-                          <span className="text-sm font-medium text-slate-600 dark:text-gray-500">
-                            {getTimeLabel(hourKey)}
-                          </span>
-                          <Badge variant="outline" className="ml-2 h-5 px-1.5 text-[10px] border-slate-300 dark:border-gray-800">
-                            {hourMessages.length}
-                          </Badge>
-                          <div className="flex-1" />
-                          <div className="flex items-center gap-1">
-                            {/* Platform indicators */}
-                            {Array.from(new Set(hourMessages.map(m => m.platform))).map(platform => {
-                              const Icon = platformConfig[platform as keyof typeof platformConfig].icon
-                              return (
-                                <Icon
-                                  key={platform}
-                                  className="h-3 w-3"
-                                  style={{ color: platformConfig[platform as keyof typeof platformConfig].color }}
-                                />
-                              )
-                            })}
-                          </div>
-                        </button>
-
-                        {/* Messages in hour */}
-                        <AnimatePresence>
-                          {isExpanded && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.2 }}
-                            >
-                              {hourMessages.map((message) => (
-                                <MessageItem key={message.id} message={message} />
-                              ))}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    )
-                  })}
+            ) : filteredMessages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-gray-900 flex items-center justify-center mb-4">
+                  <Mail className="h-7 w-7 text-slate-400 dark:text-gray-600" aria-hidden="true" />
                 </div>
-              )}
-
-              {/* Priority View */}
-              {viewMode === 'priority' && (
-                <div className="py-4 px-4 space-y-6">
-                  {[1, 2, 3, 4, 5].map(priority => {
-                    const priorityMessages = filteredMessages.filter(m => m.priority === priority)
-                    if (priorityMessages.length === 0) return null
-
-                    return (
-                      <div key={priority}>
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="flex items-center gap-0.5">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                              <Zap
-                                key={i}
-                                className={cn(
-                                  "h-4 w-4",
-                                  i < (6 - priority) ? "text-yellow-500 fill-current" : "text-slate-300 dark:text-gray-700"
-                                )}
-                              />
-                            ))}
-                          </div>
-                          <span className="text-sm font-medium text-slate-600 dark:text-gray-500">
-                            Priority {priority}
-                          </span>
-                          <Badge variant="outline" className="ml-2 h-5 px-1.5 text-[10px] border-slate-300 dark:border-gray-800">
-                            {priorityMessages.length}
-                          </Badge>
-                        </div>
-                        <div className="space-y-1 ml-2">
-                          {priorityMessages.map(message => (
-                            <MessageItem key={message.id} message={message} />
-                          ))}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {/* Category View */}
-              {viewMode === 'category' && (
-                <div className="py-4 px-4 grid gap-4">
-                  {Object.entries(categoryConfig).map(([category, config]) => {
-                    const categoryMessages = filteredMessages.filter(m => m.category === category)
-                    if (categoryMessages.length === 0) return null
-
-                    const Icon = config.icon
-
-                    return (
-                      <motion.div
-                        key={category}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="border rounded-xl overflow-hidden border-slate-200 dark:border-gray-900"
-                        style={{ borderColor: `${config.color}20` }}
-                      >
-                        <div
-                          className="px-4 py-3 flex items-center gap-3"
-                          style={{ backgroundColor: config.bg }}
-                        >
-                          <Icon className="h-5 w-5" style={{ color: config.color }} />
-                          <div className="flex-1">
-                            <h3 className="font-medium" style={{ color: config.color }}>
-                              {config.label}
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-gray-600">{config.description}</p>
-                          </div>
-                          <Badge className="bg-slate-100 text-slate-600 dark:bg-gray-900 dark:text-gray-400">
-                            {categoryMessages.length}
-                          </Badge>
-                        </div>
-                        <div className="divide-y divide-slate-100 dark:divide-gray-900">
-                          {categoryMessages.slice(0, 5).map(message => (
-                            <MessageItem key={message.id} message={message} />
-                          ))}
-                          {categoryMessages.length > 5 && (
-                            <button
-                              type="button"
-                              className="w-full p-3 text-sm text-slate-500 hover:text-slate-700 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
-                            >
-                              View all {categoryMessages.length} messages
-                            </button>
-                          )}
-                        </div>
-                      </motion.div>
-                    )
-                  })}
-                </div>
-              )}
-            </>
-          )}
-        </AnimatePresence>
+                <h2 className="text-base font-medium text-slate-700 dark:text-gray-300 mb-1">
+                  {starredOnly ? t('inbox.emptyStarred') : t('inbox.empty')}
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-gray-500 max-w-xs">
+                  {starredOnly
+                    ? t('inbox.emptyStarredSubtitle')
+                    : t('inbox.emptySubtitle')
+                  }
+                </p>
+              </div>
+            ) : (
+              filteredMessages.map((message, index) => (
+                <MessageRow
+                  key={message.id}
+                  message={message}
+                  index={index}
+                  isSelected={selectedId === message.id}
+                  isFocused={focusedIndex === index}
+                  onSelect={() => {
+                    markAsRead(message.id)
+                    onSelectConversation?.(message.id)
+                  }}
+                  onStar={(e) => toggleStar(message.id, e)}
+                  onKeyDown={(e) => handleKeyDown(e, index, message)}
+                  t={t}
+                />
+              ))
+            )}
+          </AnimatePresence>
+        </div>
       </ScrollArea>
     </div>
   )
 })
+
+// Individual message row component
+interface MessageRowProps {
+  message: UnifiedMessage
+  index: number
+  isSelected: boolean
+  isFocused: boolean
+  onSelect: () => void
+  onStar: (e: React.MouseEvent | React.KeyboardEvent) => void
+  onKeyDown: (e: React.KeyboardEvent) => void
+  t: TimeTranslator
+}
+
+function MessageRow({
+  message,
+  index,
+  isSelected,
+  isFocused,
+  onSelect,
+  onStar,
+  onKeyDown,
+  t
+}: MessageRowProps) {
+  const platform = platformConfig[message.platform]
+  const PlatformIcon = platform.icon
+  const category = categoryConfig[message.category]
+  const CategoryIcon = category.icon
+
+  // Get translated category label
+  const categoryLabel = t(`inbox.categories.${message.category}`)
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15, delay: Math.min(index * 0.015, 0.08) }}
+      layout={false}
+      data-message-index={index}
+      tabIndex={0}
+      role="listitem"
+      aria-selected={isSelected}
+      aria-label={`${t('inbox.messageFrom', { name: message.from.name })}. ${message.isRead ? '' : `${t('common.unread')}.`} ${message.content.substring(0, 100)}`}
+      onClick={onSelect}
+      onKeyDown={onKeyDown}
+      className={cn(
+        "group relative cursor-pointer outline-none overflow-hidden",
+        "transition-colors duration-150 ease-out",
+        // Platform accent border
+        "border-l-[3px]",
+        // Base states
+        "hover:bg-slate-50 dark:hover:bg-gray-900/50",
+        // Selected state
+        isSelected && "bg-slate-50 dark:bg-gray-900/50",
+        // Focus state (keyboard)
+        isFocused && "ring-2 ring-inset ring-teal-500/50",
+        // Unread state - subtle but clear
+        !message.isRead && "bg-teal-50/30 dark:bg-teal-950/20"
+      )}
+      style={{
+        borderLeftColor: isSelected || !message.isRead ? platform.color : 'transparent'
+      }}
+    >
+      <div className="flex items-start gap-3 px-5 py-4">
+        {/* Avatar with platform indicator */}
+        <div className="relative flex-shrink-0">
+          <Avatar className="h-11 w-11 ring-2 ring-white dark:ring-gray-950">
+            {message.from.avatar && <AvatarImage src={message.from.avatar} alt="" />}
+            <AvatarFallback
+              className="text-sm font-semibold bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-gray-300"
+              aria-hidden="true"
+            >
+              {message.from.name.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div
+            className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center
+                       bg-white dark:bg-gray-950 shadow-sm"
+            style={{ border: `2px solid ${platform.color}` }}
+            aria-label={platform.label}
+          >
+            <PlatformIcon
+              className="h-2.5 w-2.5"
+              style={{ color: platform.color }}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0 space-y-1">
+          {/* Top row: sender, time, actions */}
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              "font-medium text-[15px] truncate",
+              message.isRead
+                ? "text-slate-700 dark:text-gray-300"
+                : "text-slate-900 dark:text-gray-50"
+            )}>
+              {message.from.name}
+            </span>
+
+            {/* Unread indicator */}
+            {!message.isRead && (
+              <span
+                className="w-2 h-2 rounded-full bg-teal-500 flex-shrink-0"
+                aria-label={t('common.unread')}
+              />
+            )}
+
+            {/* Subject (if email) */}
+            {message.subject && (
+              <span className="text-slate-400 dark:text-gray-600 text-sm truncate hidden sm:inline">
+                — {message.subject}
+              </span>
+            )}
+
+            <div className="flex-1" />
+
+            {/* Time */}
+            <time
+              dateTime={new Date(message.timestamp).toISOString()}
+              className="text-xs text-slate-400 dark:text-gray-500 flex-shrink-0 tabular-nums"
+            >
+              {getContextualTime(message.timestamp, t)}
+            </time>
+          </div>
+
+          {/* Message preview */}
+          <p className={cn(
+            "text-sm leading-relaxed line-clamp-2",
+            message.isRead
+              ? "text-slate-500 dark:text-gray-400"
+              : "text-slate-600 dark:text-gray-300"
+          )}>
+            {message.content}
+          </p>
+
+          {/* Bottom row: category, tags, attachments */}
+          <div className="flex items-center gap-2 pt-1">
+            {/* Category badge */}
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded"
+              style={{
+                backgroundColor: `${category.color}10`,
+                color: category.color
+              }}
+            >
+              <CategoryIcon className="h-3 w-3" aria-hidden="true" />
+              {categoryLabel}
+            </span>
+
+            {/* Tags */}
+            {message.tags?.slice(0, 2).map(tag => (
+              <span
+                key={tag}
+                className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800
+                           text-slate-500 dark:text-gray-400"
+              >
+                {tag}
+              </span>
+            ))}
+
+            {/* Attachments indicator */}
+            {(message.attachments ?? 0) > 0 && (
+              <span
+                className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-gray-500"
+                aria-label={`${message.attachments} ${t('inbox.attachments')}`}
+              >
+                <Paperclip className="h-3 w-3" aria-hidden="true" />
+                {message.attachments}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Quick actions (visible on hover/focus) */}
+        <div
+          className={cn(
+            "flex items-center gap-1 opacity-0 transition-opacity duration-150",
+            "group-hover:opacity-100 group-focus:opacity-100",
+            "group-focus-within:opacity-100"
+          )}
+          role="group"
+          aria-label={t('accessibility.messageActions')}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-slate-400 hover:text-amber-500 dark:text-gray-500 dark:hover:text-amber-400"
+            onClick={onStar}
+            aria-label={message.isStarred ? t('inbox.unstar') : t('inbox.star')}
+            aria-pressed={message.isStarred}
+          >
+            <Star
+              className={cn("h-4 w-4", message.isStarred && "fill-amber-400 text-amber-400")}
+              aria-hidden="true"
+            />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+            aria-label={t('inbox.archive')}
+          >
+            <Archive className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+            aria-label={t('inbox.moreActions')}
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </motion.article>
+  )
+}
 
 // Helper functions for smart categorization
 function categorizeMessage(conv: any): UnifiedMessage['category'] {

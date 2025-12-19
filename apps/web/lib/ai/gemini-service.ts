@@ -1,10 +1,11 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-// Initialize Gemini client
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || '');
+// Initialize Gemini client - supports both env var names for flexibility
+const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+const genAI = new GoogleGenerativeAI(apiKey);
 
-// Use Gemini 1.5 Flash for fast, cost-effective processing
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+// Use latest Gemini Flash for fast, cost-effective processing
+const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
 
 export interface Message {
   id: string;
@@ -85,12 +86,17 @@ Return only valid JSON array.`;
     }
 
     const priorities = JSON.parse(jsonMatch[0]);
-    return priorities.map((p: { index: number; priority: string; reason: string; suggestedAction?: string }) => ({
-      messageId: messages[p.index - 1]?.id,
-      priority: p.priority as MessagePriority['priority'],
-      reason: p.reason,
-      suggestedAction: p.suggestedAction,
-    }));
+    return priorities
+      .filter((p: { index: number }) => {
+        const idx = p.index - 1;
+        return idx >= 0 && idx < messages.length && messages[idx]?.id;
+      })
+      .map((p: { index: number; priority: string; reason: string; suggestedAction?: string }) => ({
+        messageId: messages[p.index - 1].id,
+        priority: p.priority as MessagePriority['priority'],
+        reason: p.reason,
+        suggestedAction: p.suggestedAction,
+      }));
   } catch (error) {
     console.error('Error prioritizing messages:', error);
     return messages.map(m => ({

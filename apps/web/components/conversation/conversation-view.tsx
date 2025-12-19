@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { Send, MoreHorizontal, CheckCheck, Paperclip, Image as ImageIcon, X, File, Loader2, Smile, Reply, CornerDownRight, Clock } from 'lucide-react'
+import { Send, MoreHorizontal, CheckCheck, Paperclip, Image as ImageIcon, X, File, Loader2, Smile, Reply, CornerDownRight, Clock, Sparkles } from 'lucide-react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
@@ -54,12 +54,20 @@ interface ConversationDetails {
   metadata?: any
 }
 
+interface SmartReply {
+  text: string
+  confidence: number
+}
+
 interface ConversationViewProps {
   conversationId?: string
   className?: string
+  smartReplies?: SmartReply[]
+  smartRepliesLoading?: boolean
+  onSmartReplyUsed?: () => void
 }
 
-export function ConversationView({ conversationId, className }: ConversationViewProps) {
+export function ConversationView({ conversationId, className, smartReplies = [], smartRepliesLoading = false, onSmartReplyUsed }: ConversationViewProps) {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [conversation, setConversation] = useState<ConversationDetails | null>(null)
@@ -325,6 +333,18 @@ export function ConversationView({ conversationId, className }: ConversationView
     }
   }, [messages])
 
+  // Auto-focus message input when conversation is selected
+  useEffect(() => {
+    if (conversationId && !loading) {
+      // Small delay to ensure DOM is ready after conversation loads
+      const timer = setTimeout(() => {
+        messageInputRef.current?.focus()
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+  }, [conversationId, loading])
+
+  
   // Send read receipt for the last inbound message when viewing conversation
   useEffect(() => {
     if (!conversationId?.startsWith('matrix:') || !matrixConnected || messages.length === 0) return
@@ -470,7 +490,10 @@ export function ConversationView({ conversationId, className }: ConversationView
     } finally {
       setIsSending(false)
       // Keep focus on input for continuous messaging
-      messageInputRef.current?.focus()
+      // Use requestAnimationFrame to ensure focus happens after React's state updates are flushed
+      requestAnimationFrame(() => {
+        messageInputRef.current?.focus()
+      })
     }
   }, [message, conversationId, conversation, matrixConnected, sendMessage, isSending, replyingTo])
 
@@ -524,7 +547,9 @@ export function ConversationView({ conversationId, className }: ConversationView
       setIsUploading(false)
       setUploadProgress(0)
       // Keep focus on input for continuous messaging
-      messageInputRef.current?.focus()
+      requestAnimationFrame(() => {
+        messageInputRef.current?.focus()
+      })
     }
   }, [selectedFile, conversationId, conversation, matrixConnected, sendAttachment, isUploading])
 
@@ -735,6 +760,51 @@ export function ConversationView({ conversationId, className }: ConversationView
 
       {/* Message Input - minimal */}
       <div className="border-t border-slate-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
+        {/* Smart Reply Suggestions */}
+        {(smartReplies.length > 0 || smartRepliesLoading) && (
+          <div className="px-4 pt-3 pb-2">
+            <div className="flex items-center gap-2 mb-2">
+              <Sparkles className="h-4 w-4 text-teal-500" />
+              <span className="text-xs font-medium text-muted-foreground">
+                {smartRepliesLoading ? 'Generating replies...' : 'Smart Replies'}
+              </span>
+            </div>
+            {smartRepliesLoading ? (
+              <div className="flex gap-2">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-9 flex-1 bg-teal-100/50 dark:bg-teal-900/20 rounded-full animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {smartReplies.map((reply, index) => (
+                  <button
+                    key={index}
+                    onClick={() => {
+                      setMessage(reply.text)
+                      onSmartReplyUsed?.()
+                      messageInputRef.current?.focus()
+                    }}
+                    className={cn(
+                      "px-4 py-2 rounded-full text-sm transition-all",
+                      "bg-teal-50 dark:bg-teal-900/30 hover:bg-teal-100 dark:hover:bg-teal-900/50",
+                      "border border-teal-200 dark:border-teal-800 hover:border-teal-300 dark:hover:border-teal-700",
+                      "text-teal-700 dark:text-teal-300",
+                      "max-w-full truncate"
+                    )}
+                    title={reply.text}
+                  >
+                    {reply.text.length > 60 ? reply.text.substring(0, 60) + '...' : reply.text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Reply preview */}
         {replyingTo && (
           <div className="px-4 pt-3 pb-2">
