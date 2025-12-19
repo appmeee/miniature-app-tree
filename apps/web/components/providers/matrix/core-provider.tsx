@@ -60,6 +60,38 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const initializingRef = useRef(false);
   const currentDeviceIdRef = useRef<string | null>(null);
   const roomCacheRef = useRef<Record<string, string>>({});
+  const isHandlingAuthError = useRef(false); // Prevent infinite loops during token refresh
+
+  // Helper to detect authentication errors
+  const isAuthError = useCallback((error: unknown): boolean => {
+    const err = error as {
+      httpStatus?: number;
+      errcode?: string;
+      data?: { errcode?: string };
+      message?: string;
+      name?: string;
+    };
+
+    // Check HTTP status
+    if (err?.httpStatus === 401) return true;
+
+    // Check Matrix error codes
+    if (err?.errcode === 'M_UNKNOWN_TOKEN') return true;
+    if (err?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
+
+    // Check error message
+    const message = err?.message?.toLowerCase() || String(error).toLowerCase();
+    if (
+      message.includes('invalid access token') ||
+      message.includes('[401]') ||
+      message.includes('m_unknown_token') ||
+      message.includes('unauthorized')
+    ) {
+      return true;
+    }
+
+    return false;
+  }, []);
 
   // Load SDK dynamically
   const loadSdk = useCallback(async () => {
@@ -1153,9 +1185,47 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       });
 
-      // Handle sync errors
-      matrixClient.on(sdk.ClientEvent.SyncUnexpectedError, (error: Error) => {
+      // Handle sync errors - especially auth errors which need token refresh
+      matrixClient.on(sdk.ClientEvent.SyncUnexpectedError, async (error: Error) => {
         console.error('[Matrix Sync] Unexpected sync error:', error);
+
+        // Check if this is an authentication error (expired/invalid token)
+        if (isAuthError(error) && !isHandlingAuthError.current) {
+          isHandlingAuthError.current = true;
+          console.log('[Matrix Sync] Authentication error detected, attempting to get fresh credentials...');
+
+          try {
+            // Stop the current client
+            matrixClient.stopClient();
+            matrixClient.removeAllListeners();
+
+            // Clear IndexedDB stores to ensure clean slate
+            await clearStores(undefined, true);
+
+            // Get fresh credentials (force new device/token)
+            const credentials = await fetchMatrixCredentials(true);
+
+            if (credentials.provisioned) {
+              console.log('[Matrix Sync] Got fresh credentials, reinitializing...');
+              setClient(null);
+              initializingRef.current = false;
+
+              // Reinitialize with fresh credentials
+              await initializeClient(
+                credentials.accessToken,
+                credentials.userId,
+                credentials.deviceId,
+                credentials.password
+              );
+              console.log('[Matrix Sync] Successfully reconnected with fresh credentials');
+            }
+          } catch (reconnectErr) {
+            console.error('[Matrix Sync] Failed to recover from auth error:', reconnectErr);
+            setError('Session expired. Please refresh the page and sign in again.');
+          } finally {
+            isHandlingAuthError.current = false;
+          }
+        }
       });
 
       await matrixClient.startClient({
@@ -1215,7 +1285,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     } finally {
       initializingRef.current = false;
     }
-  }, [loadSdk, clearStores, requestNewDevice, checkCryptoStoreExists, client]);
+  }, [loadSdk, clearStores, requestNewDevice, checkCryptoStoreExists, client, isAuthError, fetchMatrixCredentials]);
 
   // Auto-connect when session is available
   useEffect(() => {

@@ -4,7 +4,15 @@ import { SmartReplyService } from '@/lib/ai/smart-reply';
 import { z } from 'zod';
 
 const generateReplySchema = z.object({
-  messageId: z.string(),
+  messageId: z.string().optional(),
+  // Support direct message content for Matrix/client-side messages
+  messageContent: z.string().optional(),
+  senderName: z.string().optional(),
+  conversationContext: z.array(z.object({
+    content: z.string(),
+    sender: z.string(),
+    isFromMe: z.boolean().optional(),
+  })).optional(),
   options: z.object({
     tone: z.enum(['professional', 'friendly', 'casual', 'formal']).optional(),
     length: z.enum(['short', 'medium', 'long']).optional(),
@@ -44,9 +52,36 @@ export async function POST(request: NextRequest) {
     }
 
     // Handle generation
-    const { messageId, options } = generateReplySchema.parse(body);
+    const { messageId, messageContent, senderName, conversationContext, options } = generateReplySchema.parse(body);
+
+    console.log('[Smart Reply API] Received:', {
+      hasMessageContent: !!messageContent,
+      hasMessageId: !!messageId,
+      messageContentLength: messageContent?.length,
+      senderName
+    });
 
     const smartReplyService = new SmartReplyService();
+
+    // If messageContent is provided (Matrix/client-side), use direct generation
+    if (messageContent && messageContent.trim().length > 0) {
+      const replies = await smartReplyService.generateRepliesFromContent(
+        messageContent,
+        senderName || 'Unknown',
+        conversationContext || [],
+        options
+      );
+      return NextResponse.json({ replies });
+    }
+
+    // Otherwise, use database lookup (for stored messages)
+    if (!messageId) {
+      return NextResponse.json(
+        { error: 'Either messageId or messageContent is required' },
+        { status: 400 }
+      );
+    }
+
     const replies = await smartReplyService.generateReplies(
       messageId,
       session.user.id,

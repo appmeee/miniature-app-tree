@@ -14,100 +14,295 @@
     "search": "Buscar",
     "settings": "Configuración",
     "profile": "Perfil",
-    "signOut": "Cerrar Sesión",
-    "signIn": "Iniciar Sesión",
-    "signUp": "Registrarse"
+    "signOut": "Cerrar sesión",
+    "signIn": "Iniciar sesión",
+    "signUp": "Registrarse",
+    "starred": "Destacados",
+    "unread": "sin leer",
+    "all": "Todo",
+    "channels": "Canales",
+    "addChannel": "Añadir canal",
+    "connect": "Conectar",
+    "connected": "Conectado",
+    "connecting": "Conectando...",
+    "disconnected": "Desconectado",
+    "expand": "Expandir",
+    "collapse": "Contraer",
+    "refresh": "Actualizar",
+    "manage": "Administrar",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "submit": "Enviar",
+    "confirm": "Confirmar",
+    "or": "O",
+    "and": "y",
+    "comingSoon": "Próximamente",
+    "required": "Obligatorio",
+    "optional": "Opcional",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "on": "Activado",
+    "off": "Desactivado",
+    "yes": "Sí",
+    "no": "No",
+    "retry": "Reintentar",
+    "download": "Descargar",
+    "uploading": "Subiendo...",
+    "processing": "Procesando..."
   },
   "navigation": {
     "home": "Inicio",
-    "inbox": "Bandeja de Entrada",
+    "inbox": "Bandeja de entrada",
     "messages": "Mensajes",
+    "allMessages": "Todos los mensajes",
     "contacts": "Contactos",
     "integrations": "Integraciones",
     "settings": "Configuración",
     "download": "Descargar",
-    "status": "Estado"
+    "status": "Estado",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "github": "GitHub",
+    "backToApp": "Volver a AppMeee"
   },
   "landing": {
     "hero": {
-      "title": "Todos Tus Mensajes, Una Bandeja",
-      "subtitle": "Conecta iMessage, Discord, Slack, Gmail y más. Nunca pierdas un mensaje.",
-      "cta": "Comenzar Gratis",
-      "secondaryCta": "Saber Más"
+      "title": "Una bandeja para todos tus chats",
+      "subtitle": "Conecta Discord, Slack, Gmail, iMessage y más. Deja de cambiar entre apps. Empieza a vivir.",
+      "cta": "Descargar para macOS",
+      "secondaryCta": "Probar versión web",
+      "webCta": "Comenzar gratis"
     },
     "features": {
       "unified": {
         "title": "Bandeja Unificada",
-        "description": "Ve todos tus mensajes de cada plataforma en una interfaz hermosa."
+        "description": "Ve todos tus mensajes de cada plataforma en una interfaz elegante."
       },
       "smart": {
-        "title": "Respuestas Inteligentes",
-        "description": "Sugerencias impulsadas por IA te ayudan a responder más rápido y efectivamente."
+        "title": "IA que Realmente Ayuda",
+        "description": "Sugerencias impulsadas por IA te ayudan a responder más rápido y eficientemente."
       },
       "secure": {
-        "title": "Seguridad Empresarial",
+        "title": "Tus Datos, Tu Control",
         "description": "Cifrado de extremo a extremo y arquitectura zero-trust mantienen tus datos seguros."
+      },
+      "imessage": {
+        "title": "iMessage en Mac",
+        "description": "Soporte completo de iMessage con nuestra app nativa para macOS."
       }
+    },
+    "sections": {
+      "stopSwitching": "Deja de Cambiar Apps. Empieza a Vivir.",
+      "stopSwitchingDesc": "Tu equipo usa Slack. Tus amigos usan Discord. Tu familia envía mensajes por iMessage. Tus correos de trabajo se acumulan en Gmail. ¿Te suena familiar?",
+      "oneInbox": "Una Bandeja. Todas las Plataformas.",
+      "oneInboxDesc": "AppMeee reúne todas tus conversaciones, para que nunca pierdas lo importante.",
+      "platforms": "Conecta tus plataformas favoritas"
+    },
+    "cta": {
+      "availableOn": "Disponible en macOS",
+      "downloadFor": "Descargar para {{platform}}",
+      "tryWeb": "Probar versión web"
     }
   },
   "auth": {
+    "welcome": "Bienvenido a AppMeee",
+    "welcomeSubtitle": "Inicia sesión para acceder a tu plataforma de mensajería unificada",
     "signIn": {
       "title": "Bienvenido de Nuevo",
       "subtitle": "Inicia sesión en tu cuenta",
-      "email": "Correo Electrónico",
+      "email": "Correo electrónico",
       "password": "Contraseña",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "passwordPlaceholder": "••••••••",
       "forgotPassword": "¿Olvidaste tu contraseña?",
-      "noAccount": "¿No tienes cuenta?",
-      "continueWith": "O continúa con"
+      "noAccount": "¿No tienes una cuenta?",
+      "continueWith": "O continúa con",
+      "button": "Iniciar sesión",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña"
     },
     "signUp": {
       "title": "Crear Cuenta",
       "subtitle": "Comienza con AppMeee",
-      "name": "Nombre Completo",
-      "email": "Correo Electrónico",
+      "newUser": "¿Nuevo en AppMeee? Crea una cuenta",
+      "name": "Nombre completo",
+      "email": "Correo electrónico",
       "password": "Contraseña",
-      "confirmPassword": "Confirmar Contraseña",
-      "hasAccount": "¿Ya tienes cuenta?",
-      "terms": "Al registrarte, aceptas nuestros"
+      "confirmPassword": "Confirmar contraseña",
+      "hasAccount": "¿Ya tienes una cuenta?",
+      "terms": "Al registrarte, aceptas nuestros",
+      "termsLink": "Términos de Servicio",
+      "privacyLink": "Política de Privacidad",
+      "button": "Crear cuenta"
+    },
+    "oauth": {
+      "google": "Continuar con Google",
+      "discord": "Continuar con Discord",
+      "apple": "Continuar con Apple",
+      "github": "Continuar con GitHub"
+    },
+    "errors": {
+      "invalidCredentials": "Correo o contraseña inválidos. Por favor, inténtalo de nuevo.",
+      "sessionExpired": "Tu sesión ha expirado. Por favor, inicia sesión de nuevo.",
+      "accountExists": "Ya existe una cuenta con este correo electrónico.",
+      "passwordMismatch": "Las contraseñas no coinciden.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "invalidEmail": "Por favor, introduce un correo electrónico válido.",
+      "generic": "Ha ocurrido un error. Por favor, inténtalo de nuevo."
+    },
+    "security": {
+      "zeroTrust": "Seguridad Zero Trust",
+      "zeroTrustDesc": "Todas las sesiones se verifican continuamente. Tus datos están cifrados de extremo a extremo."
+    },
+    "tabs": {
+      "email": "Correo electrónico",
+      "oauth": "OAuth"
     }
   },
   "inbox": {
-    "title": "Bandeja de Entrada",
+    "title": "Bandeja de entrada",
     "empty": "Sin mensajes aún",
-    "emptySubtitle": "Conecta una integración para empezar a recibir mensajes",
+    "emptySubtitle": "Conecta tus cuentas para empezar a recibir mensajes",
+    "emptyStarred": "Sin mensajes destacados",
+    "emptyStarredSubtitle": "Destaca mensajes para encontrarlos rápidamente después",
     "compose": "Redactar",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
     "archive": "Archivar",
-    "delete": "Eliminar"
+    "archived": "Archivado",
+    "delete": "Eliminar",
+    "star": "Destacar mensaje",
+    "unstar": "Quitar destacado",
+    "moreActions": "Más acciones",
+    "loadingMessages": "Cargando mensajes...",
+    "messageFrom": "Mensaje de {{name}}",
+    "attachments": "adjuntos",
+    "selectConversation": "Selecciona una conversación",
+    "selectConversationSubtitle": "Elige de tu bandeja para empezar a mensajear",
+    "categories": {
+      "important": "Importante",
+      "updates": "Actualizaciones",
+      "social": "Social",
+      "promotions": "Promociones",
+      "forums": "Foros"
+    },
+    "time": {
+      "justNow": "Ahora mismo",
+      "momentsAgo": "Hace un momento",
+      "minutesAgo": "Hace {{count}}m",
+      "hoursAgo": "Hace {{count}}h",
+      "yesterday": "Ayer"
+    },
+    "filters": {
+      "all": "Todos",
+      "unread": "No leídos",
+      "priority": "Prioridad",
+      "archived": "Archivados"
+    }
   },
   "conversation": {
     "typeMessage": "Escribe un mensaje...",
     "send": "Enviar",
     "smartReply": "Respuesta Inteligente",
-    "generating": "Generando respuesta..."
+    "generating": "Generando respuesta...",
+    "noMessages": "Sin mensajes aún",
+    "loadingMessages": "Cargando mensajes...",
+    "failedToLoad": "Error al cargar mensajes",
+    "failedToSend": "Error al enviar mensaje",
+    "selectConversation": "Selecciona una conversación",
+    "selectConversationDesc": "Elige de tu bandeja para empezar a mensajear",
+    "replyingTo": "Respondiendo a {{name}}",
+    "cancelReply": "Cancelar respuesta",
+    "encrypted": "Mensaje cifrado",
+    "unableToDecrypt": "No se puede descifrar el mensaje",
+    "attachments": {
+      "fileTooLarge": "Archivo muy grande. El tamaño máximo es {{size}}MB.",
+      "cannotSend": "No se pueden enviar adjuntos en esta conversación",
+      "sentSuccess": "Archivo enviado exitosamente",
+      "uploading": "Subiendo archivo..."
+    }
   },
   "integrations": {
     "title": "Integraciones",
     "subtitle": "Conecta tus plataformas de mensajería",
+    "connectAccounts": "Conecta Tus Cuentas",
+    "addAccount": "Añadir una cuenta",
     "connect": "Conectar",
     "disconnect": "Desconectar",
     "connected": "Conectado",
+    "connectedAs": "Conectado como {{name}}",
+    "lastSynced": "Última sincronización {{time}}",
+    "cloudNote": "Esta integración funciona en la nube y se sincroniza automáticamente.",
+    "desktopRequired": "Requiere app de escritorio",
+    "refreshing": "Actualizando...",
     "discord": {
       "name": "Discord",
-      "description": "Conecta tus servidores y mensajes de Discord"
+      "description": "Conecta tu cuenta de Discord para recibir y enviar mensajes"
     },
     "slack": {
       "name": "Slack",
-      "description": "Conecta tus espacios de trabajo de Slack"
+      "description": "Conecta tu espacio de trabajo de Slack para comunicación en equipo"
     },
     "gmail": {
       "name": "Gmail",
-      "description": "Conecta tu bandeja de Gmail"
+      "description": "Conecta tu bandeja de Gmail para integración de correo"
     },
     "imessage": {
       "name": "iMessage",
       "description": "Conecta iMessage a través de la app de escritorio"
+    },
+    "whatsapp": {
+      "name": "WhatsApp",
+      "description": "Conecta tu cuenta de WhatsApp"
+    },
+    "signal": {
+      "name": "Signal",
+      "description": "Conecta tu cuenta de Signal"
+    },
+    "matrix": {
+      "name": "Matrix",
+      "description": "Conéctate a servidores Matrix"
+    },
+    "teams": {
+      "name": "Microsoft Teams",
+      "description": "Conecta tu espacio de trabajo de Microsoft Teams"
+    },
+    "telegram": {
+      "name": "Telegram",
+      "description": "Conecta tu cuenta de Telegram"
+    },
+    "errors": {
+      "failedToConnect": "Error al conectar con {{platform}}",
+      "failedToDisconnect": "Error al desconectar de {{platform}}",
+      "loginFailed": "Inicio de sesión fallido. Por favor, inténtalo de nuevo.",
+      "noToken": "No se recibió token del inicio de sesión",
+      "browserLogin": "El inicio de sesión del navegador requiere la app de escritorio"
+    },
+    "success": {
+      "connected": "{{platform}} conectado exitosamente",
+      "disconnected": "{{platform}} desconectado",
+      "accountLinked": "Tu cuenta ha sido vinculada exitosamente"
+    }
+  },
+  "channels": {
+    "title": "Conecta Tus Canales",
+    "subtitle": "Añade plataformas de mensajería para unificar todas tus conversaciones en un solo lugar",
+    "available": "Canales Disponibles",
+    "connectedTab": "Conectados",
+    "noConnected": "Sin Canales Conectados",
+    "noConnectedDesc": "Conecta tu primer canal para empezar a recibir mensajes",
+    "browseAvailable": "Explorar Canales Disponibles",
+    "secureIntegration": "Integración Segura",
+    "secureIntegrationDesc": "Usamos OAuth 2.0 para autenticación segura. Tus credenciales nunca se almacenan.",
+    "dataEncrypted": "Tus datos están cifrados y seguros",
+    "features": {
+      "emailSync": "Sincronización de correo",
+      "smartReplies": "Respuestas inteligentes",
+      "attachments": "Soporte de adjuntos",
+      "realtime": "Mensajería en tiempo real",
+      "threads": "Soporte de hilos",
+      "reactions": "Reacciones"
     }
   },
   "settings": {
@@ -122,12 +317,161 @@
       "light": "Claro",
       "dark": "Oscuro",
       "system": "Sistema"
+    },
+    "channels": "Canales"
+  },
+  "sidebar": {
+    "unifiedMessaging": "Mensajería unificada",
+    "expandSidebar": "Expandir barra lateral",
+    "collapseSidebar": "Contraer barra lateral"
+  },
+  "download": {
+    "title": "Descargar AppMeee",
+    "subtitle": "La mejor forma de usar AppMeee. Rendimiento nativo con integración de iMessage.",
+    "button": "Descargar para macOS",
+    "features": {
+      "imessage": "Integración nativa de iMessage",
+      "encryption": "Cifrado de extremo a extremo vía Matrix",
+      "performance": "Rendimiento nativo de macOS",
+      "sync": "Sincronización perfecta con la web"
+    },
+    "requirements": {
+      "title": "Requisitos del Sistema",
+      "macos": "macOS 12+",
+      "chip": "Apple Silicon o Intel"
+    }
+  },
+  "status": {
+    "title": "Estado del Sistema",
+    "allOperational": "Todos los Sistemas Operativos",
+    "someIssues": "Algunos Sistemas con Problemas",
+    "operational": "Operativo",
+    "degraded": "Degradado",
+    "outage": "Caído",
+    "checking": "Verificando...",
+    "responseTime": "Tiempo de respuesta",
+    "services": {
+      "api": {
+        "name": "Servidor API",
+        "description": "API principal de la aplicación"
+      },
+      "database": {
+        "name": "Base de Datos",
+        "description": "Base de datos PostgreSQL"
+      },
+      "auth": {
+        "name": "Autenticación",
+        "description": "Gestión de inicio de sesión y sesiones"
+      },
+      "matrix": {
+        "name": "Servidor Matrix",
+        "description": "Infraestructura de mensajería en tiempo real"
+      },
+      "whatsappBridge": {
+        "name": "Puente WhatsApp",
+        "description": "Servicio de integración con WhatsApp"
+      },
+      "discordBridge": {
+        "name": "Puente Discord",
+        "description": "Servicio de integración con Discord"
+      },
+      "slackBridge": {
+        "name": "Puente Slack",
+        "description": "Servicio de integración con Slack"
+      }
+    }
+  },
+  "disappearingMessages": {
+    "title": "Mensajes que desaparecen",
+    "description": "Los mensajes se eliminarán para todos después del tiempo establecido",
+    "footer": "Cuando está activado, los nuevos mensajes enviados en este chat desaparecerán después del período de tiempo seleccionado.",
+    "timer": "Temporizador de mensajes que desaparecen",
+    "options": {
+      "off": "Desactivado",
+      "24hours": "24 horas",
+      "7days": "7 días",
+      "90days": "90 días"
+    },
+    "descriptions": {
+      "off": "Los mensajes no desaparecerán",
+      "24hours": "Los mensajes desaparecen después de 1 día",
+      "7days": "Los mensajes desaparecen después de 1 semana",
+      "90days": "Los mensajes desaparecen después de 3 meses"
+    }
+  },
+  "desktop": {
+    "title": "Conexión de Escritorio",
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "permissions": "Permisos",
+    "fullDiskAccess": "Acceso Completo al Disco",
+    "messagesAutomation": "Automatización de Mensajes",
+    "permissionsRequired": "Permisos Requeridos",
+    "permissionsRequiredDesc": "Por favor, concede los permisos requeridos en Preferencias del Sistema para habilitar todas las funciones.",
+    "appRequired": "App de Escritorio Requerida",
+    "appRequiredDesc": "Por favor, descarga y ejecuta la app de escritorio AppMeee para acceder a esta función.",
+    "refreshMessages": "Actualizar Mensajes",
+    "loadingMessages": "Cargando mensajes..."
+  },
+  "smartReply": {
+    "title": "Respuesta Inteligente",
+    "generating": "Generando sugerencias...",
+    "failed": "Error al generar sugerencias",
+    "tones": {
+      "professional": "Profesional",
+      "friendly": "Amigable",
+      "casual": "Casual",
+      "formal": "Formal"
+    },
+    "lengths": {
+      "short": "Corto",
+      "medium": "Medio",
+      "long": "Largo"
+    }
+  },
+  "search": {
+    "title": "Buscar",
+    "placeholder": "Buscar mensajes...",
+    "noResults": "Sin resultados",
+    "filters": {
+      "all": "Todo",
+      "messages": "Mensajes",
+      "files": "Archivos",
+      "contacts": "Contactos"
     }
   },
   "errors": {
-    "generic": "Algo salió mal. Por favor, intenta de nuevo.",
+    "generic": "Algo salió mal. Por favor, inténtalo de nuevo.",
     "network": "Error de red. Por favor, verifica tu conexión.",
     "unauthorized": "Debes iniciar sesión para acceder a esta página.",
-    "notFound": "Página no encontrada."
+    "notFound": "Página no encontrada.",
+    "loadFailed": "Error al cargar mensajes",
+    "sessionExpired": "Sesión expirada. Por favor, actualiza la página e inicia sesión de nuevo.",
+    "permissionDenied": "Permiso denegado.",
+    "serverError": "Error del servidor. Por favor, inténtalo más tarde.",
+    "timeout": "Tiempo de espera agotado. Por favor, inténtalo de nuevo."
+  },
+  "accessibility": {
+    "messageInbox": "Bandeja de mensajes",
+    "messageList": "Mensajes",
+    "messageActions": "Acciones del mensaje",
+    "navigation": "Navegación",
+    "mainContent": "Contenido principal",
+    "closeModal": "Cerrar modal",
+    "openMenu": "Abrir menú",
+    "toggleTheme": "Cambiar tema"
+  },
+  "time": {
+    "now": "Ahora",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "daysAgo": "Hace {{count}} días",
+    "weeksAgo": "Hace {{count}} semanas",
+    "monthsAgo": "Hace {{count}} meses",
+    "yearsAgo": "Hace {{count}} años"
+  },
+  "footer": {
+    "copyright": "© {{year}} AppMeee. Todos los derechos reservados.",
+    "madeWith": "Hecho con ❤️"
   }
 }
