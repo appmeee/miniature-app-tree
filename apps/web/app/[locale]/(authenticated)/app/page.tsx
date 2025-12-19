@@ -6,7 +6,6 @@ import { Sidebar } from '@/components/sidebar/sidebar'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
 import { CommandPalette } from '@/components/ui/command-palette'
-import { PriorityCard } from '@/components/ui/priority-card'
 import { SearchModal } from '@/components/search/search-modal'
 import { SettingsModal } from '@/components/settings/settings-modal'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
@@ -30,10 +29,12 @@ import {
   Moon, Sun, Maximize2, Minimize2,
   Settings, User, BarChart3
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useTheme } from 'next-themes'
+import { useAmbientMode, ambientModeStyles } from '@/contexts/ambient-mode-context'
+import { AmbientModeSwitcher } from '@/components/ui/ambient-mode-switcher'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -48,39 +49,10 @@ const archivo = Archivo({
   variable: '--font-archivo'
 })
 
-// Placeholder priority messages - will be populated from real data
-const priorityMessages = [
-  {
-    id: '1',
-    title: 'Deploy Review Required',
-    sender: 'Engineering Team',
-    preview: 'The production deployment is awaiting your review. Multiple changes to critical systems need approval.',
-    channel: 'slack' as const,
-    priority: 'urgent' as const,
-    timestamp: '2 min ago'
-  },
-  {
-    id: '2',
-    title: 'Quarterly Report Discussion',
-    sender: 'Leadership',
-    preview: 'Review Q4 metrics and discuss strategic initiatives for next quarter. Key decisions needed.',
-    channel: 'discord' as const,
-    priority: 'high' as const,
-    timestamp: '15 min ago'
-  },
-  {
-    id: '3',
-    title: 'Client Feedback Compilation',
-    sender: 'Product Team',
-    preview: 'Compiled user feedback from the last sprint. Several high-impact feature requests to prioritize.',
-    channel: 'gmail' as const,
-    priority: 'trending' as const,
-    timestamp: '1 hour ago'
-  }
-]
-
 export default function Home() {
   const router = useRouter()
+  const params = useParams()
+  const locale = (params?.locale as string) || 'en'
   const [selectedConversation, setSelectedConversation] = React.useState<string>()
   const [selectedChannel, setSelectedChannel] = React.useState<string>('all')
   const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
@@ -95,7 +67,50 @@ export default function Home() {
   const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
   const [soundEnabled, setSoundEnabled] = React.useState(true)
   const [mounted, setMounted] = React.useState(false)
+  const [smartReplies, setSmartReplies] = React.useState<Array<{ text: string; confidence: number }>>([])
+  const [smartRepliesLoading, setSmartRepliesLoading] = React.useState(false)
+
+  // Dynamic radar state
+  const [radarMode, setRadarMode] = React.useState<'priority' | 'actions' | 'summary'>('priority')
+  const [radarPriorities, setRadarPriorities] = React.useState<Array<{
+    messageId: string
+    priority: 'urgent' | 'high' | 'normal' | 'low'
+    reason: string
+    content: string
+    sender: string
+    channel: string
+  }>>([])
+  const [radarActions, setRadarActions] = React.useState<Array<{
+    task: string
+    assignee?: string
+    deadline?: string
+    source: string
+    platform: string
+  }>>([])
+  const [radarSummary, setRadarSummary] = React.useState<{
+    summary: string
+    keyPoints: string[]
+    actionItems: string[]
+    sentiment: string
+  } | null>(null)
   const { setTheme, resolvedTheme } = useTheme()
+  const { mode: ambientMode } = useAmbientMode()
+  const ambientStyles = ambientModeStyles[ambientMode]
+
+  // Get real message stats from inbox store
+  const inboxMessages = useInboxStore((state) => state.messages)
+  const activeConversations = React.useMemo(() => {
+    // Count unique conversations from the last 7 days
+    const sevenDaysAgo = new Date()
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+    const recentMessages = inboxMessages.filter(m => new Date(m.timestamp) > sevenDaysAgo)
+    return recentMessages.length
+  }, [inboxMessages])
+
+  const urgentCount = React.useMemo(() => {
+    // Count unread high-priority messages (priority 1 or 2)
+    return inboxMessages.filter(m => !m.isRead && m.priority <= 2).length
+  }, [inboxMessages])
 
   // Prevent hydration mismatch - only use theme after mount
   React.useEffect(() => setMounted(true), [])
@@ -108,7 +123,7 @@ export default function Home() {
       title: 'System Status',
       description: 'View service health and bridge status',
       icon: BarChart3,
-      action: () => router.push('/status'),
+      action: () => router.push(`/${locale}/status`),
       category: 'Navigation',
       keywords: ['status', 'health', 'services', 'bridges', 'operational', 'outage']
     },
@@ -136,7 +151,7 @@ export default function Home() {
       category: 'Navigation',
       keywords: ['profile', 'user', 'account']
     },
-  ], [router])
+  ], [router, locale])
 
   // Detect Electron for macOS traffic light padding
   const { isElectron, platform } = useElectron()
@@ -149,7 +164,26 @@ export default function Home() {
   const handleAICommand = React.useCallback(async (command: string, args: string) => {
     // Get real messages from store
     const store = useInboxStore.getState()
-    const messages = store.messages
+    let messages = store.messages
+
+    // Filter messages based on selected channel
+    if (selectedChannel && selectedChannel !== 'all') {
+      const channelMap: Record<string, string> = {
+        'gmail': 'gmail',
+        'discord': 'discord',
+        'slack': 'slack',
+        'imessage': 'imessage',
+        'whatsapp': 'whatsapp',
+        'matrix': 'matrix',
+      }
+      const platformFilter = channelMap[selectedChannel.toLowerCase()]
+      if (platformFilter) {
+        messages = messages.filter(m => m.platform.toLowerCase() === platformFilter)
+      }
+    }
+
+    // Show which scope is being analyzed
+    const scopeLabel = selectedChannel === 'all' ? 'all messages' : `${selectedChannel} messages`
 
     // Map to AI format
     const aiInputMessages = messages.map(msg => ({
@@ -165,66 +199,130 @@ export default function Home() {
     try {
       switch (command) {
         case 'prioritize':
-          toast.loading('Analyzing message urgency with AI...')
+          if (messages.length === 0) {
+            toast.error(`No ${scopeLabel} to analyze`)
+            return
+          }
+          toast.loading(`Analyzing ${messages.length} ${scopeLabel}...`)
 
           // 1. Call AI Hook
           const priorities = await prioritizeMessages(aiInputMessages)
 
-          // 2. Update Store
+          // 2. Update Store - set priority AND auto-star important messages
+          let starredCount = 0
+          const radarPriorityItems: typeof radarPriorities = []
+
           priorities.forEach(p => {
+            // AI returns messageId which might be the actual ID or an index
+            // Try to find the message by ID first, then fall back to treating it as an index
+            let msg = messages.find(m => m.id === p.messageId)
+
+            // If not found by ID, try treating messageId as an index
+            if (!msg && !isNaN(Number(p.messageId))) {
+              const index = Number(p.messageId)
+              if (index >= 0 && index < messages.length) {
+                msg = messages[index]
+              }
+            }
+
+            if (!msg) return // Skip if we can't find the message
+
+            const actualMessageId = msg.id
+
             // Map AI priority string to 1-5 number
             // urgent=1, high=2, normal=3, low=4
             let level: 1 | 2 | 3 | 4 | 5 = 3
+            const isImportant = p.priority === 'urgent' || p.priority === 'high'
+
             if (p.priority === 'urgent') level = 1
             else if (p.priority === 'high') level = 2
             else if (p.priority === 'low') level = 4
 
-            store.updateMessage(p.messageId, { priority: level })
-          })
+            // Auto-star urgent and high priority messages
+            store.updateMessage(actualMessageId, {
+              priority: level,
+              ...(isImportant && { isStarred: true })
+            })
 
-          // 3. Switch View
-          store.enterSmartMode()
+            if (isImportant) starredCount++
 
-          toast.dismiss()
-          toast.success(`AI prioritized ${priorities.length} messages`)
-          break
-
-        case 'summarize':
-          toast.loading('Summarizing inbox...')
-          const summary = await summarizeConversation(aiInputMessages.slice(0, 10)) // Summarize top 10 for now
-          toast.dismiss()
-          toast.success('Inbox Summary', {
-            description: summary.summary,
-            duration: 10000,
-          })
-          break
-
-        case 'actions':
-          toast.loading('Analyzing inbox for tasks...')
-          // 1. Call AI extraction
-          const extractedActions = await extractActionItems(aiInputMessages.slice(0, 20)) // Limit to 20 for speed
-
-          // 2. Map actions to include source platform from message
-          const mappedActions = extractedActions.map(action => {
-            // Find original message to get platform
-            // Note: useAI hook usually returns source string, ideally we'd pass IDs through.
-            // For now, we'll try to match or default to 'email' if unknown.
-            const sourceMsg = messages.find(m => m.content.includes(action.source.substring(0, 20)))
-            return {
-              ...action,
-              source: action.source, // Keep original source text
-              platform: sourceMsg?.platform || 'gmail' // Add platform for UI differentiation
+            // Add to radar display (only urgent and high)
+            if (isImportant) {
+              radarPriorityItems.push({
+                messageId: actualMessageId,
+                priority: p.priority,
+                reason: p.reason,
+                content: msg.content.substring(0, 100),
+                sender: msg.from.name,
+                channel: msg.platform
+              })
             }
           })
 
-          // 3. Update Store to show Overlay
+          // 3. Update radar to show priorities
+          setRadarPriorities(radarPriorityItems)
+          setRadarMode('priority')
+          setPriorityPanelOpen(true)
+
+          // 4. Switch View
+          store.enterSmartMode()
+
+          toast.dismiss()
+          toast.success(`Prioritized ${priorities.length} ${scopeLabel}`, {
+            description: starredCount > 0 ? `${starredCount} important messages starred` : undefined
+          })
+          break
+
+        case 'summarize':
+          if (messages.length === 0) {
+            toast.error(`No ${scopeLabel} to summarize`)
+            return
+          }
+          toast.loading(`Summarizing ${messages.length} ${scopeLabel}...`)
+          const summary = await summarizeConversation(aiInputMessages.slice(0, 20))
+          toast.dismiss()
+
+          // Update radar to show summary
+          setRadarSummary({
+            summary: summary.summary,
+            keyPoints: summary.keyPoints,
+            actionItems: summary.actionItems,
+            sentiment: summary.sentiment
+          })
+          setRadarMode('summary')
+          setPriorityPanelOpen(true)
+
+          toast.success('Inbox summarized')
+          break
+
+        case 'actions':
+          if (messages.length === 0) {
+            toast.error(`No ${scopeLabel} to analyze`)
+            return
+          }
+          toast.loading(`Extracting tasks from ${messages.length} ${scopeLabel}...`)
+          // 1. Call AI extraction
+          const extractedActions = await extractActionItems(aiInputMessages.slice(0, 20))
+
+          // 2. Map actions to include source platform from message
+          const mappedActions = extractedActions.map(action => {
+            const sourceMsg = messages.find(m => m.content.includes(action.source.substring(0, 20)))
+            return {
+              ...action,
+              source: action.source,
+              platform: sourceMsg?.platform || 'gmail'
+            }
+          })
+
+          toast.dismiss()
+
+          // 3. Update radar to show actions
           if (mappedActions.length > 0) {
-            store.setActionItems(mappedActions)
-            store.setActionMode(true)
-            toast.dismiss()
+            setRadarActions(mappedActions)
+            setRadarMode('actions')
+            setPriorityPanelOpen(true)
             toast.success(`Found ${mappedActions.length} action items`)
           } else {
-            toast.dismiss()
             toast.info('No explicit action items found')
           }
           break
@@ -234,13 +332,98 @@ export default function Home() {
             toast.error('Please select a conversation first')
             return
           }
+          setSmartRepliesLoading(true)
           toast.loading('Generating smart replies...')
-          const replies = await generateSmartReplies(selectedConversation)
-          toast.dismiss()
-          if (replies.length > 0) {
-            toast.success('Smart Replies Generated')
+
+          // Try to find messages in the store first (works for Matrix and cached messages)
+          // Match by id or conversationId, also extract roomId for Matrix rooms
+          const roomId = selectedConversation.startsWith('matrix:')
+            ? selectedConversation.replace('matrix:', '')
+            : selectedConversation
+
+          console.log('[Smart Reply] Looking for messages:', {
+            selectedConversation,
+            roomId,
+            storeMessageCount: store.messages.length,
+            storeMessageIds: store.messages.slice(0, 5).map(m => m.id)
+          })
+
+          const conversationMessages = store.messages.filter(m => {
+            const msgRoomId = m.id.startsWith('matrix:')
+              ? m.id.replace('matrix:', '')
+              : m.id
+            return m.id === selectedConversation ||
+                   m.conversationId === selectedConversation ||
+                   m.conversationId === roomId ||
+                   msgRoomId === roomId
+          })
+
+          console.log('[Smart Reply] Found messages:', {
+            count: conversationMessages.length,
+            lastMessageContent: conversationMessages[conversationMessages.length - 1]?.content?.substring(0, 50)
+          })
+
+          // If we have messages in the store, use content-based approach
+          if (conversationMessages.length > 0) {
+            const lastMessage = conversationMessages[conversationMessages.length - 1]
+            const context = conversationMessages.slice(-5).map(m => ({
+              content: m.content,
+              sender: m.from.name,
+              isFromMe: false,
+            }))
+
+            try {
+              const replies = await generateSmartReplies(selectedConversation, {
+                messageContent: lastMessage.content,
+                senderName: lastMessage.from.name,
+                conversationContext: context,
+              })
+
+              toast.dismiss()
+              if (replies.length > 0) {
+                setSmartReplies(replies.map(r => ({ text: r.text, confidence: r.confidence })))
+                toast.success(`${replies.length} smart replies ready`)
+              } else {
+                setSmartReplies([])
+                toast.info('Could not generate replies')
+              }
+            } catch (replyError) {
+              toast.dismiss()
+              setSmartReplies([])
+              toast.error('Failed to generate replies')
+              console.error('Smart reply error:', replyError)
+            }
           } else {
-            toast.info('Could not generate replies')
+            // No messages in store - this conversation might not be loaded yet
+            toast.dismiss()
+            setSmartReplies([])
+            toast.info('Please open the conversation first to generate replies')
+          }
+          setSmartRepliesLoading(false)
+          break
+
+        case 'star':
+          toast.loading('AI is finding important messages...')
+
+          // Use the same prioritize logic but only star, don't change view
+          const starPriorities = await prioritizeMessages(aiInputMessages)
+
+          let importantCount = 0
+          starPriorities.forEach(p => {
+            const isImportant = p.priority === 'urgent' || p.priority === 'high'
+            if (isImportant) {
+              store.updateMessage(p.messageId, { isStarred: true })
+              importantCount++
+            }
+          })
+
+          toast.dismiss()
+          if (importantCount > 0) {
+            toast.success(`Starred ${importantCount} important messages`, {
+              description: 'Check your starred messages to see them'
+            })
+          } else {
+            toast.info('No urgent or high-priority messages found')
           }
           break
 
@@ -273,7 +456,7 @@ export default function Home() {
       console.error('AI Command Error:', error)
       toast.error('AI processing failed')
     }
-  }, [prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard, selectedConversation])
+  }, [prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard, selectedConversation, selectedChannel])
 
   // Play sound effect
   const playSound = (sound: 'click' | 'notification' | 'success') => {
@@ -316,6 +499,8 @@ export default function Home() {
         "min-h-screen bg-gray-950 text-gray-100 overflow-hidden",
         mono.variable,
         archivo.variable,
+        ambientStyles.container,
+        ambientStyles.transition,
         !isDark && "bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50 text-gray-900"
       )}>
         <LayoutGroup>
@@ -363,11 +548,18 @@ export default function Home() {
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <TrendingUp className="h-4 w-4 text-emerald-500" />
-                    <span className={cn("text-xs", isDark ? "text-gray-400" : "text-gray-600")}>24 active</span>
+                    <span className={cn("text-xs tabular-nums", isDark ? "text-gray-400" : "text-gray-600")}>
+                      {activeConversations} active
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-cyan-500" />
-                    <span className={cn("text-xs", isDark ? "text-gray-400" : "text-gray-600")}>3 urgent</span>
+                    <Clock className={cn("h-4 w-4", urgentCount > 0 ? "text-red-500" : "text-cyan-500")} />
+                    <span className={cn(
+                      "text-xs tabular-nums",
+                      urgentCount > 0 ? "text-red-500 font-medium" : isDark ? "text-gray-400" : "text-gray-600"
+                    )}>
+                      {urgentCount} urgent
+                    </span>
                   </div>
                 </div>
               </div>
@@ -413,7 +605,7 @@ export default function Home() {
                       )}
                     >
                       <AlertCircle className="h-5 w-5" />
-                      {priorityMessages.length > 0 && (
+                      {(radarPriorities.length > 0 || radarActions.length > 0 || radarSummary) && (
                         <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
                       )}
                     </Button>
@@ -460,6 +652,8 @@ export default function Home() {
                   <TooltipContent>Toggle Theme</TooltipContent>
                 </Tooltip>
 
+                <AmbientModeSwitcher />
+
                 <div className={cn("h-6 w-px mx-2", isDark ? "bg-gray-800" : "bg-teal-200")} />
 
                 <Button
@@ -505,8 +699,16 @@ export default function Home() {
                   <div className="h-full overflow-y-auto p-6">
                     <div className="flex items-start justify-between mb-6">
                       <div>
-                        <h2 className="font-archivo font-bold text-lg mb-1">Priority Radar</h2>
-                        <p className="text-sm text-gray-400">Critical messages requiring attention</p>
+                        <h2 className="font-archivo font-bold text-lg mb-1">
+                          {radarMode === 'priority' && 'Priority Radar'}
+                          {radarMode === 'actions' && 'Action Items'}
+                          {radarMode === 'summary' && 'Inbox Summary'}
+                        </h2>
+                        <p className="text-sm text-gray-400">
+                          {radarMode === 'priority' && 'Critical messages requiring attention'}
+                          {radarMode === 'actions' && 'Tasks extracted from your messages'}
+                          {radarMode === 'summary' && 'AI-generated overview of your inbox'}
+                        </p>
                       </div>
                       <Button
                         variant="ghost"
@@ -518,25 +720,150 @@ export default function Home() {
                       </Button>
                     </div>
 
-                    <div className="space-y-4">
-                      {priorityMessages.map((msg, index) => (
-                        <motion.div
-                          key={msg.id}
-                          initial={{ x: -50, opacity: 0 }}
-                          animate={{ x: 0, opacity: 1 }}
-                          transition={{ delay: index * 0.1 }}
-                        >
-                          <PriorityCard
-                            {...msg}
-                            onClick={() => {
-                              playSound('click')
-                              setSelectedConversation(msg.id)
-                            }}
-                            className="backdrop-blur-sm"
-                          />
-                        </motion.div>
-                      ))}
-                    </div>
+                    {/* Priority Mode */}
+                    {radarMode === 'priority' && (
+                      <div className="space-y-4">
+                        {radarPriorities.length > 0 ? (
+                          radarPriorities.map((item, index) => (
+                            <motion.div
+                              key={item.messageId}
+                              initial={{ x: -50, opacity: 0 }}
+                              animate={{ x: 0, opacity: 1 }}
+                              transition={{ delay: index * 0.1 }}
+                              className={cn(
+                                "p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]",
+                                item.priority === 'urgent'
+                                  ? "bg-red-500/10 border-red-500/30 hover:border-red-500/50"
+                                  : "bg-amber-500/10 border-amber-500/30 hover:border-amber-500/50"
+                              )}
+                              onClick={() => {
+                                playSound('click')
+                                // Find the message and its conversation
+                                const msg = inboxMessages.find(m => m.id === item.messageId)
+                                if (msg?.conversationId) {
+                                  setSelectedConversation(msg.conversationId)
+                                }
+                              }}
+                            >
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className={cn(
+                                  "px-2 py-0.5 rounded text-xs font-medium uppercase",
+                                  item.priority === 'urgent'
+                                    ? "bg-red-500/20 text-red-400"
+                                    : "bg-amber-500/20 text-amber-400"
+                                )}>
+                                  {item.priority}
+                                </span>
+                                <span className="text-xs text-gray-500">{item.channel}</span>
+                              </div>
+                              <p className="font-medium text-sm mb-1">{item.sender}</p>
+                              <p className="text-sm text-gray-400 line-clamp-2">{item.content}</p>
+                              <p className="text-xs text-gray-500 mt-2 italic">{item.reason}</p>
+                            </motion.div>
+                          ))
+                        ) : (
+                          <div className="text-center py-8 text-gray-500">
+                            <Zap className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">Run /prioritize to analyze your inbox</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Actions Mode */}
+                    {radarMode === 'actions' && (
+                      <div className="space-y-3">
+                        {radarActions.length > 0 ? (
+                          radarActions.map((action, index) => (
+                            <motion.div
+                              key={index}
+                              initial={{ x: -50, opacity: 0 }}
+                              animate={{ x: 0, opacity: 1 }}
+                              transition={{ delay: index * 0.1 }}
+                              className="p-4 rounded-xl bg-teal-500/10 border border-teal-500/30"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="w-5 h-5 rounded-full border-2 border-teal-500 flex-shrink-0 mt-0.5" />
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-sm">{action.task}</p>
+                                  {action.assignee && (
+                                    <p className="text-xs text-gray-400 mt-1">Assignee: {action.assignee}</p>
+                                  )}
+                                  {action.deadline && (
+                                    <p className="text-xs text-amber-400 mt-1">Due: {action.deadline}</p>
+                                  )}
+                                  <p className="text-xs text-gray-500 mt-2 truncate">From: {action.source}</p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ))
+                        ) : (
+                          <div className="text-center py-8 text-gray-500">
+                            <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">Run /actions to extract tasks</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Summary Mode */}
+                    {radarMode === 'summary' && (
+                      <div className="space-y-4">
+                        {radarSummary ? (
+                          <>
+                            <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+                              <p className="text-sm leading-relaxed">{radarSummary.summary}</p>
+                            </div>
+
+                            {radarSummary.keyPoints.length > 0 && (
+                              <div>
+                                <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">Key Points</h3>
+                                <ul className="space-y-2">
+                                  {radarSummary.keyPoints.map((point, i) => (
+                                    <li key={i} className="flex items-start gap-2 text-sm">
+                                      <span className="text-teal-500 mt-1">•</span>
+                                      <span>{point}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {radarSummary.actionItems.length > 0 && (
+                              <div>
+                                <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">Action Items</h3>
+                                <ul className="space-y-2">
+                                  {radarSummary.actionItems.map((item, i) => (
+                                    <li key={i} className="flex items-start gap-2 text-sm">
+                                      <span className="text-amber-500 mt-1">→</span>
+                                      <span>{item}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2 pt-2">
+                              <span className="text-xs text-gray-500">Sentiment:</span>
+                              <span className={cn(
+                                "px-2 py-0.5 rounded text-xs font-medium",
+                                radarSummary.sentiment === 'positive' && "bg-emerald-500/20 text-emerald-400",
+                                radarSummary.sentiment === 'negative' && "bg-red-500/20 text-red-400",
+                                radarSummary.sentiment === 'neutral' && "bg-gray-500/20 text-gray-400",
+                                radarSummary.sentiment === 'mixed' && "bg-amber-500/20 text-amber-400"
+                              )}>
+                                {radarSummary.sentiment}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center py-8 text-gray-500">
+                            <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">Run /summarize to get an overview</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* AI Actions */}
                     <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 border border-teal-500/20">
@@ -547,7 +874,7 @@ export default function Home() {
                       <div className="grid grid-cols-2 gap-2">
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant={radarMode === 'priority' ? 'secondary' : 'ghost'}
                           onClick={() => handleAICommand('prioritize', '')}
                           className="justify-start text-xs"
                         >
@@ -556,7 +883,7 @@ export default function Home() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant={radarMode === 'summary' ? 'secondary' : 'ghost'}
                           onClick={() => handleAICommand('summarize', '')}
                           className="justify-start text-xs"
                         >
@@ -565,7 +892,7 @@ export default function Home() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant={radarMode === 'actions' ? 'secondary' : 'ghost'}
                           onClick={() => handleAICommand('actions', '')}
                           className="justify-start text-xs"
                         >
@@ -589,7 +916,7 @@ export default function Home() {
             </AnimatePresence>
 
             {/* Main Content Grid */}
-            <motion.main layout className="flex-1 flex relative">
+            <motion.main layout="position" className="flex-1 flex relative overflow-hidden">
               {/* Inbox - width adjusts based on sidebar collapsed state */}
               <AnimatePresence initial={false}>
                 {!inboxCollapsed && !conversationMaximized && (
@@ -603,11 +930,12 @@ export default function Home() {
                       opacity: 1
                     }}
                     exit={{ width: 0, opacity: 0 }}
-                    transition={{ type: "spring", damping: 20 }}
+                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
                     className={cn(
                       "border-r border-gray-800 overflow-hidden flex-shrink-0 relative",
                       !isDark && "border-gray-200"
                     )}
+                    style={{ willChange: 'width, opacity' }}
                   >
                     {/* Collapse button - positioned on the right edge */}
                     <Button
@@ -630,6 +958,7 @@ export default function Home() {
                       onSelectConversation={(id) => {
                         playSound('click')
                         setSelectedConversation(id)
+                        setSmartReplies([]) // Clear smart replies when switching conversations
                       }}
                       onChannelCountsChange={setChannelCounts}
                     />
@@ -661,8 +990,8 @@ export default function Home() {
 
               {/* Conversation View */}
               <motion.div
-                layout
-                className="flex-1 relative"
+                layout="position"
+                className="flex-1 relative overflow-hidden"
               >
                 <div className="absolute top-4 right-4 z-10">
                   <Tooltip>
@@ -683,6 +1012,9 @@ export default function Home() {
                 <ConversationView
                   className="h-full"
                   conversationId={selectedConversation}
+                  smartReplies={smartReplies}
+                  smartRepliesLoading={smartRepliesLoading}
+                  onSmartReplyUsed={() => setSmartReplies([])}
                 />
               </motion.div>
             </motion.main>

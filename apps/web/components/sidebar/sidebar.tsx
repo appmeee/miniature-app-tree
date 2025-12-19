@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
 import {
   GmailIcon,
   SlackIcon,
@@ -101,6 +102,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange }: SidebarProps) {
+  const { t } = useTranslation()
   const [selectedChannel, setSelectedChannel] = React.useState(selectedChannelProp || 'all')
   const [collapsed, setCollapsed] = React.useState(false)
 
@@ -156,7 +158,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
           collapsed ? "w-16" : "w-64",
           className
         )}
-        aria-label="Main navigation"
+        aria-label={t('navigation.home')}
       >
         {/* Logo and Brand - with macOS traffic light padding in Electron */}
         <div className={cn(
@@ -172,8 +174,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               <AppMeeeIcon size={32} className="flex-shrink-0" />
               {!collapsed && (
                 <div className="animate-in slide-in-from-left duration-300">
-                  <h1 className="font-bold text-lg">AppMeee</h1>
-                  <p className="text-xs text-muted-foreground">Unified messaging</p>
+                  <h1 className="font-bold text-lg">{t('common.appName')}</h1>
+                  <p className="text-xs text-muted-foreground">{t('sidebar.unifiedMessaging')}</p>
                 </div>
               )}
             </div>
@@ -182,7 +184,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 variant="ghost"
                 size="icon"
                 onClick={() => setCollapsed(true)}
-                aria-label="Collapse sidebar"
+                aria-label={t('sidebar.collapseSidebar')}
                 className="animate-in fade-in duration-300"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -213,14 +215,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     variant="ghost"
                     size="icon"
                     className="ml-auto"
-                    aria-label="Settings"
+                    aria-label={t('common.settings')}
                     onClick={() => setSettingsOpen(true)}
                   >
                     <Settings className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  <p>Settings</p>
+                  <p>{t('common.settings')}</p>
                 </TooltipContent>
               </Tooltip>
             ) : (
@@ -230,14 +232,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    aria-label="Settings"
+                    aria-label={t('common.settings')}
                     onClick={() => setSettingsOpen(true)}
                   >
                     <Settings className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  <p>Settings</p>
+                  <p>{t('common.settings')}</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -251,11 +253,11 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               variant="ghost"
               size="sm"
               className="w-full justify-start text-muted-foreground hover:text-foreground"
-              aria-label="Sign out"
+              aria-label={t('common.signOut')}
               onClick={() => signOut({ callbackUrl: '/auth/signin' })}
             >
               <LogOut className="h-4 w-4 mr-2" />
-              Sign out
+              {t('common.signOut')}
             </Button>
           </div>
         )}
@@ -266,7 +268,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
             {!collapsed && (
               <div className="flex items-center justify-between mb-4 animate-in slide-in-from-left duration-300">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                  Channels
+                  {t('common.channels')}
                 </h2>
                 <Button variant="ghost" size="icon" className="h-6 w-6">
                   <Plus className="h-3 w-3" />
@@ -280,7 +282,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 <Button
                   variant={selectedChannel === 'all' ? 'secondary' : 'ghost'}
                   className={cn(
-                    "w-full justify-start mb-2 group",
+                    "w-full justify-start mb-2 group relative",
                     collapsed && "justify-center px-0 h-10 w-10 mx-auto",
                     collapsed && selectedChannel === 'all' && "bg-accent/50"
                   )}
@@ -288,25 +290,33 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     setSelectedChannel('all')
                     onChannelSelect?.('all')
                   }}
-                  aria-label="All messages"
+                  aria-label={t('navigation.allMessages')}
                   aria-current={selectedChannel === 'all' ? 'page' : undefined}
                 >
                   <WorkspaceFlowIcon className="h-4 w-4 flex-shrink-0" />
-                  {!collapsed && (
+                  {!collapsed ? (
                     <>
-                      <span className="ml-2">All Messages</span>
+                      <span className="ml-2">{t('navigation.allMessages')}</span>
                       {totalCount > 0 && (
-                        <Badge variant="secondary" className="ml-auto">
+                        <Badge
+                          className="ml-auto bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400 border-0 font-medium tabular-nums"
+                        >
                           {totalCount}
                         </Badge>
                       )}
                     </>
+                  ) : (
+                    totalCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+                        {totalCount > 99 ? '99+' : totalCount}
+                      </span>
+                    )
                   )}
                 </Button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right">
-                  <p>All Messages{totalCount > 0 && ` (${totalCount})`}</p>
+                  <p>{t('navigation.allMessages')}{totalCount > 0 && ` (${totalCount})`}</p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -325,6 +335,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
               // Check if channel needs connection (bridge or OAuth)
               const needsConnection = bridgeType || channel.requiresAuth
+
+              const unreadCount = channelCounts[channel.id] || 0
 
               return (
                 <Tooltip key={channel.id}>
@@ -346,7 +358,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                           onChannelSelect?.(channel.id)
                         }
                       }}
-                      aria-label={`${channel.name} - ${channel.description}`}
+                      aria-label={`${channel.name} - ${channel.description}${unreadCount > 0 ? ` - ${unreadCount} ${t('common.unread')}` : ''}`}
                       aria-current={isSelected ? 'page' : undefined}
                     >
                       <div className="relative flex items-center justify-center">
@@ -361,32 +373,43 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                           />
                         )}
                       </div>
-                      {!collapsed && (
+                      {!collapsed ? (
                         <>
                           <span className="ml-2">{channel.name}</span>
                           {isChannelConnected ? (
-                            (channelCounts[channel.id] || 0) > 0 && (
+                            unreadCount > 0 && (
                               <Badge
-                                variant={isSelected ? "default" : "outline"}
-                                className="ml-auto"
+                                className={cn(
+                                  "ml-auto font-medium tabular-nums border-0",
+                                  isSelected
+                                    ? "bg-teal-500 text-white"
+                                    : "bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
+                                )}
                               >
-                                {channelCounts[channel.id]}
+                                {unreadCount}
                               </Badge>
                             )
                           ) : needsConnection && (
                             <Badge variant="outline" className="ml-auto text-xs text-muted-foreground">
-                              Connect
+                              {t('common.connect')}
                             </Badge>
                           )}
                         </>
+                      ) : (
+                        /* Show badge in collapsed state */
+                        isChannelConnected && unreadCount > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )
                       )}
                     </Button>
                   </TooltipTrigger>
                   {collapsed && (
                     <TooltipContent side="right">
-                      <p>{channel.name}{(channelCounts[channel.id] || 0) > 0 && ` (${channelCounts[channel.id]})`}</p>
+                      <p>{channel.name}{unreadCount > 0 && ` (${unreadCount})`}</p>
                       <p className="text-xs text-muted-foreground">
-                        {isChannelConnected ? 'Connected' : channel.description}
+                        {isChannelConnected ? t('common.connected') : channel.description}
                       </p>
                     </TooltipContent>
                   )}
@@ -405,7 +428,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   size="icon"
                   variant="ghost"
                   onClick={() => setCollapsed(false)}
-                  aria-label="Expand sidebar"
+                  aria-label={t('sidebar.expandSidebar')}
                   className="h-10 w-10"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -414,7 +437,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <p>Expand sidebar</p>
+                <p>{t('sidebar.expandSidebar')}</p>
               </TooltipContent>
             </Tooltip>
           ) : (
@@ -424,7 +447,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               onClick={() => setAddChannelOpen(true)}
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Channel
+              {t('common.addChannel')}
             </Button>
           )}
         </div>

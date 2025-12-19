@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { useParams } from 'next/navigation';
 import {
   MessageSquare,
   CheckCircle2,
@@ -63,6 +64,8 @@ const statusText = {
 
 export default function StatusPage() {
   const { data: session } = useSession();
+  const params = useParams();
+  const locale = (params?.locale as string) || 'en';
   const isAuthenticated = !!session?.user;
 
   // Public services shown to everyone
@@ -226,7 +229,10 @@ export default function StatusPage() {
       {/* Header */}
       <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+          <Link
+            href={isAuthenticated ? `/${locale}/app` : `/${locale}`}
+            className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
             <ArrowLeft className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
           </Link>

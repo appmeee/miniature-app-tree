@@ -6,6 +6,7 @@ import { ReactNode } from 'react';
 import { MatrixCoreProvider, useMatrixCore } from './providers/matrix/core-provider';
 import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridges-provider';
 import { SecuritySetupWrapper } from './security/security-setup-wrapper';
+import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
 if (typeof Promise.withResolvers === 'undefined') {
@@ -50,12 +51,14 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <SessionProvider>
-        <MatrixCoreProvider>
-          <MatrixBridgesWrapper>
-            <SecuritySetupWrapper />
-            {children}
-          </MatrixBridgesWrapper>
-        </MatrixCoreProvider>
+        <AmbientModeProvider>
+          <MatrixCoreProvider>
+            <MatrixBridgesWrapper>
+              <SecuritySetupWrapper />
+              {children}
+            </MatrixBridgesWrapper>
+          </MatrixCoreProvider>
+        </AmbientModeProvider>
       </SessionProvider>
     </ThemeProvider>
   );
