@@ -1,33 +1,25 @@
 // AppMeee Connector - Popup Script
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const buttons = document.querySelectorAll('.server-btn');
-  const statusEl = document.getElementById('status');
+document.addEventListener('DOMContentLoaded', () => {
+  const statusBadge = document.getElementById('status-badge');
+  const statusText = document.getElementById('status-text');
+  const serverUrl = document.getElementById('server-url');
 
-  // Get current URL and update UI
+  // Get auto-detected URL from background script
   chrome.runtime.sendMessage({ type: 'GET_APPMEEE_URL' }, (response) => {
-    const currentUrl = response.url;
+    const url = response?.url || 'https://appmeee.com';
+    const isLocal = url.includes('localhost');
 
-    buttons.forEach(btn => {
-      btn.classList.remove('active');
-      if (btn.dataset.url === currentUrl) {
-        btn.classList.add('active');
-      }
-    });
+    // Update server URL display (strip protocol)
+    serverUrl.textContent = url.replace('https://', '').replace('http://', '');
 
-    statusEl.textContent = `Connected to: ${currentUrl.replace('https://', '')}`;
-  });
-
-  // Handle button clicks
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const url = btn.dataset.url;
-
-      chrome.runtime.sendMessage({ type: 'SET_APPMEEE_URL', url }, () => {
-        buttons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        statusEl.textContent = `Connected to: ${url.replace('https://', '')}`;
-      });
-    });
+    // Update status badge
+    if (isLocal) {
+      statusBadge.className = 'status-badge local';
+      statusText.textContent = 'Development';
+    } else {
+      statusBadge.className = 'status-badge online';
+      statusText.textContent = 'Production';
+    }
   });
 });

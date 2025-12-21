@@ -2,120 +2,342 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-primary: #0c0c0f;
+      --bg-secondary: #141419;
+      --bg-elevated: #1a1a21;
+      --bg-hover: #222229;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-light: rgba(255, 255, 255, 0.1);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-tertiary: #71717a;
+      --accent: #22d3ee;
+      --accent-glow: rgba(34, 211, 238, 0.15);
+      --success: #4ade80;
+      --success-glow: rgba(74, 222, 128, 0.2);
+      --warning: #fbbf24;
+      --warning-glow: rgba(251, 191, 36, 0.2);
+    }
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
+
     body {
-      width: 280px;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      color: white;
+      width: 300px;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      animation: fadeIn 0.2s ease-out;
     }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    /* Header */
     .header {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
+      gap: 12px;
+      margin-bottom: 20px;
     }
-    .header img {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-    }
-    .header h1 {
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .section {
-      margin-bottom: 16px;
-    }
-    .section-title {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: rgba(255,255,255,0.5);
-      margin-bottom: 8px;
-    }
-    .server-options {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .server-btn {
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent) 0%, #06b6d4 100%);
+      border-radius: 10px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
-      color: white;
-      font-size: 13px;
-      cursor: pointer;
-      transition: all 0.2s;
+      justify-content: center;
+      box-shadow: 0 4px 12px var(--accent-glow);
     }
-    .server-btn:hover {
-      background: rgba(255,255,255,0.1);
+
+    .logo svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--bg-primary);
     }
-    .server-btn.active {
-      background: rgba(124, 58, 237, 0.3);
-      border-color: #7c3aed;
+
+    .header-text h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
     }
-    .server-btn .icon {
-      font-size: 16px;
+
+    .header-text span {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
     }
-    .server-btn .label {
-      flex: 1;
+
+    /* Status Card */
+    .status-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      transition: background 0.15s ease;
     }
-    .server-btn .check {
-      opacity: 0;
-      color: #22c55e;
+
+    .status-card:hover {
+      background: var(--bg-elevated);
     }
-    .server-btn.active .check {
-      opacity: 1;
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
     }
-    .status {
-      font-size: 12px;
-      color: rgba(255,255,255,0.6);
-      text-align: center;
-      padding: 8px;
-      background: rgba(255,255,255,0.05);
+
+    .status-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .status-badge.online {
+      background: var(--success-glow);
+      color: var(--success);
+    }
+
+    .status-badge.local {
+      background: var(--warning-glow);
+      color: var(--warning);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .status-badge.online .status-dot {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .status-badge.local .status-dot {
+      background: var(--warning);
+      box-shadow: 0 0 8px var(--warning);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .server-url {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      letter-spacing: -0.01em;
+    }
+
+    /* Steps */
+    .steps {
+      margin-bottom: 16px;
+    }
+
+    .steps-title {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .step:last-child {
+      border-bottom: none;
+    }
+
+    .step-number {
+      width: 22px;
+      height: 22px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
       border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-shrink: 0;
     }
-    .status.connected {
-      color: #22c55e;
+
+    .step-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding-top: 2px;
+    }
+
+    .step-text strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* Platforms */
+    .platforms {
+      display: flex;
+      gap: 8px;
+    }
+
+    .platform {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      transition: all 0.15s ease;
+      cursor: default;
+    }
+
+    .platform:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-light);
+    }
+
+    .platform-icon {
+      width: 20px;
+      height: 20px;
+      opacity: 0.9;
+    }
+
+    .platform-icon.slack {
+      fill: #E01E5A;
+    }
+
+    .platform-icon.discord {
+      fill: #5865F2;
+    }
+
+    .platform-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .footer-text {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.02em;
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div style="width:32px;height:32px;background:linear-gradient(135deg,#7c3aed,#5b21b6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;">📱</div>
-    <h1>AppMeee Connector</h1>
-  </div>
+  <div class="container">
+    <header class="header">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z"/>
+        </svg>
+      </div>
+      <div class="header-text">
+        <h1>AppMeee Connector</h1>
+        <span>Browser Extension</span>
+      </div>
+    </header>
 
-  <div class="section">
-    <div class="section-title">Server</div>
-    <div class="server-options">
-      <button class="server-btn" data-url="https://appmeee.com">
-        <span class="icon">🌐</span>
-        <span class="label">Production (appmeee.com)</span>
-        <span class="check">✓</span>
-      </button>
-      <button class="server-btn" data-url="https://localhost:3000">
-        <span class="icon">🔧</span>
-        <span class="label">Development (localhost)</span>
-        <span class="check">✓</span>
-      </button>
+    <div class="status-card">
+      <div class="status-header">
+        <span class="status-label">Connected Server</span>
+        <div class="status-badge online" id="status-badge">
+          <span class="status-dot"></span>
+          <span id="status-text">Production</span>
+        </div>
+      </div>
+      <div class="server-url" id="server-url">appmeee.com</div>
     </div>
-  </div>
 
-  <div class="status" id="status">Loading...</div>
+    <div class="steps">
+      <div class="steps-title">Quick Start</div>
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-text">Open <strong>AppMeee</strong> in a browser tab</div>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-text">Log in to <strong>Slack</strong> or <strong>Discord</strong></div>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-text">Click <strong>"Send to AppMeee"</strong> button</div>
+      </div>
+    </div>
+
+    <div class="platforms">
+      <div class="platform">
+        <svg class="platform-icon slack" viewBox="0 0 24 24">
+          <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/>
+        </svg>
+        <span class="platform-name">Slack</span>
+      </div>
+      <div class="platform">
+        <svg class="platform-icon discord" viewBox="0 0 24 24">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+        </svg>
+        <span class="platform-name">Discord</span>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span class="footer-text">v0.1.0-alpha · Auto-detects your environment</span>
+    </footer>
+  </div>
 
   <script src="popup.js"></script>
 </body>
