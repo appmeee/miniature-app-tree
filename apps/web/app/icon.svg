@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Vibrant teal gradient background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="50%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+
+    <!-- White bubble with slight warmth -->
+    <linearGradient id="bubbleWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafa"/>
+    </linearGradient>
+
+    <!-- Slightly darker white for middle bubble -->
+    <linearGradient id="bubbleMid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="100%" stop-color="#e0f7f4"/>
+    </linearGradient>
+
+    <!-- Even darker for back bubble -->
+    <linearGradient id="bubbleBack" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ccfbf1"/>
+      <stop offset="100%" stop-color="#b0f0e6"/>
+    </linearGradient>
+
+    <!-- Soft drop shadow -->
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0a5a52" flood-opacity="0.35"/>
+    </filter>
+
+    <!-- Lighter shadow for front bubble -->
+    <filter id="shadowLight" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0a5a52" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- Background: macOS rounded square with teal gradient -->
+  <rect width="1024" height="1024" rx="228" fill="url(#bgGrad)"/>
+
+  <!-- Subtle inner shadow at top for depth -->
+  <rect width="1024" height="512" rx="228" fill="url(#bgGrad)" opacity="0">
+    <set attributeName="fill" to="white"/>
+  </rect>
+  <ellipse cx="512" cy="0" rx="400" ry="200" fill="white" opacity="0.1"/>
+
+  <!-- BUBBLE 1: Back-left (darkest tint) -->
+  <g filter="url(#shadow)">
+    <path
+      d="M 180 300
+         Q 180 220, 260 220
+         L 400 220
+         Q 480 220, 480 300
+         L 480 420
+         Q 480 500, 400 500
+         L 310 500
+         L 240 570
+         L 265 500
+         L 260 500
+         Q 180 500, 180 420
+         Z"
+      fill="url(#bubbleBack)"
+    />
+  </g>
+
+  <!-- BUBBLE 2: Back-right (medium tint) -->
+  <g filter="url(#shadow)">
+    <path
+      d="M 460 260
+         Q 460 180, 550 180
+         L 740 180
+         Q 830 180, 830 260
+         L 830 430
+         Q 830 510, 740 510
+         L 670 510
+         L 740 590
+         L 630 510
+         L 550 510
+         Q 460 510, 460 430
+         Z"
+      fill="url(#bubbleMid)"
+    />
+  </g>
+
+  <!-- BUBBLE 3: Front-center (pure white - hero bubble) -->
+  <g filter="url(#shadowLight)">
+    <path
+      d="M 260 460
+         Q 260 370, 370 370
+         L 654 370
+         Q 764 370, 764 460
+         L 764 660
+         Q 764 750, 654 750
+         L 480 750
+         L 390 840
+         L 425 750
+         L 370 750
+         Q 260 750, 260 660
+         Z"
+      fill="url(#bubbleWhite)"
+    />
+  </g>
+
+  <!-- Three dots in front bubble (typing indicator) - teal colored -->
+  <g>
+    <circle cx="420" cy="565" r="28" fill="#0d9488"/>
+    <circle cx="512" cy="565" r="28" fill="#0d9488"/>
+    <circle cx="604" cy="565" r="28" fill="#0d9488"/>
+  </g>
+</svg>
