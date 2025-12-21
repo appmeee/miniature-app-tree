@@ -587,8 +587,22 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               // (public keys arrive via /keys/query during sync)
               console.log('[Matrix Crypto] Secret storage ready, cross-signing keys will load after sync');
             } catch (autoBootstrapErr: unknown) {
-              console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', (autoBootstrapErr as Error)?.message);
-              localStorage.removeItem(storageKey);
+              const errMsg = (autoBootstrapErr as Error)?.message || '';
+              console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', errMsg);
+
+              // Only remove cached key if it's definitely invalid (not for transient errors)
+              // Common invalid key errors: "Invalid recovery key", "wrong key", "bad MAC"
+              const isInvalidKey = errMsg.toLowerCase().includes('invalid') ||
+                                   errMsg.toLowerCase().includes('wrong key') ||
+                                   errMsg.toLowerCase().includes('bad mac') ||
+                                   errMsg.toLowerCase().includes('decryption failed');
+
+              if (isInvalidKey) {
+                console.warn('[Matrix Crypto] Cached key is invalid, removing from storage');
+                localStorage.removeItem(storageKey);
+              } else {
+                console.log('[Matrix Crypto] Keeping cached key - error may be transient');
+              }
               pendingRecoveryKeyRef.current = null;
             }
           }
@@ -604,9 +618,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             setHasExistingBackup(false);
             setSecuritySetupPhase('choose_method');
           } else if ((hasSecretStorage || currentKeyBackup) && !activeVersion && !cachedRecoveryKey) {
-            console.log('[Matrix Crypto] No cached recovery key, prompting user...');
+            console.log('[Matrix Crypto] Existing backup found but no cached key - prompting for recovery key/passphrase...');
             setHasExistingBackup(true);
-            setSecuritySetupPhase('choose_method');
+            // Go directly to enter_recovery - no need for choose_method when backup exists
+            setSecuritySetupPhase('enter_recovery');
           } else if (activeVersion) {
             console.log('[Matrix Crypto] Key backup is trusted and active');
             try {
@@ -627,9 +642,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             setSecuritySetupPhase('idle');
           }
         } catch (secretStorageErr: unknown) {
-          console.warn('[Matrix Crypto] Secret storage check failed, assuming fresh setup:', (secretStorageErr as Error)?.message);
-          setHasExistingBackup(false);
-          setSecuritySetupPhase('choose_method');
+          const errMsg = (secretStorageErr as Error)?.message || '';
+          console.warn('[Matrix Crypto] Secret storage check failed:', errMsg);
+
+          // Check if we have a cached recovery key - if so, prompt for entry rather than fresh setup
+          const cachedKey = localStorage.getItem(`appmeee_recovery_key_${matrixUserId}`);
+          if (cachedKey) {
+            console.log('[Matrix Crypto] Error during storage check but cached key exists - prompting for verification');
+            setHasExistingBackup(true);
+            setSecuritySetupPhase('enter_recovery');
+          } else {
+            console.log('[Matrix Crypto] No cached key and storage check failed - prompting fresh setup');
+            setHasExistingBackup(false);
+            setSecuritySetupPhase('choose_method');
+          }
         }
       } else {
         setIsCryptoEnabled(false);
@@ -1243,7 +1269,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         // Check if this is an authentication error (expired/invalid token)
         if (isAuthError(error) && !isHandlingAuthError.current) {
           isHandlingAuthError.current = true;
-          console.log('[Matrix Sync] Authentication error detected, attempting to get fresh credentials...');
+          console.log('[Matrix Sync] Authentication error detected, attempting recovery...');
+
+          // Preserve recovery key info before any cleanup
+          const currentUserId = matrixClient.getUserId();
+          const recoveryKeyStorageKey = currentUserId ? `appmeee_recovery_key_${currentUserId}` : null;
+          const hasCachedRecoveryKey = recoveryKeyStorageKey ? !!localStorage.getItem(recoveryKeyStorageKey) : false;
+
+          console.log('[Matrix Sync] Recovery context:', {
+            currentUserId,
+            hasCachedRecoveryKey,
+            timestamp: new Date().toISOString(),
+          });
 
           try {
             // Stop the current client
@@ -1256,8 +1293,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             // Get fresh credentials (force new device/token)
             const credentials = await fetchMatrixCredentials(true);
 
+            console.log('[Matrix Sync] Fresh credentials received:', {
+              userId: credentials.userId,
+              deviceId: credentials.deviceId,
+              sameUser: credentials.userId === currentUserId,
+            });
+
             if (credentials.provisioned) {
-              console.log('[Matrix Sync] Got fresh credentials, reinitializing...');
+              console.log('[Matrix Sync] Reinitializing with fresh credentials...');
               setClient(null);
               initializingRef.current = false;
 
