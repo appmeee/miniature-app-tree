@@ -11,6 +11,9 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: write
+
 env:
   MAUTRIX_IMESSAGE_COMMIT: "master"
   R2_BUCKET: appmeee
