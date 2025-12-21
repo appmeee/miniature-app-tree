@@ -40,7 +40,14 @@ import {
   Volume2,
   VolumeX,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Zap,
+  Mail,
+  Tag,
+  FileEdit,
+  Plus,
+  X,
+  Sparkles,
 } from 'lucide-react'
 import {
   SlackIcon,
@@ -58,14 +65,30 @@ import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix
 import type { BridgeType } from '@/lib/matrix/client'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
 import { useTranslation } from '@/lib/i18n'
+import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
+import { motion, AnimatePresence } from 'framer-motion'
+import { cn } from '@/lib/utils'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 import { useNotifications } from '@/hooks/use-notifications'
 
 interface SettingsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  initialTab?: 'profile' | 'channels' | 'preferences' | 'notifications' | 'security'
+  initialTab?: 'profile' | 'channels' | 'preferences' | 'notifications' | 'security' | 'automation'
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LABEL COLORS FOR CUSTOM LABELS
+// ═══════════════════════════════════════════════════════════════════════════
+
+const LABEL_COLORS = [
+  '#ef4444', '#f97316', '#eab308', '#22c55e',
+  '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6',
+  '#ec4899', '#6b7280',
+]
 
 // Channel configuration - these are the available integrations
 const availableChannels = [
@@ -126,6 +149,427 @@ const availableChannels = [
     description: 'Direct Matrix protocol'
   },
 ]
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTOMATION TAB COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════
+
+function AutomationTab() {
+  const { preferences, isLoading, isSaving, updatePreferences } = usePreferences()
+  const [newDomain, setNewDomain] = React.useState('')
+  const [newEmail, setNewEmail] = React.useState('')
+  const [newLabel, setNewLabel] = React.useState<Partial<CustomLabel>>({
+    name: '',
+    prompt: '',
+    color: LABEL_COLORS[0],
+  })
+  const [showNewLabel, setShowNewLabel] = React.useState(false)
+
+  const handleUpdate = async (updates: Parameters<typeof updatePreferences>[0]) => {
+    try {
+      await updatePreferences(updates)
+      toast.success('Settings saved')
+    } catch {
+      toast.error('Failed to save settings')
+    }
+  }
+
+  const handleAddDomain = () => {
+    if (!newDomain.trim()) return
+    const domain = newDomain.trim().toLowerCase().replace(/^@/, '')
+    if (!domain.includes('.')) {
+      toast.error('Please enter a valid domain')
+      return
+    }
+    const current = preferences?.autoBccExcludeDomains || []
+    if (current.includes(domain)) {
+      toast.error('Domain already added')
+      return
+    }
+    handleUpdate({ autoBccExcludeDomains: [...current, domain] })
+    setNewDomain('')
+  }
+
+  const handleAddEmail = () => {
+    if (!newEmail.trim() || !newEmail.includes('@')) return
+    const email = newEmail.trim().toLowerCase()
+    const current = preferences?.autoBccExcludeEmails || []
+    if (current.includes(email)) {
+      toast.error('Email already added')
+      return
+    }
+    handleUpdate({ autoBccExcludeEmails: [...current, email] })
+    setNewEmail('')
+  }
+
+  const handleAddCustomLabel = () => {
+    if (!newLabel.name?.trim() || !newLabel.prompt?.trim()) {
+      toast.error('Please fill in all fields')
+      return
+    }
+    const current = (preferences?.customLabels as CustomLabel[] | null) || []
+    handleUpdate({
+      customLabels: [...current, {
+        name: newLabel.name.trim(),
+        prompt: newLabel.prompt.trim(),
+        color: newLabel.color || LABEL_COLORS[0],
+      }],
+    })
+    setNewLabel({ name: '', prompt: '', color: LABEL_COLORS[0] })
+    setShowNewLabel(false)
+  }
+
+  if (isLoading) {
+    return (
+      <TabsContent value="automation" className="space-y-6">
+        <div className="flex items-center justify-center py-12">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        </div>
+      </TabsContent>
+    )
+  }
+
+  const builtInLabels = [
+    { key: 'autoLabelMarketing' as const, name: 'Marketing', description: 'Newsletters, promotions' },
+    { key: 'autoLabelNews' as const, name: 'News', description: 'News updates, alerts' },
+    { key: 'autoLabelPitch' as const, name: 'Pitch', description: 'Sales pitches' },
+    { key: 'autoLabelSocial' as const, name: 'Social', description: 'Social notifications' },
+  ]
+
+  const draftStyles = [
+    { value: 'professional' as const, label: 'Professional' },
+    { value: 'casual' as const, label: 'Casual' },
+    { value: 'formal' as const, label: 'Formal' },
+  ]
+
+  return (
+    <TabsContent value="automation" className="space-y-6">
+      {/* Auto Bcc */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <Mail className="h-5 w-5 text-blue-400" />
+          <h3 className="text-lg font-medium">Auto Bcc</h3>
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Enable Auto Bcc</p>
+              <p className="text-sm text-muted-foreground">BCC your CRM on outgoing emails</p>
+            </div>
+            <Switch
+              checked={preferences?.autoBccEnabled ?? false}
+              onCheckedChange={(checked) => handleUpdate({ autoBccEnabled: checked })}
+              disabled={isSaving}
+            />
+          </div>
+
+          <AnimatePresence>
+            {preferences?.autoBccEnabled && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-4 overflow-hidden"
+              >
+                <div>
+                  <p className="text-sm font-medium mb-1">CRM Email Address</p>
+                  <Input
+                    type="email"
+                    placeholder="crm@your-company.com"
+                    value={preferences?.autoBccEmail || ''}
+                    onChange={(e) => handleUpdate({ autoBccEmail: e.target.value || null })}
+                    className="max-w-sm"
+                  />
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium mb-1">Exclude Domains</p>
+                  <div className="flex gap-2 max-w-sm">
+                    <Input
+                      placeholder="internal-domain.com"
+                      value={newDomain}
+                      onChange={(e) => setNewDomain(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddDomain()}
+                    />
+                    <Button variant="outline" size="icon" onClick={handleAddDomain}>
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {(preferences?.autoBccExcludeDomains?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {preferences?.autoBccExcludeDomains?.map((domain) => (
+                        <span key={domain} className="flex items-center gap-1 px-2 py-1 bg-muted rounded-md text-xs">
+                          @{domain}
+                          <button onClick={() => handleUpdate({
+                            autoBccExcludeDomains: preferences.autoBccExcludeDomains.filter(d => d !== domain)
+                          })}>
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium mb-1">Exclude Specific Emails</p>
+                  <div className="flex gap-2 max-w-sm">
+                    <Input
+                      type="email"
+                      placeholder="no-reply@example.com"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddEmail()}
+                    />
+                    <Button variant="outline" size="icon" onClick={handleAddEmail} disabled={!newEmail.includes('@')}>
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {(preferences?.autoBccExcludeEmails?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {preferences?.autoBccExcludeEmails?.map((email) => (
+                        <span key={email} className="flex items-center gap-1 px-2 py-1 bg-muted rounded-md text-xs">
+                          {email}
+                          <button onClick={() => handleUpdate({
+                            autoBccExcludeEmails: preferences.autoBccExcludeEmails.filter(e => e !== email)
+                          })}>
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Auto Labels */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <Tag className="h-5 w-5 text-purple-400" />
+          <h3 className="text-lg font-medium">Auto Labels</h3>
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Enable Auto Labels</p>
+              <p className="text-sm text-muted-foreground">Automatically categorize emails</p>
+            </div>
+            <Switch
+              checked={preferences?.autoLabelsEnabled ?? true}
+              onCheckedChange={(checked) => handleUpdate({ autoLabelsEnabled: checked })}
+              disabled={isSaving}
+            />
+          </div>
+
+          <AnimatePresence>
+            {preferences?.autoLabelsEnabled && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
+              >
+                <p className="text-sm font-medium">Built-in Labels</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {builtInLabels.map((label) => (
+                    <div key={label.key} className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                      <span className="text-sm">{label.name}</span>
+                      <Switch
+                        checked={preferences?.[label.key] ?? true}
+                        onCheckedChange={(checked) => handleUpdate({ [label.key]: checked })}
+                        disabled={isSaving}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm font-medium flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    Custom AI Labels
+                  </p>
+                  <Button variant="ghost" size="sm" onClick={() => setShowNewLabel(true)}>
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add
+                  </Button>
+                </div>
+
+                {((preferences?.customLabels as CustomLabel[] | null) || []).map((label, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: label.color }} />
+                      <span className="text-sm">{label.name}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={() => handleUpdate({
+                        customLabels: ((preferences?.customLabels as CustomLabel[] | null) || []).filter((_, i) => i !== idx)
+                      })}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+
+                {showNewLabel && (
+                  <div className="p-3 rounded-lg border bg-background/50 space-y-2">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Label name"
+                        value={newLabel.name}
+                        onChange={(e) => setNewLabel({ ...newLabel, name: e.target.value })}
+                        className="flex-1"
+                      />
+                      <div className="flex gap-1">
+                        {LABEL_COLORS.slice(0, 5).map((color) => (
+                          <button
+                            key={color}
+                            onClick={() => setNewLabel({ ...newLabel, color })}
+                            className={cn(
+                              "w-6 h-6 rounded-full",
+                              newLabel.color === color && "ring-2 ring-white ring-offset-1 ring-offset-background"
+                            )}
+                            style={{ backgroundColor: color }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <Textarea
+                      placeholder="AI prompt: e.g., 'Apply to emails about invoices'"
+                      value={newLabel.prompt}
+                      onChange={(e) => setNewLabel({ ...newLabel, prompt: e.target.value })}
+                      rows={2}
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => setShowNewLabel(false)}>Cancel</Button>
+                      <Button size="sm" onClick={handleAddCustomLabel}>Add Label</Button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Auto Reminders */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <Bell className="h-5 w-5 text-amber-400" />
+          <h3 className="text-lg font-medium">Auto Reminders</h3>
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Enable Auto Reminders</p>
+              <p className="text-sm text-muted-foreground">Get reminded to follow up</p>
+            </div>
+            <Switch
+              checked={preferences?.autoRemindersEnabled ?? true}
+              onCheckedChange={(checked) => handleUpdate({ autoRemindersEnabled: checked })}
+              disabled={isSaving}
+            />
+          </div>
+
+          <AnimatePresence>
+            {preferences?.autoRemindersEnabled && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-2 overflow-hidden"
+              >
+                <div className="flex items-center gap-2">
+                  <p className="text-sm">Remind after</p>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={preferences?.defaultReminderDays ?? 3}
+                    onChange={(e) => handleUpdate({ defaultReminderDays: parseInt(e.target.value) || 3 })}
+                    className="w-16"
+                  />
+                  <p className="text-sm text-muted-foreground">days without reply</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <Separator />
+
+      {/* Auto Drafts */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <FileEdit className="h-5 w-5 text-teal-400" />
+          <h3 className="text-lg font-medium">Auto Drafts</h3>
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Enable Auto Drafts</p>
+              <p className="text-sm text-muted-foreground">AI-generated follow-up drafts</p>
+            </div>
+            <Switch
+              checked={preferences?.autoDraftsEnabled ?? false}
+              onCheckedChange={(checked) => handleUpdate({ autoDraftsEnabled: checked })}
+              disabled={isSaving}
+            />
+          </div>
+
+          <AnimatePresence>
+            {preferences?.autoDraftsEnabled && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
+              >
+                <div>
+                  <p className="text-sm font-medium mb-2">Writing Style</p>
+                  <div className="flex gap-2">
+                    {draftStyles.map((style) => (
+                      <Button
+                        key={style.value}
+                        variant={preferences?.autoDraftStyle === style.value ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => handleUpdate({ autoDraftStyle: style.value })}
+                      >
+                        {style.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium mb-1">Custom Signature</p>
+                  <Textarea
+                    placeholder="Your signature for auto-drafted emails..."
+                    value={preferences?.autoDraftSignature || ''}
+                    onChange={(e) => handleUpdate({ autoDraftSignature: e.target.value || null })}
+                    rows={2}
+                    className="max-w-sm"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </TabsContent>
+  )
+}
 
 export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: SettingsModalProps) {
   const { data: session } = useSession()
@@ -232,6 +676,10 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
               <TabsTrigger value="security" className="gap-2">
                 <Shield className="h-4 w-4" />
                 Security
+              </TabsTrigger>
+              <TabsTrigger value="automation" className="gap-2">
+                <Zap className="h-4 w-4" />
+                Automation
               </TabsTrigger>
             </TabsList>
           </div>
@@ -788,6 +1236,9 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                   </div>
                 </div>
               </TabsContent>
+
+              {/* Automation Tab */}
+              <AutomationTab />
             </div>
           </ScrollArea>
         </Tabs>

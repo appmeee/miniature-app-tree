@@ -12,6 +12,7 @@ export type UnifiedMessage = {
     };
     subject?: string;
     content: string;
+    htmlContent?: string; // HTML content for rich email rendering
     timestamp: Date | string;
     isRead: boolean;
     category: 'important' | 'updates' | 'social' | 'promotions' | 'forums';
@@ -27,7 +28,7 @@ export type UnifiedMessage = {
     };
 };
 
-export type ViewMode = 'timeline' | 'priority' | 'category';
+export type ViewMode = 'list' | 'timeline' | 'priority' | 'category';
 
 export interface ActionItem {
     task: string;
@@ -71,7 +72,7 @@ interface InboxState {
 
 export const useInboxStore = create<InboxState>((set) => ({
     messages: [],
-    viewMode: 'timeline',
+    viewMode: 'list',
     isLoading: false,
     isPrioritizing: false,
     isActionMode: false,
@@ -100,7 +101,7 @@ export const useInboxStore = create<InboxState>((set) => ({
     setDashboardConfig: (config) => set({ dashboardConfig: config }),
 
     resetView: () => set({
-        viewMode: 'timeline',
+        viewMode: 'list',
         isPrioritizing: false,
         isActionMode: false,
         isDashboardOpen: false,

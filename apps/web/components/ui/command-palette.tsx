@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
   Search, Sparkles, Zap, Bot, Loader2,
-  Monitor, Wifi
+  Monitor, Wifi, Calendar, CalendarPlus
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useElectron } from '@/hooks/use-electron'
@@ -33,14 +33,22 @@ interface CommandPaletteProps {
   commands: CommandItem[]
   onAICommand?: (command: string, args: string) => Promise<void>
   conversationId?: string
+  onOpenCalendar?: (view: 'day' | 'week') => void
+  onCreateEvent?: () => void
 }
 
 // AI commands triggered by slash or "gemini" keyword
 const AI_COMMANDS: AICommand[] = [
   {
     command: 'prioritize',
-    description: 'Prioritize messages by urgency',
+    description: 'Prioritize messages & auto-star important ones',
     examples: ['/prioritize', 'gemini prioritize these messages', 'gemini prioritize my inbox'],
+    handler: async () => {},
+  },
+  {
+    command: 'star',
+    description: 'Auto-star important messages with AI',
+    examples: ['/star', 'gemini star important', 'gemini find important messages'],
     handler: async () => {},
   },
   {
@@ -113,6 +121,9 @@ function parseAICommand(input: string): { command: string; args: string } | null
       if (request.includes('categorize') || request.includes('tag') || request.includes('label')) {
         return { command: 'categorize', args: request }
       }
+      if (request.includes('star') || request.includes('important') || request.includes('highlight')) {
+        return { command: 'star', args: request }
+      }
 
       // Generic AI request
       return { command: 'ask', args: request }
@@ -128,12 +139,16 @@ export function CommandPalette({
   commands,
   onAICommand,
   conversationId,
+  onOpenCalendar,
+  onCreateEvent,
 }: CommandPaletteProps) {
   const [search, setSearch] = React.useState('')
   const [selectedIndex, setSelectedIndex] = React.useState(0)
   const [isProcessingAI, setIsProcessingAI] = React.useState(false)
   const [aiResult, setAIResult] = React.useState<string | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const selectedRef = React.useRef<HTMLButtonElement>(null)
 
   // Desktop app detection
   const { isElectron, api } = useElectron()
@@ -141,6 +156,55 @@ export function CommandPalette({
   // Check if input is an AI command
   const aiCommand = React.useMemo(() => parseAICommand(search), [search])
   const isAIMode = aiCommand !== null
+
+  // Calendar commands
+  const calendarCommands = React.useMemo((): CommandItem[] => {
+    const cmds: CommandItem[] = []
+
+    if (onOpenCalendar) {
+      cmds.push({
+        id: 'calendar-day',
+        title: 'Open Day',
+        description: "See today's schedule",
+        icon: Calendar,
+        action: () => onOpenCalendar('day'),
+        category: 'Calendar',
+        keywords: ['calendar', 'day', 'schedule', 'today', '0']
+      })
+      cmds.push({
+        id: 'calendar-week',
+        title: 'Open Week',
+        description: 'See your week at a glance',
+        icon: Calendar,
+        action: () => onOpenCalendar('week'),
+        category: 'Calendar',
+        keywords: ['calendar', 'week', 'schedule', '2']
+      })
+    }
+
+    if (onCreateEvent) {
+      cmds.push({
+        id: 'calendar-create',
+        title: 'Create Event',
+        description: 'Schedule a new event',
+        icon: CalendarPlus,
+        action: () => onCreateEvent(),
+        category: 'Calendar',
+        keywords: ['calendar', 'event', 'create', 'new', 'meeting', 'schedule', 'b']
+      })
+      cmds.push({
+        id: 'calendar-empty',
+        title: 'Create Empty Event',
+        description: 'Create a blank event to fill in',
+        icon: CalendarPlus,
+        action: () => onCreateEvent(),
+        category: 'Calendar',
+        keywords: ['calendar', 'event', 'empty', 'blank', 'new']
+      })
+    }
+
+    return cmds
+  }, [onOpenCalendar, onCreateEvent])
 
   // Desktop-specific commands
   const desktopCommands = React.useMemo((): CommandItem[] => {
@@ -208,8 +272,8 @@ export function CommandPalette({
 
   // Combine all commands
   const allCommands = React.useMemo(() => {
-    return [...commands, ...desktopCommands, ...aiCommandItems]
-  }, [commands, desktopCommands, aiCommandItems])
+    return [...commands, ...calendarCommands, ...desktopCommands, ...aiCommandItems]
+  }, [commands, calendarCommands, desktopCommands, aiCommandItems])
 
   // Filter commands based on search
   const filteredCommands = React.useMemo(() => {
@@ -296,6 +360,24 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open, selectedIndex, filteredCommands, onOpenChange, isAIMode, executeAICommand])
 
+  // Auto-scroll selected item into view
+  React.useEffect(() => {
+    if (selectedRef.current && listRef.current) {
+      const container = listRef.current
+      const element = selectedRef.current
+
+      const containerRect = container.getBoundingClientRect()
+      const elementRect = element.getBoundingClientRect()
+
+      // Check if element is outside visible area
+      if (elementRect.bottom > containerRect.bottom) {
+        element.scrollIntoView({ block: 'end', behavior: 'smooth' })
+      } else if (elementRect.top < containerRect.top) {
+        element.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      }
+    }
+  }, [selectedIndex])
+
   // Reset when opened
   React.useEffect(() => {
     if (open) {
@@ -314,6 +396,7 @@ export function CommandPalette({
       <DialogContent
         className="max-w-2xl p-0 overflow-hidden"
         aria-label="Command palette"
+        hideCloseButton
       >
         {/* Visually hidden title for accessibility */}
         <DialogTitle className="sr-only">Command Palette</DialogTitle>
@@ -384,6 +467,7 @@ export function CommandPalette({
         {/* Commands List */}
         {!isAIMode && (
           <div
+            ref={listRef}
             className="max-h-[420px] overflow-y-auto px-3 py-4"
             role="listbox"
             aria-label="Available commands"
@@ -414,6 +498,7 @@ export function CommandPalette({
                     return (
                       <button
                         key={command.id}
+                        ref={isSelected ? selectedRef : undefined}
                         type="button"
                         onClick={() => {
                           command.action()

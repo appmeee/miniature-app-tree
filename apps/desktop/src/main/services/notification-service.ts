@@ -6,6 +6,7 @@
 import { Notification, app, nativeImage, BrowserWindow } from 'electron';
 import Store from 'electron-store';
 import path from 'path';
+import { existsSync } from 'fs';
 
 export interface NotificationOptions {
   title: string;
@@ -89,7 +90,9 @@ class NotificationService {
    * Check if notifications are supported
    */
   isSupported(): boolean {
-    return Notification.isSupported();
+    const supported = Notification.isSupported();
+    console.log('[Notifications] isSupported check:', supported, 'platform:', process.platform);
+    return supported;
   }
 
   /**
@@ -189,15 +192,40 @@ class NotificationService {
       if (options.icon) {
         iconPath = options.icon;
       } else {
-        // Use app icon
-        iconPath = path.join(__dirname, '../../assets/icon.png');
+        // Try multiple paths for the app icon (dev vs production)
+        const possiblePaths = [
+          // Development: relative to dist folder
+          path.join(__dirname, '../../assets/icon.png'),
+          // Development: relative to app root
+          path.join(app.getAppPath(), 'assets/icon.png'),
+          // Production: in resources
+          path.join(process.resourcesPath || '', 'assets/icon.png'),
+          // Production: in app.asar
+          path.join(app.getAppPath(), 'resources/icon.png'),
+        ];
+
+        for (const p of possiblePaths) {
+          if (existsSync(p)) {
+            iconPath = p;
+            break;
+          }
+        }
+
+        if (!iconPath) {
+          console.warn('[Notifications] Could not find app icon, tried:', possiblePaths);
+        }
       }
+
+      // On macOS, use a specific system sound for notifications
+      // Available sounds: Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr, Sosumi, Submarine, Tink
+      const soundName = process.platform === 'darwin' ? 'Glass' : undefined;
 
       const notification = new Notification({
         title: options.title,
         body: options.body,
         icon: iconPath ? nativeImage.createFromPath(iconPath) : undefined,
         silent: options.silent ?? !prefs.soundEnabled,
+        sound: (!options.silent && prefs.soundEnabled) ? soundName : undefined,
         hasReply: false,
       });
 
