@@ -1,0 +1,14 @@
+{
+  "name": "appmeee-browser-extension",
+  "version": "0.1.0-alpha",
+  "private": true,
+  "description": "Chrome extension for connecting Slack/Discord to AppMeee",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^4.1.1",
+    "archiver": "^7.0.1"
+  }
+}

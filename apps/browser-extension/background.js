@@ -8,19 +8,8 @@ let pendingCredentials = {
 
 // Find and message the AppMeee tab
 async function notifyAppMeeeTab(platform, credentials) {
-  const appmeeeUrl = await getAppMeeeUrl();
-  const urlPatterns = [
-    appmeeeUrl + '/*',
-    appmeeeUrl.replace('https://', 'http://') + '/*'
-  ];
-
-  // Find existing AppMeee tabs
-  const tabs = await chrome.tabs.query({});
-  const appmeeeTab = tabs.find(tab => {
-    if (!tab.url) return false;
-    return tab.url.startsWith(appmeeeUrl) ||
-           tab.url.startsWith(appmeeeUrl.replace('https://', 'http://'));
-  });
+  // Find any existing AppMeee tab (auto-detect local vs production)
+  const appmeeeTab = await findAppMeeeTab();
 
   if (appmeeeTab) {
     // Send message to the existing tab via content script
@@ -37,30 +26,61 @@ async function notifyAppMeeeTab(platform, credentials) {
     } catch (err) {
       console.error('[AppMeee] Failed to message tab:', err);
       // Tab might not have content script, fall back to URL param
+      // Extract base URL from the tab's URL
+      const tabBaseUrl = new URL(appmeeeTab.url).origin;
       await chrome.tabs.update(appmeeeTab.id, {
-        url: appmeeeUrl + '/en/app?connect=' + platform,
+        url: tabBaseUrl + '/en/app?connect=' + platform,
         active: true
       });
       await chrome.windows.update(appmeeeTab.windowId, { focused: true });
       return { success: true, method: 'redirect' };
     }
   } else {
-    // No existing tab, create one
-    await chrome.tabs.create({ url: appmeeeUrl + '/en/app?connect=' + platform });
+    // No existing tab, create one using auto-detected URL
+    const baseUrl = await getAppMeeeUrl();
+    await chrome.tabs.create({ url: baseUrl + '/en/app?connect=' + platform });
     return { success: true, method: 'new_tab' };
   }
 }
 
-// Get the AppMeee server URL from storage
-// Default to localhost for development
+// Known AppMeee URLs (production first, then local)
+const APPMEEE_URLS = [
+  'https://appmeee.com',
+  'https://www.appmeee.com',
+  'https://localhost:3000',
+  'http://localhost:3000'
+];
+
+// Auto-detect AppMeee URL by finding an open tab
 async function getAppMeeeUrl() {
-  const result = await chrome.storage.sync.get(['appmeee_url']);
-  return result.appmeee_url || 'https://localhost:3000';
+  // First, check if there's already an open AppMeee tab
+  const tabs = await chrome.tabs.query({});
+
+  for (const url of APPMEEE_URLS) {
+    const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
+    if (found) {
+      // Normalize to https for production
+      if (url.includes('appmeee.com')) {
+        return 'https://appmeee.com';
+      }
+      return url;
+    }
+  }
+
+  // No tab found, default to production
+  return 'https://appmeee.com';
 }
 
-// Set the AppMeee server URL
-async function setAppMeeeUrl(url) {
-  await chrome.storage.sync.set({ appmeee_url: url });
+// Find any AppMeee tab across all known URLs
+async function findAppMeeeTab() {
+  const tabs = await chrome.tabs.query({});
+
+  for (const url of APPMEEE_URLS) {
+    const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
+    if (found) return found;
+  }
+
+  return null;
 }
 
 // Get Slack cookie via chrome.cookies API
@@ -83,14 +103,9 @@ async function getDiscordToken() {
 
 // Handle messages from content scripts
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  // Settings
+  // Get auto-detected URL (for popup display)
   if (message.type === 'GET_APPMEEE_URL') {
     getAppMeeeUrl().then(url => sendResponse({ url }));
-    return true;
-  }
-
-  if (message.type === 'SET_APPMEEE_URL') {
-    setAppMeeeUrl(message.url).then(() => sendResponse({ success: true }));
     return true;
   }
 
