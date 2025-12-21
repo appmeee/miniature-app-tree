@@ -26,10 +26,12 @@ interface VersionInfo {
     macos: {
       dmg: string;
       size: number;
+      sha256?: string;
     };
     extension?: {
       zip: string;
       size: number;
+      sha256?: string;
     };
   };
 }
@@ -65,7 +67,9 @@ export default function DownloadPage() {
 
   const version = versionInfo?.version || CURRENT_VERSION;
   const desktopSize = versionInfo?.files?.macos?.size;
+  const desktopSha256 = versionInfo?.files?.macos?.sha256;
   const extensionSize = versionInfo?.files?.extension?.size;
+  const extensionSha256 = versionInfo?.files?.extension?.sha256;
 
   const handleDesktopDownload = () => {
     setIsDownloading('desktop');
@@ -248,6 +252,40 @@ export default function DownloadPage() {
               </div>
             </div>
           </div>
+
+          {/* Security - SHA-256 Checksums */}
+          {(desktopSha256 || extensionSha256) && (
+            <div className="max-w-2xl mx-auto mb-12 p-6 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+              <h3 className="font-semibold mb-4 text-slate-800 dark:text-gray-200 flex items-center gap-2">
+                <Shield className="h-4 w-4 text-emerald-500" />
+                Verify Download Integrity (SHA-256)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-gray-500 mb-4">
+                Compare these checksums with your downloaded files to ensure they haven&apos;t been tampered with.
+              </p>
+              <div className="space-y-3">
+                {desktopSha256 && (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600 dark:text-gray-400 mb-1">Desktop App (DMG)</p>
+                    <code className="block text-xs bg-white dark:bg-black/30 p-2 rounded border border-slate-200 dark:border-white/10 font-mono text-slate-700 dark:text-gray-300 break-all select-all">
+                      {desktopSha256}
+                    </code>
+                  </div>
+                )}
+                {extensionSha256 && (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600 dark:text-gray-400 mb-1">Browser Extension (ZIP)</p>
+                    <code className="block text-xs bg-white dark:bg-black/30 p-2 rounded border border-slate-200 dark:border-white/10 font-mono text-slate-700 dark:text-gray-300 break-all select-all">
+                      {extensionSha256}
+                    </code>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-gray-500 mt-4">
+                Verify on macOS: <code className="bg-white dark:bg-black/30 px-1 rounded">shasum -a 256 filename</code>
+              </p>
+            </div>
+          )}
 
           {/* Features */}
           <div className="max-w-md mx-auto">
