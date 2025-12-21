@@ -128,11 +128,44 @@ jobs:
             apps/desktop/release/**/*.zip
           retention-days: 30
 
+  # Build browser extension
+  build-extension:
+    name: Build Browser Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: |
+          cd apps/browser-extension
+          pnpm install
+
+      - name: Build extension
+        run: |
+          cd apps/browser-extension
+          pnpm build
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppMeee-Browser-Extension
+          path: apps/browser-extension/dist/appmeee-extension-*.zip
+          retention-days: 30
+
   # Upload to Cloudflare R2 for public download from appmeee.com
   publish-r2:
     name: Publish to Cloudflare R2
     runs-on: ubuntu-latest
-    needs: [build-macos]
+    needs: [build-macos, build-extension]
     steps:
       - uses: actions/checkout@v4
 
@@ -142,12 +175,21 @@ jobs:
           name: AppMeee-Desktop-macOS
           path: release
 
-      - name: Find DMG file
-        id: dmg
+      - name: Download extension artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AppMeee-Browser-Extension
+          path: extension
+
+      - name: Find files
+        id: files
         run: |
           DMG_PATH=$(find release -name "*.dmg" -type f | head -1)
-          echo "path=$DMG_PATH" >> $GITHUB_OUTPUT
+          EXT_PATH=$(find extension -name "*.zip" -type f | head -1)
+          echo "dmg_path=$DMG_PATH" >> $GITHUB_OUTPUT
+          echo "ext_path=$EXT_PATH" >> $GITHUB_OUTPUT
           echo "Found DMG: $DMG_PATH"
+          echo "Found Extension: $EXT_PATH"
 
       - name: Install wrangler
         run: npm install -g wrangler
@@ -158,7 +200,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           VERSION="${{ needs.build-macos.outputs.version }}"
-          DMG_PATH="${{ steps.dmg.outputs.path }}"
+          DMG_PATH="${{ steps.files.outputs.dmg_path }}"
+          EXT_PATH="${{ steps.files.outputs.ext_path }}"
 
           echo "Uploading version $VERSION to R2..."
 
@@ -172,22 +215,49 @@ jobs:
             --file="$DMG_PATH" \
             --content-type="application/x-apple-diskimage"
 
+          # Upload browser extension
+          wrangler r2 object put "${{ env.R2_BUCKET }}/extension/AppMeee-Extension-${VERSION}.zip" \
+            --file="$EXT_PATH" \
+            --content-type="application/zip"
+
+          wrangler r2 object put "${{ env.R2_BUCKET }}/extension/AppMeee-Extension-latest.zip" \
+            --file="$EXT_PATH" \
+            --content-type="application/zip"
+
           # Create/update version manifest for the download page
-          echo "{\"version\":\"${VERSION}\",\"updated\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"files\":{\"macos\":{\"dmg\":\"AppMeee-${VERSION}.dmg\",\"size\":$(stat -c%s "$DMG_PATH" 2>/dev/null || stat -f%z "$DMG_PATH")}}}" > version.json
+          DMG_SIZE=$(stat -c%s "$DMG_PATH" 2>/dev/null || stat -f%z "$DMG_PATH")
+          EXT_SIZE=$(stat -c%s "$EXT_PATH" 2>/dev/null || stat -f%z "$EXT_PATH")
+
+          cat > version.json << EOF
+          {
+            "version": "${VERSION}",
+            "updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "files": {
+              "macos": {
+                "dmg": "AppMeee-${VERSION}.dmg",
+                "size": ${DMG_SIZE}
+              },
+              "extension": {
+                "zip": "AppMeee-Extension-${VERSION}.zip",
+                "size": ${EXT_SIZE}
+              }
+            }
+          }
+          EOF
 
           wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/version.json" \
             --file="version.json" \
             --content-type="application/json"
 
           echo "Upload complete!"
-          echo "Download URL: https://downloads.appmeee.com/desktop/AppMeee-${VERSION}.dmg"
-          echo "Latest URL: https://downloads.appmeee.com/desktop/AppMeee-latest.dmg"
+          echo "Desktop URL: https://downloads.appmeee.com/desktop/AppMeee-${VERSION}.dmg"
+          echo "Extension URL: https://downloads.appmeee.com/extension/AppMeee-Extension-${VERSION}.zip"
 
   # Optional: Create internal GitHub release for team reference (not public)
   internal-release:
     name: Create Internal Release
     runs-on: ubuntu-latest
-    needs: [build-macos, publish-r2]
+    needs: [build-macos, build-extension, publish-r2]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
@@ -200,6 +270,12 @@ jobs:
           name: AppMeee-Desktop-macOS
           path: release
 
+      - name: Download extension artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AppMeee-Browser-Extension
+          path: extension
+
       - name: Create GitHub Release (Internal)
         uses: softprops/action-gh-release@v2
         with:
@@ -209,6 +285,7 @@ jobs:
           generate_release_notes: true
           files: |
             release/**/*.dmg
+            extension/**/*.zip
           body: |
             ## AppMeee ${{ github.ref_name }}
 
@@ -218,13 +295,26 @@ jobs:
 
             ### Download URLs (Public)
 
-            - **Latest**: https://downloads.appmeee.com/desktop/AppMeee-latest.dmg
-            - **This version**: https://downloads.appmeee.com/desktop/AppMeee-${{ needs.build-macos.outputs.version }}.dmg
+            **Desktop App:**
+            - Latest: https://downloads.appmeee.com/desktop/AppMeee-latest.dmg
+            - This version: https://downloads.appmeee.com/desktop/AppMeee-${{ needs.build-macos.outputs.version }}.dmg
 
-            ### Requirements
+            **Browser Extension:**
+            - Latest: https://downloads.appmeee.com/extension/AppMeee-Extension-latest.zip
+            - This version: https://downloads.appmeee.com/extension/AppMeee-Extension-${{ needs.build-macos.outputs.version }}.zip
+
+            ### Desktop Requirements
 
             - macOS 12.0 or later
             - Apple Silicon Mac (Intel Macs supported via Rosetta 2)
             - Full Disk Access permission (required for iMessage sync)
+
+            ### Extension Installation
+
+            1. Download the ZIP file
+            2. Extract to a folder
+            3. Open Chrome → `chrome://extensions/`
+            4. Enable "Developer mode"
+            5. Click "Load unpacked" and select the extracted folder
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

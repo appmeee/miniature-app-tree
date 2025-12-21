@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 
 // Download configuration
-const DOWNLOAD_BASE_URL = 'https://downloads.appmeee.com/desktop';
+const DOWNLOAD_BASE_URL = 'https://downloads.appmeee.com';
 const CURRENT_VERSION = '0.1.0-alpha';
 
 interface VersionInfo {
@@ -26,6 +26,10 @@ interface VersionInfo {
   files: {
     macos: {
       dmg: string;
+      size: number;
+    };
+    extension?: {
+      zip: string;
       size: number;
     };
   };
@@ -49,26 +53,31 @@ function formatBytes(bytes: number): string {
 }
 
 export default function DownloadPage() {
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState<'desktop' | 'extension' | null>(null);
   const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
 
   // Fetch latest version info
   useEffect(() => {
-    fetch(`${DOWNLOAD_BASE_URL}/version.json`)
+    fetch(`${DOWNLOAD_BASE_URL}/desktop/version.json`)
       .then(res => res.ok ? res.json() : null)
       .then(data => data && setVersionInfo(data))
       .catch(() => {}); // Silently fail, use defaults
   }, []);
 
   const version = versionInfo?.version || CURRENT_VERSION;
-  const fileSize = versionInfo?.files?.macos?.size;
+  const desktopSize = versionInfo?.files?.macos?.size;
+  const extensionSize = versionInfo?.files?.extension?.size;
 
-  const handleDownload = () => {
-    setIsDownloading(true);
-    // Direct download from R2
-    window.location.href = `${DOWNLOAD_BASE_URL}/AppMeee-latest.dmg`;
-    // Reset after a delay
-    setTimeout(() => setIsDownloading(false), 3000);
+  const handleDesktopDownload = () => {
+    setIsDownloading('desktop');
+    window.location.href = `${DOWNLOAD_BASE_URL}/desktop/AppMeee-latest.dmg`;
+    setTimeout(() => setIsDownloading(null), 3000);
+  };
+
+  const handleExtensionDownload = () => {
+    setIsDownloading('extension');
+    window.location.href = `${DOWNLOAD_BASE_URL}/extension/AppMeee-Extension-latest.zip`;
+    setTimeout(() => setIsDownloading(null), 3000);
   };
 
   return (
@@ -101,15 +110,16 @@ export default function DownloadPage() {
             The best way to use AppMeee. Native performance with iMessage integration.
           </p>
 
-          {/* Download Button */}
-          <div className="mb-12">
+          {/* Desktop Download */}
+          <div className="mb-8">
+            <h2 className="text-lg font-semibold mb-4 text-slate-700 dark:text-gray-300">Desktop App</h2>
             <Button
               size="lg"
-              onClick={handleDownload}
-              disabled={isDownloading}
+              onClick={handleDesktopDownload}
+              disabled={isDownloading === 'desktop'}
               className="bg-slate-900 dark:bg-white text-white dark:text-black hover:bg-slate-800 dark:hover:bg-gray-100 text-lg px-10 py-7 gap-3 shadow-xl disabled:opacity-70"
             >
-              {isDownloading ? (
+              {isDownloading === 'desktop' ? (
                 <>
                   <Loader2 className="h-7 w-7 animate-spin" />
                   Downloading...
@@ -131,41 +141,112 @@ export default function DownloadPage() {
               <span>Apple Silicon</span>
               <span>|</span>
               <span>v{version}</span>
-              {fileSize && (
+              {desktopSize && (
                 <>
                   <span>|</span>
-                  <span>{formatBytes(fileSize)}</span>
+                  <span>{formatBytes(desktopSize)}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Browser Extension Download */}
+          <div className="mb-12">
+            <h2 className="text-lg font-semibold mb-4 text-slate-700 dark:text-gray-300">Browser Extension</h2>
+            <p className="text-sm text-slate-500 dark:text-gray-500 mb-4">
+              Required for Slack &amp; Discord integration on web
+            </p>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={handleExtensionDownload}
+              disabled={isDownloading === 'extension'}
+              className="text-lg px-8 py-6 gap-3"
+            >
+              {isDownloading === 'extension' ? (
+                <>
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <Download className="h-6 w-6" />
+                  Download Chrome Extension
+                </>
+              )}
+            </Button>
+
+            <div className="mt-4 flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500">
+              <span>Chrome / Edge / Brave</span>
+              <span>|</span>
+              <span>v{version}</span>
+              {extensionSize && (
+                <>
+                  <span>|</span>
+                  <span>{formatBytes(extensionSize)}</span>
                 </>
               )}
             </div>
           </div>
 
           {/* Installation Instructions */}
-          <div className="max-w-md mx-auto mb-12 p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10">
-            <h3 className="font-semibold mb-4 text-slate-800 dark:text-gray-200">Installation</h3>
-            <ol className="text-left text-sm text-slate-600 dark:text-gray-400 space-y-2">
-              <li className="flex gap-2">
-                <span className="text-teal-600 dark:text-teal-400 font-medium">1.</span>
-                Open the downloaded DMG file
-              </li>
-              <li className="flex gap-2">
-                <span className="text-teal-600 dark:text-teal-400 font-medium">2.</span>
-                Drag AppMeee to your Applications folder
-              </li>
-              <li className="flex gap-2">
-                <span className="text-teal-600 dark:text-teal-400 font-medium">3.</span>
-                Launch AppMeee and sign in
-              </li>
-              <li className="flex gap-2">
-                <span className="text-teal-600 dark:text-teal-400 font-medium">4.</span>
-                Grant Full Disk Access for iMessage sync
-              </li>
-            </ol>
-            <div className="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
-              <p className="text-xs text-slate-500 dark:text-gray-500 flex items-center justify-center gap-1">
-                <Shield className="h-3 w-3" />
-                App is unsigned. You may need to allow it in Security settings.
-              </p>
+          <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto mb-12">
+            {/* Desktop Instructions */}
+            <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10">
+              <h3 className="font-semibold mb-4 text-slate-800 dark:text-gray-200">Desktop Installation</h3>
+              <ol className="text-left text-sm text-slate-600 dark:text-gray-400 space-y-2">
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">1.</span>
+                  Open the downloaded DMG file
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">2.</span>
+                  Drag AppMeee to Applications
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">3.</span>
+                  Launch and sign in
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">4.</span>
+                  Grant Full Disk Access
+                </li>
+              </ol>
+              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
+                <p className="text-xs text-slate-500 dark:text-gray-500 flex items-center gap-1">
+                  <Shield className="h-3 w-3" />
+                  Unsigned app - allow in Security settings
+                </p>
+              </div>
+            </div>
+
+            {/* Extension Instructions */}
+            <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10">
+              <h3 className="font-semibold mb-4 text-slate-800 dark:text-gray-200">Extension Installation</h3>
+              <ol className="text-left text-sm text-slate-600 dark:text-gray-400 space-y-2">
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">1.</span>
+                  Extract the downloaded ZIP
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">2.</span>
+                  Open chrome://extensions
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">3.</span>
+                  Enable &quot;Developer mode&quot;
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-teal-600 dark:text-teal-400 font-medium">4.</span>
+                  Click &quot;Load unpacked&quot; → select folder
+                </li>
+              </ol>
+              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
+                <p className="text-xs text-slate-500 dark:text-gray-500 flex items-center gap-1">
+                  <Shield className="h-3 w-3" />
+                  Works on any Chromium browser
+                </p>
+              </div>
             </div>
           </div>
 
