@@ -93,15 +93,24 @@ export function useBridgeBase({
     // Prepare encryption if room is encrypted
     const room = client.getRoom(roomId);
     if (room?.hasEncryptionStateEvent()) {
+      const crypto = client.getCrypto();
+      if (!crypto) {
+        console.error(`[Matrix] Room ${roomId} is encrypted but crypto is not available!`);
+        throw new Error('Encryption required but crypto module not initialized');
+      }
+
       try {
+        console.log(`[Matrix] Preparing encryption for room ${roomId}...`);
         await ensureRoomCryptoRegistered(room);
-        const crypto = client.getCrypto();
-        if (crypto) {
-          const members = room.getJoinedMembers();
-          const memberIds = members.map((m: { userId: string }) => m.userId);
-          await crypto.getUserDeviceInfo(memberIds, true);
-          await crypto.prepareToEncrypt(room);
-        }
+
+        const members = room.getJoinedMembers();
+        const memberIds = members.map((m: { userId: string }) => m.userId);
+        console.log(`[Matrix] Downloading device keys for ${memberIds.length} members...`);
+        await crypto.getUserDeviceInfo(memberIds, true);
+
+        console.log(`[Matrix] Calling prepareToEncrypt...`);
+        await crypto.prepareToEncrypt(room);
+        console.log(`[Matrix] Encryption prepared successfully`);
       } catch (err) {
         // Check if this is an authentication error (401 / invalid token)
         if (isAuthenticationError(err) && !isRetry) {
@@ -116,7 +125,9 @@ export function useBridgeBase({
             throw new Error('Session expired. Please refresh the page and try again.');
           }
         }
-        console.warn(`[Matrix] Failed to prepare encryption for bridge room:`, err);
+        console.error(`[Matrix] Failed to prepare encryption for bridge room:`, err);
+        // Don't send unencrypted - the bridge will reject it anyway
+        throw new Error(`Encryption required but failed to prepare: ${err instanceof Error ? err.message : 'Unknown error'}`);
       }
     }
 
