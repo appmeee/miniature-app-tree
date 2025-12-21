@@ -6,22 +6,7 @@ import { Loader2, AlertCircle, RefreshCw, Smartphone, Monitor, Download, Externa
 import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
-
-// Chrome extension API types
-declare global {
-  interface Window {
-    chrome?: {
-      runtime?: {
-        sendMessage: (
-          extensionId: string,
-          message: { type: string },
-          callback: (response: { success: boolean; token?: string; version?: string; error?: string }) => void
-        ) => void;
-        lastError?: { message: string };
-      };
-    };
-  }
-}
+import '@/types/chrome-extension.d';
 
 interface DiscordLoginProps {
   onSuccess: () => void;
