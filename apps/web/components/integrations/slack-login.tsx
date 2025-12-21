@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, CheckCircle, Monitor, Download, ExternalLink } from 'lucide-react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
-import '@/types/chrome-extension.d';
 
 interface SlackLoginProps {
   onSuccess: () => void;
