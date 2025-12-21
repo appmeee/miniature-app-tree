@@ -234,25 +234,10 @@ jobs:
           # Create/update version manifest with checksums for integrity verification
           DMG_SIZE=$(stat -c%s "$DMG_PATH" 2>/dev/null || stat -f%z "$DMG_PATH")
           EXT_SIZE=$(stat -c%s "$EXT_PATH" 2>/dev/null || stat -f%z "$EXT_PATH")
+          UPDATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-          cat > version.json << EOF
-{
-  "version": "${VERSION}",
-  "updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "files": {
-    "macos": {
-      "dmg": "AppMeee-${VERSION}.dmg",
-      "size": ${DMG_SIZE},
-      "sha256": "${DMG_SHA256}"
-    },
-    "extension": {
-      "zip": "AppMeee-Extension-${VERSION}.zip",
-      "size": ${EXT_SIZE},
-      "sha256": "${EXT_SHA256}"
-    }
-  }
-}
-EOF
+          printf '{\n  "version": "%s",\n  "updated": "%s",\n  "files": {\n    "macos": {\n      "dmg": "AppMeee-%s.dmg",\n      "size": %s,\n      "sha256": "%s"\n    },\n    "extension": {\n      "zip": "AppMeee-Extension-%s.zip",\n      "size": %s,\n      "sha256": "%s"\n    }\n  }\n}\n' \
+            "$VERSION" "$UPDATED" "$VERSION" "$DMG_SIZE" "$DMG_SHA256" "$VERSION" "$EXT_SIZE" "$EXT_SHA256" > version.json
 
           wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/version.json" \
             --file="version.json" \
