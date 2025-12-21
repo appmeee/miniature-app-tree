@@ -17,7 +17,7 @@ import { motion } from 'framer-motion';
 
 // Download configuration
 const DOWNLOAD_BASE_URL = 'https://downloads.appmeee.com';
-const CURRENT_VERSION = '0.1.0-alpha';
+const CURRENT_VERSION = '0.1.1-alpha';
 
 interface VersionInfo {
   version: string;
@@ -215,12 +215,6 @@ export default function DownloadPage() {
                   Grant Full Disk Access
                 </li>
               </ol>
-              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
-                <p className="text-xs text-slate-500 dark:text-gray-500 flex items-center gap-1">
-                  <Shield className="h-3 w-3" />
-                  Unsigned app - allow in Security settings
-                </p>
-              </div>
             </div>
 
             {/* Extension Instructions */}
