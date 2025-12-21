@@ -6,7 +6,6 @@ import { Loader2, AlertCircle, RefreshCw, Smartphone, Monitor, Download, Externa
 import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
-import '@/types/chrome-extension.d';
 
 interface DiscordLoginProps {
   onSuccess: () => void;
