@@ -158,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AppMeee-Browser-Extension
-          path: apps/browser-extension/dist/appmeee-extension-*.zip
+          path: apps/browser-extension/dist/appmeee-connector-*.zip
           retention-days: 30
 
   # Upload to Cloudflare R2 for public download from appmeee.com
