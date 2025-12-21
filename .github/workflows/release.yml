@@ -129,9 +129,11 @@ jobs:
           # Verify
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 
-      - name: Package desktop app (signed)
+      - name: Package desktop app (signed & notarized)
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           cd apps/desktop
           npx electron-builder --mac --publish never
