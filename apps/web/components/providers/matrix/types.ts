@@ -126,10 +126,24 @@ export interface MatrixRoomsContextValue {
   ensureRoomCryptoRegistered: (room: Room) => Promise<void>;
 }
 
+// Notification info for new messages
+export interface NewMessageNotification {
+  roomId: string;
+  eventId: string;
+  sender: string;
+  senderDisplayName?: string;
+  content: string;
+  roomName?: string;
+  bridgeType?: string;
+  isEncrypted: boolean;
+}
+
 // Messages context
 export interface MatrixMessagesContextValue {
   sendMessage: (roomId: string, message: string, replyToEventId?: string) => Promise<void>;
   sendAttachment: (roomId: string, file: File, progressCallback?: (percent: number) => void) => Promise<string>;
+  // Notification callback registration
+  onNewMessageNotification: (callback: ((notification: NewMessageNotification) => void) | null) => void;
 }
 
 // Read receipts context

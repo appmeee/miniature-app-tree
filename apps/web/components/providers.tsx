@@ -5,6 +5,7 @@ import { ThemeProvider } from 'next-themes';
 import { ReactNode } from 'react';
 import { MatrixCoreProvider, useMatrixCore } from './providers/matrix/core-provider';
 import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridges-provider';
+import { NotificationConnector } from './providers/matrix/notification-connector';
 import { SecuritySetupWrapper } from './security/security-setup-wrapper';
 import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
 
@@ -37,6 +38,7 @@ function MatrixBridgesWrapper({ children }: { children: ReactNode }) {
       loadSdk={core.loadSdk}
       reconnect={core.reconnect}
     >
+      <NotificationConnector />
       {children}
     </MatrixBridgesProvider>
   );

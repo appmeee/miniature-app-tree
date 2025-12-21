@@ -45,7 +45,7 @@ export class PerformanceMonitor {
         data: {
           endpoint: context.endpoint,
           method: context.method,
-          duration,
+          durationMs: duration,
           statusCode,
           userId: context.userId,
           cpuUsage: cpuPercent,
@@ -74,7 +74,7 @@ export class PerformanceMonitor {
       return null;
     }
 
-    const durations = metrics.map(m => m.duration);
+    const durations = metrics.map(m => m.durationMs);
     const successCount = metrics.filter(m => m.statusCode >= 200 && m.statusCode < 300).length;
     const errorCount = metrics.filter(m => m.statusCode >= 400).length;
 
@@ -102,12 +102,12 @@ export class PerformanceMonitor {
         timestamp: { gte: since },
       },
       _avg: {
-        duration: true,
+        durationMs: true,
       },
       _count: true,
       orderBy: {
         _avg: {
-          duration: 'desc',
+          durationMs: 'desc',
         },
       },
       take: limit,
@@ -116,7 +116,7 @@ export class PerformanceMonitor {
     return result.map(item => ({
       endpoint: item.endpoint,
       method: item.method,
-      avgDuration: item._avg.duration,
+      avgDuration: item._avg.durationMs,
       requestCount: item._count,
     }));
   }
@@ -167,7 +167,7 @@ export class PerformanceMonitor {
     });
 
     const avgResponseTime = recentMetrics.length > 0
-      ? recentMetrics.reduce((sum, m) => sum + m.duration, 0) / recentMetrics.length
+      ? recentMetrics.reduce((sum, m) => sum + m.durationMs, 0) / recentMetrics.length
       : 0;
 
     const errorRate = recentMetrics.length > 0

@@ -16,6 +16,7 @@ export {
 export {
   syncMessageToPrisma,
   syncRoomToPrisma,
+  syncAllRoomsToPrisma,
   deleteStaleRoomMappings,
   clearSyncedMessagesCache,
   isMessageSynced,

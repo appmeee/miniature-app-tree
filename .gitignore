@@ -72,10 +72,9 @@ temp/
 **/supabase/.branches
 **/supabase/.temp
 
-# Synapse secrets
-docker/synapse/.env
-docker/synapse/data/
-docker/synapse/homeserver.yaml
+# Synapse secrets and local data
+docker/synapse/*
+!docker/synapse/docker-compose.yml
 
 # Synapse registration files (contain tokens)
 docker/synapse/registrations/*.yaml
@@ -110,4 +109,5 @@ apps/desktop/src/main/services/imessage/native/swift/.build/
 
 # Large binary files (downloaded separately)
 apps/desktop/resources/bridges/*/mautrix-*
-apps/desktop/resources/bridges/*/*.dylib
+apps/desktop/resources/bridges/*/*.dylibsupabase_backup.dump
+supabase_backup.sql

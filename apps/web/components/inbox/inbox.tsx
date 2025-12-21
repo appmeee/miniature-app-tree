@@ -9,6 +9,7 @@ import {
   format,
   differenceInMinutes
 } from 'date-fns'
+import { usePerformance } from '@/hooks/use-performance'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -124,6 +125,38 @@ const categoryConfig = {
   }
 }
 
+// Strip HTML tags and extract plain text for preview display
+function stripHtmlForPreview(html: string): string {
+  if (!html) return ''
+
+  // Remove DOCTYPE declarations (including truncated ones without closing >)
+  let text = html.replace(/<!DOCTYPE[^>]*>?/gi, '')
+
+  // Remove style and script tags with their content
+  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+
+  // Remove all HTML tags (including truncated/incomplete tags)
+  text = text.replace(/<[^>]*>?/g, ' ')
+
+  // Remove any remaining < that might be start of truncated tag
+  text = text.replace(/<[^>]*$/g, '')
+
+  // Decode common HTML entities
+  text = text.replace(/&nbsp;/gi, ' ')
+  text = text.replace(/&amp;/gi, '&')
+  text = text.replace(/&lt;/gi, '<')
+  text = text.replace(/&gt;/gi, '>')
+  text = text.replace(/&quot;/gi, '"')
+  text = text.replace(/&#39;/gi, "'")
+  text = text.replace(/&#\d+;/gi, '') // Remove numeric entities
+
+  // Collapse multiple whitespace into single space
+  text = text.replace(/\s+/g, ' ').trim()
+
+  return text
+}
+
 // Contextual time formatting with i18n support
 function getContextualTime(date: Date | string, t: TimeTranslator): string {
   const d = new Date(date)
@@ -179,6 +212,7 @@ export const Inbox = React.memo(function Inbox({
   onChannelCountsChange
 }: InboxProps) {
   const { t } = useTranslation()
+  const perf = usePerformance('Inbox')
   const {
     messages,
     isLoading: loading,
@@ -190,6 +224,10 @@ export const Inbox = React.memo(function Inbox({
   const [starredOnly, setStarredOnly] = React.useState(false)
   const [focusedIndex, setFocusedIndex] = React.useState(-1)
   const [activeFilter, setActiveFilter] = React.useState<'all' | 'unread' | 'priority' | 'archived'>('all')
+  const [hideEmpty, setHideEmpty] = React.useState(true) // Hide conversations with no messages by default
+
+  // Track locally marked-as-read conversations (persists until page reload)
+  const locallyReadIdsRef = React.useRef<Set<string>>(new Set())
 
   // Get Matrix rooms and client for authenticated media access
   const { rooms, isConnected: matrixConnected, client: matrixClient } = useMatrixCore()
@@ -202,15 +240,23 @@ export const Inbox = React.memo(function Inbox({
   const fetchMessages = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/conversations')
+
+      const response = await perf.timeAsync(
+        'fetch /api/conversations',
+        'fetch',
+        () => fetch('/api/conversations')
+      )
 
       if (!response.ok) {
         throw new Error('Failed to fetch conversations')
       }
 
+      const endParse = perf.startTiming('parse response JSON', 'compute')
       const data = await response.json()
       const conversations = data.conversations || []
+      endParse()
 
+      const endTransform = perf.startTiming('transform conversations', 'compute')
       const unifiedMessages: UnifiedMessage[] = conversations.map((conv: any) => ({
         id: conv.id,
         conversationId: conv.id,
@@ -222,6 +268,7 @@ export const Inbox = React.memo(function Inbox({
         },
         subject: conv.subject,
         content: conv.preview || conv.subject || 'No preview',
+        htmlContent: conv.htmlContent || undefined,
         timestamp: new Date(conv.timestamp),
         isRead: !conv.unread,
         category: categorizeMessage(conv),
@@ -232,9 +279,10 @@ export const Inbox = React.memo(function Inbox({
         attachments: conv.attachments || 0,
         metadata: conv.metadata
       }))
+      endTransform()
 
       setMessages(unifiedMessages)
-      // Note: Channel counts are now updated via effect when allMessages changes
+      perf.printReport()
     } catch (error) {
       console.error('Error fetching messages:', error)
       toast.error(t('errors.loadFailed'))
@@ -309,8 +357,13 @@ export const Inbox = React.memo(function Inbox({
         else if (bridgeLower === 'gmail') platform = 'gmail'
       }
 
+      const messageId = `matrix:${room.roomId}`
+      // Check if locally marked as read, otherwise use Matrix SDK's unread count
+      const isLocallyRead = locallyReadIdsRef.current.has(messageId)
+      const isMatrixRead = (room.getUnreadNotificationCount?.() || 0) === 0
+
       return {
-        id: `matrix:${room.roomId}`,
+        id: messageId,
         conversationId: room.roomId,
         platform,
         from: {
@@ -319,7 +372,7 @@ export const Inbox = React.memo(function Inbox({
         },
         content: lastMessage,
         timestamp,
-        isRead: (room.getUnreadNotificationCount?.() || 0) === 0,
+        isRead: isLocallyRead || isMatrixRead,
         category: 'social' as const,
         priority: 3 as const,
         tags,
@@ -341,15 +394,60 @@ export const Inbox = React.memo(function Inbox({
       }
     }
 
+    // Filter out all database messages that are Matrix-related (use live data only)
     const filteredDbMessages = messages.filter(msg => {
       const roomId = (msg.metadata as { matrixRoomId?: string })?.matrixRoomId
-      if (roomId && liveMatrixRoomIds.has(roomId)) {
-        return false
-      }
+      if (roomId && liveMatrixRoomIds.has(roomId)) return false
+      if (msg.id.startsWith('matrix:') || roomId) return false
       return true
     })
 
-    const merged = [...filteredDbMessages, ...matrixMessages]
+    // Deduplicate Matrix rooms by contact identifier
+    // Prefer clean rooms over bridge bot duplicates
+    const contactToRoom = new Map<string, typeof matrixMessages[0]>()
+
+    for (const msg of matrixMessages) {
+      const name = msg.from?.name || ''
+
+      // Extract contact identifier (phone number or email)
+      // Examples: "+17548021577 (iMessage)" → "+17548021577"
+      //           "+17548021577 (iMessage) and iMessage bridge bot" → "+17548021577"
+      const phoneMatch = name.match(/^\+?\d+/)
+      const emailMatch = name.match(/^[\w.+-]+@[\w.-]+/)
+      const contactId = phoneMatch?.[0] || emailMatch?.[0] || name
+
+      // Skip bridge bot admin rooms (they don't have a real contact)
+      if (/^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot/i.test(name)) {
+        continue
+      }
+
+      const existing = contactToRoom.get(contactId)
+      if (!existing) {
+        contactToRoom.set(contactId, msg)
+      } else {
+        // Prefer room WITHOUT "bridge bot" in name
+        const existingHasBridgeBot = /bridge\s*bot/i.test(existing.from?.name || '')
+        const currentHasBridgeBot = /bridge\s*bot/i.test(name)
+
+        if (existingHasBridgeBot && !currentHasBridgeBot) {
+          // Current is cleaner, use it
+          contactToRoom.set(contactId, msg)
+        } else if (!existingHasBridgeBot && currentHasBridgeBot) {
+          // Existing is cleaner, keep it
+        } else {
+          // Both same type, prefer newer message
+          const existingTime = new Date(existing.timestamp).getTime()
+          const currentTime = new Date(msg.timestamp).getTime()
+          if (currentTime > existingTime) {
+            contactToRoom.set(contactId, msg)
+          }
+        }
+      }
+    }
+
+    const deduplicatedMatrixMessages = Array.from(contactToRoom.values())
+
+    const merged = [...filteredDbMessages, ...deduplicatedMatrixMessages]
     const uniqueIds = new Set<string>()
 
     return merged
@@ -395,9 +493,35 @@ export const Inbox = React.memo(function Inbox({
   const filteredMessages = useMemo(() => {
     let filtered = [...allMessages]
 
+    // Hide empty conversations (no messages yet)
+    if (hideEmpty) {
+      filtered = filtered.filter(m => {
+        const content = m.content?.toLowerCase() || ''
+        return content !== 'no messages yet' && content !== ''
+      })
+    }
+
+    // Bridge bot duplicates and admin rooms - only show in Matrix channel
+    const bridgeBotPatterns = [
+      /and\s+(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge/i,  // Duplicates like "+1234 and iMessage bridge bot"
+      /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot/i, // Admin rooms like "iMessage bridge bot" or "iMessage bridge bot and 2 others"
+    ]
+    const isBridgeBotRoom = (name: string) => bridgeBotPatterns.some(pattern => pattern.test(name))
+
+    // If not viewing Matrix channel, filter out bridge bot rooms
+    if (selectedChannel !== 'matrix') {
+      filtered = filtered.filter(m => {
+        const name = m.from?.name || ''
+        return !isBridgeBotRoom(name)
+      })
+    }
+
     // Channel filter
     if (selectedChannel !== 'all') {
       filtered = filtered.filter(m => m.platform === selectedChannel)
+    } else {
+      // Exclude emails from "All Messages" - emails are conceptually different from messages
+      filtered = filtered.filter(m => m.platform.toLowerCase() !== 'gmail')
     }
 
     // Starred filter
@@ -435,7 +559,7 @@ export const Inbox = React.memo(function Inbox({
       const timeB = new Date(b.timestamp).getTime()
       return timeB - timeA
     })
-  }, [allMessages, selectedChannel, starredOnly, activeFilter])
+  }, [allMessages, selectedChannel, starredOnly, activeFilter, hideEmpty])
 
   // Toggle star
   const toggleStar = useCallback((messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
@@ -445,6 +569,8 @@ export const Inbox = React.memo(function Inbox({
 
   // Mark as read
   const markAsRead = useCallback((messageId: string) => {
+    // Track locally so it persists even when Matrix SDK reports unread
+    locallyReadIdsRef.current.add(messageId)
     updateMessage(messageId, { isRead: true })
   }, [updateMessage])
 
@@ -572,6 +698,15 @@ export const Inbox = React.memo(function Inbox({
                     <Archive className="h-4 w-4" />
                     {t('inbox.filters.archived')}
                     {activeFilter === 'archived' && <Check className="h-4 w-4 ml-auto" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setHideEmpty(!hideEmpty)}
+                    className="gap-2"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    {t('inbox.filters.hideEmpty')}
+                    {hideEmpty && <Check className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -785,7 +920,7 @@ function MessageRow({
               ? "text-slate-500 dark:text-gray-400"
               : "text-slate-600 dark:text-gray-300"
           )}>
-            {message.content}
+            {stripHtmlForPreview(message.content)}
           </p>
 
           {/* Bottom row: category, tags, attachments */}
