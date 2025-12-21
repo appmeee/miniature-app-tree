@@ -25,7 +25,7 @@
   },
   "build": {
     "appId": "com.appmeee.desktop",
-    "productName": "AppMeee Desktop",
+    "productName": "AppMeee",
     "directories": {
       "output": "release/${version}"
     },
