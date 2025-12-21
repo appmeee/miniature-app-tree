@@ -140,6 +140,21 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   const { isElectron, platform } = useElectron()
   const isMacElectron = isElectron && platform === 'darwin'
 
+  // Auto-open integrations modal when ?connect= param is present (fallback for redirect flow)
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const params = new URLSearchParams(window.location.search)
+    const connectPlatform = params.get('connect')
+
+    if (connectPlatform && ['slack', 'discord'].includes(connectPlatform)) {
+      // Open the integrations modal with the specified platform
+      // URL cleanup is handled by the platform login component (e.g., slack-login.tsx)
+      setSelectedIntegration(connectPlatform)
+      setIntegrationsOpen(true)
+    }
+  }, [])
+
   // Get connected channels (in real app, fetch from API)
   const connectedChannels = channels.map(ch => ch.id)
 

@@ -1,236 +1,284 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle, RefreshCw, ExternalLink, CheckCircle, Monitor } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle, Monitor, Download, ExternalLink } from 'lucide-react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
+import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 
 interface SlackLoginProps {
   onSuccess: () => void;
   onError: (error: string) => void;
 }
 
-type LoginStatus = 'idle' | 'requesting' | 'waiting_oauth' | 'browser_login' | 'success' | 'error';
+type LoginStatus = 'idle' | 'checking_extension' | 'connecting' | 'browser_login' | 'success' | 'error';
 
-interface LoginState {
-  status: LoginStatus;
-  oauthUrl: string | null;
-  error: string | null;
-}
+// Extension ID - update this after publishing to Chrome Web Store
+// For development, Chrome assigns a random ID when loading unpacked
+const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || '';
 
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
-export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
-  const { sendBridgeCommand, setBridgeConnected, bridgeStatuses } = useMatrixBridges();
-  const [state, setState] = useState<LoginState>({
-    status: 'idle',
-    oauthUrl: null,
-    error: null,
-  });
-  const [loginMethod, setLoginMethod] = useState<'browser' | 'oauth'>(isElectron ? 'browser' : 'oauth');
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+// SECURITY: Retrieve credentials via MessageChannel (private point-to-point communication)
+// This is CSP-compliant and XSS-resistant - response only goes to the caller
+function retrieveCredentialsSecurely(nonce: string): Promise<{ token?: string; cookie?: string; error?: string }> {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => {
+      reject(new Error('Credential retrieval timeout'));
+    }, 5000);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timeout);
+      if (event.data.success) {
+        resolve(event.data);
+      } else {
+        reject(new Error(event.data.error || 'Failed to retrieve credentials'));
+      }
     };
+
+    // Send request to content script via postMessage with MessageChannel port
+    window.postMessage(
+      { type: 'APPMEEE_RETRIEVE_CREDENTIALS', nonce },
+      '*',
+      [channel.port2]
+    );
+  });
+}
+
+export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
+  const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
+  const { isConnected: matrixConnected } = useMatrixCore();
+  const [status, setStatus] = useState<LoginStatus>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
+
+  // Check if extension is installed
+  useEffect(() => {
+    if (isElectron || !EXTENSION_ID) {
+      setExtensionInstalled(false);
+      return;
+    }
+
+    // Try to ping the extension
+    try {
+      window.chrome?.runtime?.sendMessage(
+        EXTENSION_ID,
+        { type: 'PING' },
+        (response) => {
+          if (window.chrome?.runtime?.lastError || !response?.success) {
+            setExtensionInstalled(false);
+          } else {
+            setExtensionInstalled(true);
+          }
+        }
+      );
+    } catch {
+      setExtensionInstalled(false);
+    }
   }, []);
 
-  // Parse OAuth URL from bridge response
-  const extractOAuthUrl = (response: string): string | null => {
-    // mautrix-slack typically responds with something like:
-    // "Open https://slack.com/oauth/v2/authorize?... to log in"
-    const urlMatch = response.match(/https:\/\/[^\s"<>]+/);
-    return urlMatch ? urlMatch[0] : null;
-  };
+  // Pending credentials received from extension (via custom event)
+  const [pendingCredentials, setPendingCredentials] = useState<{ token: string; cookie: string } | null>(null);
+
+  // SECURITY: Listen for credential-ready signal (nonce included, no credentials)
+  // Then retrieve via secure MessageChannel to content script's isolated world
+  useEffect(() => {
+    if (typeof window === 'undefined' || isElectron) return;
+
+    const handleCredentialsReady = async (event: CustomEvent<{ platform: string; nonce?: string }>) => {
+      console.log('[SlackLogin] Credentials ready signal received:', event.detail.platform);
+      if (event.detail.platform !== 'slack') return;
+
+      // SECURITY: Get nonce from event (sent by content script, not URL)
+      const nonce = event.detail.nonce;
+      if (!nonce) {
+        console.error('[SlackLogin] No nonce in credential-ready event');
+        return;
+      }
+
+      // SECURITY: Retrieve via MessageChannel (private point-to-point, not broadcast)
+      try {
+        const response = await retrieveCredentialsSecurely(nonce);
+        if (response.token && response.cookie) {
+          setPendingCredentials({ token: response.token, cookie: response.cookie });
+        }
+      } catch (err) {
+        console.error('[SlackLogin] Secure credential retrieval failed:', err);
+      }
+    };
+
+    window.addEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
+    return () => window.removeEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
+  }, []);
+
+  // SECURITY: Check for #connect=slack on page load (redirect flow)
+  // Fragment is read and cleared immediately before any XSS can execute
+  useEffect(() => {
+    if (typeof window === 'undefined' || isElectron || !EXTENSION_ID) return;
+
+    // SECURITY: Read from fragment (#), not query params (?)
+    // Fragments are not sent to server and can be cleared instantly
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+
+    const hashParams = new URLSearchParams(hash);
+    if (hashParams.get('connect') !== 'slack') return;
+
+    const nonce = hashParams.get('nonce');
+
+    // SECURITY: Clear fragment IMMEDIATELY before any other code runs
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+
+    if (!nonce) {
+      console.error('[SlackLogin] No nonce provided for credential retrieval');
+      return;
+    }
+
+    // SECURITY: Retrieve via secure MessageChannel (not broadcast)
+    const doRetrieve = async () => {
+      // Wait for content script to be ready
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      try {
+        const response = await retrieveCredentialsSecurely(nonce);
+        if (response.token && response.cookie) {
+          setPendingCredentials({ token: response.token, cookie: response.cookie });
+        }
+      } catch (err) {
+        console.error('[SlackLogin] Secure retrieval failed, trying fallback:', err);
+        // Fallback to external message (still has nonce validation in background script)
+        window.chrome?.runtime?.sendMessage(
+          EXTENSION_ID,
+          { type: 'GET_SLACK_CREDENTIALS', nonce },
+          (response) => {
+            if (window.chrome?.runtime?.lastError || !response?.success) {
+              console.error('[SlackLogin] Fallback also failed:', response?.error);
+              return;
+            }
+            if (response.token && response.cookie) {
+              setPendingCredentials({ token: response.token, cookie: response.cookie });
+            }
+          }
+        );
+      }
+    };
+
+    doRetrieve();
+  }, []);
+
+  // Process pending credentials when Matrix is ready
+  useEffect(() => {
+    console.log('[SlackLogin] Checking credentials processing:', {
+      hasPendingCredentials: !!pendingCredentials,
+      matrixConnected,
+    });
+
+    if (!pendingCredentials || !matrixConnected) return;
+
+    console.log('[SlackLogin] Processing credentials, Matrix is connected');
+    // Process the credentials
+    setStatus('connecting');
+    const credentials = pendingCredentials;
+    setPendingCredentials(null);
+
+    (async () => {
+      try {
+        const bridgeResponse = await sendBridgeCommand(
+          'slack',
+          `login token ${credentials.token} ${credentials.cookie}`
+        );
+
+        if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
+          setStatus('success');
+          const usernameMatch = bridgeResponse.match(/logged in (?:as |to )?([^\s]+)/i);
+          setBridgeConnected('slack', true, usernameMatch?.[1]);
+          onSuccess();
+        } else {
+          setStatus('error');
+          setError(bridgeResponse || 'Bridge login failed');
+          onError(bridgeResponse || 'Bridge login failed');
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to connect';
+        setStatus('error');
+        setError(message);
+        onError(message);
+      }
+    })();
+  }, [pendingCredentials, matrixConnected, sendBridgeCommand, setBridgeConnected, onSuccess, onError]);
 
   // Browser-based login (Electron only)
   const initiateBrowserLogin = useCallback(async () => {
     if (!window.electronAPI?.slack) {
-      setState({ oauthUrl: null, status: 'error', error: 'Browser login requires the desktop app' });
+      setStatus('error');
+      setError('Browser login requires the desktop app');
       return;
     }
 
-    setState({ oauthUrl: null, status: 'browser_login', error: null });
+    setStatus('browser_login');
 
     try {
       const result = await window.electronAPI.slack.startBrowserLogin();
 
       if (result.success && result.token && result.cookie) {
-        // Send both token and cookie to the Slack bridge via Matrix
-        console.log('[Slack Login] Credentials captured, sending to bridge via Matrix...');
+        setStatus('connecting');
+        const bridgeResponse = await sendBridgeCommand(
+          'slack',
+          `login token ${result.token} ${result.cookie}`
+        );
 
-        try {
-          // mautrix-slack uses "login token <xoxc-token> <xoxd-cookie>" command
-          const bridgeResponse = await sendBridgeCommand('slack', `login token ${result.token} ${result.cookie}`);
-          console.log('[Slack Login] Bridge response:', bridgeResponse);
-
-          if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error') && !bridgeResponse.toLowerCase().includes('failed')) {
-            setState({ oauthUrl: null, status: 'success', error: null });
-            // Extract username from bridge response (e.g., "Successfully logged in as user@workspace")
-            const usernameMatch = bridgeResponse.match(/logged in (?:as |to )?([^\s]+)/i);
-            const username = usernameMatch?.[1];
-            // Set bridge status to connected so sidebar shows connected
-            setBridgeConnected('slack', true, username);
-            onSuccess();
-          } else {
-            setState({
-              oauthUrl: null,
-              status: 'error',
-              error: bridgeResponse || 'Bridge login failed',
-            });
-            onError(bridgeResponse || 'Bridge login failed');
-          }
-        } catch (bridgeErr) {
-          const bridgeMessage = bridgeErr instanceof Error ? bridgeErr.message : 'Failed to send credentials to bridge';
-          console.error('[Slack Login] Bridge error:', bridgeErr);
-          setState({ oauthUrl: null, status: 'error', error: bridgeMessage });
-          onError(bridgeMessage);
+        if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
+          setStatus('success');
+          const usernameMatch = bridgeResponse.match(/logged in (?:as |to )?([^\s]+)/i);
+          setBridgeConnected('slack', true, usernameMatch?.[1]);
+          onSuccess();
+        } else {
+          setStatus('error');
+          setError(bridgeResponse || 'Bridge login failed');
+          onError(bridgeResponse || 'Bridge login failed');
         }
-      } else if (result.success && result.token && !result.cookie) {
-        // Token captured but no cookie
-        setState({ oauthUrl: null, status: 'error', error: 'Could not capture Slack cookie. Please try again.' });
-        onError('Could not capture Slack cookie');
-      } else if (result.success && !result.token) {
-        // No token captured
-        setState({ oauthUrl: null, status: 'error', error: 'Could not capture Slack token. Please try again.' });
-        onError('Could not capture Slack token');
       } else {
-        setState({
-          oauthUrl: null,
-          status: 'error',
-          error: result.error || 'Login failed',
-        });
+        setStatus('error');
+        setError(result.error || 'Could not capture Slack credentials');
         onError(result.error || 'Login failed');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Login failed';
-      setState({ oauthUrl: null, status: 'error', error: message });
+      setStatus('error');
+      setError(message);
       onError(message);
     }
-  }, [onSuccess, onError, sendBridgeCommand, setBridgeConnected]);
+  }, [sendBridgeCommand, setBridgeConnected, onSuccess, onError]);
 
-  // Poll for login completion
-  const startPolling = useCallback(() => {
-    // Clear any existing polling
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-    let pollCount = 0;
-    const maxPolls = 60; // 2 minutes at 2-second intervals
-
-    pollIntervalRef.current = setInterval(async () => {
-      pollCount++;
-
-      if (pollCount > maxPolls) {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setState(s => ({
-          ...s,
-          status: 'error',
-          error: 'Login timed out. Please try again.',
-        }));
-        return;
-      }
-
-      // Bridge status is automatically updated by parseBridgeBotResponse
-      // when the bridge bot sends a message confirming login
-      // Just check the current status from context
-      const status = bridgeStatuses['slack'];
-      if (status?.connected) {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setState({ status: 'success', oauthUrl: null, error: null });
-        onSuccess();
-      }
-    }, 2000);
-
-    // Timeout after 2 minutes
-    timeoutRef.current = setTimeout(() => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      setState(s => {
-        if (s.status === 'waiting_oauth') {
-          return { ...s, status: 'error', error: 'Login timed out. Please try again.' };
-        }
-        return s;
-      });
-    }, 120000);
-  }, [bridgeStatuses, onSuccess]);
-
-  // OAuth login (Matrix bridge method)
-  const initiateOAuthLogin = useCallback(async () => {
-    setState({ status: 'requesting', oauthUrl: null, error: null });
-
-    try {
-      console.log('[Slack Login] Sending login command to bridge...');
-      const response = await sendBridgeCommand('slack', 'login');
-      console.log('[Slack Login] Bridge response:', response);
-
-      if (!response) {
-        setState({ status: 'error', oauthUrl: null, error: 'No response from bridge' });
-        onError('No response from bridge');
-        return;
-      }
-
-      // Check if already logged in
-      if (response.toLowerCase().includes('already logged in')) {
-        setState({ status: 'success', oauthUrl: null, error: null });
-        onSuccess();
-        return;
-      }
-
-      // Extract OAuth URL from response
-      const oauthUrl = extractOAuthUrl(response);
-
-      if (oauthUrl) {
-        setState({ status: 'waiting_oauth', oauthUrl, error: null });
-
-        // Open URL in new tab
-        window.open(oauthUrl, '_blank', 'noopener,noreferrer');
-
-        // Start polling for login completion
-        startPolling();
-      } else if (response.toLowerCase().includes('error')) {
-        setState({ status: 'error', oauthUrl: null, error: response });
-        onError(response);
-      } else {
-        // Might be a different format, show the response
-        setState({
-          status: 'error',
-          oauthUrl: null,
-          error: `Unexpected response: ${response.substring(0, 200)}`
-        });
-        onError('Unexpected bridge response');
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to connect to bridge';
-      console.error('[Slack Login] Error:', err);
-      setState({ status: 'error', oauthUrl: null, error: message });
-      onError(message);
-    }
-  }, [sendBridgeCommand, startPolling, onSuccess, onError]);
-
-  // Cancel login
-  const cancelLogin = useCallback(() => {
-    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    window.electronAPI?.slack?.cancelLogin();
-    setState({ status: 'idle', oauthUrl: null, error: null });
+  // Open Slack (extension will handle the rest)
+  const openSlack = useCallback(() => {
+    window.open('https://app.slack.com/client', '_blank');
   }, []);
 
-  // Render based on status
-  if (state.status === 'requesting') {
+  // Loading state - waiting for Matrix or connecting
+  if (pendingCredentials && !matrixConnected) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-        <p className="text-sm text-muted-foreground">Connecting to Slack bridge...</p>
+        <p className="text-sm text-muted-foreground">Waiting for Matrix connection...</p>
       </div>
     );
   }
 
-  if (state.status === 'browser_login') {
+  if (status === 'checking_extension' || status === 'connecting') {
+    return (
+      <div className="flex flex-col items-center justify-center py-8 space-y-4">
+        <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+        <p className="text-sm text-muted-foreground">
+          {status === 'checking_extension' ? 'Checking extension...' : 'Connecting to Slack...'}
+        </p>
+      </div>
+    );
+  }
+
+  if (status === 'browser_login') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
@@ -238,57 +286,14 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
         <p className="text-xs text-muted-foreground">
           A browser window has opened. Please log in to Slack.
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={cancelLogin}
-        >
+        <Button variant="outline" size="sm" onClick={() => setStatus('idle')}>
           Cancel
         </Button>
       </div>
     );
   }
 
-  if (state.status === 'waiting_oauth') {
-    return (
-      <div className="space-y-4">
-        <div className="flex flex-col items-center justify-center py-6 space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-          <div className="text-center">
-            <p className="font-medium">Complete login in the browser</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              A new tab has opened. Please sign in to your Slack workspace.
-            </p>
-          </div>
-        </div>
-
-        {state.oauthUrl && (
-          <div className="p-3 rounded-lg bg-purple-50 text-purple-800 text-sm">
-            <p className="font-medium mb-2">Didn&apos;t open? Click here:</p>
-            <a
-              href={state.oauthUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-purple-600 hover:text-purple-800 underline break-all"
-            >
-              <ExternalLink className="h-4 w-4 flex-shrink-0" />
-              Open Slack Login
-            </a>
-          </div>
-        )}
-
-        <Button
-          variant="outline"
-          onClick={cancelLogin}
-          className="w-full"
-        >
-          Cancel
-        </Button>
-      </div>
-    );
-  }
-
-  if (state.status === 'success') {
+  if (status === 'success') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
@@ -299,57 +304,33 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
     );
   }
 
-  if (state.status === 'error') {
+  if (status === 'error') {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
-          <span>{state.error}</span>
+          <span>{error}</span>
         </div>
-        {isElectron ? (
-          <div className="flex gap-2">
-            <Button
-              onClick={initiateBrowserLogin}
-              className="flex-1 bg-purple-600 hover:bg-purple-700"
-            >
-              <Monitor className="mr-2 h-4 w-4" />
-              Browser Login
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setLoginMethod('oauth');
-                initiateOAuthLogin();
-              }}
-              className="flex-1"
-            >
-              <ExternalLink className="mr-2 h-4 w-4" />
-              OAuth
-            </Button>
-          </div>
-        ) : (
-          <Button
-            onClick={initiateOAuthLogin}
-            className="w-full bg-purple-600 hover:bg-purple-700"
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Try Again
-          </Button>
-        )}
+        <Button
+          onClick={() => {
+            setStatus('idle');
+            setError(null);
+          }}
+          className="w-full bg-purple-600 hover:bg-purple-700"
+        >
+          Try Again
+        </Button>
       </div>
     );
   }
 
-  // Electron: Show browser login option as primary
-  if (isElectron && (state.status === 'idle' || loginMethod === 'browser')) {
+  // Electron: Browser login
+  if (isElectron) {
     return (
       <div className="space-y-4">
-        <div className="text-center space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Log in to Slack using your browser. This is the most reliable method.
-          </p>
-        </div>
-
+        <p className="text-sm text-muted-foreground text-center">
+          Log in to Slack using your browser.
+        </p>
         <Button
           onClick={initiateBrowserLogin}
           className="w-full bg-purple-600 hover:bg-purple-700"
@@ -358,73 +339,66 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           <Monitor className="mr-2 h-5 w-5" />
           Log in with Browser
         </Button>
-
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-purple-50 text-purple-800 text-sm">
-          <Monitor className="h-5 w-5 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium">How it works:</p>
-            <ol className="list-decimal list-inside mt-1 space-y-1 text-purple-700 text-xs">
-              <li>Click the button above to open Slack</li>
-              <li>Choose your workspace and log in</li>
-              <li>AppMeee will securely capture your session</li>
-            </ol>
-          </div>
-        </div>
-
-        <div className="text-center">
-          <button
-            onClick={() => {
-              setLoginMethod('oauth');
-              initiateOAuthLogin();
-            }}
-            className="text-xs text-muted-foreground hover:text-foreground underline"
-          >
-            Use OAuth method instead
-          </button>
-        </div>
       </div>
     );
   }
 
-  // Non-Electron: OAuth login view
+  // Web: Extension-based flow
   return (
     <div className="space-y-4">
-      <div className="text-center space-y-2">
-        <p className="text-sm text-muted-foreground">
-          Connect your Slack workspace to sync messages and channels.
-        </p>
-      </div>
+      <p className="text-sm text-muted-foreground text-center">
+        Connect your Slack workspace to sync messages.
+      </p>
 
-      <Button
-        onClick={initiateOAuthLogin}
-        className="w-full bg-purple-600 hover:bg-purple-700"
-        size="lg"
-      >
-        <ExternalLink className="mr-2 h-5 w-5" />
-        Sign in with Slack
-      </Button>
-
-      <div className="flex items-start gap-3 p-3 rounded-lg bg-purple-50 text-purple-800 text-sm">
-        <ExternalLink className="h-5 w-5 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="font-medium">How it works:</p>
-          <ol className="list-decimal list-inside mt-1 space-y-1 text-purple-700 text-xs">
-            <li>Click the button above to start</li>
-            <li>Sign in to your Slack workspace in the new tab</li>
-            <li>Authorize AppMeee to access your messages</li>
-            <li>Return here - we&apos;ll detect when you&apos;re done</li>
-          </ol>
-        </div>
-      </div>
-
-      {isElectron && (
-        <div className="text-center">
-          <button
-            onClick={() => setLoginMethod('browser')}
-            className="text-xs text-muted-foreground hover:text-foreground underline"
+      {extensionInstalled === false && (
+        <div className="p-4 rounded-lg border-2 border-dashed border-purple-300 bg-purple-50/50 space-y-3">
+          <div className="flex items-center gap-2 text-purple-800">
+            <Download className="h-5 w-5" />
+            <span className="font-medium">Install Browser Extension</span>
+          </div>
+          <p className="text-xs text-purple-700">
+            Install the AppMeee Connector extension to connect Slack and Discord.
+          </p>
+          <a
+            href="https://chrome.google.com/webstore/detail/appmeee-connector/YOUR_EXTENSION_ID"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg font-medium text-sm hover:bg-purple-700 transition-colors w-full justify-center"
           >
-            Use browser login instead
-          </button>
+            <ExternalLink className="h-4 w-4" />
+            Install Extension
+          </a>
+          <p className="text-xs text-purple-600 text-center">
+            Or load unpacked from <code>apps/browser-extension</code> for development
+          </p>
+        </div>
+      )}
+
+      {extensionInstalled && (
+        <>
+          <Button
+            onClick={openSlack}
+            className="w-full bg-purple-600 hover:bg-purple-700"
+            size="lg"
+          >
+            <ExternalLink className="mr-2 h-5 w-5" />
+            Open Slack
+          </Button>
+          <div className="p-3 rounded-lg bg-purple-50 text-purple-800 text-sm">
+            <p className="font-medium">How it works:</p>
+            <ol className="list-decimal list-inside mt-1 space-y-1 text-purple-700 text-xs">
+              <li>Click the button above to open Slack</li>
+              <li>Log in to your workspace (if needed)</li>
+              <li>Click the purple &quot;Send to AppMeee&quot; button</li>
+              <li>You&apos;ll be redirected back here automatically</li>
+            </ol>
+          </div>
+        </>
+      )}
+
+      {extensionInstalled === null && (
+        <div className="flex justify-center py-4">
+          <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
         </div>
       )}
     </div>
