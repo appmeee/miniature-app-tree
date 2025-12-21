@@ -156,3 +156,89 @@ export function isMessageSynced(eventId: string): boolean {
 export function getSyncedMessagesCacheSize(): number {
   return syncedMessages.size;
 }
+
+/**
+ * Sync all rooms from Matrix client to database
+ * This should be called after initial Matrix sync completes
+ */
+export async function syncAllRoomsToPrisma(
+  rooms: Array<{
+    roomId: string;
+    name: string;
+    isDirect: boolean;
+    members: Array<{ userId: string; displayName?: string }>;
+  }>,
+  options?: {
+    onProgress?: (synced: number, total: number) => void;
+    includeMessages?: boolean;
+    messageLimit?: number;
+  }
+): Promise<{ synced: number; failed: number; skipped: number }> {
+  const result = { synced: 0, failed: 0, skipped: 0 };
+  const total = rooms.length;
+
+  console.log(`[Matrix] Starting bulk sync of ${total} rooms...`);
+
+  for (let i = 0; i < rooms.length; i++) {
+    const room = rooms[i];
+
+    // Skip bot rooms (management rooms, not actual contacts)
+    const isBotRoom = room.members.some(m =>
+      m.userId.includes('bot:') && room.members.length <= 2
+    );
+    if (isBotRoom && room.members.length === 2) {
+      // This might be a bridge management room, skip it
+      const otherMember = room.members.find(m => !m.userId.includes('bot:'));
+      if (!otherMember) {
+        result.skipped++;
+        continue;
+      }
+    }
+
+    try {
+      const bridgeType = detectBridgeType(room.members);
+
+      const response = await fetch('/api/matrix/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action: 'syncRoom',
+          data: {
+            matrixRoomId: room.roomId,
+            name: room.name,
+            isDirect: room.isDirect,
+            bridgeType,
+            members: room.members,
+          },
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.synced || data.reason === 'already_mapped') {
+          result.synced++;
+        } else {
+          result.skipped++;
+        }
+      } else {
+        result.failed++;
+        console.error(`[Matrix] Failed to sync room ${room.roomId}:`, await response.text());
+      }
+    } catch (err) {
+      result.failed++;
+      console.error(`[Matrix] Error syncing room ${room.roomId}:`, err);
+    }
+
+    // Report progress
+    options?.onProgress?.(i + 1, total);
+
+    // Small delay to avoid overwhelming the API
+    if (i % 10 === 9) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+  }
+
+  console.log(`[Matrix] Bulk sync complete: ${result.synced} synced, ${result.failed} failed, ${result.skipped} skipped`);
+  return result;
+}

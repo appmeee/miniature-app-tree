@@ -100,10 +100,14 @@ export class GmailClient {
 
   async getAuthUrl(state: string): Promise<string> {
     const scopes = [
+      // Gmail scopes
       'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/gmail.send',
       'https://www.googleapis.com/auth/gmail.compose',
       'https://www.googleapis.com/auth/gmail.modify',
+      // Calendar scopes - bundled with Gmail for unified Google experience
+      'https://www.googleapis.com/auth/calendar',
+      'https://www.googleapis.com/auth/calendar.events',
     ];
 
     return this.oauth2Client.generateAuthUrl({
@@ -215,22 +219,43 @@ export class GmailClient {
   }
 
   private extractBody(payload: any): string {
-    let body = '';
+    let plainText = '';
+    let htmlContent = '';
+
+    const extractFromPart = (part: any) => {
+      if (part.mimeType === 'text/plain' && part.body?.data && !plainText) {
+        plainText = this.decodeBase64(part.body.data);
+      } else if (part.mimeType === 'text/html' && part.body?.data && !htmlContent) {
+        htmlContent = this.decodeBase64(part.body.data);
+      } else if (part.mimeType === 'multipart/alternative' && part.parts) {
+        // Recursively check nested parts (common in emails)
+        for (const nestedPart of part.parts) {
+          extractFromPart(nestedPart);
+        }
+      } else if (part.parts) {
+        // Check other nested structures
+        for (const nestedPart of part.parts) {
+          extractFromPart(nestedPart);
+        }
+      }
+    };
 
     if (payload.body?.data) {
-      body = this.decodeBase64(payload.body.data);
+      // Simple message with body directly on payload
+      const mimeType = payload.mimeType || '';
+      if (mimeType.includes('html')) {
+        htmlContent = this.decodeBase64(payload.body.data);
+      } else {
+        plainText = this.decodeBase64(payload.body.data);
+      }
     } else if (payload.parts) {
       for (const part of payload.parts) {
-        if (part.mimeType === 'text/plain' && part.body?.data) {
-          body = this.decodeBase64(part.body.data);
-          break;
-        } else if (part.mimeType === 'text/html' && part.body?.data) {
-          body = this.decodeBase64(part.body.data);
-        }
+        extractFromPart(part);
       }
     }
 
-    return body;
+    // Prefer HTML content over plain text for proper email formatting
+    return htmlContent || plainText;
   }
 
   private extractAttachments(payload: any): any[] {

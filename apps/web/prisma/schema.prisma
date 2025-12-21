@@ -32,6 +32,7 @@ model User {
   matrixEncryptionKeys MatrixEncryptionKey[]
   gmailState          GmailState?
   gmailThreads        GmailThread[]
+  preferences         UserPreferences?
 }
 
 model Account {
@@ -141,6 +142,8 @@ model Message {
   @@unique([channelId, externalId])
   @@index([userId, sentAt])
   @@index([conversationId, sentAt])
+  @@index([conversationId, userId, sentAt])  // Composite for message fetching with user check
+  @@index([conversationId, isRead])           // For unread count queries
 }
 
 // Contact represents people across all channels
@@ -262,7 +265,7 @@ model PerformanceMetric {
   timestamp    DateTime @default(now())
   endpoint     String
   method       String
-  duration     Int
+  durationMs   Int      @map("duration") // Duration in milliseconds
   statusCode   Int
   userId       String?
   cpuUsage     Float?
@@ -461,4 +464,44 @@ model GmailThread {
 
   @@unique([userId, gmailThreadId])
   @@index([userId, matrixRoomId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// USER PREFERENCES - Email automation settings
+// ═══════════════════════════════════════════════════════════════════════════
+
+model UserPreferences {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Auto Bcc - CRM integration
+  autoBccEnabled      Boolean  @default(false)
+  autoBccEmail        String?  // CRM email address to BCC
+  autoBccExcludeDomains String[] // Domains to exclude from BCC (e.g., internal domains)
+  autoBccExcludeEmails  String[] // Specific emails to exclude
+
+  // Auto Labels - Built-in labels
+  autoLabelsEnabled     Boolean @default(true)
+  autoLabelMarketing    Boolean @default(true)
+  autoLabelNews         Boolean @default(true)
+  autoLabelPitch        Boolean @default(true)
+  autoLabelSocial       Boolean @default(true)
+
+  // Auto Labels - Custom labels with AI
+  customLabels Json? // Array of { name: string, prompt: string, color: string }
+
+  // Auto Reminders
+  autoRemindersEnabled Boolean @default(true)
+  defaultReminderDays  Int     @default(3) // Default days for follow-up reminders
+
+  // Auto Drafts
+  autoDraftsEnabled   Boolean @default(false)
+  autoDraftStyle      String  @default("professional") // professional, casual, formal
+  autoDraftSignature  String? // Custom signature for auto drafts
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

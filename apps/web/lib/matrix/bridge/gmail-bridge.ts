@@ -4,15 +4,220 @@ import { prisma } from '@/lib/db/prisma';
 import * as sdk from 'matrix-js-sdk';
 import { ChannelType } from '@prisma/client';
 
+// Helper to detect Matrix authentication errors
+function isAuthError(error: unknown): boolean {
+    const err = error as {
+        httpStatus?: number;
+        errcode?: string;
+        data?: { errcode?: string };
+        message?: string;
+    };
+
+    if (err?.httpStatus === 401) return true;
+    if (err?.errcode === 'M_UNKNOWN_TOKEN') return true;
+    if (err?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
+
+    const message = err?.message?.toLowerCase() || String(error).toLowerCase();
+    return message.includes('invalid access token') ||
+           message.includes('[401]') ||
+           message.includes('m_unknown_token');
+}
+
 export class GmailBridge {
     private userId: string;
     private gmailSync: GmailSyncService;
     private matrixClient: sdk.MatrixClient | null = null;
     private pollingInterval: NodeJS.Timeout | null = null;
+    private isRefreshingToken = false;
 
     constructor(userId: string) {
         this.userId = userId;
         this.gmailSync = new GmailSyncService(userId);
+    }
+
+    /**
+     * Refresh Matrix credentials by calling the account API
+     * This fetches a fresh access token from the homeserver
+     */
+    private async refreshMatrixCredentials(): Promise<boolean> {
+        if (this.isRefreshingToken) {
+            console.log('[GmailBridge] Token refresh already in progress, waiting...');
+            // Wait for the other refresh to complete
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            return this.matrixClient !== null;
+        }
+
+        this.isRefreshingToken = true;
+        console.log('[GmailBridge] Refreshing Matrix credentials...');
+
+        try {
+            // Stop the old client
+            if (this.matrixClient) {
+                this.matrixClient.stopClient();
+                this.matrixClient = null;
+            }
+
+            // Fetch fresh credentials from the API
+            // This will re-login or provision a new token
+            const response = await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/matrix/account`, {
+                method: 'POST', // POST forces new device/token
+                headers: { 'Content-Type': 'application/json' },
+                // Note: In a server context, we need to pass auth differently
+                // For now, we'll directly access the database to refresh
+            });
+
+            if (!response.ok) {
+                // Fallback: directly refresh via database and homeserver
+                return await this.refreshTokenDirectly();
+            }
+
+            const data = await response.json();
+            if (data.provisioned && data.accessToken) {
+                // Reinitialize the client with fresh credentials
+                await this.initializeWithCredentials(
+                    data.accessToken,
+                    data.userId,
+                    data.homeserver || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008'
+                );
+                console.log('[GmailBridge] Successfully refreshed Matrix credentials');
+                return true;
+            }
+
+            return false;
+        } catch (error) {
+            console.error('[GmailBridge] Failed to refresh credentials via API:', error);
+            // Fallback to direct refresh
+            return await this.refreshTokenDirectly();
+        } finally {
+            this.isRefreshingToken = false;
+        }
+    }
+
+    /**
+     * Directly refresh the token by re-logging into the homeserver
+     */
+    private async refreshTokenDirectly(): Promise<boolean> {
+        try {
+            const channel = await prisma.channel.findFirst({
+                where: { userId: this.userId, type: ChannelType.MATRIX, isActive: true }
+            });
+
+            if (!channel?.matrixUserId || !channel.credentials) {
+                console.error('[GmailBridge] No Matrix credentials found for direct refresh');
+                return false;
+            }
+
+            const homeserverUrl = channel.matrixHomeserver || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008';
+
+            // Extract password from credentials (stored as JSON)
+            let password: string | undefined;
+            try {
+                const creds = typeof channel.credentials === 'string'
+                    ? JSON.parse(channel.credentials)
+                    : channel.credentials;
+                password = creds?.password;
+            } catch {
+                console.error('[GmailBridge] Failed to parse credentials');
+                return false;
+            }
+
+            if (!password) {
+                console.error('[GmailBridge] No password found in credentials');
+                return false;
+            }
+
+            // Extract username from Matrix user ID (@username:server)
+            const username = channel.matrixUserId.split(':')[0].substring(1);
+
+            // Login to get new access token
+            console.log('[GmailBridge] Re-authenticating with homeserver...');
+            const loginResponse = await fetch(`${homeserverUrl}/_matrix/client/v3/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'm.login.password',
+                    identifier: { type: 'm.id.user', user: username },
+                    password: password,
+                    initial_device_display_name: 'AppMeee Gmail Bridge'
+                })
+            });
+
+            if (!loginResponse.ok) {
+                const error = await loginResponse.text();
+                console.error('[GmailBridge] Login failed:', error);
+                return false;
+            }
+
+            const loginData = await loginResponse.json();
+            const newAccessToken = loginData.access_token;
+            const newDeviceId = loginData.device_id;
+
+            // Update database with new token
+            await prisma.channel.update({
+                where: { id: channel.id },
+                data: {
+                    matrixAccessToken: newAccessToken,
+                    matrixDeviceId: newDeviceId
+                }
+            });
+
+            // Reinitialize client
+            await this.initializeWithCredentials(
+                newAccessToken,
+                channel.matrixUserId,
+                homeserverUrl
+            );
+
+            console.log('[GmailBridge] Successfully refreshed token directly');
+            return true;
+        } catch (error) {
+            console.error('[GmailBridge] Direct token refresh failed:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Initialize the Matrix client with given credentials
+     */
+    private async initializeWithCredentials(accessToken: string, matrixUserId: string, homeserverUrl: string) {
+        this.matrixClient = sdk.createClient({
+            baseUrl: homeserverUrl,
+            accessToken: accessToken,
+            userId: matrixUserId,
+        });
+
+        await this.matrixClient.startClient({ initialSyncLimit: 10 });
+
+        // Wait for sync to prepare
+        await new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Sync timeout')), 30000);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (this.matrixClient as any).once('sync', (state: string, prevState: string, data: any) => {
+                clearTimeout(timeout);
+                if (state === 'PREPARED') resolve();
+                else if (state === 'ERROR') reject(new Error(data?.error?.message || 'Sync failed'));
+            });
+        });
+
+        console.log(`[GmailBridge] Matrix client ready for ${this.userId}`);
+    }
+
+    /**
+     * Execute a Matrix operation with automatic token refresh on auth errors
+     */
+    private async withAuthRetry<T>(operation: () => Promise<T>, retryCount = 0): Promise<T> {
+        try {
+            return await operation();
+        } catch (error) {
+            if (isAuthError(error) && retryCount < 1) {
+                console.log('[GmailBridge] Auth error detected, refreshing token and retrying...');
+                const refreshed = await this.refreshMatrixCredentials();
+                if (refreshed) {
+                    return this.withAuthRetry(operation, retryCount + 1);
+                }
+            }
+            throw error;
+        }
     }
 
     async initialize() {
@@ -20,10 +225,6 @@ export class GmailBridge {
         // In a real app, you might use an Application Service (AS) bot to act on behalf of the user,
         // or use the user's own double-puppeted access token.
         // For this MVP, we will assume the user has a linked Matrix account in the DB.
-
-        // We'll fetch the user's matrix bridge config or just use the main user's matrix credentials if stored.
-        // For now, let's assume we can get an accessToken from the Channel or User model.
-        // NOTE: This usually requires the user to have logged in to Matrix via the app.
 
         const channel = await prisma.channel.findFirst({
             where: { userId: this.userId, type: ChannelType.MATRIX, isActive: true }
@@ -34,28 +235,27 @@ export class GmailBridge {
             return;
         }
 
-        // Decrypt if necessary (assuming plaintext for MVP prompt simplicity unless specified)
         const accessToken = channel.matrixAccessToken;
         const homeserverUrl = channel.matrixHomeserver || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008';
         const matrixUserId = channel.matrixUserId;
 
-        this.matrixClient = sdk.createClient({
-            baseUrl: homeserverUrl,
-            accessToken: accessToken,
-            userId: matrixUserId!,
-        });
-
-        await this.matrixClient.startClient({ initialSyncLimit: 10 });
-
-        // Wait for sync to prepare
-        await new Promise<void>((resolve) => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (this.matrixClient as any).once('sync', (state: string) => {
-                if (state === 'PREPARED') resolve();
-            });
-        });
-
-        console.log(`[GmailBridge] Matrix client started for ${this.userId}`);
+        try {
+            await this.initializeWithCredentials(accessToken, matrixUserId!, homeserverUrl);
+            console.log(`[GmailBridge] Matrix client started for ${this.userId}`);
+        } catch (error) {
+            // If initialization fails due to auth error, try refreshing credentials
+            if (isAuthError(error)) {
+                console.log('[GmailBridge] Auth error during initialization, attempting token refresh...');
+                const refreshed = await this.refreshMatrixCredentials();
+                if (!refreshed) {
+                    console.error('[GmailBridge] Failed to refresh credentials during initialization');
+                    throw error;
+                }
+                console.log(`[GmailBridge] Matrix client started after token refresh for ${this.userId}`);
+            } else {
+                throw error;
+            }
+        }
     }
 
     async start() {
@@ -127,37 +327,40 @@ export class GmailBridge {
     private async processMessage(msg: any) {
         if (!this.matrixClient) return;
 
-        // 1. Ensure Room exists
-        let roomId = await this.getOrCreateMatrixRoom(msg.conversation);
+        // Use withAuthRetry to handle token expiration
+        await this.withAuthRetry(async () => {
+            // 1. Ensure Room exists
+            const roomId = await this.getOrCreateMatrixRoom(msg.conversation);
 
-        // 2. Send Message to Matrix
-        // We simply use the user's client to send it. 
-        // In a full bridge, we'd use a "Ghost" user (e.g. @gmail_sender:server) 
-        // but for this "Double Puppeting" style personal bridge, we send as the user 
-        // or (better) we just post it.
+            // 2. Send Message to Matrix
+            // We simply use the user's client to send it.
+            // In a full bridge, we'd use a "Ghost" user (e.g. @gmail_sender:server)
+            // but for this "Double Puppeting" style personal bridge, we send as the user
+            // or (better) we just post it.
 
-        // Wait: If I send it as ME, it looks like I said it. 
-        // If the email is FROM someone else, I should realistically receive it.
-        // Since this is a Personal Bridge (not an AS with virtual users), 
-        // it's tricky to make it look like "Sender Name".
-        // Usually, we just format it: "[Sender Name]: Body"
+            // Wait: If I send it as ME, it looks like I said it.
+            // If the email is FROM someone else, I should realistically receive it.
+            // Since this is a Personal Bridge (not an AS with virtual users),
+            // it's tricky to make it look like "Sender Name".
+            // Usually, we just format it: "[Sender Name]: Body"
 
-        const senderName = msg.from;
-        const content = `**${senderName}**: ${msg.content}`;
+            const senderName = msg.from;
+            const content = `**${senderName}**: ${msg.content}`;
 
-        const event = await this.matrixClient.sendHtmlMessage(roomId, content, content); // Simplified
+            const event = await this.matrixClient!.sendHtmlMessage(roomId, content, content); // Simplified
 
-        // 3. Mark as bridged
-        await prisma.matrixEventSync.create({
-            data: {
-                matrixEventId: event.event_id,
-                messageId: msg.id,
-                roomId: roomId,
-                eventType: 'm.room.message'
-            }
+            // 3. Mark as bridged
+            await prisma.matrixEventSync.create({
+                data: {
+                    matrixEventId: event.event_id,
+                    messageId: msg.id,
+                    roomId: roomId,
+                    eventType: 'm.room.message'
+                }
+            });
+
+            console.log(`[GmailBridge] Bridged message ${msg.id} to room ${roomId}`);
         });
-
-        console.log(`[GmailBridge] Bridged message ${msg.id} to room ${roomId}`);
     }
 
     private async getOrCreateMatrixRoom(conversation: any): Promise<string> {
@@ -168,13 +371,14 @@ export class GmailBridge {
 
         if (mapping) return mapping.matrixRoomId;
 
-        // Create Room
-        // We create a private room for this thread
-        const room = await this.matrixClient!.createRoom({
-            name: conversation.title || 'Gmail Thread',
-            topic: `Gmail Thread: ${conversation.title}`,
-            visibility: 'private' as any, // sdk.Visibility.Private
-            preset: 'private_chat' as any, // sdk.Preset.PrivateChat
+        // Create Room with auth retry wrapper
+        const room = await this.withAuthRetry(async () => {
+            return this.matrixClient!.createRoom({
+                name: conversation.title || 'Gmail Thread',
+                topic: `Gmail Thread: ${conversation.title}`,
+                visibility: 'private' as any, // sdk.Visibility.Private
+                preset: 'private_chat' as any, // sdk.Preset.PrivateChat
+            });
         });
 
         // Save Mapping
