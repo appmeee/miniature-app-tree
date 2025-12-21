@@ -110,9 +110,7 @@ jobs:
       - name: Package desktop app (unsigned)
         run: |
           cd apps/desktop
-          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --config.mac.identity=null
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --config.mac.identity=null --publish never
 
       - name: Find DMG file
         id: dmg
