@@ -236,8 +236,25 @@ jobs:
           EXT_SIZE=$(stat -c%s "$EXT_PATH" 2>/dev/null || stat -f%z "$EXT_PATH")
           UPDATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-          printf '{\n  "version": "%s",\n  "updated": "%s",\n  "files": {\n    "macos": {\n      "dmg": "AppMeee-%s.dmg",\n      "size": %s,\n      "sha256": "%s"\n    },\n    "extension": {\n      "zip": "AppMeee-Extension-%s.zip",\n      "size": %s,\n      "sha256": "%s"\n    }\n  }\n}\n' \
-            "$VERSION" "$UPDATED" "$VERSION" "$DMG_SIZE" "$DMG_SHA256" "$VERSION" "$EXT_SIZE" "$EXT_SHA256" > version.json
+          # Note: Leading spaces on JSON to avoid YAML parsing issues
+          cat > version.json << MANIFEST_EOF
+          {
+            "version": "${VERSION}",
+            "updated": "${UPDATED}",
+            "files": {
+              "macos": {
+                "dmg": "AppMeee-${VERSION}.dmg",
+                "size": ${DMG_SIZE},
+                "sha256": "${DMG_SHA256}"
+              },
+              "extension": {
+                "zip": "AppMeee-Extension-${VERSION}.zip",
+                "size": ${EXT_SIZE},
+                "sha256": "${EXT_SHA256}"
+              }
+            }
+          }
+          MANIFEST_EOF
 
           wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/version.json" \
             --file="version.json" \
