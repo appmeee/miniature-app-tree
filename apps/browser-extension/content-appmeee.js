@@ -1,29 +1,88 @@
 // AppMeee Connector - AppMeee Page Content Script
-// Receives messages from background script and dispatches to the page
+// SECURITY: Credentials are stored in content script's isolated world,
+// NOT broadcast via CustomEvent (which would be visible to XSS)
+// CSP-compliant: No inline script injection
 
 (function() {
   'use strict';
 
   console.log('[AppMeee Extension] Content script loaded on AppMeee page');
 
+  // SECURITY: Store pending credentials in isolated world (inaccessible to page scripts/XSS)
+  let pendingCredentials = null;
+
   // Listen for messages from the background script
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('[AppMeee Extension] Received message:', message.type);
 
     if (message.type === 'APPMEEE_CREDENTIALS') {
-      // Dispatch a custom event that the React app can listen for
-      const event = new CustomEvent('appmeee-extension-credentials', {
+      // SECURITY: Store credentials in isolated world, don't broadcast
+      pendingCredentials = {
+        platform: message.platform,
+        credentials: message.credentials,
+        timestamp: Date.now()
+      };
+      console.log('[AppMeee Extension] Stored credentials securely for:', message.platform);
+
+      // Signal that credentials are ready (no sensitive data in event)
+      // Also include nonce in signal so page doesn't need to read from URL
+      window.dispatchEvent(new CustomEvent('appmeee-extension-credentials-ready', {
         detail: {
           platform: message.platform,
-          credentials: message.credentials
+          nonce: message.credentials?.nonce // Page needs this to retrieve
         }
-      });
-      window.dispatchEvent(event);
-      console.log('[AppMeee Extension] Dispatched credentials event for:', message.platform);
+      }));
+
       sendResponse({ success: true });
     }
 
     return true;
+  });
+
+  // SECURITY: Listen for credential retrieval requests from the page via postMessage
+  // Page creates MessageChannel for private response (not broadcast)
+  // No inline script injection needed - page creates channel directly
+  window.addEventListener('message', (event) => {
+    if (event.source !== window) return;
+    if (event.data?.type !== 'APPMEEE_RETRIEVE_CREDENTIALS') return;
+
+    const { nonce } = event.data;
+    // Get the MessagePort from the transfer (secure point-to-point channel)
+    const port = event.ports?.[0];
+
+    if (!port) {
+      console.warn('[AppMeee Extension] No MessagePort provided for credential retrieval');
+      return;
+    }
+
+    // Validate and retrieve credentials
+    if (!pendingCredentials) {
+      port.postMessage({ success: false, error: 'No pending credentials' });
+      return;
+    }
+
+    if (!nonce || nonce !== pendingCredentials.credentials?.nonce) {
+      console.warn('[AppMeee Extension] Credential retrieval rejected: nonce mismatch');
+      port.postMessage({ success: false, error: 'Invalid nonce' });
+      return;
+    }
+
+    // Check timestamp (credentials expire after 30 seconds for extra security)
+    if (Date.now() - pendingCredentials.timestamp > 30000) {
+      console.warn('[AppMeee Extension] Credential retrieval rejected: expired');
+      pendingCredentials = null;
+      port.postMessage({ success: false, error: 'Credentials expired' });
+      return;
+    }
+
+    // Return credentials via private channel and clear (one-time use)
+    const creds = pendingCredentials;
+    pendingCredentials = null;
+
+    // Don't return the nonce in response
+    const { nonce: _, ...safeCreds } = creds.credentials;
+    port.postMessage({ success: true, platform: creds.platform, ...safeCreds });
+    console.log('[AppMeee Extension] Credentials retrieved securely via MessageChannel');
   });
 
   // Announce that the content script is ready

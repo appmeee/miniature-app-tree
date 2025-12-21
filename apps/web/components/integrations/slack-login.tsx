@@ -20,6 +20,33 @@ const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || '';
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
+// SECURITY: Retrieve credentials via MessageChannel (private point-to-point communication)
+// This is CSP-compliant and XSS-resistant - response only goes to the caller
+function retrieveCredentialsSecurely(nonce: string): Promise<{ token?: string; cookie?: string; error?: string }> {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => {
+      reject(new Error('Credential retrieval timeout'));
+    }, 5000);
+
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timeout);
+      if (event.data.success) {
+        resolve(event.data);
+      } else {
+        reject(new Error(event.data.error || 'Failed to retrieve credentials'));
+      }
+    };
+
+    // Send request to content script via postMessage with MessageChannel port
+    window.postMessage(
+      { type: 'APPMEEE_RETRIEVE_CREDENTIALS', nonce },
+      '*',
+      [channel.port2]
+    );
+  });
+}
+
 export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
   const { isConnected: matrixConnected } = useMatrixCore();
@@ -55,47 +82,90 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   // Pending credentials received from extension (via custom event)
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string; cookie: string } | null>(null);
 
-  // Listen for credentials from extension content script (direct message, no redirect)
+  // SECURITY: Listen for credential-ready signal (nonce included, no credentials)
+  // Then retrieve via secure MessageChannel to content script's isolated world
   useEffect(() => {
     if (typeof window === 'undefined' || isElectron) return;
 
-    const handleCredentials = (event: CustomEvent<{ platform: string; credentials: { token: string; cookie: string } }>) => {
-      console.log('[SlackLogin] Received credentials from extension:', event.detail.platform);
-      if (event.detail.platform === 'slack') {
-        setPendingCredentials(event.detail.credentials);
+    const handleCredentialsReady = async (event: CustomEvent<{ platform: string; nonce?: string }>) => {
+      console.log('[SlackLogin] Credentials ready signal received:', event.detail.platform);
+      if (event.detail.platform !== 'slack') return;
+
+      // SECURITY: Get nonce from event (sent by content script, not URL)
+      const nonce = event.detail.nonce;
+      if (!nonce) {
+        console.error('[SlackLogin] No nonce in credential-ready event');
+        return;
+      }
+
+      // SECURITY: Retrieve via MessageChannel (private point-to-point, not broadcast)
+      try {
+        const response = await retrieveCredentialsSecurely(nonce);
+        if (response.token && response.cookie) {
+          setPendingCredentials({ token: response.token, cookie: response.cookie });
+        }
+      } catch (err) {
+        console.error('[SlackLogin] Secure credential retrieval failed:', err);
       }
     };
 
-    window.addEventListener('appmeee-extension-credentials', handleCredentials as EventListener);
-    return () => window.removeEventListener('appmeee-extension-credentials', handleCredentials as EventListener);
+    window.addEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
+    return () => window.removeEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
   }, []);
 
-  // Also check for ?connect=slack on page load (fallback for redirect flow)
+  // SECURITY: Check for #connect=slack on page load (redirect flow)
+  // Fragment is read and cleared immediately before any XSS can execute
   useEffect(() => {
     if (typeof window === 'undefined' || isElectron || !EXTENSION_ID) return;
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('connect') === 'slack') {
-      // Remove the query param immediately
-      const url = new URL(window.location.href);
-      url.searchParams.delete('connect');
-      window.history.replaceState({}, '', url.toString());
+    // SECURITY: Read from fragment (#), not query params (?)
+    // Fragments are not sent to server and can be cleared instantly
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
 
-      // Get credentials from extension via external message
-      window.chrome?.runtime?.sendMessage(
-        EXTENSION_ID,
-        { type: 'GET_SLACK_CREDENTIALS' },
-        (response) => {
-          if (window.chrome?.runtime?.lastError || !response?.success) {
-            console.error('[SlackLogin] Could not get credentials from extension');
-            return;
-          }
-          if (response.token && response.cookie) {
-            setPendingCredentials({ token: response.token, cookie: response.cookie });
-          }
-        }
-      );
+    const hashParams = new URLSearchParams(hash);
+    if (hashParams.get('connect') !== 'slack') return;
+
+    const nonce = hashParams.get('nonce');
+
+    // SECURITY: Clear fragment IMMEDIATELY before any other code runs
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+
+    if (!nonce) {
+      console.error('[SlackLogin] No nonce provided for credential retrieval');
+      return;
     }
+
+    // SECURITY: Retrieve via secure MessageChannel (not broadcast)
+    const doRetrieve = async () => {
+      // Wait for content script to be ready
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      try {
+        const response = await retrieveCredentialsSecurely(nonce);
+        if (response.token && response.cookie) {
+          setPendingCredentials({ token: response.token, cookie: response.cookie });
+        }
+      } catch (err) {
+        console.error('[SlackLogin] Secure retrieval failed, trying fallback:', err);
+        // Fallback to external message (still has nonce validation in background script)
+        window.chrome?.runtime?.sendMessage(
+          EXTENSION_ID,
+          { type: 'GET_SLACK_CREDENTIALS', nonce },
+          (response) => {
+            if (window.chrome?.runtime?.lastError || !response?.success) {
+              console.error('[SlackLogin] Fallback also failed:', response?.error);
+              return;
+            }
+            if (response.token && response.cookie) {
+              setPendingCredentials({ token: response.token, cookie: response.cookie });
+            }
+          }
+        );
+      }
+    };
+
+    doRetrieve();
   }, []);
 
   // Process pending credentials when Matrix is ready

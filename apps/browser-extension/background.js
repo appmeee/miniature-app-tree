@@ -6,6 +6,41 @@ let pendingCredentials = {
   discord: null
 };
 
+// Security: Generate cryptographically random nonce for credential retrieval
+function generateNonce() {
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Security: Validate that the sender is from a legitimate AppMeee page
+function isValidAppMeeeSender(sender) {
+  if (!sender.url) return false;
+
+  try {
+    const url = new URL(sender.url);
+    const validHosts = ['appmeee.com', 'www.appmeee.com', 'localhost'];
+    const validPaths = ['/app', '/en/app', '/es/app', '/fr/app', '/de/app'];
+
+    // Check host
+    if (!validHosts.some(host => url.hostname === host || url.hostname.endsWith('.' + host))) {
+      console.warn('[AppMeee] Rejected request from invalid host:', url.hostname);
+      return false;
+    }
+
+    // Check path - must be on the app page, not arbitrary pages
+    if (!validPaths.some(path => url.pathname.startsWith(path))) {
+      console.warn('[AppMeee] Rejected request from invalid path:', url.pathname);
+      return false;
+    }
+
+    return true;
+  } catch (e) {
+    console.error('[AppMeee] Failed to validate sender URL:', e);
+    return false;
+  }
+}
+
 // Find and message the AppMeee tab
 async function notifyAppMeeeTab(platform, credentials) {
   // Find any existing AppMeee tab (auto-detect local vs production)
@@ -25,11 +60,14 @@ async function notifyAppMeeeTab(platform, credentials) {
       return { success: true, method: 'message' };
     } catch (err) {
       console.error('[AppMeee] Failed to message tab:', err);
-      // Tab might not have content script, fall back to URL param
-      // Extract base URL from the tab's URL
+      // Tab might not have content script, fall back to URL fragment
+      // SECURITY: Use fragment (#) instead of query param (?)
+      // - Fragments are not sent to server
+      // - Can be cleared immediately before XSS runs
       const tabBaseUrl = new URL(appmeeeTab.url).origin;
+      const redirectUrl = `${tabBaseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
       await chrome.tabs.update(appmeeeTab.id, {
-        url: tabBaseUrl + '/en/app?connect=' + platform,
+        url: redirectUrl,
         active: true
       });
       await chrome.windows.update(appmeeeTab.windowId, { focused: true });
@@ -37,8 +75,10 @@ async function notifyAppMeeeTab(platform, credentials) {
     }
   } else {
     // No existing tab, create one using auto-detected URL
+    // SECURITY: Use fragment for nonce delivery
     const baseUrl = await getAppMeeeUrl();
-    await chrome.tabs.create({ url: baseUrl + '/en/app?connect=' + platform });
+    const redirectUrl = `${baseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
+    await chrome.tabs.create({ url: redirectUrl });
     return { success: true, method: 'new_tab' };
   }
 }
@@ -146,14 +186,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
       }
 
-      const credentials = { token, cookie, timestamp: Date.now() };
+      // Generate a nonce for secure credential retrieval
+      const nonce = generateNonce();
+      const credentials = { token, cookie, timestamp: Date.now(), nonce };
 
       // Store credentials (fallback if direct message fails)
       pendingCredentials.slack = credentials;
 
-      // Notify the existing AppMeee tab
-      const result = await notifyAppMeeeTab('slack', credentials);
-      sendResponse({ success: true, method: result.method });
+      // Notify the existing AppMeee tab (include nonce for verification)
+      const result = await notifyAppMeeeTab('slack', { ...credentials, nonce });
+      sendResponse({ success: true, method: result.method, nonce });
     })();
     return true;
   }
@@ -186,14 +228,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
       }
 
-      const credentials = { token, timestamp: Date.now() };
+      // Generate a nonce for secure credential retrieval
+      const nonce = generateNonce();
+      const credentials = { token, timestamp: Date.now(), nonce };
 
       // Store credentials (fallback if direct message fails)
       pendingCredentials.discord = credentials;
 
-      // Notify the existing AppMeee tab
-      const result = await notifyAppMeeeTab('discord', credentials);
-      sendResponse({ success: true, method: result.method });
+      // Notify the existing AppMeee tab (include nonce for verification)
+      const result = await notifyAppMeeeTab('discord', { ...credentials, nonce });
+      sendResponse({ success: true, method: result.method, nonce });
     })();
     return true;
   }
@@ -203,31 +247,58 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
   console.log('[AppMeee Extension] External message from:', sender.origin, message);
 
-  // Get pending Slack credentials
+  // Security: Validate sender for all credential operations
+  if (!isValidAppMeeeSender(sender)) {
+    console.warn('[AppMeee Extension] Rejected external message from invalid sender');
+    sendResponse({ success: false, error: 'Invalid sender' });
+    return true;
+  }
+
+  // Get pending Slack credentials (requires nonce verification)
   if (message.type === 'GET_SLACK_CREDENTIALS') {
-    if (pendingCredentials.slack) {
-      const creds = pendingCredentials.slack;
-      pendingCredentials.slack = null; // One-time use
-      sendResponse({ success: true, ...creds });
-    } else {
+    if (!pendingCredentials.slack) {
       sendResponse({ success: false, error: 'No pending Slack credentials' });
+      return true;
     }
+
+    // Security: Verify nonce matches to prevent replay attacks
+    if (!message.nonce || message.nonce !== pendingCredentials.slack.nonce) {
+      console.warn('[AppMeee Extension] Slack credential request rejected: nonce mismatch');
+      sendResponse({ success: false, error: 'Invalid nonce' });
+      return true;
+    }
+
+    const creds = pendingCredentials.slack;
+    pendingCredentials.slack = null; // One-time use
+    // Don't return the nonce in the response
+    const { nonce: _, ...safeCreds } = creds;
+    sendResponse({ success: true, ...safeCreds });
     return true;
   }
 
-  // Get pending Discord credentials
+  // Get pending Discord credentials (requires nonce verification)
   if (message.type === 'GET_DISCORD_CREDENTIALS') {
-    if (pendingCredentials.discord) {
-      const creds = pendingCredentials.discord;
-      pendingCredentials.discord = null; // One-time use
-      sendResponse({ success: true, ...creds });
-    } else {
+    if (!pendingCredentials.discord) {
       sendResponse({ success: false, error: 'No pending Discord credentials' });
+      return true;
     }
+
+    // Security: Verify nonce matches to prevent replay attacks
+    if (!message.nonce || message.nonce !== pendingCredentials.discord.nonce) {
+      console.warn('[AppMeee Extension] Discord credential request rejected: nonce mismatch');
+      sendResponse({ success: false, error: 'Invalid nonce' });
+      return true;
+    }
+
+    const creds = pendingCredentials.discord;
+    pendingCredentials.discord = null; // One-time use
+    // Don't return the nonce in the response
+    const { nonce: _, ...safeCreds } = creds;
+    sendResponse({ success: true, ...safeCreds });
     return true;
   }
 
-  // Check if extension is installed (for feature detection)
+  // Check if extension is installed (for feature detection) - PING is safe, no credentials
   if (message.type === 'PING') {
     sendResponse({ success: true, version: chrome.runtime.getManifest().version });
     return true;
