@@ -9,6 +9,7 @@ import { Send, MoreHorizontal, CheckCheck, Paperclip, Image as ImageIcon, X, Fil
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { usePerformance } from '@/hooks/use-performance'
 import type { ReadReceipt } from '@/components/providers/matrix/types'
 import { EmojiPicker } from '@/components/ui/emoji-picker'
 import {
@@ -42,6 +43,13 @@ interface Message {
   matrixEventId?: string
   // Reply information
   replyTo?: ReplyInfo
+  // Media fields for images/files
+  mediaUrl?: string
+  mediaType?: 'm.image' | 'm.file' | 'm.video' | 'm.audio'
+  mediaMimeType?: string
+  mediaInfo?: { w?: number; h?: number; size?: number }
+  isEncryptedMedia?: boolean
+  encryptionInfo?: { key: any; iv: string; hashes: any }
 }
 
 interface ConversationDetails {
@@ -72,9 +80,11 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const [messages, setMessages] = useState<Message[]>([])
   const [conversation, setConversation] = useState<ConversationDetails | null>(null)
   const [loading, setLoading] = useState(false)
-  const [isInitialLoad, setIsInitialLoad] = useState(true)
   const [isSending, setIsSending] = useState(false)
   const scrollAreaRef = React.useRef<HTMLDivElement>(null)
+
+  // Performance tracking
+  const perf = usePerformance('ConversationView')
 
   // Matrix context for sending messages and read receipts
   const { sendMessage, sendAttachment, isConnected: matrixConnected, client: matrixClient, rooms, sendReadReceipt, getReadReceipts, getDisappearingTimer } = useMatrixCore()
@@ -100,16 +110,29 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const [showDisappearingSettings, setShowDisappearingSettings] = useState(false)
 
   useEffect(() => {
+    // CRITICAL: Clear stale state immediately when conversation changes
+    // This prevents showing messages from the previous conversation
+    setMessages([])
+    setConversation(null)
+
     if (conversationId) {
-      setIsInitialLoad(true)
-      fetchConversationDetails(conversationId)
-      // For Matrix rooms, messages are loaded from Matrix timeline in a separate useEffect
-      // Only fetch from API for non-Matrix conversations
-      if (!conversationId.startsWith('matrix:')) {
-        fetchMessages(conversationId)
+      // For Matrix rooms: Skip API calls - data comes from Matrix SDK
+      // This is handled by the separate useEffects below
+      if (conversationId.startsWith('matrix:')) {
+        // Matrix messages load from SDK timeline, not API
+        // Just ensure loading is false
+        setLoading(false)
+        return
       }
-      // Matrix messages are received in real-time via Matrix sync
-      // No polling needed - reduces UI flickering and improves performance
+
+      // For non-Matrix: Show loading and fetch conversation details + messages in parallel
+      setLoading(true)
+      Promise.all([
+        fetchConversationDetails(conversationId),
+        fetchMessages(conversationId)
+      ]).finally(() => {
+        setLoading(false)
+      })
     }
   }, [conversationId])
 
@@ -118,7 +141,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     if (!conversationId?.startsWith('matrix:') || !matrixClient) return
 
     const matrixRoomId = conversationId.replace('matrix:', '')
-    const room = rooms.find((r: any) => r.roomId === matrixRoomId)
+    // Use matrixClient.getRoom() directly to ensure we get the exact room by ID
+    // (rooms.find() could potentially return wrong room if array is stale/reordered)
+    const room = matrixClient.getRoom?.(matrixRoomId)
 
     if (room) {
       // Get room members to determine channel type
@@ -207,6 +232,45 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           // Get message body - handle encrypted messages
           let messageBody = content?.body || ''
 
+          // Extract media information for images/files
+          const msgtype = content?.msgtype
+          let mediaUrl: string | undefined
+          let mediaType: Message['mediaType']
+          let mediaMimeType: string | undefined
+          let mediaInfo: Message['mediaInfo'] | undefined
+          let isEncryptedMedia = false
+          let encryptionInfo: Message['encryptionInfo'] | undefined
+
+          if (msgtype === 'm.image' || msgtype === 'm.file' || msgtype === 'm.video' || msgtype === 'm.audio') {
+            mediaType = msgtype as Message['mediaType']
+            // Matrix uses 'url' for unencrypted, 'file' for encrypted media
+            if (content?.file?.url) {
+              // Encrypted media - need to decrypt
+              mediaUrl = content.file.url
+              isEncryptedMedia = true
+              encryptionInfo = {
+                key: content.file.key,
+                iv: content.file.iv,
+                hashes: content.file.hashes,
+              }
+              console.log('[Matrix Media] Encrypted media detected:', {
+                url: content.file.url,
+                hasKey: !!content.file.key,
+                hasIv: !!content.file.iv,
+              })
+            } else if (content?.url) {
+              // Unencrypted media
+              mediaUrl = content.url
+              console.log('[Matrix Media] Unencrypted media:', content.url)
+            }
+            mediaMimeType = content?.info?.mimetype
+            mediaInfo = content?.info ? {
+              w: content.info.w,
+              h: content.info.h,
+              size: content.info.size
+            } : undefined
+          }
+
           // Check if this is a decryption failure
           if (event.isDecryptionFailure?.()) {
             messageBody = '** Unable to decrypt: ' + (content?.body || 'Decryption failed') + ' **'
@@ -242,6 +306,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             direction: isOutbound ? 'OUTBOUND' : 'INBOUND',
             matrixEventId: eventId,
             replyTo,
+            mediaUrl,
+            mediaType,
+            mediaMimeType,
+            mediaInfo,
+            isEncryptedMedia,
+            encryptionInfo,
           } as Message
         })
         .sort((a: Message, b: Message) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
@@ -265,7 +335,6 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
       setMessages(matrixMessages)
       setLoading(false)
-      setIsInitialLoad(false)
     }
 
     // Load initially
@@ -290,35 +359,41 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
 
     // Only set up Matrix event listeners if matrixClient is a proper Matrix SDK client
-    // Check for the actual MatrixClient instance methods
+    // Check for the actual MatrixClient instance methods and verify they are callable
+    const onFn = matrixClient && (matrixClient as any).on;
+    const offFn = matrixClient && (matrixClient as any).off;
+    const getRoomFn = matrixClient && (matrixClient as any).getRoom;
+
     const hasEventEmitter = matrixClient &&
-      typeof (matrixClient as any).on === 'function' &&
-      typeof (matrixClient as any).off === 'function' &&
-      typeof (matrixClient as any).getRoom === 'function';
+      typeof onFn === 'function' &&
+      typeof offFn === 'function' &&
+      typeof getRoomFn === 'function' &&
+      // Additional check: verify it's a proper EventEmitter by checking for listenerCount
+      (typeof (matrixClient as any).listenerCount === 'function' ||
+       typeof (matrixClient as any).listeners === 'function');
+
+    let listenersAttached = false;
 
     if (hasEventEmitter) {
       try {
-        // Use the string event name directly - 'Room.timeline' is the event emitted by Matrix SDK
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (matrixClient as any).on('Room.timeline', handleTimeline)
-        // Listen for Event.decrypted to catch when keys arrive from backup
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (matrixClient as any).on('Event.decrypted', handleDecrypted)
+        // Use .call() to ensure proper 'this' binding
+        onFn.call(matrixClient, 'Room.timeline', handleTimeline)
+        onFn.call(matrixClient, 'Event.decrypted', handleDecrypted)
+        listenersAttached = true;
       } catch (e) {
-        console.warn('[ConversationView] Failed to attach Matrix event listeners:', e)
+        // Only log once - this error happens when matrixClient is in a partial state
+        // It's not critical since messages still load via polling
       }
     }
 
     return () => {
-      try {
-        if (matrixClient && typeof (matrixClient as any).off === 'function') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (matrixClient as any).off('Room.timeline', handleTimeline)
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (matrixClient as any).off('Event.decrypted', handleDecrypted)
+      if (listenersAttached && offFn) {
+        try {
+          offFn.call(matrixClient, 'Room.timeline', handleTimeline)
+          offFn.call(matrixClient, 'Event.decrypted', handleDecrypted)
+        } catch {
+          // Silently ignore cleanup errors
         }
-      } catch (e) {
-        // Silently ignore cleanup errors
       }
     }
   }, [conversationId, matrixClient])
@@ -387,19 +462,24 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
   const fetchConversationDetails = async (convId: string) => {
     try {
-      const response = await fetch('/api/conversations')
+      const response = await perf.timeAsync(
+        'fetch /api/conversations/[id]',
+        'fetch',
+        () => fetch(`/api/conversations/${encodeURIComponent(convId)}`)
+      )
       if (response.ok) {
+        const endParse = perf.startTiming('parse conversation JSON', 'compute')
         const data = await response.json()
-        const conv = data.conversations.find((c: any) => c.id === convId)
-        if (conv) {
+        endParse()
+        if (data.conversation) {
           setConversation({
-            id: conv.id,
-            title: conv.subject || conv.from,
+            id: data.conversation.id,
+            title: data.conversation.title,
             channel: {
-              type: conv.channel,
-              name: conv.channelName
+              type: data.conversation.channel.type,
+              name: data.conversation.channel.name
             },
-            metadata: conv.metadata
+            metadata: data.conversation.metadata
           })
         }
       }
@@ -410,25 +490,27 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
   const fetchMessages = async (convId: string) => {
     try {
-      // Only show loading on initial load
-      if (isInitialLoad) {
-        setLoading(true)
-      }
-      const response = await fetch(`/api/messages?conversationId=${convId}`)
+      const response = await perf.timeAsync(
+        'fetch /api/messages',
+        'fetch',
+        () => fetch(`/api/messages?conversationId=${convId}`)
+      )
 
       if (!response.ok) {
         throw new Error('Failed to fetch messages')
       }
 
+      const endParse = perf.startTiming('parse messages JSON', 'compute')
       const data = await response.json()
+      endParse()
+
       setMessages(data.messages || [])
+      perf.printReport()
     } catch (error) {
       console.error('Error fetching messages:', error)
       toast.error('Failed to load messages')
-    } finally {
-      setLoading(false)
-      setIsInitialLoad(false)
     }
+    // Note: loading state is managed by the parent useEffect
   }
 
   // Send message handler
@@ -510,13 +592,23 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
   }, [])
 
-  // Handle sending attachment
+  // Handle sending attachment (with optional text message)
   const handleSendAttachment = useCallback(async () => {
     if (!selectedFile || !conversationId || isUploading) return
 
     const matrixRoomId = conversation?.metadata?.matrixRoomId
     if (!matrixRoomId || !matrixConnected) {
-      toast.error('Cannot send attachments in this conversation')
+      // Clear the file and inform user
+      setSelectedFile(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+      // If there's a text message, inform them to try again
+      if (message.trim()) {
+        toast.info('Attachments not supported here. Click send again to send your message.')
+      } else {
+        toast.error('Cannot send attachments in this conversation')
+      }
       return
     }
 
@@ -524,11 +616,29 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     setUploadProgress(0)
 
     try {
+      // If there's text in the message input, send it first as a separate message
+      const textMessage = message.trim()
+      if (textMessage) {
+        await sendMessage(matrixRoomId, textMessage)
+        // Add optimistic text message to UI
+        const optimisticTextMessage: Message = {
+          id: `temp-text-${Date.now()}`,
+          from: 'You',
+          content: textMessage,
+          sentAt: new Date().toISOString(),
+          isRead: true,
+          direction: 'OUTBOUND',
+        }
+        setMessages(prev => [...prev, optimisticTextMessage])
+        setMessage('') // Clear the text input
+      }
+
+      // Then send the attachment
       await sendAttachment(matrixRoomId, selectedFile, (progress) => {
         setUploadProgress(progress)
       })
 
-      // Optimistically add message to UI
+      // Optimistically add attachment message to UI
       const optimisticMessage: Message = {
         id: `temp-${Date.now()}`,
         from: 'You',
@@ -551,7 +661,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         messageInputRef.current?.focus()
       })
     }
-  }, [selectedFile, conversationId, conversation, matrixConnected, sendAttachment, isUploading])
+  }, [selectedFile, conversationId, conversation, matrixConnected, sendAttachment, sendMessage, message, isUploading])
 
   // Clear selected file
   const clearSelectedFile = useCallback(() => {
@@ -697,7 +807,69 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           : "bg-muted rounded-bl-md"
                       )}
                     >
-                      <span className="break-all">{msg.content}</span>
+                      {msg.mediaUrl && msg.mediaType === 'm.image' ? (
+                        <div className="space-y-1">
+                          {/* Render image with mxc:// URL conversion */}
+                          {(() => {
+                            // Encrypted media placeholder - decryption not yet implemented
+                            if (msg.isEncryptedMedia && msg.encryptionInfo) {
+                              return (
+                                <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
+                                  <ImageIcon className="h-4 w-4" />
+                                  <span>Encrypted image</span>
+                                </div>
+                              )
+                            }
+
+                            // Use Matrix SDK's built-in mxcUrlToHttp method for unencrypted media
+                            const mxcToHttp = (matrixClient as any)?.mxcUrlToHttp
+                            if (mxcToHttp && typeof mxcToHttp === 'function') {
+                              const httpUrl = mxcToHttp.call(matrixClient, msg.mediaUrl, 800, 800, 'scale')
+                              if (httpUrl) {
+                                return (
+                                  <img
+                                    src={httpUrl}
+                                    alt={msg.content || 'Image'}
+                                    className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer"
+                                    onClick={() => window.open(httpUrl, '_blank')}
+                                    loading="lazy"
+                                    onError={(e) => {
+                                      const target = e.target as HTMLImageElement
+                                      target.style.display = 'none'
+                                      target.parentElement?.querySelector('.fallback-text')?.classList.remove('hidden')
+                                    }}
+                                  />
+                                )
+                              }
+                            }
+                            // Fallback: manual URL conversion
+                            const mxcMatch = msg.mediaUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/)
+                            if (mxcMatch) {
+                              const [, serverName, mediaId] = mxcMatch
+                              const baseUrl = (matrixClient as any)?.baseUrl || 'http://localhost:8008'
+                              const httpUrl = `${baseUrl}/_matrix/media/v3/download/${serverName}/${mediaId}`
+                              return (
+                                <img
+                                  src={httpUrl}
+                                  alt={msg.content || 'Image'}
+                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer"
+                                  onClick={() => window.open(httpUrl, '_blank')}
+                                  loading="lazy"
+                                />
+                              )
+                            }
+                            return <span className="break-all">{msg.content}</span>
+                          })()}
+                          <span className="fallback-text hidden text-xs opacity-70">{msg.content}</span>
+                        </div>
+                      ) : msg.mediaUrl && (msg.mediaType === 'm.file' || msg.mediaType === 'm.video' || msg.mediaType === 'm.audio') ? (
+                        <div className="flex items-center gap-2">
+                          <File className="h-4 w-4 flex-shrink-0" />
+                          <span className="break-all">{msg.content}</span>
+                        </div>
+                      ) : (
+                        <span className="break-all">{msg.content}</span>
+                      )}
                     </div>
                     <div className={cn(
                       "flex items-center gap-1 px-1",

@@ -5,7 +5,22 @@ import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
+import { useMatrixCore } from '@/components/providers/matrix';
 import { cn } from '@/lib/utils';
+
+// Convert mxc:// URL to HTTPS URL using Matrix media endpoint
+function mxcToHttps(mxcUrl: string, homeserverUrl: string): string {
+  if (!mxcUrl.startsWith('mxc://')) return mxcUrl;
+
+  // mxc://server/mediaId -> https://homeserver/_matrix/media/v3/download/server/mediaId
+  const parts = mxcUrl.replace('mxc://', '').split('/');
+  const server = parts[0];
+  const mediaId = parts.slice(1).join('/');
+
+  // Remove trailing slash from homeserver URL
+  const baseUrl = homeserverUrl.replace(/\/$/, '');
+  return `${baseUrl}/_matrix/media/v3/download/${server}/${mediaId}`;
+}
 
 interface WhatsAppLoginProps {
   onSuccess: () => void;
@@ -17,20 +32,24 @@ type DeviceType = 'iphone' | 'android';
 
 interface LoginState {
   status: LoginStatus;
-  qrUrl: string | null;
+  qrData: { type: 'data' | 'image'; value: string } | null;
   error: string | null;
 }
 
 export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   const { sendBridgeCommand, setBridgeConnected, bridgeStatuses } = useMatrixBridges();
+  const { client } = useMatrixCore();
   const [state, setState] = useState<LoginState>({
     status: 'idle',
-    qrUrl: null,
+    qrData: null,
     error: null,
   });
   const [deviceType, setDeviceType] = useState<DeviceType>('iphone');
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Get homeserver URL for converting mxc:// URLs
+  const homeserverUrl = client?.getHomeserverUrl?.() || 'https://appmeee.local';
 
   // Cleanup on unmount
   useEffect(() => {
@@ -46,28 +65,37 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   }, []);
 
   // Extract QR code data from bridge response
-  const extractQRData = (response: string): string | null => {
+  const extractQRData = (response: string): { type: 'data' | 'image'; value: string } | null => {
+    // Check if response is an mxc image URL from the bridge
+    if (response.startsWith('mxc_image:')) {
+      const mxcUrl = response.replace('mxc_image:', '');
+      console.log('[WhatsApp Login] Found QR image URL:', mxcUrl);
+      return { type: 'image', value: mxcUrl };
+    }
+
     // mautrix-whatsapp QR format: "2@BASE64,BASE64,BASE64,BASE64"
     // Example: "2@voSdVyE/cnwouFGo4ScZBD..."
     const whatsappQRMatch = response.match(/2@[A-Za-z0-9+/=,]+/);
     if (whatsappQRMatch) {
       console.log('[WhatsApp Login] Found WhatsApp QR data:', whatsappQRMatch[0].substring(0, 50) + '...');
-      return whatsappQRMatch[0];
+      return { type: 'data', value: whatsappQRMatch[0] };
     }
 
-    // Fallback: long base64-like string
+    // Fallback: long base64-like string (could be QR data)
     const base64Match = response.match(/[A-Za-z0-9+/=]{100,}/);
     if (base64Match) {
-      return base64Match[0];
+      return { type: 'data', value: base64Match[0] };
     }
 
+    // Check for URL (some bridges return image URLs)
     const urlMatch = response.match(/https?:\/\/[^\s"<>]+/);
     if (urlMatch) {
-      return urlMatch[0];
+      return { type: 'image', value: urlMatch[0] };
     }
 
+    // If response looks like raw data (long string without spaces)
     if (response.length > 50 && !response.includes(' ')) {
-      return response;
+      return { type: 'data', value: response };
     }
 
     return null;
@@ -85,7 +113,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       const phoneMatch = response.match(/\+\d[\d\s-]+/);
       console.log('[WhatsApp Login] Login successful, phone:', phoneMatch?.[0]);
       setBridgeConnected('whatsapp', true, phoneMatch?.[0]?.replace(/[\s-]/g, ''));
-      setState({ status: 'success', qrUrl: null, error: null });
+      setState({ status: 'success', qrData: null, error: null });
       onSuccess();
       return true;
     }
@@ -117,13 +145,12 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       const status = bridgeStatuses['whatsapp'];
       if (status?.connected) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        setState({ status: 'success', qrUrl: null, error: null });
+        setState({ status: 'success', qrData: null, error: null });
         onSuccess();
         return;
       }
 
-      // Send login qr command - if already logged in, it will return status
-      // mautrix-whatsapp requires 'login qr' or 'login phone', not just 'login'
+      // Send login qr command - returns status if already logged in
       try {
         const response = await sendBridgeCommand('whatsapp', 'login qr');
         console.log('[WhatsApp Login] Poll response:', response?.substring(0, 100));
@@ -154,7 +181,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
   // Initiate QR login
   const initiateLogin = useCallback(async () => {
-    setState({ status: 'requesting', qrUrl: null, error: null });
+    setState({ status: 'requesting', qrData: null, error: null });
 
     try {
       console.log('[WhatsApp Login] Sending login qr command to bridge...');
@@ -162,7 +189,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       console.log('[WhatsApp Login] Bridge response:', response);
 
       if (!response) {
-        setState({ status: 'error', qrUrl: null, error: 'No response from bridge' });
+        setState({ status: 'error', qrData: null, error: 'No response from bridge' });
         onError('No response from bridge');
         return;
       }
@@ -175,7 +202,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       // Check for "already logged in" variations
       if (response.toLowerCase().includes('already logged in') ||
           response.toLowerCase().includes('already connected')) {
-        setState({ status: 'success', qrUrl: null, error: null });
+        setState({ status: 'success', qrData: null, error: null });
         const usernameMatch = response.match(/logged in (?:as |to )?([^\s]+)/i);
         setBridgeConnected('whatsapp', true, usernameMatch?.[1]);
         onSuccess();
@@ -185,15 +212,16 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       const qrData = extractQRData(response);
 
       if (qrData) {
-        setState({ status: 'showing_qr', qrUrl: qrData, error: null });
+        setState({ status: 'showing_qr', qrData, error: null });
         startPolling();
       } else if (response.toLowerCase().includes('error')) {
-        setState({ status: 'error', qrUrl: null, error: response });
+        setState({ status: 'error', qrData: null, error: response });
         onError(response);
       } else {
+        // Fallback: treat the response as raw QR data
         setState({
           status: 'showing_qr',
-          qrUrl: response.trim(),
+          qrData: { type: 'data', value: response.trim() },
           error: null
         });
         startPolling();
@@ -201,7 +229,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to connect to bridge';
       console.error('[WhatsApp Login] Error:', err);
-      setState({ status: 'error', qrUrl: null, error: message });
+      setState({ status: 'error', qrData: null, error: message });
       onError(message);
     }
   }, [sendBridgeCommand, startPolling, onSuccess, onError, setBridgeConnected, checkLoginSuccess]);
@@ -314,15 +342,32 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       </div>
 
       {/* QR Code - smaller */}
-      {state.qrUrl ? (
+      {state.qrData ? (
         <div className="flex justify-center py-1">
           <div className="p-2 bg-white rounded-lg shadow-sm">
-            <QRCodeSVG
-              value={state.qrUrl}
-              size={140}
-              level="M"
-              marginSize={0}
-            />
+            {state.qrData.type === 'image' ? (
+              // Display image from Matrix media server
+              <img
+                src={mxcToHttps(state.qrData.value, homeserverUrl)}
+                alt="WhatsApp QR Code"
+                width={140}
+                height={140}
+                className="rounded"
+                onError={(e) => {
+                  console.error('[WhatsApp Login] Failed to load QR image:', state.qrData?.value);
+                  // Try falling back to QRCodeSVG if image fails
+                  (e.target as HTMLImageElement).style.display = 'none';
+                }}
+              />
+            ) : (
+              // Generate QR code from data string
+              <QRCodeSVG
+                value={state.qrData.value}
+                size={140}
+                level="M"
+                marginSize={0}
+              />
+            )}
           </div>
         </div>
       ) : (

@@ -1,5 +1,5 @@
 # AppMeee Matrix Infrastructure
-# Local PostgreSQL for Synapse (separate from app's Supabase database)
+# Local PostgreSQL for Synapse + All Bridges
 
 services:
   # Local PostgreSQL for Synapse
@@ -38,10 +38,7 @@ services:
       - UID=1000
       - GID=1000
     volumes:
-      - ./data:/data
-      - ./homeserver.yaml:/data/homeserver.yaml:ro
-      - ./appmeee.log.config:/data/appmeee.log.config:ro
-      - ./registrations:/data/registrations:ro
+      - .:/data
     ports:
       - "8008:8008"  # Client-Server API
       - "9000:9000"  # Metrics (optional)
@@ -50,6 +47,54 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    networks:
+      - matrix
+
+  # WhatsApp Bridge
+  bridge-whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    container_name: appmeee-bridge-whatsapp
+    restart: unless-stopped
+    depends_on:
+      - synapse
+    volumes:
+      - ../bridges/whatsapp:/data
+    networks:
+      - matrix
+
+  # Discord Bridge
+  bridge-discord:
+    image: dock.mau.dev/mautrix/discord:latest
+    container_name: appmeee-bridge-discord
+    restart: unless-stopped
+    depends_on:
+      - synapse
+    volumes:
+      - ../bridges/discord:/data
+    networks:
+      - matrix
+
+  # Slack Bridge
+  bridge-slack:
+    image: dock.mau.dev/mautrix/slack:latest
+    container_name: appmeee-bridge-slack
+    restart: unless-stopped
+    depends_on:
+      - synapse
+    volumes:
+      - ../bridges/slack:/data
+    networks:
+      - matrix
+
+  # Signal Bridge
+  bridge-signal:
+    image: dock.mau.dev/mautrix/signal:latest
+    container_name: appmeee-bridge-signal
+    restart: unless-stopped
+    depends_on:
+      - synapse
+    volumes:
+      - ../bridges/signal:/data
     networks:
       - matrix
 

@@ -1,0 +1,36 @@
+name: Deploy Matrix Server
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docker/synapse/**'
+      - 'docker/bridges/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            cd /opt/matrix
+
+            # Pull latest config from git (if using git on server)
+            # git pull origin main
+
+            # Or just restart with latest images
+            docker compose pull
+            docker compose up -d --remove-orphans
+
+            # Show status
+            docker compose ps
+
+            # Cleanup old images
+            docker image prune -f

@@ -5,6 +5,9 @@ import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 import { Sidebar } from '@/components/sidebar/sidebar'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
+import { EmailInboxView } from '@/components/email'
+import { CalendarSidebar, CreateEventModal } from '@/components/calendar'
+import { ContactsPanel } from '@/components/contacts'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { SearchModal } from '@/components/search/search-modal'
 import { SettingsModal } from '@/components/settings/settings-modal'
@@ -27,7 +30,7 @@ import {
   Volume2, VolumeX, ChevronLeft, ChevronRight,
   Activity, TrendingUp, Clock, AlertCircle,
   Moon, Sun, Maximize2, Minimize2,
-  Settings, User, BarChart3
+  Settings, User, BarChart3, Calendar, Users
 } from 'lucide-react'
 import { useRouter, useParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -70,6 +73,15 @@ export default function Home() {
   const [smartReplies, setSmartReplies] = React.useState<Array<{ text: string; confidence: number }>>([])
   const [smartRepliesLoading, setSmartRepliesLoading] = React.useState(false)
 
+  // Calendar state
+  const [calendarOpen, setCalendarOpen] = React.useState(false)
+  const [calendarView, setCalendarView] = React.useState<'day' | 'week'>('day')
+  const [createEventOpen, setCreateEventOpen] = React.useState(false)
+  const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0)
+
+  // Contacts state
+  const [contactsOpen, setContactsOpen] = React.useState(false)
+
   // Dynamic radar state
   const [radarMode, setRadarMode] = React.useState<'priority' | 'actions' | 'summary'>('priority')
   const [radarPriorities, setRadarPriorities] = React.useState<Array<{
@@ -104,12 +116,66 @@ export default function Home() {
     const sevenDaysAgo = new Date()
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
     const recentMessages = inboxMessages.filter(m => new Date(m.timestamp) > sevenDaysAgo)
-    return recentMessages.length
+    // Count unique conversation IDs (each message belongs to a conversation)
+    const uniqueConversations = new Set(recentMessages.map(m => m.conversationId || m.id))
+    return uniqueConversations.size
   }, [inboxMessages])
 
   const urgentCount = React.useMemo(() => {
     // Count unread high-priority messages (priority 1 or 2)
     return inboxMessages.filter(m => !m.isRead && m.priority <= 2).length
+  }, [inboxMessages])
+
+  // Transform Gmail messages into EmailThread format for Superhuman-style inbox
+  const gmailEmailThreads = React.useMemo(() => {
+    return inboxMessages
+      .filter(m => m.platform.toLowerCase() === 'gmail')
+      .map(m => ({
+        id: m.conversationId || m.id,
+        from: {
+          name: m.from.name,
+          email: m.from.email || '',
+          avatar: m.from.avatar,
+        },
+        subject: m.subject || 'No Subject',
+        preview: m.content.substring(0, 100),
+        content: m.content,
+        htmlContent: m.htmlContent,
+        timestamp: new Date(m.timestamp),
+        isRead: m.isRead,
+        isStarred: m.isStarred || false,
+        isReminder: false, // TODO: Implement reminder tracking
+        labels: [],
+        category: (m.priority <= 2 ? 'important' : 'other') as 'important' | 'other',
+      }))
+  }, [inboxMessages])
+
+  // Handlers for EmailInboxView actions
+  const handleStarEmail = React.useCallback((id: string) => {
+    const store = useInboxStore.getState()
+    const msg = inboxMessages.find(m => m.conversationId === id || m.id === id)
+    if (msg) {
+      store.updateMessage(msg.id, { isStarred: !msg.isStarred })
+    }
+  }, [inboxMessages])
+
+  const handleArchiveEmail = React.useCallback((id: string) => {
+    const store = useInboxStore.getState()
+    const msg = inboxMessages.find(m => m.conversationId === id || m.id === id)
+    if (msg) {
+      store.updateMessage(msg.id, { isArchived: true })
+      toast.success('Email archived')
+    }
+  }, [inboxMessages])
+
+  const handleDeleteEmail = React.useCallback((id: string) => {
+    const store = useInboxStore.getState()
+    const msg = inboxMessages.find(m => m.conversationId === id || m.id === id)
+    if (msg) {
+      // Mark as deleted (archived + hidden) - actual deletion would require Gmail API call
+      store.updateMessage(msg.id, { isArchived: true, isRead: true })
+      toast.success('Email moved to trash')
+    }
   }, [inboxMessages])
 
   // Prevent hydration mismatch - only use theme after mount
@@ -153,6 +219,18 @@ export default function Home() {
     },
   ], [router, locale])
 
+  // Calendar handlers
+  const handleOpenCalendar = React.useCallback((view: 'day' | 'week') => {
+    setCalendarView(view)
+    setCalendarOpen(true)
+    setCommandPaletteOpen(false)
+  }, [])
+
+  const handleCreateEvent = React.useCallback(() => {
+    setCreateEventOpen(true)
+    setCommandPaletteOpen(false)
+  }, [])
+
   // Detect Electron for macOS traffic light padding
   const { isElectron, platform } = useElectron()
   const isMacElectron = isElectron && platform === 'darwin'
@@ -182,6 +260,28 @@ export default function Home() {
       }
     }
 
+    // Filter out placeholder/empty messages before AI processing
+    // Note: Don't filter [image], [attachment], etc. as they represent real content
+    const placeholderPatterns = [
+      'no messages yet',
+      'no preview available',
+      'no content available',
+      'no subject',
+      'no message content',
+      'message unavailable',
+      'content unavailable',
+    ]
+    messages = messages.filter(m => {
+      const content = m.content.toLowerCase().trim()
+      // Skip empty content
+      if (!content || content.length < 10) return false
+      // Skip placeholder content
+      if (placeholderPatterns.some(p => content.includes(p))) return false
+      // Skip messages that are just whitespace or punctuation
+      if (!/[a-zA-Z0-9]/.test(content)) return false
+      return true
+    })
+
     // Show which scope is being analyzed
     const scopeLabel = selectedChannel === 'all' ? 'all messages' : `${selectedChannel} messages`
 
@@ -203,10 +303,24 @@ export default function Home() {
             toast.error(`No ${scopeLabel} to analyze`)
             return
           }
-          toast.loading(`Analyzing ${messages.length} ${scopeLabel}...`)
 
-          // 1. Call AI Hook
-          const priorities = await prioritizeMessages(aiInputMessages)
+          // Additional filter for AI - only process messages with real content
+          const validAiMessages = aiInputMessages.filter(m =>
+            m.content &&
+            m.content.trim().length > 10 &&
+            !m.content.toLowerCase().includes('no messages yet') &&
+            !m.content.toLowerCase().includes('no preview')
+          )
+
+          if (validAiMessages.length === 0) {
+            toast.error(`No messages with content to analyze in ${scopeLabel}`)
+            return
+          }
+
+          toast.loading(`Analyzing ${validAiMessages.length} ${scopeLabel}...`)
+
+          // 1. Call AI Hook (limited to 30 in gemini-service)
+          const priorities = await prioritizeMessages(validAiMessages)
 
           // 2. Update Store - set priority AND auto-star important messages
           let starredCount = 0
@@ -644,6 +758,34 @@ export default function Home() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      onClick={() => setContactsOpen(!contactsOpen)}
+                      className={cn(contactsOpen && "bg-teal-500/10 text-teal-500")}
+                    >
+                      <Users className="h-5 w-5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Contacts</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => calendarOpen ? setCalendarOpen(false) : handleOpenCalendar('day')}
+                      className={cn(calendarOpen && "bg-teal-500/10 text-teal-500")}
+                    >
+                      <Calendar className="h-5 w-5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Calendar</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onClick={() => setTheme(isDark ? 'light' : 'dark')}
                     >
                       {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -917,107 +1059,132 @@ export default function Home() {
 
             {/* Main Content Grid */}
             <motion.main layout="position" className="flex-1 flex relative overflow-hidden">
-              {/* Inbox - width adjusts based on sidebar collapsed state */}
-              <AnimatePresence initial={false}>
-                {!inboxCollapsed && !conversationMaximized && (
-                  <motion.div
-                    initial={{ width: 0, opacity: 0 }}
-                    animate={{
-                      // When sidebar is collapsed (64px vs 256px), we gain ~192px - use some of it for inbox
-                      width: sidebarCollapsed
-                        ? (viewMode === 'focus' ? 520 : 460)  // Wider when sidebar collapsed
-                        : (viewMode === 'focus' ? 480 : 420), // Normal width when sidebar expanded
-                      opacity: 1
-                    }}
-                    exit={{ width: 0, opacity: 0 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className={cn(
-                      "border-r border-gray-800 overflow-hidden flex-shrink-0 relative",
-                      !isDark && "border-gray-200"
+              {/* Gmail: Email inbox experience */}
+              {selectedChannel === 'gmail' ? (
+                <EmailInboxView
+                  className="flex-1"
+                  emails={gmailEmailThreads}
+                  onStarEmail={handleStarEmail}
+                  onArchiveEmail={handleArchiveEmail}
+                  onDeleteEmail={handleDeleteEmail}
+                />
+              ) : (
+                <>
+                  {/* Non-Gmail: Regular Inbox + Conversation View */}
+                  <AnimatePresence initial={false}>
+                    {!inboxCollapsed && !conversationMaximized && (
+                      <motion.div
+                        initial={{ width: 0, opacity: 0 }}
+                        animate={{
+                          width: sidebarCollapsed
+                            ? (viewMode === 'focus' ? 520 : 460)
+                            : (viewMode === 'focus' ? 480 : 420),
+                          opacity: 1
+                        }}
+                        exit={{ width: 0, opacity: 0 }}
+                        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                        className={cn(
+                          "border-r border-gray-800 overflow-hidden flex-shrink-0 relative",
+                          !isDark && "border-gray-200"
+                        )}
+                        style={{ willChange: 'width, opacity' }}
+                      >
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setInboxCollapsed(true)}
+                          className={cn(
+                            "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
+                            isDark
+                              ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
+                              : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
+                          )}
+                        >
+                          <ChevronLeft className="h-3 w-3" />
+                        </Button>
+                        <Inbox
+                          className="h-full"
+                          selectedId={selectedConversation}
+                          selectedChannel={selectedChannel}
+                          onSelectConversation={(id) => {
+                            playSound('click')
+                            setSelectedConversation(id)
+                            setSmartReplies([])
+                          }}
+                          onChannelCountsChange={setChannelCounts}
+                        />
+                      </motion.div>
                     )}
-                    style={{ willChange: 'width, opacity' }}
+                  </AnimatePresence>
+
+                  {/* Inbox expand button when collapsed */}
+                  {inboxCollapsed && !conversationMaximized && (
+                    <div className={cn(
+                      "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
+                      !isDark && "border-gray-200"
+                    )}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setInboxCollapsed(false)}
+                            className="h-8 w-8 text-gray-400 hover:text-gray-100"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">Expand inbox</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  )}
+
+                  {/* Conversation View */}
+                  <motion.div
+                    layout="position"
+                    className="flex-1 relative overflow-hidden"
                   >
-                    {/* Collapse button - positioned on the right edge */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setInboxCollapsed(true)}
-                      className={cn(
-                        "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
-                        isDark
-                          ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
-                          : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
-                      )}
-                    >
-                      <ChevronLeft className="h-3 w-3" />
-                    </Button>
-                    <Inbox
+                    <div className="absolute top-4 right-4 z-10">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setConversationMaximized(!conversationMaximized)}
+                            className="bg-gray-900/50 backdrop-blur-sm"
+                          >
+                            {conversationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
+                      </Tooltip>
+                    </div>
+
+                    <ConversationView
                       className="h-full"
-                      selectedId={selectedConversation}
-                      selectedChannel={selectedChannel}
-                      onSelectConversation={(id) => {
-                        playSound('click')
-                        setSelectedConversation(id)
-                        setSmartReplies([]) // Clear smart replies when switching conversations
-                      }}
-                      onChannelCountsChange={setChannelCounts}
+                      conversationId={selectedConversation}
+                      smartReplies={smartReplies}
+                      smartRepliesLoading={smartRepliesLoading}
+                      onSmartReplyUsed={() => setSmartReplies([])}
                     />
                   </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Inbox expand button when collapsed */}
-              {inboxCollapsed && !conversationMaximized && (
-                <div className={cn(
-                  "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
-                  !isDark && "border-gray-200"
-                )}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setInboxCollapsed(false)}
-                        className="h-8 w-8 text-gray-400 hover:text-gray-100"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">Expand inbox</TooltipContent>
-                  </Tooltip>
-                </div>
+                </>
               )}
-
-              {/* Conversation View */}
-              <motion.div
-                layout="position"
-                className="flex-1 relative overflow-hidden"
-              >
-                <div className="absolute top-4 right-4 z-10">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setConversationMaximized(!conversationMaximized)}
-                        className="bg-gray-900/50 backdrop-blur-sm"
-                      >
-                        {conversationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
-                  </Tooltip>
-                </div>
-
-                <ConversationView
-                  className="h-full"
-                  conversationId={selectedConversation}
-                  smartReplies={smartReplies}
-                  smartRepliesLoading={smartRepliesLoading}
-                  onSmartReplyUsed={() => setSmartReplies([])}
-                />
-              </motion.div>
             </motion.main>
+
+            {/* Contacts Panel */}
+            <ContactsPanel
+              isOpen={contactsOpen}
+              onClose={() => setContactsOpen(false)}
+            />
+
+            {/* Calendar Sidebar */}
+            <CalendarSidebar
+              key={calendarRefreshKey}
+              isOpen={calendarOpen}
+              onClose={() => setCalendarOpen(false)}
+              initialView={calendarView}
+            />
 
             {/* AI Overlays */}
             <ActionOverlay />
@@ -1031,6 +1198,8 @@ export default function Home() {
             commands={navigationCommands}
             onAICommand={handleAICommand}
             conversationId={selectedConversation}
+            onOpenCalendar={handleOpenCalendar}
+            onCreateEvent={handleCreateEvent}
           />
 
           {/* Search Modal */}
@@ -1044,6 +1213,16 @@ export default function Home() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
             initialTab={settingsTab}
+          />
+
+          {/* Create Event Modal */}
+          <CreateEventModal
+            isOpen={createEventOpen}
+            onClose={() => setCreateEventOpen(false)}
+            onEventCreated={() => {
+              // Refresh calendar sidebar by incrementing key
+              setCalendarRefreshKey(k => k + 1)
+            }}
           />
         </LayoutGroup>
 

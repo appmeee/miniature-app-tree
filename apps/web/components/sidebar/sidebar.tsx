@@ -143,8 +143,10 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   // Get connected channels (in real app, fetch from API)
   const connectedChannels = channels.map(ch => ch.id)
 
-  // Calculate total message count
-  const totalCount = Object.values(channelCounts).reduce((sum, count) => sum + count, 0)
+  // Calculate total message count (excluding Gmail since emails are separate from messages)
+  const totalCount = Object.entries(channelCounts)
+    .filter(([key]) => key.toLowerCase() !== 'gmail')
+    .reduce((sum, [, count]) => sum + count, 0)
 
   return (
     <TooltipProvider delayDuration={0}>
