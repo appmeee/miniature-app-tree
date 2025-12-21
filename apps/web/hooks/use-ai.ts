@@ -162,22 +162,50 @@ export function useAI() {
 
   /**
    * Generate smart reply suggestions
+   * Supports both database messages (messageId) and client-side messages (messageContent)
    */
   const generateSmartReplies = useCallback(async (
-    messageId: string,
+    messageIdOrContent: string,
     options?: {
       tone?: 'professional' | 'friendly' | 'casual' | 'formal';
       length?: 'short' | 'medium' | 'long';
+      // For Matrix/client-side messages, pass content directly
+      messageContent?: string;
+      senderName?: string;
+      conversationContext?: Array<{ content: string; sender: string; isFromMe?: boolean }>;
     }
   ): Promise<SmartReply[]> => {
     setIsLoading(true);
     setError(null);
 
     try {
+      // Build request body - support both messageId and direct content
+      const hasDirectContent = options?.messageContent && options.messageContent.trim().length > 0;
+
+      console.log('[Smart Reply Hook] Building request:', {
+        hasDirectContent,
+        messageContent: options?.messageContent?.substring(0, 50),
+        senderName: options?.senderName,
+      });
+
+      const requestBody = hasDirectContent
+        ? {
+            messageContent: options!.messageContent,
+            senderName: options!.senderName,
+            conversationContext: options!.conversationContext,
+            options: { tone: options!.tone, length: options!.length },
+          }
+        : {
+            messageId: messageIdOrContent,
+            options: { tone: options?.tone, length: options?.length },
+          };
+
+      console.log('[Smart Reply Hook] Sending:', JSON.stringify(requestBody).substring(0, 200));
+
       const response = await fetch('/api/ai/smart-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messageId, options }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {

@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
 
@@ -16,13 +16,14 @@ export interface GeneratedReply {
   reasoning?: string;
 }
 
-export class SmartReplyService {
-  private openai: OpenAI;
+// Initialize Gemini client
+const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+const genAI = new GoogleGenerativeAI(apiKey);
+const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
 
+export class SmartReplyService {
   constructor() {
-    this.openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
+    // Gemini is initialized at module level
   }
 
   async generateReplies(
@@ -64,53 +65,48 @@ export class SmartReplyService {
         options
       );
 
-      // Generate replies using OpenAI
-      const completion = await this.openai.chat.completions.create({
-        model: 'gpt-4-turbo-preview',
-        messages: [
-          {
-            role: 'system',
-            content: this.getSystemPrompt(options),
-          },
-          {
-            role: 'user',
-            content: prompt,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 500,
-        n: 3, // Generate 3 suggestions
-        response_format: { type: 'json_object' },
+      // Generate replies using Gemini
+      const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+
+      const result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1000,
+          responseMimeType: 'application/json',
+        },
       });
 
+      const responseText = result.response.text();
       const replies: GeneratedReply[] = [];
 
-      for (let i = 0; i < completion.choices.length; i++) {
-        const choice = completion.choices[i];
-        if (!choice.message?.content) continue;
+      try {
+        const parsed = JSON.parse(responseText);
+        const suggestionsArray = parsed.replies || [parsed];
 
-        try {
-          const parsed = JSON.parse(choice.message.content);
+        for (let i = 0; i < suggestionsArray.length; i++) {
+          const suggestion = suggestionsArray[i];
+          if (!suggestion.reply) continue;
 
           // Save to database
           const smartReply = await prisma.smartReply.create({
             data: {
               userId,
               messageId,
-              suggestion: parsed.reply,
-              confidence: parsed.confidence || 0.8,
+              suggestion: suggestion.reply,
+              confidence: suggestion.confidence || 0.8,
             },
           });
 
           replies.push({
             id: smartReply.id,
-            suggestion: parsed.reply,
-            confidence: parsed.confidence || 0.8,
-            reasoning: parsed.reasoning,
+            suggestion: suggestion.reply,
+            confidence: suggestion.confidence || 0.8,
+            reasoning: suggestion.reasoning,
           });
-        } catch (error) {
-          console.error('Error parsing AI response:', error);
         }
+      } catch (error) {
+        console.error('Error parsing Gemini response:', error);
       }
 
       return replies;
@@ -188,18 +184,33 @@ export class SmartReplyService {
       long: 'comprehensive and detailed (4-6 sentences)',
     };
 
-    return `You are an AI assistant helping to generate smart email/message replies. Generate a reply that is ${
+    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${
       toneDescriptions[options.tone || 'professional']
     } and ${lengthDescriptions[options.length || 'medium']}.
 
 Your response must be a JSON object with the following structure:
 {
-  "reply": "The suggested reply text",
-  "confidence": 0.0-1.0 (how confident you are this is a good reply),
-  "reasoning": "Brief explanation of why this reply is appropriate"
+  "replies": [
+    {
+      "reply": "The suggested reply text",
+      "confidence": 0.0-1.0 (how confident you are this is a good reply),
+      "reasoning": "Brief explanation of why this reply is appropriate"
+    },
+    {
+      "reply": "Second suggestion",
+      "confidence": 0.0-1.0,
+      "reasoning": "Why this reply works"
+    },
+    {
+      "reply": "Third suggestion",
+      "confidence": 0.0-1.0,
+      "reasoning": "Why this reply works"
+    }
+  ]
 }
 
 Important guidelines:
+- Provide 3 distinct reply options with different approaches
 - Match the communication style of the channel (email vs chat vs slack)
 - Be helpful and constructive
 - Don't make commitments or promises on behalf of the user
@@ -207,6 +218,81 @@ Important guidelines:
 - Consider the context of the conversation
 - Be culturally sensitive and inclusive
 - For business communications, maintain appropriate professionalism`;
+  }
+
+  /**
+   * Generate replies directly from message content (for Matrix/client-side messages)
+   */
+  async generateRepliesFromContent(
+    messageContent: string,
+    senderName: string,
+    conversationContext: Array<{ content: string; sender: string; isFromMe?: boolean }>,
+    options: SmartReplyOptions = {}
+  ): Promise<GeneratedReply[]> {
+    try {
+      // Build prompt from direct content
+      let prompt = '';
+
+      // Add conversation context if available
+      if (conversationContext.length > 0) {
+        prompt += 'Recent Conversation History:\n';
+        for (const msg of conversationContext) {
+          const direction = msg.isFromMe ? 'ME' : 'THEM';
+          prompt += `[${direction}] ${msg.sender}: ${msg.content}\n`;
+        }
+        prompt += '\n';
+      }
+
+      // Add the message to reply to
+      prompt += `Message to reply to:\n`;
+      prompt += `From: ${senderName}\n`;
+      prompt += `Content: ${messageContent}\n\n`;
+
+      // Add reply preferences
+      prompt += `Reply Preferences:\n`;
+      prompt += `- Tone: ${options.tone || 'professional'}\n`;
+      prompt += `- Length: ${options.length || 'medium'}\n`;
+      prompt += `- Language: ${options.language || 'English'}\n`;
+
+      // Generate replies using Gemini
+      const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+
+      const result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 1000,
+          responseMimeType: 'application/json',
+        },
+      });
+
+      const responseText = result.response.text();
+      const replies: GeneratedReply[] = [];
+
+      try {
+        const parsed = JSON.parse(responseText);
+        const suggestionsArray = parsed.replies || [parsed];
+
+        for (let i = 0; i < suggestionsArray.length; i++) {
+          const suggestion = suggestionsArray[i];
+          if (!suggestion.reply) continue;
+
+          replies.push({
+            id: `temp-${Date.now()}-${i}`,
+            suggestion: suggestion.reply,
+            confidence: suggestion.confidence || 0.8,
+            reasoning: suggestion.reasoning,
+          });
+        }
+      } catch (error) {
+        console.error('Error parsing Gemini response:', error);
+      }
+
+      return replies;
+    } catch (error) {
+      console.error('Error generating smart replies from content:', error);
+      throw error;
+    }
   }
 
   async markReplyAsUsed(replyId: string, userId: string): Promise<void> {

@@ -9,6 +9,7 @@ import type {
   MatrixCoreContextValue,
   ReadReceipt,
   SecuritySetupPhase,
+  NewMessageNotification,
 } from './types';
 import {
   SYNC_STORE_NAME,
@@ -60,6 +61,39 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const initializingRef = useRef(false);
   const currentDeviceIdRef = useRef<string | null>(null);
   const roomCacheRef = useRef<Record<string, string>>({});
+  const isHandlingAuthError = useRef(false); // Prevent infinite loops during token refresh
+  const notificationCallbackRef = useRef<((notification: NewMessageNotification) => void) | null>(null);
+
+  // Helper to detect authentication errors
+  const isAuthError = useCallback((error: unknown): boolean => {
+    const err = error as {
+      httpStatus?: number;
+      errcode?: string;
+      data?: { errcode?: string };
+      message?: string;
+      name?: string;
+    };
+
+    // Check HTTP status
+    if (err?.httpStatus === 401) return true;
+
+    // Check Matrix error codes
+    if (err?.errcode === 'M_UNKNOWN_TOKEN') return true;
+    if (err?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
+
+    // Check error message
+    const message = err?.message?.toLowerCase() || String(error).toLowerCase();
+    if (
+      message.includes('invalid access token') ||
+      message.includes('[401]') ||
+      message.includes('m_unknown_token') ||
+      message.includes('unauthorized')
+    ) {
+      return true;
+    }
+
+    return false;
+  }, []);
 
   // Load SDK dynamically
   const loadSdk = useCallback(async () => {
@@ -222,6 +256,25 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const getOrCreateDMRoom = useCallback(async (targetUserId: string): Promise<string> => {
     if (!client) throw new Error('Not connected to Matrix');
 
+    // Wait for initial sync to complete before creating rooms (prevents duplicates)
+    const syncState = client.getSyncState();
+    if (syncState !== 'SYNCING' && syncState !== 'PREPARED') {
+      console.log(`[Matrix] Waiting for sync to complete before getting/creating room (state: ${syncState})...`);
+      await new Promise<void>((resolve) => {
+        const checkSync = () => {
+          const state = client.getSyncState();
+          if (state === 'SYNCING' || state === 'PREPARED') {
+            resolve();
+          } else {
+            setTimeout(checkSync, 500);
+          }
+        };
+        // Don't wait forever - max 10 seconds
+        setTimeout(() => resolve(), 10000);
+        checkSync();
+      });
+    }
+
     // Check cache first
     if (roomCacheRef.current[targetUserId]) {
       const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
@@ -331,12 +384,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const hasCryptoStore = await checkCryptoStoreExists(deviceId);
       if (!hasCryptoStore && !isRetry) {
-        console.log(`[Matrix] No crypto store found for device ${deviceId}, requesting new device...`);
-        await clearStores(undefined, true);
-        initializingRef.current = false;
-        currentDeviceIdRef.current = null;
-        const newCreds = await requestNewDevice();
-        return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+        // Check if we recently created a device to prevent rate limiting loops
+        const lastDeviceCreation = localStorage.getItem('matrix_last_device_creation');
+        const now = Date.now();
+        const DEVICE_CREATION_COOLDOWN = 60000; // 1 minute cooldown
+
+        if (lastDeviceCreation && (now - parseInt(lastDeviceCreation, 10)) < DEVICE_CREATION_COOLDOWN) {
+          console.log(`[Matrix] Device creation on cooldown, proceeding with existing device ${deviceId}`);
+          // Don't request new device, try to initialize with existing one
+        } else {
+          console.log(`[Matrix] No crypto store found for device ${deviceId}, requesting new device...`);
+          localStorage.setItem('matrix_last_device_creation', String(now));
+          await clearStores(undefined, true);
+          initializingRef.current = false;
+          currentDeviceIdRef.current = null;
+          const newCreds = await requestNewDevice();
+          return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+        }
       }
 
       const actualDeviceId = deviceId;
@@ -935,6 +999,25 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         if (!isHistorical) {
           console.log('[Matrix] New message in room:', roomId, 'from:', sender);
+
+          // Trigger notification for new inbound messages (not from self)
+          if (sender !== matrixClient.getUserId() && notificationCallbackRef.current) {
+            const senderMember = room?.getMember(sender);
+            const members = room?.getJoinedMembers?.() || [];
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const bridgeType = detectBridgeType(members.map((m: any) => ({ userId: m.userId, displayName: m.name })));
+
+            notificationCallbackRef.current({
+              roomId,
+              eventId: eventId,
+              sender,
+              senderDisplayName: senderMember?.name,
+              content: content.body,
+              roomName: room?.name,
+              bridgeType: bridgeType || undefined,
+              isEncrypted: wasEncrypted || event.isEncrypted?.() || false,
+            });
+          }
         }
 
         const messageContent = content.body;
@@ -1153,9 +1236,47 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       });
 
-      // Handle sync errors
-      matrixClient.on(sdk.ClientEvent.SyncUnexpectedError, (error: Error) => {
+      // Handle sync errors - especially auth errors which need token refresh
+      matrixClient.on(sdk.ClientEvent.SyncUnexpectedError, async (error: Error) => {
         console.error('[Matrix Sync] Unexpected sync error:', error);
+
+        // Check if this is an authentication error (expired/invalid token)
+        if (isAuthError(error) && !isHandlingAuthError.current) {
+          isHandlingAuthError.current = true;
+          console.log('[Matrix Sync] Authentication error detected, attempting to get fresh credentials...');
+
+          try {
+            // Stop the current client
+            matrixClient.stopClient();
+            matrixClient.removeAllListeners();
+
+            // Clear IndexedDB stores to ensure clean slate
+            await clearStores(undefined, true);
+
+            // Get fresh credentials (force new device/token)
+            const credentials = await fetchMatrixCredentials(true);
+
+            if (credentials.provisioned) {
+              console.log('[Matrix Sync] Got fresh credentials, reinitializing...');
+              setClient(null);
+              initializingRef.current = false;
+
+              // Reinitialize with fresh credentials
+              await initializeClient(
+                credentials.accessToken,
+                credentials.userId,
+                credentials.deviceId,
+                credentials.password
+              );
+              console.log('[Matrix Sync] Successfully reconnected with fresh credentials');
+            }
+          } catch (reconnectErr) {
+            console.error('[Matrix Sync] Failed to recover from auth error:', reconnectErr);
+            setError('Session expired. Please refresh the page and sign in again.');
+          } finally {
+            isHandlingAuthError.current = false;
+          }
+        }
       });
 
       await matrixClient.startClient({
@@ -1186,6 +1307,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         errorStr.includes('unpickling');
 
       if (isKeyConflict && !isRetry) {
+        // Check device creation cooldown to prevent rate limiting
+        const lastDeviceCreation = localStorage.getItem('matrix_last_device_creation');
+        const now = Date.now();
+        const DEVICE_CREATION_COOLDOWN = 60000; // 1 minute cooldown
+
+        if (lastDeviceCreation && (now - parseInt(lastDeviceCreation, 10)) < DEVICE_CREATION_COOLDOWN) {
+          console.log('[Matrix] Key conflict but device creation on cooldown, not creating new device');
+          setError('Matrix encryption error - please wait a moment and try again');
+          throw err;
+        }
+
         console.log('[Matrix] Key conflict detected, stopping client and clearing ALL stores...');
 
         if (tempClient) {
@@ -1200,6 +1332,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         await clearStores(undefined, true);
         initializingRef.current = false;
+        localStorage.setItem('matrix_last_device_creation', String(now));
         try {
           const newCreds = await requestNewDevice();
           return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
@@ -1215,7 +1348,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     } finally {
       initializingRef.current = false;
     }
-  }, [loadSdk, clearStores, requestNewDevice, checkCryptoStoreExists, client]);
+  }, [loadSdk, clearStores, requestNewDevice, checkCryptoStoreExists, client, isAuthError, fetchMatrixCredentials]);
 
   // Auto-connect when session is available
   useEffect(() => {
@@ -1311,7 +1444,25 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const sendMessage = useCallback(async (roomId: string, message: string, replyToEventId?: string, retryCount = 0) => {
     if (!client) throw new Error('Not connected to Matrix');
 
-    const room = client.getRoom(roomId);
+    let room = client.getRoom(roomId);
+
+    // Pre-check: If room is not available locally, try to join it first
+    if (!room && retryCount === 0) {
+      console.log(`[Matrix] Room ${roomId} not in local state, attempting to join...`);
+      try {
+        await client.joinRoom(roomId);
+        // Wait for sync to update local state
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        room = client.getRoom(roomId);
+        if (room) {
+          console.log(`[Matrix] Successfully joined room ${roomId}`);
+        }
+      } catch (joinErr) {
+        console.warn(`[Matrix] Could not join room ${roomId}:`, joinErr);
+        // Continue anyway - the send will fail with a proper error
+      }
+    }
+
     const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
 
     if (isEncrypted && room) {
@@ -1518,6 +1669,11 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       img.src = URL.createObjectURL(file);
     });
   };
+
+  // Register callback for new message notifications
+  const onNewMessageNotification = useCallback((callback: ((notification: NewMessageNotification) => void) | null) => {
+    notificationCallbackRef.current = callback;
+  }, []);
 
   // Read receipt functions
   const setReadReceiptPrivacy = useCallback((isPrivate: boolean) => {
@@ -1926,6 +2082,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         isRoomEncrypted,
         sendMessage,
         sendAttachment,
+        // Notification callback
+        onNewMessageNotification,
         // Read receipts
         sendReadReceipt,
         getReadReceipts,

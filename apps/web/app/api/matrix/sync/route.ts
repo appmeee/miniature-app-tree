@@ -173,21 +173,24 @@ async function syncRoom(userId: string, data: unknown) {
     });
   }
 
-  // Find or create the Matrix channel for this user
-  let matrixChannel = await prisma.channel.findFirst({
-    where: { userId, type: 'MATRIX' },
-  });
-
-  if (!matrixChannel) {
-    matrixChannel = await prisma.channel.create({
-      data: {
+  // Find or create the Matrix channel for this user (use upsert to prevent race conditions)
+  const matrixAccountId = `matrix-${userId}`;
+  const matrixChannel = await prisma.channel.upsert({
+    where: {
+      userId_type_accountId: {
         userId,
         type: 'MATRIX',
-        name: 'Matrix',
-        accountId: `matrix-${userId}`,
+        accountId: matrixAccountId,
       },
-    });
-  }
+    },
+    update: {}, // No updates needed
+    create: {
+      userId,
+      type: 'MATRIX',
+      name: 'Matrix',
+      accountId: matrixAccountId,
+    },
+  });
 
   // Determine the bridge type from room members or provided type
   let bridgeType = room.bridgeType;
@@ -217,6 +220,7 @@ async function syncRoom(userId: string, data: unknown) {
         isDirect: room.isDirect,
         members: room.members,
         bridgeType,
+        matrixRoomId: room.matrixRoomId, // Include for message sending
       },
     },
     create: {
@@ -228,6 +232,7 @@ async function syncRoom(userId: string, data: unknown) {
         isDirect: room.isDirect,
         members: room.members,
         bridgeType,
+        matrixRoomId: room.matrixRoomId, // Include for message sending
       },
     },
   });

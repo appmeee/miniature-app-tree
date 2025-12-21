@@ -317,7 +317,15 @@ ipcMain.handle('oauth-callback', async (_, provider, code) => {
 // ============================================================
 
 ipcMain.handle('notification:isSupported', async () => {
-  return notificationService?.isSupported() ?? false;
+  if (!notificationService) {
+    notificationService = getNotificationService();
+    if (mainWindow) {
+      notificationService.setMainWindow(mainWindow);
+    }
+  }
+  const supported = notificationService.isSupported();
+  console.log('[IPC notification:isSupported] Result:', supported);
+  return supported;
 });
 
 ipcMain.handle('notification:show', async (_, options) => {

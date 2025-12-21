@@ -9,19 +9,27 @@ export async function POST(_request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Delete the iMessage channel for this user
-    const deleted = await prisma.channel.deleteMany({
+    // Delete the iMessage channel for this user (if any)
+    const deletedChannel = await prisma.channel.deleteMany({
       where: {
         userId: session.user.id,
         type: 'IMESSAGE',
       },
     });
 
-    if (deleted.count === 0) {
+    // Also update/delete the MatrixBridge record for iMessage
+    const deletedBridge = await prisma.matrixBridge.deleteMany({
+      where: {
+        userId: session.user.id,
+        bridgeType: 'IMESSAGE',
+      },
+    });
+
+    if (deletedChannel.count === 0 && deletedBridge.count === 0) {
       return NextResponse.json({ error: 'No iMessage connection found' }, { status: 404 });
     }
 
-    console.log(`[iMessage] Disconnected for user ${session.user.id}`);
+    console.log(`[iMessage] Disconnected for user ${session.user.id} (channel: ${deletedChannel.count}, bridge: ${deletedBridge.count})`);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -35,6 +35,41 @@ interface MatrixMessage {
   isEncrypted?: boolean;
 }
 
+// Notification types
+interface NotificationOptions {
+  title: string;
+  body: string;
+  icon?: string;
+  silent?: boolean;
+  urgency?: 'low' | 'normal' | 'critical';
+}
+
+interface MessageNotificationParams {
+  senderName: string;
+  message: string;
+  conversationId: string;
+  channelType: string;
+  avatar?: string;
+}
+
+interface NotificationPreferences {
+  enabled: boolean;
+  soundEnabled: boolean;
+  badgeEnabled: boolean;
+  notifyFor: {
+    allMessages: boolean;
+    directMessages: boolean;
+    mentions: boolean;
+    priority: boolean;
+  };
+  channels: Record<string, boolean>;
+  doNotDisturb: {
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+  };
+}
+
 // ElectronAPI type (mirrors preload script)
 interface ElectronAPI {
   getAppVersion: () => Promise<string>;
@@ -48,6 +83,19 @@ interface ElectronAPI {
   navigate: (path: string) => Promise<void>;
   onOAuthCallback: (callback: (data: { provider: string; code: string }) => void) => () => void;
   onFullscreenChanged: (callback: (isFullscreen: boolean) => void) => () => void;
+  notifications: {
+    isSupported: () => Promise<boolean>;
+    show: (options: NotificationOptions) => Promise<boolean>;
+    showMessage: (params: MessageNotificationParams) => Promise<boolean>;
+    getPreferences: () => Promise<NotificationPreferences>;
+    setPreferences: (updates: Partial<NotificationPreferences>) => Promise<boolean>;
+    setChannelEnabled: (channelType: string, enabled: boolean) => Promise<boolean>;
+    setBadgeCount: (count: number) => Promise<boolean>;
+    incrementBadge: () => Promise<number>;
+    clearBadge: () => Promise<boolean>;
+    getBadgeCount: () => Promise<number>;
+    resetPreferences: () => Promise<boolean>;
+  };
   matrix: {
     initialize: (config: { homeserverUrl: string; accessToken: string; userId: string; deviceId?: string }) => Promise<void>;
     isConnected: () => Promise<boolean>;
@@ -436,5 +484,92 @@ export function useElectronEncryption() {
   };
 }
 
+/**
+ * Hook to access notification service via Electron
+ */
+export function useElectronNotifications() {
+  const { api, isElectron } = useElectron();
+  const [isSupported, setIsSupported] = useState(false);
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+  const [badgeCount, setBadgeCount] = useState(0);
+
+  useEffect(() => {
+    if (!api?.notifications) {
+      console.log('[useElectronNotifications] No notifications API available');
+      return;
+    }
+
+    // Check if notifications are supported
+    api.notifications.isSupported()
+      .then((supported) => {
+        console.log('[useElectronNotifications] isSupported result:', supported);
+        setIsSupported(supported);
+      })
+      .catch((err) => {
+        console.error('[useElectronNotifications] isSupported error:', err);
+      });
+    api.notifications.getPreferences().then(setPreferences).catch(console.error);
+    api.notifications.getBadgeCount().then(setBadgeCount).catch(console.error);
+  }, [api]);
+
+  const showNotification = useCallback(async (options: NotificationOptions) => {
+    if (!api?.notifications) return false;
+    return api.notifications.show(options);
+  }, [api]);
+
+  const showMessageNotification = useCallback(async (params: MessageNotificationParams) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.showMessage(params);
+    // Increment badge when showing message notification
+    if (result) {
+      const newCount = await api.notifications.incrementBadge();
+      setBadgeCount(newCount);
+    }
+    return result;
+  }, [api]);
+
+  const updatePreferences = useCallback(async (updates: Partial<NotificationPreferences>) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.setPreferences(updates);
+    if (result) {
+      const newPrefs = await api.notifications.getPreferences();
+      setPreferences(newPrefs);
+    }
+    return result;
+  }, [api]);
+
+  const setChannelEnabled = useCallback(async (channelType: string, enabled: boolean) => {
+    if (!api?.notifications) return false;
+    return api.notifications.setChannelEnabled(channelType, enabled);
+  }, [api]);
+
+  const updateBadgeCount = useCallback(async (count: number) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.setBadgeCount(count);
+    if (result) setBadgeCount(count);
+    return result;
+  }, [api]);
+
+  const clearBadge = useCallback(async () => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.clearBadge();
+    if (result) setBadgeCount(0);
+    return result;
+  }, [api]);
+
+  return {
+    isAvailable: isElectron && isSupported,
+    isSupported,
+    preferences,
+    badgeCount,
+    showNotification,
+    showMessageNotification,
+    updatePreferences,
+    setChannelEnabled,
+    updateBadgeCount,
+    clearBadge,
+  };
+}
+
 // Export types
-export type { BridgeType, BridgeStatus, MatrixRoom, MatrixMessage, ElectronAPI };
+export type { BridgeType, BridgeStatus, MatrixRoom, MatrixMessage, ElectronAPI, NotificationPreferences, NotificationOptions, MessageNotificationParams };

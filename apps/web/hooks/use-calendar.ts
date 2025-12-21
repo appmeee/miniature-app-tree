@@ -1,0 +1,266 @@
+"use client"
+
+import { useState, useEffect, useCallback } from 'react'
+import type { CalendarEvent, CalendarInfo } from '@/lib/integrations/calendar/client'
+
+interface UseCalendarOptions {
+  initialView?: 'day' | 'week'
+  initialDate?: Date
+  autoFetch?: boolean
+}
+
+interface CreateEventInput {
+  title: string
+  description?: string
+  location?: string
+  start: Date
+  end: Date
+  allDay?: boolean
+  attendees?: string[]
+  conferenceType?: 'hangoutsMeet' | 'none'
+}
+
+export function useCalendar(options: UseCalendarOptions = {}) {
+  const { initialView = 'day', initialDate = new Date(), autoFetch = true } = options
+
+  const [view, setView] = useState<'day' | 'week'>(initialView)
+  const [currentDate, setCurrentDate] = useState(initialDate)
+  const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [calendars, setCalendars] = useState<CalendarInfo[]>([])
+  const [selectedCalendarId, setSelectedCalendarId] = useState('primary')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Fetch events for current view
+  const fetchEvents = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const params = new URLSearchParams({
+        view,
+        date: currentDate.toISOString(),
+        calendarId: selectedCalendarId,
+      })
+
+      const response = await fetch(`/api/integrations/calendar/events?${params}`)
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch events')
+      }
+
+      // Parse dates from JSON
+      const parsedEvents = data.events.map((event: CalendarEvent) => ({
+        ...event,
+        start: new Date(event.start),
+        end: new Date(event.end),
+      }))
+
+      setEvents(parsedEvents)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch events'
+      setError(message)
+      console.error('Calendar fetch error:', err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [view, currentDate, selectedCalendarId])
+
+  // Fetch user's calendars
+  const fetchCalendars = useCallback(async () => {
+    try {
+      const response = await fetch('/api/integrations/calendar/calendars')
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch calendars')
+      }
+
+      setCalendars(data.calendars)
+
+      // Set primary calendar as default
+      const primary = data.calendars.find((c: CalendarInfo) => c.primary)
+      if (primary) {
+        setSelectedCalendarId(primary.id)
+      }
+    } catch (err) {
+      console.error('Failed to fetch calendars:', err)
+    }
+  }, [])
+
+  // Create event
+  const createEvent = useCallback(async (input: CreateEventInput) => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const response = await fetch('/api/integrations/calendar/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...input,
+          calendarId: selectedCalendarId,
+          start: input.start.toISOString(),
+          end: input.end.toISOString(),
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create event')
+      }
+
+      // Refresh events
+      await fetchEvents()
+
+      return data.event
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to create event'
+      setError(message)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedCalendarId, fetchEvents])
+
+  // Update event
+  const updateEvent = useCallback(async (eventId: string, updates: Partial<CreateEventInput>) => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const response = await fetch('/api/integrations/calendar/events', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId,
+          calendarId: selectedCalendarId,
+          ...updates,
+          start: updates.start?.toISOString(),
+          end: updates.end?.toISOString(),
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to update event')
+      }
+
+      // Refresh events
+      await fetchEvents()
+
+      return data.event
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to update event'
+      setError(message)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedCalendarId, fetchEvents])
+
+  // Delete event
+  const deleteEvent = useCallback(async (eventId: string) => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const params = new URLSearchParams({
+        eventId,
+        calendarId: selectedCalendarId,
+      })
+
+      const response = await fetch(`/api/integrations/calendar/events?${params}`, {
+        method: 'DELETE',
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete event')
+      }
+
+      // Refresh events
+      await fetchEvents()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to delete event'
+      setError(message)
+      throw err
+    } finally {
+      setIsLoading(false)
+    }
+  }, [selectedCalendarId, fetchEvents])
+
+  // Navigation
+  const goToToday = useCallback(() => {
+    setCurrentDate(new Date())
+  }, [])
+
+  const goToPrevious = useCallback(() => {
+    const newDate = new Date(currentDate)
+    if (view === 'day') {
+      newDate.setDate(newDate.getDate() - 1)
+    } else {
+      newDate.setDate(newDate.getDate() - 7)
+    }
+    setCurrentDate(newDate)
+  }, [currentDate, view])
+
+  const goToNext = useCallback(() => {
+    const newDate = new Date(currentDate)
+    if (view === 'day') {
+      newDate.setDate(newDate.getDate() + 1)
+    } else {
+      newDate.setDate(newDate.getDate() + 7)
+    }
+    setCurrentDate(newDate)
+  }, [currentDate, view])
+
+  const goToDate = useCallback((date: Date) => {
+    setCurrentDate(date)
+  }, [])
+
+  // Auto-fetch on mount and when view/date changes
+  useEffect(() => {
+    if (autoFetch) {
+      fetchCalendars()
+    }
+  }, [autoFetch, fetchCalendars])
+
+  useEffect(() => {
+    if (autoFetch && calendars.length > 0) {
+      fetchEvents()
+    }
+  }, [autoFetch, calendars.length, fetchEvents])
+
+  return {
+    // State
+    view,
+    currentDate,
+    events,
+    calendars,
+    selectedCalendarId,
+    isLoading,
+    error,
+
+    // Setters
+    setView,
+    setSelectedCalendarId,
+
+    // Actions
+    fetchEvents,
+    fetchCalendars,
+    createEvent,
+    updateEvent,
+    deleteEvent,
+
+    // Navigation
+    goToToday,
+    goToPrevious,
+    goToNext,
+    goToDate,
+  }
+}
