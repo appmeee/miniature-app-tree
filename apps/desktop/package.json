@@ -58,9 +58,14 @@
     "files": [
       "dist/**/*",
       "resources/**/*",
+      "assets/**/*",
       "!node_modules/**/*"
     ],
     "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      },
       {
         "from": "resources/web",
         "to": "web"

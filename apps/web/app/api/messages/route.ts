@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { prisma } from '@/lib/db/prisma'
 import { z } from 'zod'
 import { auditLogger } from '@/lib/monitoring/audit-logger'
+import { createTracker, getPerformanceHeaders, saveTrackerMetrics } from '@/lib/performance/tracker'
 
 // Simple rate limiter implementation
 class RateLimiter {
@@ -69,9 +70,11 @@ async function resolveConversationId(rawId: string, userId: string): Promise<str
 
 // Zero Trust API: Get messages
 export async function GET(request: NextRequest) {
+  const perf = createTracker()
+
   try {
     // 1. Authenticate user
-    const session = await auth()
+    const session = await perf.timeAsync('auth', 'api', () => auth())
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -105,7 +108,11 @@ export async function GET(request: NextRequest) {
     })
 
     // 4. Resolve conversation ID (handles Matrix room IDs like "matrix:!roomId:server")
-    const resolvedConversationId = await resolveConversationId(params.conversationId, session.user.id)
+    const resolvedConversationId = await perf.timeAsync(
+      'resolveConversationId',
+      'db',
+      () => resolveConversationId(params.conversationId, session.user.id)
+    )
 
     if (!resolvedConversationId) {
       // Matrix room not synced yet - return empty messages
@@ -119,12 +126,16 @@ export async function GET(request: NextRequest) {
     }
 
     // 5. Verify user has access to conversation (Zero Trust - verify every access)
-    const conversation = await prisma.conversation.findFirst({
-      where: {
-        id: resolvedConversationId,
-        userId: session.user.id
-      }
-    })
+    const conversation = await perf.timeAsync(
+      'db.conversation.findFirst',
+      'db',
+      () => prisma.conversation.findFirst({
+        where: {
+          id: resolvedConversationId,
+          userId: session.user.id
+        }
+      })
+    )
 
     if (!conversation) {
       await auditLogger.logSuspiciousActivity(
@@ -137,29 +148,57 @@ export async function GET(request: NextRequest) {
     }
 
     // 6. Fetch messages with pagination
-    const messages = await prisma.message.findMany({
-      where: {
-        conversationId: resolvedConversationId,
-        userId: session.user.id // Double-check user ownership
-      },
-      take: params.limit,
-      ...(params.cursor && {
-        cursor: { id: params.cursor },
-        skip: 1
-      }),
-      orderBy: { sentAt: 'asc' },
-      select: {
-        id: true,
-        from: true,
-        content: true,
-        sentAt: true,
-        isRead: true,
-        direction: true,
-        channel: {
-          select: { type: true, name: true }
+    const messages = await perf.timeAsync(
+      'db.messages.findMany',
+      'db',
+      () => prisma.message.findMany({
+        where: {
+          conversationId: resolvedConversationId,
+          userId: session.user.id // Double-check user ownership
+        },
+        take: params.limit,
+        ...(params.cursor && {
+          cursor: { id: params.cursor },
+          skip: 1
+        }),
+        orderBy: { sentAt: 'asc' },
+        select: {
+          id: true,
+          from: true,
+          content: true,
+          htmlContent: true,
+          sentAt: true,
+          isRead: true,
+          direction: true,
+          metadata: true,
+          channel: {
+            select: { type: true, name: true }
+          }
         }
-      }
-    })
+      }),
+      { conversationId: resolvedConversationId, limit: params.limit }
+    )
+
+    // 6b. Mark fetched messages and conversation as read (async, non-blocking)
+    const unreadMessageIds = messages.filter(m => !m.isRead).map(m => m.id)
+    if (unreadMessageIds.length > 0) {
+      // Update messages asynchronously (don't await to keep response fast)
+      prisma.message.updateMany({
+        where: {
+          id: { in: unreadMessageIds },
+          userId: session.user.id
+        },
+        data: { isRead: true }
+      }).then(() => {
+        // Also update conversation read status
+        return prisma.conversation.update({
+          where: { id: resolvedConversationId },
+          data: { isRead: true }
+        })
+      }).catch(err => {
+        console.error('Failed to mark messages as read:', err)
+      })
+    }
 
     // 7. Audit successful access
     await auditLogger.logMessageActivity(
@@ -169,16 +208,31 @@ export async function GET(request: NextRequest) {
       'API'
     )
 
-    // 8. Return response with security headers
+    // 8. Print performance report
+    perf.printReport(`GET /api/messages (${messages.length} messages)`)
+
+    // Save metrics to database (async, don't await)
+    saveTrackerMetrics(perf, {
+      endpoint: '/api/messages',
+      method: 'GET',
+      statusCode: 200,
+      userId: session.user.id,
+      responseSize: JSON.stringify(messages).length,
+    })
+
+    // 9. Return response with security headers
+    // Include conversation externalId for Gmail thread replies
     return NextResponse.json(
       {
         messages,
-        nextCursor: messages.length === params.limit ? messages[messages.length - 1]?.id : null
+        nextCursor: messages.length === params.limit ? messages[messages.length - 1]?.id : null,
+        threadId: conversation.externalId || null
       },
       {
         headers: {
           'Cache-Control': 'no-store, no-cache, must-revalidate',
-          'X-Content-Type-Options': 'nosniff'
+          'X-Content-Type-Options': 'nosniff',
+          ...getPerformanceHeaders(perf)
         }
       }
     )

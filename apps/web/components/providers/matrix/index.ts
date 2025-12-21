@@ -58,6 +58,7 @@ export {
   setReadReceiptPrivacy,
   syncMessageToPrisma,
   syncRoomToPrisma,
+  syncAllRoomsToPrisma,
   deleteStaleRoomMappings,
   clearSyncedMessagesCache,
   isMessageSynced,

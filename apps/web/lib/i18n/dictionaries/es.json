@@ -198,7 +198,8 @@
       "all": "Todos",
       "unread": "No leídos",
       "priority": "Prioridad",
-      "archived": "Archivados"
+      "archived": "Archivados",
+      "hideEmpty": "Ocultar vacíos"
     }
   },
   "conversation": {

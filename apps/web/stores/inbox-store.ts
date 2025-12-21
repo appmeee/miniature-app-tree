@@ -12,6 +12,7 @@ export type UnifiedMessage = {
     };
     subject?: string;
     content: string;
+    htmlContent?: string; // HTML content for rich email rendering
     timestamp: Date | string;
     isRead: boolean;
     category: 'important' | 'updates' | 'social' | 'promotions' | 'forums';
