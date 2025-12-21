@@ -5,22 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, CheckCircle, Monitor, Download, ExternalLink } from 'lucide-react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
-
-// Chrome extension API types
-declare global {
-  interface Window {
-    chrome?: {
-      runtime?: {
-        sendMessage: (
-          extensionId: string,
-          message: { type: string },
-          callback: (response: { success: boolean; token?: string; cookie?: string; version?: string; error?: string }) => void
-        ) => void;
-        lastError?: { message: string };
-      };
-    };
-  }
-}
+import '@/types/chrome-extension.d';
 
 interface SlackLoginProps {
   onSuccess: () => void;
@@ -106,7 +91,9 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
             console.error('[SlackLogin] Could not get credentials from extension');
             return;
           }
-          setPendingCredentials({ token: response.token, cookie: response.cookie });
+          if (response.token && response.cookie) {
+            setPendingCredentials({ token: response.token, cookie: response.cookie });
+          }
         }
       );
     }
