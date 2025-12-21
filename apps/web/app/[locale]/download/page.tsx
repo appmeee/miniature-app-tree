@@ -9,7 +9,6 @@ import {
   Monitor,
   CheckCircle2,
   Download,
-  ExternalLink,
   Shield,
   Loader2
 } from 'lucide-react';
