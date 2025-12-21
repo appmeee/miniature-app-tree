@@ -13,13 +13,30 @@ on:
 
 env:
   MAUTRIX_IMESSAGE_COMMIT: "master"
+  R2_BUCKET: appmeee
 
 jobs:
   build-macos:
     name: Build macOS
     runs-on: macos-14
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dmg_name: ${{ steps.dmg.outputs.name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Get version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/}"
+          fi
+          # Remove 'v' prefix if present for clean version number
+          VERSION_CLEAN="${VERSION#v}"
+          echo "version=$VERSION_CLEAN" >> $GITHUB_OUTPUT
+          echo "tag=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -94,6 +111,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Find DMG file
+        id: dmg
+        run: |
+          DMG_PATH=$(find apps/desktop/release -name "*.dmg" -type f | head -1)
+          DMG_NAME=$(basename "$DMG_PATH")
+          echo "path=$DMG_PATH" >> $GITHUB_OUTPUT
+          echo "name=$DMG_NAME" >> $GITHUB_OUTPUT
+
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
@@ -103,10 +128,66 @@ jobs:
             apps/desktop/release/**/*.zip
           retention-days: 30
 
-  release:
-    name: Create Release
+  # Upload to Cloudflare R2 for public download from appmeee.com
+  publish-r2:
+    name: Publish to Cloudflare R2
     runs-on: ubuntu-latest
     needs: [build-macos]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AppMeee-Desktop-macOS
+          path: release
+
+      - name: Find DMG file
+        id: dmg
+        run: |
+          DMG_PATH=$(find release -name "*.dmg" -type f | head -1)
+          echo "path=$DMG_PATH" >> $GITHUB_OUTPUT
+          echo "Found DMG: $DMG_PATH"
+
+      - name: Install wrangler
+        run: npm install -g wrangler
+
+      - name: Upload to Cloudflare R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          VERSION="${{ needs.build-macos.outputs.version }}"
+          DMG_PATH="${{ steps.dmg.outputs.path }}"
+
+          echo "Uploading version $VERSION to R2..."
+
+          # Upload versioned DMG
+          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-${VERSION}.dmg" \
+            --file="$DMG_PATH" \
+            --content-type="application/x-apple-diskimage"
+
+          # Upload as latest (for direct download link)
+          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-latest.dmg" \
+            --file="$DMG_PATH" \
+            --content-type="application/x-apple-diskimage"
+
+          # Create/update version manifest for the download page
+          echo "{\"version\":\"${VERSION}\",\"updated\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"files\":{\"macos\":{\"dmg\":\"AppMeee-${VERSION}.dmg\",\"size\":$(stat -c%s "$DMG_PATH" 2>/dev/null || stat -f%z "$DMG_PATH")}}}" > version.json
+
+          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/version.json" \
+            --file="version.json" \
+            --content-type="application/json"
+
+          echo "Upload complete!"
+          echo "Download URL: https://downloads.appmeee.com/desktop/AppMeee-${VERSION}.dmg"
+          echo "Latest URL: https://downloads.appmeee.com/desktop/AppMeee-latest.dmg"
+
+  # Optional: Create internal GitHub release for team reference (not public)
+  internal-release:
+    name: Create Internal Release
+    runs-on: ubuntu-latest
+    needs: [build-macos, publish-r2]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
@@ -119,11 +200,11 @@ jobs:
           name: AppMeee-Desktop-macOS
           path: release
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release (Internal)
         uses: softprops/action-gh-release@v2
         with:
           name: AppMeee ${{ github.ref_name }}
-          draft: false
+          draft: true  # Keep as draft since repo is private
           prerelease: false
           generate_release_notes: true
           files: |
@@ -131,31 +212,19 @@ jobs:
           body: |
             ## AppMeee ${{ github.ref_name }}
 
-            Unified messaging platform for busy professionals.
+            **Internal release - for team reference only.**
 
-            ### Downloads
+            Public download available at: https://appmeee.com/download
 
-            - **macOS (Apple Silicon)**: Download the DMG below
-            - Intel Macs can run via Rosetta 2
+            ### Download URLs (Public)
 
-            ### Installation
-
-            1. Download the DMG
-            2. Open the DMG and drag AppMeee to Applications
-            3. Launch AppMeee Desktop
-            4. Grant Full Disk Access permission (System Settings > Privacy & Security)
-            5. Sign in with your account
+            - **Latest**: https://downloads.appmeee.com/desktop/AppMeee-latest.dmg
+            - **This version**: https://downloads.appmeee.com/desktop/AppMeee-${{ needs.build-macos.outputs.version }}.dmg
 
             ### Requirements
 
             - macOS 12.0 or later
             - Apple Silicon Mac (Intel Macs supported via Rosetta 2)
             - Full Disk Access permission (required for iMessage sync)
-
-            ### Included Components
-
-            - AppMeee Desktop application
-            - mautrix-imessage bridge (bundled)
-            - Matrix E2E encryption support
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
