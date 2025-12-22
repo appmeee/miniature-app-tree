@@ -438,13 +438,40 @@ export class GmailClient {
   }
 
   async disconnect(): Promise<void> {
-    await prisma.channel.updateMany({
+    // Get the channel to retrieve stored tokens
+    const channel = await prisma.channel.findFirst({
       where: {
         userId: this.userId,
         type: ChannelType.GMAIL,
       },
-      data: {
-        isActive: false,
+    });
+
+    // Revoke the OAuth token with Google
+    if (channel?.credentials) {
+      try {
+        const tokens = await decryptCredentials(channel.credentials as string);
+        const tokenToRevoke = tokens.access_token || tokens.refresh_token;
+
+        if (tokenToRevoke) {
+          // Revoke token using Google's OAuth revoke endpoint
+          await fetch(`https://oauth2.googleapis.com/revoke?token=${tokenToRevoke}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+          });
+        }
+      } catch (error) {
+        // Log but don't fail - we still want to clean up locally even if revoke fails
+        console.error('Failed to revoke Google OAuth token:', error);
+      }
+    }
+
+    // Delete the channel and credentials from database (not just deactivate)
+    await prisma.channel.deleteMany({
+      where: {
+        userId: this.userId,
+        type: ChannelType.GMAIL,
       },
     });
   }

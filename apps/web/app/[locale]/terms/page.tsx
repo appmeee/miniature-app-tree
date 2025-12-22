@@ -116,7 +116,7 @@ export default function TermsPage() {
               <li>AI-generated content may contain errors, inaccuracies, or inappropriate suggestions</li>
               <li><strong>You are solely responsible</strong> for reviewing and approving any AI-generated content before sending</li>
               <li>AI features may be modified, suspended, or discontinued at any time</li>
-              <li>Message content may be processed by third-party AI providers (e.g., OpenAI) subject to their terms</li>
+              <li>When you explicitly use AI features, message content is sent to third-party AI providers (e.g., OpenAI) for processing and is not stored by us</li>
               <li>We do not guarantee the accuracy, completeness, or appropriateness of AI outputs</li>
               <li><strong>We are not liable</strong> for any consequences resulting from reliance on AI-generated content</li>
             </ul>
@@ -129,7 +129,7 @@ export default function TermsPage() {
                 <strong>Our Property:</strong> The AppMeee service, including its design, code, features, logos, trademarks, and documentation, is owned by VoxMatch and protected by intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission.
               </p>
               <p className="leading-relaxed">
-                <strong>Your Content:</strong> You retain ownership of content you create or transmit through AppMeee. By using our service, you grant us a worldwide, non-exclusive, royalty-free license to use, store, and process your content solely to provide and improve the service. This license terminates when you delete your content or account.
+                <strong>Your Content:</strong> You retain full ownership of your messages and content. <strong>We do not store your message content on our servers.</strong> Messages are accessed in real-time from your connected platforms and displayed locally. When you use AI features, content is processed transiently and not retained. This privacy-first approach means your data remains under your control.
               </p>
               <p className="leading-relaxed">
                 <strong>Feedback:</strong> Any feedback, suggestions, or ideas you provide about AppMeee become our property without obligation to you.
