@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useElectron } from '@/hooks/use-electron'
+import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
 
 interface CommandItem {
   id: string
@@ -152,6 +153,9 @@ export function CommandPalette({
 
   // Desktop app detection
   const { isElectron, api } = useElectron()
+
+  // Platform-specific modifier symbols
+  const { cmd } = useModifierSymbol()
 
   // Check if input is an AI command
   const aiCommand = React.useMemo(() => parseAICommand(search), [search])
@@ -418,15 +422,22 @@ export function CommandPalette({
             aria-label="Command search"
             aria-describedby="command-description"
           />
-          <div className="flex items-center gap-3 text-xs text-muted-foreground ml-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground ml-4">
             {isElectron && (
-              <span className="flex items-center gap-1.5 text-green-600 font-medium">
+              <span className="flex items-center gap-1.5 text-green-600 font-medium mr-1">
                 <Wifi className="h-3.5 w-3.5" />
                 Desktop
               </span>
             )}
-            <kbd className="px-2 py-1 bg-muted/80 rounded-md font-mono text-[10px]">↵</kbd>
-            <span className="text-muted-foreground/70">Select</span>
+            <div className="flex items-center gap-1">
+              <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">{cmd}</kbd>
+              <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">K</kbd>
+            </div>
+            <span className="text-muted-foreground/60 mx-1">|</span>
+            <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">↵</kbd>
+            <span className="text-muted-foreground/70">Run</span>
+            <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">Esc</kbd>
+            <span className="text-muted-foreground/70">Close</span>
           </div>
         </div>
 
