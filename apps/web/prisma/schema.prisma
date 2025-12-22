@@ -505,3 +505,28 @@ model UserPreferences {
 
   @@index([userId])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAITLIST - Pre-launch signups for desktop app
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Waitlist {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  source    String?  @default("download_page") // Where they signed up from
+  status    WaitlistStatus @default(PENDING)
+  notes     String?  // Internal notes
+  invitedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum WaitlistStatus {
+  PENDING
+  INVITED
+  JOINED
+}
