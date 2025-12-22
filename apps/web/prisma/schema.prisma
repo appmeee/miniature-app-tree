@@ -62,6 +62,25 @@ model Session {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+// Verification tokens for email verification and password reset
+model VerificationToken {
+  id         String   @id @default(cuid())
+  email      String
+  token      String   @unique
+  type       TokenType
+  expires    DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([email, token])
+  @@index([email])
+  @@index([expires])
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 // Channel represents a connected messaging channel (Gmail, Slack, Discord, etc.)
 model Channel {
   id             String    @id @default(cuid())
@@ -504,4 +523,29 @@ model UserPreferences {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WAITLIST - Pre-launch signups for desktop app
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Waitlist {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  source    String?  @default("download_page") // Where they signed up from
+  status    WaitlistStatus @default(PENDING)
+  notes     String?  // Internal notes
+  invitedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum WaitlistStatus {
+  PENDING
+  INVITED
+  JOINED
 }

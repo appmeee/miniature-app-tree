@@ -28,6 +28,7 @@ import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
 import { formatDistanceToNow } from 'date-fns'
 import { useDebounce } from '@/hooks/use-debounce'
 
@@ -93,6 +94,9 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
 
   // Matrix context for searching rooms
   const { rooms, isConnected: matrixConnected } = useMatrixCore()
+
+  // Platform-specific modifier symbols
+  const { cmd } = useModifierSymbol()
 
   // Load recent searches from localStorage
   useEffect(() => {
@@ -663,7 +667,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
               </div>
             </div>
             <div className="flex items-center gap-1">
-              Press <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">⌘</kbd><kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">F</kbd> to search anytime
+              Press <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">{cmd}</kbd><kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">F</kbd> to search anytime
             </div>
           </div>
         </div>
