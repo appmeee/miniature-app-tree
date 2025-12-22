@@ -11,7 +11,8 @@ import { ContactsPanel } from '@/components/contacts'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { SearchModal } from '@/components/search/search-modal'
 import { SettingsModal } from '@/components/settings/settings-modal'
-import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
+import { useKeyboardNavigation, useModifierSymbol } from '@/hooks/use-keyboard-navigation'
+import { APP_SHORTCUTS } from '@/lib/keyboard-shortcuts'
 import { useAI } from '@/hooks/use-ai'
 import { useElectron } from '@/hooks/use-electron'
 import { Button } from '@/components/ui/button'
@@ -578,32 +579,26 @@ export default function Home() {
     console.log(`Playing sound: ${sound}`)
   }
 
-  // Keyboard shortcuts
+  // Platform-specific modifier symbols
+  const { cmd } = useModifierSymbol()
+
+  // Keyboard shortcuts - using centralized config from lib/keyboard-shortcuts.ts
   useKeyboardNavigation([
     {
-      key: 'k',
-      cmd: true,
+      ...APP_SHORTCUTS.commandPalette,
       action: () => setCommandPaletteOpen(true),
-      description: 'Open command palette'
     },
     {
-      key: 'f',
-      cmd: true,
+      ...APP_SHORTCUTS.search,
       action: () => setSearchOpen(true),
-      description: 'Open search'
     },
     {
-      key: 'p',
-      cmd: true,
+      ...APP_SHORTCUTS.togglePriorityPanel,
       action: () => setPriorityPanelOpen(!priorityPanelOpen),
-      description: 'Toggle priority panel'
     },
     {
-      key: 'f',
-      cmd: true,
-      shift: true,
+      ...APP_SHORTCUTS.toggleFocusMode,
       action: () => setViewMode(viewMode === 'focus' ? 'default' : 'focus'),
-      description: 'Toggle focus mode'
     }
   ])
 
@@ -696,7 +691,7 @@ export default function Home() {
                     <kbd className={cn(
                       "px-2 py-0.5 text-xs rounded border",
                       isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
-                    )}>⌘</kbd>
+                    )}>{cmd}</kbd>
                     <kbd className={cn(
                       "px-2 py-0.5 text-xs rounded border",
                       isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
