@@ -42,10 +42,12 @@ export default function PrivacyPage() {
                 <p className="leading-relaxed">To provide our unified inbox feature, we request access to your messaging platforms (Discord, Slack, Gmail, iMessage, etc.). We collect:</p>
                 <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
                   <li>OAuth tokens (encrypted at rest)</li>
-                  <li>Message content, metadata, and attachments</li>
                   <li>Contact information from connected services</li>
                   <li>Channel/conversation membership data</li>
                 </ul>
+                <p className="leading-relaxed mt-3 text-sm bg-green-50 dark:bg-green-950/30 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                  <strong>Important:</strong> We do NOT store your message content or email bodies on our servers. Messages and emails are fetched in real-time from your connected platforms and displayed locally on your device. Your conversations remain on the original platforms.
+                </p>
               </div>
               <div>
                 <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Server Logs and Analytics</h3>
@@ -76,7 +78,7 @@ export default function PrivacyPage() {
                 <li><strong>Do not allow humans to read</strong> your Google data unless you provide affirmative consent, it is necessary for security purposes, to comply with law, or the data is aggregated and anonymized for internal operations</li>
               </ul>
               <p className="mt-4 text-sm bg-blue-100 dark:bg-blue-900/50 p-3 rounded-lg">
-                <strong>Gmail Access:</strong> We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. We do not modify or delete your existing emails.
+                <strong>Gmail Access:</strong> We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. <strong>Email content and bodies are NOT stored on our servers</strong> - they are fetched in real-time and displayed locally on your device. We do not modify or delete your existing emails.
               </p>
             </div>
           </section>
@@ -85,8 +87,8 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">4. How We Use Your Information</h2>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
               <li>To provide, maintain, and improve our unified messaging service</li>
-              <li>To sync and display messages across your connected platforms</li>
-              <li>To generate AI-powered smart replies and message summaries using secure third-party AI services</li>
+              <li>To fetch and display messages in real-time from your connected platforms (messages are not stored on our servers)</li>
+              <li>To generate AI-powered smart replies when you explicitly request them (content is processed transiently and not retained)</li>
               <li>To send service-related notifications and security alerts</li>
               <li>To detect, prevent, and address technical issues and security threats</li>
               <li>To comply with legal obligations and enforce our Terms of Service</li>
@@ -105,7 +107,7 @@ export default function PrivacyPage() {
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">AI Services</h4>
-                <p className="text-sm mt-1">Third-party AI providers for smart reply generation (message content may be processed with your consent)</p>
+                <p className="text-sm mt-1">When you explicitly use AI features, message content is sent to third-party AI providers for processing. This data is processed transiently and not stored by us or the AI provider beyond the request.</p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
                 <h4 className="font-medium text-slate-900 dark:text-white">Matrix Protocol</h4>
@@ -132,13 +134,13 @@ export default function PrivacyPage() {
             <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">7. Data Retention and Deletion</h2>
             <div className="space-y-4 text-slate-600 dark:text-gray-300">
               <p className="leading-relaxed">
-                <strong>Active Accounts:</strong> We retain your data for as long as your account is active and as needed to provide our services.
+                <strong>Active Accounts:</strong> We retain your account information (email, preferences, connected service tokens) for as long as your account is active.
               </p>
               <p className="leading-relaxed">
-                <strong>Account Deletion:</strong> Upon account deletion request, we will delete your personal data in a reasonable timeframe, except where we are required to retain it for legal or regulatory purposes.
+                <strong>Account Deletion:</strong> Upon account deletion request, we will delete your personal data within 30 days, except where we are required to retain it for legal or regulatory purposes.
               </p>
               <p className="leading-relaxed">
-                <strong>Message Data:</strong> Synced messages are retained while your account is active. You can delete individual messages or disconnect services at any time.
+                <strong>Message Data:</strong> We do not store your message content. Messages are fetched in real-time from your connected platforms and displayed locally. When you disconnect a service, we revoke access tokens immediately.
               </p>
             </div>
           </section>
