@@ -10,7 +10,8 @@ import {
   CheckCircle2,
   Download,
   Shield,
-  Loader2
+  Loader2,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
@@ -56,6 +57,21 @@ function formatBytes(bytes: number): string {
 export default function DownloadPage() {
   const [isDownloading, setIsDownloading] = useState<'desktop' | 'extension' | null>(null);
   const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
+  const [accessCode, setAccessCode] = useState('');
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [codeError, setCodeError] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  // Check if already unlocked from stored token
+  useEffect(() => {
+    const token = localStorage.getItem('download-token');
+    if (token) {
+      // Verify token is still valid
+      fetch(`/api/download/verify?token=${encodeURIComponent(token)}`)
+        .then(res => res.ok && setIsUnlocked(true))
+        .catch(() => localStorage.removeItem('download-token'));
+    }
+  }, []);
 
   // Fetch latest version info
   useEffect(() => {
@@ -64,6 +80,31 @@ export default function DownloadPage() {
       .then(data => data && setVersionInfo(data))
       .catch(() => {}); // Silently fail, use defaults
   }, []);
+
+  const handleUnlock = async () => {
+    setIsVerifying(true);
+    setCodeError(false);
+
+    try {
+      const res = await fetch('/api/download/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: accessCode }),
+      });
+
+      if (res.ok) {
+        const { token } = await res.json();
+        localStorage.setItem('download-token', token);
+        setIsUnlocked(true);
+      } else {
+        setCodeError(true);
+      }
+    } catch {
+      setCodeError(true);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
 
   const version = versionInfo?.version || CURRENT_VERSION;
   const desktopSize = versionInfo?.files?.macos?.size;
@@ -112,6 +153,61 @@ export default function DownloadPage() {
           <p className="text-xl text-slate-600 dark:text-gray-400 mb-12 max-w-xl mx-auto">
             The best way to use AppMeee. Native performance with iMessage integration.
           </p>
+
+          {/* Access Gate */}
+          {!isUnlocked ? (
+            <div className="max-w-md mx-auto">
+              <div className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg">
+                <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
+                  <Lock className="h-8 w-8 text-slate-500 dark:text-gray-400" />
+                </div>
+                <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
+                  Alpha Access Required
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-gray-500 mb-6">
+                  AppMeee is currently in private alpha. Enter your access code to download.
+                </p>
+                <div className="space-y-4">
+                  <input
+                    type="text"
+                    value={accessCode}
+                    onChange={(e) => {
+                      setAccessCode(e.target.value);
+                      setCodeError(false);
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
+                    placeholder="Enter access code"
+                    className={`w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-black/30 border ${
+                      codeError
+                        ? 'border-red-500 dark:border-red-500'
+                        : 'border-slate-200 dark:border-white/10'
+                    } text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent`}
+                  />
+                  {codeError && (
+                    <p className="text-sm text-red-500">Invalid access code. Please try again.</p>
+                  )}
+                  <Button
+                    onClick={handleUnlock}
+                    disabled={isVerifying || !accessCode.trim()}
+                    className="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 disabled:opacity-50"
+                  >
+                    {isVerifying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Verifying...
+                      </>
+                    ) : (
+                      'Unlock Downloads'
+                    )}
+                  </Button>
+                </div>
+                <p className="mt-6 text-xs text-slate-400 dark:text-gray-600">
+                  Don&apos;t have a code? <a href="mailto:contact@appmeee.com" className="text-teal-600 dark:text-teal-400 hover:underline">Request access</a>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
 
           {/* Desktop Download */}
           <div className="mb-8">
@@ -310,6 +406,8 @@ export default function DownloadPage() {
               </Button>
             </Link>
           </div>
+            </>
+          )}
         </motion.div>
       </main>
 
