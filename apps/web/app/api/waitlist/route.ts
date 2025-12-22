@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (resend && adminEmail) {
       try {
         await resend.emails.send({
-          from: 'AppMeee <welcome@voxmatch.org>',
+          from: 'AppMeee <welcome@mail.appmeee.com>',
           to: adminEmail,
           subject: `New Waitlist Signup: ${email}`,
           html: `

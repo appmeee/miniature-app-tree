@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     if (resend) {
       try {
         await resend.emails.send({
-          from: 'AppMeee <welcome@voxmatch.org>',
+          from: 'AppMeee <welcome@mail.appmeee.com>',
           to: email,
           subject: "You're Invited to AppMeee!",
           html: `
