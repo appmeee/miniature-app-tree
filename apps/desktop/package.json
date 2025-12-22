@@ -36,9 +36,7 @@
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
-      "notarize": {
-        "teamId": "ZRZD4H537S"
-      },
+      "notarize": true,
       "extendInfo": {
         "LSMinimumSystemVersion": "10.15.0"
       }
