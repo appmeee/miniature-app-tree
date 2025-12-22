@@ -1,16 +1,25 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useMemo } from 'react'
 
 interface KeyboardShortcut {
   key: string
   ctrl?: boolean
-  cmd?: boolean
+  cmd?: boolean  // Cross-platform: ⌘ on Mac, Ctrl on Windows/Linux
   shift?: boolean
   alt?: boolean
   action: () => void
   description: string
 }
 
+// Detect platform for keyboard shortcuts
+function isMacOS(): boolean {
+  if (typeof window === 'undefined') return false
+  return navigator.platform.toUpperCase().indexOf('MAC') >= 0 ||
+         navigator.userAgent.toUpperCase().indexOf('MAC') >= 0
+}
+
 export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
+  const isMac = useMemo(() => isMacOS(), [])
+
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     // Check if user is typing in an input field
     const target = event.target as HTMLElement
@@ -25,10 +34,23 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
         continue
       }
 
+      // ctrl: true -> requires Ctrl on all platforms (or Cmd on Mac as alternative)
       const isCtrlPressed = shortcut.ctrl ? (event.ctrlKey || event.metaKey) : true
-      const isCmdPressed = shortcut.cmd ? event.metaKey : true
+
+      // cmd: true -> requires Cmd (⌘) on Mac, Ctrl on Windows/Linux
+      // This is the standard cross-platform pattern (like ⌘K / Ctrl+K)
+      const isCmdPressed = shortcut.cmd
+        ? (isMac ? event.metaKey : event.ctrlKey)
+        : true
+
       const isShiftPressed = shortcut.shift ? event.shiftKey : !shortcut.shift || event.shiftKey
       const isAltPressed = shortcut.alt ? event.altKey : !shortcut.alt || event.altKey
+
+      // Prevent firing if wrong modifier is pressed (avoid Ctrl+K on Mac triggering ⌘K shortcut)
+      if (shortcut.cmd && !shortcut.ctrl) {
+        const wrongModifier = isMac ? event.ctrlKey : event.metaKey
+        if (wrongModifier && !event.metaKey && !event.ctrlKey) continue
+      }
 
       if (
         event.key.toLowerCase() === shortcut.key.toLowerCase() &&
@@ -42,7 +64,7 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
         break
       }
     }
-  }, [shortcuts])
+  }, [shortcuts, isMac])
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)
@@ -50,4 +72,13 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
   }, [handleKeyDown])
 
   return shortcuts
+}
+
+// Export helper for UI to show correct modifier symbol
+export function useModifierSymbol(): { cmd: string; alt: string } {
+  const isMac = useMemo(() => isMacOS(), [])
+  return {
+    cmd: isMac ? '⌘' : 'Ctrl',
+    alt: isMac ? '⌥' : 'Alt',
+  }
 }
