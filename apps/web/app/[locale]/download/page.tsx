@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  MessageSquare,
   ArrowLeft,
   Apple,
   CheckCircle2,
@@ -11,7 +10,6 @@ import {
   Mail,
   Sparkles,
   Users,
-  Bell
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
@@ -78,10 +76,12 @@ export default function DownloadPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          {/* Icon */}
-          <div className="w-24 h-24 mx-auto mb-8 rounded-3xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-2xl shadow-teal-500/20">
-            <MessageSquare className="h-12 w-12 text-white" />
-          </div>
+          {/* Logo */}
+          <img
+            src="/apple-icon.png"
+            alt="AppMeee"
+            className="w-24 h-24 mx-auto mb-8 rounded-3xl shadow-2xl shadow-teal-500/20"
+          />
 
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
             AppMeee for Mac
@@ -100,9 +100,6 @@ export default function DownloadPage() {
           <div className="max-w-md mx-auto mb-16">
             {!isSubmitted ? (
               <div className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg">
-                <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center">
-                  <Bell className="h-8 w-8 text-teal-600 dark:text-teal-400" />
-                </div>
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
                   Join the Waitlist
                 </h2>

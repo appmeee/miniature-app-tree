@@ -1,0 +1,191 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/db/prisma'
+import { Resend } from 'resend'
+import { z } from 'zod'
+import { randomBytes } from 'crypto'
+import bcrypt from 'bcryptjs'
+import { passwordResetEmail, passwordChangedEmail } from '@/lib/emails/templates'
+import { rateLimiters, getClientIP, rateLimitResponse } from '@/lib/security/rate-limit'
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+
+// Request password reset
+const requestSchema = z.object({
+  email: z.string().email('Invalid email address'),
+})
+
+// Reset password with token
+const resetSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  token: z.string().min(32),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+})
+
+// POST: Request a password reset email
+export async function POST(request: NextRequest) {
+  // Rate limit by IP
+  const ip = getClientIP(request)
+  const rateLimit = rateLimiters.passwordReset.check(ip)
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
+  try {
+    const body = await request.json()
+    const validation = requestSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: validation.error.errors[0].message },
+        { status: 400 }
+      )
+    }
+
+    const { email } = validation.data
+
+    // Check if user exists
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, password: true },
+    })
+
+    // Always return success to prevent email enumeration
+    if (!user || !user.password) {
+      // User doesn't exist or uses OAuth only
+      return NextResponse.json({
+        message: 'If an account exists, a password reset email has been sent.',
+      })
+    }
+
+    // Delete any existing reset tokens for this email
+    await prisma.verificationToken.deleteMany({
+      where: { email, type: 'PASSWORD_RESET' },
+    })
+
+    // Generate secure token (32 bytes = 64 hex chars)
+    const token = randomBytes(32).toString('hex')
+    const expires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
+
+    // Store token
+    await prisma.verificationToken.create({
+      data: {
+        email,
+        token,
+        type: 'PASSWORD_RESET',
+        expires,
+      },
+    })
+
+    // Generate reset link
+    const baseUrl = process.env.NEXTAUTH_URL || 'https://appmeee.com'
+    const resetLink = `${baseUrl}/auth/reset-password?email=${encodeURIComponent(email)}&token=${token}`
+
+    // Send reset email
+    if (resend) {
+      try {
+        await resend.emails.send({
+          from: 'AppMeee <noreply@mail.appmeee.com>',
+          to: email,
+          subject: 'Reset your password',
+          html: passwordResetEmail(resetLink),
+        })
+      } catch (emailError) {
+        console.error('Failed to send password reset email:', emailError)
+        return NextResponse.json(
+          { error: 'Failed to send reset email' },
+          { status: 500 }
+        )
+      }
+    }
+
+    return NextResponse.json({
+      message: 'If an account exists, a password reset email has been sent.',
+    })
+  } catch (error) {
+    console.error('Password reset request error:', error)
+    return NextResponse.json(
+      { error: 'Something went wrong' },
+      { status: 500 }
+    )
+  }
+}
+
+// PUT: Reset password with token
+export async function PUT(request: NextRequest) {
+  // Rate limit by IP
+  const ip = getClientIP(request)
+  const rateLimit = rateLimiters.passwordReset.check(ip)
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
+  try {
+    const body = await request.json()
+    const validation = resetSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: validation.error.errors[0].message },
+        { status: 400 }
+      )
+    }
+
+    const { email, token, password } = validation.data
+
+    // Find the token
+    const resetToken = await prisma.verificationToken.findFirst({
+      where: {
+        email,
+        token,
+        type: 'PASSWORD_RESET',
+        expires: { gt: new Date() },
+      },
+    })
+
+    if (!resetToken) {
+      return NextResponse.json(
+        { error: 'Invalid or expired reset link' },
+        { status: 400 }
+      )
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(password, 10)
+
+    // Update user's password
+    await prisma.user.update({
+      where: { email },
+      data: { password: hashedPassword },
+    })
+
+    // Delete the token
+    await prisma.verificationToken.delete({
+      where: { id: resetToken.id },
+    })
+
+    // Send confirmation email
+    if (resend) {
+      try {
+        await resend.emails.send({
+          from: 'AppMeee <noreply@mail.appmeee.com>',
+          to: email,
+          subject: 'Your password has been changed',
+          html: passwordChangedEmail(),
+        })
+      } catch (emailError) {
+        // Don't fail the request if confirmation email fails
+        console.error('Failed to send password changed email:', emailError)
+      }
+    }
+
+    return NextResponse.json({
+      message: 'Password reset successfully. You can now sign in.',
+    })
+  } catch (error) {
+    console.error('Password reset error:', error)
+    return NextResponse.json(
+      { error: 'Something went wrong' },
+      { status: 500 }
+    )
+  }
+}
