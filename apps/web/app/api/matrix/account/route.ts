@@ -47,6 +47,29 @@ export async function GET() {
     // Track password for response (may come from provision or existing credentials)
     let password: string | undefined;
 
+    // Validate existing token before using it
+    if (matrixChannel?.matrixAccessToken) {
+      console.log('[Matrix API] Validating existing token...');
+      try {
+        const whoamiResponse = await fetch(
+          `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/account/whoami`,
+          {
+            headers: { 'Authorization': `Bearer ${matrixChannel.matrixAccessToken}` },
+          }
+        );
+        if (!whoamiResponse.ok) {
+          console.log('[Matrix API] Token invalid (401), will re-login...');
+          // Token is invalid, clear it so we re-login
+          matrixChannel = { ...matrixChannel, matrixAccessToken: null };
+        } else {
+          console.log('[Matrix API] Token is valid');
+        }
+      } catch (err) {
+        console.warn('[Matrix API] Token validation failed:', err);
+        matrixChannel = { ...matrixChannel, matrixAccessToken: null };
+      }
+    }
+
     // If channel exists with matrixUserId but no token, try to re-login first
     if (matrixChannel?.matrixUserId && !matrixChannel.matrixAccessToken) {
       console.log('[Matrix API] Channel exists but no token, attempting re-login...');
