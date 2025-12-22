@@ -20,8 +20,52 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AppMeee - Unified Messaging Platform",
-  description: "Sync all your messaging channels in one place",
+  metadataBase: new URL('https://appmeee.com'),
+  title: {
+    default: "AppMeee - Unified Messaging Platform",
+    template: "%s | AppMeee",
+  },
+  description: "Sync all your messaging channels in one place. Connect Gmail, SMS, WhatsApp, and more.",
+
+  // Robots directive (Google-supported)
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+
+  // Open Graph (for social sharing)
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://appmeee.com',
+    siteName: 'AppMeee',
+    title: 'AppMeee - Unified Messaging Platform',
+    description: 'Sync all your messaging channels in one place',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AppMeee - Unified Messaging Platform' }],
+  },
+
+  // Twitter Cards
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AppMeee - Unified Messaging Platform',
+    description: 'Sync all your messaging channels in one place',
+    images: ['/og-image.png'],
+  },
+
+  // Icons
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon-16x16.png',
+    apple: '/apple-touch-icon.png',
+  },
+
 };
 
 // Generate static params for all supported locales

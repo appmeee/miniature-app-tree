@@ -1,0 +1,393 @@
+// Email templates for AppMeee
+// All templates use table-based layout for maximum email client compatibility
+
+const baseStyles = {
+  body: 'margin: 0; padding: 0; background-color: #f8fafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+  heading: 'margin: 0; font-size: 32px; font-weight: 600; color: #0f172a;',
+  text: 'margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;',
+  smallText: 'margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;',
+  button: 'display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;',
+};
+
+function emailWrapper(content: string): string {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="${baseStyles.body}">
+  <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa;">
+    <tbody>
+      <tr>
+        <td align="center" valign="top" style="padding: 60px 20px;">
+          <table width="480" cellspacing="0" cellpadding="0" border="0" style="width: 480px;">
+            <tbody>
+              <tr>
+                <td align="center" style="padding-bottom: 40px;">
+                  <img src="https://appmeee.com/apple-icon.png" alt="AppMeee" width="56" height="56" style="display: block; border-radius: 14px;">
+                </td>
+              </tr>
+              ${content}
+            </tbody>
+          </table>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>
+`;
+}
+
+// ============================================
+// WAITLIST CONFIRMATION
+// ============================================
+export function waitlistConfirmationEmail(position?: number): string {
+  const isFirst = position === 1;
+  const positionText = position
+    ? isFirst
+      ? `<p style="margin: 0 0 8px 0; font-size: 48px; font-weight: 700; color: #0d9488;">🏆 #1</p>
+         <p style="${baseStyles.text}">You're our very first sign-up! You'll be the first to know when we launch.</p>`
+      : `<p style="margin: 0 0 8px 0; font-size: 36px; font-weight: 700; color: #0d9488;">#${position}</p>
+         <p style="${baseStyles.text}">You're number ${position} on the waitlist!</p>`
+    : '';
+
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">You're on the list!</h1>
+      </td>
+    </tr>
+    ${position ? `
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <table cellspacing="0" cellpadding="0" border="0">
+          <tr>
+            <td align="center" style="background-color: #f0fdfa; border: 2px solid #14b8a6; border-radius: 12px; padding: 24px 48px;">
+              ${positionText}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    ` : ''}
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="${baseStyles.text}">Thanks for joining the AppMeee waitlist.<br>We'll notify you as soon as we're ready to launch.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 60px;">
+        <a href="https://appmeee.com" style="${baseStyles.button}">Visit AppMeee</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>You're receiving this because you joined our waitlist.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// WAITLIST INVITE (Onboarding)
+// ============================================
+export function waitlistInviteEmail(name?: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">You're invited! 🎉</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ''}Great news! You've been selected to download<br><strong style="color: #0f172a;">AppMeee for Mac</strong>.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <a href="https://appmeee.com/download" style="${baseStyles.button}">Download Now</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <p style="margin: 0; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px;">Getting started</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 12px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">1.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Download and install AppMeee for Mac</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 12px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">2.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Connect your messaging platforms (iMessage, Discord, Slack)</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">3.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Enjoy all your messages in one unified inbox!</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>Questions? Just reply to this email.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// EMAIL VERIFICATION
+// ============================================
+export function verifyEmailTemplate(code: string, verifyLink: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">Verify your email</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <p style="${baseStyles.text}">Thanks for signing up! Use this code to verify your email.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <table cellspacing="0" cellpadding="0" border="0">
+          <tr>
+            <td align="center" style="background-color: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 24px 48px;">
+              <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px;">Your code</p>
+              <p style="margin: 0; font-size: 36px; font-weight: 700; color: #0d9488; letter-spacing: 8px; font-family: monospace;">${code}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <p style="margin: 0; font-size: 13px; color: #94a3b8;">or click the button below</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <a href="${verifyLink}" style="${baseStyles.button}">Verify Email</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="margin: 0; font-size: 14px; color: #94a3b8;">This code expires in <strong style="color: #64748b;">24 hours</strong></p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>Didn't sign up? Ignore this email.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// WELCOME (Account Created)
+// ============================================
+export function welcomeEmail(name?: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">Welcome to AppMeee!</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ''}Your account is ready. Start unifying all your<br>messages in one place.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <p style="margin: 0; font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1.5px;">Get started</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 12px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">1.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Connect your first messaging platform</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 12px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">2.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Download the desktop app for iMessage</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafa; border-radius: 8px;">
+          <tr>
+            <td width="40" align="center" style="padding: 12px 0 12px 16px; color: #0d9488; font-weight: 700;">3.</td>
+            <td style="padding: 12px 16px 12px 8px; font-size: 15px; color: #374151;">Enable AI-powered smart replies</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 60px;">
+        <a href="https://appmeee.com/inbox" style="${baseStyles.button}">Go to Inbox</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// PASSWORD RESET
+// ============================================
+export function passwordResetEmail(resetLink: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">Reset your password</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="${baseStyles.text}">We received a request to reset your password.<br>Click below to choose a new one.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <a href="${resetLink}" style="${baseStyles.button}">Reset Password</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="margin: 0; font-size: 14px; color: #94a3b8;">This link expires in <strong style="color: #64748b;">1 hour</strong></p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px;">
+          <tr>
+            <td style="padding: 16px 20px; font-size: 14px; color: #92400e;">
+              <strong>Didn't request this?</strong> You can safely ignore this email. Your password won't change.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// PASSWORD CHANGED
+// ============================================
+export function passwordChangedEmail(): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">Password changed</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="${baseStyles.text}">Your password has been successfully updated.<br>You can now sign in with your new password.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px;">
+          <tr>
+            <td style="padding: 16px 20px; font-size: 14px; color: #92400e;">
+              <strong>Wasn't you?</strong> Please <a href="https://appmeee.com/auth/reset-password" style="color: #92400e;">reset your password</a> immediately.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 60px;">
+        <a href="https://appmeee.com/inbox" style="${baseStyles.button}">Go to AppMeee</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.<br>This is an automated security notification.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// NEW WAITLIST SIGNUP (Admin notification)
+// ============================================
+export function adminWaitlistNotificationEmail(email: string, name?: string, source?: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">New Waitlist Signup</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table cellspacing="0" cellpadding="0" border="0" style="background-color: #f1f5f9; border-radius: 12px; padding: 24px; text-align: left;">
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Email:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${email}</td>
+          </tr>
+          ${name ? `
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Name:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${name}</td>
+          </tr>
+          ` : ''}
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Source:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${source || 'download_page'}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Time:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${new Date().toISOString()}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">AppMeee Admin Notification</p>
+      </td>
+    </tr>
+  `);
+}
