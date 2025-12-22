@@ -3,15 +3,18 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { Resend } from 'resend';
 import { z } from 'zod';
+import { waitlistInviteEmail } from '@/lib/emails/templates';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // Admin emails that can send invites (add your email here or use env var)
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').filter(Boolean);
 
+// Reply-to for onboarding emails - uses SUPPORT_EMAIL or first admin email
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || ADMIN_EMAILS[0] || 'support@appmeee.com';
+
 const inviteSchema = z.object({
   email: z.string().email(),
-  customMessage: z.string().max(500).optional(),
 });
 
 export async function POST(request: Request) {
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, customMessage } = result.data;
+    const { email } = result.data;
 
     // Find waitlist entry
     const entry = await prisma.waitlist.findUnique({
@@ -68,55 +71,9 @@ export async function POST(request: Request) {
         await resend.emails.send({
           from: 'AppMeee <welcome@mail.appmeee.com>',
           to: email,
-          subject: "You're Invited to AppMeee!",
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="utf-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            </head>
-            <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="text-align: center; margin-bottom: 30px;">
-                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #14b8a6, #0d9488); border-radius: 16px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
-                  <span style="font-size: 28px;">💬</span>
-                </div>
-                <h1 style="color: #0d9488; margin: 0;">You're In!</h1>
-              </div>
-
-              <p>Hi${entry.name ? ` ${entry.name}` : ''},</p>
-
-              <p>Great news! You've been invited to download <strong>AppMeee for Mac</strong> — the unified inbox that brings all your messages together.</p>
-
-              ${customMessage ? `<p style="background: #f0fdfa; padding: 15px; border-radius: 8px; border-left: 4px solid #14b8a6;">${customMessage}</p>` : ''}
-
-              <div style="text-align: center; margin: 30px 0;">
-                <a href="https://appmeee.com/download" style="display: inline-block; background: linear-gradient(135deg, #14b8a6, #0d9488); color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600;">
-                  Download AppMeee
-                </a>
-              </div>
-
-              <p><strong>What's included:</strong></p>
-              <ul style="color: #555;">
-                <li>Native iMessage integration</li>
-                <li>Discord, Slack, Gmail bridges</li>
-                <li>AI-powered smart replies</li>
-                <li>End-to-end encryption via Matrix</li>
-              </ul>
-
-              <p style="color: #888; font-size: 14px; margin-top: 30px;">
-                Questions? Just reply to this email — we'd love to hear from you.
-              </p>
-
-              <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
-
-              <p style="color: #999; font-size: 12px; text-align: center;">
-                © ${new Date().getFullYear()} AppMeee. All rights reserved.<br>
-                You received this because you signed up for the AppMeee waitlist.
-              </p>
-            </body>
-            </html>
-          `,
+          subject: "You're Invited to AppMeee! 🎉",
+          replyTo: SUPPORT_EMAIL,
+          html: waitlistInviteEmail(entry.name || undefined),
         });
       } catch (emailError) {
         console.error('Failed to send invite email:', emailError);
