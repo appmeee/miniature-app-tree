@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/db/prisma'
 import { z } from 'zod'
+import { Resend } from 'resend'
+import { welcomeEmail } from '@/lib/emails/templates'
+import { rateLimiters, getClientIP, rateLimitResponse } from '@/lib/security/rate-limit'
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 // Validation schema
 const signUpSchema = z.object({
@@ -11,6 +16,13 @@ const signUpSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  // Rate limit by IP
+  const ip = getClientIP(request)
+  const rateLimit = rateLimiters.auth.check(ip)
+  if (!rateLimit.allowed) {
+    return rateLimitResponse(rateLimit.resetAt)
+  }
+
   try {
     const body = await request.json()
 
@@ -48,6 +60,20 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
       },
     })
+
+    // Send welcome email
+    if (resend) {
+      try {
+        await resend.emails.send({
+          from: 'AppMeee <welcome@mail.appmeee.com>',
+          to: email,
+          subject: 'Welcome to AppMeee!',
+          html: welcomeEmail(name),
+        })
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError)
+      }
+    }
 
     return NextResponse.json({
       message: 'Account created successfully',

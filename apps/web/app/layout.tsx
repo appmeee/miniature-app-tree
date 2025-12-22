@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/react";
 import { locales, type Locale } from "@/lib/i18n/config";
+import { HomeStructuredData } from "@/components/seo/structured-data";
 
 // Only load Vercel Analytics in production on Vercel
 const isVercel = process.env.VERCEL === '1';
@@ -20,8 +21,89 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AppMeee - Unified Messaging Platform",
-  description: "Sync all your messaging channels in one place",
+  metadataBase: new URL('https://appmeee.com'),
+  title: {
+    default: "AppMeee - All Your Messages in One Unified Inbox | Gmail, Slack, Discord, WhatsApp",
+    template: "%s | AppMeee",
+  },
+  description: "Stop switching between apps. AppMeee combines Gmail, Slack, Discord, WhatsApp, and iMessage into one smart inbox with AI-powered prioritization. Free for Mac, Windows & Linux.",
+
+  // Keywords targeting niches Apple doesn't own
+  keywords: [
+    'unified messaging app',
+    'all messages one inbox',
+    'gmail slack discord combined',
+    'message aggregator',
+    'cross-platform messaging',
+    'unified inbox app',
+    'combine messaging apps',
+    'multi-platform chat',
+    'business messaging hub',
+    'ai message prioritization',
+  ],
+
+  // Authors and creator
+  authors: [{ name: 'AppMeee Team', url: 'https://appmeee.com' }],
+  creator: 'AppMeee',
+  publisher: 'AppMeee',
+
+  // Robots directive (Google-supported)
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+
+  // Alternate languages
+  alternates: {
+    canonical: 'https://appmeee.com',
+    languages: {
+      'en': 'https://appmeee.com/en',
+      'es': 'https://appmeee.com/es',
+      'fr': 'https://appmeee.com/fr',
+      'de': 'https://appmeee.com/de',
+      'ja': 'https://appmeee.com/ja',
+    },
+  },
+
+  // Open Graph (for social sharing)
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://appmeee.com',
+    siteName: 'AppMeee',
+    title: 'AppMeee - All Your Messages in One Unified Inbox',
+    description: 'Combine Gmail, Slack, Discord, WhatsApp & more into one smart inbox. AI-powered prioritization. Free for Mac, Windows & Linux.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AppMeee - Unified Messaging Platform for Gmail, Slack, Discord, WhatsApp' }],
+  },
+
+  // Twitter Cards
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AppMeee - All Your Messages in One Inbox',
+    description: 'Combine Gmail, Slack, Discord, WhatsApp & more. AI-powered smart inbox.',
+    images: ['/og-image.png'],
+    creator: '@appmeee',
+    site: '@appmeee',
+  },
+
+  // Icons
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon-16x16.png',
+    apple: '/apple-touch-icon.png',
+  },
+
+  // App-specific
+  applicationName: 'AppMeee',
+  category: 'Productivity',
+
 };
 
 // Generate static params for all supported locales
@@ -41,6 +123,9 @@ export default async function RootLayout({
 
   return (
     <html lang={lang} suppressHydrationWarning>
+      <head>
+        <HomeStructuredData />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <Providers>
           {children}

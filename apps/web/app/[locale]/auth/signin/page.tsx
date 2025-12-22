@@ -182,7 +182,15 @@ function SignInForm() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
+                      <Link
+                        href="/auth/reset-password"
+                        className="text-xs text-teal-600 dark:text-teal-400 hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                       <Input
