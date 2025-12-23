@@ -846,7 +846,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                             const mxcMatch = msg.mediaUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/)
                             if (mxcMatch) {
                               const [, serverName, mediaId] = mxcMatch
-                              const baseUrl = (matrixClient as any)?.baseUrl || 'http://localhost:8008'
+                              const baseUrl = (matrixClient as any)?.baseUrl || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'https://matrix.appmeee.com'
                               const httpUrl = `${baseUrl}/_matrix/media/v3/download/${serverName}/${mediaId}`
                               return (
                                 <img
