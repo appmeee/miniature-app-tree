@@ -4,6 +4,20 @@ export const MATRIX_CONFIG = {
   serverName: process.env.NEXT_PUBLIC_MATRIX_SERVER_NAME || 'appmeee.local',
 };
 
+// Cloudflare Access headers for Matrix API (bypasses bot protection)
+export function getCfAccessHeaders(): Record<string, string> {
+  const clientId = process.env.CF_ACCESS_CLIENT_ID;
+  const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
+
+  if (clientId && clientSecret) {
+    return {
+      'CF-Access-Client-Id': clientId,
+      'CF-Access-Client-Secret': clientSecret,
+    };
+  }
+  return {};
+}
+
 // Bridge bot user IDs
 export const BRIDGE_BOTS = {
   whatsapp: `@whatsappbot:${MATRIX_CONFIG.serverName}`,
@@ -22,7 +36,10 @@ export async function matrixLogin(
 ): Promise<{ accessToken: string; userId: string; deviceId: string }> {
   const response = await fetch(`${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...getCfAccessHeaders(),
+    },
     body: JSON.stringify({
       type: 'm.login.password',
       identifier: {
@@ -54,7 +71,10 @@ export async function matrixRegister(
 ): Promise<{ accessToken: string; userId: string; deviceId: string }> {
   const response = await fetch(`${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...getCfAccessHeaders(),
+    },
     body: JSON.stringify({
       username,
       password,
