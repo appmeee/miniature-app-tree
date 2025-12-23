@@ -351,6 +351,86 @@ export function passwordChangedEmail(): string {
 }
 
 // ============================================
+// TOS/PRIVACY POLICY UPDATE (Broadcast)
+// ============================================
+export function tosUpdateBroadcastEmail(effectiveDate: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">Important Policy Update</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <p style="${baseStyles.text}">
+          Hi {{{FIRST_NAME|there}}},
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <p style="${baseStyles.text}">
+          We've updated our <strong>Terms of Service</strong> and <strong>Privacy Policy</strong> to better reflect how AppMeee handles your data.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom: 32px;">
+        <table cellspacing="0" cellpadding="0" border="0" style="background-color: #ecfdf5; border-radius: 12px; padding: 24px; width: 100%;">
+          <tr>
+            <td style="padding: 16px;">
+              <p style="margin: 0 0 12px 0; font-size: 15px; font-weight: 600; color: #065f46;">Key Changes:</p>
+              <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #047857; line-height: 1.8;">
+                <li>We do NOT store your message content or email bodies on our servers</li>
+                <li>Messages are fetched in real-time and displayed locally on your device</li>
+                <li>AI features only process content when you explicitly use them</li>
+                <li>When you disconnect a service, OAuth tokens are immediately revoked</li>
+              </ul>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 24px;">
+        <p style="${baseStyles.text}">
+          These changes take effect on <strong>${effectiveDate}</strong>. By continuing to use AppMeee after this date, you agree to the updated terms.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 32px;">
+        <table cellspacing="0" cellpadding="0" border="0">
+          <tr>
+            <td align="center" style="padding-right: 12px;">
+              <a href="https://appmeee.com/terms" style="${baseStyles.button}">View Terms</a>
+            </td>
+            <td align="center">
+              <a href="https://appmeee.com/privacy" style="display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #0d9488; text-decoration: none; background-color: #f0fdfa; border-radius: 8px; border: 1px solid #99f6e4;">Privacy Policy</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <p style="${baseStyles.smallText}">
+          Questions? Reply to this email or contact us at <a href="mailto:support@appmeee.com" style="color: #0d9488;">support@appmeee.com</a>
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">
+          You're receiving this because you have an AppMeee account.<br>
+          <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color: #94a3b8;">Unsubscribe from policy updates</a>
+        </p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
 // NEW WAITLIST SIGNUP (Admin notification)
 // ============================================
 export function adminWaitlistNotificationEmail(email: string, name?: string, source?: string): string {
