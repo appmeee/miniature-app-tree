@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -49,13 +49,20 @@ interface EmojiPickerProps {
 
 export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) {
   const [search, setSearch] = useState('')
-  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('recent-emojis')
-      return stored ? JSON.parse(stored) : []
+  // Initialize empty to avoid hydration mismatch, load from localStorage in useEffect
+  const [recentEmojis, setRecentEmojis] = useState<string[]>([])
+
+  // Load recent emojis from localStorage after hydration
+  useEffect(() => {
+    const stored = localStorage.getItem('recent-emojis')
+    if (stored) {
+      try {
+        setRecentEmojis(JSON.parse(stored))
+      } catch {
+        // Ignore parse errors
+      }
     }
-    return []
-  })
+  }, [])
 
   const handleSelect = useCallback((emoji: string) => {
     // Add to recent emojis
