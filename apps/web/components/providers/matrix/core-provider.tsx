@@ -479,7 +479,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setIsCryptoEnabled(true);
         const version = await crypto.getVersion();
         setCryptoVersion(version || 'Rust Crypto');
-        console.log('Rust crypto initialized successfully, version:', version);
 
         // Set device isolation mode
         try {
