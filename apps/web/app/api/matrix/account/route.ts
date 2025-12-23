@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, getCfAccessHeaders } from '@/lib/matrix/client';
 import crypto from 'crypto';
 
 // Generate a secure random password
@@ -54,7 +54,10 @@ export async function GET() {
         const whoamiResponse = await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/account/whoami`,
           {
-            headers: { 'Authorization': `Bearer ${matrixChannel.matrixAccessToken}` },
+            headers: {
+              'Authorization': `Bearer ${matrixChannel.matrixAccessToken}`,
+              ...getCfAccessHeaders(),
+            },
           }
         );
         if (!whoamiResponse.ok) {
@@ -84,7 +87,10 @@ export async function GET() {
             `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...getCfAccessHeaders(),
+              },
               body: JSON.stringify({
                 type: 'm.login.password',
                 identifier: { type: 'm.id.user', user: username },
@@ -214,6 +220,7 @@ export async function POST(request: Request) {
             headers: {
               'Authorization': `Bearer ${existingChannel.matrixAccessToken}`,
               'Content-Type': 'application/json',
+              ...getCfAccessHeaders(),
             },
             body: JSON.stringify({
               auth: { type: 'm.login.password', identifier: { type: 'm.id.user', user: username }, password },
@@ -232,7 +239,10 @@ export async function POST(request: Request) {
       `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...getCfAccessHeaders(),
+        },
         body: JSON.stringify({
           type: 'm.login.password',
           identifier: { type: 'm.id.user', user: username },
@@ -292,7 +302,10 @@ async function provisionMatrixAccount(userId: string, email: string) {
         `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getCfAccessHeaders(),
+          },
           body: JSON.stringify({
             username,
             password,
@@ -337,7 +350,10 @@ async function provisionMatrixAccount(userId: string, email: string) {
             `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...getCfAccessHeaders(),
+              },
               body: JSON.stringify({
                 type: 'm.login.password',
                 identifier: { type: 'm.id.user', user: username },
@@ -370,7 +386,10 @@ async function provisionMatrixAccount(userId: string, email: string) {
             `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...getCfAccessHeaders(),
+              },
               body: JSON.stringify({
                 username: newUsername,
                 password: newPassword,
