@@ -38,13 +38,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const [cryptoVersion, setCryptoVersion] = useState<string | null>(null);
 
   // Read receipt privacy state (true = private/hidden from others)
-  const [readReceiptPrivacy, setReadReceiptPrivacyState] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('matrix-read-receipt-privacy');
-      return stored === 'true';
-    }
-    return false;
-  });
+  // Initialize with false to avoid hydration mismatch, then load from localStorage in useEffect
+  const [readReceiptPrivacy, setReadReceiptPrivacyState] = useState<boolean>(false);
 
   // Disappearing messages state (MSC3827 room retention policies)
   const [roomRetentionPolicies, setRoomRetentionPolicies] = useState<Record<string, number | null>>({});
@@ -63,6 +58,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const roomCacheRef = useRef<Record<string, string>>({});
   const isHandlingAuthError = useRef(false); // Prevent infinite loops during token refresh
   const notificationCallbackRef = useRef<((notification: NewMessageNotification) => void) | null>(null);
+
+  // Load read receipt privacy from localStorage after hydration (avoids SSR mismatch)
+  useEffect(() => {
+    const stored = localStorage.getItem('matrix-read-receipt-privacy');
+    if (stored === 'true') {
+      setReadReceiptPrivacyState(true);
+    }
+  }, []);
 
   // Helper to detect authentication errors
   const isAuthError = useCallback((error: unknown): boolean => {
