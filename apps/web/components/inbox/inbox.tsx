@@ -183,7 +183,7 @@ function getContextualTime(date: Date | string, t: TimeTranslator): string {
 function mxcToHttp(
   mxcUrl: string | undefined,
   accessToken?: string | null,
-  homeserver: string = 'http://localhost:8008'
+  homeserver: string = process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'https://matrix.appmeee.com'
 ): string | undefined {
   if (!mxcUrl || !mxcUrl.startsWith('mxc://')) return undefined
   const parts = mxcUrl.replace('mxc://', '').split('/')
