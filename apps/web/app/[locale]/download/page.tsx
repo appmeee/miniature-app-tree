@@ -15,12 +15,12 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 
 const features = [
-  'Native iMessage integration',
+  'AI handles routine messages for you',
+  'Smart prioritization learns what matters',
+  'iMessage, Discord, Slack, Gmail unified',
   'End-to-end encryption via Matrix',
-  'Discord, Slack, Gmail bridges',
-  'AI-powered smart replies',
-  'Offline message sync',
-  'System tray quick access'
+  'Style-matched replies that sound like you',
+  'Full control: observe, suggest, or delegate'
 ];
 
 export default function DownloadPage() {
@@ -84,10 +84,10 @@ export default function DownloadPage() {
           />
 
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
-            AppMeee for Mac
+            AppMeee Desktop
           </h1>
           <p className="text-xl text-slate-600 dark:text-gray-400 mb-4 max-w-xl mx-auto">
-            The unified inbox you&apos;ve been waiting for. Native performance with iMessage integration.
+            Your AI communication assistant. Let it handle your messages while you focus on what matters.
           </p>
 
           {/* Coming Soon Badge */}
@@ -101,10 +101,10 @@ export default function DownloadPage() {
             {!isSubmitted ? (
               <div className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg">
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
-                  Join the Waitlist
+                  Get Early Access
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-gray-500 mb-6">
-                  Be the first to know when AppMeee for Mac is ready. Early access for waitlist members.
+                  Be first to delegate your inbox to AI. Early access for waitlist members.
                 </p>
 
                 <form onSubmit={handleWaitlistSubmit} className="space-y-4">
@@ -178,10 +178,12 @@ export default function DownloadPage() {
           <div className="flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500 mb-12">
             <span className="flex items-center gap-2">
               <Apple className="h-5 w-5" />
-              macOS 12+
+              macOS
             </span>
             <span>•</span>
-            <span>Apple Silicon & Intel</span>
+            <span>Windows</span>
+            <span>•</span>
+            <span>Linux</span>
           </div>
 
           {/* Features */}
