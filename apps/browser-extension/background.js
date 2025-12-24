@@ -19,7 +19,7 @@ function isValidAppMeeeSender(sender) {
 
   try {
     const url = new URL(sender.url);
-    const validHosts = ['appmeee.com', 'www.appmeee.com', 'localhost'];
+    const validHosts = ['appmeee.com', 'www.appmeee.com', 'local.appmeee.com', 'localhost'];
     const validPaths = ['/app', '/en/app', '/es/app', '/fr/app', '/de/app'];
 
     // Check host
@@ -87,6 +87,7 @@ async function notifyAppMeeeTab(platform, credentials) {
 const APPMEEE_URLS = [
   'https://appmeee.com',
   'https://www.appmeee.com',
+  'https://local.appmeee.com:3000',
   'https://localhost:3000',
   'http://localhost:3000'
 ];
@@ -99,7 +100,11 @@ async function getAppMeeeUrl() {
   for (const url of APPMEEE_URLS) {
     const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
     if (found) {
-      // Normalize to https for production
+      // Return the matched URL as-is (preserves local.appmeee.com:3000)
+      // For production domains, normalize to https://appmeee.com
+      if (url.includes('local.appmeee.com')) {
+        return url; // Keep local dev URL with port
+      }
       if (url.includes('appmeee.com')) {
         return 'https://appmeee.com';
       }
