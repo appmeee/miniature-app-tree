@@ -278,21 +278,100 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
     }
 
-    // Check cache first
+    // Helper to check if a room is a bridged channel (not a DM with the bot)
+    // Must be defined before cache check so we can validate cached rooms
+    const isBridgedChannel = (room: Room): boolean => {
+      try {
+        const roomName = room.name?.toLowerCase() || '';
+
+        // Check room name - bridged Discord channels start with # or have server names
+        if (roomName.startsWith('#') || roomName.includes(' - #')) {
+          return true; // Looks like a Discord channel name
+        }
+
+        // Admin DM rooms typically have "bridge bot" in the name OR are named after the bridge
+        const isBotAdminRoom = roomName.includes('bridge bot') ||
+                               roomName.includes('bridgebot') ||
+                               roomName === 'discord bridge bot' ||
+                               roomName === 'discord' ||
+                               roomName === 'whatsapp bridge bot' ||
+                               roomName === 'whatsapp' ||
+                               roomName === 'slack bridge bot' ||
+                               roomName === 'slack' ||
+                               roomName === 'signal bridge bot' ||
+                               roomName === 'signal' ||
+                               roomName === 'imessage bridge bot' ||
+                               roomName === 'imessage';
+
+        if (isBotAdminRoom) {
+          return false; // This IS the admin room
+        }
+
+        // Check for bridge state events - any room with bridge state is a bridged channel
+        const timeline = room.getLiveTimeline?.();
+        const state = timeline?.getState?.('f');
+        if (state) {
+          const bridgeEvents = [
+            ...(state.getStateEvents?.('m.bridge') || []),
+            ...(state.getStateEvents?.('uk.half-shot.bridge') || []),
+          ];
+          // If the room has ANY bridge state events, it's a bridged channel
+          if (bridgeEvents.length > 0) {
+            return true;
+          }
+        }
+
+        // If room has more than 2 members and isn't explicitly a bot admin room,
+        // it's probably a bridged group/channel
+        const memberCount = room.getJoinedMemberCount?.() || 0;
+        if (memberCount > 2) {
+          return true;
+        }
+      } catch {
+        // Ignore errors
+      }
+      return false;
+    };
+
+    // Check cache first, but validate the cached room isn't a bridged channel
     if (roomCacheRef.current[targetUserId]) {
       const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
-      if (cachedRoom) {
+      if (cachedRoom && !isBridgedChannel(cachedRoom)) {
         console.log(`[Matrix] Using cached room for ${targetUserId}: ${roomCacheRef.current[targetUserId]}`);
         return roomCacheRef.current[targetUserId];
       }
+      console.log(`[Matrix] Clearing invalid cached room for ${targetUserId}`);
       delete roomCacheRef.current[targetUserId];
     }
 
-    // Check for existing room with this user
+    // FIRST: Check Matrix's official m.direct account data for the canonical DM room
+    // This is the most reliable way to find the actual admin DM room
+    try {
+      const directEvent = client.getAccountData?.('m.direct');
+      const directContent = directEvent?.getContent?.() || {};
+      const dmRoomIds = directContent[targetUserId];
+      if (dmRoomIds && Array.isArray(dmRoomIds) && dmRoomIds.length > 0) {
+        for (const roomId of dmRoomIds) {
+          const room = client.getRoom(roomId);
+          if (room && !isBridgedChannel(room)) {
+            console.log(`[Matrix] Found DM room via m.direct for ${targetUserId}: ${roomId} (${room.name})`);
+            roomCacheRef.current[targetUserId] = roomId;
+            return roomId;
+          }
+        }
+        console.log(`[Matrix] m.direct has ${dmRoomIds.length} rooms for ${targetUserId} but all are bridged channels`);
+      }
+    } catch (err) {
+      console.warn('[Matrix] Failed to check m.direct account data:', err);
+    }
+
+    // FALLBACK: Search through rooms manually
     const existingRooms = client.getRooms();
     let bestRoom: { roomId: string; isDirect: boolean; memberCount: number } | null = null;
 
     for (const room of existingRooms) {
+      if (isBridgedChannel(room)) continue;
+
       const allMembers = [
         ...room.getJoinedMembers(),
         ...room.getMembersWithMembership('invite'),
@@ -305,21 +384,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       const isDirect = room.isDmRoom?.() ?? false;
       const memberCount = allMembers.length;
 
-      if (!bestRoom ||
-          (isDirect && !bestRoom.isDirect) ||
-          (!bestRoom.isDirect && !isDirect && memberCount < bestRoom.memberCount)) {
-        bestRoom = { roomId: room.roomId, isDirect, memberCount };
-      }
-
+      // Prefer DMs with exactly 2 members (user + bot)
       if (isDirect && memberCount === 2) {
-        console.log(`[Matrix] Found existing DM room with ${targetUserId}: ${room.roomId}`);
+        console.log(`[Matrix] Found existing DM room with ${targetUserId}: ${room.roomId} (${room.name})`);
         roomCacheRef.current[targetUserId] = room.roomId;
         return room.roomId;
+      }
+
+      if (!bestRoom || (isDirect && !bestRoom.isDirect) || memberCount < bestRoom.memberCount) {
+        bestRoom = { roomId: room.roomId, isDirect, memberCount };
       }
     }
 
     if (bestRoom) {
-      console.log(`[Matrix] Found existing room with ${targetUserId}: ${bestRoom.roomId}`);
+      console.log(`[Matrix] Using best available room with ${targetUserId}: ${bestRoom.roomId}`);
       roomCacheRef.current[targetUserId] = bestRoom.roomId;
       return bestRoom.roomId;
     }
@@ -330,13 +408,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     let retries = 3;
     let delay = 1000;
 
+    // Check if target is a bridge bot - don't encrypt rooms with bots as they can't decrypt
+    const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+    const isBridgeBot = bridgeBotPrefixes.some(prefix => targetUserId.startsWith(prefix));
+
     while (retries > 0) {
       try {
-        const result = await client.createRoom({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const roomOptions: any = {
           is_direct: true,
           invite: [targetUserId],
           preset: sdk.Preset.TrustedPrivateChat,
-          initial_state: [
+        };
+
+        // Only enable encryption for non-bridge-bot rooms
+        // Bridge bots can't decrypt encrypted messages, so admin commands won't work
+        if (!isBridgeBot) {
+          roomOptions.initial_state = [
             {
               type: 'm.room.encryption',
               state_key: '',
@@ -344,10 +432,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
                 algorithm: 'm.megolm.v1.aes-sha2',
               },
             },
-          ],
-        });
+          ];
+        }
 
-        console.log(`Created encrypted DM room ${result.room_id} with ${targetUserId}`);
+        const result = await client.createRoom(roomOptions);
+
+        console.log(`Created ${isBridgeBot ? 'unencrypted bridge bot' : 'encrypted'} DM room ${result.room_id} with ${targetUserId}`);
         roomCacheRef.current[targetUserId] = result.room_id;
         return result.room_id;
       } catch (err: unknown) {
@@ -787,6 +877,39 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         if (state === 'PREPARED') {
           setRooms(matrixClient.getRooms());
 
+          // Auto-accept any pending bridge bot invites that arrived while offline
+          const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+          const invitedRooms = matrixClient.getRooms().filter(room => {
+            const membership = room.getMyMembership?.();
+            return membership === 'invite';
+          });
+
+          // Also check for rooms we were invited to but haven't fully synced yet
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const allInvitedRooms = (matrixClient as any).getVisibleRooms?.()?.filter((room: Room) => {
+            const membership = room.getMyMembership?.();
+            return membership === 'invite';
+          }) || invitedRooms;
+
+          console.log(`[Matrix] Checking ${allInvitedRooms.length} invited rooms for bridge bot invites...`);
+
+          for (const room of allInvitedRooms) {
+            const members = room.getMembersWithMembership?.('join') || [];
+            const isBridgeBotInvite = members.some((m: { userId: string }) =>
+              bridgeBotPrefixes.some(prefix => m.userId.startsWith(prefix))
+            );
+
+            if (isBridgeBotInvite) {
+              console.log(`[Matrix] Auto-joining bridge room: ${room.name || room.roomId}`);
+              matrixClient.joinRoom(room.roomId).then(() => {
+                console.log(`[Matrix] Joined bridge room: ${room.name || room.roomId}`);
+                scheduleRoomUpdate();
+              }).catch(err => {
+                console.warn(`[Matrix] Failed to join bridge room ${room.roomId}:`, err);
+              });
+            }
+          }
+
           // Initialize Electron bridges when Matrix is ready (macOS iMessage bridge)
           if (!electronBridgesInitialized && typeof window !== 'undefined' && 'electronAPI' in window) {
             electronBridgesInitialized = true;
@@ -962,6 +1085,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }, 500);
       };
 
+      // Listen for new rooms being added to the client (e.g., from bridge invites)
+      matrixClient.on(sdk.ClientEvent.Room, (room: Room) => {
+        console.log(`[Matrix] New room added to client: ${room.name || room.roomId}`);
+        scheduleRoomUpdate();
+      });
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       matrixClient.on(sdk.RoomEvent.Timeline, async (event: any, room: any, toStartOfTimeline?: boolean) => {
         scheduleRoomUpdate();
@@ -1083,12 +1212,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       matrixClient.on(sdk.RoomMemberEvent.Membership, async (event: any, member: any) => {
         if (member.membership === 'invite' && member.userId === matrixClient.getUserId()) {
           const sender = event.getSender();
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          if (sender && Object.values(BRIDGE_BOTS).includes(sender as any)) {
+          // Check if sender is a bridge bot (flexible matching for different server names)
+          const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+          const isBridgeBot = sender && bridgeBotPrefixes.some(prefix => sender.startsWith(prefix));
+
+          if (isBridgeBot) {
             console.log(`Auto-accepting invite from bridge bot: ${sender}`);
             try {
               await matrixClient.joinRoom(member.roomId);
               console.log(`Successfully joined room ${member.roomId} from ${sender}`);
+
+              // Update rooms state immediately so new rooms appear in the UI
+              scheduleRoomUpdate();
 
               setTimeout(async () => {
                 const room = matrixClient.getRoom(member.roomId);
