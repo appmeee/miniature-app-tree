@@ -167,6 +167,7 @@ export function useBridgeBase({
         isEncrypted?: () => boolean;
         isDecryptionFailure?: () => boolean;
         getContent?: () => { body?: string; msgtype?: string };
+        getClearContent?: () => { body?: string; msgtype?: string };
         room_id?: string;
         sender?: string;
       }) => {
@@ -181,14 +182,18 @@ export function useBridgeBase({
         if (sender !== botUserId) return;
 
         if (event.isEncrypted?.() && !event.isDecryptionFailure?.()) {
-          const content = event.getContent?.();
-          if (!content?.body) {
+          // For encrypted events, try to get decrypted content first
+          const clearContent = event.getClearContent?.();
+          if (!clearContent?.body) {
+            // If no decrypted content yet, add to pending for later processing
             if (eventId) pendingEvents.add(eventId);
             return;
           }
         }
 
-        const content = event.getContent?.();
+        // For encrypted events, use getClearContent to get decrypted message
+        // For unencrypted events, use getContent
+        const content = event.isEncrypted?.() ? event.getClearContent?.() : event.getContent?.();
         const body = content?.body;
 
         if (body && typeof body === 'string') {
@@ -273,6 +278,11 @@ export function useBridgeBase({
           const events = timeline.getEvents();
           console.log(`[Bridge ${bridge}] Poll: checking ${events.length} events, looking for bot=${botUserId}`);
 
+          // Debug: log recent events to see what's there
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const recentSenders = events.slice(-5).map((e: any) => `${e.getSender?.()}: ${e.getType?.()}`);
+          console.log(`[Bridge ${bridge}] Recent events:`, recentSenders);
+
           for (let i = events.length - 1; i >= Math.max(0, events.length - 10); i--) {
             const event = events[i];
             const sender = event.getSender?.();
@@ -282,8 +292,16 @@ export function useBridgeBase({
             if (eventId === ourEventId) continue;
             if (pendingEvents.has(eventId || '')) continue;
 
-            const content = event.getContent?.();
+            // For encrypted events, use getClearContent to get decrypted content
+            const isEncrypted = event.isEncrypted?.();
+            const content = isEncrypted ? event.getClearContent?.() : event.getContent?.();
             const body = content?.body;
+
+            // Skip if encrypted but not yet decrypted
+            if (isEncrypted && !body) {
+              console.log(`[Bridge ${bridge}] Poll: found encrypted event from bot, waiting for decryption`);
+              continue;
+            }
 
             if (body && typeof body === 'string') {
               resolved = true;
