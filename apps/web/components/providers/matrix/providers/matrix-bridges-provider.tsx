@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
-import type { BridgeType, BridgeStatus, MatrixClient, MatrixBridgesContextValue, Room } from '../types';
+import type { BridgeType, BridgeStatus, MatrixClient, MatrixBridgesContextValue, Room, DiscordGuildInfo, AvailableDiscordGuild } from '../types';
 import { useBridgeBase } from '../hooks/bridges/use-bridge-base';
 import {
   WhatsAppBridgeContext,
@@ -271,6 +271,225 @@ export function MatrixBridgesProvider({
     }
   }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
 
+  // Helper to convert mxc:// URL to authenticated HTTP URL (same pattern as inbox)
+  const mxcToHttp = useCallback((mxcUrl: string | undefined): string | undefined => {
+    if (!mxcUrl || !mxcUrl.startsWith('mxc://')) return undefined;
+    const homeserver = client?.getHomeserverUrl?.() || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'https://matrix.appmeee.com';
+    const parts = mxcUrl.replace('mxc://', '').split('/');
+    if (parts.length < 2) return undefined;
+    const [server, mediaId] = parts;
+
+    // Build base URL for thumbnail
+    const baseUrl = `${homeserver}/_matrix/client/v1/media/thumbnail/${server}/${mediaId}?width=64&height=64`;
+
+    // Add access token for authentication (required for Matrix media API)
+    const accessToken = client?.getAccessToken?.();
+    if (accessToken) {
+      return `${baseUrl}&access_token=${encodeURIComponent(accessToken)}`;
+    }
+    return baseUrl;
+  }, [client]);
+
+  // Get Discord guilds and channels directly from Matrix room state events
+  // This avoids the need for bridge commands and works with the SDK directly
+  const getDiscordGuilds = useCallback((): DiscordGuildInfo[] => {
+    if (!client) {
+      console.log('[Matrix] getDiscordGuilds: No client');
+      return [];
+    }
+
+    const allRooms = client.getRooms?.() || [];
+    console.log(`[Matrix] getDiscordGuilds: Scanning ${allRooms.length} rooms for Discord bridges`);
+
+    // Maps for organizing data
+    const guildsMap = new Map<string, DiscordGuildInfo>();
+    const spaceIcons = new Map<string, string>(); // guildName -> iconUrl
+    const categorySpaces = new Map<string, { name: string; guildName: string }>(); // spaceRoomId -> { name, guildName }
+    const channelParents = new Map<string, string>(); // channelRoomId -> parentSpaceRoomId
+
+    // First pass: collect all spaces (guild icons and category spaces)
+    for (const room of allRooms) {
+      try {
+        const createEvent = room.currentState?.getStateEvents?.('m.room.create', '');
+        const roomType = createEvent?.getContent?.()?.type;
+        if (roomType !== 'm.space') continue;
+
+        // Get avatar for potential guild icon
+        const mxcUrl = room.getMxcAvatarUrl?.();
+        const avatarUrl = mxcToHttp(mxcUrl);
+        if (avatarUrl && room.name) {
+          spaceIcons.set(room.name, avatarUrl);
+        }
+
+        // Check if this space is a Discord category
+        const timeline = room.getLiveTimeline?.();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const state = timeline?.getState?.('f' as any);
+        const bridgeEvents = [
+          ...(state?.getStateEvents?.('m.bridge') || []),
+          ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
+        ];
+
+        for (const event of bridgeEvents) {
+          const content = event.getContent?.();
+          if (content?.protocol?.id === 'discordgo' && content.network?.displayname) {
+            // This is a Discord category space
+            categorySpaces.set(room.roomId, {
+              name: room.name || content.channel?.displayname || 'Unknown Category',
+              guildName: content.network.displayname,
+            });
+          }
+        }
+      } catch {
+        // Skip
+      }
+    }
+
+    // Second pass: collect channel parent relationships
+    for (const room of allRooms) {
+      try {
+        const parentEvents = room.currentState?.getStateEvents?.('m.space.parent') || [];
+        for (const pe of parentEvents) {
+          const parentId = pe.getStateKey?.();
+          const content = pe.getContent?.();
+          if (content?.via && parentId) {
+            channelParents.set(room.roomId, parentId);
+            break; // Only need one parent
+          }
+        }
+      } catch {
+        // Skip
+      }
+    }
+
+    // Third pass: collect channels and assign to guilds/categories
+    for (const room of allRooms) {
+      try {
+        // Skip spaces
+        const createEvent = room.currentState?.getStateEvents?.('m.room.create', '');
+        if (createEvent?.getContent?.()?.type === 'm.space') continue;
+
+        // Only count joined rooms
+        if (room.getMyMembership?.() !== 'join') continue;
+
+        const timeline = room.getLiveTimeline?.();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const state = timeline?.getState?.('f' as any);
+        if (!state) continue;
+
+        const bridgeEvents = [
+          ...(state.getStateEvents?.('m.bridge') || []),
+          ...(state.getStateEvents?.('uk.half-shot.bridge') || []),
+        ];
+
+        for (const event of bridgeEvents) {
+          const content = event.getContent?.();
+          if (content?.protocol?.id !== 'discordgo') continue;
+
+          const guildName = content.network?.displayname;
+          if (!guildName || guildName === 'Discord' || guildName === '') continue;
+
+          const channelName = content.channel?.displayname || room.name || 'Unknown Channel';
+          const guildId = content.network?.id ? String(content.network.id) : undefined;
+          const channelId = content.channel?.id ? String(content.channel.id) : undefined;
+
+          // Find category for this channel
+          const parentRoomId = channelParents.get(room.roomId);
+          const category = parentRoomId ? categorySpaces.get(parentRoomId) : undefined;
+          const categoryId = category?.guildName === guildName ? parentRoomId : undefined;
+
+          // Initialize guild if needed
+          if (!guildsMap.has(guildName)) {
+            guildsMap.set(guildName, {
+              guildName,
+              guildId,
+              icon: spaceIcons.get(guildName),
+              channels: [],
+              categories: [],
+              uncategorizedChannels: [],
+            });
+          }
+
+          const guild = guildsMap.get(guildName)!;
+          if (guildId && !guild.guildId) guild.guildId = guildId;
+          if (!guild.icon) guild.icon = spaceIcons.get(guildName);
+
+          // Deduplicate by channelId
+          if (channelId && guild.channels.some(c => c.channelId === channelId)) continue;
+
+          const channelInfo = { roomId: room.roomId, channelName, channelId, categoryId };
+          guild.channels.push(channelInfo);
+
+          // Also add to category or uncategorized
+          if (categoryId && category) {
+            let cat = guild.categories.find(c => c.categoryId === categoryId);
+            if (!cat) {
+              cat = { categoryId, categoryName: category.name, channels: [] };
+              guild.categories.push(cat);
+            }
+            if (!cat.channels.some(c => c.channelId === channelId)) {
+              cat.channels.push(channelInfo);
+            }
+          } else {
+            if (!guild.uncategorizedChannels.some(c => c.channelId === channelId)) {
+              guild.uncategorizedChannels.push(channelInfo);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to read state for room ${room.roomId}:`, err);
+      }
+    }
+
+    const guilds = Array.from(guildsMap.values());
+    console.log(`[Matrix] getDiscordGuilds: Found ${guilds.length} guilds with ${guilds.reduce((acc, g) => acc + g.channels.length, 0)} total channels, ${guilds.reduce((acc, g) => acc + g.categories.length, 0)} categories`);
+
+    return guilds;
+  }, [client, mxcToHttp]);
+
+  // Fetch available Discord guilds via bridge command (includes unbridged ones)
+  // Response format: "* Guild Name (`123456789`) - never bridge messages"
+  const fetchAvailableDiscordGuilds = useCallback(async (): Promise<AvailableDiscordGuild[]> => {
+    try {
+      console.log('[Matrix] Fetching available Discord guilds via bridge command...');
+      const response = await discordBridge.sendCommand('guilds status');
+      console.log('[Matrix] Discord guilds status response:', response);
+
+      const guilds: AvailableDiscordGuild[] = [];
+      const lines = response.split('\n');
+
+      for (const line of lines) {
+        // Match mautrix-discord format: "* Guild Name (`123456789`) - bridging status"
+        const match = line.match(/^\*\s+(.+?)\s+\(`(\d+)`\)\s+-\s+(.+)$/);
+        if (match) {
+          const bridgingStatus = match[3].toLowerCase();
+          // "never bridge messages" = not bridged
+          const bridged = !bridgingStatus.includes('never');
+          guilds.push({
+            name: match[1].trim(),
+            id: match[2],
+            bridged,
+          });
+        }
+      }
+
+      console.log(`[Matrix] Parsed ${guilds.length} available Discord guilds`);
+      return guilds;
+    } catch (err) {
+      console.error('[Matrix] Failed to fetch available Discord guilds:', err);
+      throw err;
+    }
+  }, [discordBridge]);
+
+  // Bridge a Discord guild using the bridge command
+  const bridgeDiscordGuild = useCallback(async (guildId: string): Promise<string> => {
+    console.log(`[Matrix] Bridging Discord guild ${guildId}...`);
+    // Use --entire to bridge all channels in the guild
+    const response = await discordBridge.sendCommand(`guilds bridge ${guildId} --entire`);
+    console.log(`[Matrix] Bridge guild response:`, response);
+    return response;
+  }, [discordBridge]);
+
   const combinedValue: MatrixBridgesContextValue = {
     sendBridgeCommand,
     bridgeStatuses,
@@ -279,6 +498,9 @@ export function MatrixBridgesProvider({
     disconnectBridge,
     createBridgeDM,
     recreateBridgeRoom,
+    getDiscordGuilds,
+    fetchAvailableDiscordGuilds,
+    bridgeDiscordGuild,
   };
 
   return (

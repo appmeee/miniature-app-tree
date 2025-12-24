@@ -6,6 +6,12 @@ interface SyncResult {
   synced: number;
   errors: number;
   channels: number;
+  skippedGuilds: number;
+}
+
+interface ChannelFilter {
+  include?: string[];
+  exclude?: string[];
 }
 
 export class DiscordSyncService {
@@ -17,7 +23,7 @@ export class DiscordSyncService {
     this.client = new DiscordClient(userId);
   }
 
-  async syncChannels(): Promise<number> {
+  async syncChannels(): Promise<{ synced: number; skipped: number }> {
     await this.client.initialize();
 
     // Get all Discord channels
@@ -36,10 +42,45 @@ export class DiscordSyncService {
       throw new Error('Discord channel not found');
     }
 
+    // Get user's guild sync preferences
+    const guildPrefs = await prisma.discordGuild.findMany({
+      where: { userId: this.userId },
+    });
+    const guildPrefMap = new Map(guildPrefs.map(g => [g.guildId, g]));
+
     let syncedCount = 0;
+    let skippedCount = 0;
 
     for (const discordChannel of discordChannels) {
       try {
+        // Check if this is a guild channel and if guild sync is enabled
+        if (discordChannel.guildId) {
+          const guildPref = guildPrefMap.get(discordChannel.guildId);
+
+          // If guild exists in prefs and sync is disabled, skip it
+          if (guildPref && !guildPref.syncEnabled) {
+            skippedCount++;
+            continue;
+          }
+
+          // Check channel filters if set
+          if (guildPref?.channelFilter) {
+            const filter = guildPref.channelFilter as ChannelFilter;
+
+            // If include list exists and channel not in it, skip
+            if (filter.include && !filter.include.includes(discordChannel.id)) {
+              skippedCount++;
+              continue;
+            }
+
+            // If exclude list exists and channel is in it, skip
+            if (filter.exclude && filter.exclude.includes(discordChannel.id)) {
+              skippedCount++;
+              continue;
+            }
+          }
+        }
+
         // Create or update conversation
         await prisma.conversation.upsert({
           where: {
@@ -79,7 +120,7 @@ export class DiscordSyncService {
       }
     }
 
-    return syncedCount;
+    return { synced: syncedCount, skipped: skippedCount };
   }
 
   private getChannelDisplayName(channel: DiscordChannelData): string {
@@ -93,13 +134,15 @@ export class DiscordSyncService {
   }
 
   async syncMessages(since?: Date): Promise<SyncResult> {
-    const result: SyncResult = { synced: 0, errors: 0, channels: 0 };
+    const result: SyncResult = { synced: 0, errors: 0, channels: 0, skippedGuilds: 0 };
 
     try {
       await this.client.initialize();
 
-      // First sync channels
-      result.channels = await this.syncChannels();
+      // First sync channels (respects guild preferences)
+      const channelResult = await this.syncChannels();
+      result.channels = channelResult.synced;
+      result.skippedGuilds = channelResult.skipped;
 
       // Get all conversations
       const conversations = await prisma.conversation.findMany({
