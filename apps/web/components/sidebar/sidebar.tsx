@@ -20,6 +20,10 @@ import {
   PriorityPulseIcon,
   WorkspaceFlowIcon
 } from '@/components/icons/custom-icons'
+import { DiscordSidebarSection, type DiscordFilter } from './discord-sidebar-section'
+
+// Re-export for use by parent components
+export type { DiscordFilter } from './discord-sidebar-section'
 import {
   Tooltip,
   TooltipContent,
@@ -95,16 +99,18 @@ const channels: ChannelConfig[] = [
 interface SidebarProps {
   className?: string
   onSearchClick?: () => void
-  onChannelSelect?: (channelId: string) => void
+  onChannelSelect?: (channelId: string, filter?: DiscordFilter) => void
   selectedChannel?: string
   channelCounts?: Record<string, number>
   onCollapsedChange?: (collapsed: boolean) => void
+  discordFilter?: DiscordFilter
 }
 
-export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange }: SidebarProps) {
+export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp }: SidebarProps) {
   const { t } = useTranslation()
   const [selectedChannel, setSelectedChannel] = React.useState(selectedChannelProp || 'all')
   const [collapsed, setCollapsed] = React.useState(false)
+  const [currentDiscordFilter, setCurrentDiscordFilter] = React.useState<DiscordFilter | undefined>(discordFilterProp)
 
   // Notify parent when collapsed state changes
   React.useEffect(() => {
@@ -340,6 +346,37 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
 
             {/* Individual Channels */}
             {channels.map((channel) => {
+              // Use custom Discord section for hierarchical display
+              if (channel.id === 'discord') {
+                const discordStatus = bridgeStatuses['discord'];
+                const isDiscordConnected = discordStatus?.connected ?? false;
+                const discordUnreadCount = channelCounts['discord'] || 0;
+
+                return (
+                  <DiscordSidebarSection
+                    key={channel.id}
+                    isConnected={isDiscordConnected}
+                    collapsed={collapsed}
+                    isSelected={selectedChannel === 'discord'}
+                    unreadCount={discordUnreadCount}
+                    selectedFilter={currentDiscordFilter}
+                    onConnect={() => {
+                      setSelectedIntegration('discord');
+                      setIntegrationsOpen(true);
+                    }}
+                    onSelect={(filter) => {
+                      setSelectedChannel('discord');
+                      setCurrentDiscordFilter(filter);
+                      onChannelSelect?.('discord', filter);
+                    }}
+                    onManageServers={() => {
+                      setSelectedIntegration('discord');
+                      setIntegrationsOpen(true);
+                    }}
+                  />
+                );
+              }
+
               const Icon = channel.icon
               const isSelected = selectedChannel === channel.id
               // Get connection status from Matrix bridge or Gmail status

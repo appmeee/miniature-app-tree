@@ -35,7 +35,8 @@ import {
   ChevronDown,
   AlertCircle,
   Inbox as InboxIcon,
-  Check
+  Check,
+  FolderOpen
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -196,11 +197,22 @@ function mxcToHttp(
   return baseUrl
 }
 
+// Discord filter for guild-specific filtering
+interface DiscordFilter {
+  type: 'all' | 'dms' | 'guild' | 'channel';
+  guildId?: string;
+  guildName?: string;
+  channelId?: string;
+  channelName?: string;
+  matrixRoomId?: string;
+}
+
 interface InboxProps {
   onSelectConversation?: (id: string) => void
   selectedId?: string
   className?: string
   selectedChannel?: string
+  discordFilter?: DiscordFilter
   onChannelCountsChange?: (counts: Record<string, number>) => void
 }
 
@@ -209,6 +221,7 @@ export const Inbox = React.memo(function Inbox({
   selectedId,
   className,
   selectedChannel = 'all',
+  discordFilter,
   onChannelCountsChange
 }: InboxProps) {
   const { t } = useTranslation()
@@ -291,8 +304,68 @@ export const Inbox = React.memo(function Inbox({
     }
   }
 
-  // Helper to detect bridge type from room state or members
-  const detectBridgeType = (room: any): string | null => {
+  // Build maps for category lookup (memoized for performance)
+  const { categorySpaces, channelParents } = useMemo(() => {
+    const categorySpaces = new Map<string, { name: string; guildName: string }>()
+    const channelParents = new Map<string, string>()
+
+    if (!rooms) return { categorySpaces, channelParents }
+
+    // First pass: collect category spaces
+    for (const room of rooms) {
+      try {
+        const createEvent = room.currentState?.getStateEvents?.('m.room.create', '')
+        if (createEvent?.getContent?.()?.type !== 'm.space') continue
+
+        const timeline = room.getLiveTimeline?.()
+        const state = timeline?.getState?.('f')
+        const bridgeEvents = [
+          ...(state?.getStateEvents?.('m.bridge') || []),
+          ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
+        ]
+
+        for (const event of bridgeEvents) {
+          const content = event.getContent?.()
+          if (content?.protocol?.id === 'discordgo' && content.network?.displayname) {
+            categorySpaces.set(room.roomId, {
+              name: room.name || content.channel?.displayname || 'Unknown Category',
+              guildName: content.network.displayname,
+            })
+          }
+        }
+      } catch {
+        // Skip
+      }
+    }
+
+    // Second pass: collect channel parent relationships
+    for (const room of rooms) {
+      try {
+        const parentEvents = room.currentState?.getStateEvents?.('m.space.parent') || []
+        for (const pe of parentEvents) {
+          const parentId = pe.getStateKey?.()
+          const content = pe.getContent?.()
+          if (content?.via && parentId) {
+            channelParents.set(room.roomId, parentId)
+            break
+          }
+        }
+      } catch {
+        // Skip
+      }
+    }
+
+    return { categorySpaces, channelParents }
+  }, [rooms])
+
+  // Helper to get bridge state from room (now includes category)
+  const getBridgeState = (room: any): {
+    bridgeType: string | null;
+    guildId?: string;
+    guildName?: string;
+    categoryId?: string;
+    categoryName?: string;
+  } => {
     try {
       const timeline = room.getLiveTimeline?.()
       const state = timeline?.getState?.('f')
@@ -304,29 +377,48 @@ export const Inbox = React.memo(function Inbox({
         for (const event of bridgeEvents) {
           const content = event.getContent?.()
           const protocolId = content?.protocol?.id?.toLowerCase() || ''
-          if (protocolId.includes('discord')) return 'Discord'
-          if (protocolId.includes('slack')) return 'Slack'
-          if (protocolId.includes('whatsapp')) return 'WhatsApp'
-          if (protocolId.includes('signal')) return 'Signal'
-          if (protocolId.includes('telegram')) return 'Telegram'
-          if (protocolId.includes('imessage')) return 'iMessage'
+
+          // Extract guild/network info for Discord
+          const networkId = content?.network?.id
+          const networkName = content?.network?.displayname || content?.network?.name
+
+          if (protocolId.includes('discord')) {
+            // Look up category from parent space
+            const parentRoomId = channelParents.get(room.roomId)
+            const category = parentRoomId ? categorySpaces.get(parentRoomId) : undefined
+            const categoryId = category?.guildName === networkName ? parentRoomId : undefined
+
+            return {
+              bridgeType: 'Discord',
+              guildId: networkId,
+              guildName: networkName,
+              categoryId,
+              categoryName: category?.name,
+            }
+          }
+          if (protocolId.includes('slack')) return { bridgeType: 'Slack' }
+          if (protocolId.includes('whatsapp')) return { bridgeType: 'WhatsApp' }
+          if (protocolId.includes('signal')) return { bridgeType: 'Signal' }
+          if (protocolId.includes('telegram')) return { bridgeType: 'Telegram' }
+          if (protocolId.includes('imessage')) return { bridgeType: 'iMessage' }
         }
       }
 
+      // Fallback: detect from room members
       const members = room.getJoinedMembers?.() || []
       for (const member of members) {
         const userId = member.userId || ''
-        if (userId.includes('@discordbot:') || userId.includes('@discord_')) return 'Discord'
-        if (userId.includes('@whatsappbot:') || userId.includes('@whatsapp_')) return 'WhatsApp'
-        if (userId.includes('@slackbot:') || userId.includes('@slack_')) return 'Slack'
-        if (userId.includes('@signalbot:') || userId.includes('@signal_')) return 'Signal'
-        if (userId.includes('@telegrambot:') || userId.includes('@telegram_')) return 'Telegram'
-        if (userId.includes('@imessagebot:') || userId.includes('@imessage_')) return 'iMessage'
+        if (userId.includes('@discordbot:') || userId.includes('@discord_')) return { bridgeType: 'Discord' }
+        if (userId.includes('@whatsappbot:') || userId.includes('@whatsapp_')) return { bridgeType: 'WhatsApp' }
+        if (userId.includes('@slackbot:') || userId.includes('@slack_')) return { bridgeType: 'Slack' }
+        if (userId.includes('@signalbot:') || userId.includes('@signal_')) return { bridgeType: 'Signal' }
+        if (userId.includes('@telegrambot:') || userId.includes('@telegram_')) return { bridgeType: 'Telegram' }
+        if (userId.includes('@imessagebot:') || userId.includes('@imessage_')) return { bridgeType: 'iMessage' }
       }
     } catch {
       // Ignore errors
     }
-    return null
+    return { bridgeType: null }
   }
 
   // Convert Matrix rooms to messages
@@ -340,7 +432,9 @@ export const Inbox = React.memo(function Inbox({
       const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.()
       const avatarUrl = mxcToHttp(roomAvatarMxc, accessToken)
 
-      const bridgeType = detectBridgeType(room)
+      // Get bridge info including guild ID for Discord rooms
+      const bridgeState = getBridgeState(room)
+      const bridgeType = bridgeState.bridgeType
       const tags: string[] = []
       if (bridgeType) {
         tags.push(bridgeType)
@@ -379,7 +473,14 @@ export const Inbox = React.memo(function Inbox({
         isStarred: false,
         isArchived: false,
         attachments: 0,
-        metadata: { matrixRoomId: room.roomId, bridgeType: bridgeType || undefined }
+        metadata: {
+          matrixRoomId: room.roomId,
+          bridgeType: bridgeType || undefined,
+          guildId: bridgeState.guildId,
+          guildName: bridgeState.guildName,
+          categoryId: bridgeState.categoryId,
+          categoryName: bridgeState.categoryName,
+        }
       }
     })
   }, [rooms, matrixConnected, accessToken])
@@ -524,6 +625,43 @@ export const Inbox = React.memo(function Inbox({
       filtered = filtered.filter(m => m.platform.toLowerCase() !== 'gmail')
     }
 
+    // Discord guild filter - filter by specific server when selected
+    if (selectedChannel === 'discord' && discordFilter?.type === 'guild' && discordFilter.guildId) {
+      filtered = filtered.filter(m => {
+        // Check metadata for guild ID (set by bridge sync)
+        const meta = m.metadata as Record<string, unknown> | undefined
+        const msgGuildId = meta?.guildId || meta?.discord_guild_id
+        if (msgGuildId === discordFilter.guildId) return true
+
+        // Check metadata for guild name match (some rooms may not have ID but have name)
+        const msgGuildName = meta?.guildName as string | undefined
+        if (discordFilter.guildName && msgGuildName === discordFilter.guildName) return true
+
+        // Also check room name for guild name match (fallback)
+        if (discordFilter.guildName && m.from?.name) {
+          // Discord bridged rooms often have format: "#channel (Server Name)" or "Server Name - #channel"
+          const roomName = m.from.name
+          if (roomName.includes(discordFilter.guildName)) return true
+        }
+
+        return false
+      })
+    } else if (selectedChannel === 'discord' && discordFilter?.type === 'channel' && discordFilter.matrixRoomId) {
+      // Filter to only show messages from a specific channel
+      filtered = filtered.filter(m => {
+        const meta = m.metadata as Record<string, unknown> | undefined
+        const msgRoomId = meta?.matrixRoomId as string | undefined
+        return msgRoomId === discordFilter.matrixRoomId
+      })
+    } else if (selectedChannel === 'discord' && discordFilter?.type === 'dms') {
+      // Filter to only show DMs (messages without a guild)
+      filtered = filtered.filter(m => {
+        const meta = m.metadata as Record<string, unknown> | undefined
+        const msgGuildId = meta?.guildId || meta?.discord_guild_id
+        return !msgGuildId
+      })
+    }
+
     // Starred filter
     if (starredOnly) {
       filtered = filtered.filter(m => m.isStarred)
@@ -559,7 +697,54 @@ export const Inbox = React.memo(function Inbox({
       const timeB = new Date(b.timestamp).getTime()
       return timeB - timeA
     })
-  }, [allMessages, selectedChannel, starredOnly, activeFilter, hideEmpty])
+  }, [allMessages, selectedChannel, discordFilter, starredOnly, activeFilter, hideEmpty])
+
+  // Group messages by category when viewing a Discord guild
+  const groupedByCategory = useMemo(() => {
+    // Only group when viewing a specific Discord guild
+    if (selectedChannel !== 'discord' || discordFilter?.type !== 'guild') {
+      return null
+    }
+
+    const groups: { categoryName: string; categoryId: string | null; messages: typeof filteredMessages }[] = []
+    const categoryMap = new Map<string, typeof filteredMessages>()
+    const categoryIds = new Map<string, string | null>()
+
+    for (const msg of filteredMessages) {
+      const meta = msg.metadata as Record<string, unknown> | undefined
+      const categoryName = (meta?.categoryName as string) || 'Uncategorized'
+      const categoryId = (meta?.categoryId as string) || null
+
+      if (!categoryMap.has(categoryName)) {
+        categoryMap.set(categoryName, [])
+        categoryIds.set(categoryName, categoryId)
+      }
+      categoryMap.get(categoryName)!.push(msg)
+    }
+
+    // Sort categories: Community first, Career second, Uncategorized last, others alphabetically
+    const priorityOrder = ['Community', 'Career']
+    const sortedNames = Array.from(categoryMap.keys()).sort((a, b) => {
+      if (a === 'Uncategorized') return 1
+      if (b === 'Uncategorized') return -1
+      const aIdx = priorityOrder.indexOf(a)
+      const bIdx = priorityOrder.indexOf(b)
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx
+      if (aIdx !== -1) return -1
+      if (bIdx !== -1) return 1
+      return a.localeCompare(b)
+    })
+
+    for (const name of sortedNames) {
+      groups.push({
+        categoryName: name,
+        categoryId: categoryIds.get(name) || null,
+        messages: categoryMap.get(name)!
+      })
+    }
+
+    return groups
+  }, [filteredMessages, selectedChannel, discordFilter])
 
   // Toggle star
   const toggleStar = useCallback((messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
@@ -761,7 +946,55 @@ export const Inbox = React.memo(function Inbox({
                   }
                 </p>
               </div>
+            ) : groupedByCategory ? (
+              // Render grouped by category (Discord guild view)
+              groupedByCategory.map((group) => {
+                // Calculate starting index for this group
+                let startIndex = 0
+                for (const g of groupedByCategory) {
+                  if (g === group) break
+                  startIndex += g.messages.length
+                }
+
+                return (
+                  <div key={group.categoryName}>
+                    {/* Category header */}
+                    <div className="sticky top-0 z-10 px-5 py-2 bg-slate-50/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-slate-100 dark:border-gray-800">
+                      <div className="flex items-center gap-2">
+                        <FolderOpen className="h-4 w-4 text-slate-400 dark:text-gray-500" />
+                        <span className="text-sm font-medium text-slate-600 dark:text-gray-400">
+                          {group.categoryName}
+                        </span>
+                        <span className="text-xs text-slate-400 dark:text-gray-500">
+                          ({group.messages.length})
+                        </span>
+                      </div>
+                    </div>
+                    {/* Category messages */}
+                    {group.messages.map((message, i) => {
+                      const globalIndex = startIndex + i
+                      return (
+                        <MessageRow
+                          key={message.id}
+                          message={message}
+                          index={globalIndex}
+                          isSelected={selectedId === message.id}
+                          isFocused={focusedIndex === globalIndex}
+                          onSelect={() => {
+                            markAsRead(message.id)
+                            onSelectConversation?.(message.id)
+                          }}
+                          onStar={(e) => toggleStar(message.id, e)}
+                          onKeyDown={(e) => handleKeyDown(e, globalIndex, message)}
+                          t={t}
+                        />
+                      )
+                    })}
+                  </div>
+                )
+              })
             ) : (
+              // Render flat list (all other views)
               filteredMessages.map((message, index) => (
                 <MessageRow
                   key={message.id}

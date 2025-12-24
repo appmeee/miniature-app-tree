@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
-import { Sidebar } from '@/components/sidebar/sidebar'
+import { Sidebar, type DiscordFilter } from '@/components/sidebar/sidebar'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
 import { EmailInboxView } from '@/components/email'
@@ -59,6 +59,7 @@ export default function Home() {
   const locale = (params?.locale as string) || 'en'
   const [selectedConversation, setSelectedConversation] = React.useState<string>()
   const [selectedChannel, setSelectedChannel] = React.useState<string>('all')
+  const [discordFilter, setDiscordFilter] = React.useState<DiscordFilter | undefined>()
   const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false)
   const [searchOpen, setSearchOpen] = React.useState(false)
@@ -814,8 +815,12 @@ export default function Home() {
                 !isDark && "border-gray-200"
               )}
               onSearchClick={() => setSearchOpen(true)}
-              onChannelSelect={setSelectedChannel}
+              onChannelSelect={(channel, filter) => {
+                setSelectedChannel(channel)
+                setDiscordFilter(filter)
+              }}
               selectedChannel={selectedChannel}
+              discordFilter={discordFilter}
               channelCounts={channelCounts}
               onCollapsedChange={setSidebarCollapsed}
             />
@@ -1101,6 +1106,7 @@ export default function Home() {
                           className="h-full"
                           selectedId={selectedConversation}
                           selectedChannel={selectedChannel}
+                          discordFilter={discordFilter}
                           onSelectConversation={(id) => {
                             playSound('click')
                             setSelectedConversation(id)

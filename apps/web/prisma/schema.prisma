@@ -32,6 +32,7 @@ model User {
   matrixEncryptionKeys MatrixEncryptionKey[]
   gmailState          GmailState?
   gmailThreads        GmailThread[]
+  discordGuilds       DiscordGuild[]
   preferences         UserPreferences?
 }
 
@@ -483,6 +484,28 @@ model GmailThread {
 
   @@unique([userId, gmailThreadId])
   @@index([userId, matrixRoomId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DISCORD GUILDS - Track which Discord servers are synced per user
+// ═══════════════════════════════════════════════════════════════════════════
+
+model DiscordGuild {
+  id            String   @id @default(cuid())
+  userId        String
+  guildId       String   // Discord guild/server ID
+  name          String   // Guild name (for display)
+  icon          String?  // Guild icon hash
+  syncEnabled   Boolean  @default(true)  // Whether to sync this guild's messages
+  channelFilter Json?    // Optional: { include: string[], exclude: string[] } for channel filtering
+  lastSyncAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, guildId])
+  @@index([userId, syncEnabled])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

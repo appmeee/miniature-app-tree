@@ -172,6 +172,45 @@ export interface BridgeContextValue {
   recreateRoom: () => Promise<string>;
 }
 
+// Discord channel info extracted from Matrix room state
+export interface DiscordChannelInfo {
+  roomId: string;
+  channelName: string;
+  // Discord channel ID if parseable from room name/state
+  channelId?: string;
+  // Category this channel belongs to
+  categoryId?: string;
+}
+
+// Discord category info (from Matrix space rooms)
+export interface DiscordCategoryInfo {
+  categoryId: string; // Matrix room ID of the category space
+  categoryName: string;
+  channels: DiscordChannelInfo[];
+}
+
+// Discord guild info extracted from Matrix room state
+export interface DiscordGuildInfo {
+  guildName: string;
+  // Discord guild ID if parseable from room name/state
+  guildId?: string;
+  // Guild icon URL from Matrix room avatar
+  icon?: string;
+  // Flat list of all channels (for backwards compatibility)
+  channels: DiscordChannelInfo[];
+  // Channels organized by category
+  categories: DiscordCategoryInfo[];
+  // Channels not in any category
+  uncategorizedChannels: DiscordChannelInfo[];
+}
+
+// Available Discord guild (from bridge command, may not be bridged yet)
+export interface AvailableDiscordGuild {
+  id: string;
+  name: string;
+  bridged: boolean;
+}
+
 // All bridges context (combined)
 export interface MatrixBridgesContextValue {
   sendBridgeCommand: (bridge: BridgeType, command: string) => Promise<string>;
@@ -181,6 +220,12 @@ export interface MatrixBridgesContextValue {
   disconnectBridge: (bridge: BridgeType) => Promise<boolean>;
   createBridgeDM: (bridge: BridgeType) => Promise<string>;
   recreateBridgeRoom: (bridge: BridgeType) => Promise<string>;
+  // Get Discord guilds and channels from Matrix room state (fast, no bridge commands)
+  getDiscordGuilds: () => DiscordGuildInfo[];
+  // Fetch all available Discord guilds via bridge command (includes unbridged)
+  fetchAvailableDiscordGuilds: () => Promise<AvailableDiscordGuild[]>;
+  // Bridge a Discord guild
+  bridgeDiscordGuild: (guildId: string) => Promise<string>;
 }
 
 // Combined core context (for MatrixCoreProvider)
