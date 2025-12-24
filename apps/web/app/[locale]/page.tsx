@@ -7,19 +7,22 @@ import {
   Download,
   Menu,
   X,
-  Shield,
-  Zap,
-  Smartphone,
   Apple,
   ExternalLink,
-  Brain,
   Sparkles,
-  MessageSquare,
-  Clock,
   Settings2,
   Check,
   Bot,
+  Brain,
 } from 'lucide-react';
+import {
+  PrioritizationIcon,
+  StyleMatchIcon,
+  TimeReclaimedIcon,
+  PrivacyShieldIcon,
+  SummaryIcon,
+  PlatformHubIcon,
+} from '@/components/icons/landing-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   GmailIcon,
@@ -379,37 +382,37 @@ function WebLandingPage() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
                 {
-                  icon: Brain,
+                  icon: PrioritizationIcon,
                   title: 'Intelligent Prioritization',
                   description: 'AI understands urgency, importance, and your relationships. Critical messages surface instantly.',
                   gradient: 'from-violet-500 to-purple-500'
                 },
                 {
-                  icon: MessageSquare,
+                  icon: StyleMatchIcon,
                   title: 'Style-Matched Replies',
                   description: 'Drafts that sound like you. Professional for work, casual for friends. Learns your voice.',
                   gradient: 'from-teal-500 to-cyan-500'
                 },
                 {
-                  icon: Clock,
+                  icon: TimeReclaimedIcon,
                   title: 'Time Reclaimed',
                   description: 'Auto-handle routine messages. Snooze what can wait. Focus on what truly needs you.',
                   gradient: 'from-amber-500 to-orange-500'
                 },
                 {
-                  icon: Shield,
+                  icon: PrivacyShieldIcon,
                   title: 'Privacy First',
                   description: 'End-to-end encryption on Matrix protocol. Your messages, your data. We never read them.',
                   gradient: 'from-emerald-500 to-teal-500'
                 },
                 {
-                  icon: Zap,
+                  icon: SummaryIcon,
                   title: 'Instant Summaries',
                   description: 'Missed a 200-message thread? Get the key points in seconds. Never scroll through noise.',
                   gradient: 'from-pink-500 to-rose-500'
                 },
                 {
-                  icon: Smartphone,
+                  icon: PlatformHubIcon,
                   title: 'Every Platform',
                   description: 'Discord, Slack, Gmail, iMessage, WhatsApp, Signal. One AI assistant across all of them.',
                   gradient: 'from-cyan-500 to-blue-500'
