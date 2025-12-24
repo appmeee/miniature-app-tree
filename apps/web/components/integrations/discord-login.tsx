@@ -10,11 +10,13 @@ import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 interface DiscordLoginProps {
   onSuccess: () => void;
   onError: (error: string) => void;
+  /** Skip guild selection after login */
+  skipGuildSelection?: boolean;
 }
 
 interface QRLoginState {
   qrUrl: string | null;
-  status: 'idle' | 'loading' | 'showing_qr' | 'waiting' | 'success' | 'error' | 'browser_login' | 'connecting';
+  status: 'idle' | 'loading' | 'showing_qr' | 'waiting' | 'success' | 'guild_selection' | 'error' | 'browser_login' | 'connecting';
   error: string | null;
 }
 
@@ -51,9 +53,17 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{ token?: string; e
   });
 }
 
-export function DiscordLogin({ onSuccess, onError }: DiscordLoginProps) {
+export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }: DiscordLoginProps) {
   const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
   const { isConnected: matrixConnected } = useMatrixCore();
+
+  const handleLoginSuccess = useCallback(() => {
+    if (skipGuildSelection) {
+      onSuccess();
+    } else {
+      setState(s => ({ ...s, status: 'guild_selection' }));
+    }
+  }, [skipGuildSelection, onSuccess]);
   const [state, setState] = useState<QRLoginState>({
     qrUrl: null,
     status: 'idle',
@@ -197,10 +207,9 @@ export function DiscordLogin({ onSuccess, onError }: DiscordLoginProps) {
         );
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
-          setState({ qrUrl: null, status: 'success', error: null });
           const usernameMatch = bridgeResponse.match(/logged in as\s+([^\s]+)/i);
           setBridgeConnected('discord', true, usernameMatch?.[1]);
-          onSuccess();
+          handleLoginSuccess();
         } else {
           setState({ qrUrl: null, status: 'error', error: bridgeResponse || 'Bridge login failed' });
           onError(bridgeResponse || 'Bridge login failed');
@@ -211,7 +220,7 @@ export function DiscordLogin({ onSuccess, onError }: DiscordLoginProps) {
         onError(message);
       }
     })();
-  }, [pendingCredentials, matrixConnected, sendBridgeCommand, setBridgeConnected, onSuccess, onError]);
+  }, [pendingCredentials, matrixConnected, sendBridgeCommand, setBridgeConnected, handleLoginSuccess, onError]);
 
   // Open Discord for extension flow
   const openDiscord = useCallback(() => {
@@ -241,13 +250,12 @@ export function DiscordLogin({ onSuccess, onError }: DiscordLoginProps) {
           console.log('[Discord Login] Bridge response:', bridgeResponse);
 
           if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
-            setState({ qrUrl: null, status: 'success', error: null });
             // Extract username from bridge response (e.g., "Logged in as username#1234")
             const usernameMatch = bridgeResponse.match(/logged in as\s+([^\s]+)/i);
             const username = usernameMatch?.[1];
             // Set bridge status to connected so sidebar shows connected
             setBridgeConnected('discord', true, username);
-            onSuccess();
+            handleLoginSuccess();
           } else {
             setState({
               qrUrl: null,
@@ -332,9 +340,8 @@ export function DiscordLogin({ onSuccess, onError }: DiscordLoginProps) {
         const data = await response.json();
 
         if (data.status === 'success') {
-          setState(s => ({ ...s, status: 'success' }));
           clearInterval(pollInterval);
-          onSuccess();
+          handleLoginSuccess();
         } else if (data.status === 'expired' || data.status === 'error') {
           setState(s => ({
             ...s,
