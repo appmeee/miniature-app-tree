@@ -15,12 +15,12 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 
 const features = [
-  'Native iMessage integration',
+  'AI handles routine messages for you',
+  'Smart prioritization learns what matters',
+  'Native iMessage + Discord, Slack, Gmail',
   'End-to-end encryption via Matrix',
-  'Discord, Slack, Gmail bridges',
-  'AI-powered smart replies',
-  'Offline message sync',
-  'System tray quick access'
+  'Style-matched replies that sound like you',
+  'Full control: observe, suggest, or delegate'
 ];
 
 export default function DownloadPage() {
@@ -84,10 +84,10 @@ export default function DownloadPage() {
           />
 
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
-            AppMeee for Mac
+            Your AI Assistant for Mac
           </h1>
           <p className="text-xl text-slate-600 dark:text-gray-400 mb-4 max-w-xl mx-auto">
-            The unified inbox you&apos;ve been waiting for. Native performance with iMessage integration.
+            Let AI handle your messages while you focus on what matters. Native performance with iMessage integration.
           </p>
 
           {/* Coming Soon Badge */}
@@ -101,10 +101,10 @@ export default function DownloadPage() {
             {!isSubmitted ? (
               <div className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg">
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
-                  Join the Waitlist
+                  Get Early Access
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-gray-500 mb-6">
-                  Be the first to know when AppMeee for Mac is ready. Early access for waitlist members.
+                  Be first to delegate your inbox to AI. Early access for waitlist members.
                 </p>
 
                 <form onSubmit={handleWaitlistSubmit} className="space-y-4">
