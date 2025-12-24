@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useMemo } from 'react'
+import { useEffect, useCallback, useMemo, useState } from 'react'
 
 interface KeyboardShortcut {
   key: string
@@ -75,8 +75,16 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
 }
 
 // Export helper for UI to show correct modifier symbol
+// Uses useState + useEffect to avoid SSR hydration mismatch
 export function useModifierSymbol(): { cmd: string; alt: string } {
-  const isMac = useMemo(() => isMacOS(), [])
+  // Default to non-Mac values (matches SSR output)
+  const [isMac, setIsMac] = useState(false)
+
+  useEffect(() => {
+    // Only update after hydration to avoid mismatch
+    setIsMac(isMacOS())
+  }, [])
+
   return {
     cmd: isMac ? '⌘' : 'Ctrl',
     alt: isMac ? '⌥' : 'Alt',
