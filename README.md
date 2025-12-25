@@ -97,6 +97,7 @@ The setup script will:
 AppMeee/
 ├── apps/
 │   ├── web/              # Next.js web application
+│   │   └── e2e/          # Playwright E2E tests
 │   └── desktop/          # Electron macOS companion
 ├── docker/               # Matrix Synapse configuration
 ├── packages/             # Shared packages
@@ -222,6 +223,25 @@ See the individual README files for technical details:
 - [Desktop Application](apps/desktop/README.md) - Electron and native module development
 
 For code style and conventions, see [CLAUDE.md](CLAUDE.md).
+
+### E2E Testing
+
+The web app includes Playwright-based end-to-end tests:
+
+```bash
+cd apps/web
+
+# Run all tests
+pnpm test:e2e
+
+# Interactive UI mode
+pnpm test:e2e:ui
+
+# Run with visible browser
+pnpm test:e2e:headed
+```
+
+Tests cover landing page, authentication flows, authenticated app features, and public pages.
 
 ## Troubleshooting
 

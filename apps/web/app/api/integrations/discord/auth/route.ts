@@ -138,104 +138,128 @@ export async function GET(request: NextRequest) {
 
 // Send the Discord access token to the Matrix bridge
 async function sendTokenToMatrixBridge(token: string, userId: string) {
-  // Check if Matrix is configured
-  const matrixHomeserver = process.env.MATRIX_HOMESERVER_URL;
-  if (!matrixHomeserver) {
-    console.log('[Discord OAuth] Matrix not configured, skipping bridge token send');
+  // Get the user's Matrix credentials from the database
+  const matrixChannel = await prisma.channel.findFirst({
+    where: {
+      userId,
+      type: 'MATRIX',
+    },
+    select: {
+      matrixUserId: true,
+      matrixAccessToken: true,
+      matrixHomeserver: true,
+      credentials: true,
+    },
+  });
+
+  if (!matrixChannel?.matrixAccessToken || !matrixChannel?.matrixHomeserver) {
+    console.log('[Discord OAuth] Matrix not provisioned for user, skipping bridge token send');
+    console.log('[Discord OAuth] User can send token via client-side bridge command after Matrix connects');
     return;
   }
 
-  // Get the user's Matrix credentials
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { email: true },
-  });
+  const homeserver = matrixChannel.matrixHomeserver;
+  const accessToken = matrixChannel.matrixAccessToken;
+  const matrixUserId = matrixChannel.matrixUserId;
 
-  if (!user) {
-    throw new Error('User not found');
-  }
+  console.log('[Discord OAuth] Using Matrix credentials for user:', matrixUserId);
 
-  // Import matrix-js-sdk dynamically to avoid server-side issues
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const matrixSdk = await import('matrix-js-sdk') as any;
-  const createClient = matrixSdk.createClient;
-
-  // Create Matrix user ID from app user ID
-  const matrixUserId = `@appmeee_${userId.replace(/-/g, '').substring(0, 15)}:appmeee.local`;
-  const matrixPassword = process.env.MATRIX_USER_PASSWORD || 'defaultpassword';
-
-  console.log('[Discord OAuth] Creating Matrix client for user:', matrixUserId);
-
-  const client = createClient({
-    baseUrl: matrixHomeserver,
-    userId: matrixUserId,
-    deviceId: 'DISCORD_OAUTH_SERVICE',
-  });
+  // Get the bridge bot ID from environment or use default
+  const serverName = new URL(homeserver).hostname.includes('localhost')
+    ? 'appmeee.local'
+    : 'appmeee.com';
+  const bridgeBotId = `@discordbot:${serverName}`;
 
   try {
-    // Login to Matrix
-    await client.login('m.login.password', {
-      user: matrixUserId,
-      password: matrixPassword,
-    });
+    // Get joined rooms
+    const roomsResponse = await fetch(
+      `${homeserver}/_matrix/client/v3/joined_rooms`,
+      {
+        headers: { 'Authorization': `Bearer ${accessToken}` },
+      }
+    );
 
-    // Wait for initial sync
-    await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error('Matrix sync timeout'));
-      }, 30000);
+    if (!roomsResponse.ok) {
+      throw new Error(`Failed to get joined rooms: ${roomsResponse.status}`);
+    }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (client as any).once('sync', (state: string) => {
-        clearTimeout(timeout);
-        if (state === 'PREPARED' || state === 'SYNCING') {
-          resolve();
-        } else {
-          reject(new Error(`Matrix sync failed with state: ${state}`));
-        }
-      });
-      client.startClient({ initialSyncLimit: 10 });
-    });
-
-    // Find or create DM with Discord bridge bot
-    const bridgeBotId = process.env.DISCORD_BRIDGE_BOT_ID || '@discordbot:appmeee.local';
+    const { joined_rooms } = await roomsResponse.json();
     let roomId: string | null = null;
 
-    // Check existing rooms for DM with bridge bot
-    const rooms = client.getRooms();
-    for (const room of rooms) {
-      const members = room.getMembers();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (members.length === 2 && members.some((m: any) => m.userId === bridgeBotId)) {
-        roomId = room.roomId;
-        console.log('[Discord OAuth] Found existing DM with bridge bot:', roomId);
-        break;
+    // Find room with Discord bot
+    for (const rid of joined_rooms) {
+      const membersResponse = await fetch(
+        `${homeserver}/_matrix/client/v3/rooms/${encodeURIComponent(rid)}/members`,
+        {
+          headers: { 'Authorization': `Bearer ${accessToken}` },
+        }
+      );
+
+      if (membersResponse.ok) {
+        const { chunk } = await membersResponse.json();
+        const memberIds = chunk.map((e: { state_key: string }) => e.state_key);
+
+        if (memberIds.includes(bridgeBotId) ||
+            memberIds.some((m: string) => m.toLowerCase().includes('discordbot'))) {
+          roomId = rid;
+          console.log('[Discord OAuth] Found existing DM with bridge bot:', roomId);
+          break;
+        }
       }
     }
 
     // Create DM if not found
     if (!roomId) {
       console.log('[Discord OAuth] Creating new DM with bridge bot:', bridgeBotId);
-      const result = await client.createRoom({
-        preset: 'trusted_private_chat',
-        invite: [bridgeBotId],
-        is_direct: true,
-      });
-      roomId = result.room_id;
+      const createResponse = await fetch(
+        `${homeserver}/_matrix/client/v3/createRoom`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            is_direct: true,
+            invite: [bridgeBotId],
+            preset: 'trusted_private_chat',
+          }),
+        }
+      );
+
+      if (!createResponse.ok) {
+        throw new Error(`Failed to create room: ${createResponse.status}`);
+      }
+
+      const { room_id } = await createResponse.json();
+      roomId = room_id;
     }
 
     // Send the login-token command to the bridge
-    // mautrix-discord expects: login-token user <token>
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (client as any).sendMessage(roomId, {
-      msgtype: 'm.text',
-      body: `login-token user ${token}`,
-    });
+    const txnId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const sendResponse = await fetch(
+      `${homeserver}/_matrix/client/v3/rooms/${encodeURIComponent(roomId!)}/send/m.room.message/${txnId}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          msgtype: 'm.text',
+          body: `login-token user ${token}`,
+        }),
+      }
+    );
+
+    if (!sendResponse.ok) {
+      throw new Error(`Failed to send message: ${sendResponse.status}`);
+    }
 
     console.log('[Discord OAuth] Sent login-token command to bridge');
 
-  } finally {
-    // Clean up Matrix client
-    client.stopClient();
+  } catch (err) {
+    console.error('[Discord OAuth] Error sending token to bridge:', err);
+    throw err;
   }
 }
