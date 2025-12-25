@@ -9,9 +9,10 @@ function generatePassword(): string {
   return crypto.randomBytes(32).toString('base64');
 }
 
-// Generate Matrix username from user ID (deterministic)
+// Generate Matrix username from user ID (deterministic - NEVER changes for a given user)
 function generateMatrixUsername(userId: string): string {
   // Use user ID hash for uniqueness and privacy
+  // This is deterministic: same userId always produces same Matrix username
   const hash = crypto.createHash('sha256').update(userId).digest('hex').slice(0, 12);
   return `appmeee_${hash}`;
 }
@@ -28,7 +29,7 @@ export async function GET() {
   }
 
   try {
-    // Find existing Matrix channel for user
+    // Find existing Matrix channel for user (there should only ever be ONE)
     let matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: session.user.id,
@@ -40,11 +41,11 @@ export async function GET() {
         matrixHomeserver: true,
         matrixAccessToken: true,
         matrixDeviceId: true,
-        credentials: true, // Include password for UIA
+        credentials: true,
       },
     });
 
-    // Track password for response (may come from provision or existing credentials)
+    // Track password for response
     let password: string | undefined;
 
     // Validate existing token before using it
@@ -62,7 +63,6 @@ export async function GET() {
         );
         if (!whoamiResponse.ok) {
           console.log('[Matrix API] Token invalid (401), will re-login...');
-          // Token is invalid, clear it so we re-login
           matrixChannel = { ...matrixChannel, matrixAccessToken: null };
         } else {
           console.log('[Matrix API] Token is valid');
@@ -73,13 +73,12 @@ export async function GET() {
       }
     }
 
-    // If channel exists with matrixUserId but no token, try to re-login first
+    // If channel exists with matrixUserId but no valid token, try to re-login
     if (matrixChannel?.matrixUserId && !matrixChannel.matrixAccessToken) {
-      console.log('[Matrix API] Channel exists but no token, attempting re-login...');
+      console.log('[Matrix API] Channel exists but no valid token, attempting re-login...');
       password = (matrixChannel.credentials as { password?: string })?.password;
 
       if (password) {
-        // Extract username from @username:homeserver format
         const username = matrixChannel.matrixUserId.split(':')[0].replace('@', '');
 
         try {
@@ -102,9 +101,8 @@ export async function GET() {
 
           if (loginResponse.ok) {
             const loginData = await loginResponse.json();
-            console.log('[Matrix API] Re-login successful, new device:', loginData.device_id);
+            console.log('[Matrix API] Re-login successful, device:', loginData.device_id);
 
-            // Update channel with new credentials
             matrixChannel = await prisma.channel.update({
               where: { id: matrixChannel.id },
               data: {
@@ -123,7 +121,9 @@ export async function GET() {
           } else {
             const error = await loginResponse.json();
             console.error('[Matrix API] Re-login failed:', error);
-            // Fall through to provision new account
+            // Credentials are stale - delete channel and re-provision
+            console.log('[Matrix API] Deleting stale channel, will re-provision...');
+            await prisma.channel.delete({ where: { id: matrixChannel.id } });
             matrixChannel = null;
           }
         } catch (err) {
@@ -131,24 +131,24 @@ export async function GET() {
           matrixChannel = null;
         }
       } else {
-        // No password stored, need to provision fresh
+        // No password stored, delete and re-provision
+        console.log('[Matrix API] No password stored, deleting channel to re-provision...');
+        await prisma.channel.delete({ where: { id: matrixChannel.id } });
         matrixChannel = null;
       }
     }
 
-    // If no Matrix account exists, auto-provision one
+    // If no valid Matrix account exists, provision one
     if (!matrixChannel || !matrixChannel.matrixAccessToken) {
-      console.log('[Matrix API] No existing channel, provisioning new account...');
-      const result = await provisionMatrixAccount(session.user.id, session.user.email || '');
+      console.log('[Matrix API] No valid channel, provisioning new account...');
+      const result = await provisionMatrixAccount(session.user.id);
       console.log('[Matrix API] Provision result:', result.error ? `Error: ${result.error}` : 'Success');
       if (result.error || !result.channel) {
         return NextResponse.json({ error: result.error || 'Failed to provision' }, { status: result.status || 500 });
       }
       matrixChannel = result.channel;
-      password = result.password; // Use password from provision
+      password = result.password;
     } else if (!password) {
-      console.log('[Matrix API] Found existing channel:', matrixChannel.id);
-      // Extract password from credentials for UIA (User Interactive Auth)
       password = (matrixChannel.credentials as { password?: string })?.password;
     }
 
@@ -158,7 +158,7 @@ export async function GET() {
       homeserver: matrixChannel!.matrixHomeserver,
       accessToken: matrixChannel!.matrixAccessToken,
       deviceId: matrixChannel!.matrixDeviceId,
-      password, // For client-side UIA when setting up cross-signing
+      password,
     });
   } catch (error) {
     console.error('[Matrix API] Error fetching Matrix account:', error);
@@ -183,7 +183,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Find existing Matrix channel for user
     const existingChannel = await prisma.channel.findFirst({
       where: {
         userId: session.user.id,
@@ -202,15 +201,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No Matrix account found' }, { status: 404 });
     }
 
-    // Use the stored Matrix user ID (which may have a variant suffix)
-    // Extract just the username part from @username:homeserver
-    const fullUserId = existingChannel.matrixUserId;
-    const username = fullUserId.split(':')[0].replace('@', '');
+    const username = existingChannel.matrixUserId.split(':')[0].replace('@', '');
     const password = (existingChannel.credentials as { password: string }).password;
 
     console.log(`[Matrix] forceNewDevice for user: ${username}`);
 
-    // Try to delete the old device from the server (if we have an access token)
+    // Try to delete the old device
     if (existingChannel.matrixAccessToken && existingChannel.matrixDeviceId) {
       try {
         await fetch(
@@ -229,12 +225,11 @@ export async function POST(request: Request) {
         );
         console.log(`[Matrix] Deleted old device ${existingChannel.matrixDeviceId}`);
       } catch (deleteErr) {
-        // Ignore deletion errors - device might already be gone or token expired
         console.warn('[Matrix] Failed to delete old device (continuing):', deleteErr);
       }
     }
 
-    // Login again to get a new device
+    // Login to get a new device
     const loginResponse = await fetch(
       `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
       {
@@ -260,7 +255,6 @@ export async function POST(request: Request) {
 
     const data = await loginResponse.json();
 
-    // Update stored credentials with new device
     await prisma.channel.update({
       where: { id: existingChannel.id },
       data: {
@@ -269,7 +263,7 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log(`[Matrix] Created new device ${data.device_id} for user ${session.user.id}`);
+    console.log(`[Matrix] Created new device ${data.device_id}`);
 
     return NextResponse.json({
       provisioned: true,
@@ -285,12 +279,26 @@ export async function POST(request: Request) {
 }
 
 // Provision a new Matrix account for a user
-async function provisionMatrixAccount(userId: string, email: string) {
+// IMPORTANT: This creates a deterministic 1:1 mapping between AppMeee User ID and Matrix User ID
+// There should NEVER be multiple Matrix users for the same AppMeee user
+async function provisionMatrixAccount(userId: string) {
+  // First, clean up any existing Matrix channels for this user
+  // This ensures we never have duplicate mappings
+  const existingChannels = await prisma.channel.findMany({
+    where: { userId, type: 'MATRIX' },
+    select: { id: true, matrixUserId: true },
+  });
+
+  if (existingChannels.length > 0) {
+    console.log(`[Matrix Provision] Cleaning up ${existingChannels.length} existing channel(s) before provisioning`);
+    await prisma.channel.deleteMany({
+      where: { userId, type: 'MATRIX' },
+    });
+  }
+
+  // Generate deterministic username - this NEVER changes for a given user
   const username = generateMatrixUsername(userId);
   const password = generatePassword();
-
-  // Track which password was actually used for successful registration
-  let actualPassword = password;
 
   try {
     console.log(`[Matrix Provision] Attempting registration for username: ${username} on ${MATRIX_CONFIG.homeserverUrl}`);
@@ -322,6 +330,7 @@ async function provisionMatrixAccount(userId: string, email: string) {
     console.log(`[Matrix Provision] Registration response status: ${registerResponse.status}`);
 
     let data;
+    let actualPassword = password;
 
     if (!registerResponse.ok) {
       let error;
@@ -334,82 +343,19 @@ async function provisionMatrixAccount(userId: string, email: string) {
 
       console.log('[Matrix Provision] Registration error:', error);
 
-      // If user already exists, try to login instead
+      // If user already exists on homeserver, this means:
+      // 1. The user was created on a different environment (dev vs prod)
+      // 2. Or the homeserver has stale data
+      // In production, this should never happen if users stick to one environment
       if (error.errcode === 'M_USER_IN_USE') {
-        console.log(`Matrix user ${username} exists, attempting login...`);
-
-        // Try to find stored credentials
-        const existingChannel = await prisma.channel.findFirst({
-          where: { userId, type: 'MATRIX' },
-          select: { id: true, credentials: true },
-        });
-
-        if (existingChannel?.credentials) {
-          // We have stored credentials, try to login
-          const loginResponse = await fetch(
-            `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...getCfAccessHeaders(),
-              },
-              body: JSON.stringify({
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: username },
-                password: (existingChannel.credentials as any).password,
-                initial_device_display_name: 'AppMeee Web',
-              }),
-            }
-          );
-
-          if (loginResponse.ok) {
-            data = await loginResponse.json();
-          } else {
-            // Stored credentials failed - homeserver likely reset
-            // Auto-recover: delete stale channel and create fresh account
-            console.log('[Matrix] Stored credentials invalid, auto-recovering...');
-            await prisma.channel.delete({ where: { id: existingChannel.id } });
-            console.log('[Matrix] Deleted stale channel, will provision fresh account');
-            // Fall through to variant username creation below
-          }
-        }
-
-        // If login didn't succeed (no data yet), create a new account with variant username
-        if (!data) {
-          // Username exists on homeserver but we can't login - create variant username
-          console.log('[Matrix] Creating new account with variant username...');
-          const newPassword = generatePassword();
-          const newUsername = `${username}_${Date.now().toString(36)}`;
-
-          const retryRegister = await fetch(
-            `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...getCfAccessHeaders(),
-              },
-              body: JSON.stringify({
-                username: newUsername,
-                password: newPassword,
-                initial_device_display_name: 'AppMeee Web',
-                auth: { type: 'm.login.dummy' },
-              }),
-            }
-          );
-
-          if (retryRegister.ok) {
-            data = await retryRegister.json();
-            actualPassword = newPassword;
-            console.log(`[Matrix] Registered variant user ${newUsername} successfully`);
-            // Channel will be created by upsert below
-          } else {
-            const retryError = await retryRegister.json();
-            console.error('[Matrix] Variant registration failed:', retryError);
-            return { error: 'Matrix account recovery failed. Please contact support.', status: 400 };
-          }
-        }
+        console.error(`[Matrix Provision] User ${username} already exists on homeserver but we have no valid credentials.`);
+        console.error('[Matrix Provision] This usually means the same AppMeee account was used on a different homeserver (dev vs prod).');
+        return {
+          error: 'MATRIX_ACCOUNT_CONFLICT',
+          errorMessage: 'Your Matrix account was created on a different server (likely during development). This is a one-time sync issue.',
+          errorCode: 'CONFLICT',
+          status: 409
+        };
       } else {
         return { error: error.error || 'Registration failed', status: 500 };
       }
@@ -419,21 +365,8 @@ async function provisionMatrixAccount(userId: string, email: string) {
 
     // Store credentials in database
     console.log(`[Matrix Provision] Storing credentials for user ${userId}, Matrix user: ${data.user_id}`);
-    const matrixChannel = await prisma.channel.upsert({
-      where: {
-        userId_type_accountId: {
-          userId,
-          type: 'MATRIX',
-          accountId: data.user_id,
-        },
-      },
-      update: {
-        matrixAccessToken: data.access_token,
-        matrixDeviceId: data.device_id,
-        matrixUserId: data.user_id,
-        matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
-      },
-      create: {
+    const matrixChannel = await prisma.channel.create({
+      data: {
         userId,
         type: 'MATRIX',
         name: 'Matrix',
@@ -442,7 +375,7 @@ async function provisionMatrixAccount(userId: string, email: string) {
         matrixDeviceId: data.device_id,
         matrixUserId: data.user_id,
         matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
-        credentials: { password: actualPassword }, // Store for re-login if needed
+        credentials: { password: actualPassword },
       },
       select: {
         id: true,
@@ -450,19 +383,19 @@ async function provisionMatrixAccount(userId: string, email: string) {
         matrixHomeserver: true,
         matrixAccessToken: true,
         matrixDeviceId: true,
-        credentials: true, // Include for UIA
+        credentials: true,
       },
     });
 
-    console.log(`Provisioned Matrix account for user ${userId}: ${data.user_id}`);
+    console.log(`[Matrix Provision] Provisioned Matrix account for user ${userId}: ${data.user_id}`);
 
     return { channel: matrixChannel, password: actualPassword };
   } catch (error) {
     console.error('Error provisioning Matrix account:', error);
-    // Log full stack trace for debugging
     if (error instanceof Error) {
       console.error('[Matrix Provision] Stack:', error.stack);
     }
     return { error: error instanceof Error ? error.message : 'Failed to provision', status: 500 };
   }
 }
+

@@ -73,6 +73,11 @@ apps/web/
 ├── hooks/
 │   └── use-notifications.ts       # Push notifications hook
 ├── types/                         # TypeScript definitions
+├── e2e/                           # Playwright E2E tests
+│   ├── landing.spec.ts            # Landing page tests
+│   ├── auth.spec.ts               # Authentication flow tests
+│   ├── app.spec.ts                # Authenticated app tests
+│   └── pages.spec.ts              # Public pages, locale, performance
 └── prisma/
     ├── schema.prisma              # Database schema
     └── migrations/                # Migration history
@@ -90,6 +95,13 @@ pnpm db:generate      # Generate Prisma client
 pnpm db:push          # Push schema to database
 pnpm db:studio        # Open Prisma Studio
 pnpm db:migrate       # Run migrations
+
+# E2E Testing
+pnpm test:e2e              # Run all Playwright tests
+pnpm test:e2e:ui           # Interactive test UI
+pnpm test:e2e:headed       # Run with visible browser
+pnpm test:e2e:debug        # Debug mode with inspector
+pnpm playwright:install    # Install browser binaries
 ```
 
 ## Database Schema
@@ -456,6 +468,56 @@ The singleton service at `lib/notifications/notification-service.ts` handles:
 - Sound playback (Web Audio API)
 - Preference persistence (localStorage)
 - Do Not Disturb scheduling
+
+## E2E Testing
+
+Playwright-based end-to-end tests in the `e2e/` directory.
+
+### Test Files
+
+| File | Coverage |
+|------|----------|
+| `landing.spec.ts` | Hero section, navigation, responsiveness, footer |
+| `auth.spec.ts` | Sign in, sign up, password reset flows |
+| `app.spec.ts` | Authenticated dashboard, channels, inbox, recovery key |
+| `pages.spec.ts` | Public pages, locale handling, security headers, performance |
+
+### Running Tests
+
+```bash
+# Run all tests
+pnpm test:e2e
+
+# Interactive UI mode
+pnpm test:e2e:ui
+
+# Run specific test file
+pnpm test:e2e e2e/auth.spec.ts
+
+# Run with visible browser
+pnpm test:e2e:headed
+
+# Debug mode
+pnpm test:e2e:debug
+
+# Run specific browser only
+pnpm test:e2e --project=chromium
+```
+
+### Configuration
+
+- Config file: `playwright.config.ts`
+- Browsers: Chromium, Firefox, WebKit, Mobile Chrome, Mobile Safari
+- Base URL: `https://local.appmeee.com:3000` (dev) / `https://localhost:3000` (CI)
+- Reports: HTML report at `playwright-report/`
+
+### Test Credentials
+
+For authenticated tests, set environment variables:
+
+```bash
+TEST_USER_EMAIL=test@example.com TEST_USER_PASSWORD=pass pnpm test:e2e
+```
 
 ## Debugging
 
