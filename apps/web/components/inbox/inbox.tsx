@@ -270,28 +270,44 @@ export const Inbox = React.memo(function Inbox({
       endParse()
 
       const endTransform = perf.startTiming('transform conversations', 'compute')
-      const unifiedMessages: UnifiedMessage[] = conversations.map((conv: any) => ({
-        id: conv.id,
-        conversationId: conv.id,
-        platform: conv.channel?.toLowerCase() || 'matrix',
-        from: {
-          name: conv.from || 'Unknown',
-          email: conv.email,
-          avatar: conv.avatarUrl
-        },
-        subject: conv.subject,
-        content: conv.preview || conv.subject || 'No preview',
-        htmlContent: conv.htmlContent || undefined,
-        timestamp: new Date(conv.timestamp),
-        isRead: !conv.unread,
-        category: categorizeMessage(conv),
-        priority: calculatePriority(conv),
-        tags: extractTags(conv),
-        isStarred: false,
-        isArchived: false,
-        attachments: conv.attachments || 0,
-        metadata: conv.metadata
-      }))
+      const unifiedMessages: UnifiedMessage[] = conversations.map((conv: any) => {
+        // Extract to/cc from metadata for email platforms
+        const metadata = conv.metadata || {}
+        const toField = metadata.to
+        const ccField = metadata.cc
+
+        // Parse comma-separated email strings into arrays
+        const parseEmailList = (val: string | string[] | undefined): string[] | undefined => {
+          if (!val) return undefined
+          if (Array.isArray(val)) return val
+          return val.split(',').map((e: string) => e.trim()).filter(Boolean)
+        }
+
+        return {
+          id: conv.id,
+          conversationId: conv.id,
+          platform: conv.channel?.toLowerCase() || 'matrix',
+          from: {
+            name: conv.from || 'Unknown',
+            email: conv.email,
+            avatar: conv.avatarUrl
+          },
+          to: parseEmailList(toField),      // Extract To recipients
+          cc: parseEmailList(ccField),      // Extract CC recipients
+          subject: conv.subject,
+          content: conv.preview || conv.subject || 'No preview',
+          htmlContent: conv.htmlContent || undefined,
+          timestamp: new Date(conv.timestamp),
+          isRead: !conv.unread,
+          category: categorizeMessage(conv),
+          priority: calculatePriority(conv),
+          tags: extractTags(conv),
+          isStarred: false,
+          isArchived: false,
+          attachments: conv.attachments || 0,
+          metadata: conv.metadata
+        }
+      })
       endTransform()
 
       setMessages(unifiedMessages)

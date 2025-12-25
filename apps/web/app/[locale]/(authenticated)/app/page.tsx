@@ -139,6 +139,8 @@ export default function Home() {
           email: m.from.email || '',
           avatar: m.from.avatar,
         },
+        to: m.to,           // Pass through recipients
+        cc: m.cc,           // Pass through CC
         subject: m.subject || 'No Subject',
         preview: m.content.substring(0, 100),
         content: m.content,

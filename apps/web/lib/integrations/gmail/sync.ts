@@ -163,6 +163,7 @@ export class GmailSyncService {
           sentAt: gmailMessage.date,
           metadata: {
             to: gmailMessage.to,
+            cc: gmailMessage.cc,    // Include CC recipients
             subject: gmailMessage.subject,
             labels: gmailMessage.labels,
           },
