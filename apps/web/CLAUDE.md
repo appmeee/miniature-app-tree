@@ -13,6 +13,7 @@ apps/web/
 │       ├── auth/[...nextauth]/  # NextAuth routes
 │       ├── messages/            # Message CRUD
 │       ├── conversations/       # Conversation management
+│       ├── contacts/            # Contact management & search
 │       ├── integrations/        # Platform endpoints
 │       │   ├── discord/
 │       │   ├── slack/
@@ -25,7 +26,9 @@ apps/web/
 │   ├── sidebar/                 # Navigation
 │   ├── inbox/                   # Message list
 │   ├── conversation/            # Thread view
+│   ├── contacts/                # Contacts panel
 │   └── integrations/            # Platform UIs
+├── e2e/                         # Playwright E2E tests
 ├── lib/
 │   ├── db/                      # Prisma client
 │   ├── auth/                    # Auth utilities
@@ -259,17 +262,44 @@ Full template: `@.env.example`
 
 ## Testing
 
-### Recommended Structure (TODO)
+### E2E Tests (Playwright)
+
+End-to-end tests using Playwright for browser automation.
+
 ```
-__tests__/
-├── unit/           # Utility functions
-├── integration/    # API routes
-└── e2e/            # Full flows (Playwright)
+e2e/
+├── landing.spec.ts   # Landing page tests
+├── auth.spec.ts      # Authentication flows
+├── app.spec.ts       # Authenticated app tests
+└── pages.spec.ts     # Public pages, locale, performance
 ```
 
-### Test Commands (when implemented)
+### Test Commands
+
 ```bash
-pnpm test           # Run all tests
-pnpm test:unit      # Unit tests only
-pnpm test:e2e       # E2E tests
+pnpm test:e2e              # Run all E2E tests
+pnpm test:e2e:ui           # Interactive UI mode
+pnpm test:e2e:headed       # Run with visible browser
+pnpm test:e2e:debug        # Debug mode with inspector
+pnpm playwright:install    # Install browser binaries
 ```
+
+### Running Specific Tests
+
+```bash
+# Run single test file
+pnpm test:e2e e2e/auth.spec.ts
+
+# Run specific browser only
+pnpm test:e2e --project=chromium
+
+# Run with test credentials for login tests
+TEST_USER_EMAIL=test@example.com TEST_USER_PASSWORD=pass pnpm test:e2e
+```
+
+### Configuration
+
+- Config: `playwright.config.ts`
+- Browsers: Chromium, Firefox, WebKit, Mobile Chrome, Mobile Safari
+- Base URL: `https://local.appmeee.com:3000` (dev) / `https://localhost:3000` (CI)
+- Reports: HTML report at `playwright-report/`

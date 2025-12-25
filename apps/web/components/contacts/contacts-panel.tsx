@@ -21,7 +21,6 @@ import {
   Clock,
   Loader2,
   Phone,
-  Mail,
   UsersRound,
   Bot,
 } from 'lucide-react'
@@ -32,6 +31,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import {
   GmailIcon,
   SlackIcon,
@@ -62,8 +68,8 @@ interface ContactsPanelProps {
   className?: string
 }
 
-// Category definitions
-type CategoryKey = 'phone' | 'email' | 'slack' | 'discord' | 'groups' | 'system'
+// Category definitions - Email removed since emails aren't messaging contacts
+type CategoryKey = 'phone' | 'slack' | 'discord' | 'groups' | 'system'
 
 interface Category {
   key: CategoryKey
@@ -74,10 +80,9 @@ interface Category {
 }
 
 const CATEGORIES: Category[] = [
-  { key: 'phone', label: 'Phone', icon: Phone, color: '#34c759', description: 'iMessage & SMS contacts' },
-  { key: 'email', label: 'Email', icon: Mail, color: '#ea4335', description: 'Email contacts' },
-  { key: 'slack', label: 'Slack', icon: SlackIcon, color: '#4a154b', description: 'Slack channels & DMs' },
-  { key: 'discord', label: 'Discord', icon: DiscordIcon, color: '#5865f2', description: 'Discord servers & DMs' },
+  { key: 'phone', label: 'Phone', icon: Phone, color: '#34c759', description: 'iMessage, WhatsApp & SMS contacts' },
+  { key: 'slack', label: 'Slack', icon: SlackIcon, color: '#4a154b', description: 'Slack DM contacts' },
+  { key: 'discord', label: 'Discord', icon: DiscordIcon, color: '#5865f2', description: 'Discord DM contacts' },
   { key: 'groups', label: 'Groups', icon: UsersRound, color: '#f59e0b', description: 'Group chats' },
 ]
 
@@ -99,19 +104,39 @@ const platformColors: Record<string, string> = {
   MATRIX: '#0dbd8b',
 }
 
-// Patterns to identify system entries
-const BRIDGE_BOT_PATTERNS = [/@.*bot:/i, /^bridge$/i, /^system$/i]
+// Patterns to identify system entries that should be hidden
+const SYSTEM_PATTERNS = [
+  // Bridge bots
+  /@.*bot:/i,
+  /^bridge$/i,
+  /^system$/i,
+  /bridge bot$/i,
+  /bridgebot$/i,
+  // Generic platform names (not actual contacts)
+  /^discord$/i,
+  /^whatsapp$/i,
+  /^slack$/i,
+  /^imessage$/i,
+  /^direct messages$/i,
+  // Matrix system users
+  /^appmeee_[a-f0-9]+$/i,
+  // Generic group names
+  /^the house bunch/i,
+]
 const SHORT_CODE_PATTERN = /^\d{4,6}$/
 
 function isSystemContact(contact: Contact): boolean {
   const name = contact.name || ''
   const email = contact.email || ''
 
-  // Check for bridge bots
-  if (BRIDGE_BOT_PATTERNS.some(p => p.test(name) || p.test(email))) return true
+  // Check against system patterns
+  if (SYSTEM_PATTERNS.some(p => p.test(name) || p.test(email))) return true
 
   // Check for short codes (e.g., 22000, 242733)
   if (SHORT_CODE_PATTERN.test(name)) return true
+
+  // Discord IDs without real names (discord_1234567890)
+  if (/^discord_\d{15,}$/i.test(name)) return true
 
   return false
 }
@@ -121,28 +146,56 @@ function categorizeContact(contact: Contact): CategoryKey {
   const name = contact.name || ''
   const phone = contact.metadata?.phone
 
-  // System contacts
+  // System contacts (including email-only contacts since we removed email category)
   if (isSystemContact(contact)) return 'system'
 
-  // Groups (names starting with # or containing "group")
-  if (name.startsWith('#') || name.toLowerCase().includes('group')) return 'groups'
+  // Email-only contacts go to system (hidden) since email isn't a messaging platform
+  if (contact.email && !phone && platforms.length === 0) return 'system'
+  if (platforms.length === 1 && platforms.includes('GMAIL')) return 'system'
 
-  // Slack channels
-  if (name.startsWith('#') || platforms.includes('SLACK')) return 'slack'
+  // Check if name looks like a phone number (e.g., "+12012561564", "+1 201 256 1564")
+  const looksLikePhone = /^\+?\d[\d\s\-()]{7,}/.test(name)
 
-  // Discord
+  // Check if name contains platform hint (e.g., "(iMessage)", "(WhatsApp)", "(WA)")
+  const hasIMessageHint = /\(imessage\)/i.test(name)
+  const hasWhatsAppHint = /\(whatsapp\)/i.test(name) || /\(wa\)/i.test(name)
+
+  // Phone-based contacts - check this FIRST before other categories
+  // This catches contacts like "+12012561564 (iMessage)" that might not have metadata.phone
+  if (phone || looksLikePhone || hasIMessageHint || hasWhatsAppHint ||
+      platforms.includes('IMESSAGE') || platforms.includes('WHATSAPP')) {
+    return 'phone'
+  }
+
+  // Slack/Discord channels (names starting with #) - these are NOT people
+  // Hide them with system contacts since they shouldn't be in contacts at all
+  if (name.startsWith('#')) return 'system'
+
+  // Groups (explicit group chats)
+  if (name.toLowerCase().includes('group chat') || name.toLowerCase().includes('group dm')) {
+    return 'groups'
+  }
+
+  // Discord contacts (people, not servers/channels)
   if (platforms.includes('DISCORD')) return 'discord'
 
-  // Phone-based (iMessage, WhatsApp, SMS)
-  if (phone || platforms.includes('IMESSAGE') || platforms.includes('WHATSAPP')) return 'phone'
+  // Slack contacts (people from DMs)
+  if (platforms.includes('SLACK')) return 'slack'
 
-  // Email
-  if (contact.email || platforms.includes('GMAIL')) return 'email'
-
-  // Default to phone if has a phone-like name
+  // Fallback based on name pattern - if looks like phone number
   if (/^\+?\d[\d\s-]{7,}$/.test(name)) return 'phone'
 
-  return 'email' // Fallback
+  // Everything else goes to system (hidden by default)
+  return 'system'
+}
+
+interface ConversationMatch {
+  id: string
+  title: string
+  platform: string
+  channelName: string
+  messageCount: number
+  lastMessageAt: string | null
 }
 
 export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: ContactsPanelProps) {
@@ -155,11 +208,15 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
   const [activeFilter, setActiveFilter] = useState<CategoryKey | 'all'>('all')
   const [showSystem, setShowSystem] = useState(false)
 
+  // Conversation selection state
+  const [selectedContactForConversation, setSelectedContactForConversation] = useState<Contact | null>(null)
+  const [contactConversations, setContactConversations] = useState<ConversationMatch[]>([])
+  const [loadingConversations, setLoadingConversations] = useState(false)
+
   // Categorize and group contacts
   const categorizedContacts = useMemo(() => {
     const groups: Record<CategoryKey, Contact[]> = {
       phone: [],
-      email: [],
       slack: [],
       discord: [],
       groups: [],
@@ -257,6 +314,57 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
       setSyncing(false)
     }
   }
+
+  // Handle contact click - find conversations for this contact
+  const handleContactClick = useCallback(async (contact: Contact) => {
+    setSelectedContactForConversation(contact)
+    setLoadingConversations(true)
+    setContactConversations([])
+
+    try {
+      const response = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
+      if (!response.ok) throw new Error('Failed to find conversations')
+
+      const data = await response.json()
+      setContactConversations(data.conversations || [])
+
+      // If only one conversation, select it directly
+      if (data.conversations?.length === 1) {
+        onSelectContact?.(contact)
+        // The parent will need to handle navigation with the conversation ID
+        // For now, close the dialog and let them click in inbox
+        setSelectedContactForConversation(null)
+        toast.success(`Opening conversation with ${contact.name || 'contact'}`)
+      } else if (data.conversations?.length === 0) {
+        toast('No existing conversations', {
+          description: `No conversations found with ${contact.name || 'this contact'}. Start a new message from their platform.`,
+        })
+        setSelectedContactForConversation(null)
+      }
+    } catch (error) {
+      console.error('Error finding conversations:', error)
+      toast.error('Failed to find conversations')
+      setSelectedContactForConversation(null)
+    } finally {
+      setLoadingConversations(false)
+    }
+  }, [onSelectContact])
+
+  // Handle selecting a specific conversation
+  const handleSelectConversation = useCallback((conversationId: string) => {
+    if (selectedContactForConversation) {
+      // Pass conversation ID through the contact metadata for parent to use
+      const contactWithConversation = {
+        ...selectedContactForConversation,
+        metadata: {
+          ...selectedContactForConversation.metadata,
+          selectedConversationId: conversationId,
+        },
+      }
+      onSelectContact?.(contactWithConversation)
+    }
+    setSelectedContactForConversation(null)
+  }, [selectedContactForConversation, onSelectContact])
 
   const getInitials = (name: string | null, email: string | null) => {
     if (name) {
@@ -480,13 +588,13 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: index * 0.02 }}
                                     className="px-4 py-2 pl-10 hover:bg-muted/50 cursor-pointer group"
-                                    onClick={() => onSelectContact?.(contact)}
+                                    onClick={() => handleContactClick(contact)}
                                     role="listitem"
                                     tabIndex={0}
                                     onKeyDown={(e) => {
                                       if (e.key === 'Enter' || e.key === ' ') {
                                         e.preventDefault()
-                                        onSelectContact?.(contact)
+                                        handleContactClick(contact)
                                       }
                                     }}
                                   >
@@ -625,6 +733,61 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
           </div>
         </motion.div>
       )}
+
+      {/* Conversation Selection Dialog */}
+      <Dialog
+        open={selectedContactForConversation !== null && contactConversations.length > 1}
+        onOpenChange={(open) => !open && setSelectedContactForConversation(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-teal-500" />
+              Select Conversation
+            </DialogTitle>
+            <DialogDescription>
+              {selectedContactForConversation?.name || 'This contact'} has {contactConversations.length} conversations.
+              Choose which one to open.
+            </DialogDescription>
+          </DialogHeader>
+
+          {loadingConversations ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {contactConversations.map((conv) => {
+                const PlatformIcon = platformIcons[conv.platform] || MessageSquare
+                const platformColor = platformColors[conv.platform] || '#888'
+
+                return (
+                  <button
+                    key={conv.id}
+                    onClick={() => handleSelectConversation(conv.id)}
+                    className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                  >
+                    <div
+                      className="w-8 h-8 rounded-full flex items-center justify-center"
+                      style={{ backgroundColor: `${platformColor}20`, color: platformColor }}
+                    >
+                      <PlatformIcon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{conv.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {conv.platform} • {conv.messageCount} messages
+                        {conv.lastMessageAt && ` • ${new Date(conv.lastMessageAt).toLocaleDateString()}`}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AnimatePresence>
   )
 }

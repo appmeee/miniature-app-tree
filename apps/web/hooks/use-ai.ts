@@ -190,15 +190,15 @@ export function useAI() {
 
       const requestBody = hasDirectContent
         ? {
-            messageContent: options!.messageContent,
-            senderName: options!.senderName,
-            conversationContext: options!.conversationContext,
-            options: { tone: options!.tone, length: options!.length },
-          }
+          messageContent: options!.messageContent,
+          senderName: options!.senderName,
+          conversationContext: options!.conversationContext,
+          options: { tone: options!.tone, length: options!.length },
+        }
         : {
-            messageId: messageIdOrContent,
-            options: { tone: options?.tone, length: options?.length },
-          };
+          messageId: messageIdOrContent,
+          options: { tone: options?.tone, length: options?.length },
+        };
 
       console.log('[Smart Reply Hook] Sending:', JSON.stringify(requestBody).substring(0, 200));
 

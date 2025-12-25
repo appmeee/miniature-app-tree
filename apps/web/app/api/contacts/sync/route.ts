@@ -50,9 +50,19 @@ export async function POST(request: NextRequest) {
       // Skip system/bot conversations
       if (conv.title?.toLowerCase().includes('bot')) continue
 
+      // Skip Slack channels (they're not people!)
+      // Channels start with # or are public/private channels
+      if (conv.title?.startsWith('#')) continue
+
       // Parse participants from metadata (stored as members array)
       const metadata = conv.metadata as Record<string, unknown> | null
       const participants = (metadata?.members as Array<{ userId?: string; displayName?: string }>) || null
+
+      // Skip Slack channels based on metadata type
+      const convType = metadata?.type as string | undefined
+      if (convType === 'channel' || convType === 'public_channel' || convType === 'private_channel') {
+        continue
+      }
 
       // Get avatar from metadata if available
       const avatarUrl = (metadata?.avatarUrl as string) || null

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { toast } from 'sonner';
 import { MATRIX_CONFIG, BRIDGE_BOTS } from '@/lib/matrix/client';
 import type {
   MatrixClient,
@@ -131,6 +132,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
     if (!response.ok) {
       console.error('[Matrix] API error:', data);
+      // Handle specific error codes with better messages
+      if (data.error === 'MATRIX_ACCOUNT_CONFLICT' || response.status === 409) {
+        const error = new Error(data.errorMessage || 'Matrix account conflict - your account may have been used on a different server.');
+        (error as Error & { code?: string }).code = 'MATRIX_ACCOUNT_CONFLICT';
+        throw error;
+      }
       throw new Error(data.error || 'Failed to get Matrix credentials');
     }
 
@@ -554,6 +561,11 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
       tempClient = matrixClient;
 
+      // Expose client for debugging (remove in production)
+      if (typeof window !== 'undefined') {
+        (window as unknown as { __MATRIX_CLIENT__: typeof matrixClient }).__MATRIX_CLIENT__ = matrixClient;
+      }
+
       console.log('[Matrix] Starting IndexedDB store...');
       await indexedDBStore.startup();
 
@@ -879,6 +891,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
           // Auto-accept any pending bridge bot invites that arrived while offline
           const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+          const myUserId = matrixClient.getUserId();
           const invitedRooms = matrixClient.getRooms().filter(room => {
             const membership = room.getMyMembership?.();
             return membership === 'invite';
@@ -894,12 +907,31 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           console.log(`[Matrix] Checking ${allInvitedRooms.length} invited rooms for bridge bot invites...`);
 
           for (const room of allInvitedRooms) {
-            const members = room.getMembersWithMembership?.('join') || [];
-            const isBridgeBotInvite = members.some((m: { userId: string }) =>
-              bridgeBotPrefixes.some(prefix => m.userId.startsWith(prefix))
-            );
+            // For invited rooms, we need to check WHO invited us (the sender of our invite event)
+            // We can't see other joined members when we're only invited
+            let invitedByBridgeBot = false;
 
-            if (isBridgeBotInvite) {
+            // Method 1: Get the invite event from room state
+            if (myUserId) {
+              const myMemberEvent = room.currentState?.getStateEvents?.('m.room.member', myUserId);
+              if (myMemberEvent) {
+                const inviter = myMemberEvent.getSender?.();
+                if (inviter && bridgeBotPrefixes.some(prefix => inviter.startsWith(prefix))) {
+                  invitedByBridgeBot = true;
+                  console.log(`[Matrix] Invite from bridge bot: ${inviter}`);
+                }
+              }
+            }
+
+            // Method 2: Check any visible members (fallback)
+            if (!invitedByBridgeBot) {
+              const members = room.getMembersWithMembership?.('join') || [];
+              invitedByBridgeBot = members.some((m: { userId: string }) =>
+                bridgeBotPrefixes.some(prefix => m.userId.startsWith(prefix))
+              );
+            }
+
+            if (invitedByBridgeBot) {
               console.log(`[Matrix] Auto-joining bridge room: ${room.name || room.roomId}`);
               matrixClient.joinRoom(room.roomId).then(() => {
                 console.log(`[Matrix] Joined bridge room: ${room.name || room.roomId}`);
@@ -1557,8 +1589,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       } catch (err) {
         console.error('Failed to connect to Matrix:', err);
-        setError(err instanceof Error ? err.message : 'Failed to connect');
+        const errorMessage = err instanceof Error ? err.message : 'Failed to connect';
+        setError(errorMessage);
         initializingRef.current = false;
+
+        // Show user-friendly toast for specific errors
+        const errorCode = (err as Error & { code?: string }).code;
+        if (errorCode === 'MATRIX_ACCOUNT_CONFLICT') {
+          toast.error('Matrix Account Sync Issue', {
+            description: 'Your account was used on a different server. If you just switched environments (dev/prod), this is expected. Contact support if this persists.',
+            duration: 10000,
+          });
+        }
       } finally {
         setIsLoading(false);
       }

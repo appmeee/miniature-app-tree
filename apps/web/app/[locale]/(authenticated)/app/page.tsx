@@ -1177,6 +1177,14 @@ export default function Home() {
             <ContactsPanel
               isOpen={contactsOpen}
               onClose={() => setContactsOpen(false)}
+              onSelectContact={(contact) => {
+                // Check if a specific conversation was selected
+                const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+                if (conversationId) {
+                  setSelectedConversation(conversationId)
+                  setContactsOpen(false)
+                }
+              }}
             />
 
             {/* Calendar Sidebar */}
