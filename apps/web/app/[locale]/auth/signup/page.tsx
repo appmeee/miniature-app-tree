@@ -99,10 +99,10 @@ function SignUpForm() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
-                Create an Account
+                Get Your AI Assistant
               </h1>
               <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
-                Sign up to start using AppMeee
+                Delegate your inbox. Take back your time.
               </p>
             </div>
           </div>

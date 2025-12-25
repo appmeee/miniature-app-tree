@@ -110,10 +110,10 @@ function SignInForm() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
-                Welcome to AppMeee
+                Welcome Back
               </h1>
               <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
-                Sign in to access your unified messaging platform
+                Your AI assistant is ready to handle your messages
               </p>
             </div>
           </div>

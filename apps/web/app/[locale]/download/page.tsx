@@ -17,7 +17,7 @@ import { motion } from 'framer-motion';
 const features = [
   'AI handles routine messages for you',
   'Smart prioritization learns what matters',
-  'Native iMessage + Discord, Slack, Gmail',
+  'iMessage, Discord, Slack, Gmail unified',
   'End-to-end encryption via Matrix',
   'Style-matched replies that sound like you',
   'Full control: observe, suggest, or delegate'
@@ -84,10 +84,10 @@ export default function DownloadPage() {
           />
 
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
-            Your AI Assistant for Mac
+            AppMeee Desktop
           </h1>
           <p className="text-xl text-slate-600 dark:text-gray-400 mb-4 max-w-xl mx-auto">
-            Let AI handle your messages while you focus on what matters. Native performance with iMessage integration.
+            Your AI communication assistant. Let it handle your messages while you focus on what matters.
           </p>
 
           {/* Coming Soon Badge */}
@@ -178,10 +178,12 @@ export default function DownloadPage() {
           <div className="flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500 mb-12">
             <span className="flex items-center gap-2">
               <Apple className="h-5 w-5" />
-              macOS 12+
+              macOS
             </span>
             <span>•</span>
-            <span>Apple Silicon & Intel</span>
+            <span>Windows</span>
+            <span>•</span>
+            <span>Linux</span>
           </div>
 
           {/* Features */}
