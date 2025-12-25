@@ -8,6 +8,7 @@ export interface GmailMessage {
   threadId: string;
   from: string;
   to: string;
+  cc?: string;     // CC recipients
   subject: string;
   snippet: string;
   body: string;
@@ -205,6 +206,7 @@ export class GmailClient {
         threadId: message.threadId || '',
         from: getHeader('From'),
         to: getHeader('To'),
+        cc: getHeader('Cc') || undefined,  // Extract CC recipients
         subject: getHeader('Subject'),
         snippet: message.snippet || '',
         body,
