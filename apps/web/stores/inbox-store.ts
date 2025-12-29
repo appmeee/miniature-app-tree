@@ -10,6 +10,8 @@ export type UnifiedMessage = {
         email?: string;
         avatar?: string;
     };
+    to?: string[];       // Recipients (To: field) - for email-style platforms
+    cc?: string[];       // CC recipients - for email-style platforms
     subject?: string;
     content: string;
     htmlContent?: string; // HTML content for rich email rendering
