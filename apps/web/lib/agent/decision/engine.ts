@@ -1,0 +1,436 @@
+/**
+ * Decision Engine
+ *
+ * The brain of the agentic system. Evaluates context and rules to decide:
+ * 1. Should the agent act?
+ * 2. What action should it take?
+ * 3. Does it need approval?
+ * 4. What content should it propose?
+ */
+
+import type { AgentAction } from '@prisma/client';
+import type {
+  AgentContext,
+  AgentEvent,
+  AgentDecision,
+  AgentCapability,
+} from '../core/types';
+import {
+  evaluateModeRules,
+  evaluateContactRules,
+  evaluatePlatformRules,
+  getConfidenceThresholds,
+} from './rules';
+
+interface DecisionEngineOptions {
+  // Minimum confidence to propose any action
+  fallbackMinConfidence?: number;
+}
+
+const DEFAULT_OPTIONS: Required<DecisionEngineOptions> = {
+  fallbackMinConfidence: 0.5,
+};
+
+export class DecisionEngine {
+  private options: Required<DecisionEngineOptions>;
+  private capabilities: Map<AgentAction, AgentCapability>;
+
+  constructor(options: DecisionEngineOptions = {}) {
+    this.options = { ...DEFAULT_OPTIONS, ...options };
+    this.capabilities = new Map();
+  }
+
+  /**
+   * Register a capability with the engine
+   */
+  registerCapability(capability: AgentCapability): void {
+    this.capabilities.set(capability.action, capability);
+  }
+
+  /**
+   * Get all registered capabilities
+   */
+  getCapabilities(): AgentCapability[] {
+    return Array.from(this.capabilities.values());
+  }
+
+  /**
+   * Make a decision for an incoming event
+   */
+  async decide(
+    event: AgentEvent,
+    context: AgentContext
+  ): Promise<AgentDecision | null> {
+    console.log('[DecisionEngine] Starting decision for event:', event.id);
+
+    // Step 1: Pre-flight checks
+    const preflightResult = this.runPreflightChecks(context, event);
+    if (!preflightResult.canProceed) {
+      console.log('[DecisionEngine] Pre-flight failed:', preflightResult.warnings);
+      return null;
+    }
+    console.log('[DecisionEngine] Pre-flight passed, warnings:', preflightResult.warnings);
+
+    // Step 2: Find applicable capabilities
+    const applicableCapabilities = this.findApplicableCapabilities(
+      context,
+      event
+    );
+    console.log('[DecisionEngine] Found capabilities:', applicableCapabilities.map(c => c.name));
+
+    if (applicableCapabilities.length === 0) {
+      console.log('[DecisionEngine] No applicable capabilities found');
+      return null;
+    }
+
+    // Step 3: Estimate confidence for each capability
+    const scoredCapabilities = await this.scoreCapabilities(
+      applicableCapabilities,
+      context,
+      event
+    );
+    console.log('[DecisionEngine] Scored capabilities:', scoredCapabilities.map(s => ({
+      name: s.capability.name,
+      confidence: s.confidence
+    })));
+
+    // Step 4: Select best capability
+    const bestCapability = this.selectBestCapability(scoredCapabilities);
+    if (!bestCapability) {
+      console.log('[DecisionEngine] No best capability selected (confidence too low?)');
+      return null;
+    }
+    console.log('[DecisionEngine] Best capability:', bestCapability.capability.name, 'confidence:', bestCapability.confidence);
+
+    // Step 5: Evaluate rules for the selected action
+    const actionRules = this.evaluateActionRules(
+      bestCapability.capability.action,
+      context,
+      event
+    );
+    console.log('[DecisionEngine] Action rules result:', actionRules);
+
+    if (!actionRules.allowed) {
+      console.log('[DecisionEngine] Action not allowed by rules');
+      return null;
+    }
+
+    // Step 6: Build the decision
+    const { minConfidence, autoApprovalThreshold } =
+      getConfidenceThresholds(context);
+    console.log('[DecisionEngine] Thresholds:', { minConfidence, autoApprovalThreshold, capabilityConfidence: bestCapability.confidence });
+
+    // Check if confidence is too low
+    if (bestCapability.confidence < minConfidence) {
+      console.log('[DecisionEngine] Confidence too low:', bestCapability.confidence, '<', minConfidence);
+      return null;
+    }
+
+    // Step 7: Execute capability to get proposed content
+    let proposedContent: string | undefined;
+    let proposedMetadata: Record<string, unknown> | undefined;
+
+    try {
+      console.log('[DecisionEngine] Executing capability to generate content...');
+      const capabilityResult = await bestCapability.capability.execute(
+        { event },
+        context
+      );
+
+      // Extract content based on action type
+      if (bestCapability.capability.action === 'AUTO_REPLY') {
+        // GeneratedReply uses 'suggestion' not 'content'
+        const replyResult = capabilityResult as {
+          selectedReply?: { suggestion: string; confidence: number };
+          replies?: Array<{ suggestion: string; confidence: number }>
+        };
+        proposedContent = replyResult.selectedReply?.suggestion || replyResult.replies?.[0]?.suggestion;
+        proposedMetadata = { allReplies: replyResult.replies };
+      } else if (bestCapability.capability.action === 'AUTO_SUMMARIZE') {
+        // SummarizeOutput uses 'summary' field
+        const summaryResult = capabilityResult as {
+          summary: string;
+          keyPoints?: string[];
+          actionItems?: unknown[];
+        };
+        proposedContent = summaryResult.summary;
+        proposedMetadata = capabilityResult as Record<string, unknown>;
+      } else if (bestCapability.capability.action === 'AUTO_PRIORITIZE') {
+        // PrioritizeOutput uses 'reasoning' for display
+        const priorityResult = capabilityResult as {
+          priority: string;
+          score: number;
+          reasoning: string;
+        };
+        proposedContent = `Priority: ${priorityResult.priority} (${priorityResult.score}%) - ${priorityResult.reasoning}`;
+        proposedMetadata = capabilityResult as Record<string, unknown>;
+      } else {
+        // Generic content extraction
+        proposedContent = (capabilityResult as { content?: string }).content;
+        proposedMetadata = capabilityResult as Record<string, unknown>;
+      }
+
+      console.log('[DecisionEngine] Generated content:', proposedContent?.substring(0, 100));
+    } catch (error) {
+      console.error('[DecisionEngine] Failed to execute capability:', error);
+      // Continue with decision but without content - will need manual input
+    }
+
+    // Determine if approval is required
+    const requiresApproval = this.determineApprovalRequired(
+      bestCapability.confidence,
+      autoApprovalThreshold,
+      actionRules.requiresApproval,
+      context
+    );
+
+    const decision: AgentDecision = {
+      action: bestCapability.capability.action,
+      requiresApproval,
+      confidence: bestCapability.confidence,
+      proposedContent,
+      proposedMetadata,
+      reasoning: this.buildReasoning(
+        bestCapability.capability,
+        context,
+        event,
+        actionRules
+      ),
+      safetyChecks: {
+        passed: true,
+        failedChecks: [],
+        warnings: preflightResult.warnings,
+      },
+    };
+
+    return decision;
+  }
+
+  /**
+   * Run pre-flight checks before decision making
+   */
+  private runPreflightChecks(
+    context: AgentContext,
+    event: AgentEvent
+  ): { canProceed: boolean; warnings: string[] } {
+    const warnings: string[] = [];
+
+    // Check if agent is paused
+    if (context.settings.isPaused) {
+      return { canProceed: false, warnings: ['Agent is paused'] };
+    }
+
+    // Check if in manual mode
+    if (context.controlMode === 'MANUAL') {
+      return { canProceed: false, warnings: ['Manual mode active'] };
+    }
+
+    // Check operating hours
+    if (!context.time.isWithinOperatingHours) {
+      warnings.push('Outside operating hours');
+      // In Full Auto, we might still allow based on urgency
+      if (context.controlMode !== 'FULL_AUTO') {
+        return { canProceed: false, warnings };
+      }
+      // Check if urgent
+      if ((context.signals.urgencyScore ?? 0) < 0.8) {
+        return { canProceed: false, warnings };
+      }
+      warnings.push('Proceeding due to high urgency despite outside hours');
+    }
+
+    // Check platform rules
+    const platformRules = evaluatePlatformRules(context, event);
+    if (!platformRules.allowed) {
+      return { canProceed: false, warnings: [platformRules.reason] };
+    }
+
+    // Check contact rules
+    const contactRules = evaluateContactRules(context, event);
+    if (!contactRules.allowed) {
+      return { canProceed: false, warnings: [contactRules.reason] };
+    }
+
+    if (contactRules.requiresApproval) {
+      warnings.push(contactRules.reason);
+    }
+
+    return { canProceed: true, warnings };
+  }
+
+  /**
+   * Find capabilities that can handle this event
+   */
+  private findApplicableCapabilities(
+    context: AgentContext,
+    event: AgentEvent
+  ): AgentCapability[] {
+    const applicable: AgentCapability[] = [];
+
+    for (const capability of this.capabilities.values()) {
+      if (capability.canHandle(context, event)) {
+        applicable.push(capability);
+      }
+    }
+
+    return applicable;
+  }
+
+  /**
+   * Score capabilities by estimated confidence
+   */
+  private async scoreCapabilities(
+    capabilities: AgentCapability[],
+    context: AgentContext,
+    event: AgentEvent
+  ): Promise<Array<{ capability: AgentCapability; confidence: number }>> {
+    const scored = await Promise.all(
+      capabilities.map(async (capability) => {
+        let confidence = 0.5; // Default confidence
+
+        if (capability.estimateConfidence) {
+          try {
+            confidence = await capability.estimateConfidence(context, event);
+          } catch (error) {
+            console.error(
+              `[DecisionEngine] Error estimating confidence for ${capability.name}:`,
+              error
+            );
+          }
+        }
+
+        return { capability, confidence };
+      })
+    );
+
+    // Sort by confidence descending
+    return scored.sort((a, b) => b.confidence - a.confidence);
+  }
+
+  /**
+   * Select the best capability based on scoring
+   */
+  private selectBestCapability(
+    scored: Array<{ capability: AgentCapability; confidence: number }>
+  ): { capability: AgentCapability; confidence: number } | null {
+    if (scored.length === 0) {
+      return null;
+    }
+
+    const best = scored[0];
+
+    // Only return if confidence meets fallback minimum
+    if (best.confidence < this.options.fallbackMinConfidence) {
+      return null;
+    }
+
+    return best;
+  }
+
+  /**
+   * Evaluate all rules for an action
+   */
+  private evaluateActionRules(
+    action: AgentAction,
+    context: AgentContext,
+    event: AgentEvent
+  ): { allowed: boolean; requiresApproval: boolean; reasons: string[] } {
+    const reasons: string[] = [];
+
+    // Mode rules
+    const modeResult = evaluateModeRules(action, context.controlMode, context);
+    reasons.push(modeResult.reason);
+
+    if (!modeResult.allowed) {
+      return { allowed: false, requiresApproval: false, reasons };
+    }
+
+    // Contact rules
+    const contactResult = evaluateContactRules(context, event);
+    reasons.push(contactResult.reason);
+
+    if (!contactResult.allowed) {
+      return { allowed: false, requiresApproval: false, reasons };
+    }
+
+    // Platform rules
+    const platformResult = evaluatePlatformRules(context, event);
+    reasons.push(platformResult.reason);
+
+    if (!platformResult.allowed) {
+      return { allowed: false, requiresApproval: false, reasons };
+    }
+
+    // Combine approval requirements
+    const requiresApproval =
+      modeResult.requiresApproval ||
+      contactResult.requiresApproval ||
+      platformResult.requiresApproval;
+
+    return { allowed: true, requiresApproval, reasons };
+  }
+
+  /**
+   * Determine if approval is required based on all factors
+   */
+  private determineApprovalRequired(
+    confidence: number,
+    autoApprovalThreshold: number,
+    rulesRequireApproval: boolean,
+    context: AgentContext
+  ): boolean {
+    // If rules require approval, always require it
+    if (rulesRequireApproval) {
+      return true;
+    }
+
+    // If confidence is below auto-approval threshold, require approval
+    if (confidence < autoApprovalThreshold) {
+      return true;
+    }
+
+    // In Semi-Auto mode, default to requiring approval
+    if (context.controlMode === 'SEMI_AUTO') {
+      return true;
+    }
+
+    // High confidence in Full Auto mode - no approval needed
+    return false;
+  }
+
+  /**
+   * Build human-readable reasoning for the decision
+   */
+  private buildReasoning(
+    capability: AgentCapability,
+    context: AgentContext,
+    event: AgentEvent,
+    actionRules: { reasons: string[] }
+  ): string {
+    const parts: string[] = [];
+
+    parts.push(`Selected action: ${capability.name}`);
+    parts.push(`Control mode: ${context.controlMode}`);
+
+    if (context.contact?.ruleType) {
+      parts.push(`Contact type: ${context.contact.ruleType}`);
+    }
+
+    if (context.signals.urgencyScore) {
+      parts.push(
+        `Urgency: ${(context.signals.urgencyScore * 100).toFixed(0)}%`
+      );
+    }
+
+    if (context.signals.categories?.length) {
+      parts.push(`Categories: ${context.signals.categories.join(', ')}`);
+    }
+
+    parts.push(...actionRules.reasons);
+
+    return parts.join(' | ');
+  }
+}
+
+// Export singleton instance
+export const decisionEngine = new DecisionEngine();

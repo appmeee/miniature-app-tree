@@ -8,6 +8,7 @@ import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridg
 import { NotificationConnector } from './providers/matrix/notification-connector';
 import { SecuritySetupWrapper } from './security/security-setup-wrapper';
 import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
+import { PendingMessageSender } from './agent/pending-message-sender';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
 if (typeof Promise.withResolvers === 'undefined') {
@@ -39,6 +40,7 @@ function MatrixBridgesWrapper({ children }: { children: ReactNode }) {
       reconnect={core.reconnect}
     >
       <NotificationConnector />
+      <PendingMessageSender />
       {children}
     </MatrixBridgesProvider>
   );

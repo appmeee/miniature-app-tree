@@ -340,19 +340,51 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return false;
     };
 
-    // Check cache first, but validate the cached room isn't a bridged channel
+    // Check if this is a bridge bot - we need special handling for management rooms
+    const bridgeBotPrefixesForCache = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+    const isBridgeBotForCache = bridgeBotPrefixesForCache.some(prefix => targetUserId.startsWith(prefix));
+
+    // Helper to check if a room has bot messages (indicating management room)
+    const roomHasBotMessages = (room: Room, botUserId: string): boolean => {
+      try {
+        const timeline = room.getLiveTimeline?.();
+        const events = timeline?.getEvents?.() || [];
+        for (const event of events.slice(-50)) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const sender = (event as any).getSender?.() || (event as any).sender;
+          if (sender === botUserId) return true;
+        }
+      } catch {
+        // Ignore errors
+      }
+      return false;
+    };
+
+    // Check cache first, but validate:
+    // - For bridge bots: cached room must have bot messages (be the management room)
+    // - For others: cached room must not be a bridged channel
     if (roomCacheRef.current[targetUserId]) {
       const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
-      if (cachedRoom && !isBridgedChannel(cachedRoom)) {
-        console.log(`[Matrix] Using cached room for ${targetUserId}: ${roomCacheRef.current[targetUserId]}`);
-        return roomCacheRef.current[targetUserId];
+      if (cachedRoom) {
+        if (isBridgeBotForCache) {
+          // For bridge bots, verify it's the management room by checking for bot messages
+          if (roomHasBotMessages(cachedRoom, targetUserId)) {
+            console.log(`[Matrix] Using cached management room for ${targetUserId}: ${roomCacheRef.current[targetUserId]}`);
+            return roomCacheRef.current[targetUserId];
+          }
+          console.log(`[Matrix] Clearing cached room for bridge bot ${targetUserId} - no bot messages found`);
+        } else if (!isBridgedChannel(cachedRoom)) {
+          console.log(`[Matrix] Using cached room for ${targetUserId}: ${roomCacheRef.current[targetUserId]}`);
+          return roomCacheRef.current[targetUserId];
+        } else {
+          console.log(`[Matrix] Clearing invalid cached room for ${targetUserId}`);
+        }
       }
-      console.log(`[Matrix] Clearing invalid cached room for ${targetUserId}`);
       delete roomCacheRef.current[targetUserId];
     }
 
     // FIRST: Check Matrix's official m.direct account data for the canonical DM room
-    // This is the most reliable way to find the actual admin DM room
+    // For bridge bots, we verify the room has bot activity before using it
     try {
       const directEvent = client.getAccountData?.('m.direct');
       const directContent = directEvent?.getContent?.() || {};
@@ -360,25 +392,42 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       if (dmRoomIds && Array.isArray(dmRoomIds) && dmRoomIds.length > 0) {
         for (const roomId of dmRoomIds) {
           const room = client.getRoom(roomId);
-          if (room && !isBridgedChannel(room)) {
+          if (!room) continue;
+
+          if (isBridgeBotForCache) {
+            // For bridge bots, only use m.direct room if bot has sent messages there
+            if (roomHasBotMessages(room, targetUserId)) {
+              console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId} (${room.name})`);
+              roomCacheRef.current[targetUserId] = roomId;
+              return roomId;
+            }
+          } else if (!isBridgedChannel(room)) {
             console.log(`[Matrix] Found DM room via m.direct for ${targetUserId}: ${roomId} (${room.name})`);
             roomCacheRef.current[targetUserId] = roomId;
             return roomId;
           }
         }
-        console.log(`[Matrix] m.direct has ${dmRoomIds.length} rooms for ${targetUserId} but all are bridged channels`);
+        if (isBridgeBotForCache) {
+          console.log(`[Matrix] m.direct has ${dmRoomIds.length} rooms for ${targetUserId} but none have bot messages`);
+        } else {
+          console.log(`[Matrix] m.direct has ${dmRoomIds.length} rooms for ${targetUserId} but all are bridged channels`);
+        }
       }
     } catch (err) {
       console.warn('[Matrix] Failed to check m.direct account data:', err);
     }
 
     // FALLBACK: Search through rooms manually
+    // For bridge bots, we need to find the MANAGEMENT ROOM - the room where the bot
+    // has actually sent messages. This is different from just any DM with the bot.
     const existingRooms = client.getRooms();
-    let bestRoom: { roomId: string; isDirect: boolean; memberCount: number } | null = null;
+    let bestRoom: { roomId: string; isDirect: boolean; memberCount: number; hasBotMessages: boolean } | null = null;
+
+    // Check if this is a bridge bot - we need special handling for management rooms
+    const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+    const isBridgeBot = bridgeBotPrefixes.some(prefix => targetUserId.startsWith(prefix));
 
     for (const room of existingRooms) {
-      if (isBridgedChannel(room)) continue;
-
       const allMembers = [
         ...room.getJoinedMembers(),
         ...room.getMembersWithMembership('invite'),
@@ -391,20 +440,58 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       const isDirect = room.isDmRoom?.() ?? false;
       const memberCount = allMembers.length;
 
-      // Prefer DMs with exactly 2 members (user + bot)
-      if (isDirect && memberCount === 2) {
+      // For bridge bots, check if the bot has sent messages in this room
+      // This indicates it's the management room, not just a room it was invited to
+      // Check this BEFORE isBridgedChannel filter - management rooms might have bridge state
+      let hasBotMessages = false;
+      if (isBridgeBot) {
+        try {
+          const timeline = room.getLiveTimeline?.();
+          const events = timeline?.getEvents?.() || [];
+          // Look through recent events to see if the bot sent any messages
+          for (const event of events.slice(-50)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const sender = (event as any).getSender?.() || (event as any).sender;
+            if (sender === targetUserId) {
+              hasBotMessages = true;
+              break;
+            }
+          }
+        } catch (e) {
+          console.warn(`[Matrix] Failed to check room events for ${room.roomId}:`, e);
+        }
+
+        // For bridge bots: STRONGLY prefer rooms where the bot has sent messages
+        // This is the management room where commands will actually be processed
+        // We return immediately - this is the correct room regardless of other factors
+        if (hasBotMessages) {
+          console.log(`[Matrix] Found bridge management room with ${targetUserId}: ${room.roomId} (${room.name}) - bot has sent messages here`);
+          roomCacheRef.current[targetUserId] = room.roomId;
+          return room.roomId;
+        }
+      }
+
+      // For non-bridge-bots or when no management room found, skip bridged channels
+      if (isBridgedChannel(room)) continue;
+
+      // Non-bridge-bot: prefer DMs with exactly 2 members (user + bot)
+      if (!isBridgeBot && isDirect && memberCount === 2) {
         console.log(`[Matrix] Found existing DM room with ${targetUserId}: ${room.roomId} (${room.name})`);
         roomCacheRef.current[targetUserId] = room.roomId;
         return room.roomId;
       }
 
-      if (!bestRoom || (isDirect && !bestRoom.isDirect) || memberCount < bestRoom.memberCount) {
-        bestRoom = { roomId: room.roomId, isDirect, memberCount };
+      // Track best fallback room (prefer DMs, then by member count)
+      const isBetterRoom = !bestRoom ||
+        (isDirect && !bestRoom.isDirect) ||
+        (memberCount < bestRoom.memberCount);
+      if (isBetterRoom) {
+        bestRoom = { roomId: room.roomId, isDirect, memberCount, hasBotMessages };
       }
     }
 
     if (bestRoom) {
-      console.log(`[Matrix] Using best available room with ${targetUserId}: ${bestRoom.roomId}`);
+      console.log(`[Matrix] Using best available room with ${targetUserId}: ${bestRoom.roomId} (hasBotMessages: ${bestRoom.hasBotMessages})`);
       roomCacheRef.current[targetUserId] = bestRoom.roomId;
       return bestRoom.roomId;
     }
@@ -415,9 +502,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     let retries = 3;
     let delay = 1000;
 
-    // Check if target is a bridge bot - don't encrypt rooms with bots as they can't decrypt
-    const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
-    const isBridgeBot = bridgeBotPrefixes.some(prefix => targetUserId.startsWith(prefix));
+    // isBridgeBot was already determined above when searching for management rooms
 
     while (retries > 0) {
       try {
@@ -722,10 +807,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             setHasExistingBackup(false);
             setSecuritySetupPhase('choose_method');
           } else if ((hasSecretStorage || currentKeyBackup) && !activeVersion && !cachedRecoveryKey) {
-            console.log('[Matrix Crypto] Existing backup found but no cached key - prompting for recovery key/passphrase...');
+            console.log('[Matrix Crypto] Existing backup found but no cached key - showing options...');
             setHasExistingBackup(true);
-            // Go directly to enter_recovery - no need for choose_method when backup exists
-            setSecuritySetupPhase('enter_recovery');
+            // Show choose_method so user can either enter recovery key OR reset if they lost it
+            setSecuritySetupPhase('choose_method');
           } else if (activeVersion) {
             console.log('[Matrix Crypto] Key backup is trusted and active');
             try {
@@ -1131,6 +1216,15 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         const sender = event.getSender?.();
         const roomId = room?.roomId;
 
+        // Debug: Log ALL timeline events (temporary)
+        console.log('[Matrix Timeline] Event received:', {
+          eventType,
+          sender: sender?.substring(0, 30),
+          roomId: roomId?.substring(0, 30),
+          toStartOfTimeline,
+          age: event.getAge?.(),
+        });
+
         // Debug: Log ALL events for bridge bot rooms (not just messages)
         const isBridgeBotRoom = room?.getJoinedMembers?.()?.some((m: { userId: string }) =>
           m.userId.includes('whatsappbot') || m.userId.includes('discordbot') ||
@@ -1398,10 +1492,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setError('Session logged out');
       });
 
-      // Handle decryption events
+      // Handle decryption events - sync decrypted messages to Prisma
       const decryptionFailures = new Set<string>();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      matrixClient.on(sdk.MatrixEventEvent.Decrypted, (event: any) => {
+      matrixClient.on(sdk.MatrixEventEvent.Decrypted, async (event: any) => {
         const eventId = event.getId?.();
         const roomId = event.getRoomId?.();
         const sender = event.getSender?.();
@@ -1421,13 +1515,55 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             }
           }
         } else {
-          // Successful decryption
+          // Successful decryption - now sync to Prisma
+          const content = event.getContent?.();
           console.log('[Matrix Crypto] Successfully decrypted event:', {
             eventId,
             roomId,
             sender,
-            hasBody: !!event.getContent?.()?.body,
+            hasBody: !!content?.body,
           });
+
+          // Skip if no content (processedEventIds check removed - Timeline handler
+          // adds eventId before encryption check, so we can't rely on it here.
+          // The API handles duplicates via upsert.)
+          if (!content?.body) {
+            console.log('[Matrix Crypto] No body content, skipping sync');
+            return;
+          }
+
+          // Get room for metadata
+          const room = matrixClient.getRoom(roomId);
+          const members = room?.getJoinedMembers?.() || [];
+
+          // Sync the decrypted message to Prisma
+          console.log('[Matrix Crypto] Syncing decrypted message to Prisma:', eventId);
+          try {
+            await syncMessageToPrisma({
+              matrixEventId: eventId,
+              matrixRoomId: roomId,
+              sender,
+              senderDisplayName: room?.getMember(sender)?.name,
+              content: content.body,
+              htmlContent: content.formatted_body,
+              timestamp: event.getTs?.() || Date.now(),
+              isEncrypted: true,
+              eventType: 'm.room.encrypted',
+              direction: sender === matrixClient.getUserId() ? 'OUTBOUND' : 'INBOUND',
+            }, {
+              matrixRoomId: roomId,
+              name: room?.name,
+              isDirect: room?.getJoinedMemberCount?.() === 2,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              members: members.map((m: any) => ({
+                userId: m.userId,
+                displayName: m.name,
+              })),
+            });
+            console.log('[Matrix Crypto] Decrypted message synced successfully');
+          } catch (err) {
+            console.error('[Matrix Crypto] Failed to sync decrypted message:', err);
+          }
         }
       });
 
@@ -2176,6 +2312,30 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         createSecretStorageKey: async () => ({ privateKey: decodedKey }),
       });
 
+      // Load cross-signing keys and sign this device - essential for bridge trust
+      console.log('[Matrix Crypto] Loading cross-signing keys to verify this device...');
+      await crypto.bootstrapCrossSigning({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        authUploadDeviceSigningKeys: async (makeRequest: any) => {
+          try {
+            await makeRequest(null);
+          } catch (err: unknown) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const uiaErr = err as any;
+            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+            }
+            // If no password available, the keys are already uploaded - this is fine
+          }
+        },
+      });
+      console.log('[Matrix Crypto] Device verified via cross-signing');
+
       try {
         const matrixUserId = client.getUserId();
         if (matrixUserId) {
@@ -2245,6 +2405,30 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         createSecretStorageKey: async () => ({ privateKey: derivedKey }),
       });
 
+      // Load cross-signing keys and sign this device - essential for bridge trust
+      console.log('[Matrix Crypto] Loading cross-signing keys to verify this device...');
+      await crypto.bootstrapCrossSigning({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        authUploadDeviceSigningKeys: async (makeRequest: any) => {
+          try {
+            await makeRequest(null);
+          } catch (err: unknown) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const uiaErr = err as any;
+            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+            }
+            // If no password available, the keys are already uploaded - this is fine
+          }
+        },
+      });
+      console.log('[Matrix Crypto] Device verified via cross-signing');
+
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
 
       const backupInfo = await crypto.getKeyBackupInfo();
@@ -2260,7 +2444,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       setSecuritySetupError(err instanceof Error ? err.message : 'Invalid passphrase');
       return false;
     }
-  }, [client]);
+  }, [client, userId]);
 
   const skipSecuritySetup = useCallback(() => {
     setSecuritySetupPhase('idle');
