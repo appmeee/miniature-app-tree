@@ -5,7 +5,7 @@ const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI
 const genAI = new GoogleGenerativeAI(apiKey);
 
 // Use latest Gemini Flash for fast, cost-effective processing
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
+const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
 /**
  * Strip HTML tags and extract readable text content
@@ -83,10 +83,10 @@ function smartTruncate(text: string, maxLength: number): string {
 function prepareContentForAI(content: string, maxLength = 500): string {
   // Check if content looks like HTML
   const isHtml = content.includes('<!DOCTYPE') ||
-                 content.includes('<html') ||
-                 content.includes('<div') ||
-                 content.includes('<table') ||
-                 /<[a-z][\s\S]*>/i.test(content);
+    content.includes('<html') ||
+    content.includes('<div') ||
+    content.includes('<table') ||
+    /<[a-z][\s\S]*>/i.test(content);
 
   const text = isHtml ? stripHtmlToText(content) : content;
   return smartTruncate(text, maxLength);

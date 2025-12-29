@@ -1,0 +1,188 @@
+'use client';
+
+import { useState, useCallback, useEffect } from 'react';
+import type { AgentAction, ChannelType } from '@prisma/client';
+
+export interface PendingAction {
+  id: string;
+  action: AgentAction;
+  proposedContent: string | null;
+  confidence: number;
+  reasoning: string;
+  platform: ChannelType | null;
+  conversationId: string | null;
+  messageId: string | null;
+  createdAt: string;
+  expiresAt: string;
+  // Enriched context
+  triggerMessage?: {
+    id: string;
+    content: string;
+    from: string;
+    sentAt: string;
+  } | null;
+  conversation?: {
+    id: string;
+    title: string | null;
+  } | null;
+}
+
+interface UsePendingActionsReturn {
+  actions: PendingAction[];
+  isLoading: boolean;
+  error: string | null;
+
+  // Actions
+  approve: (id: string, modifiedContent?: string) => Promise<boolean>;
+  reject: (id: string, reason?: string) => Promise<boolean>;
+  batchApprove: (ids: string[]) => Promise<{ approved: string[]; failed: string[] }>;
+  batchReject: (ids: string[], reason?: string) => Promise<{ rejected: string[]; failed: string[] }>;
+  refresh: () => Promise<void>;
+}
+
+export function usePendingActions(): UsePendingActionsReturn {
+  const [actions, setActions] = useState<PendingAction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchActions = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const response = await fetch('/api/agent/pending');
+      if (!response.ok) {
+        throw new Error('Failed to fetch pending actions');
+      }
+
+      const data = await response.json();
+      setActions(data.actions ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchActions();
+
+    // Poll for updates every 30 seconds
+    const interval = setInterval(fetchActions, 30000);
+    return () => clearInterval(interval);
+  }, [fetchActions]);
+
+  const approve = useCallback(async (id: string, modifiedContent?: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`/api/agent/pending/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'APPROVED',
+          editedContent: modifiedContent, // API expects 'editedContent'
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to approve action');
+      }
+
+      // Remove from local state
+      setActions(prev => prev.filter(a => a.id !== id));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      return false;
+    }
+  }, []);
+
+  const reject = useCallback(async (id: string, reason?: string): Promise<boolean> => {
+    try {
+      const response = await fetch(`/api/agent/pending/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'REJECTED',
+          reason,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reject action');
+      }
+
+      // Remove from local state
+      setActions(prev => prev.filter(a => a.id !== id));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      return false;
+    }
+  }, []);
+
+  const batchApprove = useCallback(async (ids: string[]): Promise<{ approved: string[]; failed: string[] }> => {
+    try {
+      const response = await fetch('/api/agent/pending', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ids,
+          status: 'APPROVED',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to batch approve');
+      }
+
+      const result = await response.json();
+
+      // Remove approved from local state
+      setActions(prev => prev.filter(a => !result.approved.includes(a.id)));
+
+      return result;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      return { approved: [], failed: ids };
+    }
+  }, []);
+
+  const batchReject = useCallback(async (ids: string[], reason?: string): Promise<{ rejected: string[]; failed: string[] }> => {
+    try {
+      const response = await fetch('/api/agent/pending', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ids,
+          status: 'REJECTED',
+          reason,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to batch reject');
+      }
+
+      const result = await response.json();
+
+      // Remove rejected from local state
+      setActions(prev => prev.filter(a => !result.rejected.includes(a.id)));
+
+      return result;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      return { rejected: [], failed: ids };
+    }
+  }, []);
+
+  return {
+    actions,
+    isLoading,
+    error,
+    approve,
+    reject,
+    batchApprove,
+    batchReject,
+    refresh: fetchActions,
+  };
+}

@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/tooltip'
 import {
   Command, Bell, Search, Sparkles,
-  MessageSquare, Zap, Filter,
+  MessageSquare, Zap, Filter, Bot,
   Volume2, VolumeX, ChevronLeft, ChevronRight,
   Activity, TrendingUp, Clock, AlertCircle,
   Moon, Sun, Maximize2, Minimize2,
@@ -39,6 +39,10 @@ import { cn } from '@/lib/utils'
 import { useTheme } from 'next-themes'
 import { useAmbientMode, ambientModeStyles } from '@/contexts/ambient-mode-context'
 import { AmbientModeSwitcher } from '@/components/ui/ambient-mode-switcher'
+import { AgentModeSwitcher } from '@/components/agent/settings'
+import { PendingActionsPanel } from '@/components/agent/approval'
+import { useAgentSettings } from '@/hooks/use-agent-settings'
+import { usePendingActions } from '@/hooks/use-pending-actions'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -64,7 +68,7 @@ export default function Home() {
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false)
   const [searchOpen, setSearchOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
-  const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security'>('profile')
+  const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security' | 'automation' | 'agent'>('profile')
   const [priorityPanelOpen, setPriorityPanelOpen] = React.useState(true)
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
   const [inboxCollapsed, setInboxCollapsed] = React.useState(false)
@@ -85,7 +89,7 @@ export default function Home() {
   const [contactsOpen, setContactsOpen] = React.useState(false)
 
   // Dynamic radar state
-  const [radarMode, setRadarMode] = React.useState<'priority' | 'actions' | 'summary'>('priority')
+  const [radarMode, setRadarMode] = React.useState<'priority' | 'actions' | 'summary' | 'pending'>('priority')
   const [radarPriorities, setRadarPriorities] = React.useState<Array<{
     messageId: string
     priority: 'urgent' | 'high' | 'normal' | 'low'
@@ -110,6 +114,17 @@ export default function Home() {
   const { setTheme, resolvedTheme } = useTheme()
   const { mode: ambientMode } = useAmbientMode()
   const ambientStyles = ambientModeStyles[ambientMode]
+
+  // Agent settings for AI automation
+  const {
+    settings: agentSettings,
+    setControlMode,
+    pauseAgent,
+    resumeAgent,
+  } = useAgentSettings()
+
+  // Pending agent actions awaiting approval
+  const { actions: pendingActions } = usePendingActions()
 
   // Get real message stats from inbox store
   const inboxMessages = useInboxStore((state) => state.messages)
@@ -701,98 +716,131 @@ export default function Home() {
                 </button>
               </div>
 
-              {/* Right side - Actions */}
-              <div className="flex items-center gap-2">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
-                      className={cn(
-                        "relative",
-                        priorityPanelOpen && "bg-teal-500/10 text-teal-500"
-                      )}
-                    >
-                      <AlertCircle className="h-5 w-5" />
-                      {(radarPriorities.length > 0 || radarActions.length > 0 || radarSummary) && (
-                        <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Priority Messages</TooltipContent>
-                </Tooltip>
+              {/* Right side - Actions (Grouped) */}
+              <div className="flex items-center gap-1">
+                {/* Notifications Group */}
+                <div className={cn(
+                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg",
+                  isDark ? "bg-gray-900/50" : "bg-gray-100/50"
+                )}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
+                        className={cn(
+                          "relative h-8 w-8",
+                          priorityPanelOpen && "bg-teal-500/10 text-teal-500"
+                        )}
+                      >
+                        <AlertCircle className="h-4 w-4" />
+                        {(radarPriorities.length > 0 || radarActions.length > 0 || radarSummary || pendingActions.length > 0) && (
+                          <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Priority Messages</TooltipContent>
+                  </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => playSound('notification')}
-                    >
-                      <Bell className="h-5 w-5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Notifications</TooltipContent>
-                </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => playSound('notification')}
+                        className="h-8 w-8"
+                      >
+                        <Bell className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Notifications</TooltipContent>
+                  </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setSoundEnabled(!soundEnabled)}
-                    >
-                      {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{soundEnabled ? 'Mute' : 'Unmute'}</TooltipContent>
-                </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setSoundEnabled(!soundEnabled)}
+                        className="h-8 w-8"
+                      >
+                        {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{soundEnabled ? 'Mute' : 'Unmute'}</TooltipContent>
+                  </Tooltip>
+                </div>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setContactsOpen(!contactsOpen)}
-                      className={cn(contactsOpen && "bg-teal-500/10 text-teal-500")}
-                    >
-                      <Users className="h-5 w-5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Contacts</TooltipContent>
-                </Tooltip>
+                {/* Panels Group (Contacts, Calendar) */}
+                <div className={cn(
+                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg",
+                  isDark ? "bg-gray-900/50" : "bg-gray-100/50"
+                )}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setContactsOpen(!contactsOpen)}
+                        className={cn("h-8 w-8", contactsOpen && "bg-teal-500/10 text-teal-500")}
+                      >
+                        <Users className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Contacts</TooltipContent>
+                  </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => calendarOpen ? setCalendarOpen(false) : handleOpenCalendar('day')}
-                      className={cn(calendarOpen && "bg-teal-500/10 text-teal-500")}
-                    >
-                      <Calendar className="h-5 w-5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Calendar</TooltipContent>
-                </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => calendarOpen ? setCalendarOpen(false) : handleOpenCalendar('day')}
+                        className={cn("h-8 w-8", calendarOpen && "bg-teal-500/10 text-teal-500")}
+                      >
+                        <Calendar className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Calendar</TooltipContent>
+                  </Tooltip>
+                </div>
 
+                {/* AI Features Group (Ambient Mode, Agent Mode) */}
+                <div className={cn(
+                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg border",
+                  isDark ? "bg-gradient-to-r from-teal-950/30 to-cyan-950/30 border-teal-800/30" : "bg-gradient-to-r from-teal-50 to-cyan-50 border-teal-200/50"
+                )}>
+                  <AmbientModeSwitcher />
+                  <AgentModeSwitcher
+                    mode={agentSettings?.controlMode}
+                    isPaused={agentSettings?.isPaused}
+                    onModeChange={agentSettings ? setControlMode : undefined}
+                    onPause={agentSettings ? pauseAgent : undefined}
+                    onResume={agentSettings ? resumeAgent : undefined}
+                    onSetup={() => {
+                      setSettingsTab('agent')
+                      setSettingsOpen(true)
+                    }}
+                  />
+                </div>
+
+                {/* Theme Toggle */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                      className="h-8 w-8"
                     >
-                      {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Toggle Theme</TooltipContent>
                 </Tooltip>
 
-                <AmbientModeSwitcher />
-
-                <div className={cn("h-6 w-px mx-2", isDark ? "bg-gray-800" : "bg-teal-200")} />
+                <div className={cn("h-6 w-px mx-1", isDark ? "bg-gray-800" : "bg-teal-200")} />
 
                 <Button
                   onClick={() => setCommandPaletteOpen(true)}
@@ -845,11 +893,13 @@ export default function Home() {
                           {radarMode === 'priority' && 'Priority Radar'}
                           {radarMode === 'actions' && 'Action Items'}
                           {radarMode === 'summary' && 'Inbox Summary'}
+                          {radarMode === 'pending' && 'Pending Actions'}
                         </h2>
                         <p className="text-sm text-gray-400">
                           {radarMode === 'priority' && 'Critical messages requiring attention'}
                           {radarMode === 'actions' && 'Tasks extracted from your messages'}
                           {radarMode === 'summary' && 'AI-generated overview of your inbox'}
+                          {radarMode === 'pending' && 'Agent actions awaiting your approval'}
                         </p>
                       </div>
                       <Button
@@ -1007,6 +1057,15 @@ export default function Home() {
                       </div>
                     )}
 
+                    {/* Pending Mode - Agent actions awaiting approval */}
+                    {radarMode === 'pending' && (
+                      <PendingActionsPanel
+                        compact
+                        embedded
+                        className="border-0 shadow-none bg-transparent"
+                      />
+                    )}
+
                     {/* AI Actions */}
                     <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 border border-teal-500/20">
                       <div className="flex items-center gap-2 mb-3">
@@ -1051,6 +1110,19 @@ export default function Home() {
                           Smart Reply
                         </Button>
                       </div>
+
+                      {/* Pending Actions Button */}
+                      {pendingActions.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant={radarMode === 'pending' ? 'secondary' : 'outline'}
+                          onClick={() => setRadarMode('pending')}
+                          className="w-full mt-3 justify-center text-xs"
+                        >
+                          <Bot className="h-3 w-3 mr-2" />
+                          View Pending ({pendingActions.length})
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </motion.div>

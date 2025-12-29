@@ -370,7 +370,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       typeof getRoomFn === 'function' &&
       // Additional check: verify it's a proper EventEmitter by checking for listenerCount
       (typeof (matrixClient as any).listenerCount === 'function' ||
-       typeof (matrixClient as any).listeners === 'function');
+        typeof (matrixClient as any).listeners === 'function');
 
     let listenersAttached = false;
 
@@ -419,7 +419,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
   }, [conversationId, loading])
 
-  
+
   // Send read receipt for the last inbound message when viewing conversation
   useEffect(() => {
     if (!conversationId?.startsWith('matrix:') || !matrixConnected || messages.length === 0) return

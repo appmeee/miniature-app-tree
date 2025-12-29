@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 // i18n Configuration (inline to avoid import issues in Edge runtime)
-const locales = ['en', 'es', 'fr', 'de'] as const
+// Note: Must match lib/i18n/config.ts - duplicated here because Edge runtime can't import
+const locales = ['en', 'es', 'fr', 'de', 'jpn'] as const
 type Locale = (typeof locales)[number]
 const defaultLocale: Locale = 'en'
 
