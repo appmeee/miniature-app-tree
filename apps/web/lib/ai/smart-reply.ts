@@ -19,7 +19,7 @@ export interface GeneratedReply {
 // Initialize Gemini client
 const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
 const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
+const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
 export class SmartReplyService {
   constructor() {
@@ -72,7 +72,7 @@ export class SmartReplyService {
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1000,
+          maxOutputTokens: 2048, // Increased to avoid truncation
           responseMimeType: 'application/json',
         },
       });
@@ -107,6 +107,13 @@ export class SmartReplyService {
         }
       } catch (error) {
         console.error('Error parsing Gemini response:', error);
+        console.error('Raw response:', responseText?.substring(0, 500));
+
+        // Fallback: Try to extract any usable reply from the response
+        const fallbackReply = this.extractFallbackReply(responseText);
+        if (fallbackReply) {
+          replies.push(fallbackReply);
+        }
       }
 
       return replies;
@@ -184,9 +191,8 @@ export class SmartReplyService {
       long: 'comprehensive and detailed (4-6 sentences)',
     };
 
-    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${
-      toneDescriptions[options.tone || 'professional']
-    } and ${lengthDescriptions[options.length || 'medium']}.
+    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${toneDescriptions[options.tone || 'professional']
+      } and ${lengthDescriptions[options.length || 'medium']}.
 
 Your response must be a JSON object with the following structure:
 {
@@ -261,7 +267,7 @@ Important guidelines:
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1000,
+          maxOutputTokens: 2048, // Increased to avoid truncation
           responseMimeType: 'application/json',
         },
       });
@@ -286,6 +292,14 @@ Important guidelines:
         }
       } catch (error) {
         console.error('Error parsing Gemini response:', error);
+        console.error('Raw response:', responseText?.substring(0, 500));
+
+        // Fallback: Try to extract any usable reply from the response
+        // This handles cases where Gemini returns slightly malformed JSON
+        const fallbackReply = this.extractFallbackReply(responseText);
+        if (fallbackReply) {
+          replies.push(fallbackReply);
+        }
       }
 
       return replies;
@@ -336,6 +350,41 @@ Important guidelines:
     });
 
     return result.count;
+  }
+
+  /**
+   * Extract a usable reply from malformed Gemini JSON response
+   */
+  private extractFallbackReply(responseText: string): GeneratedReply | null {
+    if (!responseText) return null;
+
+    try {
+      // Try to find a reply field in the malformed JSON
+      const replyMatch = responseText.match(/"reply"\s*:\s*"([^"]+)/);
+      if (replyMatch && replyMatch[1]) {
+        return {
+          id: `fallback-${Date.now()}`,
+          suggestion: replyMatch[1],
+          confidence: 0.6, // Lower confidence for fallback
+          reasoning: 'Extracted from partial response',
+        };
+      }
+
+      // Try to find any reasonable text that looks like a reply
+      const textMatch = responseText.match(/"([A-Z][^"]{20,200})"/);
+      if (textMatch && textMatch[1]) {
+        return {
+          id: `fallback-${Date.now()}`,
+          suggestion: textMatch[1],
+          confidence: 0.5,
+          reasoning: 'Extracted from partial response',
+        };
+      }
+    } catch {
+      // Ignore extraction errors
+    }
+
+    return null;
   }
 
   async trainFromFeedback(
