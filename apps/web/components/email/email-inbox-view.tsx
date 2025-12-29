@@ -36,6 +36,8 @@ interface EmailThread {
     email: string
     avatar?: string
   }
+  to?: string[]      // Recipients (To: field)
+  cc?: string[]      // CC recipients
   subject: string
   preview: string
   htmlContent?: string
@@ -68,6 +70,47 @@ function formatEmailDate(date: Date): string {
 
 function getInitials(name: string): string {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+}
+
+// Format email address for display (extract name if present, otherwise use email)
+function formatEmailAddress(email: string): string {
+  // Handle "Name <email@domain.com>" format
+  const match = email.match(/^(.+?)\s*<(.+)>$/)
+  if (match) {
+    return match[1].trim().replace(/^["']|["']$/g, '') // Remove surrounding quotes
+  }
+  return email
+}
+
+// Get recipients based on reply mode
+function getReplyRecipients(
+  email: EmailThread,
+  mode: 'reply' | 'replyAll' | 'forward' | null
+): { to: string[]; cc: string[] } {
+  if (!mode || mode === 'forward') {
+    return { to: [], cc: [] }
+  }
+
+  if (mode === 'reply') {
+    // Reply: just the original sender
+    return {
+      to: [email.from.email],
+      cc: [],
+    }
+  }
+
+  // Reply All: original sender + all To recipients (except self) + CC
+  const toRecipients = [email.from.email]
+
+  // Add other To recipients (in a real implementation, we'd filter out the current user)
+  if (email.to) {
+    toRecipients.push(...email.to.filter(addr => addr !== email.from.email))
+  }
+
+  return {
+    to: toRecipients,
+    cc: email.cc || [],
+  }
 }
 
 // Strip HTML tags for plain text preview in list view
@@ -178,6 +221,14 @@ export function EmailInboxView({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Handle Escape specially - works even in textarea to close composer
+      if (e.key === 'Escape' && replyMode) {
+        e.preventDefault()
+        setReplyMode(null)
+        setReplyContent('')
+        return
+      }
+
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
 
       if (selectedEmail) {
@@ -185,6 +236,8 @@ export function EmailInboxView({
         if (e.key === 'Escape' || e.key === 'Backspace') {
           e.preventDefault()
           setSelectedEmail(null)
+          setReplyMode(null)
+          setReplyContent('')
         } else if (e.key === 'r' && !e.metaKey && !e.ctrlKey) {
           e.preventDefault()
           setReplyMode('reply')
@@ -228,7 +281,7 @@ export function EmailInboxView({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedEmail, filteredEmails, focusedIndex, onArchiveEmail, onStarEmail])
+  }, [selectedEmail, filteredEmails, focusedIndex, onArchiveEmail, onStarEmail, replyMode])
 
   // Scroll focused item into view
   useEffect(() => {
@@ -424,7 +477,7 @@ export function EmailInboxView({
         </ScrollArea>
 
         {/* Reply Bar */}
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {replyMode ? (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
@@ -440,10 +493,45 @@ export function EmailInboxView({
                       {replyMode === 'replyAll' && 'Reply All'}
                       {replyMode === 'forward' && 'Forward'}
                     </span>
-                    <Button variant="ghost" size="sm" onClick={() => setReplyMode(null)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setReplyMode(null)
+                        setReplyContent('')
+                      }}
+                    >
                       Cancel
                     </Button>
                   </div>
+
+                  {/* Recipient display */}
+                  {replyMode !== 'forward' && (
+                    <div className="px-4 py-2 border-b border-border/50 space-y-1">
+                      {(() => {
+                        const recipients = getReplyRecipients(selectedEmail, replyMode)
+                        return (
+                          <>
+                            <div className="flex items-center gap-2 text-sm">
+                              <span className="text-muted-foreground w-8 shrink-0">To:</span>
+                              <span className="text-foreground truncate">
+                                {recipients.to.map(formatEmailAddress).join(', ') || 'No recipients'}
+                              </span>
+                            </div>
+                            {recipients.cc.length > 0 && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <span className="text-muted-foreground w-8 shrink-0">Cc:</span>
+                                <span className="text-foreground/70 truncate">
+                                  {recipients.cc.map(formatEmailAddress).join(', ')}
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        )
+                      })()}
+                    </div>
+                  )}
+
                   <textarea
                     ref={replyInputRef}
                     value={replyContent}
