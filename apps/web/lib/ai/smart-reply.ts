@@ -1,6 +1,23 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
+
+// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
+let genAIInstance: import('@google/generative-ai').GoogleGenerativeAI | null = null;
+let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+
+/**
+ * Get the Gemini model instance (lazy initialization)
+ * This prevents the heavy SDK from being loaded at import time
+ */
+async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+  if (modelInstance) return modelInstance;
+
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  genAIInstance = new GoogleGenerativeAI(apiKey);
+  modelInstance = genAIInstance.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  return modelInstance;
+}
 
 interface SmartReplyOptions {
   tone?: 'professional' | 'friendly' | 'casual' | 'formal';
@@ -16,14 +33,9 @@ export interface GeneratedReply {
   reasoning?: string;
 }
 
-// Initialize Gemini client
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-
 export class SmartReplyService {
   constructor() {
-    // Gemini is initialized at module level
+    // Gemini model is lazy-loaded via getModel() to reduce bundle size
   }
 
   async generateReplies(
@@ -67,6 +79,7 @@ export class SmartReplyService {
 
       // Generate replies using Gemini
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+      const model = await getModel();
 
       const result = await model.generateContent({
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
@@ -262,6 +275,7 @@ Important guidelines:
 
       // Generate replies using Gemini
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+      const model = await getModel();
 
       const result = await model.generateContent({
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
