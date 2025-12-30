@@ -24,6 +24,8 @@ import { safetyGuard } from '../safety/guard';
 import { auditLogger } from '@/lib/monitoring/audit-logger';
 import { matrixAdapter } from '../adapters/matrix-adapter';
 import { prisma } from '@/lib/db/prisma';
+import { prioritizeCapability, type PrioritizeOutput } from '../capabilities/prioritize';
+import { summarizeCapability, type SummarizeOutput } from '../capabilities/summarize';
 
 interface OrchestratorOptions {
   // Whether to auto-execute approved actions
@@ -103,6 +105,14 @@ export class AgentOrchestrator {
         hasContact: !!context.contact,
         recentMessagesCount: context.conversation.recentMessages.length
       });
+
+      // Step 2.5: Run background analysis for message events (fire-and-forget)
+      // This runs prioritize/summarize in parallel with the main decision
+      if (event.type === 'message') {
+        this.runBackgroundAnalysis(event, context, settings).catch(error => {
+          console.error('[Orchestrator] Background analysis error:', error);
+        });
+      }
 
       // Step 3: Make decision
       console.log('[Orchestrator] Making decision...');
@@ -371,6 +381,121 @@ export class AgentOrchestrator {
       });
     } catch (error) {
       console.error('[Orchestrator] Error logging learning data:', error);
+    }
+  }
+
+  /**
+   * Run background analysis (prioritize + summarize) for a message event
+   * This runs in parallel with the main decision and stores results in conversation metadata
+   */
+  async runBackgroundAnalysis(
+    event: AgentEvent,
+    context: AgentContext,
+    settings: AgentSettingsWithRelations
+  ): Promise<void> {
+    // Check if analysis features are enabled
+    const prioritizeEnabled = settings.featureSettings?.find(
+      f => f.action === 'AUTO_PRIORITIZE' && f.enabled
+    );
+    const summarizeEnabled = settings.featureSettings?.find(
+      f => f.action === 'AUTO_SUMMARIZE' && f.enabled
+    );
+
+    if (!prioritizeEnabled && !summarizeEnabled) {
+      return;
+    }
+
+    console.log('[Orchestrator] Running background analysis:', {
+      prioritize: !!prioritizeEnabled,
+      summarize: !!summarizeEnabled,
+      conversationId: event.source?.conversationId,
+    });
+
+    const analysisResults: {
+      priority?: PrioritizeOutput;
+      summary?: SummarizeOutput;
+      analyzedAt: string;
+    } = {
+      analyzedAt: new Date().toISOString(),
+    };
+
+    // Run analysis capabilities in parallel
+    // Note: We bypass canHandle() here because it returns false for 'message' events
+    // to prevent competing with AUTO_REPLY in the decision engine
+    const promises: Promise<void>[] = [];
+
+    // Prioritize: needs content of at least 5 chars
+    const content = event.payload?.content || '';
+    const canPrioritize = prioritizeEnabled && content.trim().length >= 5;
+
+    if (canPrioritize) {
+      promises.push(
+        prioritizeCapability.execute({ event }, context)
+          .then(result => {
+            analysisResults.priority = result;
+            console.log('[Orchestrator] Priority analysis complete:', result.priority);
+          })
+          .catch(error => {
+            console.error('[Orchestrator] Priority analysis failed:', error);
+          })
+      );
+    }
+
+    // Summarize: needs at least 3 messages with 200+ chars total
+    const recentMessages = context.conversation.recentMessages || [];
+    const totalContent = recentMessages.map(m => m.content).join(' ');
+    const canSummarize = summarizeEnabled &&
+                         recentMessages.length >= 3 &&
+                         totalContent.length >= 200;
+
+    if (canSummarize) {
+      promises.push(
+        summarizeCapability.execute({ event }, context)
+          .then(result => {
+            analysisResults.summary = result;
+            console.log('[Orchestrator] Summary analysis complete');
+          })
+          .catch(error => {
+            console.error('[Orchestrator] Summary analysis failed:', error);
+          })
+      );
+    }
+
+    // Wait for all analysis to complete
+    await Promise.all(promises);
+
+    // Store results in conversation metadata
+    if (analysisResults.priority || analysisResults.summary) {
+      try {
+        const conversationId = event.source?.conversationId;
+        if (conversationId) {
+          // Get existing metadata
+          const conversation = await prisma.conversation.findUnique({
+            where: { id: conversationId },
+            select: { metadata: true },
+          });
+
+          const existingMetadata = (conversation?.metadata as Record<string, unknown>) || {};
+
+          // Serialize to plain JSON to satisfy Prisma's JSON type requirements
+          const serializedResults = JSON.parse(JSON.stringify(analysisResults));
+
+          // Update metadata with analysis results
+          await prisma.conversation.update({
+            where: { id: conversationId },
+            data: {
+              metadata: {
+                ...existingMetadata,
+                agentAnalysis: serializedResults,
+              },
+            },
+          });
+
+          console.log('[Orchestrator] Analysis results stored in conversation metadata');
+        }
+      } catch (error) {
+        console.error('[Orchestrator] Failed to store analysis results:', error);
+      }
     }
   }
 

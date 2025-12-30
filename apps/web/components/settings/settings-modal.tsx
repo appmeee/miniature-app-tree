@@ -642,6 +642,7 @@ function AgentTab() {
     pauseAgent,
     resumeAgent,
     updateSettings,
+    updateFeature,
     initializeSettings,
   } = useAgentSettings()
 
@@ -687,6 +688,37 @@ function AgentTab() {
       await updateSettings({ [field]: value })
     } catch {
       toast.error('Failed to update threshold')
+    }
+  }
+
+  // Check if a feature is enabled
+  const isFeatureEnabled = (action: AgentAction): boolean => {
+    // AUTO_REPLY is controlled by control mode, not feature settings
+    if (action === 'AUTO_REPLY') {
+      return settings?.controlMode !== 'MANUAL'
+    }
+    const featureSetting = settings?.featureSettings?.find(f => f.action === action)
+    return featureSetting?.enabled ?? false
+  }
+
+  // Toggle a feature on/off
+  const handleFeatureToggle = async (action: AgentAction, enabled: boolean) => {
+    // AUTO_REPLY is controlled by control mode
+    if (action === 'AUTO_REPLY') {
+      if (enabled) {
+        await setControlMode('SEMI_AUTO')
+      } else {
+        await setControlMode('MANUAL')
+      }
+      return
+    }
+
+    try {
+      await updateFeature({ action, enabled })
+      const feature = agentFeatures.find(f => f.action === action)
+      toast.success(`${feature?.label ?? action} ${enabled ? 'enabled' : 'disabled'}`)
+    } catch {
+      toast.error('Failed to update feature')
     }
   }
 
@@ -953,22 +985,50 @@ function AgentTab() {
               <Zap className="h-5 w-5 text-purple-500" />
               <h3 className="text-lg font-medium">Enabled Features</h3>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {agentFeatures.map((feature) => (
-                <div
-                  key={feature.action}
-                  className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
-                >
-                  <div className="flex items-center gap-2">
-                    {feature.icon}
-                    <div>
-                      <p className="text-sm font-medium">{feature.label}</p>
-                      <p className="text-xs text-muted-foreground">{feature.description}</p>
+            <div className="space-y-3">
+              {agentFeatures.map((feature) => {
+                // Features that are implemented
+                const implementedFeatures: AgentAction[] = ['AUTO_REPLY', 'AUTO_PRIORITIZE', 'AUTO_SUMMARIZE']
+                const isImplemented = implementedFeatures.includes(feature.action)
+                const enabled = isFeatureEnabled(feature.action)
+
+                // Custom descriptions for analysis features
+                const getDescription = () => {
+                  if (feature.action === 'AUTO_PRIORITIZE') {
+                    return 'Automatically rank unread messages by importance'
+                  }
+                  if (feature.action === 'AUTO_SUMMARIZE') {
+                    return 'Automatically summarize unread conversations'
+                  }
+                  return feature.description
+                }
+
+                return (
+                  <div
+                    key={feature.action}
+                    className={cn(
+                      "flex items-center justify-between p-3 rounded-lg bg-muted/30",
+                      !isImplemented && "opacity-60"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      {feature.icon}
+                      <div>
+                        <p className="text-sm font-medium">{feature.label}</p>
+                        <p className="text-xs text-muted-foreground">{getDescription()}</p>
+                      </div>
                     </div>
+                    {isImplemented ? (
+                      <Switch
+                        checked={enabled}
+                        onCheckedChange={(checked) => handleFeatureToggle(feature.action, checked)}
+                      />
+                    ) : (
+                      <Badge variant="outline" className="text-xs">Coming soon</Badge>
+                    )}
                   </div>
-                  <Switch defaultChecked={feature.action !== 'AUTO_REPLY'} />
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </>
