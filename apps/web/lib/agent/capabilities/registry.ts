@@ -3,13 +3,17 @@
  *
  * Central registry for all agent capabilities. Manages registration,
  * discovery, and lookup of capabilities.
+ *
+ * Uses lazy initialization to avoid loading heavy AI SDKs at import time,
+ * which reduces memory usage during build and improves cold start times.
  */
 
 import type { AgentAction } from '@prisma/client';
 import type { AgentCapability } from '../core/types';
+
+// Only import the lightweight respond capability statically
+// Heavy AI capabilities (prioritize, summarize) are loaded dynamically
 import { respondCapability } from './respond';
-import { prioritizeCapability } from './prioritize';
-import { summarizeCapability } from './summarize';
 
 /**
  * Registry for all agent capabilities
@@ -17,23 +21,51 @@ import { summarizeCapability } from './summarize';
 class CapabilityRegistry {
   private capabilities: Map<AgentAction, AgentCapability> = new Map();
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
 
   /**
    * Initialize the registry with all default capabilities
+   * Uses dynamic imports for heavy AI capabilities
    */
-  initialize(): void {
+  async initialize(): Promise<void> {
     if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
 
-    // Register built-in capabilities
+    this.initPromise = this.doInitialize();
+    return this.initPromise;
+  }
+
+  private async doInitialize(): Promise<void> {
+    // Register lightweight capabilities first
     this.register(respondCapability);
-    this.register(prioritizeCapability);
-    this.register(summarizeCapability);
+
+    // Dynamically import heavy AI capabilities to reduce bundle size
+    try {
+      const [{ prioritizeCapability }, { summarizeCapability }] = await Promise.all([
+        import('./prioritize'),
+        import('./summarize'),
+      ]);
+      this.register(prioritizeCapability);
+      this.register(summarizeCapability);
+    } catch (error) {
+      console.error('[CapabilityRegistry] Failed to load AI capabilities:', error);
+    }
 
     // Future capabilities:
     // this.register(scheduleCapability);
     // this.register(labelCapability);
 
     this.initialized = true;
+  }
+
+  /**
+   * Synchronous initialization for backwards compatibility
+   * Only registers the respond capability (no AI)
+   */
+  initializeSync(): void {
+    if (this.initialized) return;
+    this.register(respondCapability);
+    // Note: AI capabilities loaded async via ensureInitialized()
   }
 
   /**

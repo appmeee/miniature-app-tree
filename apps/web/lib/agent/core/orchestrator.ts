@@ -24,8 +24,10 @@ import { safetyGuard } from '../safety/guard';
 import { auditLogger } from '@/lib/monitoring/audit-logger';
 import { matrixAdapter } from '../adapters/matrix-adapter';
 import { prisma } from '@/lib/db/prisma';
-import { prioritizeCapability, type PrioritizeOutput } from '../capabilities/prioritize';
-import { summarizeCapability, type SummarizeOutput } from '../capabilities/summarize';
+
+// Types only - capabilities are loaded dynamically to reduce bundle size
+import type { PrioritizeOutput } from '../capabilities/prioritize';
+import type { SummarizeOutput } from '../capabilities/summarize';
 
 interface OrchestratorOptions {
   // Whether to auto-execute approved actions
@@ -422,6 +424,7 @@ export class AgentOrchestrator {
     // Run analysis capabilities in parallel
     // Note: We bypass canHandle() here because it returns false for 'message' events
     // to prevent competing with AUTO_REPLY in the decision engine
+    // Capabilities are dynamically imported to reduce initial bundle size
     const promises: Promise<void>[] = [];
 
     // Prioritize: needs content of at least 5 chars
@@ -430,7 +433,8 @@ export class AgentOrchestrator {
 
     if (canPrioritize) {
       promises.push(
-        prioritizeCapability.execute({ event }, context)
+        import('../capabilities/prioritize')
+          .then(({ prioritizeCapability }) => prioritizeCapability.execute({ event }, context))
           .then(result => {
             analysisResults.priority = result;
             console.log('[Orchestrator] Priority analysis complete:', result.priority);
@@ -450,7 +454,8 @@ export class AgentOrchestrator {
 
     if (canSummarize) {
       promises.push(
-        summarizeCapability.execute({ event }, context)
+        import('../capabilities/summarize')
+          .then(({ summarizeCapability }) => summarizeCapability.execute({ event }, context))
           .then(result => {
             analysisResults.summary = result;
             console.log('[Orchestrator] Summary analysis complete');

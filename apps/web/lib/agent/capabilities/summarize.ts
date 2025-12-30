@@ -8,14 +8,20 @@
  * - Sentiment and tone analysis
  */
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { AgentAction } from '@prisma/client';
 import type { AgentContext, AgentEvent, AgentCapability } from '../core/types';
 
-// Initialize Gemini
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
+let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+
+async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+  if (modelInstance) return modelInstance;
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const genAI = new GoogleGenerativeAI(apiKey);
+  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  return modelInstance;
+}
 
 /**
  * Output from the summarize capability
@@ -199,6 +205,7 @@ Guidelines:
 - Focus on information the user needs to know`;
 
     try {
+      const model = await getModel();
       const result = await model.generateContent({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
