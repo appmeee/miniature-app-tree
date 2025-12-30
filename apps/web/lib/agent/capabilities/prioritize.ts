@@ -85,17 +85,13 @@ export class PrioritizeCapability
   /**
    * Check if this capability can handle the event
    *
-   * Auto Prioritize runs as a BACKGROUND process, not as an alternative to replying.
-   * It should analyze messages and store priority metadata, but not compete with
-   * AUTO_REPLY for the primary action slot.
-   *
-   * In the future, we could run prioritization in parallel with replies.
-   * For now, it only triggers on 'scheduled' or explicit requests.
+   * IMPORTANT: Returns false for 'message' events to prevent competing with AUTO_REPLY.
+   * For regular messages, the orchestrator calls execute() directly in runBackgroundAnalysis().
+   * This method only returns true for 'scheduled' events (explicit background jobs).
    */
   canHandle(context: AgentContext, event: AgentEvent): boolean {
-    // Only handle scheduled/background prioritization tasks
-    // Regular 'message' events should go to AUTO_REPLY
-    // Prioritization can run in the background or be explicitly triggered
+    // Only handle scheduled/background tasks via the decision engine
+    // Message events are handled via runBackgroundAnalysis() which calls execute() directly
     if (event.type !== 'scheduled') {
       return false;
     }

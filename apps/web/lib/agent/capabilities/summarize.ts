@@ -58,16 +58,13 @@ export class SummarizeCapability
   /**
    * Check if this capability can handle the event
    *
-   * Auto Summarize is an ON-DEMAND capability, not triggered by regular messages.
-   * It should only activate when:
-   * - User explicitly requests a summary (via command or UI action)
-   * - Scheduled summarization task runs
-   *
-   * It does NOT auto-trigger on incoming messages - that's what AUTO_REPLY is for.
+   * IMPORTANT: Returns false for 'message' events to prevent competing with AUTO_REPLY.
+   * For regular messages, the orchestrator calls execute() directly in runBackgroundAnalysis().
+   * This method only returns true for 'scheduled' events (explicit background jobs).
    */
   canHandle(context: AgentContext, event: AgentEvent): boolean {
-    // Only handle explicit summary requests (scheduled or triggered)
-    // Regular 'message' events should go to AUTO_REPLY
+    // Only handle scheduled/background tasks via the decision engine
+    // Message events are handled via runBackgroundAnalysis() which calls execute() directly
     if (event.type !== 'scheduled') {
       return false;
     }
