@@ -24,7 +24,7 @@ export function createAPIServer(options: APIServerOptions) {
   const io = new Server(httpServer, {
     cors: {
       origin: process.env.NODE_ENV === 'development'
-        ? ['http://localhost:3000', 'http://localhost:5173']
+        ? ['http://localhost:3000', 'http://localhost:5173', 'https://local.appmeee.com:3000']
         : ['https://appmeee.vercel.app'], // Update with your production URL
       credentials: true
     }
@@ -36,7 +36,7 @@ export function createAPIServer(options: APIServerOptions) {
   // Middleware
   app.use(cors({
     origin: process.env.NODE_ENV === 'development'
-      ? ['http://localhost:3000', 'http://localhost:5173']
+      ? ['http://localhost:3000', 'http://localhost:5173', 'https://local.appmeee.com:3000']
       : ['https://appmeee.vercel.app'],
     credentials: true
   }));

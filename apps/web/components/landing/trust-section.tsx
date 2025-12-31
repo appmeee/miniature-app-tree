@@ -96,9 +96,9 @@ export function StarLightTrust() {
                         animate={{ opacity: 1, y: 0 }}
                         className="text-lg text-slate-700 dark:text-slate-300 font-medium"
                     >
-                        {activeLevel === 0 && "🚨 \"Hey, FYI: The server is down (Urgent)\""}
-                        {activeLevel === 1 && "Start draft: \"Looking into it now, thanks for pinging...\" [Send?]"}
-                        {activeLevel === 2 && "✅ Auto-replied: \"I'm on it. Check status page for updates.\""}
+                        {activeLevel === 0 && "\"Hey, FYI: The server is down (Urgent)\""}
+                        {activeLevel === 1 && "Draft: \"Looking into it now, thanks for pinging...\" [Send?]"}
+                        {activeLevel === 2 && "Auto-replied: \"I'm on it. Check status page for updates.\""}
                     </motion.p>
                 </div>
             </div>
