@@ -1035,6 +1035,50 @@ export const Inbox = React.memo(function Inbox({
   )
 })
 
+// AI Priority Badge - displays priority from agent analysis
+interface AgentAnalysis {
+  priority?: {
+    priority: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'DEFER';
+    score: number;
+  };
+  summary?: {
+    summary: string;
+    keyPoints?: string[];
+  };
+  analyzedAt?: string;
+}
+
+function AgentPriorityBadge({ metadata }: { metadata?: Record<string, unknown> }) {
+  const analysis = (metadata as { agentAnalysis?: AgentAnalysis })?.agentAnalysis;
+  if (!analysis?.priority) return null;
+
+  const { priority, score } = analysis.priority;
+
+  const config: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
+    CRITICAL: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-600 dark:text-red-400', icon: <AlertCircle className="h-3 w-3" /> },
+    HIGH: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-600 dark:text-orange-400', icon: <AlertCircle className="h-3 w-3" /> },
+    MEDIUM: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-600 dark:text-yellow-400', icon: <Sparkles className="h-3 w-3" /> },
+    LOW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', icon: <Sparkles className="h-3 w-3" /> },
+    DEFER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', icon: <Sparkles className="h-3 w-3" /> },
+  };
+
+  const style = config[priority] || config.MEDIUM;
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded",
+        style.bg,
+        style.text
+      )}
+      title={`AI Priority: ${priority} (${score}%)`}
+    >
+      {style.icon}
+      {priority}
+    </span>
+  );
+}
+
 // Individual message row component
 interface MessageRowProps {
   message: UnifiedMessage
@@ -1172,7 +1216,7 @@ function MessageRow({
             {stripHtmlForPreview(message.content)}
           </p>
 
-          {/* Bottom row: category, tags, attachments */}
+          {/* Bottom row: category, AI priority, tags, attachments */}
           <div className="flex items-center gap-2 pt-1">
             {/* Category badge */}
             <span
@@ -1185,6 +1229,9 @@ function MessageRow({
               <CategoryIcon className="h-3 w-3" aria-hidden="true" />
               {categoryLabel}
             </span>
+
+            {/* AI Priority badge (from agent analysis) */}
+            <AgentPriorityBadge metadata={message.metadata} />
 
             {/* Tags */}
             {message.tags?.slice(0, 2).map(tag => (

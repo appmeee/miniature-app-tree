@@ -22,6 +22,8 @@ model User {
 
   accounts            Account[]
   sessions            Session[]
+  apiKeys             ApiKey[]
+  webhookSubscriptions WebhookSubscription[]
   channels            Channel[]
   messages            Message[]
   contacts            Contact[]
@@ -34,6 +36,7 @@ model User {
   gmailThreads        GmailThread[]
   discordGuilds       DiscordGuild[]
   preferences         UserPreferences?
+  agentSettings       AgentSettings?
 }
 
 model Account {
@@ -61,6 +64,44 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// API Keys for external integrations (n8n, Zapier, etc.)
+model ApiKey {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String    // "n8n Production", "Zapier", etc.
+  keyHash     String    @unique // SHA-256 hash of the key
+  keyPrefix   String    // First 8 chars for identification (e.g., "apk_abc1...")
+  scopes      String[]  // ["messages:read", "messages:write", "agent:approve"]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([userId])
+  @@index([keyHash])
+}
+
+// Webhook subscriptions for outbound event notifications (n8n, Zapier, etc.)
+model WebhookSubscription {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String   // "n8n Notifications", "Zapier Trigger", etc.
+  url         String   // Webhook endpoint URL
+  secret      String   // HMAC signing secret (encrypted)
+  events      String[] // ["message.received", "agent.action_pending", etc.]
+  isActive    Boolean  @default(true)
+  lastError   String?  @db.Text
+  failCount   Int      @default(0)
+  lastTriggeredAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
 }
 
 // Verification tokens for email verification and password reset
@@ -177,8 +218,9 @@ model Contact {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  conversations ConversationContact[]
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations    ConversationContact[]
+  agentContactRules AgentContactRule[]
 
   @@unique([userId, email])
   @@index([userId, email])
@@ -572,4 +614,243 @@ enum WaitlistStatus {
   PENDING
   INVITED
   JOINED
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AGENTIC FRAMEWORK - Control modes, automation, and AI-powered actions
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Control mode determines how autonomous the agent is
+enum ControlMode {
+  MANUAL      // User triggers AI with /ai commands only
+  SEMI_AUTO   // User selects which features run autonomously
+  FULL_AUTO   // 24/7 autonomous operation with boundaries
+}
+
+// Actions the agent can perform
+enum AgentAction {
+  AUTO_REPLY      // Generate and send replies
+  AUTO_PRIORITIZE // Prioritize messages by importance
+  AUTO_SUMMARIZE  // Summarize conversations
+  AUTO_CALENDAR   // Create/update calendar events
+  AUTO_REMINDER   // Set follow-up reminders
+  AUTO_LABEL      // Apply labels/categories
+  AUTO_ARCHIVE    // Archive old/low-priority messages
+  AUTO_DRAFT      // Create draft responses for review
+}
+
+// Status for pending actions and history
+enum ApprovalStatus {
+  PENDING     // Awaiting user decision
+  APPROVED    // User approved the action
+  REJECTED    // User rejected the action
+  EXPIRED     // Action expired without decision
+  AUTO        // Automatically approved (high confidence)
+}
+
+// Contact rule types
+enum ContactRuleType {
+  VIP             // Always notify, never auto-reply
+  BLOCKED         // Never auto-reply, optionally hide
+  ALWAYS_MANUAL   // Require manual handling
+  TRUSTED         // Allow full automation
+  WORK            // Work contact - different rules
+  PERSONAL        // Personal contact - different rules
+}
+
+// Feedback types for learning
+enum FeedbackType {
+  USED            // User used the suggestion as-is
+  EDITED          // User edited before using
+  REJECTED        // User rejected the suggestion
+  UNDO            // User undid an auto-action
+  RATED           // User gave a rating
+}
+
+// Main agent settings per user
+model AgentSettings {
+  id                    String       @id @default(cuid())
+  userId                String       @unique
+  controlMode           ControlMode  @default(MANUAL)
+
+  // Thresholds
+  minConfidenceThreshold Float       @default(0.85)
+  autoApprovalThreshold  Float       @default(0.95)
+  maxActionsPerHour      Int         @default(20)
+  maxActionsPerDay       Int         @default(100)
+
+  // Kill Switch
+  isPaused              Boolean      @default(false)
+  pausedAt              DateTime?
+  pauseReason           String?
+
+  // Operating Hours (optional - null means always active)
+  operatingStartHour    Int?         // 0-23
+  operatingEndHour      Int?         // 0-23
+  operatingTimezone     String?      // e.g., "America/Los_Angeles"
+  operatingDays         Int[]        // 0=Sunday, 6=Saturday
+
+  // Matrix device (for Agent Server)
+  matrixDeviceId        String?
+
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  featureSettings       AgentFeatureSettings[]
+  platformSettings      AgentPlatformSettings[]
+  contactRules          AgentContactRule[]
+  pendingActions        AgentPendingAction[]
+  actionHistory         AgentActionHistory[]
+  learningData          AgentLearningData[]
+
+  @@index([userId])
+}
+
+// Per-feature toggles - granular control over each agent capability
+model AgentFeatureSettings {
+  id                String        @id @default(cuid())
+  agentSettingsId   String
+  action            AgentAction
+  enabled           Boolean       @default(false)
+  requiresApproval  Boolean       @default(true)  // If false, auto-execute above threshold
+  config            Json?         // Feature-specific configuration
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  agentSettings     AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+
+  @@unique([agentSettingsId, action])
+  @@index([agentSettingsId])
+}
+
+// Per-platform settings - different rules per messaging platform
+model AgentPlatformSettings {
+  id                  String        @id @default(cuid())
+  agentSettingsId     String
+  platform            ChannelType
+  enabled             Boolean       @default(true)
+  controlModeOverride ControlMode?  // Override global mode for this platform
+  config              Json?         // Platform-specific configuration
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  agentSettings       AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+
+  @@unique([agentSettingsId, platform])
+  @@index([agentSettingsId])
+}
+
+// Per-contact rules - VIP, blocked, always-manual, etc.
+model AgentContactRule {
+  id                String          @id @default(cuid())
+  agentSettingsId   String
+  contactId         String?         // Link to existing contact (optional)
+  emailPattern      String?         // For pattern matching (e.g., "*@company.com")
+  ruleType          ContactRuleType
+  allowAutoReply    Boolean         @default(false)
+  allowAutoCalendar Boolean         @default(false)
+  requireApproval   Boolean         @default(true)
+  contextNotes      String?         @db.Text  // User notes about this contact
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  contact           Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([agentSettingsId])
+  @@index([contactId])
+  @@index([emailPattern])
+}
+
+// Pending actions queue - actions awaiting user approval
+model AgentPendingAction {
+  id                String          @id @default(cuid())
+  agentSettingsId   String
+  action            AgentAction
+  status            ApprovalStatus  @default(PENDING)
+
+  // Content
+  proposedContent   String?         @db.Text
+  reasoning         String          @db.Text  // Why the agent proposed this
+
+  // Confidence and timing
+  confidence        Float
+  expiresAt         DateTime        // Auto-expire pending actions
+  createdAt         DateTime        @default(now())
+  processedAt       DateTime?       // When user acted on it
+
+  // Context - link to what triggered the action
+  messageId         String?         // Message that triggered this
+  conversationId    String?         // Conversation context
+  channelId         String?         // Platform context
+  platform          ChannelType?
+
+  // For calendar actions
+  calendarEventData Json?           // Proposed event details
+
+  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+
+  @@index([agentSettingsId, status])
+  @@index([expiresAt])
+  @@index([createdAt])
+}
+
+// Action history - audit trail of all agent actions
+model AgentActionHistory {
+  id                String          @id @default(cuid())
+  agentSettingsId   String
+  action            AgentAction
+  status            ApprovalStatus
+
+  // Content
+  proposedContent   String?         @db.Text
+  executedContent   String?         @db.Text  // May differ if user edited
+  reasoning         String          @db.Text
+
+  // Tracking
+  confidence        Float
+  wasModified       Boolean         @default(false)  // User edited before approving
+  undoneAt          DateTime?       // If user undid the action
+
+  // Timing
+  proposedAt        DateTime        @default(now())
+  executedAt        DateTime?
+
+  // Context
+  messageId         String?
+  conversationId    String?
+  channelId         String?
+  platform          ChannelType?
+
+  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+
+  @@index([agentSettingsId, proposedAt])
+  @@index([action])
+  @@index([status])
+}
+
+// Learning data - capture feedback to improve over time
+model AgentLearningData {
+  id                String          @id @default(cuid())
+  agentSettingsId   String
+  action            AgentAction
+  feedbackType      FeedbackType
+
+  // Content comparison
+  proposedContent   String?         @db.Text
+  finalContent      String?         @db.Text  // What was actually sent/used
+
+  // Metrics
+  confidence        Float           // Original confidence
+  userRating        Int?            // 1-5 rating if provided
+  metadata          Json?           // Additional context
+
+  createdAt         DateTime        @default(now())
+
+  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+
+  @@index([agentSettingsId, action])
+  @@index([feedbackType])
+  @@index([createdAt])
 }

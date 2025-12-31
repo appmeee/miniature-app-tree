@@ -4,7 +4,7 @@ export const CRYPTO_STORE_NAME = 'appmeee-matrix-crypto';
 
 // Timeouts
 export const BRIDGE_COMMAND_TIMEOUT = 30000; // 30 seconds
-export const BRIDGE_POLL_INTERVAL = 500; // 500ms
+export const BRIDGE_POLL_INTERVAL = 5000; // 5 seconds - fallback polling for bridge responses
 export const ROOM_UPDATE_DEBOUNCE = 500; // 500ms
 
 // Limits

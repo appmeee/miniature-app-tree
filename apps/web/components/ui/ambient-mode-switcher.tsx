@@ -60,8 +60,7 @@ export function AmbientModeSwitcher({ className }: AmbientModeSwitcherProps) {
               variant="ghost"
               size="icon"
               className={cn(
-                "relative",
-                mode !== 'focus' && `bg-gradient-to-r ${currentConfig.gradient} bg-opacity-10`,
+                "relative h-8 w-8",
                 className
               )}
             >
