@@ -37,7 +37,7 @@ app.enableSandbox();
 const isDev = process.env.NODE_ENV !== 'production';
 // webAppUrl is now set dynamically after the embedded server starts
 // Always use HTTPS for localhost
-let webAppUrl: string = 'https://localhost:3000';
+let webAppUrl: string = 'https://local.appmeee.com:3000';
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -76,7 +76,7 @@ function createWindow() {
     }
   });
 
-  // Load the web app
+  // Load the web app - page.tsx will detect Electron and show desktop landing
   if (isDev) {
     mainWindow.loadURL(webAppUrl);
     mainWindow.webContents.openDevTools();
@@ -862,7 +862,7 @@ app.whenReady().then(async () => {
   // In production: start embedded Next.js server
   if (isDev) {
     // Development mode - use external web server with HTTPS
-    webAppUrl = 'https://localhost:3000';
+    webAppUrl = 'https://local.appmeee.com:3000';
     console.log(`[App] Dev mode - connecting to external server at ${webAppUrl}`);
     console.log('[App] Make sure to run "pnpm dev:https" in apps/web first!');
   } else {
@@ -1059,7 +1059,9 @@ app.on('web-contents-created', (_, contents) => {
     if (navigationUrl.startsWith(webAppUrl) ||
         navigationUrl.startsWith('data:') ||
         navigationUrl.startsWith('http://localhost:3000') ||
-        navigationUrl.startsWith('https://localhost:3000')) {
+        navigationUrl.startsWith('https://localhost:3000') ||
+        navigationUrl.startsWith('http://local.appmeee.com:3000') ||
+        navigationUrl.startsWith('https://local.appmeee.com:3000')) {
       return;
     }
 

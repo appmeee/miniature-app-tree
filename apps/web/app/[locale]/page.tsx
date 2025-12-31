@@ -1,22 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Menu, X, Download, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AppLogo as AppMeeeIcon } from '@/components/icons/app-logo';
+import { AppLogo as AppMeeeIcon, AppLogo } from '@/components/icons/app-logo';
+import {
+  DiscordIcon,
+  SlackIcon,
+  GmailIcon,
+  IMessageIcon,
+  WhatsAppIcon,
+  SignalIcon,
+} from '@/components/icons/channel-icons';
 
 // New Starlight Components
 import { StarLightHero } from '@/components/landing/hero-section';
 import { StarLightBento } from '@/components/landing/bento-grid';
+import { DemoInbox } from '@/components/landing/demo-inbox';
 import { StarLightTrust } from '@/components/landing/trust-section';
 
-// Reusing Desktop Logic
-import { useEffect } from 'react';
-
-// Desktop/Electron Landing Page - AI-focused (Keep existing logic, just cleaner import if needed)
-// For this full replacement, we'll inline the Desktop check logic wrapper at the bottom.
+// Platforms for desktop landing page
+const platforms = [
+  { name: 'Discord', icon: DiscordIcon, color: 'text-indigo-500 dark:text-indigo-400' },
+  { name: 'Slack', icon: SlackIcon, color: 'text-purple-500 dark:text-purple-400' },
+  { name: 'Gmail', icon: GmailIcon, color: 'text-red-500 dark:text-red-400' },
+  { name: 'iMessage', icon: IMessageIcon, color: 'text-green-500 dark:text-green-400' },
+  { name: 'WhatsApp', icon: WhatsAppIcon, color: 'text-emerald-500 dark:text-emerald-400' },
+  { name: 'Signal', icon: SignalIcon, color: 'text-blue-500 dark:text-blue-300' },
+];
 
 function WebLandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -100,6 +113,7 @@ function WebLandingPage() {
       <main>
         <StarLightHero />
         <StarLightBento />
+        <DemoInbox />
         <StarLightTrust />
       </main>
 
@@ -131,9 +145,163 @@ function WebLandingPage() {
 // ----------------------------------------------------------------------
 
 function DesktopLandingPage() {
-  // Simple pass-through or specific desktop layout if different
-  // For now, re-using the new Starlight layout as it's superior
-  return <WebLandingPage />;
+  const [hoveredPlatform, setHoveredPlatform] = useState<string | null>(null);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-teal-950 text-white flex flex-col overflow-hidden">
+      {/* Animated background elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-teal-500/10 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-500/5 rounded-full blur-3xl animate-pulse delay-500" />
+      </div>
+
+      {/* Header */}
+      <header className="relative z-10 p-6 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <motion.div
+            initial={{ rotate: -180, opacity: 0 }}
+            animate={{ rotate: 0, opacity: 1 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
+            <AppLogo size="md" />
+          </motion.div>
+          <motion.span
+            initial={{ x: -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="font-bold text-xl"
+          >
+            AppMeee
+          </motion.span>
+        </div>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+        >
+          <Link href="/status" className="text-sm text-gray-400 hover:text-teal-400 transition-colors">
+            Status
+          </Link>
+        </motion.div>
+      </header>
+
+      {/* Main content */}
+      <main className="relative z-10 flex-1 flex items-center justify-center p-8">
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="text-center max-w-2xl"
+        >
+          {/* Large animated logo */}
+          <motion.div
+            className="mx-auto mb-12 relative"
+            whileHover={{ scale: 1.05 }}
+            transition={{ type: "spring", stiffness: 300 }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-full blur-2xl opacity-20 animate-pulse" />
+            <AppLogo size="xl" className="relative z-10" />
+          </motion.div>
+
+          <motion.h1
+            className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-teal-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            Welcome to AppMeee
+          </motion.h1>
+
+          <motion.p
+            className="text-gray-400 text-xl mb-12 leading-relaxed"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+          >
+            Your unified messaging command center. Connect all your conversations in one beautiful, powerful inbox.
+          </motion.p>
+
+          {/* Action buttons */}
+          <motion.div
+            className="space-y-4 mb-16"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.7, type: "spring" }}
+          >
+            <Link href="/auth/signin" className="block">
+              <Button
+                size="lg"
+                className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 text-lg py-6 shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/30"
+              >
+                Sign In
+              </Button>
+            </Link>
+            <Link href="/auth/signup" className="block">
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full border-2 border-teal-400/50 bg-teal-500/10 hover:bg-teal-500/20 hover:border-teal-400/70 text-teal-100 text-lg py-6 backdrop-blur-sm"
+              >
+                Create Account
+              </Button>
+            </Link>
+          </motion.div>
+
+          {/* Platform showcase */}
+          <motion.div
+            className="mt-16"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.9 }}
+          >
+            <p className="text-sm text-gray-500 mb-6 uppercase tracking-wider">Connect your favorite platforms</p>
+            <div className="flex items-center justify-center gap-6">
+              {platforms.map((platform, index) => (
+                <motion.div
+                  key={platform.name}
+                  initial={{ opacity: 0, scale: 0 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 1.1 + index * 0.1, type: "spring" }}
+                  onHoverStart={() => setHoveredPlatform(platform.name)}
+                  onHoverEnd={() => setHoveredPlatform(null)}
+                  className="relative"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center cursor-pointer transform transition-all hover:scale-110 hover:rotate-3 border border-gray-700 hover:border-teal-500/50">
+                    <platform.icon className={`h-7 w-7 ${hoveredPlatform === platform.name ? platform.color : 'text-gray-400'} transition-colors`} />
+                  </div>
+                  <AnimatePresence>
+                    {hoveredPlatform === platform.name && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 px-3 py-1 rounded-lg text-xs whitespace-nowrap border border-gray-700"
+                      >
+                        {platform.name}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </motion.div>
+      </main>
+
+      {/* Animated footer */}
+      <motion.footer
+        className="relative z-10 p-6 text-center"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.5 }}
+      >
+        <p className="text-sm text-gray-600">
+          &copy; {new Date().getFullYear()} AppMeee Desktop
+        </p>
+      </motion.footer>
+    </div>
+  );
 }
 
 export default function LandingPage() {
