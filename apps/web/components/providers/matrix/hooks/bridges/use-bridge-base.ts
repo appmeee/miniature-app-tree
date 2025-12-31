@@ -131,6 +131,18 @@ export function useBridgeBase({
       }
     }
 
+    // Find ALL rooms that contain this bridge bot (including management rooms)
+    // The bridge may respond in a different room than where commands are sent
+    const botRoomIds = new Set<string>();
+    botRoomIds.add(roomId); // Always include the command room
+    for (const room of client.getRooms()) {
+      const members = room.getJoinedMembers();
+      if (members.some((m: { userId: string }) => m.userId === botUserId)) {
+        botRoomIds.add(room.roomId);
+      }
+    }
+    console.log(`[Bridge ${bridge}] Listening for responses in ${botRoomIds.size} rooms:`, Array.from(botRoomIds));
+
     // Create a promise that will resolve when we get a response
     const responsePromise = new Promise<string>((resolve, reject) => {
       let pollInterval: NodeJS.Timeout | null = null;
@@ -177,7 +189,8 @@ export function useBridgeBase({
         const sender = event.getSender?.() || event.sender;
         const eventId = event.getId?.();
 
-        if (eventRoomId !== roomId) return;
+        // Accept events from ANY room that contains the bridge bot
+        if (!eventRoomId || !botRoomIds.has(eventRoomId)) return;
         if (eventId === ourEventId) return;
         if (sender !== botUserId) return;
 
@@ -197,6 +210,12 @@ export function useBridgeBase({
         const body = content?.body;
 
         if (body && typeof body === 'string') {
+          // Skip placeholder messages for undecryptable events
+          if (body.includes('Unable to decrypt') || body.includes('DecryptionError')) {
+            console.log(`[Matrix] Bridge ${bridge} skipping undecryptable message`);
+            return;
+          }
+
           // For login commands, wait for actual QR data, not just instruction text
           // WhatsApp QR codes start with "2@" followed by base64 data
           const isLoginCommand = command.toLowerCase().includes('login');
@@ -260,7 +279,7 @@ export function useBridgeBase({
         console.log(`[Bridge ${bridge}] Our event ID: ${ourEventId}`);
       });
 
-      // Fallback: Poll the room timeline for responses
+      // Fallback: Poll ALL bot rooms for responses
       pollInterval = setInterval(() => {
         if (resolved) {
           cleanup();
@@ -268,50 +287,52 @@ export function useBridgeBase({
         }
 
         try {
-          const currentRoom = client.getRoom(roomId);
-          if (!currentRoom) {
-            console.log(`[Bridge ${bridge}] Poll: room not found`);
-            return;
-          }
+          let totalEvents = 0;
+          // Check ALL rooms that contain the bridge bot
+          for (const botRoomId of botRoomIds) {
+            const currentRoom = client.getRoom(botRoomId);
+            if (!currentRoom) continue;
 
-          const timeline = currentRoom.getLiveTimeline();
-          const events = timeline.getEvents();
-          console.log(`[Bridge ${bridge}] Poll: checking ${events.length} events, looking for bot=${botUserId}`);
+            const timeline = currentRoom.getLiveTimeline();
+            const events = timeline.getEvents();
+            totalEvents += events.length;
 
-          // Debug: log recent events to see what's there
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const recentSenders = events.slice(-5).map((e: any) => `${e.getSender?.()}: ${e.getType?.()}`);
-          console.log(`[Bridge ${bridge}] Recent events:`, recentSenders);
+            for (let i = events.length - 1; i >= Math.max(0, events.length - 10); i--) {
+              const event = events[i];
+              const sender = event.getSender?.();
+              const eventId = event.getId?.();
 
-          for (let i = events.length - 1; i >= Math.max(0, events.length - 10); i--) {
-            const event = events[i];
-            const sender = event.getSender?.();
-            const eventId = event.getId?.();
+              if (sender !== botUserId) continue;
+              if (eventId === ourEventId) continue;
+              if (pendingEvents.has(eventId || '')) continue;
 
-            if (sender !== botUserId) continue;
-            if (eventId === ourEventId) continue;
-            if (pendingEvents.has(eventId || '')) continue;
+              // For encrypted events, use getClearContent to get decrypted content
+              const isEncrypted = event.isEncrypted?.();
+              const content = isEncrypted ? event.getClearContent?.() : event.getContent?.();
+              const body = content?.body;
 
-            // For encrypted events, use getClearContent to get decrypted content
-            const isEncrypted = event.isEncrypted?.();
-            const content = isEncrypted ? event.getClearContent?.() : event.getContent?.();
-            const body = content?.body;
+              // Skip if encrypted but not yet decrypted
+              if (isEncrypted && !body) {
+                console.log(`[Bridge ${bridge}] Poll: found encrypted event from bot in ${botRoomId}, waiting for decryption`);
+                continue;
+              }
 
-            // Skip if encrypted but not yet decrypted
-            if (isEncrypted && !body) {
-              console.log(`[Bridge ${bridge}] Poll: found encrypted event from bot, waiting for decryption`);
-              continue;
+              if (body && typeof body === 'string') {
+                // Skip placeholder messages for undecryptable events
+                if (body.includes('Unable to decrypt') || body.includes('DecryptionError')) {
+                  console.log(`[Bridge ${bridge}] Poll: skipping undecryptable message in ${botRoomId}`);
+                  continue;
+                }
+                resolved = true;
+                clearTimeout(timeout);
+                cleanup();
+                console.log(`[Matrix] Bridge ${bridge} response (polled from ${botRoomId}):`, body.substring(0, 500));
+                resolve(body);
+                return;
+              }
             }
-
-            if (body && typeof body === 'string') {
-              resolved = true;
-              clearTimeout(timeout);
-              cleanup();
-              console.log(`[Matrix] Bridge ${bridge} response (polled):`, body.substring(0, 500));
-              resolve(body);
-              return;
-            }
           }
+          console.log(`[Bridge ${bridge}] Poll: checked ${botRoomIds.size} rooms (${totalEvents} total events), no response yet`);
         } catch (err) {
           console.warn('[Matrix] Error polling room timeline:', err);
         }

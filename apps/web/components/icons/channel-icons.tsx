@@ -14,23 +14,36 @@ export const GmailIcon = React.memo(function GmailIcon({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-label="Gmail"
     >
+      {/* Outlined M style Gmail logo - matches Flaticon reference */}
+      {/* Left side - Light Blue */}
       <path
-        d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"
-        fill="#EA4335"
+        d="M6 6C4.895 6 4 6.895 4 8V24C4 25.105 4.895 26 6 26H10V14L16 18.5L22 14V26H26C27.105 26 28 25.105 28 24V8C28 6.895 27.105 6 26 6H22L16 10.5L10 6H6Z"
+        fill="white"
       />
+      <path d="M4 24V8C4 6.895 4.895 6 6 6H10V14L4 9.5V24Z" fill="#7DD3FC" />
+      {/* Right side - Green */}
+      <path d="M22 26H26C27.105 26 28 25.105 28 24V9.5L22 14V26Z" fill="#34D399" />
+      {/* Top right corner - Yellow */}
+      <path d="M28 9.5V8C28 6.895 27.105 6 26 6H22V14L28 9.5Z" fill="#FBBF24" />
+      {/* Top left corner - Coral/Salmon */}
+      <path d="M4 9.5L10 14V6H6C4.895 6 4 6.895 4 8V9.5Z" fill="#F9A8D4" />
+      {/* Center M - Coral/Red */}
+      <path d="M10 6L16 10.5L22 6V14L16 18.5L10 14V6Z" fill="#F87171" />
+      {/* Gray outline stroke */}
       <path
-        d="M22 6L12 13 2 6"
-        stroke="#fff"
+        d="M6 6C4.895 6 4 6.895 4 8V24C4 25.105 4.895 26 6 26H10V14L16 18.5L22 14V26H26C27.105 26 28 25.105 28 24V8C28 6.895 27.105 6 26 6H22L16 10.5L10 6H6Z"
+        stroke="#64748B"
         strokeWidth="1.5"
         strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
       />
-      <path d="M2 6l10 7 10-7v12H2V6z" fill="#fff" fillOpacity="0.1" />
     </svg>
   );
 });

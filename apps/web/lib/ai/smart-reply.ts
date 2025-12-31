@@ -1,6 +1,23 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
+
+// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
+let genAIInstance: import('@google/generative-ai').GoogleGenerativeAI | null = null;
+let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+
+/**
+ * Get the Gemini model instance (lazy initialization)
+ * This prevents the heavy SDK from being loaded at import time
+ */
+async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+  if (modelInstance) return modelInstance;
+
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  genAIInstance = new GoogleGenerativeAI(apiKey);
+  modelInstance = genAIInstance.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  return modelInstance;
+}
 
 interface SmartReplyOptions {
   tone?: 'professional' | 'friendly' | 'casual' | 'formal';
@@ -16,14 +33,9 @@ export interface GeneratedReply {
   reasoning?: string;
 }
 
-// Initialize Gemini client
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
-
 export class SmartReplyService {
   constructor() {
-    // Gemini is initialized at module level
+    // Gemini model is lazy-loaded via getModel() to reduce bundle size
   }
 
   async generateReplies(
@@ -67,12 +79,13 @@ export class SmartReplyService {
 
       // Generate replies using Gemini
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+      const model = await getModel();
 
       const result = await model.generateContent({
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1000,
+          maxOutputTokens: 2048, // Increased to avoid truncation
           responseMimeType: 'application/json',
         },
       });
@@ -107,6 +120,13 @@ export class SmartReplyService {
         }
       } catch (error) {
         console.error('Error parsing Gemini response:', error);
+        console.error('Raw response:', responseText?.substring(0, 500));
+
+        // Fallback: Try to extract any usable reply from the response
+        const fallbackReply = this.extractFallbackReply(responseText);
+        if (fallbackReply) {
+          replies.push(fallbackReply);
+        }
       }
 
       return replies;
@@ -184,9 +204,8 @@ export class SmartReplyService {
       long: 'comprehensive and detailed (4-6 sentences)',
     };
 
-    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${
-      toneDescriptions[options.tone || 'professional']
-    } and ${lengthDescriptions[options.length || 'medium']}.
+    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${toneDescriptions[options.tone || 'professional']
+      } and ${lengthDescriptions[options.length || 'medium']}.
 
 Your response must be a JSON object with the following structure:
 {
@@ -256,12 +275,13 @@ Important guidelines:
 
       // Generate replies using Gemini
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
+      const model = await getModel();
 
       const result = await model.generateContent({
         contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1000,
+          maxOutputTokens: 2048, // Increased to avoid truncation
           responseMimeType: 'application/json',
         },
       });
@@ -286,6 +306,14 @@ Important guidelines:
         }
       } catch (error) {
         console.error('Error parsing Gemini response:', error);
+        console.error('Raw response:', responseText?.substring(0, 500));
+
+        // Fallback: Try to extract any usable reply from the response
+        // This handles cases where Gemini returns slightly malformed JSON
+        const fallbackReply = this.extractFallbackReply(responseText);
+        if (fallbackReply) {
+          replies.push(fallbackReply);
+        }
       }
 
       return replies;
@@ -336,6 +364,41 @@ Important guidelines:
     });
 
     return result.count;
+  }
+
+  /**
+   * Extract a usable reply from malformed Gemini JSON response
+   */
+  private extractFallbackReply(responseText: string): GeneratedReply | null {
+    if (!responseText) return null;
+
+    try {
+      // Try to find a reply field in the malformed JSON
+      const replyMatch = responseText.match(/"reply"\s*:\s*"([^"]+)/);
+      if (replyMatch && replyMatch[1]) {
+        return {
+          id: `fallback-${Date.now()}`,
+          suggestion: replyMatch[1],
+          confidence: 0.6, // Lower confidence for fallback
+          reasoning: 'Extracted from partial response',
+        };
+      }
+
+      // Try to find any reasonable text that looks like a reply
+      const textMatch = responseText.match(/"([A-Z][^"]{20,200})"/);
+      if (textMatch && textMatch[1]) {
+        return {
+          id: `fallback-${Date.now()}`,
+          suggestion: textMatch[1],
+          confidence: 0.5,
+          reasoning: 'Extracted from partial response',
+        };
+      }
+    } catch {
+      // Ignore extraction errors
+    }
+
+    return null;
   }
 
   async trainFromFeedback(
