@@ -21,9 +21,9 @@ const features = [
         text: 'text-amber-400'
     },
     {
-        key: 'matrix',
-        title: 'Matrix Protocol',
-        desc: 'End-to-end encrypted foundation.',
+        key: 'encryption',
+        title: 'End-to-End Encrypted',
+        desc: 'Your messages are private. Always.',
         icon: ShieldCheck,
         colSpan: 'md:col-span-1',
         gradient: 'from-emerald-500/20 to-teal-600/20',
@@ -33,7 +33,7 @@ const features = [
     {
         key: 'reply',
         title: 'Drafts That Sound Like You',
-        desc: 'Trained on your archives. It mimics your tone, slang, and brevity.',
+        desc: 'AI that adapts to your tone, slang, and brevity.',
         icon: MessageSquare,
         colSpan: 'md:col-span-1',
         gradient: 'from-blue-500/20 to-indigo-600/20',
