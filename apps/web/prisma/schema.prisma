@@ -22,6 +22,8 @@ model User {
 
   accounts            Account[]
   sessions            Session[]
+  apiKeys             ApiKey[]
+  webhookSubscriptions WebhookSubscription[]
   channels            Channel[]
   messages            Message[]
   contacts            Contact[]
@@ -62,6 +64,44 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// API Keys for external integrations (n8n, Zapier, etc.)
+model ApiKey {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String    // "n8n Production", "Zapier", etc.
+  keyHash     String    @unique // SHA-256 hash of the key
+  keyPrefix   String    // First 8 chars for identification (e.g., "apk_abc1...")
+  scopes      String[]  // ["messages:read", "messages:write", "agent:approve"]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([userId])
+  @@index([keyHash])
+}
+
+// Webhook subscriptions for outbound event notifications (n8n, Zapier, etc.)
+model WebhookSubscription {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String   // "n8n Notifications", "Zapier Trigger", etc.
+  url         String   // Webhook endpoint URL
+  secret      String   // HMAC signing secret (encrypted)
+  events      String[] // ["message.received", "agent.action_pending", etc.]
+  isActive    Boolean  @default(true)
+  lastError   String?  @db.Text
+  failCount   Int      @default(0)
+  lastTriggeredAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
 }
 
 // Verification tokens for email verification and password reset
