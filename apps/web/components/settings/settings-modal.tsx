@@ -28,7 +28,6 @@ import {
   Shield,
   Palette,
   Globe,
-  Key,
   Link2,
   Trash2,
   Moon,
@@ -80,6 +79,8 @@ import { cn } from '@/lib/utils'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useAgentSettings } from '@/hooks/use-agent-settings'
+import { ApiKeysSection } from '@/components/settings/api-keys-section'
+import { WebhooksSection } from '@/components/settings/webhooks-section'
 import { ControlMode, AgentAction } from '@prisma/client'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -1645,19 +1646,18 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                       </div>
                       <Button variant="outline" size="sm">View Sessions</Button>
                     </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <Key className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                          <p className="font-medium">API Keys</p>
-                          <p className="text-sm text-muted-foreground">Manage API access tokens</p>
-                        </div>
-                      </div>
-                      <Button variant="outline" size="sm">Manage Keys</Button>
-                    </div>
                   </div>
                 </div>
+
+                <Separator />
+
+                {/* API Keys Section */}
+                <ApiKeysSection />
+
+                <Separator />
+
+                {/* Webhooks Section */}
+                <WebhooksSection />
 
                 <Separator />
 

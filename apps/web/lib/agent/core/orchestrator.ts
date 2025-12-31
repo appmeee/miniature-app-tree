@@ -24,6 +24,7 @@ import { safetyGuard } from '../safety/guard';
 import { auditLogger } from '@/lib/monitoring/audit-logger';
 import { matrixAdapter } from '../adapters/matrix-adapter';
 import { prisma } from '@/lib/db/prisma';
+import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
 
 // Types only - capabilities are loaded dynamically to reduce bundle size
 import type { PrioritizeOutput } from '../capabilities/prioritize';
@@ -198,6 +199,18 @@ export class AgentOrchestrator {
           },
         });
 
+        // Dispatch webhook for pending action (fire-and-forget)
+        dispatchWebhook(event.userId, 'agent.action_pending', {
+          pendingId,
+          action: decision.action,
+          confidence: decision.confidence,
+          proposedContent: decision.proposedContent,
+          reasoning: decision.reasoning,
+          conversationId: event.source.conversationId,
+          platform: event.source.platform,
+          createdAt: new Date().toISOString(),
+        }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+
         return { decision, action: 'queued', pendingId };
       }
 
@@ -231,6 +244,18 @@ export class AgentOrchestrator {
         // Log learning data for successful auto-executions
         if (result.success) {
           await this.logLearningData(settings.id, decision, 'USED');
+
+          // Dispatch webhook for executed action (fire-and-forget)
+          dispatchWebhook(event.userId, 'agent.action_executed', {
+            action: decision.action,
+            confidence: decision.confidence,
+            content: decision.proposedContent,
+            reasoning: decision.reasoning,
+            conversationId: event.source.conversationId,
+            platform: event.source.platform,
+            executedAt: new Date().toISOString(),
+            wasAutoApproved: true,
+          }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
         }
 
         return { decision, action: 'executed', result };
@@ -323,6 +348,26 @@ export class AgentOrchestrator {
         },
         modifiedContent ? 'EDITED' : 'USED'
       );
+
+      // Dispatch webhooks for approval and execution (fire-and-forget)
+      dispatchWebhook(userId, 'agent.action_approved', {
+        pendingId,
+        action: payload.action,
+        confidence: payload.confidence,
+        wasModified: !!modifiedContent,
+        approvedAt: new Date().toISOString(),
+      }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
+
+      dispatchWebhook(userId, 'agent.action_executed', {
+        action: payload.action,
+        confidence: payload.confidence,
+        content: modifiedContent || payload.content,
+        conversationId: payload.targetConversationId,
+        platform: payload.targetPlatform,
+        executedAt: new Date().toISOString(),
+        wasAutoApproved: false,
+        wasModified: !!modifiedContent,
+      }).catch(err => console.error('[Orchestrator] Webhook dispatch error:', err));
     }
 
     return result;
