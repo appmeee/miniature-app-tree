@@ -1,11 +1,14 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
+let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
 
-// Initialize Gemini client - supports both env var names for flexibility
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-const genAI = new GoogleGenerativeAI(apiKey);
-
-// Use latest Gemini Flash for fast, cost-effective processing
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
+async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+  if (modelInstance) return modelInstance;
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const genAI = new GoogleGenerativeAI(apiKey);
+  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  return modelInstance;
+}
 
 /**
  * Strip HTML tags and extract readable text content
@@ -83,10 +86,10 @@ function smartTruncate(text: string, maxLength: number): string {
 function prepareContentForAI(content: string, maxLength = 500): string {
   // Check if content looks like HTML
   const isHtml = content.includes('<!DOCTYPE') ||
-                 content.includes('<html') ||
-                 content.includes('<div') ||
-                 content.includes('<table') ||
-                 /<[a-z][\s\S]*>/i.test(content);
+    content.includes('<html') ||
+    content.includes('<div') ||
+    content.includes('<table') ||
+    /<[a-z][\s\S]*>/i.test(content);
 
   const text = isHtml ? stripHtmlToText(content) : content;
   return smartTruncate(text, maxLength);
@@ -176,6 +179,7 @@ Priority guidelines:
 Return only valid JSON array, no markdown code blocks.`;
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     let response = result.response.text();
 
@@ -282,6 +286,7 @@ Return only valid JSON.`;
   console.log('[AI Summarize] Message type:', messageType);
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     const response = result.response.text();
 
@@ -350,6 +355,7 @@ Respond with JSON array:
 Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     const response = result.response.text();
 
@@ -390,6 +396,7 @@ Urgent indicators: deadlines, emergencies, explicit urgency words, time-sensitiv
 Return only valid JSON.`;
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     const response = result.response.text();
 
@@ -445,6 +452,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     const response = result.response.text();
 
@@ -484,6 +492,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
+    const model = await getModel();
     const result = await model.generateContent(prompt);
     const response = result.response.text();
 

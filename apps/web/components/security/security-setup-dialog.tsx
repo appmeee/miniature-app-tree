@@ -209,19 +209,46 @@ export function SecuritySetupDialog({
 
             <div className="space-y-3">
               {isExistingBackup ? (
-                <Button
-                  className="w-full justify-start gap-3 h-auto py-4"
-                  variant="outline"
-                  onClick={() => onPhaseChange('enter_recovery')}
-                >
-                  <Key className="h-5 w-5" />
-                  <div className="text-left">
-                    <div className="font-medium">Enter Recovery Key</div>
-                    <div className="text-xs text-muted-foreground">
-                      Restore your message history
+                <>
+                  <Button
+                    className="w-full justify-start gap-3 h-auto py-4"
+                    variant="outline"
+                    onClick={() => onPhaseChange('enter_recovery')}
+                  >
+                    <Key className="h-5 w-5" />
+                    <div className="text-left">
+                      <div className="font-medium">Enter Recovery Key</div>
+                      <div className="text-xs text-muted-foreground">
+                        Restore your message history
+                      </div>
+                    </div>
+                  </Button>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        Lost your key?
+                      </span>
                     </div>
                   </div>
-                </Button>
+                  <Button
+                    className="w-full justify-start gap-3 h-auto py-4"
+                    variant="outline"
+                    onClick={handleCreateWithGeneratedKey}
+                    disabled={loading}
+                  >
+                    <Shield className="h-5 w-5 text-amber-500" />
+                    <div className="text-left">
+                      <div className="font-medium">Reset & Create New Key</div>
+                      <div className="text-xs text-muted-foreground">
+                        Start fresh (old messages won't be recoverable)
+                      </div>
+                    </div>
+                    {loading && <Loader2 className="ml-auto h-4 w-4 animate-spin" />}
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button

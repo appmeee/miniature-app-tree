@@ -1,0 +1,253 @@
+{
+  "name": "AppMeee Agent Auto-Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "appmeee-webhook",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-receiver",
+      "name": "AppMeee Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300],
+      "webhookId": "appmeee-agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "high-confidence",
+              "leftValue": "={{ $json.body.data.confidence }}",
+              "rightValue": 0.85,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "confidence-check",
+      "name": "High Confidence?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://appmeee.com/api/v1/agent/approve/{{ $json.body.data.pendingId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "auto-approve",
+      "name": "Auto-Approve Action",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 200],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "AppMeee API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "action-info",
+              "name": "action",
+              "value": "={{ $json.body.data.action }}",
+              "type": "string"
+            },
+            {
+              "id": "pending-id",
+              "name": "pendingId",
+              "value": "={{ $json.body.data.pendingId }}",
+              "type": "string"
+            },
+            {
+              "id": "confidence",
+              "name": "confidence",
+              "value": "={{ $json.body.data.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "content",
+              "name": "proposedContent",
+              "value": "={{ $json.body.data.proposedContent }}",
+              "type": "string"
+            },
+            {
+              "id": "platform",
+              "name": "platform",
+              "value": "={{ $json.body.data.platform }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-data",
+      "name": "Extract Action Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [750, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "review-status",
+              "name": "status",
+              "value": "needs_review",
+              "type": "string"
+            },
+            {
+              "id": "review-message",
+              "name": "message",
+              "value": "=Agent action needs manual review. Action: {{ $json.action }}, Platform: {{ $json.platform }}, Confidence: {{ $json.confidence }}",
+              "type": "string"
+            },
+            {
+              "id": "review-pending-id",
+              "name": "pendingId",
+              "value": "={{ $json.pendingId }}",
+              "type": "string"
+            },
+            {
+              "id": "review-content",
+              "name": "proposedContent",
+              "value": "={{ $json.proposedContent }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notify-for-review",
+      "name": "Notify for Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1000, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "approval-status",
+              "name": "status",
+              "value": "auto_approved",
+              "type": "string"
+            },
+            {
+              "id": "approval-message",
+              "name": "message",
+              "value": "=Action {{ $('AppMeee Webhook').item.json.body.data.pendingId }} was automatically approved with confidence {{ $('AppMeee Webhook').item.json.body.data.confidence }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "log-approval",
+      "name": "Log Approval",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1000, 200]
+    }
+  ],
+  "connections": {
+    "AppMeee Webhook": {
+      "main": [
+        [
+          {
+            "node": "High Confidence?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Confidence?": {
+      "main": [
+        [
+          {
+            "node": "Auto-Approve Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Action Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-Approve Action": {
+      "main": [
+        [
+          {
+            "node": "Log Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Action Data": {
+      "main": [
+        [
+          {
+            "node": "Notify for Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "AppMeee",
+      "createdAt": "2025-12-30T00:00:00.000Z",
+      "updatedAt": "2025-12-30T00:00:00.000Z"
+    }
+  ]
+}

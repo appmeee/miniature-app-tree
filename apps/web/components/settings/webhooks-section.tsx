@@ -1,0 +1,490 @@
+'use client'
+
+import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
+import {
+  Webhook,
+  Plus,
+  Copy,
+  Trash2,
+  AlertCircle,
+  Zap,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+
+interface WebhookSubscription {
+  id: string
+  name: string
+  url: string
+  events: string[]
+  isActive: boolean
+  failCount: number
+  lastError: string | null
+  lastTriggeredAt: string | null
+  createdAt: string
+}
+
+interface CreateWebhookResponse {
+  id: string
+  name: string
+  url: string
+  secret: string
+  events: string[]
+  createdAt: string
+}
+
+const EVENT_GROUPS = {
+  Messages: [
+    { event: 'message.received', label: 'Message received', description: 'New inbound message' },
+    { event: 'message.sent', label: 'Message sent', description: 'Outbound message delivered' },
+  ],
+  Agent: [
+    { event: 'agent.action_pending', label: 'Action pending', description: 'New action awaiting approval' },
+    { event: 'agent.action_approved', label: 'Action approved', description: 'Action was approved' },
+    { event: 'agent.action_rejected', label: 'Action rejected', description: 'Action was rejected' },
+    { event: 'agent.action_executed', label: 'Action executed', description: 'Action was executed' },
+    { event: 'agent.action_expired', label: 'Action expired', description: 'Action expired without decision' },
+  ],
+  Conversations: [
+    { event: 'conversation.created', label: 'Conversation created', description: 'New conversation started' },
+    { event: 'conversation.updated', label: 'Conversation updated', description: 'Conversation was updated' },
+  ],
+  Contacts: [
+    { event: 'contact.created', label: 'Contact created', description: 'New contact added' },
+    { event: 'contact.updated', label: 'Contact updated', description: 'Contact was updated' },
+  ],
+  Sync: [
+    { event: 'sync.completed', label: 'Sync completed', description: 'Platform sync completed' },
+    { event: 'sync.failed', label: 'Sync failed', description: 'Platform sync failed' },
+  ],
+}
+
+export function WebhooksSection() {
+  const [webhooks, setWebhooks] = React.useState<WebhookSubscription[]>([])
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [isCreateOpen, setIsCreateOpen] = React.useState(false)
+  const [newWebhook, setNewWebhook] = React.useState<CreateWebhookResponse | null>(null)
+  const [formData, setFormData] = React.useState({
+    name: '',
+    url: '',
+    events: [] as string[],
+  })
+  const [isCreating, setIsCreating] = React.useState(false)
+  const [isTesting, setIsTesting] = React.useState<string | null>(null)
+  const [deletingId, setDeletingId] = React.useState<string | null>(null)
+  const [togglingId, setTogglingId] = React.useState<string | null>(null)
+
+  // Fetch webhooks on mount
+  React.useEffect(() => {
+    fetchWebhooks()
+  }, [])
+
+  const fetchWebhooks = async () => {
+    try {
+      const res = await fetch('/api/v1/webhooks')
+      if (res.ok) {
+        const data = await res.json()
+        setWebhooks(data.webhooks)
+      }
+    } catch (error) {
+      console.error('Failed to fetch webhooks:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleCreate = async () => {
+    if (!formData.name.trim()) {
+      toast.error('Please enter a name for the webhook')
+      return
+    }
+    if (!formData.url.trim()) {
+      toast.error('Please enter a webhook URL')
+      return
+    }
+    if (formData.events.length === 0) {
+      toast.error('Please select at least one event')
+      return
+    }
+
+    // Basic URL validation
+    try {
+      new URL(formData.url)
+    } catch {
+      toast.error('Please enter a valid URL')
+      return
+    }
+
+    setIsCreating(true)
+    try {
+      const res = await fetch('/api/v1/webhooks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setNewWebhook(data)
+        fetchWebhooks()
+        toast.success('Webhook created')
+      } else {
+        const error = await res.json()
+        toast.error(error.error || 'Failed to create webhook')
+      }
+    } catch {
+      toast.error('Failed to create webhook')
+    } finally {
+      setIsCreating(false)
+    }
+  }
+
+  const handleDelete = async (webhookId: string) => {
+    setDeletingId(webhookId)
+    try {
+      const res = await fetch(`/api/v1/webhooks/${webhookId}`, { method: 'DELETE' })
+      if (res.ok) {
+        setWebhooks((prev) => prev.filter((w) => w.id !== webhookId))
+        toast.success('Webhook deleted')
+      } else {
+        toast.error('Failed to delete webhook')
+      }
+    } catch {
+      toast.error('Failed to delete webhook')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const handleToggle = async (webhookId: string, isActive: boolean) => {
+    setTogglingId(webhookId)
+    try {
+      const res = await fetch(`/api/v1/webhooks/${webhookId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive }),
+      })
+      if (res.ok) {
+        setWebhooks((prev) =>
+          prev.map((w) =>
+            w.id === webhookId ? { ...w, isActive, failCount: isActive ? 0 : w.failCount } : w
+          )
+        )
+        toast.success(isActive ? 'Webhook enabled' : 'Webhook disabled')
+      } else {
+        toast.error('Failed to update webhook')
+      }
+    } catch {
+      toast.error('Failed to update webhook')
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
+  const handleTest = async (webhookId: string) => {
+    setIsTesting(webhookId)
+    try {
+      const res = await fetch(`/api/v1/webhooks/${webhookId}/test`, { method: 'POST' })
+      const data = await res.json()
+      if (data.success) {
+        toast.success('Test webhook sent successfully')
+      } else {
+        toast.error(data.error || 'Test webhook failed')
+      }
+    } catch {
+      toast.error('Failed to send test webhook')
+    } finally {
+      setIsTesting(null)
+    }
+  }
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text)
+    toast.success('Copied to clipboard')
+  }
+
+  const toggleEvent = (event: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      events: prev.events.includes(event)
+        ? prev.events.filter((e) => e !== event)
+        : [...prev.events, event],
+    }))
+  }
+
+  const resetForm = () => {
+    setFormData({ name: '', url: '', events: [] })
+    setNewWebhook(null)
+  }
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return 'Never'
+    return new Date(dateStr).toLocaleDateString()
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Webhook className="h-5 w-5 text-muted-foreground" />
+          <h3 className="text-lg font-medium">Webhooks</h3>
+        </div>
+        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+          <Plus className="h-4 w-4 mr-1" />
+          Add Webhook
+        </Button>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        Webhooks notify external services when events occur in your account.
+      </p>
+
+      {webhooks.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground">
+          <Webhook className="h-8 w-8 mx-auto mb-2 opacity-50" />
+          <p>No webhooks configured</p>
+          <p className="text-xs">Add a webhook to receive real-time notifications</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {webhooks.map((webhook) => (
+            <div
+              key={webhook.id}
+              className={cn(
+                'flex items-center justify-between p-3 rounded-lg border bg-card',
+                !webhook.isActive && 'opacity-60'
+              )}
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="font-medium truncate">{webhook.name}</p>
+                  {webhook.isActive ? (
+                    webhook.failCount > 0 ? (
+                      <Badge variant="destructive" className="text-xs">
+                        {webhook.failCount} failures
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="text-xs bg-green-500/10 text-green-500">
+                        Active
+                      </Badge>
+                    )
+                  ) : (
+                    <Badge variant="secondary" className="text-xs">
+                      Disabled
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">{webhook.url}</p>
+                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                  <span>{webhook.events.length} events</span>
+                  <span>•</span>
+                  <span>
+                    {webhook.lastTriggeredAt
+                      ? `Last triggered ${formatDate(webhook.lastTriggeredAt)}`
+                      : 'Never triggered'}
+                  </span>
+                </div>
+                {webhook.lastError && (
+                  <p className="text-xs text-destructive mt-1 truncate">
+                    Last error: {webhook.lastError}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={webhook.isActive}
+                  disabled={togglingId === webhook.id}
+                  onCheckedChange={(checked) => handleToggle(webhook.id, checked)}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={isTesting === webhook.id || !webhook.isActive}
+                  onClick={() => handleTest(webhook.id)}
+                  title="Send test webhook"
+                >
+                  {isTesting === webhook.id ? (
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  ) : (
+                    <Zap className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                  disabled={deletingId === webhook.id}
+                  onClick={() => handleDelete(webhook.id)}
+                >
+                  {deletingId === webhook.id ? (
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create Webhook Dialog */}
+      <Dialog
+        open={isCreateOpen}
+        onOpenChange={(open) => {
+          setIsCreateOpen(open)
+          if (!open) resetForm()
+        }}
+      >
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {newWebhook ? 'Webhook Created' : 'Add Webhook'}
+            </DialogTitle>
+            <DialogDescription>
+              {newWebhook
+                ? 'Copy the signing secret now. You won\'t be able to see it again.'
+                : 'Configure a webhook endpoint to receive event notifications.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {newWebhook ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-lg border bg-amber-500/10 border-amber-500/20">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
+                  <div>
+                    <p className="font-medium text-amber-500">Save this secret</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Use this secret to verify webhook signatures. It won't be shown again.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Signing Secret</label>
+                <div className="flex gap-2">
+                  <Input
+                    readOnly
+                    value={newWebhook.secret}
+                    className="font-mono text-sm"
+                  />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => handleCopy(newWebhook.secret)}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg border bg-muted/50 text-sm">
+                <p className="font-medium mb-2">Verifying signatures</p>
+                <p className="text-muted-foreground text-xs">
+                  Compute HMAC-SHA256 of the raw request body using this secret.
+                  Compare with the <code className="bg-muted px-1 rounded">X-Webhook-Signature</code> header.
+                </p>
+              </div>
+
+              <DialogFooter>
+                <Button onClick={() => setIsCreateOpen(false)}>Done</Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Webhook Name</label>
+                <Input
+                  placeholder="e.g., n8n Workflow"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Endpoint URL</label>
+                <Input
+                  type="url"
+                  placeholder="https://your-n8n.example.com/webhook/..."
+                  value={formData.url}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, url: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-3">
+                <label className="text-sm font-medium">Events</label>
+                {Object.entries(EVENT_GROUPS).map(([group, events]) => (
+                  <div key={group} className="space-y-2">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                      {group}
+                    </p>
+                    <div className="grid gap-2">
+                      {events.map(({ event, label, description }) => (
+                        <label
+                          key={event}
+                          className={cn(
+                            'flex items-start gap-2 p-2 rounded-md border cursor-pointer transition-colors',
+                            formData.events.includes(event)
+                              ? 'border-primary bg-primary/5'
+                              : 'hover:bg-muted/50'
+                          )}
+                        >
+                          <Checkbox
+                            checked={formData.events.includes(event)}
+                            onCheckedChange={() => toggleEvent(event)}
+                            className="mt-0.5"
+                          />
+                          <div>
+                            <span className="text-sm font-medium">{label}</span>
+                            <p className="text-xs text-muted-foreground">{description}</p>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCreate} disabled={isCreating}>
+                  {isCreating ? 'Creating...' : 'Create Webhook'}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

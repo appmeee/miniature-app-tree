@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
+import { orchestrator } from '@/lib/agent/core/orchestrator';
+import type { AgentEvent } from '@/lib/agent/core/types';
+import type { ChannelType } from '@prisma/client';
 
 // Schema for syncing a Matrix message
 const syncMessageSchema = z.object({
@@ -70,12 +73,20 @@ export async function POST(request: NextRequest) {
 async function syncMessage(userId: string, data: unknown) {
   const message = syncMessageSchema.parse(data);
 
+  console.log('[Matrix Sync] Syncing message:', {
+    eventId: message.matrixEventId.substring(0, 20) + '...',
+    direction: message.direction,
+    contentPreview: message.content.substring(0, 30),
+    sender: message.sender.substring(0, 30),
+  });
+
   // Check if already synced
   const existing = await prisma.matrixEventSync.findUnique({
     where: { matrixEventId: message.matrixEventId },
   });
 
   if (existing) {
+    console.log('[Matrix Sync] Message already synced, skipping agent trigger');
     return NextResponse.json({ synced: false, reason: 'already_synced', messageId: existing.messageId });
   }
 
@@ -144,6 +155,24 @@ async function syncMessage(userId: string, data: unknown) {
       isRead: message.direction === 'OUTBOUND',
     },
   });
+
+  // Trigger agent orchestrator for INBOUND messages
+  console.log('[Matrix Sync] New message synced, direction:', message.direction);
+  if (message.direction === 'INBOUND') {
+    console.log('[Matrix Sync] Triggering agent for INBOUND message...');
+    // Fire and forget - don't block the sync response
+    triggerAgentForMessage(
+      userId,
+      newMessage.id,
+      message,
+      roomMapping.conversationId,
+      roomMapping.conversation.channelId,
+      roomMapping.conversation.channel.type,
+      roomMapping.bridgeType // Pass bridge type for platform-specific logic
+    ).catch(err => {
+      console.error('[Matrix Sync] Agent trigger error (non-blocking):', err);
+    });
+  }
 
   return NextResponse.json({ synced: true, messageId: newMessage.id });
 }
@@ -370,4 +399,113 @@ async function syncDiscordRooms(userId: string) {
     message: 'Discord room sync relies on real-time message syncing. Send a message in your Discord DMs to sync them.',
     existingRooms: matrixRoomMappings.length,
   });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AGENT INTEGRATION
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Trigger agent orchestrator for an inbound message
+ * This runs asynchronously and doesn't block the sync response
+ */
+async function triggerAgentForMessage(
+  userId: string,
+  messageId: string,
+  message: z.infer<typeof syncMessageSchema>,
+  conversationId: string,
+  channelId: string,
+  channelType: ChannelType,
+  bridgeType?: string // Original platform (SLACK, DISCORD, WHATSAPP, etc.)
+): Promise<void> {
+  try {
+    // Get conversation details to determine if DM or group
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: {
+        metadata: true,
+        _count: {
+          select: { contacts: true },
+        },
+      },
+    });
+
+    const convMetadata = conversation?.metadata as Record<string, unknown> | null;
+
+    // Determine if this is a direct message
+    // - Explicit isDirect flag in metadata
+    // - Or participant count <= 2 (user + one other person)
+    const isDirect =
+      convMetadata?.isDirect === true ||
+      convMetadata?.type === 'dm' ||
+      (conversation?._count?.contacts ?? 0) <= 1; // 1 contact = DM (user is implicit)
+
+    // Build the AgentEvent
+    const agentEvent: AgentEvent = {
+      id: `event_${messageId}`,
+      type: 'message',
+      userId,
+      source: {
+        platform: channelType,
+        channelId,
+        conversationId,
+      },
+      payload: {
+        messageId: message.matrixEventId,
+        content: message.content,
+        sender: {
+          id: message.sender,
+          name: message.senderDisplayName || message.sender,
+        },
+        timestamp: new Date(message.timestamp),
+        metadata: {
+          matrixRoomId: message.matrixRoomId,
+          isEncrypted: message.isEncrypted,
+          isDM: isDirect,
+          participantCount: (conversation?._count?.contacts ?? 0) + 1, // +1 for user
+          // Original platform info for engagement logic
+          bridgeType, // SLACK, DISCORD, WHATSAPP, IMESSAGE, etc.
+          originalPlatform: bridgeType || 'MATRIX',
+        },
+      },
+    };
+
+    console.log('[Agent] Processing inbound message:', {
+      eventId: agentEvent.id,
+      platform: channelType,
+      bridgeType: bridgeType || 'native',
+      conversationId,
+      isDM: isDirect,
+      contentPreview: message.content.substring(0, 50),
+    });
+
+    // Process through orchestrator
+    const result = await orchestrator.process(agentEvent);
+
+    console.log('[Agent] Orchestrator result:', {
+      action: result.action,
+      decision: result.decision?.action,
+      confidence: result.decision?.confidence,
+      requiresApproval: result.decision?.requiresApproval,
+      error: result.error,
+    });
+
+    // If action was queued, log for visibility
+    if (result.action === 'queued' && result.pendingId) {
+      console.log('[Agent] Action queued for approval:', result.pendingId);
+    }
+
+    // If action was executed, log success
+    if (result.action === 'executed' && result.result?.success) {
+      console.log('[Agent] Action auto-executed successfully');
+    }
+
+    // If blocked by safety, log reason
+    if (result.action === 'blocked' && result.safetyResult) {
+      console.log('[Agent] Action blocked by safety:', result.safetyResult.blockReason);
+    }
+  } catch (error) {
+    // Log but don't throw - agent failures shouldn't break message sync
+    console.error('[Agent] Failed to process message:', error);
+  }
 }

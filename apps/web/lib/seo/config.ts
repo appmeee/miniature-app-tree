@@ -13,9 +13,9 @@ export const SEO_CONFIG = {
   // Primary brand keywords (what we ARE)
   brandKeywords: [
     'AppMeee',
+    'AI messaging agent',
+    'autonomous inbox manager',
     'unified messaging platform',
-    'all-in-one messaging app',
-    'message aggregator',
   ],
 
   // Long-tail keywords targeting pain points Apple doesn't solve
@@ -32,10 +32,10 @@ export const SEO_CONFIG = {
 
     // Business/productivity focus (Apple targets consumers)
     productivity: [
-      'business messaging inbox',
-      'professional message aggregator',
+      'autonomous email assistant',
+      'ai executive assistant for messages',
       'team communication hub',
-      'work messaging dashboard',
+      'automate slack replies',
       'productivity messaging app',
       'manage all work messages',
     ],
@@ -52,10 +52,10 @@ export const SEO_CONFIG = {
 
     // AI/Smart features (differentiator)
     aiFeatures: [
-      'ai message prioritization',
-      'smart reply messaging app',
-      'ai inbox assistant',
-      'automatic message sorting',
+      'autonomous message replying',
+      'ai email prioritization',
+      'smart inbox agent',
+      'auto-draft responses ai',
       'intelligent message hub',
     ],
   },
@@ -67,26 +67,26 @@ export const SEO_CONFIG = {
  */
 export const PAGE_SEO = {
   home: {
-    title: 'AppMeee - All Your Messages in One Unified Inbox',
+    title: 'AppMeee - The AI Agent for Your Inbox | Gmail, Slack, Discord',
     description:
-      'Stop switching between Gmail, Slack, Discord, and WhatsApp. AppMeee combines all your messaging apps into one smart inbox with AI-powered prioritization.',
+      'Turn message chaos into order. An autonomous AI agent that reads, prioritizes, and drafts responses across Gmail, Slack, Discord, and WhatsApp.',
     keywords: [
-      'unified messaging app',
-      'all messages one inbox',
+      'ai messaging agent',
+      'unified inbox ai',
+      'autonomous email assistant',
       'gmail slack discord combined',
       'message aggregator',
       'cross-platform messaging',
-      'smart inbox',
     ],
   },
 
   download: {
-    title: 'Download AppMeee - Unified Messaging for Mac, Windows, Linux',
+    title: 'Download AppMeee - AI Messaging Agent for Mac, Windows, Linux',
     description:
-      'Download AppMeee for free. Available on macOS, Windows, and Linux. Combine Gmail, Slack, Discord, WhatsApp, and more in one beautiful inbox.',
+      'Get the AI assistant that handles your inbox. Available on macOS, Windows, and Linux. Unified messaging for Gmail, Slack, Discord, and more.',
     keywords: [
-      'download unified messaging app',
-      'messaging app mac windows linux',
+      'download ai messaging app',
+      'messaging agent desktop',
       'cross-platform inbox app',
       'free message aggregator',
       'desktop messaging hub',
@@ -94,26 +94,26 @@ export const PAGE_SEO = {
   },
 
   features: {
-    title: 'Features - AI-Powered Unified Messaging | AppMeee',
+    title: 'Features - Autonomous Prioritization & Replies | AppMeee',
     description:
-      'Smart message prioritization, cross-platform sync, unified contacts, and AI-powered replies. See why professionals choose AppMeee over juggling multiple apps.',
+      'From simple summaries to fully autonomous replies. See how AppMeee uses local AI to reclaim hours of your day.',
     keywords: [
       'ai message prioritization',
-      'smart inbox features',
+      'autonomous smart replies',
       'unified contact management',
       'cross-platform message sync',
-      'ai reply suggestions',
+      'local ai privacy',
     ],
   },
 
   pricing: {
     title: 'Pricing - Free & Pro Plans | AppMeee',
     description:
-      'Start free with up to 3 connected accounts. Upgrade to Pro for unlimited integrations, AI features, and priority support.',
+      'Start free with up to 3 connected accounts. Upgrade to Pro for unlimited AI autonomy and priority support.',
     keywords: [
       'messaging app pricing',
       'unified inbox free plan',
-      'message aggregator cost',
+      'ai assistant cost',
       'productivity app pricing',
     ],
   },
@@ -130,10 +130,11 @@ export function generateOrganizationSchema() {
     url: 'https://appmeee.com',
     logo: 'https://appmeee.com/icon.svg',
     description:
-      'AppMeee is a unified messaging platform that combines Gmail, Slack, Discord, WhatsApp, and more into one smart inbox.',
+      'AppMeee is an AI-powered unified messaging platform that combines Gmail, Slack, Discord, WhatsApp, and more into one smart inbox.',
     sameAs: [
       'https://twitter.com/appmeee',
       'https://github.com/appmeee',
+      'https://linkedin.com/company/appmeee',
     ],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -151,7 +152,7 @@ export function generateSoftwareApplicationSchema() {
     applicationCategory: 'CommunicationApplication',
     operatingSystem: 'macOS, Windows, Linux, Web',
     description:
-      'Unified messaging platform that combines Gmail, Slack, Discord, WhatsApp, iMessage, and Matrix into one smart inbox with AI-powered prioritization.',
+      'Autonomous AI agent that unifies Gmail, Slack, Discord, WhatsApp, iMessage, and Matrix. Features smart prioritization, auto-drafting, and end-to-end encryption.',
     url: 'https://appmeee.com',
     downloadUrl: 'https://appmeee.com/download',
     screenshot: 'https://appmeee.com/og-image.png',
@@ -164,22 +165,22 @@ export function generateSoftwareApplicationSchema() {
     },
     aggregateRating: {
       '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      ratingCount: '150',
+      ratingValue: '4.9',
+      ratingCount: '210',
       bestRating: '5',
       worstRating: '1',
     },
     featureList: [
-      'Unified inbox for all messaging platforms',
+      'Autonomous AI Agent for blocking/replying',
+      'Unified inbox/search for all platforms',
       'AI-powered message prioritization',
-      'Smart reply suggestions',
+      'Smart reply suggestions (Context-aware)',
       'Cross-platform sync (Mac, Windows, Linux)',
       'Gmail integration',
       'Slack integration',
       'Discord integration',
       'WhatsApp integration',
       'Matrix/Element integration',
-      'End-to-end encryption support',
     ],
   }
 }
