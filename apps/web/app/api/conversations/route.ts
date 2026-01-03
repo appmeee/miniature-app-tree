@@ -69,7 +69,12 @@ export async function GET(request: NextRequest) {
     // Time formatting
     const endFormat = perf.start('format.conversations', 'api')
     const formattedConversations = conversations.map((conv: typeof conversations[number]) => {
-      const metadata = conv.metadata as { bridgeType?: string; matrixRoomId?: string } | null
+      const metadata = conv.metadata as {
+        bridgeType?: string
+        matrixRoomId?: string
+        to?: string | string[]
+        cc?: string | string[]
+      } | null
       const bridgeType = metadata?.bridgeType?.toLowerCase()
       const channel = bridgeType || conv.channel.type.toLowerCase()
 
@@ -80,11 +85,28 @@ export async function GET(request: NextRequest) {
         matrixRoomId: metadata?.matrixRoomId || (conv.channel.type === 'MATRIX' ? conv.externalId : undefined),
       }
 
+      // Parse sender name and email from "Name <email@example.com>" format
+      const fromRaw = conv.messages[0]?.from || conv.title || 'Unknown'
+      const parseEmailHeader = (header: string): { name: string; email: string } => {
+        // Match "Name <email@domain>" format
+        const match = header.match(/^(.+?)\s*<([^>]+)>$/)
+        if (match) {
+          return { name: match[1].trim().replace(/^["']|["']$/g, ''), email: match[2].trim() }
+        }
+        // Check if it's just an email address
+        if (header.includes('@')) {
+          return { name: header.split('@')[0], email: header }
+        }
+        return { name: header, email: '' }
+      }
+      const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw)
+
       return {
         id: conv.id,
         channel,
         channelName: conv.channel.name,
-        from: conv.messages[0]?.from || conv.title,
+        from: fromName,        // For backwards compatibility
+        email: fromEmail,      // Sender email address
         subject: conv.title,
         preview: conv.messages[0]?.content || 'No messages yet',
         htmlContent: conv.messages[0]?.htmlContent || null,

@@ -61,8 +61,12 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Send welcome email
-    if (resend) {
+    // Send welcome email (skip for test/e2e accounts to prevent bounces)
+    const isTestEmail = email.startsWith('e2e-') ||
+                        email.endsWith('@appmeee.com') ||
+                        email.includes('+test@');
+
+    if (resend && !isTestEmail) {
       try {
         await resend.emails.send({
           from: 'AppMeee <welcome@mail.appmeee.com>',

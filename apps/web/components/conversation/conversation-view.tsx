@@ -89,6 +89,14 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Matrix context for sending messages and read receipts
   const { sendMessage, sendAttachment, isConnected: matrixConnected, client: matrixClient, rooms, sendReadReceipt, getReadReceipts, getDisappearingTimer } = useMatrixCore()
 
+  // DEBUG: Log matrixClient state
+  console.log('[ConversationView] Matrix context:', {
+    matrixConnected,
+    hasMatrixClient: !!matrixClient,
+    clientHasGetRoom: typeof matrixClient?.getRoom,
+    roomsCount: rooms?.length,
+  });
+
   // Track read receipts for outbound messages
   const [messageReceipts, setMessageReceipts] = useState<Record<string, ReadReceipt[]>>({})
   const lastReadReceiptSentRef = useRef<string | null>(null)
@@ -202,29 +210,86 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     if (!conversationId?.startsWith('matrix:') || !matrixClient) return
 
     const matrixRoomId = conversationId.replace('matrix:', '')
+
+    // Debug: List all known rooms
+    const allRooms = matrixClient.getRooms?.() || []
+    console.log('[Matrix Debug] All rooms known to SDK:', allRooms.length)
+    console.log('[Matrix Debug] Looking for room:', matrixRoomId)
+    console.log('[Matrix Debug] Known room IDs:', allRooms.slice(0, 10).map((r: any) => r.roomId))
+
     // Get room directly from client to avoid stale references from rooms state
     const room = matrixClient.getRoom?.(matrixRoomId)
 
-    if (!room) return
+    if (!room) {
+      console.log('[Matrix Debug] Room NOT found in SDK, cannot load messages')
+      return
+    }
 
-    const loadMatrixMessages = () => {
+    console.log('[Matrix Debug] Found room:', room.name, room.roomId)
+
+    const loadMatrixMessages = async () => {
       // Re-fetch room to ensure we have latest state
       const currentRoom = matrixClient.getRoom?.(matrixRoomId)
-      if (!currentRoom) return
+      if (!currentRoom) {
+        console.log('[Matrix Debug] Room not found:', matrixRoomId)
+        return
+      }
+
+      console.log('[Matrix Debug] Loading messages for room:', matrixRoomId, {
+        roomName: currentRoom.name,
+        roomId: currentRoom.roomId,
+      })
+
+      // Scrollback to load message history if timeline is empty
+      try {
+        const timeline = currentRoom.getLiveTimeline?.()
+        const existingEvents = timeline?.getEvents?.() || []
+        console.log('[Matrix Debug] Timeline has', existingEvents.length, 'events before scrollback')
+        if (existingEvents.length < 10) {
+          // Load more history - scrollback fetches older messages
+          await matrixClient.scrollback?.(currentRoom, 50)
+        }
+      } catch (scrollErr) {
+        console.log('[Matrix] Scrollback error:', scrollErr)
+      }
 
       const timeline = currentRoom.getLiveTimeline?.()
       const events = timeline?.getEvents?.() || []
       const myUserId = matrixClient.getUserId?.()
 
+      // Debug: Log all events and their types
+      console.log('[Matrix Debug] Total events in timeline:', events.length)
+      const eventTypeCounts: Record<string, number> = {}
+      events.forEach((event: any) => {
+        const type = event.getType?.() || 'unknown'
+        eventTypeCounts[type] = (eventTypeCounts[type] || 0) + 1
+      })
+      console.log('[Matrix Debug] Event type breakdown:', eventTypeCounts)
+
       // Convert Matrix events to Message format
-      const matrixMessages: Message[] = events
-        .filter((event: any) => {
-          const eventType = event.getType?.()
-          return eventType === 'm.room.message' || eventType === 'm.room.encrypted'
-        })
+      const messageEvents = events.filter((event: any) => {
+        const eventType = event.getType?.()
+        return eventType === 'm.room.message' || eventType === 'm.room.encrypted'
+      })
+      console.log('[Matrix Debug] Message/encrypted events found:', messageEvents.length)
+
+      const matrixMessages: Message[] = messageEvents
         .map((event: any) => {
           const content = event.getContent?.()
           const sender = event.getSender?.()
+          const eventType = event.getType?.()
+          const isEncrypted = event.isEncrypted?.()
+          const isDecryptionFailure = event.isDecryptionFailure?.()
+
+          console.log('[Matrix Debug] Processing event:', {
+            eventId: event.getId?.(),
+            type: eventType,
+            sender,
+            isEncrypted,
+            isDecryptionFailure,
+            hasBody: !!content?.body,
+            bodyPreview: content?.body?.substring(0, 50),
+          })
           const isOutbound = sender === myUserId
           const eventId = event.getId?.()
           const timestamp = event.getDate?.()
@@ -331,6 +396,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             console.log('[Matrix] Key backup restore attempt:', err?.message || 'completed')
           })
         }
+      }
+
+      console.log('[Matrix Debug] Final message count to display:', matrixMessages.length)
+      if (matrixMessages.length > 0) {
+        console.log('[Matrix Debug] First message:', matrixMessages[0])
+        console.log('[Matrix Debug] Last message:', matrixMessages[matrixMessages.length - 1])
       }
 
       setMessages(matrixMessages)
@@ -747,7 +818,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
       {/* Messages - clean layout */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
-        <div className="px-6 py-4 space-y-4">
+        <div className="px-6 py-4 space-y-4 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
@@ -763,7 +834,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
               return (
                 <div
                   key={msg.id}
-                  className={cn("flex group", isOutbound ? "justify-end" : "justify-start")}
+                  className={cn("flex group overflow-hidden", isOutbound ? "justify-end" : "justify-start")}
                 >
                   {/* Reply button for inbound messages (left side) */}
                   {!isOutbound && (
@@ -780,7 +851,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                     </Button>
                   )}
 
-                  <div className={cn("max-w-[75%] space-y-1", isOutbound && "items-end")}>
+                  <div className={cn("max-w-[85%] lg:max-w-[75%] min-w-0 space-y-1", isOutbound && "items-end")}>
                     {!isOutbound && (
                       <p className="text-xs text-muted-foreground px-1">{msg.from}</p>
                     )}
@@ -788,7 +859,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                     {/* Reply context */}
                     {msg.replyTo && (
                       <div className={cn(
-                        "flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs mb-1",
+                        "flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs mb-1 overflow-hidden",
                         isOutbound
                           ? "bg-primary/80 text-primary-foreground/80"
                           : "bg-muted/80"
@@ -801,7 +872,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
                     <div
                       className={cn(
-                        "px-4 py-2.5 rounded-2xl text-sm break-words overflow-hidden",
+                        "px-3 py-2 lg:px-4 lg:py-2.5 rounded-2xl text-xs lg:text-sm break-words overflow-hidden [overflow-wrap:anywhere]",
                         isOutbound
                           ? "bg-primary text-primary-foreground rounded-br-md"
                           : "bg-muted rounded-bl-md"
@@ -868,7 +939,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           <span className="break-all">{msg.content}</span>
                         </div>
                       ) : (
-                        <span className="break-all">{msg.content}</span>
+                        <span className="break-all [word-break:break-all]">{msg.content}</span>
                       )}
                     </div>
                     <div className={cn(

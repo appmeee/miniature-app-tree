@@ -472,12 +472,59 @@ export const Inbox = React.memo(function Inbox({
       const isLocallyRead = locallyReadIdsRef.current.has(messageId)
       const isMatrixRead = (room.getUnreadNotificationCount?.() || 0) === 0
 
+      // Extract primary contact member and compute proper display name
+      // Excludes bridge bots and our own user from the display
+      let contactMemberId: string | undefined
+      let contactDisplayName: string | undefined
+      let otherContactCount = 0
+      try {
+        const members = room.getJoinedMembers?.() || []
+        for (const member of members) {
+          const userId = member.userId || ''
+          // Skip bridge bots (e.g., @imessagebot:appmeee.local)
+          if (userId.includes('bot:')) continue
+          // Skip our own user (don't show in room name)
+          if (userId.startsWith('@appmeee_')) continue
+          // Found a bridged contact
+          if (userId.includes('@imessage_') || userId.includes('@whatsapp_') ||
+              userId.includes('@discord_') || userId.includes('@slack_') ||
+              userId.includes('@signal_') || userId.includes('@telegram_')) {
+            if (!contactMemberId) {
+              contactMemberId = userId
+              // Use member's display name, or extract from userId
+              contactDisplayName = member.name || member.rawDisplayName ||
+                userId.replace(/@(imessage|whatsapp|discord|slack|signal|telegram)_/, '')
+                      .replace(/:.*$/, '')
+                      .replace(/=40/g, '@') // Decode email @ symbol
+            } else {
+              otherContactCount++
+            }
+          }
+        }
+      } catch {
+        // Ignore errors getting members
+      }
+
+      // Compute proper room name: contact name, or SDK name (excluding user's own ID)
+      let displayName = room.name || 'Matrix Room'
+      if (contactDisplayName) {
+        displayName = otherContactCount > 0
+          ? `${contactDisplayName} and ${otherContactCount} other${otherContactCount > 1 ? 's' : ''}`
+          : contactDisplayName
+      } else if (displayName.includes('appmeee_')) {
+        // SDK computed name includes user's ID - try to clean it up
+        displayName = displayName.replace(/appmeee_[a-f0-9_]+\s*(and\s*)?/gi, '').trim()
+        if (!displayName || displayName === 'and' || displayName.match(/^\d+\s*others?$/)) {
+          displayName = 'Group Chat'
+        }
+      }
+
       return {
         id: messageId,
         conversationId: room.roomId,
         platform,
         from: {
-          name: room.name || 'Matrix Room',
+          name: displayName,
           avatar: avatarUrl
         },
         content: lastMessage,
@@ -496,6 +543,7 @@ export const Inbox = React.memo(function Inbox({
           guildName: bridgeState.guildName,
           categoryId: bridgeState.categoryId,
           categoryName: bridgeState.categoryName,
+          contactMemberId, // For deduplication
         }
       }
     })
@@ -503,6 +551,14 @@ export const Inbox = React.memo(function Inbox({
 
   // Merge all messages
   const allMessages = useMemo(() => {
+    // Debug: Log room counts at each stage
+    console.log(`[Inbox Debug] Matrix rooms from SDK: ${matrixMessages.length}`)
+    const platformBreakdown: Record<string, number> = {}
+    for (const msg of matrixMessages) {
+      platformBreakdown[msg.platform] = (platformBreakdown[msg.platform] || 0) + 1
+    }
+    console.log(`[Inbox Debug] Platform breakdown (before dedup):`, platformBreakdown)
+
     const liveMatrixRoomIds = new Set<string>()
     for (const msg of matrixMessages) {
       const roomId = msg.metadata?.matrixRoomId
@@ -519,22 +575,23 @@ export const Inbox = React.memo(function Inbox({
       return true
     })
 
-    // Deduplicate Matrix rooms by contact identifier
-    // Prefer clean rooms over bridge bot duplicates
+    // Deduplicate Matrix rooms by contact member ID
+    // Uses Matrix member ID as primary key, groups all rooms for same contact together
+    // Priority: 1) has actual messages, 2) clean name (no bridge bot), 3) newer timestamp
     const contactToRoom = new Map<string, typeof matrixMessages[0]>()
 
     for (const msg of matrixMessages) {
       const name = msg.from?.name || ''
+      const metadata = msg.metadata as { contactMemberId?: string } | undefined
 
-      // Extract contact identifier (phone number or email)
-      // Examples: "+17548021577 (iMessage)" → "+17548021577"
-      //           "+17548021577 (iMessage) and iMessage bridge bot" → "+17548021577"
+      // Use Matrix member ID as primary key, falling back to room name patterns
+      const memberId = metadata?.contactMemberId
       const phoneMatch = name.match(/^\+?\d+/)
       const emailMatch = name.match(/^[\w.+-]+@[\w.-]+/)
-      const contactId = phoneMatch?.[0] || emailMatch?.[0] || name
+      const contactId = memberId || phoneMatch?.[0] || emailMatch?.[0] || name
 
-      // Skip bridge bot admin rooms (they don't have a real contact)
-      if (/^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot/i.test(name)) {
+      // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
+      if (!memberId && /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot$/i.test(name)) {
         continue
       }
 
@@ -542,7 +599,21 @@ export const Inbox = React.memo(function Inbox({
       if (!existing) {
         contactToRoom.set(contactId, msg)
       } else {
-        // Prefer room WITHOUT "bridge bot" in name
+        // Check if rooms have actual messages (not "No messages yet")
+        const existingHasMessages = existing.content !== 'No messages yet' && existing.content?.trim()
+        const currentHasMessages = msg.content !== 'No messages yet' && msg.content?.trim()
+
+        // Priority 1: Prefer room WITH actual messages
+        if (currentHasMessages && !existingHasMessages) {
+          contactToRoom.set(contactId, msg)
+          continue
+        }
+        if (existingHasMessages && !currentHasMessages) {
+          // Existing has messages, current doesn't - keep existing
+          continue
+        }
+
+        // Priority 2: If both have messages (or both don't), prefer cleaner name
         const existingHasBridgeBot = /bridge\s*bot/i.test(existing.from?.name || '')
         const currentHasBridgeBot = /bridge\s*bot/i.test(name)
 
@@ -552,7 +623,7 @@ export const Inbox = React.memo(function Inbox({
         } else if (!existingHasBridgeBot && currentHasBridgeBot) {
           // Existing is cleaner, keep it
         } else {
-          // Both same type, prefer newer message
+          // Priority 3: Both same type, prefer newer message
           const existingTime = new Date(existing.timestamp).getTime()
           const currentTime = new Date(msg.timestamp).getTime()
           if (currentTime > existingTime) {
@@ -563,6 +634,14 @@ export const Inbox = React.memo(function Inbox({
     }
 
     const deduplicatedMatrixMessages = Array.from(contactToRoom.values())
+
+    // Debug: Log deduplication results
+    console.log(`[Inbox Debug] After deduplication: ${deduplicatedMatrixMessages.length} unique contacts from ${matrixMessages.length} rooms`)
+    const dedupPlatformBreakdown: Record<string, number> = {}
+    for (const msg of deduplicatedMatrixMessages) {
+      dedupPlatformBreakdown[msg.platform] = (dedupPlatformBreakdown[msg.platform] || 0) + 1
+    }
+    console.log(`[Inbox Debug] Platform breakdown (after dedup):`, dedupPlatformBreakdown)
 
     const merged = [...filteredDbMessages, ...deduplicatedMatrixMessages]
     const uniqueIds = new Set<string>()
@@ -1168,7 +1247,7 @@ function MessageRow({
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex-1 min-w-0 overflow-hidden space-y-1">
           {/* Top row: sender, time, actions */}
           <div className="flex items-center gap-2">
             <span className={cn(
@@ -1208,7 +1287,7 @@ function MessageRow({
 
           {/* Message preview */}
           <p className={cn(
-            "text-sm leading-relaxed line-clamp-2",
+            "text-sm leading-relaxed line-clamp-2 break-words",
             message.isRead
               ? "text-slate-500 dark:text-gray-400"
               : "text-slate-600 dark:text-gray-300"
