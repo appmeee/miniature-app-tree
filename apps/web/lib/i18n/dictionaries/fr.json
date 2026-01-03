@@ -471,6 +471,20 @@
     "monthsAgo": "Il y a {{count}} mois",
     "yearsAgo": "Il y a {{count}} ans"
   },
+  "agent": {
+    "title": "Agent IA",
+    "processing": "Traitement...",
+    "actionReady": "action prête",
+    "actionsReady": "actions prêtes",
+    "review": "Examiner",
+    "approveAll": "Tout approuver",
+    "reject": "Rejeter",
+    "dismiss": "Ignorer",
+    "approved": "Approuvé",
+    "rejected": "Rejeté",
+    "pendingActions": "Actions en attente",
+    "noActions": "Aucune action en attente"
+  },
   "footer": {
     "copyright": "© {{year}} AppMeee. Tous droits réservés.",
     "madeWith": "Fait avec ❤️"

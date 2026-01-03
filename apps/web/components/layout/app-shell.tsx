@@ -1,0 +1,154 @@
+"use client"
+
+import React from 'react'
+import { cn } from '@/lib/utils'
+import { NavRail } from './nav-rail'
+import { MobileNav } from './mobile-nav'
+import { Header } from './header'
+import { AgentBar, type PendingAction } from './agent-bar'
+import { useElectron } from '@/hooks/use-electron'
+
+type MobileTab = 'inbox' | 'channels' | 'agent' | 'settings'
+
+interface AppShellProps {
+  children: React.ReactNode
+  className?: string
+
+  // Navigation state
+  selectedChannel?: string
+  channelCounts?: Record<string, number>
+  channelConnected?: Record<string, boolean>
+  mobileTab?: MobileTab
+
+  // Header state
+  headerTitle?: string
+  headerSubtitle?: string
+
+  // Agent state
+  agentActive?: boolean
+  agentProcessing?: boolean
+  pendingActions?: PendingAction[]
+
+  // Callbacks
+  onChannelSelect?: (channelId: string) => void
+  onMobileTabChange?: (tab: MobileTab) => void
+  onSearchClick?: () => void
+  onCommandPaletteClick?: () => void
+  onSettingsClick?: () => void
+  onAddChannelClick?: () => void
+  onAgentClick?: () => void
+  onAgentReview?: () => void
+  onAgentApproveAll?: () => void
+  onAgentDismiss?: () => void
+  onNotificationsClick?: () => void
+  // Full panel openers (optional - for "View All" in peek cards)
+  onOpenFullCalendar?: () => void
+  onOpenFullContacts?: () => void
+  onSelectContact?: (contact: { id: string; name: string | null; email: string | null; avatarUrl: string | null; metadata: { platforms?: string[]; phone?: string } | null; conversationCount: number; updatedAt: string }) => void
+}
+
+export function AppShell({
+  children,
+  className,
+  selectedChannel = 'all',
+  channelCounts = {},
+  channelConnected = {},
+  mobileTab = 'inbox',
+  headerTitle,
+  headerSubtitle,
+  agentActive = false,
+  agentProcessing = false,
+  pendingActions = [],
+  onChannelSelect,
+  onMobileTabChange,
+  onSearchClick,
+  onCommandPaletteClick,
+  onSettingsClick,
+  onAddChannelClick,
+  onAgentClick,
+  onAgentReview,
+  onAgentApproveAll,
+  onAgentDismiss,
+  onNotificationsClick,
+  onOpenFullCalendar,
+  onOpenFullContacts,
+  onSelectContact,
+}: AppShellProps) {
+  const { isElectron, platform } = useElectron()
+  const isMacElectron = isElectron && platform === 'darwin'
+
+  return (
+    <div className={cn(
+      "flex h-screen w-full overflow-hidden",
+      "bg-slate-50 dark:bg-gray-950",
+      className
+    )}>
+      {/* Desktop Nav Rail */}
+      <NavRail
+        selectedChannel={selectedChannel}
+        channelCounts={channelCounts}
+        channelConnected={channelConnected}
+        agentActive={agentActive}
+        onChannelSelect={onChannelSelect}
+        onSettingsClick={onSettingsClick}
+        onAddChannelClick={onAddChannelClick}
+        onAgentClick={onAgentClick}
+      />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Header */}
+        <Header
+          className={cn(isMacElectron && "pt-7")}
+          title={headerTitle}
+          subtitle={headerSubtitle}
+          agentActive={agentActive}
+          agentProcessing={agentProcessing}
+          pendingActionsCount={pendingActions.length}
+          onSearchClick={onSearchClick}
+          onCommandPaletteClick={onCommandPaletteClick}
+          onAgentClick={onAgentClick}
+          onNotificationsClick={onNotificationsClick}
+          onOpenFullCalendar={onOpenFullCalendar}
+          onOpenFullContacts={onOpenFullContacts}
+          onSelectContact={onSelectContact}
+        />
+
+        {/* Content */}
+        <main className={cn(
+          "flex-1 overflow-hidden relative",
+          // Add bottom padding on mobile for nav bar
+          "pb-16 lg:pb-0"
+        )}>
+          {children}
+        </main>
+      </div>
+
+      {/* Agent Bar - shows when actions pending */}
+      <AgentBar
+        pendingActions={pendingActions}
+        isProcessing={agentProcessing}
+        onReview={onAgentReview}
+        onApproveAll={onAgentApproveAll}
+        onDismiss={onAgentDismiss}
+      />
+
+      {/* Mobile Bottom Nav */}
+      <MobileNav
+        activeTab={mobileTab}
+        selectedChannel={selectedChannel}
+        agentActive={agentActive}
+        pendingActionsCount={pendingActions.length}
+        onTabChange={onMobileTabChange}
+        onChannelSelect={onChannelSelect}
+      />
+    </div>
+  )
+}
+
+// Re-export child components for convenience
+export { NavRail } from './nav-rail'
+export { MobileNav } from './mobile-nav'
+export { Header } from './header'
+export { AgentBar, type PendingAction } from './agent-bar'
+export { SlideOver, BottomSheet } from './slide-over'
