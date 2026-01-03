@@ -32,6 +32,7 @@ model User {
   auditLogs           AuditLog[]
   matrixBridges       MatrixBridge[]
   matrixEncryptionKeys MatrixEncryptionKey[]
+  recoveryKey         UserRecoveryKey?
   gmailState          GmailState?
   gmailThreads        GmailThread[]
   discordGuilds       DiscordGuild[]
@@ -406,6 +407,23 @@ model MatrixEncryptionKey {
 
   @@unique([userId, deviceId, sessionId])
   @@index([roomId])
+}
+
+// User Recovery Key - stores encrypted master recovery key for cross-platform access
+// The recovery key is encrypted with the user's passphrase before storage
+model UserRecoveryKey {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  matrixUserId          String   // Matrix user ID (@user:server)
+  encryptedRecoveryKey  String   @db.Text // Recovery key encrypted with passphrase (AES-256-GCM)
+  keyDerivationSalt     String   // Salt used for PBKDF2/scrypt key derivation
+  keyDerivationIterations Int    @default(100000) // Iterations for key derivation
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matrixUserId])
 }
 
 // Enums
