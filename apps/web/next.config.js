@@ -7,10 +7,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+// Skip TypeScript checking during build in CI (separate typecheck job handles this)
+const skipTypeCheck = process.env.CI === 'true';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Enable standalone output for embedding in Electron
   output: 'standalone',
+
+  // Skip TypeScript in build when running in CI (avoids OOM in worker processes)
+  typescript: {
+    ignoreBuildErrors: skipTypeCheck,
+  },
 
   // Production security: disable source maps to hide code structure
   productionBrowserSourceMaps: false,
