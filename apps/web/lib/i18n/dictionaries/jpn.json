@@ -471,6 +471,20 @@
         "monthsAgo": "{{count}}ヶ月前",
         "yearsAgo": "{{count}}年前"
     },
+    "agent": {
+        "title": "AIエージェント",
+        "processing": "処理中...",
+        "actionReady": "アクション準備完了",
+        "actionsReady": "アクション準備完了",
+        "review": "確認",
+        "approveAll": "すべて承認",
+        "reject": "拒否",
+        "dismiss": "却下",
+        "approved": "承認済み",
+        "rejected": "拒否済み",
+        "pendingActions": "保留中のアクション",
+        "noActions": "保留中のアクションなし"
+    },
     "footer": {
         "copyright": "© {{year}} AppMeee. All rights reserved.",
         "madeWith": "Made with ❤️"

@@ -319,6 +319,11 @@ export function SecuritySetupDialog({
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
                   autoFocus
+                  autoComplete="new-password"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="h-12 text-base"
                 />
               </div>
               <div className="space-y-2">
@@ -329,6 +334,11 @@ export function SecuritySetupDialog({
                   placeholder="Confirm your passphrase"
                   value={passphraseConfirm}
                   onChange={(e) => setPassphraseConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="h-12 text-base"
                 />
               </div>
             </div>
@@ -375,7 +385,10 @@ export function SecuritySetupDialog({
                   value={recoveryKeyInput}
                   onChange={(e) => setRecoveryKeyInput(e.target.value)}
                   autoFocus
-                  className="font-mono"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="font-mono h-12 text-base"
                 />
               </div>
             </div>
@@ -501,7 +514,7 @@ export function SecuritySetupDialog({
 
   return (
     <Dialog open={open && phase !== 'idle'}>
-      <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-4 sm:mx-auto" onPointerDownOutside={(e) => e.preventDefault()}>
         {renderContent()}
       </DialogContent>
     </Dialog>

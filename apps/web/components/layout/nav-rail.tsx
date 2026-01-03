@@ -1,0 +1,256 @@
+"use client"
+
+import React from 'react'
+import { Settings, Plus, Bot } from 'lucide-react'
+import { signOut, useSession } from 'next-auth/react'
+import { Button } from '@/components/ui/button'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
+import {
+  GmailIcon,
+  SlackIcon,
+  DiscordIcon,
+  WhatsAppIcon,
+  AppMeeeIcon,
+  IMessageIcon
+} from '@/components/icons/channel-icons'
+import { WorkspaceFlowIcon } from '@/components/icons/custom-icons'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { useElectron } from '@/hooks/use-electron'
+
+export interface NavItem {
+  id: string
+  name: string
+  icon: React.ComponentType<{ className?: string; size?: number }>
+  count?: number
+  connected?: boolean
+}
+
+const defaultChannels: NavItem[] = [
+  { id: 'gmail', name: 'Gmail', icon: GmailIcon },
+  { id: 'slack', name: 'Slack', icon: SlackIcon },
+  { id: 'discord', name: 'Discord', icon: DiscordIcon },
+  { id: 'whatsapp', name: 'WhatsApp', icon: WhatsAppIcon },
+  { id: 'imessage', name: 'iMessage', icon: IMessageIcon },
+]
+
+interface NavRailProps {
+  className?: string
+  selectedChannel?: string
+  channelCounts?: Record<string, number>
+  channelConnected?: Record<string, boolean>
+  agentActive?: boolean
+  onChannelSelect?: (channelId: string) => void
+  onSettingsClick?: () => void
+  onAddChannelClick?: () => void
+  onAgentClick?: () => void
+}
+
+export function NavRail({
+  className,
+  selectedChannel = 'all',
+  channelCounts = {},
+  channelConnected = {},
+  agentActive = false,
+  onChannelSelect,
+  onSettingsClick,
+  onAddChannelClick,
+  onAgentClick,
+}: NavRailProps) {
+  const { t } = useTranslation()
+  const { data: session } = useSession()
+  const { isElectron, platform } = useElectron()
+  const isMacElectron = isElectron && platform === 'darwin'
+
+  const totalCount = Object.entries(channelCounts)
+    .filter(([key]) => key.toLowerCase() !== 'gmail')
+    .reduce((sum, [, count]) => sum + count, 0)
+
+  return (
+    <TooltipProvider delayDuration={0}>
+      <nav
+        className={cn(
+          "hidden lg:flex flex-col w-16 h-full border-r",
+          "bg-slate-50 dark:bg-gray-950",
+          "border-slate-200 dark:border-gray-800",
+          className
+        )}
+        aria-label={t('navigation.home')}
+      >
+        {/* Logo */}
+        <div className={cn(
+          "flex items-center justify-center h-16 border-b border-slate-200 dark:border-gray-800",
+          isMacElectron && "pt-6"
+        )}>
+          <AppMeeeIcon size={28} className="text-brand-500" />
+        </div>
+
+        {/* Main Navigation */}
+        <div className="flex-1 flex flex-col items-center py-3 gap-1 overflow-y-auto">
+          {/* All Messages */}
+          <NavRailItem
+            icon={WorkspaceFlowIcon}
+            label={t('navigation.allMessages')}
+            count={totalCount}
+            isSelected={selectedChannel === 'all'}
+            onClick={() => onChannelSelect?.('all')}
+          />
+
+          {/* Divider */}
+          <div className="w-8 h-px bg-slate-200 dark:bg-gray-800 my-2" />
+
+          {/* Channels */}
+          {defaultChannels.map((channel) => (
+            <NavRailItem
+              key={channel.id}
+              icon={channel.icon}
+              label={channel.name}
+              count={channelCounts[channel.id]}
+              isSelected={selectedChannel === channel.id}
+              isConnected={channelConnected[channel.id]}
+              onClick={() => onChannelSelect?.(channel.id)}
+            />
+          ))}
+
+          {/* Add Channel */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-10 h-10 mt-2 text-muted-foreground hover:text-foreground"
+                onClick={onAddChannelClick}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>{t('common.addChannel')}</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+
+        {/* Bottom Section */}
+        <div className="flex flex-col items-center py-3 gap-2 border-t border-slate-200 dark:border-gray-800">
+          {/* Agent Status */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "w-10 h-10 relative",
+                  agentActive && "text-brand-500"
+                )}
+                onClick={onAgentClick}
+              >
+                <Bot className="h-5 w-5" />
+                {agentActive && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-brand-500 rounded-full animate-pulse" />
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>{agentActive ? t('agent.active') : t('agent.idle')}</p>
+            </TooltipContent>
+          </Tooltip>
+
+          {/* Settings */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-10 h-10"
+                onClick={onSettingsClick}
+              >
+                <Settings className="h-5 w-5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>{t('common.settings')}</p>
+            </TooltipContent>
+          </Tooltip>
+
+          {/* User Avatar */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-brand-500/50 transition-all"
+                onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+              >
+                <Avatar className="w-full h-full">
+                  {session?.user?.image && <AvatarImage src={session.user.image} />}
+                  <AvatarFallback className="text-xs">
+                    {session?.user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p className="font-medium">{session?.user?.name || 'User'}</p>
+              <p className="text-xs text-muted-foreground">{t('common.signOut')}</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </nav>
+    </TooltipProvider>
+  )
+}
+
+interface NavRailItemProps {
+  icon: React.ComponentType<{ className?: string; size?: number }>
+  label: string
+  count?: number
+  isSelected?: boolean
+  isConnected?: boolean
+  onClick?: () => void
+}
+
+function NavRailItem({
+  icon: Icon,
+  label,
+  count,
+  isSelected,
+  isConnected,
+  onClick,
+}: NavRailItemProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          onClick={onClick}
+          className={cn(
+            "relative flex items-center justify-center w-10 h-10 rounded-lg transition-all",
+            "hover:bg-slate-100 dark:hover:bg-gray-800",
+            isSelected && "bg-slate-200 dark:bg-gray-800 text-brand-600 dark:text-brand-400"
+          )}
+          aria-current={isSelected ? 'page' : undefined}
+        >
+          <Icon className="h-5 w-5" />
+
+          {/* Connection indicator */}
+          {isConnected && (
+            <span className="absolute bottom-1 right-1 w-2 h-2 bg-semantic-success rounded-full border border-background" />
+          )}
+
+          {/* Unread count badge */}
+          {count && count > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
+              {count > 99 ? '99+' : count}
+            </span>
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right">
+        <p>{label}{count && count > 0 ? ` (${count})` : ''}</p>
+      </TooltipContent>
+    </Tooltip>
+  )
+}

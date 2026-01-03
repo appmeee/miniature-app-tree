@@ -471,6 +471,20 @@
     "monthsAgo": "Vor {{count}} Monaten",
     "yearsAgo": "Vor {{count}} Jahren"
   },
+  "agent": {
+    "title": "KI-Agent",
+    "processing": "Verarbeitung...",
+    "actionReady": "Aktion bereit",
+    "actionsReady": "Aktionen bereit",
+    "review": "Überprüfen",
+    "approveAll": "Alle genehmigen",
+    "reject": "Ablehnen",
+    "dismiss": "Verwerfen",
+    "approved": "Genehmigt",
+    "rejected": "Abgelehnt",
+    "pendingActions": "Ausstehende Aktionen",
+    "noActions": "Keine ausstehenden Aktionen"
+  },
   "footer": {
     "copyright": "© {{year}} AppMeee. Alle Rechte vorbehalten.",
     "madeWith": "Mit ❤️ gemacht"

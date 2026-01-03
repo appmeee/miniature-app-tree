@@ -223,11 +223,15 @@ export function DemoInbox() {
                     {/* 3D Perspective Container */}
                     <div className={`relative mx-auto transition-all duration-500 ${viewMode === 'web' ? 'max-w-6xl' : 'max-w-4xl'
                         }`}>
+                        {/* Horizontal scroll wrapper for mobile - allows panning on small screens */}
+                        <div className="overflow-x-auto pb-4 -mx-4 px-4 scrollbar-hide">
                         {/* Glow Effect */}
                         <div className="absolute -inset-4 bg-gradient-to-r from-teal-500/20 via-cyan-500/20 to-indigo-500/20 rounded-3xl blur-2xl opacity-50" />
 
-                        {/* Main Card */}
-                        <div className="relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+                        {/* Main Card - min-width ensures it doesn't shrink on mobile */}
+                        <div className={`relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden ${
+                            viewMode === 'web' ? 'min-w-[900px]' : 'min-w-[600px]'
+                        }`}>
 
                             {/* Desktop Mode: Electron-style with macOS window chrome */}
                             {viewMode === 'desktop' && (
@@ -959,6 +963,7 @@ export function DemoInbox() {
                                 </div>
                             )}
                         </div>
+                        </div>{/* End scale wrapper */}
                     </div>
                 </motion.div>
             </div>

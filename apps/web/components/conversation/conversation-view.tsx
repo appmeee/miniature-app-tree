@@ -75,12 +75,15 @@ interface ConversationViewProps {
   onSmartReplyUsed?: () => void
 }
 
+const INITIAL_MESSAGE_LIMIT = 25 // Show last 25 messages initially
+
 export function ConversationView({ conversationId, className, smartReplies = [], smartRepliesLoading = false, onSmartReplyUsed }: ConversationViewProps) {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [conversation, setConversation] = useState<ConversationDetails | null>(null)
   const [loading, setLoading] = useState(false)
   const [isSending, setIsSending] = useState(false)
+  const [displayLimit, setDisplayLimit] = useState(INITIAL_MESSAGE_LIMIT) // Pagination for messages
   const scrollAreaRef = React.useRef<HTMLDivElement>(null)
 
   // Performance tracking
@@ -122,6 +125,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     // This prevents showing messages from the previous conversation
     setMessages([])
     setConversation(null)
+    setDisplayLimit(INITIAL_MESSAGE_LIMIT) // Reset pagination
 
     if (conversationId) {
       // For Matrix rooms: Skip API calls - data comes from Matrix SDK
@@ -816,7 +820,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         </div>
       </div>
 
-      {/* Messages - clean layout */}
+      {/* Messages - paginated layout */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
         <div className="px-6 py-4 space-y-4 overflow-hidden">
           {loading ? (
@@ -828,7 +832,25 @@ export function ConversationView({ conversationId, className, smartReplies = [],
               <p className="text-muted-foreground text-sm">No messages yet</p>
             </div>
           ) : (
-            messages.map((msg) => {
+            <>
+              {/* Load older messages button */}
+              {messages.length > displayLimit && (
+                <div className="flex justify-center py-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDisplayLimit(prev => prev + INITIAL_MESSAGE_LIMIT)}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Load {Math.min(INITIAL_MESSAGE_LIMIT, messages.length - displayLimit)} older messages
+                    <span className="ml-1 text-muted-foreground/60">
+                      ({messages.length - displayLimit} remaining)
+                    </span>
+                  </Button>
+                </div>
+              )}
+              {/* Render only the last displayLimit messages */}
+              {messages.slice(-displayLimit).map((msg) => {
               const isOutbound = msg.direction === 'OUTBOUND'
               const receipts = messageReceipts[msg.id] || []
               return (
@@ -996,7 +1018,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   )}
                 </div>
               )
-            })
+            })}
+            </>
           )}
         </div>
       </ScrollArea>

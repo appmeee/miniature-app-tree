@@ -172,14 +172,34 @@ function sanitizeEmailHtml(html: string): string {
     ],
     ALLOWED_ATTR: [
       'href', 'src', 'alt', 'title', 'style', 'class', 'target', 'rel',
-      'width', 'height', 'align', 'valign', 'bgcolor', 'color', 'border',
+      'align', 'valign', 'bgcolor', 'color', 'border',
       'cellpadding', 'cellspacing'
+      // Note: width/height removed to make emails responsive
     ],
     ADD_ATTR: ['target'],
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input'],
-    FORBID_ATTR: ['onclick', 'onerror', 'onload', 'onmouseover'],
+    FORBID_ATTR: ['onclick', 'onerror', 'onload', 'onmouseover', 'width', 'height'],
   }
   let sanitized = DOMPurify.sanitize(content, config)
+
+  // Strip width-related inline styles for mobile responsiveness
+  // This removes: width:Npx, width:N%, min-width:, max-width: from style attributes
+  sanitized = sanitized.replace(
+    /style="([^"]*)"/gi,
+    (match, styles: string) => {
+      const cleanedStyles = styles
+        .split(';')
+        .filter((s: string) => {
+          const prop = s.trim().toLowerCase()
+          return !prop.startsWith('width') &&
+                 !prop.startsWith('min-width') &&
+                 !prop.startsWith('max-width')
+        })
+        .join(';')
+      return cleanedStyles ? `style="${cleanedStyles}"` : ''
+    }
+  )
+
   sanitized = sanitized.replace(/<a\s+(?![^>]*target=)/gi, '<a target="_blank" rel="noopener noreferrer" ')
   return sanitized
 }
@@ -380,9 +400,9 @@ export function EmailInboxView({
 
   if (selectedEmail) {
     return (
-      <div ref={detailRef} className={cn("flex flex-col h-full bg-background", className)}>
+      <div ref={detailRef} className={cn("flex flex-col h-full bg-background w-full min-w-0 overflow-hidden", className)}>
         {/* Header */}
-        <div className="flex items-center gap-3 px-4 h-14 border-b border-border/50">
+        <div className="flex items-center gap-3 px-4 h-14 border-b border-border/50 min-w-0">
           <Button
             variant="ghost"
             size="icon"
@@ -392,13 +412,13 @@ export function EmailInboxView({
             <ArrowLeft className="h-4 w-4" />
           </Button>
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 overflow-hidden">
             <h1 className="text-sm font-medium truncate text-foreground">
               {selectedEmail.subject || 'No Subject'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             <Button
               variant="ghost"
               size="icon"
@@ -430,45 +450,45 @@ export function EmailInboxView({
         </div>
 
         {/* Email Content */}
-        <ScrollArea className="flex-1">
-          <div className="max-w-3xl mx-auto px-6 py-6">
+        <ScrollArea className="flex-1 min-w-0 w-full">
+          <div className="w-full max-w-3xl mx-auto px-6 sm:px-10 py-5 sm:py-6 overflow-hidden">
             {/* Subject */}
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-6">
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground mb-4 sm:mb-6 break-words">
               {selectedEmail.subject || 'No Subject'}
             </h2>
 
             {/* Sender Info */}
-            <div className="flex items-start gap-4 mb-6 pb-6 border-b border-border/50">
-              <Avatar className="h-12 w-12 shrink-0">
+            <div className="flex items-start gap-3 sm:gap-4 mb-4 sm:mb-6 pb-4 sm:pb-6 border-b border-border/50">
+              <Avatar className="h-10 w-10 sm:h-12 sm:w-12 shrink-0">
                 {selectedEmail.from.avatar && <AvatarImage src={selectedEmail.from.avatar} />}
-                <AvatarFallback className="bg-gradient-to-br from-violet-500 to-purple-600 text-white text-base font-medium">
+                <AvatarFallback className="bg-gradient-to-br from-violet-500 to-purple-600 text-white text-sm sm:text-base font-medium">
                   {getInitials(selectedEmail.from.name)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-baseline gap-2 flex-wrap">
-                  <span className="font-semibold text-foreground">
+              <div className="flex-1 min-w-0 overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                  <span className="font-semibold text-foreground truncate">
                     {selectedEmail.from.name}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-xs sm:text-sm text-muted-foreground truncate">
                     &lt;{selectedEmail.from.email}&gt;
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                   {format(selectedEmail.timestamp, "EEEE, MMMM d, yyyy 'at' h:mm a")}
                 </p>
               </div>
             </div>
 
             {/* Email Body */}
-            <article className="prose prose-sm dark:prose-invert max-w-none">
+            <article className="prose prose-sm dark:prose-invert max-w-full overflow-hidden">
               {selectedEmail.htmlContent ? (
                 <div
-                  className="email-html-content"
+                  className="email-html-content overflow-x-auto"
                   dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(selectedEmail.htmlContent) }}
                 />
               ) : (
-                <div className="whitespace-pre-wrap text-foreground leading-relaxed">
+                <div className="whitespace-pre-wrap text-foreground leading-relaxed break-words">
                   {selectedEmail.content || selectedEmail.preview}
                 </div>
               )}
@@ -625,6 +645,52 @@ export function EmailInboxView({
             border-radius: 4px;
             font-size: 0.9em;
           }
+
+          /* Dark mode: Email content gets a light container so original email styling works */
+          /* Most emails are designed with white/light backgrounds and dark text */
+          .dark .email-html-content {
+            background-color: #ffffff;
+            color: #1a1a1a;
+            padding: 16px;
+            border-radius: 8px;
+          }
+          /* Force dark text colors in dark mode since container is white */
+          .dark .email-html-content * {
+            color: inherit;
+          }
+          /* Links should be visible blue */
+          .dark .email-html-content a {
+            color: #0066cc !important;
+          }
+          /* Ensure headings are dark */
+          .dark .email-html-content h1,
+          .dark .email-html-content h2,
+          .dark .email-html-content h3,
+          .dark .email-html-content h4,
+          .dark .email-html-content h5,
+          .dark .email-html-content h6 {
+            color: #1a1a1a !important;
+          }
+          /* Body text should be dark */
+          .dark .email-html-content p,
+          .dark .email-html-content span,
+          .dark .email-html-content div,
+          .dark .email-html-content td,
+          .dark .email-html-content th,
+          .dark .email-html-content li {
+            color: #1a1a1a;
+          }
+          /* Muted text stays muted but readable */
+          .dark .email-html-content [style*="color: #666"],
+          .dark .email-html-content [style*="color: #777"],
+          .dark .email-html-content [style*="color: #888"],
+          .dark .email-html-content [style*="color: #999"],
+          .dark .email-html-content [style*="color:#666"],
+          .dark .email-html-content [style*="color:#777"],
+          .dark .email-html-content [style*="color:#888"],
+          .dark .email-html-content [style*="color:#999"] {
+            color: #666666 !important;
+          }
         `}</style>
       </div>
     )
@@ -635,10 +701,10 @@ export function EmailInboxView({
   // ═══════════════════════════════════════════════════════════════════════════
 
   return (
-    <div className={cn("flex flex-col h-full bg-background", className)}>
+    <div className={cn("flex flex-col h-full bg-background w-full min-w-0 overflow-hidden", className)}>
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 h-14 border-b border-border/50">
-        <Inbox className="h-5 w-5 text-muted-foreground" />
+      <div className="flex items-center gap-3 px-4 h-14 border-b border-border/50 min-w-0">
+        <Inbox className="h-5 w-5 text-muted-foreground shrink-0" />
         <h1 className="text-base font-semibold text-foreground">Inbox</h1>
         <span className="text-sm text-muted-foreground">
           {emails.filter(e => !e.isRead).length} unread

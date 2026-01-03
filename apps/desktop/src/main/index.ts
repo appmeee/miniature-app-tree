@@ -35,9 +35,11 @@ app.enableSandbox();
 
 // Configuration
 const isDev = process.env.NODE_ENV !== 'production';
-// webAppUrl is now set dynamically after the embedded server starts
-// Always use HTTPS for localhost
-let webAppUrl: string = 'https://local.appmeee.com:3000';
+// Production always connects to appmeee.com - no fallbacks
+// Development connects to local dev server
+const PRODUCTION_URL = 'https://appmeee.com';
+const DEV_URL = 'https://local.appmeee.com:3000';
+let webAppUrl: string = isDev ? DEV_URL : PRODUCTION_URL;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -858,71 +860,27 @@ ipcMain.handle('slack:hasStoredSession', async () => {
 app.whenReady().then(async () => {
   console.log('[App] Starting AppMeee Desktop...');
 
-  // Determine web app URL:
-  // - Development: use local dev server
-  // - Production: try production first, then embedded server, then local dev
-  if (isDev) {
-    webAppUrl = 'https://local.appmeee.com:3000';
-    console.log(`[App] Dev mode - connecting to ${webAppUrl}`);
-  } else {
-    const productionUrl = 'https://appmeee.com';
-    const localUrl = 'https://local.appmeee.com:3000';
-    let useEmbedded = false;
-
-    // Try production first
-    console.log(`[App] Checking production server at ${productionUrl}...`);
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(productionUrl, {
-        method: 'HEAD',
-        signal: controller.signal,
-        redirect: 'manual' // Don't follow redirects, just check if server responds
-      });
-      clearTimeout(timeout);
-
-      // Accept 2xx, 3xx as "reachable" (redirects are fine)
-      if (response.status < 400) {
-        webAppUrl = productionUrl;
-        console.log(`[App] Production mode - connecting to ${webAppUrl}`);
-      } else {
-        throw new Error(`Server returned ${response.status}`);
-      }
-    } catch {
-      // Production unreachable - try embedded server for pnpm dist testing
-      console.log(`[App] Production unreachable, trying embedded server...`);
-      useEmbedded = true;
-    }
-
-    if (useEmbedded) {
-      try {
-        nextServer = getNextServer();
-        nextServer.on('error', (err) => {
-          console.error('[App] Embedded server error:', err);
-        });
-        webAppUrl = await nextServer.start({ port: 3000 });
-        console.log(`[App] Embedded server started at ${webAppUrl}`);
-      } catch (err) {
-        // Embedded server failed - fall back to local dev server
-        console.log(`[App] Embedded server failed, falling back to ${localUrl}`);
-        webAppUrl = localUrl;
-      }
-    }
-  }
+  // URL is already set based on isDev at initialization time
+  // Production: ONLY connects to appmeee.com (no fallbacks)
+  // Development: connects to local dev server
+  console.log(`[App] ${isDev ? 'Development' : 'Production'} mode - connecting to ${webAppUrl}`);
 
   // Set up Content Security Policy for the main app (default session only)
   // We only apply CSP to our app, not to Discord login windows (they use persist:discord-login partition)
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    // Build CSP based on environment
+    const localSources = isDev ? 'https://localhost:* http://localhost:* https://127.0.0.1:* http://127.0.0.1:* https://local.appmeee.com:*' : '';
+    const wsSources = isDev ? 'ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* wss://local.appmeee.com:*' : '';
+
     callback({
       responseHeaders: {
         ...details.responseHeaders,
-        // Updated CSP to allow embedded HTTPS server, hCaptcha, Google OAuth, and all required connections
         'Content-Security-Policy': [
-          "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://localhost:* http://localhost:* https://127.0.0.1:* http://127.0.0.1:*; " +
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://localhost:* http://localhost:* https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.google.com https://*.gstatic.com https://accounts.google.com; " +
+          `default-src 'self' 'unsafe-inline' 'unsafe-eval' https://appmeee.com https://*.appmeee.com ${localSources}; ` +
+          `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://appmeee.com ${localSources} https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.google.com https://*.gstatic.com https://accounts.google.com; ` +
           "worker-src 'self' blob: https://newassets.hcaptcha.com; " +
-          "connect-src 'self' https://localhost:* http://localhost:* ws://localhost:* wss://localhost:* https://127.0.0.1:* http://127.0.0.1:* ws://127.0.0.1:* wss://127.0.0.1:* https://api.openai.com https://*.supabase.co wss://*.supabase.co https://*.discord.com wss://*.discord.com https://*.discord.gg wss://*.discord.gg https://discord.com wss://discord.com https://*.matrix.org wss://*.matrix.org https://sentry.io wss://sentry.io https://*.sentry.io wss://*.sentry.io https://*.hcaptcha.com https://*.google.com https://*.googleapis.com https://accounts.google.com https://play.google.com; " +
-          "img-src 'self' data: https: http://localhost:* http://127.0.0.1:* blob:; " +
+          `connect-src 'self' https://appmeee.com https://*.appmeee.com ${localSources} ${wsSources} https://api.openai.com https://*.supabase.co wss://*.supabase.co https://*.discord.com wss://*.discord.com https://*.discord.gg wss://*.discord.gg https://discord.com wss://discord.com https://*.matrix.org wss://*.matrix.org https://sentry.io wss://sentry.io https://*.sentry.io wss://*.sentry.io https://*.hcaptcha.com https://*.google.com https://*.googleapis.com https://accounts.google.com https://play.google.com; ` +
+          `img-src 'self' data: https: ${isDev ? 'http://localhost:* http://127.0.0.1:*' : ''} blob:; ` +
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com https://*.google.com https://*.gstatic.com; " +
           "font-src 'self' https://fonts.gstatic.com https://*.google.com; " +
           "frame-src 'self' https://*.hcaptcha.com https://*.google.com https://*.youtube.com https://accounts.google.com;"
@@ -1071,13 +1029,17 @@ app.on('web-contents-created', (_, contents) => {
   ];
 
   contents.on('will-navigate', (event, navigationUrl) => {
-    // Allow navigation to our app URLs (handle both http and https for dev mode)
-    if (navigationUrl.startsWith(webAppUrl) ||
-        navigationUrl.startsWith('data:') ||
+    // Allow navigation to our app URL and data URIs
+    if (navigationUrl.startsWith(webAppUrl) || navigationUrl.startsWith('data:')) {
+      return;
+    }
+
+    // In development mode only, also allow localhost variants
+    if (isDev && (
         navigationUrl.startsWith('http://localhost:3000') ||
         navigationUrl.startsWith('https://localhost:3000') ||
         navigationUrl.startsWith('http://local.appmeee.com:3000') ||
-        navigationUrl.startsWith('https://local.appmeee.com:3000')) {
+        navigationUrl.startsWith('https://local.appmeee.com:3000'))) {
       return;
     }
 
@@ -1115,18 +1077,18 @@ app.on('web-contents-created', (_, contents) => {
   });
 });
 
-// Handle certificate errors - allow self-signed certs for localhost
+// Handle certificate errors - allow self-signed certs ONLY in development
 app.on('certificate-error', (event, _webContents, url, _error, _certificate, callback) => {
-  // Allow self-signed certificates for localhost (our embedded server)
-  if (url.startsWith('https://localhost:') || url.startsWith('https://127.0.0.1:')) {
-    event.preventDefault();
-    callback(true);
-  } else if (isDev) {
-    // Also allow in development
-    event.preventDefault();
-    callback(true);
-  } else {
-    // Use default behavior for other URLs
-    callback(false);
+  if (isDev) {
+    // In development, allow self-signed certificates for localhost
+    if (url.startsWith('https://localhost:') ||
+        url.startsWith('https://127.0.0.1:') ||
+        url.startsWith('https://local.appmeee.com:')) {
+      event.preventDefault();
+      callback(true);
+      return;
+    }
   }
+  // In production, always use default behavior (reject invalid certs)
+  callback(false);
 });

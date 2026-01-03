@@ -2,19 +2,23 @@
 
 import React from 'react'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
-import { Sidebar, type DiscordFilter } from '@/components/sidebar/sidebar'
+import { AppShell } from '@/components/layout/app-shell'
+import { type DiscordFilter } from '@/components/sidebar/sidebar'
+import { DiscordSidebarSection } from '@/components/sidebar/discord-sidebar-section'
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
 import { EmailInboxView } from '@/components/email'
 import { CalendarSidebar, CreateEventModal } from '@/components/calendar'
 import { ContactsPanel } from '@/components/contacts'
+import { CalendarModal } from '@/components/header/calendar-modal'
+import { ContactsModal } from '@/components/header/contacts-modal'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { SearchModal } from '@/components/search/search-modal'
 import { SettingsModal } from '@/components/settings/settings-modal'
-import { useKeyboardNavigation, useModifierSymbol } from '@/hooks/use-keyboard-navigation'
+import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { APP_SHORTCUTS } from '@/lib/keyboard-shortcuts'
 import { useAI } from '@/hooks/use-ai'
-import { useElectron } from '@/hooks/use-electron'
 import { Button } from '@/components/ui/button'
 import { useInboxStore } from '@/stores/inbox-store'
 import { ActionOverlay } from '@/components/inbox/action-overlay'
@@ -26,23 +30,22 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import {
-  Command, Bell, Search, Sparkles,
-  MessageSquare, Zap, Filter, Bot,
-  Volume2, VolumeX, ChevronLeft, ChevronRight,
-  Activity, TrendingUp, Clock, AlertCircle,
-  Moon, Sun, Maximize2, Minimize2,
-  Settings, User, BarChart3, Calendar, Users
+  ChevronLeft, ChevronRight,
+  Maximize2, Minimize2,
 } from 'lucide-react'
 import { useRouter, useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useTheme } from 'next-themes'
 import { useAmbientMode, ambientModeStyles } from '@/contexts/ambient-mode-context'
-import { AmbientModeSwitcher } from '@/components/ui/ambient-mode-switcher'
-import { AgentModeSwitcher } from '@/components/agent/settings'
-import { PendingActionsPanel } from '@/components/agent/approval'
-import { useAgentSettings } from '@/hooks/use-agent-settings'
 import { usePendingActions } from '@/hooks/use-pending-actions'
+import { PriorityRadar, type RadarMode, type RadarPriority, type RadarAction, type RadarSummary } from '@/components/app/priority-radar'
+import {
+  useNavigationState,
+  useUIState,
+  useAppActions,
+} from '@/stores/app-store'
+import { BarChart3, Settings, User } from 'lucide-react'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -61,87 +64,129 @@ export default function Home() {
   const router = useRouter()
   const params = useParams()
   const locale = (params?.locale as string) || 'en'
-  const [selectedConversation, setSelectedConversation] = React.useState<string>()
-  const [selectedChannel, setSelectedChannel] = React.useState<string>('all')
-  const [discordFilter, setDiscordFilter] = React.useState<DiscordFilter | undefined>()
-  const [channelCounts, setChannelCounts] = React.useState<Record<string, number>>({})
-  const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false)
-  const [searchOpen, setSearchOpen] = React.useState(false)
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
+
+  // ============================================
+  // App Store - Secure in-memory state (no localStorage)
+  // Uses useShallow selectors to prevent re-render loops
+  // ============================================
+  const {
+    selectedChannel,
+    selectedConversation: storeSelectedConversation,
+    discordFilter: storeDiscordFilter,
+    channelCounts,
+  } = useNavigationState()
+
+  const {
+    priorityPanelOpen,
+    contactsPanelOpen,
+    activeModal,
+  } = useUIState()
+
+  const {
+    selectChannel,
+    selectConversation,
+    togglePriorityPanel,
+    toggleContactsPanel,
+    openModal,
+    closeModal,
+    setChannelCounts,
+  } = useAppActions()
+
+  // Convert store null values to undefined for component compatibility
+  const selectedConversation = storeSelectedConversation ?? undefined
+  const discordFilter = (storeDiscordFilter ?? undefined) as DiscordFilter | undefined
+  const contactsOpen = contactsPanelOpen
+
+  // Derived modal states from activeModal
+  const commandPaletteOpen = activeModal === 'command'
+  const searchOpen = activeModal === 'search'
+  const settingsOpen = activeModal === 'settings'
+  const calendarOpen = activeModal === 'calendar'
+
+  // Stable setter functions using React.useCallback
+  const setCommandPaletteOpen = React.useCallback(
+    (open: boolean) => open ? openModal('command') : closeModal(),
+    [openModal, closeModal]
+  )
+  const setSearchOpen = React.useCallback(
+    (open: boolean) => open ? openModal('search') : closeModal(),
+    [openModal, closeModal]
+  )
+  const setSettingsOpen = React.useCallback(
+    (open: boolean) => open ? openModal('settings') : closeModal(),
+    [openModal, closeModal]
+  )
+  const setCalendarOpen = React.useCallback(
+    (open: boolean) => open ? openModal('calendar') : closeModal(),
+    [openModal, closeModal]
+  )
+  const setContactsOpen = React.useCallback(
+    (open: boolean) => {
+      if (open !== contactsOpen) toggleContactsPanel()
+    },
+    [contactsOpen, toggleContactsPanel]
+  )
+  const setPriorityPanelOpen = React.useCallback(
+    (open: boolean) => {
+      if (open !== priorityPanelOpen) togglePriorityPanel()
+    },
+    [priorityPanelOpen, togglePriorityPanel]
+  )
+
+  // Legacy setter for component compatibility
+  const setSelectedConversation = React.useCallback(
+    (id: string | undefined) => selectConversation(id ?? null),
+    [selectConversation]
+  )
+
+  // ============================================
+  // Local UI State (not shared across components)
+  // ============================================
   const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security' | 'automation' | 'agent'>('profile')
-  const [priorityPanelOpen, setPriorityPanelOpen] = React.useState(true)
-  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false)
+  const [sidebarCollapsed] = React.useState(false)
   const [inboxCollapsed, setInboxCollapsed] = React.useState(false)
   const [conversationMaximized, setConversationMaximized] = React.useState(false)
   const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
-  const [soundEnabled, setSoundEnabled] = React.useState(true)
+  const [soundEnabled] = React.useState(true)
   const [mounted, setMounted] = React.useState(false)
   const [smartReplies, setSmartReplies] = React.useState<Array<{ text: string; confidence: number }>>([])
   const [smartRepliesLoading, setSmartRepliesLoading] = React.useState(false)
-
-  // Calendar state
-  const [calendarOpen, setCalendarOpen] = React.useState(false)
   const [calendarView, setCalendarView] = React.useState<'day' | 'week'>('day')
   const [createEventOpen, setCreateEventOpen] = React.useState(false)
   const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0)
 
-  // Contacts state
-  const [contactsOpen, setContactsOpen] = React.useState(false)
+  // Modal states for peek card "View all" actions
+  const [calendarModalOpen, setCalendarModalOpen] = React.useState(false)
+  const [contactsModalOpen, setContactsModalOpen] = React.useState(false)
 
-  // Dynamic radar state
-  const [radarMode, setRadarMode] = React.useState<'priority' | 'actions' | 'summary' | 'pending'>('priority')
-  const [radarPriorities, setRadarPriorities] = React.useState<Array<{
-    messageId: string
-    priority: 'urgent' | 'high' | 'normal' | 'low'
-    reason: string
-    content: string
-    sender: string
-    channel: string
-  }>>([])
-  const [radarActions, setRadarActions] = React.useState<Array<{
-    task: string
-    assignee?: string
-    deadline?: string
-    source: string
-    platform: string
-  }>>([])
-  const [radarSummary, setRadarSummary] = React.useState<{
-    summary: string
-    keyPoints: string[]
-    actionItems: string[]
-    sentiment: string
-  } | null>(null)
-  const { setTheme, resolvedTheme } = useTheme()
+  // Mobile detection for responsive layout
+  const [isMobile, setIsMobile] = React.useState(false)
+  React.useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768)
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  // Dynamic radar state (using imported types from PriorityRadar)
+  const [radarMode, setRadarMode] = React.useState<RadarMode>('priority')
+  const [radarPriorities, setRadarPriorities] = React.useState<RadarPriority[]>([])
+  const [radarActions, setRadarActions] = React.useState<RadarAction[]>([])
+  const [radarSummary, setRadarSummary] = React.useState<RadarSummary | null>(null)
+  const { resolvedTheme } = useTheme()
+
+  // Matrix bridge status for Discord connection
+  const { bridgeStatuses } = useMatrixBridges()
+  const discordStatus = bridgeStatuses['discord']
+  const isDiscordConnected = discordStatus?.connected ?? false
   const { mode: ambientMode } = useAmbientMode()
   const ambientStyles = ambientModeStyles[ambientMode]
 
-  // Agent settings for AI automation
-  const {
-    settings: agentSettings,
-    setControlMode,
-    pauseAgent,
-    resumeAgent,
-  } = useAgentSettings()
-
   // Pending agent actions awaiting approval
-  const { actions: pendingActions } = usePendingActions()
+  const { actions: pendingActions, batchApprove, batchReject } = usePendingActions()
 
   // Get real message stats from inbox store
   const inboxMessages = useInboxStore((state) => state.messages)
-  const activeConversations = React.useMemo(() => {
-    // Count unique conversations from the last 7 days
-    const sevenDaysAgo = new Date()
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-    const recentMessages = inboxMessages.filter(m => new Date(m.timestamp) > sevenDaysAgo)
-    // Count unique conversation IDs (each message belongs to a conversation)
-    const uniqueConversations = new Set(recentMessages.map(m => m.conversationId || m.id))
-    return uniqueConversations.size
-  }, [inboxMessages])
-
-  const urgentCount = React.useMemo(() => {
-    // Count unread high-priority messages (priority 1 or 2)
-    return inboxMessages.filter(m => !m.isRead && m.priority <= 2).length
-  }, [inboxMessages])
 
   // Transform Gmail messages into EmailThread format for Superhuman-style inbox
   const gmailEmailThreads = React.useMemo(() => {
@@ -241,7 +286,7 @@ export default function Home() {
   // Calendar handlers
   const handleOpenCalendar = React.useCallback((view: 'day' | 'week') => {
     setCalendarView(view)
-    setCalendarOpen(true)
+    setCalendarModalOpen(true)
     setCommandPaletteOpen(false)
   }, [])
 
@@ -249,10 +294,6 @@ export default function Home() {
     setCreateEventOpen(true)
     setCommandPaletteOpen(false)
   }, [])
-
-  // Detect Electron for macOS traffic light padding
-  const { isElectron, platform } = useElectron()
-  const isMacElectron = isElectron && platform === 'darwin'
 
   // AI hook for Gemini-powered features
   const { prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard } = useAI()
@@ -597,9 +638,6 @@ export default function Home() {
     console.log(`Playing sound: ${sound}`)
   }
 
-  // Platform-specific modifier symbols
-  const { cmd } = useModifierSymbol()
-
   // Keyboard shortcuts - using centralized config from lib/keyboard-shortcuts.ts
   useKeyboardNavigation([
     {
@@ -622,517 +660,75 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <div className={cn(
-        "min-h-screen bg-gray-950 text-gray-100 overflow-hidden",
-        mono.variable,
-        archivo.variable,
-        ambientStyles.container,
-        ambientStyles.transition,
-        !isDark && "bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50 text-gray-900"
-      )}>
+      <AppShell
+        className={cn(
+          mono.variable,
+          archivo.variable,
+          ambientStyles.container,
+          ambientStyles.transition
+        )}
+        selectedChannel={selectedChannel}
+        channelCounts={channelCounts}
+        agentActive={pendingActions.length > 0}
+        agentProcessing={false}
+        pendingActions={pendingActions.map(a => ({
+          id: a.id,
+          type: (a.action?.toLowerCase() || 'reply') as 'reply' | 'archive' | 'label' | 'forward' | 'schedule',
+          title: a.reasoning || `${a.action} action`,
+          description: a.proposedContent || undefined,
+        }))}
+        onChannelSelect={(channelId) => selectChannel(channelId)}
+        onSearchClick={() => setSearchOpen(true)}
+        onCommandPaletteClick={() => setCommandPaletteOpen(true)}
+        onSettingsClick={() => setSettingsOpen(true)}
+        onAgentClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
+        onAgentReview={() => setPriorityPanelOpen(true)}
+        onAgentApproveAll={async () => {
+          // Approve all pending actions
+          const ids = pendingActions.map(a => a.id)
+          await batchApprove(ids)
+          toast.success(`Approved ${ids.length} actions`)
+        }}
+        onAgentDismiss={async () => {
+          // Reject/dismiss all pending actions
+          const ids = pendingActions.map(a => a.id)
+          await batchReject(ids, 'Dismissed by user')
+          toast.success(`Dismissed ${ids.length} actions`)
+        }}
+        onOpenFullCalendar={() => setCalendarModalOpen(true)}
+        onOpenFullContacts={() => setContactsModalOpen(true)}
+        onSelectContact={(contact) => {
+          // Handle contact selection from peek popover
+          const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+          if (conversationId) {
+            setSelectedConversation(conversationId)
+          }
+        }}
+      >
+        {/* Priority Panel - Fixed overlay (outside LayoutGroup) */}
+        <PriorityRadar
+          isOpen={priorityPanelOpen}
+          onClose={() => setPriorityPanelOpen(false)}
+          isDark={isDark}
+          mode={radarMode}
+          onModeChange={setRadarMode}
+          priorities={radarPriorities}
+          actions={radarActions}
+          summary={radarSummary}
+          pendingActionsCount={pendingActions.length}
+          onPriorityClick={(messageId) => {
+            playSound('click')
+            const msg = inboxMessages.find(m => m.id === messageId)
+            if (msg?.conversationId) {
+              setSelectedConversation(msg.conversationId)
+            }
+          }}
+          onAICommand={(command) => handleAICommand(command, '')}
+        />
+
         <LayoutGroup>
-          {/* Atmospheric Background */}
-          <div className="fixed inset-0 pointer-events-none">
-            <div className={cn(
-              "absolute top-0 left-1/4 w-96 h-96 rounded-full blur-3xl",
-              isDark ? "bg-teal-500/5" : "bg-teal-400/20"
-            )} />
-            <div className={cn(
-              "absolute bottom-0 right-1/4 w-[600px] h-[600px] rounded-full blur-3xl",
-              isDark ? "bg-cyan-500/5" : "bg-cyan-400/15"
-            )} />
-            <div className={cn(
-              "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full blur-3xl",
-              isDark ? "bg-emerald-500/3" : "bg-emerald-400/10"
-            )} />
-          </div>
-
-          {/* Command Bar */}
-          <motion.header
-            layout
-            className={cn(
-              "fixed top-0 left-0 right-0 z-40 bg-gray-950/80 backdrop-blur-xl border-b border-gray-800",
-              !isDark && "bg-white/70 border-teal-200/50"
-            )}
-            initial={{ y: -100 }}
-            animate={{ y: 0 }}
-            transition={{ type: "spring", damping: 20 }}
-          >
-            <div className={cn(
-              "flex items-center justify-between px-6 h-16",
-              isMacElectron && "pl-20" // Extra left padding for macOS traffic lights
-            )}>
-              {/* Left side - Navigation */}
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-5 w-5 text-teal-500" />
-                  <span className="font-archivo font-semibold text-sm">COMMAND CENTER</span>
-                </div>
-
-                <div className={cn("h-6 w-px", isDark ? "bg-gray-800" : "bg-teal-200")} />
-
-                {/* Quick Stats */}
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-emerald-500" />
-                    <span className={cn("text-xs tabular-nums", isDark ? "text-gray-400" : "text-gray-600")}>
-                      {activeConversations} active
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className={cn("h-4 w-4", urgentCount > 0 ? "text-red-500" : "text-cyan-500")} />
-                    <span className={cn(
-                      "text-xs tabular-nums",
-                      urgentCount > 0 ? "text-red-500 font-medium" : isDark ? "text-gray-400" : "text-gray-600"
-                    )}>
-                      {urgentCount} urgent
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Center - Search */}
-              <div className="flex-1 max-w-2xl mx-8">
-                <button
-                  onClick={() => setSearchOpen(true)}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all",
-                    isDark
-                      ? "bg-gray-900/50 border border-gray-800 hover:border-gray-700 text-gray-400 hover:text-gray-300"
-                      : "bg-white/60 border border-teal-200 hover:border-teal-300 text-gray-500 hover:text-gray-700",
-                    "group"
-                  )}
-                >
-                  <Search className="h-4 w-4" />
-                  <span className="text-sm">Search messages...</span>
-                  <div className="ml-auto flex items-center gap-1 opacity-50">
-                    <kbd className={cn(
-                      "px-2 py-0.5 text-xs rounded border",
-                      isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
-                    )}>{cmd}</kbd>
-                    <kbd className={cn(
-                      "px-2 py-0.5 text-xs rounded border",
-                      isDark ? "bg-gray-800/50 border-gray-700" : "bg-teal-50 border-teal-200"
-                    )}>F</kbd>
-                  </div>
-                </button>
-              </div>
-
-              {/* Right side - Actions (Grouped) */}
-              <div className="flex items-center gap-1">
-                {/* Notifications Group */}
-                <div className={cn(
-                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg",
-                  isDark ? "bg-gray-900/50" : "bg-gray-100/50"
-                )}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
-                        className={cn(
-                          "relative h-8 w-8",
-                          priorityPanelOpen && "bg-teal-500/10 text-teal-500"
-                        )}
-                      >
-                        <AlertCircle className="h-4 w-4" />
-                        {(radarPriorities.length > 0 || radarActions.length > 0 || radarSummary || pendingActions.length > 0) && (
-                          <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
-                        )}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Priority Messages</TooltipContent>
-                  </Tooltip>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => playSound('notification')}
-                        className="h-8 w-8"
-                      >
-                        <Bell className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Notifications</TooltipContent>
-                  </Tooltip>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setSoundEnabled(!soundEnabled)}
-                        className="h-8 w-8"
-                      >
-                        {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{soundEnabled ? 'Mute' : 'Unmute'}</TooltipContent>
-                  </Tooltip>
-                </div>
-
-                {/* Panels Group (Contacts, Calendar) */}
-                <div className={cn(
-                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg",
-                  isDark ? "bg-gray-900/50" : "bg-gray-100/50"
-                )}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setContactsOpen(!contactsOpen)}
-                        className={cn("h-8 w-8", contactsOpen && "bg-teal-500/10 text-teal-500")}
-                      >
-                        <Users className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Contacts</TooltipContent>
-                  </Tooltip>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => calendarOpen ? setCalendarOpen(false) : handleOpenCalendar('day')}
-                        className={cn("h-8 w-8", calendarOpen && "bg-teal-500/10 text-teal-500")}
-                      >
-                        <Calendar className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Calendar</TooltipContent>
-                  </Tooltip>
-                </div>
-
-                {/* AI Features Group (Ambient Mode, Agent Mode) */}
-                <div className={cn(
-                  "flex items-center gap-0.5 px-1.5 py-1 rounded-lg border",
-                  isDark ? "bg-gradient-to-r from-teal-950/30 to-cyan-950/30 border-teal-800/30" : "bg-gradient-to-r from-teal-50 to-cyan-50 border-teal-200/50"
-                )}>
-                  <AmbientModeSwitcher />
-                  <AgentModeSwitcher
-                    mode={agentSettings?.controlMode}
-                    isPaused={agentSettings?.isPaused}
-                    onModeChange={agentSettings ? setControlMode : undefined}
-                    onPause={agentSettings ? pauseAgent : undefined}
-                    onResume={agentSettings ? resumeAgent : undefined}
-                    onSetup={() => {
-                      setSettingsTab('agent')
-                      setSettingsOpen(true)
-                    }}
-                  />
-                </div>
-
-                {/* Theme Toggle */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                      className="h-8 w-8"
-                    >
-                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Toggle Theme</TooltipContent>
-                </Tooltip>
-
-                <div className={cn("h-6 w-px mx-1", isDark ? "bg-gray-800" : "bg-teal-200")} />
-
-                <Button
-                  onClick={() => setCommandPaletteOpen(true)}
-                  className="bg-teal-500 hover:bg-teal-600 text-white shadow-lg shadow-teal-500/20"
-                  size="sm"
-                >
-                  <Command className="h-4 w-4 mr-2" />
-                  Command
-                </Button>
-              </div>
-            </div>
-          </motion.header>
-
-          {/* Main Content Area */}
-          <div className="flex h-screen pt-16">
-            {/* Sidebar - manages its own collapsed state, notifies parent for layout */}
-            <Sidebar
-              className={cn(
-                "h-full flex-shrink-0",
-                !isDark && "border-gray-200"
-              )}
-              onSearchClick={() => setSearchOpen(true)}
-              onChannelSelect={(channel, filter) => {
-                setSelectedChannel(channel)
-                setDiscordFilter(filter)
-              }}
-              selectedChannel={selectedChannel}
-              discordFilter={discordFilter}
-              channelCounts={channelCounts}
-              onCollapsedChange={setSidebarCollapsed}
-            />
-
-            {/* Priority Panel */}
-            <AnimatePresence initial={false}>
-              {priorityPanelOpen && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 360, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ type: "spring", damping: 20 }}
-                  className={cn(
-                    "relative border-r border-gray-800 bg-gray-900/50 flex-shrink-0 overflow-hidden",
-                    !isDark && "border-gray-200 bg-gray-50"
-                  )}
-                >
-                  <div className="h-full overflow-y-auto p-6">
-                    <div className="flex items-start justify-between mb-6">
-                      <div>
-                        <h2 className="font-archivo font-bold text-lg mb-1">
-                          {radarMode === 'priority' && 'Priority Radar'}
-                          {radarMode === 'actions' && 'Action Items'}
-                          {radarMode === 'summary' && 'Inbox Summary'}
-                          {radarMode === 'pending' && 'Pending Actions'}
-                        </h2>
-                        <p className="text-sm text-gray-400">
-                          {radarMode === 'priority' && 'Critical messages requiring attention'}
-                          {radarMode === 'actions' && 'Tasks extracted from your messages'}
-                          {radarMode === 'summary' && 'AI-generated overview of your inbox'}
-                          {radarMode === 'pending' && 'Agent actions awaiting your approval'}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setPriorityPanelOpen(false)}
-                        className="h-8 w-8 -mr-2 -mt-1 text-gray-400 hover:text-gray-100"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </Button>
-                    </div>
-
-                    {/* Priority Mode */}
-                    {radarMode === 'priority' && (
-                      <div className="space-y-4">
-                        {radarPriorities.length > 0 ? (
-                          radarPriorities.map((item, index) => (
-                            <motion.div
-                              key={item.messageId}
-                              initial={{ x: -50, opacity: 0 }}
-                              animate={{ x: 0, opacity: 1 }}
-                              transition={{ delay: index * 0.1 }}
-                              className={cn(
-                                "p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]",
-                                item.priority === 'urgent'
-                                  ? "bg-red-500/10 border-red-500/30 hover:border-red-500/50"
-                                  : "bg-amber-500/10 border-amber-500/30 hover:border-amber-500/50"
-                              )}
-                              onClick={() => {
-                                playSound('click')
-                                // Find the message and its conversation
-                                const msg = inboxMessages.find(m => m.id === item.messageId)
-                                if (msg?.conversationId) {
-                                  setSelectedConversation(msg.conversationId)
-                                }
-                              }}
-                            >
-                              <div className="flex items-center gap-2 mb-2">
-                                <span className={cn(
-                                  "px-2 py-0.5 rounded text-xs font-medium uppercase",
-                                  item.priority === 'urgent'
-                                    ? "bg-red-500/20 text-red-400"
-                                    : "bg-amber-500/20 text-amber-400"
-                                )}>
-                                  {item.priority}
-                                </span>
-                                <span className="text-xs text-gray-500">{item.channel}</span>
-                              </div>
-                              <p className="font-medium text-sm mb-1">{item.sender}</p>
-                              <p className="text-sm text-gray-400 line-clamp-2">{item.content}</p>
-                              <p className="text-xs text-gray-500 mt-2 italic">{item.reason}</p>
-                            </motion.div>
-                          ))
-                        ) : (
-                          <div className="text-center py-8 text-gray-500">
-                            <Zap className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm">Run /prioritize to analyze your inbox</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Actions Mode */}
-                    {radarMode === 'actions' && (
-                      <div className="space-y-3">
-                        {radarActions.length > 0 ? (
-                          radarActions.map((action, index) => (
-                            <motion.div
-                              key={index}
-                              initial={{ x: -50, opacity: 0 }}
-                              animate={{ x: 0, opacity: 1 }}
-                              transition={{ delay: index * 0.1 }}
-                              className="p-4 rounded-xl bg-teal-500/10 border border-teal-500/30"
-                            >
-                              <div className="flex items-start gap-3">
-                                <div className="w-5 h-5 rounded-full border-2 border-teal-500 flex-shrink-0 mt-0.5" />
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-medium text-sm">{action.task}</p>
-                                  {action.assignee && (
-                                    <p className="text-xs text-gray-400 mt-1">Assignee: {action.assignee}</p>
-                                  )}
-                                  {action.deadline && (
-                                    <p className="text-xs text-amber-400 mt-1">Due: {action.deadline}</p>
-                                  )}
-                                  <p className="text-xs text-gray-500 mt-2 truncate">From: {action.source}</p>
-                                </div>
-                              </div>
-                            </motion.div>
-                          ))
-                        ) : (
-                          <div className="text-center py-8 text-gray-500">
-                            <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm">Run /actions to extract tasks</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Summary Mode */}
-                    {radarMode === 'summary' && (
-                      <div className="space-y-4">
-                        {radarSummary ? (
-                          <>
-                            <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
-                              <p className="text-sm leading-relaxed">{radarSummary.summary}</p>
-                            </div>
-
-                            {radarSummary.keyPoints.length > 0 && (
-                              <div>
-                                <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">Key Points</h3>
-                                <ul className="space-y-2">
-                                  {radarSummary.keyPoints.map((point, i) => (
-                                    <li key={i} className="flex items-start gap-2 text-sm">
-                                      <span className="text-teal-500 mt-1">•</span>
-                                      <span>{point}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {radarSummary.actionItems.length > 0 && (
-                              <div>
-                                <h3 className="text-xs font-semibold uppercase text-gray-500 mb-2">Action Items</h3>
-                                <ul className="space-y-2">
-                                  {radarSummary.actionItems.map((item, i) => (
-                                    <li key={i} className="flex items-start gap-2 text-sm">
-                                      <span className="text-amber-500 mt-1">→</span>
-                                      <span>{item}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            <div className="flex items-center gap-2 pt-2">
-                              <span className="text-xs text-gray-500">Sentiment:</span>
-                              <span className={cn(
-                                "px-2 py-0.5 rounded text-xs font-medium",
-                                radarSummary.sentiment === 'positive' && "bg-emerald-500/20 text-emerald-400",
-                                radarSummary.sentiment === 'negative' && "bg-red-500/20 text-red-400",
-                                radarSummary.sentiment === 'neutral' && "bg-gray-500/20 text-gray-400",
-                                radarSummary.sentiment === 'mixed' && "bg-amber-500/20 text-amber-400"
-                              )}>
-                                {radarSummary.sentiment}
-                              </span>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="text-center py-8 text-gray-500">
-                            <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                            <p className="text-sm">Run /summarize to get an overview</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Pending Mode - Agent actions awaiting approval */}
-                    {radarMode === 'pending' && (
-                      <PendingActionsPanel
-                        compact
-                        embedded
-                        className="border-0 shadow-none bg-transparent"
-                      />
-                    )}
-
-                    {/* AI Actions */}
-                    <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 border border-teal-500/20">
-                      <div className="flex items-center gap-2 mb-3">
-                        <Sparkles className="h-5 w-5 text-teal-400" />
-                        <span className="font-semibold text-sm">AI Assistant</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Button
-                          size="sm"
-                          variant={radarMode === 'priority' ? 'secondary' : 'ghost'}
-                          onClick={() => handleAICommand('prioritize', '')}
-                          className="justify-start text-xs"
-                        >
-                          <Zap className="h-3 w-3 mr-2" />
-                          Prioritize
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={radarMode === 'summary' ? 'secondary' : 'ghost'}
-                          onClick={() => handleAICommand('summarize', '')}
-                          className="justify-start text-xs"
-                        >
-                          <MessageSquare className="h-3 w-3 mr-2" />
-                          Summarize
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={radarMode === 'actions' ? 'secondary' : 'ghost'}
-                          onClick={() => handleAICommand('actions', '')}
-                          className="justify-start text-xs"
-                        >
-                          <Activity className="h-3 w-3 mr-2" />
-                          Extract Actions
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleAICommand('reply', '')}
-                          className="justify-start text-xs"
-                        >
-                          <Filter className="h-3 w-3 mr-2" />
-                          Smart Reply
-                        </Button>
-                      </div>
-
-                      {/* Pending Actions Button */}
-                      {pendingActions.length > 0 && (
-                        <Button
-                          size="sm"
-                          variant={radarMode === 'pending' ? 'secondary' : 'outline'}
-                          onClick={() => setRadarMode('pending')}
-                          className="w-full mt-3 justify-center text-xs"
-                        >
-                          <Bot className="h-3 w-3 mr-2" />
-                          View Pending ({pendingActions.length})
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             {/* Main Content Grid */}
-            <motion.main layout="position" className="flex-1 flex relative overflow-hidden">
+            <motion.main layout="position" className="flex-1 h-full flex relative overflow-hidden">
               {/* Gmail: Email inbox experience */}
               {selectedChannel === 'gmail' ? (
                 <EmailInboxView
@@ -1145,37 +741,67 @@ export default function Home() {
               ) : (
                 <>
                   {/* Non-Gmail: Regular Inbox + Conversation View */}
+                  {/* Mobile: Show inbox OR conversation, not both */}
+                  {/* Desktop: Show both side by side */}
+
+                  {/* Discord Server/Channel Filter Panel */}
+                  {selectedChannel === 'discord' && !isMobile && (
+                    <div className={cn(
+                      "w-64 h-full border-r flex-shrink-0 overflow-hidden",
+                      isDark ? "border-gray-800 bg-gray-900/50" : "border-gray-200 bg-gray-50"
+                    )}>
+                      <DiscordSidebarSection
+                        isConnected={isDiscordConnected}
+                        collapsed={false}
+                        isSelected={true}
+                        unreadCount={channelCounts['discord'] || 0}
+                        selectedFilter={discordFilter}
+                        onConnect={() => openModal('integrations')}
+                        onSelect={(filter) => selectChannel('discord', filter)}
+                        onManageServers={() => openModal('integrations')}
+                      />
+                    </div>
+                  )}
+
+                  {/* Inbox - on mobile: hide when conversation selected */}
                   <AnimatePresence initial={false}>
-                    {!inboxCollapsed && !conversationMaximized && (
+                    {!inboxCollapsed && !conversationMaximized && !(isMobile && selectedConversation) && (
                       <motion.div
-                        initial={{ width: 0, opacity: 0 }}
+                        initial={{ width: isMobile ? '100%' : 0, opacity: 0 }}
                         animate={{
-                          width: sidebarCollapsed
-                            ? (viewMode === 'focus' ? 520 : 460)
-                            : (viewMode === 'focus' ? 480 : 420),
+                          width: isMobile
+                            ? '100%' // Full width on mobile
+                            : sidebarCollapsed
+                              ? (viewMode === 'focus' ? 520 : 460)
+                              : (viewMode === 'focus' ? 480 : 420),
                           opacity: 1
                         }}
                         exit={{ width: 0, opacity: 0 }}
                         transition={{ type: "spring", damping: 25, stiffness: 300 }}
                         className={cn(
-                          "border-r border-gray-800 overflow-hidden flex-shrink-0 relative",
-                          !isDark && "border-gray-200"
+                          "h-full overflow-hidden relative",
+                          !isMobile && "border-r border-gray-800 flex-shrink-0",
+                          !isMobile && !isDark && "border-gray-200",
+                          isMobile && "flex-1" // Take full width on mobile
                         )}
                         style={{ willChange: 'width, opacity' }}
                       >
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setInboxCollapsed(true)}
-                          className={cn(
-                            "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
-                            isDark
-                              ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
-                              : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
-                          )}
-                        >
-                          <ChevronLeft className="h-3 w-3" />
-                        </Button>
+                        {/* Collapse button - desktop only */}
+                        {!isMobile && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setInboxCollapsed(true)}
+                            className={cn(
+                              "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
+                              isDark
+                                ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
+                                : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
+                            )}
+                          >
+                            <ChevronLeft className="h-3 w-3" />
+                          </Button>
+                        )}
                         <Inbox
                           className="h-full"
                           selectedId={selectedConversation}
@@ -1192,8 +818,8 @@ export default function Home() {
                     )}
                   </AnimatePresence>
 
-                  {/* Inbox expand button when collapsed */}
-                  {inboxCollapsed && !conversationMaximized && (
+                  {/* Inbox expand button when collapsed - desktop only */}
+                  {!isMobile && inboxCollapsed && !conversationMaximized && (
                     <div className={cn(
                       "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
                       !isDark && "border-gray-200"
@@ -1215,34 +841,55 @@ export default function Home() {
                   )}
 
                   {/* Conversation View */}
-                  <motion.div
-                    layout="position"
-                    className="flex-1 relative overflow-hidden"
-                  >
-                    <div className="absolute top-4 right-4 z-10">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
+                  {/* Mobile: Only show when conversation selected */}
+                  {/* Desktop: Always show */}
+                  {(!isMobile || selectedConversation) && (
+                    <motion.div
+                      layout="position"
+                      className="flex-1 h-full relative overflow-hidden"
+                    >
+                      {/* Mobile: Back button to return to inbox */}
+                      {isMobile && selectedConversation && (
+                        <div className="absolute top-4 left-4 z-10">
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => setConversationMaximized(!conversationMaximized)}
+                            onClick={() => setSelectedConversation(undefined)}
                             className="bg-gray-900/50 backdrop-blur-sm"
                           >
-                            {conversationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                            <ChevronLeft className="h-4 w-4" />
                           </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
-                      </Tooltip>
-                    </div>
+                        </div>
+                      )}
 
-                    <ConversationView
-                      className="h-full"
-                      conversationId={selectedConversation}
-                      smartReplies={smartReplies}
-                      smartRepliesLoading={smartRepliesLoading}
-                      onSmartReplyUsed={() => setSmartReplies([])}
-                    />
-                  </motion.div>
+                      {/* Desktop: Fullscreen toggle */}
+                      {!isMobile && (
+                        <div className="absolute top-4 right-4 z-10">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setConversationMaximized(!conversationMaximized)}
+                                className="bg-gray-900/50 backdrop-blur-sm"
+                              >
+                                {conversationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
+                          </Tooltip>
+                        </div>
+                      )}
+
+                      <ConversationView
+                        className="h-full"
+                        conversationId={selectedConversation}
+                        smartReplies={smartReplies}
+                        smartRepliesLoading={smartRepliesLoading}
+                        onSmartReplyUsed={() => setSmartReplies([])}
+                      />
+                    </motion.div>
+                  )}
                 </>
               )}
             </motion.main>
@@ -1272,7 +919,6 @@ export default function Home() {
             {/* AI Overlays */}
             <ActionOverlay />
             <GenerativeDashboard />
-          </div>
 
           {/* Command Palette */}
           <CommandPalette
@@ -1283,12 +929,17 @@ export default function Home() {
             conversationId={selectedConversation}
             onOpenCalendar={handleOpenCalendar}
             onCreateEvent={handleCreateEvent}
+            onOpenContacts={() => setContactsModalOpen(true)}
           />
 
           {/* Search Modal */}
           <SearchModal
             open={searchOpen}
             onOpenChange={setSearchOpen}
+            onSelectConversation={(conversationId) => {
+              setSelectedConversation(conversationId)
+              setSearchOpen(false)
+            }}
           />
 
           {/* Settings Modal */}
@@ -1305,6 +956,31 @@ export default function Home() {
             onEventCreated={() => {
               // Refresh calendar sidebar by incrementing key
               setCalendarRefreshKey(k => k + 1)
+            }}
+          />
+
+          {/* Calendar Modal - opened from peek card "View full calendar" */}
+          <CalendarModal
+            open={calendarModalOpen}
+            onOpenChange={setCalendarModalOpen}
+            initialView={calendarView}
+            onCreateEvent={() => {
+              setCalendarModalOpen(false)
+              setCreateEventOpen(true)
+            }}
+          />
+
+          {/* Contacts Modal - opened from peek card "View all contacts" */}
+          <ContactsModal
+            open={contactsModalOpen}
+            onOpenChange={setContactsModalOpen}
+            onSelectContact={(contact) => {
+              // Navigate to conversation with this contact if available
+              const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+              if (conversationId) {
+                setSelectedConversation(conversationId)
+              }
+              setContactsModalOpen(false)
             }}
           />
         </LayoutGroup>
@@ -1352,7 +1028,7 @@ export default function Home() {
             animation: float 6s ease-in-out infinite;
           }
         `}</style>
-      </div>
+      </AppShell>
     </TooltipProvider>
   )
 }
