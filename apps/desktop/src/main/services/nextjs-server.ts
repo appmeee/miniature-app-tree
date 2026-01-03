@@ -218,8 +218,8 @@ export class EmbeddedNextServer extends EventEmitter {
       this.safeLog(`[NextServer] Using Node.js: ${nodeBinary}`);
 
       // Spawn the HTTPS server wrapper
-      // Use HTTPS localhost for OAuth redirect compatibility
-      const authUrl = `https://localhost:${this.port}`;
+      // Use local.appmeee.com for OAuth redirect compatibility (not localhost)
+      const authUrl = `https://local.appmeee.com:${this.port}`;
       this.serverProcess = spawn(nodeBinary, [serverScript], {
         cwd,
         env: {
@@ -228,7 +228,7 @@ export class EmbeddedNextServer extends EventEmitter {
           HOSTNAME: hostname,
           NODE_ENV: 'production',
           CERTS_DIR: certsDir,
-          // Important: Set NEXTAUTH_URL to HTTPS localhost for OAuth redirects
+          // Important: Set NEXTAUTH_URL to local.appmeee.com for OAuth redirects
           NEXTAUTH_URL: authUrl,
           AUTH_URL: authUrl,
         },
@@ -350,7 +350,8 @@ export class EmbeddedNextServer extends EventEmitter {
     if (!this.isRunning || !this.port) {
       return null;
     }
-    return `https://localhost:${this.port}`;
+    // Use local.appmeee.com instead of localhost for proper OAuth/cookie handling
+    return `https://local.appmeee.com:${this.port}`;
   }
 
   /**
