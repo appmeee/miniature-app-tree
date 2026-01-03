@@ -876,11 +876,13 @@ app.whenReady().then(async () => {
       const timeout = setTimeout(() => controller.abort(), 5000);
       const response = await fetch(productionUrl, {
         method: 'HEAD',
-        signal: controller.signal
+        signal: controller.signal,
+        redirect: 'manual' // Don't follow redirects, just check if server responds
       });
       clearTimeout(timeout);
 
-      if (response.ok) {
+      // Accept 2xx, 3xx as "reachable" (redirects are fine)
+      if (response.status < 400) {
         webAppUrl = productionUrl;
         console.log(`[App] Production mode - connecting to ${webAppUrl}`);
       } else {
