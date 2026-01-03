@@ -16,6 +16,13 @@ const STATIC_DIR = path.join(WEB_APP_DIR, '.next/static');
 const PUBLIC_DIR = path.join(WEB_APP_DIR, 'public');
 const DEST_DIR = path.resolve(__dirname, '../resources/web');
 
+// Files/patterns to exclude from copy (security: never bundle secrets)
+const EXCLUDE_PATTERNS = ['.env', '.env.local', '.env.production', '.env.development'];
+
+function shouldExclude(name) {
+  return EXCLUDE_PATTERNS.some(pattern => name === pattern || name.startsWith('.env'));
+}
+
 function copyDir(src, dest) {
   if (!fs.existsSync(src)) {
     console.error(`Source directory does not exist: ${src}`);
@@ -28,6 +35,12 @@ function copyDir(src, dest) {
   const entries = fs.readdirSync(src, { withFileTypes: true });
 
   for (const entry of entries) {
+    // Skip .env files - secrets should never be bundled
+    if (shouldExclude(entry.name)) {
+      console.log(`  Skipping secret file: ${entry.name}`);
+      continue;
+    }
+
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
 
