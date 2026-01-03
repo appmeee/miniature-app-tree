@@ -106,11 +106,12 @@ interface SidebarProps {
   discordFilter?: DiscordFilter
 }
 
-export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp, channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp }: SidebarProps) {
+export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp = 'all', channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp }: SidebarProps) {
   const { t } = useTranslation()
-  const [selectedChannel, setSelectedChannel] = React.useState(selectedChannelProp || 'all')
+  // Use props directly - parent controls state via app-store
+  const selectedChannel = selectedChannelProp
+  const currentDiscordFilter = discordFilterProp
   const [collapsed, setCollapsed] = React.useState(false)
-  const [currentDiscordFilter, setCurrentDiscordFilter] = React.useState<DiscordFilter | undefined>(discordFilterProp)
 
   // Notify parent when collapsed state changes
   React.useEffect(() => {
@@ -309,10 +310,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     collapsed && "justify-center px-0 h-10 w-10 mx-auto",
                     collapsed && selectedChannel === 'all' && "bg-accent/50"
                   )}
-                  onClick={() => {
-                    setSelectedChannel('all')
-                    onChannelSelect?.('all')
-                  }}
+                  onClick={() => onChannelSelect?.('all')}
                   aria-label={t('navigation.allMessages')}
                   aria-current={selectedChannel === 'all' ? 'page' : undefined}
                 >
@@ -364,11 +362,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                       setSelectedIntegration('discord');
                       setIntegrationsOpen(true);
                     }}
-                    onSelect={(filter) => {
-                      setSelectedChannel('discord');
-                      setCurrentDiscordFilter(filter);
-                      onChannelSelect?.('discord', filter);
-                    }}
+                    onSelect={(filter) => onChannelSelect?.('discord', filter)}
                     onManageServers={() => {
                       setSelectedIntegration('discord');
                       setIntegrationsOpen(true);
@@ -408,7 +402,6 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                           setSelectedIntegration(channel.id)
                           setIntegrationsOpen(true)
                         } else {
-                          setSelectedChannel(channel.id)
                           onChannelSelect?.(channel.id)
                         }
                       }}

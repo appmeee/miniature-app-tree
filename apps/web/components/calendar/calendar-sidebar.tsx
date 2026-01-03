@@ -597,13 +597,25 @@ export function CalendarSidebar({
               <div className="flex flex-col items-center justify-center h-full text-center px-4">
                 <Calendar className="h-12 w-12 text-muted-foreground/30 mb-3" />
                 <p className="text-sm text-muted-foreground">
-                  {error.includes('not connected')
-                    ? 'Connect Gmail to view calendar'
+                  {error.includes('refresh token') || error.includes('not connected')
+                    ? 'Google Calendar not connected'
                     : 'Failed to load calendar'}
                 </p>
-                <p className="text-xs text-muted-foreground/60 mt-1">
-                  {error}
+                <p className="text-xs text-muted-foreground/60 mt-1 max-w-[200px]">
+                  {error.includes('refresh token')
+                    ? 'Connect your Gmail account to view calendar events'
+                    : error}
                 </p>
+                {error.includes('refresh token') && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4"
+                    onClick={() => window.open('/settings/integrations', '_self')}
+                  >
+                    Connect Gmail
+                  </Button>
+                )}
               </div>
             ) : view === 'day' ? (
               <DayView

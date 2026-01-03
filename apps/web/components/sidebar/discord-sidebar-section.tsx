@@ -383,7 +383,7 @@ export function DiscordSidebarSection({
   }
 
   return (
-    <div className="mb-1">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* Main Discord row */}
       <Button
         variant={isSelected && !expanded ? 'secondary' : 'ghost'}
@@ -429,7 +429,7 @@ export function DiscordSidebarSection({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden"
+            className="flex-1 overflow-y-auto overflow-x-hidden"
           >
             <div className="pl-4 mt-1 space-y-0.5 border-l-2 border-muted ml-4">
               {/* DMs section */}

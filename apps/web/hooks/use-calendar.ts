@@ -74,10 +74,15 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch calendars')
+        // Don't throw for expected "not connected" errors - just set error state
+        const errorMsg = data.error || 'Failed to fetch calendars'
+        setError(errorMsg)
+        setCalendars([])
+        return
       }
 
       setCalendars(data.calendars)
+      setError(null)
 
       // Set primary calendar as default
       const primary = data.calendars.find((c: CalendarInfo) => c.primary)
@@ -85,7 +90,10 @@ export function useCalendar(options: UseCalendarOptions = {}) {
         setSelectedCalendarId(primary.id)
       }
     } catch (err) {
-      console.error('Failed to fetch calendars:', err)
+      // Network errors or unexpected issues
+      const message = err instanceof Error ? err.message : 'Failed to fetch calendars'
+      setError(message)
+      setCalendars([])
     }
   }, [])
 

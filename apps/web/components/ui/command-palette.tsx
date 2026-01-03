@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
   Search, Sparkles, Zap, Bot, Loader2,
-  Monitor, Wifi, Calendar, CalendarPlus
+  Monitor, Wifi, Calendar, CalendarPlus, Users, UserSearch
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useElectron } from '@/hooks/use-electron'
@@ -36,6 +36,7 @@ interface CommandPaletteProps {
   conversationId?: string
   onOpenCalendar?: (view: 'day' | 'week') => void
   onCreateEvent?: () => void
+  onOpenContacts?: () => void
 }
 
 // AI commands triggered by slash or "gemini" keyword
@@ -142,6 +143,7 @@ export function CommandPalette({
   conversationId,
   onOpenCalendar,
   onCreateEvent,
+  onOpenContacts,
 }: CommandPaletteProps) {
   const [search, setSearch] = React.useState('')
   const [selectedIndex, setSelectedIndex] = React.useState(0)
@@ -210,6 +212,34 @@ export function CommandPalette({
     return cmds
   }, [onOpenCalendar, onCreateEvent])
 
+  // Contacts commands
+  const contactsCommands = React.useMemo((): CommandItem[] => {
+    const cmds: CommandItem[] = []
+
+    if (onOpenContacts) {
+      cmds.push({
+        id: 'contacts-all',
+        title: 'View Contacts',
+        description: 'Browse all your contacts',
+        icon: Users,
+        action: () => onOpenContacts(),
+        category: 'Contacts',
+        keywords: ['contacts', 'people', 'address', 'book', 'directory']
+      })
+      cmds.push({
+        id: 'contacts-search',
+        title: 'Search Contacts',
+        description: 'Find a specific contact',
+        icon: UserSearch,
+        action: () => onOpenContacts(),
+        category: 'Contacts',
+        keywords: ['contacts', 'search', 'find', 'person', 'lookup']
+      })
+    }
+
+    return cmds
+  }, [onOpenContacts])
+
   // Desktop-specific commands
   const desktopCommands = React.useMemo((): CommandItem[] => {
     if (!isElectron) return []
@@ -276,8 +306,8 @@ export function CommandPalette({
 
   // Combine all commands
   const allCommands = React.useMemo(() => {
-    return [...commands, ...calendarCommands, ...desktopCommands, ...aiCommandItems]
-  }, [commands, calendarCommands, desktopCommands, aiCommandItems])
+    return [...commands, ...calendarCommands, ...contactsCommands, ...desktopCommands, ...aiCommandItems]
+  }, [commands, calendarCommands, contactsCommands, desktopCommands, aiCommandItems])
 
   // Filter commands based on search
   const filteredCommands = React.useMemo(() => {
@@ -398,7 +428,7 @@ export function CommandPalette({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-2xl p-0 overflow-hidden"
+        className="w-[95vw] max-w-2xl p-0 overflow-hidden mx-auto"
         aria-label="Command palette"
         hideCloseButton
       >
@@ -406,23 +436,24 @@ export function CommandPalette({
         <DialogTitle className="sr-only">Command Palette</DialogTitle>
 
         {/* Search Input */}
-        <div className="flex items-center pl-5 pr-14 py-4 border-b border-border/50">
+        <div className="flex items-center pl-4 pr-4 md:pl-5 md:pr-14 py-3 md:py-4 border-b border-border/50">
           {isAIMode ? (
-            <Bot className="mr-4 h-5 w-5 text-primary" aria-hidden="true" />
+            <Bot className="mr-3 md:mr-4 h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
           ) : (
-            <Search className="mr-4 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <Search className="mr-3 md:mr-4 h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           )}
           <input
             ref={inputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Type a command, / for AI, or 'gemini...' to ask AI"
-            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
+            placeholder="Type a command, / for AI..."
+            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70 min-w-0"
             aria-label="Command search"
             aria-describedby="command-description"
           />
-          <div className="flex items-center gap-2 text-xs text-muted-foreground ml-4">
+          {/* Keyboard hints - hidden on mobile */}
+          <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground ml-4 flex-shrink-0">
             {isElectron && (
               <span className="flex items-center gap-1.5 text-green-600 font-medium mr-1">
                 <Wifi className="h-3.5 w-3.5" />
@@ -565,14 +596,14 @@ export function CommandPalette({
 
         {/* AI Quick Actions */}
         {!isAIMode && search === '' && (
-          <div className="border-t border-border/50 px-5 py-4 bg-muted/20">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">AI Quick Actions</div>
-            <div className="flex flex-wrap gap-2.5">
+          <div className="border-t border-border/50 px-4 md:px-5 py-3 md:py-4 bg-muted/20">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 md:mb-3">AI Quick Actions</div>
+            <div className="flex gap-2 md:gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
               {AI_COMMANDS.slice(0, 4).map(cmd => (
                 <button
                   key={cmd.command}
                   type="button"
-                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary hover:bg-primary/5 transition-all duration-150"
+                  className="flex items-center gap-2 px-3 md:px-3.5 py-2 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary hover:bg-primary/5 transition-all duration-150 flex-shrink-0 whitespace-nowrap"
                   onClick={() => setSearch(`/${cmd.command}`)}
                 >
                   <Bot className="h-3.5 w-3.5" />

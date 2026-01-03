@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -32,9 +30,9 @@ html, body {
     --ring: 0 0% 3.9%;
     --radius: 0.5rem;
 
-    /* Font variables for accessibility */
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-    --font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Courier New', monospace;
+    /* Font variables for accessibility - Geist primary with comprehensive fallbacks */
+    --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    --font-mono: var(--font-geist-mono), 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Courier New', monospace;
   }
 
   .dark {
@@ -58,9 +56,9 @@ html, body {
     --input: 0 0% 14.9%;
     --ring: 0 0% 83.1%;
 
-    /* Font variables persist in dark mode */
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-    --font-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Courier New', monospace;
+    /* Font variables persist in dark mode - same accessibility fallbacks */
+    --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    --font-mono: var(--font-geist-mono), 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Courier New', monospace;
   }
 }
 
@@ -206,4 +204,169 @@ html, body {
     opacity: 0.95;
     transition: opacity 0.5s ease-out;
   }
+}
+
+/* Utility to hide scrollbars while maintaining scroll functionality */
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================
+   NOISE REDUCTION - Calmer UI
+   ============================================ */
+
+/* Softer borders throughout the app */
+.dark [class*="border-gray-800"] {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.dark [class*="border-gray-700"] {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Reduce header visual weight */
+.dark header,
+.dark [role="banner"] {
+  background: rgba(10, 26, 26, 0.85) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Calmer panel backgrounds */
+.dark aside,
+.dark [role="complementary"] {
+  background: rgba(15, 23, 23, 0.6) !important;
+}
+
+/* Subtle dividers */
+.dark .divide-gray-800 > * + * {
+  border-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Quieter secondary buttons */
+.dark button[class*="ghost"]:not(:hover):not(:focus):not([data-state="open"]) {
+  opacity: 0.7;
+}
+
+/* Reduce icon visual weight */
+.dark svg:not(.text-teal-500):not(.text-brand-500):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]) {
+  opacity: 0.8;
+}
+
+/* Softer text for non-primary content */
+.dark .text-gray-400 {
+  color: rgba(156, 163, 175, 0.8);
+}
+
+/* Calm the command button glow */
+.dark .shadow-teal-500\/20 {
+  box-shadow: 0 4px 14px -3px rgba(20, 184, 166, 0.1);
+}
+
+/* Reduce panel border prominence */
+.dark [class*="border-r"][class*="border-gray"] {
+  border-right-color: rgba(255, 255, 255, 0.03);
+}
+
+.dark [class*="border-l"][class*="border-gray"] {
+  border-left-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Quieter hover states */
+.dark button:hover:not(.bg-teal-500):not(.bg-brand-500) {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Reduce badge/pill prominence */
+.dark [class*="rounded-full"][class*="bg-"] {
+  opacity: 0.9;
+}
+
+/* Calmer scrollbar (when visible) */
+.dark ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================
+   EMAIL HTML CONTENT - Mobile Responsive
+   ============================================ */
+
+.email-html-content {
+  /* Contain ALL content within bounds */
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+  /* Add breathing room on mobile */
+  padding: 0.5rem 0;
+}
+
+/* Force ALL child elements to respect container width */
+.email-html-content * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Force all tables to fit */
+.email-html-content table {
+  width: 100% !important;
+  table-layout: auto !important;
+}
+
+/* Force table cells to wrap text */
+.email-html-content td,
+.email-html-content th {
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+}
+
+/* Constrain images */
+.email-html-content img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+/* Handle pre/code blocks */
+.email-html-content pre,
+.email-html-content code {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Force all text elements to wrap */
+.email-html-content p,
+.email-html-content span,
+.email-html-content div,
+.email-html-content a,
+.email-html-content h1,
+.email-html-content h2,
+.email-html-content h3,
+.email-html-content h4,
+.email-html-content li {
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
 }

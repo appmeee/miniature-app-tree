@@ -1,7 +1,29 @@
 import type { Config } from 'tailwindcss'
+import {
+  brandColors,
+  platformColors,
+  platformBgColors,
+  semanticColors,
+  fontFamily,
+  transitionTimingFunction,
+  glowShadows,
+  brutalShadows,
+} from './lib/design-tokens'
 
 const config: Config = {
   darkMode: ['class'],
+  // Safelist dynamic platform color classes
+  safelist: [
+    // Platform text colors
+    'text-platform-discord', 'text-platform-slack', 'text-platform-gmail',
+    'text-platform-imessage', 'text-platform-whatsapp', 'text-platform-signal', 'text-platform-matrix',
+    // Platform border colors
+    'border-platform-discord', 'border-platform-slack', 'border-platform-gmail',
+    'border-platform-imessage', 'border-platform-whatsapp', 'border-platform-signal', 'border-platform-matrix',
+    // Platform background colors
+    'bg-platform-discord', 'bg-platform-slack', 'bg-platform-gmail',
+    'bg-platform-imessage', 'bg-platform-whatsapp', 'bg-platform-signal', 'bg-platform-matrix',
+  ],
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -12,6 +34,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // shadcn/ui semantic colors (CSS variables)
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -45,20 +68,24 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        // Brand extension for "Project Starlight"
-        brand: {
-          50: '#ecfdf9',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e',
-        }
+
+        // Design system colors (from design-tokens.ts)
+        brand: brandColors,
+        platform: platformColors,
+        'platform-bg': platformBgColors,
+        semantic: semanticColors,
+      },
+      fontFamily,
+      transitionTimingFunction,
+      boxShadow: {
+        glow: glowShadows.DEFAULT,
+        'glow-sm': glowShadows.sm,
+        'glow-lg': glowShadows.lg,
+        brutal: brutalShadows.DEFAULT,
+        'brutal-sm': brutalShadows.sm,
+        'brutal-md': brutalShadows.md,
+        'brutal-lg': brutalShadows.lg,
+        'brutal-xl': brutalShadows.xl,
       },
       borderRadius: {
         lg: 'var(--radius)',

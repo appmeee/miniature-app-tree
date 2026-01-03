@@ -1,0 +1,251 @@
+"use client"
+
+import { Search, Command, MoreVertical } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
+import { AppMeeeIcon } from '@/components/icons/channel-icons'
+import { NotificationIcon, AgentIcon, ThemeIcon } from '@/components/icons/feature-icons'
+import { CalendarPeek } from '@/components/header/calendar-peek'
+import { ContactsPeek } from '@/components/header/contacts-peek'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+interface HeaderProps {
+  className?: string
+  title?: string
+  subtitle?: string
+  agentActive?: boolean
+  agentProcessing?: boolean
+  pendingActionsCount?: number
+  showMobileMenu?: boolean
+  onSearchClick?: () => void
+  onCommandPaletteClick?: () => void
+  onAgentClick?: () => void
+  onNotificationsClick?: () => void
+  // Full panel openers (optional - for "View All" in peek cards)
+  onOpenFullCalendar?: () => void
+  onOpenFullContacts?: () => void
+  onSelectContact?: (contact: { id: string; name: string | null; email: string | null; avatarUrl: string | null; metadata: { platforms?: string[]; phone?: string } | null; conversationCount: number; updatedAt: string }) => void
+}
+
+export function Header({
+  className,
+  title,
+  subtitle,
+  agentActive = false,
+  agentProcessing = false,
+  pendingActionsCount = 0,
+  showMobileMenu = true,
+  onSearchClick,
+  onCommandPaletteClick,
+  onAgentClick,
+  onNotificationsClick,
+  onOpenFullCalendar,
+  onOpenFullContacts,
+  onSelectContact,
+}: HeaderProps) {
+  const { t } = useTranslation()
+  const { setTheme, resolvedTheme } = useTheme()
+
+  return (
+    <header
+      className={cn(
+        "flex items-center justify-between h-14 px-4 border-b",
+        "bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl",
+        "border-slate-200 dark:border-gray-800",
+        className
+      )}
+    >
+      {/* Left: Logo (mobile) or Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        {/* Mobile Logo */}
+        <div className="lg:hidden flex items-center gap-2">
+          <AppMeeeIcon size={24} className="text-brand-500 flex-shrink-0" />
+          <span className="font-semibold text-sm">{t('common.appName')}</span>
+        </div>
+
+        {/* Desktop Title */}
+        {title && (
+          <div className="hidden lg:block min-w-0">
+            <h1 className="font-semibold text-sm truncate">{title}</h1>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Center: Search (desktop) */}
+      <div className="hidden md:flex flex-1 max-w-md mx-4">
+        <button
+          onClick={onSearchClick}
+          className={cn(
+            "flex items-center gap-2 w-full px-3 py-2 rounded-lg",
+            "bg-slate-100 dark:bg-gray-800/50",
+            "text-slate-500 dark:text-gray-400 text-sm",
+            "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors"
+          )}
+        >
+          <Search className="h-4 w-4" />
+          <span className="flex-1 text-left">{t('common.search')}</span>
+          <kbd className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700">
+            <Command className="h-2.5 w-2.5" />K
+          </kbd>
+        </button>
+      </div>
+
+      {/* Right: Actions */}
+      <div className="flex items-center gap-1">
+        {/* Search (mobile) */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="md:hidden h-9 w-9"
+          onClick={onSearchClick}
+        >
+          <Search className="h-5 w-5" />
+        </Button>
+
+        {/* Notifications */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden sm:flex h-9 w-9"
+          onClick={onNotificationsClick}
+          aria-label={t('common.notifications')}
+        >
+          <NotificationIcon size={20} />
+        </Button>
+
+        {/* Contacts Peek - compact popover instead of full panel */}
+        <ContactsPeek
+          onOpenFullContacts={onOpenFullContacts}
+          onSelectContact={onSelectContact}
+        />
+
+        {/* Calendar Peek - compact popover instead of full panel */}
+        <CalendarPeek
+          onOpenFullCalendar={onOpenFullCalendar}
+        />
+
+        {/* Agent Status */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "hidden sm:flex h-9 w-9 relative",
+            agentActive && "text-brand-500"
+          )}
+          onClick={onAgentClick}
+        >
+          <AgentStatusIcon
+            active={agentActive}
+            processing={agentProcessing}
+          />
+          {pendingActionsCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 text-[9px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
+              {pendingActionsCount > 9 ? '9+' : pendingActionsCount}
+            </span>
+          )}
+        </Button>
+
+        {/* Dark/Light Mode Toggle - CSS-based to avoid hydration mismatch */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden sm:flex h-9 w-9"
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          aria-label={t('common.toggleTheme')}
+        >
+          {/* Both icons rendered, CSS shows/hides based on dark class */}
+          <ThemeIcon size={20} isDark className="hidden dark:block" />
+          <ThemeIcon size={20} className="block dark:hidden" />
+        </Button>
+
+        {/* Command Palette Button */}
+        <Button
+          variant="default"
+          size="sm"
+          className="hidden sm:flex h-9 gap-1.5 bg-brand-500 hover:bg-brand-600 text-white"
+          onClick={onCommandPaletteClick}
+        >
+          <Command className="h-4 w-4" />
+          <span className="text-sm">Command</span>
+        </Button>
+
+        {/* Mobile Menu */}
+        {showMobileMenu && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9">
+                <MoreVertical className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={onAgentClick}>
+                <AgentIcon size={16} className="mr-2" />
+                {t('agent.title')}
+                {pendingActionsCount > 0 && (
+                  <span className="ml-auto text-xs text-brand-500">{pendingActionsCount}</span>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onNotificationsClick}>
+                <NotificationIcon size={16} className="mr-2" />
+                {t('common.notifications')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onCommandPaletteClick}>
+                <Command className="h-4 w-4 mr-2" />
+                {t('common.commandPalette')}
+                <kbd className="ml-auto text-[10px] text-muted-foreground">
+                  <Command className="h-2.5 w-2.5 inline" />K
+                </kbd>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </header>
+  )
+}
+
+interface AgentStatusIconProps {
+  active?: boolean
+  processing?: boolean
+  className?: string
+}
+
+function AgentStatusIcon({ active, processing, className }: AgentStatusIconProps) {
+  return (
+    <div className={cn("relative", className)}>
+      <AgentIcon size={20} />
+
+      {/* Ambient glow when active */}
+      <AnimatePresence>
+        {active && (
+          <motion.div
+            className="absolute inset-0 rounded-full bg-brand-500/30"
+            initial={{ scale: 1, opacity: 0 }}
+            animate={{
+              scale: processing ? [1, 1.5, 1] : [1, 1.3, 1],
+              opacity: processing ? [0.5, 0, 0.5] : [0.3, 0, 0.3],
+            }}
+            transition={{
+              duration: processing ? 1.5 : 3,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

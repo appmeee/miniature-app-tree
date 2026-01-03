@@ -377,6 +377,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
   }
 
   return (
+    <>
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -583,7 +584,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                               <div className="divide-y divide-border/30">
                                 {categoryContacts.map((contact, index) => (
                                   <motion.div
-                                    key={contact.id}
+                                    key={contact.id || `contact-${category.key}-${index}`}
                                     initial={{ opacity: 0, x: -10 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: index * 0.02 }}
@@ -614,20 +615,23 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                                           {/* Platform badges */}
                                           {contact.metadata?.platforms && contact.metadata.platforms.length > 1 && (
                                             <div className="flex -space-x-1" aria-label="Available on multiple platforms">
-                                              {contact.metadata.platforms.slice(0, 3).map((platform) => {
-                                                const PlatformIcon = platformIcons[platform] || MessageSquare
-                                                const color = platformColors[platform] || '#888'
-                                                return (
-                                                  <div
-                                                    key={platform}
-                                                    className="w-4 h-4 rounded-full bg-muted flex items-center justify-center"
-                                                    title={platform}
-                                                    style={{ color }}
-                                                  >
-                                                    <PlatformIcon className="h-2.5 w-2.5" aria-hidden="true" />
-                                                  </div>
-                                                )
-                                              })}
+                                              {contact.metadata.platforms
+                                                .filter((p): p is string => typeof p === 'string' && p.length > 0)
+                                                .slice(0, 3)
+                                                .map((platform, idx) => {
+                                                  const PlatformIcon = platformIcons[platform] || MessageSquare
+                                                  const color = platformColors[platform] || '#888'
+                                                  return (
+                                                    <div
+                                                      key={`${platform}-${idx}`}
+                                                      className="w-4 h-4 rounded-full bg-muted flex items-center justify-center"
+                                                      title={platform}
+                                                      style={{ color }}
+                                                    >
+                                                      <PlatformIcon className="h-2.5 w-2.5" aria-hidden="true" />
+                                                    </div>
+                                                  )
+                                                })}
                                             </div>
                                           )}
                                         </div>
@@ -704,9 +708,9 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                             className="overflow-hidden"
                           >
                             <div className="divide-y divide-border/30">
-                              {categorizedContacts.system.map((contact) => (
+                              {categorizedContacts.system.map((contact, index) => (
                                 <div
-                                  key={contact.id}
+                                  key={contact.id || `system-${index}`}
                                   className="px-4 py-2 pl-10 text-muted-foreground"
                                 >
                                   <div className="flex items-center gap-3">
@@ -733,61 +737,62 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
           </div>
         </motion.div>
       )}
-
-      {/* Conversation Selection Dialog */}
-      <Dialog
-        open={selectedContactForConversation !== null && contactConversations.length > 1}
-        onOpenChange={(open) => !open && setSelectedContactForConversation(null)}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-teal-500" />
-              Select Conversation
-            </DialogTitle>
-            <DialogDescription>
-              {selectedContactForConversation?.name || 'This contact'} has {contactConversations.length} conversations.
-              Choose which one to open.
-            </DialogDescription>
-          </DialogHeader>
-
-          {loadingConversations ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {contactConversations.map((conv) => {
-                const PlatformIcon = platformIcons[conv.platform] || MessageSquare
-                const platformColor = platformColors[conv.platform] || '#888'
-
-                return (
-                  <button
-                    key={conv.id}
-                    onClick={() => handleSelectConversation(conv.id)}
-                    className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                  >
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center"
-                      style={{ backgroundColor: `${platformColor}20`, color: platformColor }}
-                    >
-                      <PlatformIcon className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{conv.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {conv.platform} • {conv.messageCount} messages
-                        {conv.lastMessageAt && ` • ${new Date(conv.lastMessageAt).toLocaleDateString()}`}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </AnimatePresence>
+
+    {/* Conversation Selection Dialog - Outside AnimatePresence since Dialog handles its own animations */}
+    <Dialog
+      open={selectedContactForConversation !== null && contactConversations.length > 1}
+      onOpenChange={(open) => !open && setSelectedContactForConversation(null)}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <MessageSquare className="h-5 w-5 text-teal-500" />
+            Select Conversation
+          </DialogTitle>
+          <DialogDescription>
+            {selectedContactForConversation?.name || 'This contact'} has {contactConversations.length} conversations.
+            Choose which one to open.
+          </DialogDescription>
+        </DialogHeader>
+
+        {loadingConversations ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {contactConversations.map((conv, index) => {
+              const PlatformIcon = platformIcons[conv.platform] || MessageSquare
+              const platformColor = platformColors[conv.platform] || '#888'
+
+              return (
+                <button
+                  key={conv.id || `conv-${index}`}
+                  onClick={() => handleSelectConversation(conv.id)}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                >
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center"
+                    style={{ backgroundColor: `${platformColor}20`, color: platformColor }}
+                  >
+                    <PlatformIcon className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{conv.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {conv.platform} • {conv.messageCount} messages
+                      {conv.lastMessageAt && ` • ${new Date(conv.lastMessageAt).toLocaleDateString()}`}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }
