@@ -858,39 +858,53 @@ ipcMain.handle('slack:hasStoredSession', async () => {
 app.whenReady().then(async () => {
   console.log('[App] Starting AppMeee Desktop...');
 
-  // In development: connect to external web dev server
-  // In production: start embedded Next.js server
+  // Determine web app URL:
+  // - Development: use local dev server
+  // - Production: try production first, then embedded server, then local dev
   if (isDev) {
-    // Development mode - use external web server with HTTPS
     webAppUrl = 'https://local.appmeee.com:3000';
-    console.log(`[App] Dev mode - connecting to external server at ${webAppUrl}`);
-    console.log('[App] Make sure to run "pnpm dev:https" in apps/web first!');
+    console.log(`[App] Dev mode - connecting to ${webAppUrl}`);
   } else {
-    // Production mode - start embedded server
-    console.log('[App] Starting embedded Next.js server...');
-    nextServer = getNextServer();
+    const productionUrl = 'https://appmeee.com';
+    const localUrl = 'https://local.appmeee.com:3000';
+    let useEmbedded = false;
 
-    nextServer.on('started', ({ url }) => {
-      console.log(`[App] Next.js server started at ${url}`);
-    });
-
-    nextServer.on('error', (err) => {
-      console.error('[App] Next.js server error:', err);
-    });
-
+    // Try production first
+    console.log(`[App] Checking production server at ${productionUrl}...`);
     try {
-      webAppUrl = await nextServer.start({ port: 3000 });
-      console.log(`[App] Web app URL set to: ${webAppUrl}`);
-    } catch (err) {
-      console.error('[App] Failed to start embedded server:', err);
-      // Show error dialog and quit
-      const { dialog } = await import('electron');
-      dialog.showErrorBox(
-        'AppMeee Failed to Start',
-        `Could not start the embedded web server.\n\nError: ${err instanceof Error ? err.message : 'Unknown error'}\n\nThe application will now quit.`
-      );
-      app.quit();
-      return;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const response = await fetch(productionUrl, {
+        method: 'HEAD',
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+
+      if (response.ok) {
+        webAppUrl = productionUrl;
+        console.log(`[App] Production mode - connecting to ${webAppUrl}`);
+      } else {
+        throw new Error(`Server returned ${response.status}`);
+      }
+    } catch {
+      // Production unreachable - try embedded server for pnpm dist testing
+      console.log(`[App] Production unreachable, trying embedded server...`);
+      useEmbedded = true;
+    }
+
+    if (useEmbedded) {
+      try {
+        nextServer = getNextServer();
+        nextServer.on('error', (err) => {
+          console.error('[App] Embedded server error:', err);
+        });
+        webAppUrl = await nextServer.start({ port: 3000 });
+        console.log(`[App] Embedded server started at ${webAppUrl}`);
+      } catch (err) {
+        // Embedded server failed - fall back to local dev server
+        console.log(`[App] Embedded server failed, falling back to ${localUrl}`);
+        webAppUrl = localUrl;
+      }
     }
   }
 
