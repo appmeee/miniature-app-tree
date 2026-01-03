@@ -49,8 +49,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const [securitySetupPhase, setSecuritySetupPhase] = useState<SecuritySetupPhase>('idle');
   const [securitySetupError, setSecuritySetupError] = useState<string | null>(null);
   const [hasExistingBackup, setHasExistingBackup] = useState(false);
+  const [hasServerBackup, setHasServerBackup] = useState(false); // Recovery key exists on server
   const pendingRecoveryKeyRef = useRef<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>(null);
   const matrixPasswordRef = useRef<string | null>(null);
+  const lastPassphraseRef = useRef<string | null>(null); // Store passphrase temporarily for server sync
 
   // Store SDK module reference
   const sdkRef = useRef<typeof import('matrix-js-sdk') | null>(null);
@@ -105,6 +107,72 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     const sdk = await import('matrix-js-sdk');
     sdkRef.current = sdk;
     return sdk;
+  }, []);
+
+  // Helper: Check if recovery key exists on server
+  const checkServerRecoveryKey = useCallback(async (): Promise<{ exists: boolean; matrixUserId?: string }> => {
+    try {
+      const response = await fetch('/api/user/recovery-key');
+      if (!response.ok) {
+        return { exists: false };
+      }
+      const data = await response.json();
+      setHasServerBackup(data.exists);
+      return { exists: data.exists, matrixUserId: data.matrixUserId };
+    } catch (err) {
+      console.warn('[Matrix] Failed to check server recovery key:', err);
+      return { exists: false };
+    }
+  }, []);
+
+  // Helper: Save recovery key to server (encrypted with passphrase)
+  const saveRecoveryKeyToServer = useCallback(async (
+    recoveryKey: string,
+    passphrase: string,
+    matrixUserId: string
+  ): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/user/recovery-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recoveryKey, passphrase, matrixUserId }),
+      });
+      if (!response.ok) {
+        console.warn('[Matrix] Failed to save recovery key to server:', await response.text());
+        return false;
+      }
+      setHasServerBackup(true);
+      console.log('[Matrix Crypto] Recovery key saved to server for cross-platform access');
+      return true;
+    } catch (err) {
+      console.warn('[Matrix] Error saving recovery key to server:', err);
+      return false;
+    }
+  }, []);
+
+  // Helper: Retrieve recovery key from server
+  const retrieveRecoveryKeyFromServer = useCallback(async (
+    passphrase: string
+  ): Promise<string | null> => {
+    try {
+      const response = await fetch('/api/user/recovery-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passphrase }),
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Invalid passphrase');
+        }
+        return null;
+      }
+      const data = await response.json();
+      console.log('[Matrix Crypto] Recovery key retrieved from server');
+      return data.recoveryKey;
+    } catch (err) {
+      console.warn('[Matrix] Error retrieving recovery key from server:', err);
+      throw err;
+    }
   }, []);
 
   // Fetch Matrix credentials from API
@@ -802,14 +870,25 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           console.log('[Matrix Crypto] Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
           console.log('[Matrix Crypto] Active backup version we trust:', activeVersion);
 
-          if (!hasSecretStorage && !currentKeyBackup) {
+          // Check for server backup if no local backup (cross-platform sync)
+          let serverBackupExists = false;
+          if (!cachedRecoveryKey) {
+            const serverStatus = await checkServerRecoveryKey();
+            serverBackupExists = serverStatus.exists;
+            if (serverBackupExists) {
+              console.log('[Matrix Crypto] Server backup found - user can restore with passphrase');
+            }
+          }
+
+          if (!hasSecretStorage && !currentKeyBackup && !serverBackupExists) {
             console.log('[Matrix Crypto] No security setup found, prompting user...');
             setHasExistingBackup(false);
             setSecuritySetupPhase('choose_method');
-          } else if ((hasSecretStorage || currentKeyBackup) && !activeVersion && !cachedRecoveryKey) {
+          } else if ((hasSecretStorage || currentKeyBackup || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
             console.log('[Matrix Crypto] Existing backup found but no cached key - showing options...');
             setHasExistingBackup(true);
             // Show choose_method so user can either enter recovery key OR reset if they lost it
+            // If server backup exists, user can enter their passphrase to retrieve it
             setSecuritySetupPhase('choose_method');
           } else if (activeVersion) {
             console.log('[Matrix Crypto] Key backup is trusted and active');
@@ -834,16 +913,24 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           const errMsg = (secretStorageErr as Error)?.message || '';
           console.warn('[Matrix Crypto] Secret storage check failed:', errMsg);
 
-          // Check if we have a cached recovery key - if so, prompt for entry rather than fresh setup
+          // Check if we have a cached recovery key or server backup - if so, prompt for entry rather than fresh setup
           const cachedKey = localStorage.getItem(`appmeee_recovery_key_${matrixUserId}`);
           if (cachedKey) {
             console.log('[Matrix Crypto] Error during storage check but cached key exists - prompting for verification');
             setHasExistingBackup(true);
             setSecuritySetupPhase('enter_recovery');
           } else {
-            console.log('[Matrix Crypto] No cached key and storage check failed - prompting fresh setup');
-            setHasExistingBackup(false);
-            setSecuritySetupPhase('choose_method');
+            // Check for server backup (cross-platform sync)
+            const serverStatus = await checkServerRecoveryKey();
+            if (serverStatus.exists) {
+              console.log('[Matrix Crypto] No local key but server backup exists - user can restore with passphrase');
+              setHasExistingBackup(true);
+              setSecuritySetupPhase('choose_method');
+            } else {
+              console.log('[Matrix Crypto] No cached key and storage check failed - prompting fresh setup');
+              setHasExistingBackup(false);
+              setSecuritySetupPhase('choose_method');
+            }
           }
         }
       } else {
@@ -1016,14 +1103,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               );
             }
 
+            // NOTE: Auto-join disabled - bridge handles room creation/joining
+            // Auto-joining causes "ghost rooms" where user gets invited but room has no messages
+            // The bridge (mautrix-imessage) properly creates and joins rooms when messages arrive
             if (invitedByBridgeBot) {
-              console.log(`[Matrix] Auto-joining bridge room: ${room.name || room.roomId}`);
-              matrixClient.joinRoom(room.roomId).then(() => {
-                console.log(`[Matrix] Joined bridge room: ${room.name || room.roomId}`);
-                scheduleRoomUpdate();
-              }).catch(err => {
-                console.warn(`[Matrix] Failed to join bridge room ${room.roomId}:`, err);
-              });
+              console.log(`[Matrix] Bridge room invite detected (not auto-joining): ${room.name || room.roomId}`);
+              // Don't auto-join - let user decide or let bridge handle it properly
             }
           }
 
@@ -2214,13 +2299,36 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       console.log('[Matrix Crypto] Secret storage bootstrapped with passphrase');
+
+      // Save recovery key to server for cross-platform access
+      const matrixUserId = client.getUserId();
+      if (matrixUserId && recoveryKey.encodedPrivateKey) {
+        // Store passphrase reference for potential re-sync
+        lastPassphraseRef.current = passphrase;
+
+        // Save to server (non-blocking - don't fail setup if server save fails)
+        saveRecoveryKeyToServer(recoveryKey.encodedPrivateKey, passphrase, matrixUserId)
+          .then(success => {
+            if (success) {
+              toast.success('Recovery key backed up to cloud for cross-platform access');
+            }
+          })
+          .catch(err => {
+            console.warn('[Matrix Crypto] Server backup failed (non-critical):', err);
+          });
+
+        // Also cache locally
+        const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+        localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+      }
+
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       console.error('[Matrix Crypto] Failed to create secret storage:', err);
       setSecuritySetupError(err instanceof Error ? err.message : 'Failed to create security key');
       return null;
     }
-  }, [client, userId]);
+  }, [client, userId, saveRecoveryKeyToServer]);
 
   const createSecretStorageWithGeneratedKey = useCallback(async (): Promise<{ recoveryKey: string } | null> => {
     if (!client) {
@@ -2376,6 +2484,67 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         return false;
       }
 
+      // First, try to retrieve recovery key from server (cross-platform sync)
+      try {
+        const serverKey = await retrieveRecoveryKeyFromServer(passphrase);
+        if (serverKey) {
+          console.log('[Matrix Crypto] Retrieved recovery key from server, using it to restore...');
+          // We have the recovery key from server, use restoreWithRecoveryKey logic
+          const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+          const decodedKey = decodeRecoveryKey(serverKey);
+
+          pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: serverKey };
+
+          await crypto.bootstrapSecretStorage({
+            createSecretStorageKey: async () => ({ privateKey: decodedKey }),
+          });
+
+          // Load cross-signing keys and sign this device
+          await crypto.bootstrapCrossSigning({
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            authUploadDeviceSigningKeys: async (makeRequest: any) => {
+              try {
+                await makeRequest(null);
+              } catch (err: unknown) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const uiaErr = err as any;
+                if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+                  await makeRequest({
+                    type: 'm.login.password',
+                    identifier: { type: 'm.id.user', user: userId },
+                    password: matrixPasswordRef.current,
+                    session: uiaErr?.data?.session,
+                  });
+                }
+              }
+            },
+          });
+
+          // Cache locally
+          const matrixUserId = client.getUserId();
+          if (matrixUserId) {
+            const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+            localStorage.setItem(storageKey, serverKey);
+          }
+
+          await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+          const backupInfo = await crypto.getKeyBackupInfo();
+          if (backupInfo) {
+            await crypto.restoreKeyBackup();
+          }
+
+          return true;
+        }
+      } catch (serverErr) {
+        // If error is "Invalid passphrase", the passphrase is wrong - don't continue
+        if ((serverErr as Error)?.message?.includes('Invalid passphrase')) {
+          throw serverErr;
+        }
+        // Otherwise, fall through to try Matrix passphrase restore
+        console.log('[Matrix Crypto] Server key retrieval failed, trying Matrix passphrase restore...');
+      }
+
+      // Fall back to Matrix passphrase restore
       const keyInfo = await client.secretStorage.getDefaultKeyId();
       if (!keyInfo) {
         setSecuritySetupError('No secret storage key found');
@@ -2473,6 +2642,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         securitySetupPhase,
         securitySetupError,
         hasExistingBackup,
+        hasServerBackup,
         setSecuritySetupPhase,
         createSecretStorageWithPassphrase,
         createSecretStorageWithGeneratedKey,

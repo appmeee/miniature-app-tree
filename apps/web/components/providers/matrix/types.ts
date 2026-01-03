@@ -108,6 +108,7 @@ export interface MatrixSecurityContextValue {
   securitySetupPhase: SecuritySetupPhase;
   securitySetupError: string | null;
   hasExistingBackup: boolean;
+  hasServerBackup: boolean; // Recovery key exists on server (cross-platform sync)
   setSecuritySetupPhase: (phase: SecuritySetupPhase) => void;
   createSecretStorageWithPassphrase: (passphrase: string) => Promise<{ recoveryKey: string } | null>;
   createSecretStorageWithGeneratedKey: () => Promise<{ recoveryKey: string } | null>;
