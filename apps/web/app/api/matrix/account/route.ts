@@ -346,16 +346,78 @@ async function provisionMatrixAccount(userId: string) {
       // If user already exists on homeserver, this means:
       // 1. The user was created on a different environment (dev vs prod)
       // 2. Or the homeserver has stale data
-      // In production, this should never happen if users stick to one environment
+      // Solution: Reset password via admin API and login (can't truly delete in Synapse)
       if (error.errcode === 'M_USER_IN_USE') {
-        console.error(`[Matrix Provision] User ${username} already exists on homeserver but we have no valid credentials.`);
-        console.error('[Matrix Provision] This usually means the same AppMeee account was used on a different homeserver (dev vs prod).');
-        return {
-          error: 'MATRIX_ACCOUNT_CONFLICT',
-          errorMessage: 'Your Matrix account was created on a different server (likely during development). This is a one-time sync issue.',
-          errorCode: 'CONFLICT',
-          status: 409
-        };
+        console.log(`[Matrix Provision] User ${username} already exists - taking over orphaned account...`);
+
+        const adminSecret = process.env.MATRIX_ADMIN_SHARED_SECRET;
+        if (!adminSecret) {
+          console.error('[Matrix Provision] MATRIX_ADMIN_SHARED_SECRET not configured - cannot recover orphaned user');
+          return {
+            error: 'MATRIX_ACCOUNT_CONFLICT',
+            errorMessage: 'Matrix account conflict. Please contact support.',
+            status: 409
+          };
+        }
+
+        // Reset password via Synapse admin API (PUT user endpoint)
+        const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
+        try {
+          const resetResponse = await fetch(
+            `${MATRIX_CONFIG.homeserverUrl}/_synapse/admin/v2/users/${encodeURIComponent(matrixUserId)}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminSecret}`,
+                ...getCfAccessHeaders(),
+              },
+              body: JSON.stringify({ password }),
+            }
+          );
+
+          if (!resetResponse.ok) {
+            const resetError = await resetResponse.json().catch(() => ({}));
+            console.error('[Matrix Provision] Failed to reset orphaned user password:', resetError);
+            return {
+              error: 'MATRIX_ACCOUNT_CONFLICT',
+              errorMessage: 'Could not recover orphaned Matrix account.',
+              status: 409
+            };
+          }
+
+          console.log(`[Matrix Provision] Reset password for ${matrixUserId}, logging in...`);
+
+          // Login with the new password
+          const loginResponse = await fetch(
+            `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...getCfAccessHeaders(),
+              },
+              body: JSON.stringify({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: username },
+                password,
+                initial_device_display_name: 'AppMeee Web',
+              }),
+            }
+          );
+
+          if (!loginResponse.ok) {
+            const loginError = await loginResponse.json().catch(() => ({}));
+            console.error('[Matrix Provision] Login after password reset failed:', loginError);
+            return { error: loginError.error || 'Login failed after recovery', status: 500 };
+          }
+
+          data = await loginResponse.json();
+          console.log(`[Matrix Provision] Successfully recovered orphaned user: ${data.user_id}`);
+        } catch (cleanupErr) {
+          console.error('[Matrix Provision] Error during orphan recovery:', cleanupErr);
+          return { error: 'Failed to recover orphaned account', status: 500 };
+        }
       } else {
         return { error: error.error || 'Registration failed', status: 500 };
       }
