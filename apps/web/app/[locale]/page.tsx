@@ -18,7 +18,7 @@ import {
 // New Starlight Components
 import { StarLightHero } from '@/components/landing/hero-section';
 import { StarLightBento } from '@/components/landing/bento-grid';
-import { DemoInbox } from '@/components/landing/demo-inbox';
+import { AnimatedInboxDemo } from '@/components/landing/animated-inbox-demo';
 import { StarLightTrust } from '@/components/landing/trust-section';
 
 // Platforms for desktop landing page
@@ -55,6 +55,9 @@ function WebLandingPage() {
 
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-8">
+              <Link href="/pricing" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                Pricing
+              </Link>
               <Link href="/status" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
                 Status
               </Link>
@@ -97,6 +100,7 @@ function WebLandingPage() {
               className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 overflow-hidden"
             >
               <div className="px-4 py-6 space-y-4">
+                <Link href="/pricing" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Pricing</Link>
                 <Link href="/status" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Status</Link>
                 <Link href="/auth/signin" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Sign In</Link>
                 <Link href="/download">
@@ -113,7 +117,27 @@ function WebLandingPage() {
       <main>
         <StarLightHero />
         <StarLightBento />
-        <DemoInbox />
+        {/* Animated Demo Section */}
+        <section className="py-24 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
+            <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-[100px]" />
+          </div>
+          <div className="max-w-6xl mx-auto relative z-10">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6 shadow-sm">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">See it yourself</span>
+              </div>
+              <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4">
+                Watch the AI in <span className="text-teal-600 dark:text-teal-400">action</span>
+              </h2>
+              <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                See how AppMeee unifies your messages and suggests smart replies automatically.
+              </p>
+            </div>
+            <AnimatedInboxDemo />
+          </div>
+        </section>
         <StarLightTrust />
       </main>
 

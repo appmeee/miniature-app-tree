@@ -57,7 +57,24 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
   const { isConnected: matrixConnected } = useMatrixCore();
 
-  const handleLoginSuccess = useCallback(() => {
+  const handleLoginSuccess = useCallback(async () => {
+    // Auto-bridge all Discord guilds after successful login
+    try {
+      console.log('[Discord Login] Triggering auto-bridge for all guilds...');
+      const autoBridgeResponse = await fetch('/api/integrations/discord/auto-bridge', {
+        method: 'POST',
+      });
+      const autoBridgeData = await autoBridgeResponse.json();
+      console.log('[Discord Login] Auto-bridge result:', autoBridgeData);
+
+      if (autoBridgeData.success) {
+        console.log(`[Discord Login] Bridged ${autoBridgeData.bridged} guilds, ${autoBridgeData.alreadyBridged} already bridged`);
+      }
+    } catch (err) {
+      // Don't block login success on auto-bridge failure
+      console.warn('[Discord Login] Auto-bridge failed (non-blocking):', err);
+    }
+
     if (skipGuildSelection) {
       onSuccess();
     } else {

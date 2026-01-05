@@ -10,3 +10,8 @@ export {
   SlackBridgeContext,
   SignalBridgeContext,
 } from './bridges';
+
+// Core hooks
+export { useReadReceipts, type UseReadReceiptsOptions, type UseReadReceiptsReturn } from './use-read-receipts';
+export { useDisappearingMessages, type UseDisappearingMessagesOptions, type UseDisappearingMessagesReturn } from './use-disappearing-messages';
+export { useMessaging, type UseMessagingOptions, type UseMessagingReturn } from './use-messaging';

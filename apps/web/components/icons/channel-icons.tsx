@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import Image from "next/image";
 
 interface IconProps {
@@ -148,6 +148,8 @@ export function SignalIcon({ className, size = 24 }: IconProps) {
 }
 
 export function OutlookIcon({ className, size = 24 }: IconProps) {
+  const id = useId();
+  const gradientId = `outlook-grad-${id.replace(/:/g, '')}`;
   return (
     <svg
       width={size}
@@ -158,19 +160,34 @@ export function OutlookIcon({ className, size = 24 }: IconProps) {
       className={className}
       aria-label="Outlook"
     >
+      <defs>
+        <linearGradient id={`${gradientId}-1`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#52D4FF" />
+          <stop offset="100%" stopColor="#0078D4" />
+        </linearGradient>
+        <linearGradient id={`${gradientId}-2`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#3B82F6" />
+        </linearGradient>
+        <linearGradient id={`${gradientId}-3`} x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#2563EB" />
+        </linearGradient>
+      </defs>
+      {/* Envelope body - back */}
       <path
-        d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-8-5z"
-        fill="#0078D4"
+        d="M5 7C5 5.9 5.9 5 7 5H21C22.1 5 23 5.9 23 7V17C23 18.66 21.66 20 20 20H7C5.34 20 4 18.66 4 17L5 7Z"
+        fill={`url(#${gradientId}-1)`}
       />
+      {/* Envelope flap */}
       <path
-        d="M12 20.5c-3.69-.91-6.5-4.98-6.5-9.5V8.12L12 5.26l6.5 2.86V11c0 4.52-2.81 8.59-6.5 9.5z"
-        fill="#fff"
-        fillOpacity="0.9"
+        d="M5 7L13 12.5C13.6 12.9 14.4 12.9 15 12.5L23 7C23 5.9 22.1 5 21 5H7C5.9 5 5 5.9 5 7Z"
+        fill={`url(#${gradientId}-2)`}
       />
-      <path
-        d="M12 8a4 4 0 100 8 4 4 0 000-8zm0 6a2 2 0 110-4 2 2 0 010 4z"
-        fill="#0078D4"
-      />
+      {/* O badge background */}
+      <rect x="1" y="11" width="9" height="9" rx="2.5" fill="#1D4ED8" />
+      {/* O letter */}
+      <circle cx="5.5" cy="15.5" r="2.5" stroke="white" strokeWidth="1.5" fill="none" />
     </svg>
   );
 }

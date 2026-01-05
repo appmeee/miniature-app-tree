@@ -374,13 +374,15 @@ export const Inbox = React.memo(function Inbox({
     return { categorySpaces, channelParents }
   }, [rooms])
 
-  // Helper to get bridge state from room (now includes category)
+  // Helper to get bridge state from room (now includes category and channel info)
   const getBridgeState = (room: any): {
     bridgeType: string | null;
     guildId?: string;
     guildName?: string;
     categoryId?: string;
     categoryName?: string;
+    channelName?: string;    // For Slack channels
+    workspaceName?: string;  // For Slack workspace
   } => {
     try {
       const timeline = room.getLiveTimeline?.()
@@ -412,7 +414,16 @@ export const Inbox = React.memo(function Inbox({
               categoryName: category?.name,
             }
           }
-          if (protocolId.includes('slack')) return { bridgeType: 'Slack' }
+          if (protocolId.includes('slack')) {
+            // Extract Slack channel/workspace info
+            const channelName = content?.channel?.displayname || content?.channel?.name
+            const workspaceName = content?.network?.displayname || content?.network?.name
+            return {
+              bridgeType: 'Slack',
+              channelName: channelName,  // e.g., "#social", "#general"
+              workspaceName: workspaceName,
+            }
+          }
           if (protocolId.includes('whatsapp')) return { bridgeType: 'WhatsApp' }
           if (protocolId.includes('signal')) return { bridgeType: 'Signal' }
           if (protocolId.includes('telegram')) return { bridgeType: 'Telegram' }
@@ -505,9 +516,15 @@ export const Inbox = React.memo(function Inbox({
         // Ignore errors getting members
       }
 
-      // Compute proper room name: contact name, or SDK name (excluding user's own ID)
+      // Compute proper room name: prefer Slack channel name, then room name, then contact name
       let displayName = room.name || 'Matrix Room'
-      if (contactDisplayName) {
+
+      // For Slack: Use channel name from bridge state if available
+      if (bridgeType === 'Slack' && bridgeState.channelName) {
+        const slackChannel = bridgeState.channelName
+        displayName = slackChannel.startsWith('#') ? slackChannel : `#${slackChannel}`
+      } else if (contactDisplayName) {
+        // For DMs or when no channel name: use contact display name
         displayName = otherContactCount > 0
           ? `${contactDisplayName} and ${otherContactCount} other${otherContactCount > 1 ? 's' : ''}`
           : contactDisplayName

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
-import type { BridgeType, BridgeStatus, MatrixClient, MatrixBridgesContextValue, Room, DiscordGuildInfo, AvailableDiscordGuild } from '../types';
+import type { BridgeType, BridgeStatus, MatrixClient, MatrixBridgesContextValue, Room, DiscordGuildInfo, AvailableDiscordGuild, SlackWorkspaceInfo } from '../types';
 import { useBridgeBase } from '../hooks/bridges/use-bridge-base';
 import {
   WhatsAppBridgeContext,
@@ -490,6 +490,130 @@ export function MatrixBridgesProvider({
     return response;
   }, [discordBridge]);
 
+  // Get Slack workspaces and channels directly from Matrix room state events
+  // Similar to getDiscordGuilds but for Slack bridge (mautrix-slack)
+  const getSlackWorkspaces = useCallback((): SlackWorkspaceInfo[] => {
+    if (!client) {
+      console.log('[Matrix] getSlackWorkspaces: No client');
+      return [];
+    }
+
+    const allRooms = client.getRooms?.() || [];
+    console.log(`[Matrix] getSlackWorkspaces: Scanning ${allRooms.length} rooms for Slack bridges`);
+
+    // Map for organizing workspaces
+    const workspacesMap = new Map<string, SlackWorkspaceInfo>();
+    const spaceIcons = new Map<string, string>(); // workspaceName -> iconUrl
+
+    // First pass: collect workspace space icons
+    for (const room of allRooms) {
+      try {
+        const createEvent = room.currentState?.getStateEvents?.('m.room.create', '');
+        const roomType = createEvent?.getContent?.()?.type;
+        if (roomType !== 'm.space') continue;
+
+        // Get avatar for potential workspace icon
+        const mxcUrl = room.getMxcAvatarUrl?.();
+        const avatarUrl = mxcToHttp(mxcUrl);
+        if (avatarUrl && room.name) {
+          spaceIcons.set(room.name, avatarUrl);
+        }
+      } catch {
+        // Skip
+      }
+    }
+
+    // Second pass: collect channels and assign to workspaces
+    for (const room of allRooms) {
+      try {
+        // Skip spaces
+        const createEvent = room.currentState?.getStateEvents?.('m.room.create', '');
+        if (createEvent?.getContent?.()?.type === 'm.space') continue;
+
+        // Only count joined rooms
+        if (room.getMyMembership?.() !== 'join') continue;
+
+        const timeline = room.getLiveTimeline?.();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const state = timeline?.getState?.('f' as any);
+        if (!state) continue;
+
+        const bridgeEvents = [
+          ...(state.getStateEvents?.('m.bridge') || []),
+          ...(state.getStateEvents?.('uk.half-shot.bridge') || []),
+        ];
+
+        for (const event of bridgeEvents) {
+          const content = event.getContent?.();
+          const protocolId = content?.protocol?.id || '';
+
+          // Check for Slack protocol (mautrix-slack uses 'slack' in protocol ID)
+          if (!protocolId.includes('slack')) continue;
+
+          const workspaceName = content.network?.displayname || content.network?.name;
+          if (!workspaceName || workspaceName === 'Slack' || workspaceName === '') continue;
+
+          const channelName = content.channel?.displayname || content.channel?.name || room.name || 'Unknown Channel';
+          const workspaceId = content.network?.id ? String(content.network.id) : undefined;
+          const channelId = content.channel?.id ? String(content.channel.id) : undefined;
+
+          // Determine if this is a DM or a channel
+          // DMs typically don't have '#' prefix and may have 'dm' in channel type
+          const channelType = content.channel?.type || '';
+          const isDirect = channelType.includes('dm') || channelType.includes('im') ||
+                           (!channelName.startsWith('#') && !channelName.startsWith('C'));
+
+          // Initialize workspace if needed
+          if (!workspacesMap.has(workspaceName)) {
+            workspacesMap.set(workspaceName, {
+              workspaceName,
+              workspaceId,
+              icon: spaceIcons.get(workspaceName),
+              channels: [],
+              directMessages: [],
+            });
+          }
+
+          const workspace = workspacesMap.get(workspaceName)!;
+          if (workspaceId && !workspace.workspaceId) workspace.workspaceId = workspaceId;
+          if (!workspace.icon) workspace.icon = spaceIcons.get(workspaceName);
+
+          // Deduplicate by channelId or roomId
+          const existingChannel = workspace.channels.find(c =>
+            (channelId && c.channelId === channelId) || c.roomId === room.roomId
+          );
+          const existingDM = workspace.directMessages.find(c =>
+            (channelId && c.channelId === channelId) || c.roomId === room.roomId
+          );
+
+          if (existingChannel || existingDM) continue;
+
+          const channelInfo = {
+            roomId: room.roomId,
+            channelName: channelName.startsWith('#') ? channelName : (isDirect ? channelName : `#${channelName}`),
+            channelId,
+            isDirect,
+          };
+
+          if (isDirect) {
+            workspace.directMessages.push(channelInfo);
+          } else {
+            workspace.channels.push(channelInfo);
+          }
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to read Slack state for room ${room.roomId}:`, err);
+      }
+    }
+
+    const workspaces = Array.from(workspacesMap.values());
+    const totalChannels = workspaces.reduce((acc, w) => acc + w.channels.length, 0);
+    const totalDMs = workspaces.reduce((acc, w) => acc + w.directMessages.length, 0);
+    console.log(`[Matrix] getSlackWorkspaces: Found ${workspaces.length} workspaces with ${totalChannels} channels and ${totalDMs} DMs`);
+
+    return workspaces;
+  }, [client, mxcToHttp]);
+
   const combinedValue: MatrixBridgesContextValue = {
     sendBridgeCommand,
     bridgeStatuses,
@@ -501,6 +625,7 @@ export function MatrixBridgesProvider({
     getDiscordGuilds,
     fetchAvailableDiscordGuilds,
     bridgeDiscordGuild,
+    getSlackWorkspaces,
   };
 
   return (

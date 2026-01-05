@@ -5,7 +5,6 @@ import { getMatrixService, MatrixService } from './services/matrix/matrix-servic
 import { getBridgeManager, BridgeManager, BridgeType } from './services/matrix/bridge-manager';
 import { getIMessageBridge, IMessageBridge } from './services/matrix/imessage-bridge';
 import { getEncryptionService } from './services/matrix/encryption-service';
-import { getNextServer, EmbeddedNextServer } from './services/nextjs-server';
 import { getDiscordLoginService, DiscordLoginService } from './services/discord-login';
 import { getSlackLoginService, SlackLoginService } from './services/slack-login';
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
@@ -24,7 +23,6 @@ let tray: Tray | null = null;
 let matrixService: MatrixService | null = null;
 let bridgeManager: BridgeManager | null = null;
 let imessageBridge: IMessageBridge | null = null;
-let nextServer: EmbeddedNextServer | null = null;
 let discordLoginService: DiscordLoginService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
@@ -877,7 +875,7 @@ app.whenReady().then(async () => {
         ...details.responseHeaders,
         'Content-Security-Policy': [
           `default-src 'self' 'unsafe-inline' 'unsafe-eval' https://appmeee.com https://*.appmeee.com ${localSources}; ` +
-          `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://appmeee.com ${localSources} https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.google.com https://*.gstatic.com https://accounts.google.com; ` +
+          `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://appmeee.com ${localSources} https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.google.com https://*.gstatic.com https://accounts.google.com https://static.cloudflareinsights.com; ` +
           "worker-src 'self' blob: https://newassets.hcaptcha.com; " +
           `connect-src 'self' https://appmeee.com https://*.appmeee.com ${localSources} ${wsSources} https://api.openai.com https://*.supabase.co wss://*.supabase.co https://*.discord.com wss://*.discord.com https://*.discord.gg wss://*.discord.gg https://discord.com wss://discord.com https://*.matrix.org wss://*.matrix.org https://sentry.io wss://sentry.io https://*.sentry.io wss://*.sentry.io https://*.hcaptcha.com https://*.google.com https://*.googleapis.com https://accounts.google.com https://play.google.com; ` +
           `img-src 'self' data: https: ${isDev ? 'http://localhost:* http://127.0.0.1:*' : ''} blob:; ` +
@@ -1013,7 +1011,6 @@ app.on('before-quit', async () => {
   await bridgeManager?.stopAll();
   await imessageBridge?.stop();
   await mautrixImessageService?.stop();
-  await nextServer?.stop();
   console.log('[App] Cleanup complete');
 });
 
@@ -1036,10 +1033,10 @@ app.on('web-contents-created', (_, contents) => {
 
     // In development mode only, also allow localhost variants
     if (isDev && (
-        navigationUrl.startsWith('http://localhost:3000') ||
-        navigationUrl.startsWith('https://localhost:3000') ||
-        navigationUrl.startsWith('http://local.appmeee.com:3000') ||
-        navigationUrl.startsWith('https://local.appmeee.com:3000'))) {
+      navigationUrl.startsWith('http://localhost:3000') ||
+      navigationUrl.startsWith('https://localhost:3000') ||
+      navigationUrl.startsWith('http://local.appmeee.com:3000') ||
+      navigationUrl.startsWith('https://local.appmeee.com:3000'))) {
       return;
     }
 
@@ -1082,8 +1079,8 @@ app.on('certificate-error', (event, _webContents, url, _error, _certificate, cal
   if (isDev) {
     // In development, allow self-signed certificates for localhost
     if (url.startsWith('https://localhost:') ||
-        url.startsWith('https://127.0.0.1:') ||
-        url.startsWith('https://local.appmeee.com:')) {
+      url.startsWith('https://127.0.0.1:') ||
+      url.startsWith('https://local.appmeee.com:')) {
       event.preventDefault();
       callback(true);
       return;

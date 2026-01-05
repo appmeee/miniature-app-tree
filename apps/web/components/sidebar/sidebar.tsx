@@ -21,9 +21,11 @@ import {
   WorkspaceFlowIcon
 } from '@/components/icons/custom-icons'
 import { DiscordSidebarSection, type DiscordFilter } from './discord-sidebar-section'
+import { SlackSidebarSection, type SlackFilter } from './slack-sidebar-section'
 
 // Re-export for use by parent components
 export type { DiscordFilter } from './discord-sidebar-section'
+export type { SlackFilter } from './slack-sidebar-section'
 import {
   Tooltip,
   TooltipContent,
@@ -99,18 +101,20 @@ const channels: ChannelConfig[] = [
 interface SidebarProps {
   className?: string
   onSearchClick?: () => void
-  onChannelSelect?: (channelId: string, filter?: DiscordFilter) => void
+  onChannelSelect?: (channelId: string, filter?: DiscordFilter | SlackFilter) => void
   selectedChannel?: string
   channelCounts?: Record<string, number>
   onCollapsedChange?: (collapsed: boolean) => void
   discordFilter?: DiscordFilter
+  slackFilter?: SlackFilter
 }
 
-export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp = 'all', channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp }: SidebarProps) {
+export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp = 'all', channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp, slackFilter: slackFilterProp }: SidebarProps) {
   const { t } = useTranslation()
   // Use props directly - parent controls state via app-store
   const selectedChannel = selectedChannelProp
   const currentDiscordFilter = discordFilterProp
+  const currentSlackFilter = slackFilterProp
   const [collapsed, setCollapsed] = React.useState(false)
 
   // Notify parent when collapsed state changes
@@ -365,6 +369,33 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     onSelect={(filter) => onChannelSelect?.('discord', filter)}
                     onManageServers={() => {
                       setSelectedIntegration('discord');
+                      setIntegrationsOpen(true);
+                    }}
+                  />
+                );
+              }
+
+              // Use custom Slack section for hierarchical workspace/channel display
+              if (channel.id === 'slack') {
+                const slackStatus = bridgeStatuses['slack'];
+                const isSlackConnected = slackStatus?.connected ?? false;
+                const slackUnreadCount = channelCounts['slack'] || 0;
+
+                return (
+                  <SlackSidebarSection
+                    key={channel.id}
+                    isConnected={isSlackConnected}
+                    collapsed={collapsed}
+                    isSelected={selectedChannel === 'slack'}
+                    unreadCount={slackUnreadCount}
+                    selectedFilter={currentSlackFilter}
+                    onConnect={() => {
+                      setSelectedIntegration('slack');
+                      setIntegrationsOpen(true);
+                    }}
+                    onSelect={(filter) => onChannelSelect?.('slack', filter)}
+                    onAddWorkspace={() => {
+                      setSelectedIntegration('slack');
                       setIntegrationsOpen(true);
                     }}
                   />

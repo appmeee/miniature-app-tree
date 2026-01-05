@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
+import { useElectron } from '@/hooks/use-electron'
 import { NotificationIcon, AgentIcon, ThemeIcon } from '@/components/icons/feature-icons'
 import { CalendarPeek } from '@/components/header/calendar-peek'
 import { ContactsPeek } from '@/components/header/contacts-peek'
@@ -54,6 +55,8 @@ export function Header({
 }: HeaderProps) {
   const { t } = useTranslation()
   const { setTheme, resolvedTheme } = useTheme()
+  const { isElectron, platform } = useElectron()
+  const isMacElectron = isElectron && platform === 'darwin'
 
   return (
     <header
@@ -64,8 +67,16 @@ export function Header({
         className
       )}
     >
-      {/* Left: Logo (mobile) or Title */}
+      {/* Left: Logo + Title */}
       <div className="flex items-center gap-3 min-w-0">
+        {/* Logo - always visible on desktop, adds traffic light space on Mac Electron */}
+        <div className={cn(
+          "hidden lg:flex items-center justify-center w-12 h-10 flex-shrink-0",
+          isMacElectron && "ml-16" // Space for macOS traffic lights
+        )}>
+          <AppMeeeIcon size={28} className="text-brand-500" />
+        </div>
+
         {/* Mobile Logo */}
         <div className="lg:hidden flex items-center gap-2">
           <AppMeeeIcon size={24} className="text-brand-500 flex-shrink-0" />

@@ -7,12 +7,23 @@ interface SyncResult {
   errors: number;
   channels: number;
   skippedGuilds: number;
+  skippedOldMessages: number;
 }
 
 interface ChannelFilter {
   include?: string[];
   exclude?: string[];
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SYNC OPTIMIZATIONS
+// Discord servers can have 1000+ messages per hour in busy channels.
+// These limits prevent overwhelming the database and API.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const DEFAULT_SYNC_DAYS = 30; // Only sync messages from last 30 days by default
+const MAX_MESSAGES_PER_CHANNEL = 50; // Limit messages per channel per sync
+// Note: SKIP_BUSY_CHANNEL_THRESHOLD could be used for future busy channel detection
 
 export class DiscordSyncService {
   private client: DiscordClient;
@@ -134,7 +145,7 @@ export class DiscordSyncService {
   }
 
   async syncMessages(since?: Date): Promise<SyncResult> {
-    const result: SyncResult = { synced: 0, errors: 0, channels: 0, skippedGuilds: 0 };
+    const result: SyncResult = { synced: 0, errors: 0, channels: 0, skippedGuilds: 0, skippedOldMessages: 0 };
 
     try {
       await this.client.initialize();
@@ -143,6 +154,10 @@ export class DiscordSyncService {
       const channelResult = await this.syncChannels();
       result.channels = channelResult.synced;
       result.skippedGuilds = channelResult.skipped;
+
+      // OPTIMIZATION: Default to syncing only messages from last 30 days
+      const effectiveSince = since || new Date(Date.now() - DEFAULT_SYNC_DAYS * 24 * 60 * 60 * 1000);
+      console.log(`[Discord Sync] Syncing messages since ${effectiveSince.toISOString()}`);
 
       // Get all conversations
       const conversations = await prisma.conversation.findMany({
@@ -161,17 +176,28 @@ export class DiscordSyncService {
       // Sync messages for each conversation
       for (const conversation of conversations) {
         try {
-          const messages = await this.client.getMessages(conversation.externalId);
+          // OPTIMIZATION: Limit messages per channel
+          const messages = await this.client.getMessages(conversation.externalId, MAX_MESSAGES_PER_CHANNEL);
+
+          let channelSynced = 0;
 
           for (const discordMessage of messages) {
-            // Skip messages older than 'since' if provided
-            if (since && discordMessage.createdAt < since) {
+            // OPTIMIZATION: Skip messages older than date limit
+            if (discordMessage.createdAt < effectiveSince) {
+              result.skippedOldMessages++;
               continue;
+            }
+
+            // OPTIMIZATION: Stop if we've synced enough for this channel
+            if (channelSynced >= MAX_MESSAGES_PER_CHANNEL) {
+              console.log(`[Discord Sync] Channel ${conversation.externalId} hit message limit`);
+              break;
             }
 
             try {
               await this.saveMessage(discordMessage, conversation.channelId, conversation.id);
               result.synced++;
+              channelSynced++;
             } catch (error) {
               console.error(`Error saving Discord message ${discordMessage.id}:`, error);
               result.errors++;
@@ -180,16 +206,19 @@ export class DiscordSyncService {
 
           // Update conversation last message time
           if (messages.length > 0) {
-            const latestMessage = messages.reduce((latest, msg) =>
-              msg.createdAt > latest.createdAt ? msg : latest
-            );
+            const recentMessages = messages.filter(m => m.createdAt >= effectiveSince);
+            if (recentMessages.length > 0) {
+              const latestMessage = recentMessages.reduce((latest, msg) =>
+                msg.createdAt > latest.createdAt ? msg : latest
+              );
 
-            await prisma.conversation.update({
-              where: { id: conversation.id },
-              data: {
-                lastMessageAt: latestMessage.createdAt,
-              },
-            });
+              await prisma.conversation.update({
+                where: { id: conversation.id },
+                data: {
+                  lastMessageAt: latestMessage.createdAt,
+                },
+              });
+            }
           }
         } catch (error) {
           console.error(`Error syncing messages for conversation ${conversation.externalId}:`, error);
@@ -208,6 +237,8 @@ export class DiscordSyncService {
           lastSyncAt: new Date(),
         },
       });
+
+      console.log(`[Discord Sync] Complete: ${result.synced} synced, ${result.skippedOldMessages} skipped (old), ${result.errors} errors`);
     } catch (error) {
       console.error('Discord sync error:', error);
       throw error;
