@@ -30,6 +30,104 @@ import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
 import type { PrioritizeOutput } from '../capabilities/prioritize';
 import type { SummarizeOutput } from '../capabilities/summarize';
 
+import { getUserLimits } from '@/lib/billing/subscription';
+import type { PlanLimits } from '@/lib/billing/plans';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ANALYSIS THROTTLING & RATE LIMITING
+// Prevents excessive AI API calls by:
+// 1. Throttling per-conversation (based on user's plan)
+// 2. Rate limiting per-user (based on plan's aiAnalysesPerHour)
+// 3. Filtering for relevance (only analyze DMs, mentions, recent messages)
+//
+// Limits are now plan-based - higher tiers get more generous limits
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Default fallback limits (used if plan lookup fails)
+const DEFAULT_THROTTLE_MS = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_MAX_ANALYSES_PER_HOUR = 30;
+const DEFAULT_MAX_MESSAGE_AGE_DAYS = 30;
+
+// Track when conversations were last analyzed
+const conversationAnalysisCache = new Map<string, number>();
+
+// Track per-user analysis counts (resets hourly)
+const userAnalysisCounts = new Map<string, { count: number; resetAt: number; limit: number }>();
+
+// Cache user limits to avoid repeated DB calls
+const userLimitsCache = new Map<string, { limits: PlanLimits; expiresAt: number }>();
+const LIMITS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+// Cleanup old cache entries periodically
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, timestamp] of conversationAnalysisCache) {
+    if (now - timestamp > DEFAULT_THROTTLE_MS * 2) {
+      conversationAnalysisCache.delete(key);
+    }
+  }
+  for (const [key, data] of userLimitsCache) {
+    if (now > data.expiresAt) {
+      userLimitsCache.delete(key);
+    }
+  }
+}, 60000); // Cleanup every minute
+
+/**
+ * Get user's plan limits (with caching)
+ */
+async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
+  const cached = userLimitsCache.get(userId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.limits;
+  }
+
+  try {
+    const limits = await getUserLimits(userId);
+    userLimitsCache.set(userId, {
+      limits,
+      expiresAt: Date.now() + LIMITS_CACHE_TTL,
+    });
+    return limits;
+  } catch (error) {
+    console.error('[Orchestrator] Error fetching user limits:', error);
+    // Return default free tier limits on error
+    return {
+      aiAnalysesPerHour: DEFAULT_MAX_ANALYSES_PER_HOUR,
+      aiAnalysesPerDay: 50,
+      conversationThrottleMinutes: 5,
+      accountsPerIntegration: {
+        discord: 1, slack: 1, gmail: 1, outlook: 1,
+        whatsapp: 1, imessage: 1, signal: 1, matrix: 1,
+      },
+      discordSyncDays: DEFAULT_MAX_MESSAGE_AGE_DAYS,
+      discordMessagesPerChannel: 20,
+      discordGuildsAllowed: 2,
+      totalIntegrationsAllowed: 3,
+      smartRepliesPerDay: 10,
+      messageHistoryDays: 30,
+      autoReplyEnabled: false,
+      prioritizationEnabled: true,
+      summarizationEnabled: false,
+      webhooksEnabled: false,
+      apiAccessEnabled: false,
+      customRulesEnabled: false,
+      teamMembersAllowed: 1,
+      desktop: {
+        customThemes: false,
+        customAccentColor: false,
+        focusMode: false,
+        messageScheduling: false,
+        messageTemplates: 3,
+        quickCompose: false,
+        multiWindow: false,
+        prioritySync: false,
+        enhancedNotifications: false,
+      },
+    };
+  }
+}
+
 interface OrchestratorOptions {
   // Whether to auto-execute approved actions
   autoExecute?: boolean;
@@ -432,8 +530,118 @@ export class AgentOrchestrator {
   }
 
   /**
+   * Check if message is relevant enough to analyze
+   * Only analyze: DMs, mentions, replies to user, or high-intent messages
+   */
+  private isMessageRelevantForAnalysis(event: AgentEvent, context: AgentContext): boolean {
+    const content = event.payload?.content?.toLowerCase() || '';
+    const userName = context.user?.name?.toLowerCase() || '';
+    const userEmail = context.user?.email?.toLowerCase() || '';
+
+    // Always analyze direct messages (conversations with few participants)
+    const recentMessages = context.conversation?.recentMessages || [];
+    const uniqueSenders = new Set(recentMessages.map(m => m.sender));
+    if (uniqueSenders.size <= 2) {
+      return true; // Likely a DM or small group
+    }
+
+    // Check for user mentions
+    if (userName && content.includes(`@${userName}`)) return true;
+    if (userEmail && content.includes(userEmail.split('@')[0])) return true;
+
+    // Check for high-intent indicators
+    const highIntentPatterns = [
+      /\b(urgent|asap|important|critical|deadline|help|please|need|required)\b/i,
+      /\b(question|asking|wondering|could you|can you|would you)\b/i,
+      /\?$/, // Ends with question mark
+    ];
+
+    for (const pattern of highIntentPatterns) {
+      if (pattern.test(content)) return true;
+    }
+
+    // Skip generic/low-value messages
+    const lowValuePatterns = [
+      /^(lol|haha|nice|cool|ok|okay|sure|thanks|ty|np|gg|rip)$/i,
+      /^[\p{Emoji}\s]+$/u, // Emoji-only messages
+    ];
+
+    for (const pattern of lowValuePatterns) {
+      if (pattern.test(content.trim())) return false;
+    }
+
+    // Skip messages from busy channels (many recent messages from different senders)
+    if (uniqueSenders.size > 5 && recentMessages.length >= 10) {
+      return false; // Busy channel, probably not relevant
+    }
+
+    return true; // Default to analyzing if no clear signal
+  }
+
+  /**
+   * Check if user is within their hourly analysis rate limit (plan-based)
+   */
+  private async checkUserAnalysisRateLimit(userId: string): Promise<boolean> {
+    const now = Date.now();
+    const userData = userAnalysisCounts.get(userId);
+
+    // Get user's plan limits
+    const limits = await getCachedUserLimits(userId);
+    const maxPerHour = limits.aiAnalysesPerHour;
+
+    // -1 means unlimited
+    if (maxPerHour === -1) {
+      return true;
+    }
+
+    if (!userData || now >= userData.resetAt) {
+      // Reset or initialize counter
+      userAnalysisCounts.set(userId, {
+        count: 1,
+        resetAt: now + 60 * 60 * 1000, // Reset in 1 hour
+        limit: maxPerHour,
+      });
+      return true;
+    }
+
+    if (userData.count >= maxPerHour) {
+      console.log(`[Orchestrator] User ${userId} exceeded analysis rate limit (${userData.count}/${maxPerHour}/hr)`);
+      return false;
+    }
+
+    userData.count++;
+    return true;
+  }
+
+  /**
+   * Check if conversation was recently analyzed (throttle - plan-based)
+   */
+  private async isConversationThrottled(conversationId: string, userId: string): Promise<boolean> {
+    const lastAnalyzed = conversationAnalysisCache.get(conversationId);
+    if (!lastAnalyzed) return false;
+
+    // Get user's plan limits
+    const limits = await getCachedUserLimits(userId);
+    const throttleMs = limits.conversationThrottleMinutes * 60 * 1000;
+
+    const elapsed = Date.now() - lastAnalyzed;
+    if (elapsed < throttleMs) {
+      console.log(`[Orchestrator] Conversation ${conversationId} throttled (analyzed ${Math.round(elapsed / 1000)}s ago, throttle: ${limits.conversationThrottleMinutes}min)`);
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
    * Run background analysis (prioritize + summarize) for a message event
    * This runs in parallel with the main decision and stores results in conversation metadata
+   *
+   * OPTIMIZATIONS:
+   * - Throttle: Don't re-analyze same conversation within 5 minutes
+   * - Rate limit: Max 30 analyses per user per hour
+   * - Relevance filter: Only analyze DMs, mentions, high-intent messages
+   * - Date filter: Only summarize messages within last 30 days
    */
   async runBackgroundAnalysis(
     event: AgentEvent,
@@ -452,10 +660,45 @@ export class AgentOrchestrator {
       return;
     }
 
+    const conversationId = event.source?.conversationId;
+
+    // OPTIMIZATION 1: Check if conversation was recently analyzed (throttle - plan-based)
+    if (conversationId && await this.isConversationThrottled(conversationId, event.userId)) {
+      return;
+    }
+
+    // OPTIMIZATION 2: Check user's hourly rate limit (plan-based)
+    if (!await this.checkUserAnalysisRateLimit(event.userId)) {
+      return;
+    }
+
+    // OPTIMIZATION 3: Check if message is relevant enough to analyze
+    if (!this.isMessageRelevantForAnalysis(event, context)) {
+      console.log('[Orchestrator] Skipping analysis - message not relevant');
+      return;
+    }
+
+    // OPTIMIZATION 4: Check message age (only analyze recent messages - plan-based)
+    const messageTimestamp = event.payload?.timestamp;
+    if (messageTimestamp) {
+      const limits = await getCachedUserLimits(event.userId);
+      const messageAge = Date.now() - new Date(messageTimestamp).getTime();
+      const maxAge = limits.messageHistoryDays * 24 * 60 * 60 * 1000;
+      if (messageAge > maxAge) {
+        console.log(`[Orchestrator] Skipping analysis - message older than ${limits.messageHistoryDays} days`);
+        return;
+      }
+    }
+
+    // Mark conversation as being analyzed
+    if (conversationId) {
+      conversationAnalysisCache.set(conversationId, Date.now());
+    }
+
     console.log('[Orchestrator] Running background analysis:', {
       prioritize: !!prioritizeEnabled,
       summarize: !!summarizeEnabled,
-      conversationId: event.source?.conversationId,
+      conversationId,
     });
 
     const analysisResults: {

@@ -12,8 +12,8 @@ import {
   SlackIcon,
   DiscordIcon,
   WhatsAppIcon,
-  AppMeeeIcon,
-  IMessageIcon
+  IMessageIcon,
+  OutlookIcon,
 } from '@/components/icons/channel-icons'
 import { WorkspaceFlowIcon } from '@/components/icons/custom-icons'
 import {
@@ -22,7 +22,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useElectron } from '@/hooks/use-electron'
 
 export interface NavItem {
   id: string
@@ -34,6 +33,7 @@ export interface NavItem {
 
 const defaultChannels: NavItem[] = [
   { id: 'gmail', name: 'Gmail', icon: GmailIcon },
+  { id: 'outlook', name: 'Outlook', icon: OutlookIcon },
   { id: 'slack', name: 'Slack', icon: SlackIcon },
   { id: 'discord', name: 'Discord', icon: DiscordIcon },
   { id: 'whatsapp', name: 'WhatsApp', icon: WhatsAppIcon },
@@ -65,8 +65,6 @@ export function NavRail({
 }: NavRailProps) {
   const { t } = useTranslation()
   const { data: session } = useSession()
-  const { isElectron, platform } = useElectron()
-  const isMacElectron = isElectron && platform === 'darwin'
 
   const totalCount = Object.entries(channelCounts)
     .filter(([key]) => key.toLowerCase() !== 'gmail')
@@ -83,15 +81,7 @@ export function NavRail({
         )}
         aria-label={t('navigation.home')}
       >
-        {/* Logo */}
-        <div className={cn(
-          "flex items-center justify-center h-16 border-b border-slate-200 dark:border-gray-800",
-          isMacElectron && "pt-6"
-        )}>
-          <AppMeeeIcon size={28} className="text-brand-500" />
-        </div>
-
-        {/* Main Navigation */}
+        {/* Main Navigation - no logo section since header spans full width */}
         <div className="flex-1 flex flex-col items-center py-3 gap-1 overflow-y-auto">
           {/* All Messages */}
           <NavRailItem

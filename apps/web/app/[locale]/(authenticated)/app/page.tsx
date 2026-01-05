@@ -3,8 +3,9 @@
 import React from 'react'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 import { AppShell } from '@/components/layout/app-shell'
-import { type DiscordFilter } from '@/components/sidebar/sidebar'
+import { type DiscordFilter, type SlackFilter } from '@/components/sidebar/sidebar'
 import { DiscordSidebarSection } from '@/components/sidebar/discord-sidebar-section'
+import { SlackSidebarSection } from '@/components/sidebar/slack-sidebar-section'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
@@ -16,6 +17,7 @@ import { ContactsModal } from '@/components/header/contacts-modal'
 import { CommandPalette } from '@/components/ui/command-palette'
 import { SearchModal } from '@/components/search/search-modal'
 import { SettingsModal } from '@/components/settings/settings-modal'
+import { IntegrationsModal } from '@/components/integrations/integrations-modal'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { APP_SHORTCUTS } from '@/lib/keyboard-shortcuts'
 import { useAI } from '@/hooks/use-ai'
@@ -73,6 +75,7 @@ export default function Home() {
     selectedChannel,
     selectedConversation: storeSelectedConversation,
     discordFilter: storeDiscordFilter,
+    slackFilter: storeSlackFilter,
     channelCounts,
   } = useNavigationState()
 
@@ -95,6 +98,7 @@ export default function Home() {
   // Convert store null values to undefined for component compatibility
   const selectedConversation = storeSelectedConversation ?? undefined
   const discordFilter = (storeDiscordFilter ?? undefined) as DiscordFilter | undefined
+  const slackFilter = (storeSlackFilter ?? undefined) as SlackFilter | undefined
   const contactsOpen = contactsPanelOpen
 
   // Derived modal states from activeModal
@@ -102,6 +106,7 @@ export default function Home() {
   const searchOpen = activeModal === 'search'
   const settingsOpen = activeModal === 'settings'
   const calendarOpen = activeModal === 'calendar'
+  const integrationsOpen = activeModal === 'integrations'
 
   // Stable setter functions using React.useCallback
   const setCommandPaletteOpen = React.useCallback(
@@ -175,10 +180,12 @@ export default function Home() {
   const [radarSummary, setRadarSummary] = React.useState<RadarSummary | null>(null)
   const { resolvedTheme } = useTheme()
 
-  // Matrix bridge status for Discord connection
+  // Matrix bridge status for Discord and Slack connections
   const { bridgeStatuses } = useMatrixBridges()
   const discordStatus = bridgeStatuses['discord']
   const isDiscordConnected = discordStatus?.connected ?? false
+  const slackStatus = bridgeStatuses['slack']
+  const isSlackConnected = slackStatus?.connected ?? false
   const { mode: ambientMode } = useAmbientMode()
   const ambientStyles = ambientModeStyles[ambientMode]
 
@@ -763,6 +770,25 @@ export default function Home() {
                     </div>
                   )}
 
+                  {/* Slack Workspace/Channel Filter Panel */}
+                  {selectedChannel === 'slack' && !isMobile && (
+                    <div className={cn(
+                      "w-64 h-full border-r flex-shrink-0 overflow-hidden",
+                      isDark ? "border-gray-800 bg-gray-900/50" : "border-gray-200 bg-gray-50"
+                    )}>
+                      <SlackSidebarSection
+                        isConnected={isSlackConnected}
+                        collapsed={false}
+                        isSelected={true}
+                        unreadCount={channelCounts['slack'] || 0}
+                        selectedFilter={slackFilter}
+                        onConnect={() => openModal('integrations')}
+                        onSelect={(filter) => selectChannel('slack', filter)}
+                        onAddWorkspace={() => openModal('integrations')}
+                      />
+                    </div>
+                  )}
+
                   {/* Inbox - on mobile: hide when conversation selected */}
                   <AnimatePresence initial={false}>
                     {!inboxCollapsed && !conversationMaximized && !(isMobile && selectedConversation) && (
@@ -947,6 +973,13 @@ export default function Home() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
             initialTab={settingsTab}
+          />
+
+          {/* Integrations Modal */}
+          <IntegrationsModal
+            open={integrationsOpen}
+            onOpenChange={(open) => open ? openModal('integrations') : closeModal()}
+            initialPlatform={selectedChannel === 'slack' ? 'slack' : selectedChannel === 'discord' ? 'discord' : undefined}
           />
 
           {/* Create Event Modal */}

@@ -212,6 +212,29 @@ export interface AvailableDiscordGuild {
   bridged: boolean;
 }
 
+// Slack channel info extracted from Matrix room state
+export interface SlackChannelInfo {
+  roomId: string;
+  channelName: string;
+  // Slack channel ID if available
+  channelId?: string;
+  // Whether it's a DM/group chat vs a channel
+  isDirect?: boolean;
+}
+
+// Slack workspace info extracted from Matrix room state
+export interface SlackWorkspaceInfo {
+  workspaceName: string;
+  // Slack workspace/team ID if available
+  workspaceId?: string;
+  // Workspace icon URL from Matrix room avatar
+  icon?: string;
+  // All channels in this workspace
+  channels: SlackChannelInfo[];
+  // Direct messages in this workspace
+  directMessages: SlackChannelInfo[];
+}
+
 // All bridges context (combined)
 export interface MatrixBridgesContextValue {
   sendBridgeCommand: (bridge: BridgeType, command: string) => Promise<string>;
@@ -227,6 +250,8 @@ export interface MatrixBridgesContextValue {
   fetchAvailableDiscordGuilds: () => Promise<AvailableDiscordGuild[]>;
   // Bridge a Discord guild
   bridgeDiscordGuild: (guildId: string) => Promise<string>;
+  // Get Slack workspaces and channels from Matrix room state (fast, no bridge commands)
+  getSlackWorkspaces: () => SlackWorkspaceInfo[];
 }
 
 // Combined core context (for MatrixCoreProvider)

@@ -6,7 +6,8 @@ set -e
 echo "Checking/creating databases..."
 
 # List of databases needed by bridges
-DATABASES="synapse whatsapp discord slack telegram signal"
+# Note: bridge configs use mautrix_* naming convention
+DATABASES="synapse mautrix_whatsapp mautrix_discord mautrix_slack mautrix_telegram mautrix_signal"
 
 for db in $DATABASES; do
   echo "Checking database: $db"

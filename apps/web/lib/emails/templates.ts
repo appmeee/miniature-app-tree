@@ -431,6 +431,124 @@ export function tosUpdateBroadcastEmail(effectiveDate: string): string {
 }
 
 // ============================================
+// CONTACT SALES (User confirmation)
+// ============================================
+export function contactSalesConfirmationEmail(name: string): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">We got your message!</h1>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <p style="${baseStyles.text}">Hi ${name},<br><br>Thanks for reaching out about AppMeee Enterprise. Our sales team will be in touch within 1 business day.</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f0fdfa; border-radius: 12px;">
+          <tr>
+            <td style="padding: 24px; text-align: center;">
+              <p style="margin: 0 0 16px 0; font-size: 14px; font-weight: 600; color: #0d9488;">In the meantime, you can:</p>
+              <p style="${baseStyles.text}">• Start a free trial to explore AppMeee<br>• Check out our <a href="https://appmeee.com/pricing" style="color: #0d9488;">pricing page</a> for plan details<br>• Reply to this email with any questions</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding-bottom: 60px;">
+        <a href="https://appmeee.com/auth/signup" style="${baseStyles.button}">Start Free Trial</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">© 2025 AppMeee. All rights reserved.</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
+// CONTACT SALES (Admin notification)
+// ============================================
+export function contactSalesAdminEmail(data: {
+  name: string;
+  email: string;
+  company?: string;
+  teamSize?: string;
+  message?: string;
+  currentPlan?: string;
+}): string {
+  return emailWrapper(`
+    <tr>
+      <td align="center" style="padding-bottom: 16px;">
+        <h1 style="${baseStyles.heading}">New Enterprise Inquiry</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom: 40px;">
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f1f5f9; border-radius: 12px;">
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Name:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.name}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Email:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;"><a href="mailto:${data.email}" style="color: #0d9488;">${data.email}</a></td>
+          </tr>
+          ${data.company ? `
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Company:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.company}</td>
+          </tr>
+          ` : ''}
+          ${data.teamSize ? `
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Team Size:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.teamSize}</td>
+          </tr>
+          ` : ''}
+          ${data.currentPlan ? `
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Interest:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.currentPlan}</td>
+          </tr>
+          ` : ''}
+          <tr>
+            <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Time:</strong></td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${new Date().toISOString()}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    ${data.message ? `
+    <tr>
+      <td style="padding-bottom: 40px;">
+        <p style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #64748b;">Message:</p>
+        <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <tr>
+            <td style="padding: 20px; font-size: 14px; color: #374151; line-height: 1.6;">${data.message.replace(/\n/g, '<br>')}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    ` : ''}
+    <tr>
+      <td align="center" style="padding-bottom: 40px;">
+        <a href="mailto:${data.email}" style="${baseStyles.button}">Reply to ${data.name}</a>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <p style="${baseStyles.smallText}">AppMeee Sales Lead Notification</p>
+      </td>
+    </tr>
+  `);
+}
+
+// ============================================
 // NEW WAITLIST SIGNUP (Admin notification)
 // ============================================
 export function adminWaitlistNotificationEmail(email: string, name?: string, source?: string): string {

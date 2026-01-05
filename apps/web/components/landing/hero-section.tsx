@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { Brain, Sparkles, ArrowRight } from 'lucide-react';
-import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon, IMessageIcon } from '@/components/icons/channel-icons';
+import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon, IMessageIcon, OutlookIcon } from '@/components/icons/channel-icons';
 import Link from 'next/link';
 
 
@@ -103,11 +103,12 @@ export function StarLightHero() {
                                 {/* Left Side: Chaos (Stack of icons) */}
                                 <div className="flex-1 h-32 md:h-64 relative">
                                     {[
-                                        { Icon: GmailIcon, color: '', top: '20%', left: '10%', delay: 0 },
-                                        { Icon: SlackIcon, color: '', top: '60%', left: '30%', delay: 1 },
-                                        { Icon: WhatsAppIcon, color: '', top: '15%', left: '60%', delay: 1.5 },
-                                        { Icon: IMessageIcon, color: '', top: '45%', left: '80%', delay: 0.5 },
-                                        { Icon: DiscordIcon, color: '', top: '30%', left: '50%', delay: 2 },
+                                        { Icon: GmailIcon, color: '', top: '20%', left: '5%', delay: 0 },
+                                        { Icon: SlackIcon, color: '', top: '65%', left: '20%', delay: 1 },
+                                        { Icon: WhatsAppIcon, color: '', top: '10%', left: '45%', delay: 1.5 },
+                                        { Icon: IMessageIcon, color: '', top: '50%', left: '75%', delay: 0.5 },
+                                        { Icon: DiscordIcon, color: '', top: '25%', left: '25%', delay: 2 },
+                                        { Icon: OutlookIcon, color: '', top: '55%', left: '50%', delay: 0.8 },
                                     ].map((item, i) => (
                                         <motion.div
                                             key={i}

@@ -1051,14 +1051,23 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
 
   // Gmail status (non-Matrix integration)
   const [gmailStatus, setGmailStatus] = React.useState<{ connected: boolean; username?: string } | null>(null)
+  // Outlook status (non-Matrix integration)
+  const [outlookStatus, setOutlookStatus] = React.useState<{ connected: boolean; username?: string } | null>(null)
 
-  // Fetch Gmail status when modal opens
+  // Fetch Gmail and Outlook status when modal opens
   React.useEffect(() => {
     if (open) {
       fetch('/api/integrations/gmail/status')
         .then(res => res.ok ? res.json() : null)
         .then(data => {
           if (data) setGmailStatus({ connected: data.connected, username: data.username })
+        })
+        .catch(() => {})
+
+      fetch('/api/integrations/outlook/status')
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (data) setOutlookStatus({ connected: data.connected, username: data.username })
         })
         .catch(() => {})
     }
@@ -1071,6 +1080,19 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
       const res = await fetch('/api/integrations/gmail/disconnect', { method: 'POST' })
       if (res.ok) {
         setGmailStatus({ connected: false })
+      }
+    } finally {
+      setDisconnectingBridge(null)
+    }
+  }
+
+  // Handle Outlook disconnect
+  const handleOutlookDisconnect = async () => {
+    setDisconnectingBridge('outlook')
+    try {
+      const res = await fetch('/api/integrations/outlook/disconnect', { method: 'POST' })
+      if (res.ok) {
+        setOutlookStatus({ connected: false })
       }
     } finally {
       setDisconnectingBridge(null)
@@ -1224,17 +1246,20 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                       // Get actual connection status
                       const isMatrix = channel.id === 'matrix'
                       const isGmail = channel.id === 'gmail'
+                      const isOutlook = channel.id === 'outlook'
                       // Check bridgeStatuses for all supported bridge types
                       const supportedBridges = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'] as const
                       const isSupportedBridge = channel.bridgeType && supportedBridges.includes(channel.bridgeType as any)
                       const bridgeStatus = isSupportedBridge ? bridgeStatuses[channel.bridgeType as keyof typeof bridgeStatuses] : null
-                      // Gmail uses separate status check (non-Matrix integration)
+                      // Gmail and Outlook use separate status check (non-Matrix integrations)
                       const isConnected = isMatrix
                         ? matrixConnected
                         : isGmail
                           ? gmailStatus?.connected ?? false
-                          : bridgeStatus?.connected ?? false
-                      const connectedUsername = isGmail ? gmailStatus?.username : bridgeStatus?.username
+                          : isOutlook
+                            ? outlookStatus?.connected ?? false
+                            : bridgeStatus?.connected ?? false
+                      const connectedUsername = isGmail ? gmailStatus?.username : isOutlook ? outlookStatus?.username : bridgeStatus?.username
                       const statusText = isConnected
                         ? (connectedUsername ? `Connected as ${connectedUsername}` : 'Connected')
                         : 'Not connected'
@@ -1262,7 +1287,7 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                                   <div className="h-2 w-2 rounded-full bg-green-500" />
                                   <span className="text-sm text-muted-foreground">{statusText}</span>
                                 </div>
-                                {(isSupportedBridge || isGmail) && (
+                                {(isSupportedBridge || isGmail || isOutlook) && (
                                   <Button
                                     variant="ghost"
                                     size="icon"
@@ -1271,6 +1296,8 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
                                     onClick={async () => {
                                       if (isGmail) {
                                         await handleGmailDisconnect()
+                                      } else if (isOutlook) {
+                                        await handleOutlookDisconnect()
                                       } else {
                                         setDisconnectingBridge(channel.id)
                                         try {

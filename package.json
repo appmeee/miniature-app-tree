@@ -7,13 +7,13 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "matrix:start": "podman start appmeee-synapse-db appmeee-synapse appmeee-bridge-discord appmeee-bridge-slack appmeee-bridge-whatsapp appmeee-bridge-signal appmeee-bridge-telegram",
-    "matrix:stop": "podman stop appmeee-bridge-telegram appmeee-bridge-signal appmeee-bridge-whatsapp appmeee-bridge-slack appmeee-bridge-discord appmeee-synapse appmeee-synapse-db",
+    "matrix:start": "docker start appmeee-synapse-db appmeee-synapse appmeee-bridge-discord appmeee-bridge-slack appmeee-bridge-whatsapp appmeee-bridge-signal",
+    "matrix:stop": "docker stop appmeee-bridge-signal appmeee-bridge-whatsapp appmeee-bridge-slack appmeee-bridge-discord appmeee-synapse appmeee-synapse-db",
     "matrix:restart": "pnpm matrix:stop && pnpm matrix:start",
-    "matrix:status": "podman ps -a --format 'table {{.Names}}\t{{.Status}}' --filter name=appmeee",
-    "matrix:logs": "podman logs -f appmeee-synapse",
-    "matrix:up": "podman compose -f docker/docker-compose.yml up -d",
-    "matrix:down": "podman compose -f docker/docker-compose.yml down"
+    "matrix:status": "docker ps -a --format 'table {{.Names}}\t{{.Status}}' --filter name=appmeee",
+    "matrix:logs": "docker logs -f appmeee-synapse",
+    "matrix:up": "docker compose -f docker/docker-compose.yml up -d",
+    "matrix:down": "docker compose -f docker/docker-compose.yml down"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

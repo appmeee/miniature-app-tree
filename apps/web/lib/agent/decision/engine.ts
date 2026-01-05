@@ -31,6 +31,103 @@ const DEFAULT_OPTIONS: Required<DecisionEngineOptions> = {
   fallbackMinConfidence: 0.5,
 };
 
+// ═══════════════════════════════════════════════════════════════════════════
+// IMPORTANCE FILTERING FOR AUTO-REPLY
+// Only auto-reply to messages that are actually important
+// This saves AI API calls and prevents spammy/unwanted auto-replies
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Check if a message is important enough to warrant auto-reply
+ * Uses cheap heuristics to filter out low-value messages
+ */
+function isMessageImportantForReply(event: AgentEvent, context: AgentContext): { important: boolean; reason: string } {
+  const content = event.payload?.content?.trim() || '';
+
+  // Skip very short messages
+  if (content.length < 15) {
+    return { important: false, reason: 'Message too short' };
+  }
+
+  const lowercaseContent = content.toLowerCase();
+
+  // Skip low-value/casual messages
+  const casualPatterns = [
+    /^(lol|haha|nice|cool|ok|okay|sure|thanks|ty|np|gg|rip|yes|no|yeah|nah|yep|nope|k|kk)$/i,
+    /^[\p{Emoji}\s]+$/u, // Emoji-only
+    /^(hi|hey|hello|yo|sup|good morning|good night|gn|gm|morning)$/i,
+    /^(brb|gtg|afk|bbl|ttyl|idk|nvm|wb)$/i, // Chat abbreviations
+    /^\+1$/i, // Just +1
+  ];
+
+  for (const pattern of casualPatterns) {
+    if (pattern.test(content)) {
+      return { important: false, reason: 'Casual/acknowledgment message' };
+    }
+  }
+
+  // Direct messages (small conversations) are more likely important
+  const recentMessages = context.conversation?.recentMessages || [];
+  const uniqueSenders = new Set(recentMessages.map(m => m.sender));
+  const isDM = uniqueSenders.size <= 2;
+
+  // Check if message requires a response (questions, requests)
+  const requiresResponsePatterns = [
+    /\?$/, // Ends with question mark
+    /\b(can you|could you|would you|will you|please|help|need)\b/i,
+    /\b(what|when|where|who|how|why)\s/i, // Question words
+    /\b(urgent|asap|important|critical|deadline)\b/i,
+    /\b(meeting|call|schedule|tomorrow|today)\b/i,
+  ];
+
+  let requiresResponse = false;
+  for (const pattern of requiresResponsePatterns) {
+    if (pattern.test(lowercaseContent)) {
+      requiresResponse = true;
+      break;
+    }
+  }
+
+  // For DMs, we're more lenient
+  if (isDM) {
+    // DMs with requests or questions are important
+    if (requiresResponse) {
+      return { important: true, reason: 'DM with question/request' };
+    }
+    // DMs that are reasonably long might need a response
+    if (content.length > 100) {
+      return { important: true, reason: 'Long DM message' };
+    }
+  }
+
+  // For group chats, only respond to messages that clearly require response
+  if (!isDM) {
+    // Check if user is mentioned
+    const userName = context.user?.name?.toLowerCase() || '';
+    const userEmail = context.user?.email?.toLowerCase() || '';
+
+    const userMentioned = (userName && lowercaseContent.includes(`@${userName}`)) ||
+                          (userEmail && lowercaseContent.includes(userEmail.split('@')[0]));
+
+    if (userMentioned && requiresResponse) {
+      return { important: true, reason: 'User mentioned with question/request' };
+    }
+
+    // Busy channels (5+ participants) - only respond if directly asked
+    if (uniqueSenders.size > 5) {
+      return { important: false, reason: 'Busy channel - not directly asked' };
+    }
+
+    // For smaller groups, respond if it requires response
+    if (requiresResponse) {
+      return { important: true, reason: 'Group message requiring response' };
+    }
+  }
+
+  // Default: not important enough for auto-reply
+  return { important: false, reason: 'No clear response needed' };
+}
+
 export class DecisionEngine {
   private options: Required<DecisionEngineOptions>;
   private capabilities: Map<AgentAction, AgentCapability>;
@@ -223,6 +320,17 @@ export class DecisionEngine {
     // Check if in manual mode
     if (context.controlMode === 'MANUAL') {
       return { canProceed: false, warnings: ['Manual mode active'] };
+    }
+
+    // OPTIMIZATION: Check if message is important enough for auto-reply
+    // This saves AI API calls by filtering out low-value messages early
+    if (event.type === 'message') {
+      const importanceCheck = isMessageImportantForReply(event, context);
+      if (!importanceCheck.important) {
+        console.log('[DecisionEngine] Skipping - message not important:', importanceCheck.reason);
+        return { canProceed: false, warnings: [importanceCheck.reason] };
+      }
+      console.log('[DecisionEngine] Message is important:', importanceCheck.reason);
     }
 
     // Check operating hours

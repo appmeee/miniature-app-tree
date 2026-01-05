@@ -120,10 +120,41 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     return false;
   }, [setBridgeConnected, onSuccess]);
 
-  // Poll for login completion by sending login command to check status
+  // Detect login success by checking for WhatsApp portal rooms
+  const checkForPortalRooms = useCallback((): { found: boolean; phoneNumber?: string } => {
+    if (!client) return { found: false };
+
+    try {
+      const rooms = client.getRooms();
+      // Look for portal rooms with WhatsApp ghost users (format: @whatsapp_+1234567890:server)
+      for (const room of rooms) {
+        const members = room.getJoinedMembers();
+        for (const member of members) {
+          const userId = member.userId as string;
+          // Match WhatsApp ghost user pattern
+          const whatsappMatch = userId.match(/@whatsapp_(\+?\d+):/);
+          if (whatsappMatch) {
+            console.log('[WhatsApp Login] Found portal room with WhatsApp user:', userId);
+            return { found: true, phoneNumber: whatsappMatch[1] };
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[WhatsApp Login] Error checking portal rooms:', err);
+    }
+    return { found: false };
+  }, [client]);
+
+  // Track initial room count to detect new rooms
+  const initialRoomCountRef = useRef<number | null>(null);
+
+  // Poll for login completion using multiple detection methods
   const startPolling = useCallback(() => {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    // Track initial state for comparison
+    initialRoomCountRef.current = client?.getRooms().length ?? 0;
 
     let pollCount = 0;
     const maxPolls = 60; // 60 polls * 3s = 3 minutes
@@ -141,7 +172,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return;
       }
 
-      // First check local status
+      // Method 1: Check local bridge status
       const status = bridgeStatuses['whatsapp'];
       if (status?.connected) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -150,7 +181,35 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return;
       }
 
-      // Send login qr command - returns status if already logged in
+      // Method 2: Check for new portal rooms (strong indicator of successful login)
+      // WhatsApp bridge creates portal rooms after successful login
+      const portalCheck = checkForPortalRooms();
+      if (portalCheck.found) {
+        console.log('[WhatsApp Login] Detected login via portal room, phone:', portalCheck.phoneNumber);
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        setBridgeConnected('whatsapp', true, portalCheck.phoneNumber);
+        setState({ status: 'success', qrData: null, error: null });
+        onSuccess();
+        return;
+      }
+
+      // Method 3: Check if room count increased significantly (bridge creating portals)
+      const currentRoomCount = client?.getRooms().length ?? 0;
+      if (initialRoomCountRef.current !== null && currentRoomCount > initialRoomCountRef.current + 2) {
+        console.log('[WhatsApp Login] Room count increased from', initialRoomCountRef.current, 'to', currentRoomCount);
+        // Rooms increased, likely portal creation - recheck for portal rooms
+        const secondCheck = checkForPortalRooms();
+        if (secondCheck.found) {
+          console.log('[WhatsApp Login] Confirmed login via room increase + portal detection');
+          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+          setBridgeConnected('whatsapp', true, secondCheck.phoneNumber);
+          setState({ status: 'success', qrData: null, error: null });
+          onSuccess();
+          return;
+        }
+      }
+
+      // Method 4: Send login qr command - returns status if already logged in
       try {
         const response = await sendBridgeCommand('whatsapp', 'login qr');
         console.log('[WhatsApp Login] Poll response:', response?.substring(0, 100));
@@ -177,7 +236,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return s;
       });
     }, 180000);
-  }, [bridgeStatuses, onSuccess, sendBridgeCommand, checkLoginSuccess]);
+  }, [bridgeStatuses, onSuccess, sendBridgeCommand, checkLoginSuccess, checkForPortalRooms, client, setBridgeConnected]);
 
   // Initiate QR login
   const initiateLogin = useCallback(async () => {

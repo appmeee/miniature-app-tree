@@ -1,0 +1,398 @@
+/**
+ * Subscription Plans & Pricing
+ *
+ * Defines the different subscription tiers and their limits.
+ * These limits control AI API usage, sync frequency, and features.
+ */
+
+export type PlanId = 'free' | 'pro' | 'business' | 'enterprise';
+
+export interface PlanLimits {
+  // AI Analysis limits
+  aiAnalysesPerHour: number;
+  aiAnalysesPerDay: number;
+  conversationThrottleMinutes: number; // How often same conversation can be re-analyzed
+
+  // Per-Integration Account Limits
+  // Users can connect multiple accounts per platform based on their plan
+  // -1 means unlimited
+  accountsPerIntegration: {
+    discord: number;      // Discord accounts (bot connections)
+    slack: number;        // Slack workspaces
+    gmail: number;        // Gmail accounts
+    outlook: number;      // Outlook/Microsoft accounts
+    whatsapp: number;     // WhatsApp accounts (via Matrix bridge)
+    imessage: number;     // iMessage accounts (requires macOS)
+    signal: number;       // Signal accounts (via Matrix bridge)
+    matrix: number;       // Matrix accounts
+  };
+
+  // Discord-specific limits
+  discordSyncDays: number; // How far back to sync messages
+  discordMessagesPerChannel: number; // Max messages per channel per sync
+  discordGuildsAllowed: number; // Max Discord servers per account
+
+  // General limits
+  totalIntegrationsAllowed: number; // Total number of connected accounts across all platforms
+  smartRepliesPerDay: number;
+  messageHistoryDays: number; // How long to keep message history
+
+  // Features
+  autoReplyEnabled: boolean;
+  prioritizationEnabled: boolean;
+  summarizationEnabled: boolean;
+  webhooksEnabled: boolean;
+  apiAccessEnabled: boolean;
+  customRulesEnabled: boolean;
+  teamMembersAllowed: number;
+
+  // Desktop Premium Features
+  desktop: {
+    customThemes: boolean;           // Access to premium themes (Nord, Solarized, etc.)
+    customAccentColor: boolean;      // Pick custom accent color
+    focusMode: boolean;              // Distraction-free mode
+    messageScheduling: boolean;      // Schedule messages for later
+    messageTemplates: number;        // Number of saved templates (-1 = unlimited)
+    quickCompose: boolean;           // Global hotkey to compose
+    multiWindow: boolean;            // Multiple chat windows
+    prioritySync: boolean;           // Faster sync polling
+    enhancedNotifications: boolean;  // Quick-reply from notification
+  };
+}
+
+export interface Plan {
+  id: PlanId;
+  name: string;
+  description: string;
+  priceMonthly: number; // USD
+  priceYearly: number; // USD (annual price)
+  limits: PlanLimits;
+  features: string[];
+  highlighted?: boolean; // For UI display
+  badge?: string; // e.g., "Most Popular"
+}
+
+/**
+ * Plan definitions with limits
+ * These should be kept in sync with your payment provider (Stripe, etc.)
+ */
+export const PLANS: Record<PlanId, Plan> = {
+  free: {
+    id: 'free',
+    name: 'Free',
+    description: 'For personal use and trying out AppMeee',
+    priceMonthly: 0,
+    priceYearly: 0,
+    limits: {
+      // Very conservative AI limits to stay within free tier APIs
+      aiAnalysesPerHour: 10,
+      aiAnalysesPerDay: 50,
+      conversationThrottleMinutes: 30, // Only re-analyze every 30 min
+
+      // Per-integration account limits (1 account each for free)
+      accountsPerIntegration: {
+        discord: 1,
+        slack: 1,
+        gmail: 1,
+        outlook: 1,
+        whatsapp: 1,
+        imessage: 1,
+        signal: 1,
+        matrix: 1,
+      },
+
+      // Limited Discord sync
+      discordSyncDays: 7,
+      discordMessagesPerChannel: 20,
+      discordGuildsAllowed: 2,
+
+      // General limits
+      totalIntegrationsAllowed: 3, // Can only connect 3 platforms total
+      smartRepliesPerDay: 10,
+      messageHistoryDays: 30,
+
+      // Features
+      autoReplyEnabled: false, // Manual only
+      prioritizationEnabled: true,
+      summarizationEnabled: false,
+      webhooksEnabled: false,
+      apiAccessEnabled: false,
+      customRulesEnabled: false,
+      teamMembersAllowed: 1,
+
+      // Desktop - Basic only
+      desktop: {
+        customThemes: false,
+        customAccentColor: false,
+        focusMode: false,
+        messageScheduling: false,
+        messageTemplates: 3,
+        quickCompose: false,
+        multiWindow: false,
+        prioritySync: false,
+        enhancedNotifications: false,
+      },
+    },
+    features: [
+      '3 platform connections',
+      '1 account per platform',
+      'Basic unified inbox',
+      'Message prioritization',
+      '30-day message history',
+    ],
+  },
+
+  pro: {
+    id: 'pro',
+    name: 'Pro',
+    description: 'For professionals who need smart automation',
+    priceMonthly: 12,
+    priceYearly: 99, // ~$8.25/mo
+    limits: {
+      aiAnalysesPerHour: 60,
+      aiAnalysesPerDay: 500,
+      conversationThrottleMinutes: 5,
+
+      // Pro gets 3 accounts per platform
+      accountsPerIntegration: {
+        discord: 3,
+        slack: 3,
+        gmail: 3,
+        outlook: 3,
+        whatsapp: 2,
+        imessage: 1, // Limited by device
+        signal: 2,
+        matrix: 3,
+      },
+
+      discordSyncDays: 30,
+      discordMessagesPerChannel: 100,
+      discordGuildsAllowed: 10,
+
+      totalIntegrationsAllowed: 15, // Total accounts across all platforms
+      smartRepliesPerDay: 100,
+      messageHistoryDays: 90,
+
+      autoReplyEnabled: true,
+      prioritizationEnabled: true,
+      summarizationEnabled: true,
+      webhooksEnabled: false,
+      apiAccessEnabled: false,
+      customRulesEnabled: true,
+      teamMembersAllowed: 1,
+
+      // Desktop - Pro features
+      desktop: {
+        customThemes: true,            // Premium themes unlocked
+        customAccentColor: true,       // Custom accent color
+        focusMode: true,               // Focus mode
+        messageScheduling: true,       // Schedule messages
+        messageTemplates: 20,          // 20 templates
+        quickCompose: true,            // Global hotkey
+        multiWindow: false,            // Business+ only
+        prioritySync: true,            // Faster polling
+        enhancedNotifications: true,   // Quick-reply
+      },
+    },
+    features: [
+      'Up to 15 total connections',
+      '3 accounts per platform',
+      'AI-powered smart replies',
+      'Conversation summaries',
+      'Auto-reply for important messages',
+      '90-day message history',
+      'Custom rules & filters',
+      'Desktop themes & personalization',
+    ],
+    highlighted: true,
+    badge: 'Most Popular',
+  },
+
+  business: {
+    id: 'business',
+    name: 'Business',
+    description: 'Per-user pricing for growing teams',
+    priceMonthly: 45,
+    priceYearly: 399, // ~$33/mo per user
+    limits: {
+      aiAnalysesPerHour: 200,
+      aiAnalysesPerDay: 2000,
+      conversationThrottleMinutes: 2,
+
+      // Business gets 10 accounts per platform
+      accountsPerIntegration: {
+        discord: 10,
+        slack: 10,
+        gmail: 10,
+        outlook: 10,
+        whatsapp: 5,
+        imessage: 2,
+        signal: 5,
+        matrix: 10,
+      },
+
+      discordSyncDays: 90,
+      discordMessagesPerChannel: 500,
+      discordGuildsAllowed: 50,
+
+      totalIntegrationsAllowed: 50, // Total accounts across all platforms
+      smartRepliesPerDay: 500,
+      messageHistoryDays: 365,
+
+      autoReplyEnabled: true,
+      prioritizationEnabled: true,
+      summarizationEnabled: true,
+      webhooksEnabled: true,
+      apiAccessEnabled: true,
+      customRulesEnabled: true,
+      teamMembersAllowed: 5,
+
+      // Desktop - Business features (all Pro + multi-window)
+      desktop: {
+        customThemes: true,
+        customAccentColor: true,
+        focusMode: true,
+        messageScheduling: true,
+        messageTemplates: 100,         // 100 templates
+        quickCompose: true,
+        multiWindow: true,             // Multiple chat windows
+        prioritySync: true,
+        enhancedNotifications: true,
+      },
+    },
+    features: [
+      'Up to 50 total connections',
+      '10 accounts per platform',
+      'Webhook integrations (n8n, Zapier)',
+      'Full API access',
+      '1-year message history',
+      'Up to 5 team members',
+      'Priority support',
+      'Multi-window desktop mode',
+    ],
+  },
+
+  enterprise: {
+    id: 'enterprise',
+    name: 'Enterprise',
+    description: 'Custom solutions for organizations',
+    priceMonthly: 99,
+    priceYearly: 899, // ~$75/mo
+    limits: {
+      aiAnalysesPerHour: 1000,
+      aiAnalysesPerDay: 10000,
+      conversationThrottleMinutes: 1,
+
+      // Enterprise gets unlimited accounts
+      accountsPerIntegration: {
+        discord: -1,
+        slack: -1,
+        gmail: -1,
+        outlook: -1,
+        whatsapp: -1,
+        imessage: -1,
+        signal: -1,
+        matrix: -1,
+      },
+
+      discordSyncDays: 365,
+      discordMessagesPerChannel: 1000,
+      discordGuildsAllowed: -1, // Unlimited
+
+      totalIntegrationsAllowed: -1, // Unlimited
+      smartRepliesPerDay: -1, // Unlimited
+      messageHistoryDays: -1, // Unlimited
+
+      autoReplyEnabled: true,
+      prioritizationEnabled: true,
+      summarizationEnabled: true,
+      webhooksEnabled: true,
+      apiAccessEnabled: true,
+      customRulesEnabled: true,
+      teamMembersAllowed: -1, // Unlimited
+
+      // Desktop - Enterprise (everything unlimited)
+      desktop: {
+        customThemes: true,
+        customAccentColor: true,
+        focusMode: true,
+        messageScheduling: true,
+        messageTemplates: -1,          // Unlimited templates
+        quickCompose: true,
+        multiWindow: true,
+        prioritySync: true,
+        enhancedNotifications: true,
+      },
+    },
+    features: [
+      'Unlimited connections',
+      'Unlimited accounts per platform',
+      'Unlimited team members',
+      'Full message history',
+      'Dedicated support',
+      'Custom SLAs',
+      'SSO/SAML support',
+      'On-premise option',
+      'All desktop premium features',
+      'Dedicated feature prioritization',
+    ],
+  },
+};
+
+/**
+ * Get plan by ID
+ */
+export function getPlan(planId: PlanId): Plan {
+  return PLANS[planId] || PLANS.free;
+}
+
+/**
+ * Get all plans for display
+ */
+export function getAllPlans(): Plan[] {
+  return Object.values(PLANS);
+}
+
+/**
+ * Check if a limit is unlimited (-1)
+ */
+export function isUnlimited(limit: number): boolean {
+  return limit === -1;
+}
+
+/**
+ * Format price for display
+ */
+export function formatPrice(price: number, period: 'monthly' | 'yearly' = 'monthly'): string {
+  if (price === 0) return 'Free';
+  return `$${price}/${period === 'monthly' ? 'mo' : 'yr'}`;
+}
+
+/**
+ * Calculate savings for yearly plan
+ */
+export function calculateYearlySavings(plan: Plan): { savings: number; percentage: number } {
+  const monthlyTotal = plan.priceMonthly * 12;
+  const savings = monthlyTotal - plan.priceYearly;
+  const percentage = Math.round((savings / monthlyTotal) * 100);
+  return { savings, percentage };
+}
+
+/**
+ * Get desktop premium features for a plan
+ */
+export function getDesktopFeatures(planId: PlanId): PlanLimits['desktop'] {
+  const plan = getPlan(planId);
+  return plan.limits.desktop;
+}
+
+/**
+ * Check if user has access to a specific desktop feature
+ */
+export function hasDesktopFeature(
+  planId: PlanId,
+  feature: keyof PlanLimits['desktop']
+): boolean | number {
+  const desktop = getDesktopFeatures(planId);
+  return desktop[feature];
+}

@@ -53,6 +53,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   const [status, setStatus] = useState<LoginStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
+  const [connectedWorkspace, setConnectedWorkspace] = useState<string | null>(null);
 
   // Check if extension is installed
   useEffect(() => {
@@ -190,10 +191,17 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           `login token ${credentials.token} ${credentials.cookie}`
         );
 
+        console.log('[SlackLogin] Bridge response:', bridgeResponse);
+
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
+          // Extract workspace name from response
+          // mautrix-slack format: "Successfully logged into <team> as <user>"
+          const workspaceMatch = bridgeResponse.match(/logged (?:into|in to) (.+?)(?: as |$)/i);
+          const workspaceName = workspaceMatch?.[1]?.trim() || undefined;
+          console.log('[SlackLogin] Extracted workspace name:', workspaceName, 'from match:', workspaceMatch);
+          setConnectedWorkspace(workspaceName ?? null);
           setStatus('success');
-          const usernameMatch = bridgeResponse.match(/logged in (?:as |to )?([^\s]+)/i);
-          setBridgeConnected('slack', true, usernameMatch?.[1]);
+          setBridgeConnected('slack', true, workspaceName);
           onSuccess();
         } else {
           setStatus('error');
@@ -229,10 +237,17 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           `login token ${result.token} ${result.cookie}`
         );
 
+        console.log('[SlackLogin] Browser login bridge response:', bridgeResponse);
+
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
+          // Extract workspace name from response
+          // mautrix-slack format: "Successfully logged into <team> as <user>"
+          const workspaceMatch = bridgeResponse.match(/logged (?:into|in to) (.+?)(?: as |$)/i);
+          const workspaceName = workspaceMatch?.[1]?.trim() || undefined;
+          console.log('[SlackLogin] Extracted workspace name:', workspaceName, 'from match:', workspaceMatch);
+          setConnectedWorkspace(workspaceName ?? null);
           setStatus('success');
-          const usernameMatch = bridgeResponse.match(/logged in (?:as |to )?([^\s]+)/i);
-          setBridgeConnected('slack', true, usernameMatch?.[1]);
+          setBridgeConnected('slack', true, workspaceName);
           onSuccess();
         } else {
           setStatus('error');
@@ -299,7 +314,11 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
           <CheckCircle className="h-8 w-8 text-green-600" />
         </div>
-        <p className="font-medium text-green-700">Connected successfully!</p>
+        <p className="font-medium text-green-700">
+          {connectedWorkspace
+            ? `Connected to ${connectedWorkspace}!`
+            : 'Connected successfully!'}
+        </p>
       </div>
     );
   }

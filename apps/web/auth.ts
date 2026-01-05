@@ -7,10 +7,11 @@ import Discord from 'next-auth/providers/discord';
 import { prisma } from '@/lib/db/prisma';
 import bcrypt from 'bcryptjs';
 
-// Check if we're on a production HTTPS deployment (not localhost)
+// Check if we're on a production HTTPS deployment (not localhost or local dev)
 const isProductionHttps = process.env.NEXTAUTH_URL?.startsWith('https://') &&
   !process.env.NEXTAUTH_URL?.includes('localhost') &&
-  !process.env.NEXTAUTH_URL?.includes('127.0.0.1');
+  !process.env.NEXTAUTH_URL?.includes('127.0.0.1') &&
+  !process.env.NEXTAUTH_URL?.includes('local.appmeee.com');
 
 // For localhost (including HTTPS localhost), use simple cookie names without prefixes
 // __Host- and __Secure- prefixes have strict requirements that don't work well with localhost

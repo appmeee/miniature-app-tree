@@ -3,6 +3,9 @@ import { auth } from '@/auth';
 import { GmailClient } from '@/lib/integrations/gmail/client';
 import { z } from 'zod';
 import { google } from 'googleapis';
+import { prisma } from '@/lib/db/prisma';
+import { ChannelType } from '@prisma/client';
+import { canAddIntegrationAccount, canAddAnyIntegration } from '@/lib/billing/subscription';
 
 // Gmail OAuth configuration
 const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -37,6 +40,41 @@ export async function GET(request: NextRequest) {
 
     // If no code, initiate OAuth flow
     if (!code) {
+      // ═══════════════════════════════════════════════════════════════════════
+      // PLAN-BASED LIMIT CHECK (PRE-OAUTH)
+      // Prevents users from starting OAuth if they've hit their account limit
+      // ═══════════════════════════════════════════════════════════════════════
+      const [gmailChannelCount, totalChannelCount] = await Promise.all([
+        prisma.channel.count({
+          where: { userId: session.user.id, type: ChannelType.GMAIL, isActive: true },
+        }),
+        prisma.channel.count({
+          where: { userId: session.user.id, isActive: true },
+        }),
+      ]);
+
+      // Check per-integration limit
+      const integrationCheck = await canAddIntegrationAccount(
+        session.user.id,
+        'gmail',
+        gmailChannelCount
+      );
+      if (!integrationCheck.allowed) {
+        console.warn(`[Gmail OAuth] User ${session.user.id} blocked: ${integrationCheck.reason}`);
+        return NextResponse.redirect(
+          new URL(`/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || 'Limit reached')}`, request.url)
+        );
+      }
+
+      // Check total integrations limit
+      const totalCheck = await canAddAnyIntegration(session.user.id, totalChannelCount);
+      if (!totalCheck.allowed) {
+        console.warn(`[Gmail OAuth] User ${session.user.id} blocked (total): ${totalCheck.reason}`);
+        return NextResponse.redirect(
+          new URL(`/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || 'Limit reached')}`, request.url)
+        );
+      }
+
       const gmailClient = new GmailClient(session.user.id);
 
       // Create state parameter
@@ -63,6 +101,40 @@ export async function GET(request: NextRequest) {
         // Verify user matches
         if (stateData.userId !== session.user.id) {
           throw new Error('State mismatch');
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // PLAN-BASED LIMIT CHECK (POST-OAUTH) - SECURITY
+        // Double-check limits in callback to prevent race conditions/timing attacks
+        // User might have added accounts elsewhere while OAuth was in progress
+        // ═══════════════════════════════════════════════════════════════════════
+        const [gmailChannelCount, totalChannelCount] = await Promise.all([
+          prisma.channel.count({
+            where: { userId: session.user.id, type: ChannelType.GMAIL, isActive: true },
+          }),
+          prisma.channel.count({
+            where: { userId: session.user.id, isActive: true },
+          }),
+        ]);
+
+        const integrationCheck = await canAddIntegrationAccount(
+          session.user.id,
+          'gmail',
+          gmailChannelCount
+        );
+        if (!integrationCheck.allowed) {
+          console.warn(`[Gmail OAuth] Callback blocked - user ${session.user.id} hit limit during OAuth: ${integrationCheck.reason}`);
+          return NextResponse.redirect(
+            new URL(`/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || 'Limit reached')}`, request.url)
+          );
+        }
+
+        const totalCheck = await canAddAnyIntegration(session.user.id, totalChannelCount);
+        if (!totalCheck.allowed) {
+          console.warn(`[Gmail OAuth] Callback blocked - user ${session.user.id} hit total limit during OAuth: ${totalCheck.reason}`);
+          return NextResponse.redirect(
+            new URL(`/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || 'Limit reached')}`, request.url)
+          );
         }
 
         // Exchange code for tokens and get user profile

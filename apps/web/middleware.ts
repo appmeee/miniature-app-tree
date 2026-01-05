@@ -96,7 +96,7 @@ export async function middleware(request: NextRequest) {
   const pathnameWithoutLocale = pathname.replace(`/${pathnameLocale}`, '') || '/'
 
   // Public paths that don't require authentication
-  const publicPaths = ['/', '/auth/signin', '/auth/signup', '/auth/error', '/.well-known', '/status', '/download', '/privacy', '/terms']
+  const publicPaths = ['/', '/auth/signin', '/auth/signup', '/auth/error', '/.well-known', '/status', '/download', '/privacy', '/terms', '/api/integrations']
   const isPublicPath = publicPaths.some(path =>
     path === '/' ? pathnameWithoutLocale === '/' : pathnameWithoutLocale.startsWith(path)
   )

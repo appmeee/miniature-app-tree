@@ -79,42 +79,42 @@ export function AppShell({
 
   return (
     <div className={cn(
-      "flex h-screen w-full overflow-hidden",
+      "flex flex-col h-screen w-full overflow-hidden",
       "bg-slate-50 dark:bg-gray-950",
       className
     )}>
-      {/* Desktop Nav Rail */}
-      <NavRail
-        selectedChannel={selectedChannel}
-        channelCounts={channelCounts}
-        channelConnected={channelConnected}
+      {/* Full-width Header spanning entire top */}
+      <Header
+        className={cn(isMacElectron && "pt-7")}
+        title={headerTitle}
+        subtitle={headerSubtitle}
         agentActive={agentActive}
-        onChannelSelect={onChannelSelect}
-        onSettingsClick={onSettingsClick}
-        onAddChannelClick={onAddChannelClick}
+        agentProcessing={agentProcessing}
+        pendingActionsCount={pendingActions.length}
+        onSearchClick={onSearchClick}
+        onCommandPaletteClick={onCommandPaletteClick}
         onAgentClick={onAgentClick}
+        onNotificationsClick={onNotificationsClick}
+        onOpenFullCalendar={onOpenFullCalendar}
+        onOpenFullContacts={onOpenFullContacts}
+        onSelectContact={onSelectContact}
       />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Header */}
-        <Header
-          className={cn(isMacElectron && "pt-7")}
-          title={headerTitle}
-          subtitle={headerSubtitle}
+      {/* Below header: NavRail + Main Content */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Desktop Nav Rail */}
+        <NavRail
+          selectedChannel={selectedChannel}
+          channelCounts={channelCounts}
+          channelConnected={channelConnected}
           agentActive={agentActive}
-          agentProcessing={agentProcessing}
-          pendingActionsCount={pendingActions.length}
-          onSearchClick={onSearchClick}
-          onCommandPaletteClick={onCommandPaletteClick}
+          onChannelSelect={onChannelSelect}
+          onSettingsClick={onSettingsClick}
+          onAddChannelClick={onAddChannelClick}
           onAgentClick={onAgentClick}
-          onNotificationsClick={onNotificationsClick}
-          onOpenFullCalendar={onOpenFullCalendar}
-          onOpenFullContacts={onOpenFullContacts}
-          onSelectContact={onSelectContact}
         />
 
-        {/* Content */}
+        {/* Main Content Area */}
         <main className={cn(
           "flex-1 overflow-hidden relative",
           // Add bottom padding on mobile for nav bar

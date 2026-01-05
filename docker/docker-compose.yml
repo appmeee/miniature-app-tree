@@ -2,6 +2,8 @@
 # Synapse homeserver + all mautrix bridges
 # Based on best practices from https://github.com/matrix-org/synapse
 
+name: appmeee-synapse-local
+
 services:
   # PostgreSQL Database for Synapse and Bridges
   synapse-db:
@@ -45,7 +47,10 @@ services:
 
   # Matrix Homeserver
   synapse:
-    image: matrixdotorg/synapse:latest
+    build:
+      context: ./synapse
+      dockerfile: Dockerfile
+    image: appmeee-synapse:latest
     container_name: appmeee-synapse
     restart: unless-stopped
     depends_on:
