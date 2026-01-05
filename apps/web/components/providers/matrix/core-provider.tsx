@@ -3,14 +3,12 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
-import { MATRIX_CONFIG, BRIDGE_BOTS } from '@/lib/matrix/client';
+import { MATRIX_CONFIG } from '@/lib/matrix/client';
 import type {
   MatrixClient,
   Room,
   MatrixCoreContextValue,
-  ReadReceipt,
   SecuritySetupPhase,
-  NewMessageNotification,
 } from './types';
 import {
   SYNC_STORE_NAME,
@@ -19,6 +17,12 @@ import {
 } from './constants';
 import { detectBridgeType } from './utils/bridge-detection';
 import { syncMessageToPrisma } from './utils/sync';
+
+// Import extracted helpers and hooks
+import { verifyAndSignDevice, isAuthError } from './helpers/crypto-helpers';
+import { useReadReceipts } from './hooks/use-read-receipts';
+import { useDisappearingMessages } from './hooks/use-disappearing-messages';
+import { useMessaging } from './hooks/use-messaging';
 
 // Create the core context
 const MatrixCoreContext = createContext<MatrixCoreContextValue | null>(null);
@@ -38,13 +42,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const [isCryptoEnabled, setIsCryptoEnabled] = useState(false);
   const [cryptoVersion, setCryptoVersion] = useState<string | null>(null);
 
-  // Read receipt privacy state (true = private/hidden from others)
-  // Initialize with false to avoid hydration mismatch, then load from localStorage in useEffect
-  const [readReceiptPrivacy, setReadReceiptPrivacyState] = useState<boolean>(false);
-
-  // Disappearing messages state (MSC3827 room retention policies)
-  const [roomRetentionPolicies, setRoomRetentionPolicies] = useState<Record<string, number | null>>({});
-
   // Security setup state (4S / Secret Storage)
   const [securitySetupPhase, setSecuritySetupPhase] = useState<SecuritySetupPhase>('idle');
   const [securitySetupError, setSecuritySetupError] = useState<string | null>(null);
@@ -60,47 +57,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const currentDeviceIdRef = useRef<string | null>(null);
   const roomCacheRef = useRef<Record<string, string>>({});
   const isHandlingAuthError = useRef(false); // Prevent infinite loops during token refresh
-  const notificationCallbackRef = useRef<((notification: NewMessageNotification) => void) | null>(null);
-
-  // Load read receipt privacy from localStorage after hydration (avoids SSR mismatch)
-  useEffect(() => {
-    const stored = localStorage.getItem('matrix-read-receipt-privacy');
-    if (stored === 'true') {
-      setReadReceiptPrivacyState(true);
-    }
-  }, []);
-
-  // Helper to detect authentication errors
-  const isAuthError = useCallback((error: unknown): boolean => {
-    const err = error as {
-      httpStatus?: number;
-      errcode?: string;
-      data?: { errcode?: string };
-      message?: string;
-      name?: string;
-    };
-
-    // Check HTTP status
-    if (err?.httpStatus === 401) return true;
-
-    // Check Matrix error codes
-    if (err?.errcode === 'M_UNKNOWN_TOKEN') return true;
-    if (err?.data?.errcode === 'M_UNKNOWN_TOKEN') return true;
-
-    // Check error message
-    const message = err?.message?.toLowerCase() || String(error).toLowerCase();
-    if (
-      message.includes('invalid access token') ||
-      message.includes('[401]') ||
-      message.includes('m_unknown_token') ||
-      message.includes('unauthorized')
-    ) {
-      return true;
-    }
-
-    return false;
-  }, []);
-
   // Load SDK dynamically
   const loadSdk = useCallback(async () => {
     if (sdkRef.current) return sdkRef.current;
@@ -329,6 +285,11 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
     }
   }, [client, loadSdk]);
+
+  // Initialize extracted hooks for modular functionality
+  const readReceipts = useReadReceipts({ client });
+  const disappearingMessages = useDisappearingMessages({ client });
+  const messaging = useMessaging({ client, ensureRoomCryptoRegistered });
 
   // Get or create DM room with a user
   const getOrCreateDMRoom = useCallback(async (targetUserId: string): Promise<string> => {
@@ -785,6 +746,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               },
             });
             console.log('[Matrix Crypto] Cross-signing bootstrapped successfully');
+
+            // Verify device is cross-signed after initial bootstrap
+            const deviceVerified = await verifyAndSignDevice(matrixClient, crypto);
+            if (deviceVerified) {
+              console.log('[Matrix Crypto] Device is cross-signed after initial bootstrap ✓');
+            } else {
+              console.warn('[Matrix Crypto] Device could not be cross-signed after bootstrap');
+            }
           } else {
             console.log('[Matrix Crypto] Cross-signing already set up, skipping bootstrap');
           }
@@ -1369,13 +1338,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           console.log('[Matrix] New message in room:', roomId, 'from:', sender);
 
           // Trigger notification for new inbound messages (not from self)
-          if (sender !== matrixClient.getUserId() && notificationCallbackRef.current) {
+          if (sender !== matrixClient.getUserId() && messaging.notificationCallbackRef.current) {
             const senderMember = room?.getMember(sender);
             const members = room?.getJoinedMembers?.() || [];
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const bridgeType = detectBridgeType(members.map((m: any) => ({ userId: m.userId, displayName: m.name })));
 
-            notificationCallbackRef.current({
+            messaging.notificationCallbackRef.current({
               roomId,
               eventId: eventId,
               sender,
@@ -1519,6 +1488,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
                 },
               });
               console.log('[Matrix Crypto] Cross-signing keys loaded successfully');
+
+              // Verify device is cross-signed (critical for bridge trust)
+              const deviceVerified = await verifyAndSignDevice(matrixClient, crypto);
+              if (!deviceVerified) {
+                console.warn('[Matrix Crypto] Device could not be cross-signed after keys loaded');
+              }
 
               // Load the session backup private key from secret storage
               // This is essential for decrypting messages from backup
@@ -1883,373 +1858,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     return room?.hasEncryptionStateEvent() ?? false;
   }, [client]);
 
-  // Send message
-  const sendMessage = useCallback(async (roomId: string, message: string, replyToEventId?: string, retryCount = 0) => {
-    if (!client) throw new Error('Not connected to Matrix');
-
-    let room = client.getRoom(roomId);
-
-    // Pre-check: If room is not available locally, try to join it first
-    if (!room && retryCount === 0) {
-      console.log(`[Matrix] Room ${roomId} not in local state, attempting to join...`);
-      try {
-        await client.joinRoom(roomId);
-        // Wait for sync to update local state
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        room = client.getRoom(roomId);
-        if (room) {
-          console.log(`[Matrix] Successfully joined room ${roomId}`);
-        }
-      } catch (joinErr) {
-        console.warn(`[Matrix] Could not join room ${roomId}:`, joinErr);
-        // Continue anyway - the send will fail with a proper error
-      }
-    }
-
-    const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
-
-    if (isEncrypted && room) {
-      console.log(`[Matrix] Room ${roomId} is encrypted, preparing to encrypt...`);
-      try {
-        await ensureRoomCryptoRegistered(room);
-
-        const crypto = client.getCrypto();
-        if (crypto) {
-          const members = room.getJoinedMembers();
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const memberIds = members.map((m: any) => m.userId);
-
-          // Find bridge bot users - they need special handling for E2E
-          const bridgeBotIds = memberIds.filter((id: string) =>
-            id.includes('bot:') ||
-            Object.values(BRIDGE_BOTS).some(botId => id === botId)
-          );
-
-          console.log(`[Matrix] Downloading keys for ${memberIds.length} room members (${bridgeBotIds.length} bridge bots)...`);
-
-          // Download device keys with forced refresh via crypto API
-          const deviceInfo = await crypto.getUserDeviceInfo(memberIds, true);
-
-          // Log device info for debugging
-          for (const botId of bridgeBotIds) {
-            const botDevices = deviceInfo.get(botId);
-            if (botDevices && botDevices.size > 0) {
-              console.log(`[Matrix] Bridge bot ${botId} has ${botDevices.size} device(s)`);
-              for (const [deviceId] of botDevices) {
-                console.log(`[Matrix]   - Device: ${deviceId}`);
-              }
-            } else {
-              console.log(`[Matrix] Bridge bot ${botId} has no known devices - keys may not be shared`);
-            }
-          }
-
-          console.log(`[Matrix] Device keys downloaded for room members`);
-
-          // Small delay to ensure crypto backend has processed device keys
-          await new Promise(resolve => setTimeout(resolve, 100));
-
-          await crypto.prepareToEncrypt(room);
-          console.log(`[Matrix] Encryption prepared for room ${roomId}`);
-        }
-      } catch (err) {
-        console.warn(`[Matrix] Failed to prepare encryption for room ${roomId}:`, err);
-      }
-    }
-
-    try {
-      const content: Record<string, unknown> = {
-        msgtype: 'm.text',
-        body: message,
-      };
-
-      if (replyToEventId) {
-        const replyEvent = room?.findEventById(replyToEventId);
-        const replyBody = replyEvent?.getContent()?.body || '';
-        const replySender = replyEvent?.getSender() || '';
-
-        content.body = `> <${replySender}> ${replyBody.split('\n')[0]}\n\n${message}`;
-        content.format = 'org.matrix.custom.html';
-        content.formatted_body = `<mx-reply><blockquote><a href="https://matrix.to/#/${roomId}/${replyToEventId}">In reply to</a> <a href="https://matrix.to/#/${replySender}">${replySender}</a><br/>${replyBody}</blockquote></mx-reply>${message}`;
-        content['m.relates_to'] = {
-          'm.in_reply_to': {
-            event_id: replyToEventId,
-          },
-        };
-      }
-
-      await client.sendMessage(roomId, content);
-    } catch (err: unknown) {
-      const error = err as { errcode?: string; message?: string; data?: { errcode?: string; error?: string } };
-      const errCode = error?.errcode || error?.data?.errcode;
-      const errMsg = error?.message || error?.data?.error || String(err);
-
-      if ((errCode === 'M_FORBIDDEN' && errMsg.includes('not in room')) && retryCount === 0) {
-        console.log(`[Matrix] Not in room ${roomId}, attempting to rejoin...`);
-
-        try {
-          await client.joinRoom(roomId);
-          console.log(`[Matrix] Successfully rejoined room ${roomId}, retrying send...`);
-          await new Promise(resolve => setTimeout(resolve, 500));
-          return sendMessage(roomId, message, replyToEventId, 1);
-        } catch (joinErr: unknown) {
-          const joinErrMsg = (joinErr as { message?: string; data?: { error?: string } })?.message || (joinErr as { data?: { error?: string } })?.data?.error || String(joinErr);
-          console.error(`[Matrix] Failed to rejoin room ${roomId}:`, joinErrMsg);
-
-          console.log(`[Matrix] Marking stale room for cleanup: ${roomId}`);
-
-          try {
-            await fetch('/api/matrix/rooms', {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ roomIds: [roomId] }),
-            });
-            console.log(`[Matrix] Stale room ${roomId} removed from database`);
-          } catch (cleanupErr) {
-            console.error(`[Matrix] Failed to cleanup stale room:`, cleanupErr);
-          }
-
-          throw new Error('This conversation is no longer available. The contact may need to message you again to start a new conversation.');
-        }
-      }
-
-      throw err;
-    }
-  }, [client, ensureRoomCryptoRegistered]);
-
-  // Send attachment
-  const sendAttachment = useCallback(async (
-    roomId: string,
-    file: File,
-    progressCallback?: (percent: number) => void
-  ): Promise<string> => {
-    if (!client) throw new Error('Not connected to Matrix');
-
-    const room = client.getRoom(roomId);
-    const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
-
-    let msgtype: string;
-    if (file.type.startsWith('image/')) {
-      msgtype = 'm.image';
-    } else if (file.type.startsWith('video/')) {
-      msgtype = 'm.video';
-    } else if (file.type.startsWith('audio/')) {
-      msgtype = 'm.audio';
-    } else {
-      msgtype = 'm.file';
-    }
-
-    if (isEncrypted && room) {
-      try {
-        await ensureRoomCryptoRegistered(room);
-        const crypto = client.getCrypto();
-        if (crypto) {
-          const members = room.getJoinedMembers();
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const memberIds = members.map((m: any) => m.userId);
-          await crypto.getUserDeviceInfo(memberIds, true);
-          await crypto.prepareToEncrypt(room);
-        }
-      } catch (err) {
-        console.warn(`[Matrix] Failed to prepare encryption for attachment:`, err);
-      }
-    }
-
-    try {
-      console.log(`[Matrix] Uploading file: ${file.name} (${file.size} bytes, ${file.type})`);
-
-      const uploadResponse = await client.uploadContent(file, {
-        name: file.name,
-        progressHandler: (progress: { loaded: number; total: number }) => {
-          if (progressCallback && progress.total > 0) {
-            progressCallback(Math.round((progress.loaded / progress.total) * 100));
-          }
-        },
-      });
-
-      const mxcUrl = uploadResponse.content_uri;
-      console.log(`[Matrix] File uploaded, MXC URL: ${mxcUrl}`);
-
-      const content: Record<string, unknown> = {
-        msgtype,
-        body: file.name,
-        url: mxcUrl,
-        info: {
-          size: file.size,
-          mimetype: file.type,
-        },
-      };
-
-      if (msgtype === 'm.image' && typeof window !== 'undefined') {
-        try {
-          const dimensions = await getImageDimensions(file);
-          (content.info as Record<string, unknown>).w = dimensions.width;
-          (content.info as Record<string, unknown>).h = dimensions.height;
-        } catch {
-          // Ignore dimension errors
-        }
-      }
-
-      await client.sendMessage(roomId, content);
-      console.log(`[Matrix] Attachment sent successfully`);
-
-      return mxcUrl;
-    } catch (err) {
-      console.error(`[Matrix] Failed to send attachment:`, err);
-      throw err;
-    }
-  }, [client, ensureRoomCryptoRegistered]);
-
-  // Helper to get image dimensions
-  const getImageDimensions = (file: File): Promise<{ width: number; height: number }> => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        resolve({ width: img.width, height: img.height });
-        URL.revokeObjectURL(img.src);
-      };
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
-    });
-  };
-
-  // Register callback for new message notifications
-  const onNewMessageNotification = useCallback((callback: ((notification: NewMessageNotification) => void) | null) => {
-    notificationCallbackRef.current = callback;
-  }, []);
-
-  // Read receipt functions
-  const setReadReceiptPrivacy = useCallback((isPrivate: boolean) => {
-    setReadReceiptPrivacyState(isPrivate);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('matrix-read-receipt-privacy', String(isPrivate));
-    }
-    console.log(`[Matrix] Read receipt privacy set to: ${isPrivate ? 'private' : 'public'}`);
-  }, []);
-
-  const sendReadReceipt = useCallback(async (roomId: string, eventId: string) => {
-    if (!client) {
-      console.warn('[Matrix] Cannot send read receipt: not connected');
-      return;
-    }
-
-    try {
-      const room = client.getRoom(roomId);
-      if (!room) {
-        console.warn('[Matrix] Cannot send read receipt: room not found');
-        return;
-      }
-
-      const event = room.findEventById(eventId);
-      if (!event) {
-        console.warn('[Matrix] Cannot send read receipt: event not found');
-        return;
-      }
-
-      const receiptType = readReceiptPrivacy ? 'm.read.private' : 'm.read';
-      await client.sendReadReceipt(event, receiptType);
-      console.log(`[Matrix] Sent ${receiptType} receipt for event ${eventId}`);
-    } catch (err) {
-      console.error('[Matrix] Failed to send read receipt:', err);
-    }
-  }, [client, readReceiptPrivacy]);
-
-  const getReadReceipts = useCallback((roomId: string, eventId: string): ReadReceipt[] => {
-    if (!client) return [];
-
-    try {
-      const room = client.getRoom(roomId);
-      if (!room) return [];
-
-      const event = room.findEventById(eventId);
-      if (!event) return [];
-
-      const receipts = room.getReceiptsForEvent(event);
-      if (!receipts || !receipts.length) return [];
-
-      return receipts
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .filter((r: any) => r.type === 'm.read')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .map((r: any) => {
-          const member = room.getMember(r.userId);
-          return {
-            userId: r.userId,
-            displayName: member?.name,
-            avatarUrl: member?.getAvatarUrl?.(client.baseUrl, 24, 24, 'crop', false),
-            timestamp: r.data?.ts || Date.now(),
-          };
-        })
-        .filter((r: ReadReceipt) => r.userId !== client.getUserId());
-    } catch (err) {
-      console.error('[Matrix] Failed to get read receipts:', err);
-      return [];
-    }
-  }, [client]);
-
-  // MSC3827 Disappearing Messages Functions
-  const getDisappearingTimer = useCallback((roomId: string): number | null => {
-    if (roomRetentionPolicies[roomId] !== undefined) {
-      return roomRetentionPolicies[roomId];
-    }
-
-    if (!client) return null;
-
-    try {
-      const room = client.getRoom(roomId);
-      if (!room) return null;
-
-      const retentionEvent = room.currentState?.getStateEvents('m.room.retention', '');
-      if (retentionEvent) {
-        const content = retentionEvent.getContent();
-        const maxLifetime = content?.max_lifetime;
-        if (typeof maxLifetime === 'number' && maxLifetime > 0) {
-          return maxLifetime;
-        }
-      }
-    } catch (err) {
-      console.error('[Matrix] Failed to get disappearing timer:', err);
-    }
-
-    return null;
-  }, [client, roomRetentionPolicies]);
-
-  const setDisappearingTimer = useCallback(async (roomId: string, durationMs: number | null): Promise<void> => {
-    if (!client) {
-      throw new Error('Not connected to Matrix');
-    }
-
-    try {
-      const room = client.getRoom(roomId);
-      if (!room) {
-        throw new Error('Room not found');
-      }
-
-      console.log(`[Matrix] Setting disappearing timer for room ${roomId}:`, durationMs);
-
-      const retentionContent = durationMs !== null
-        ? {
-            max_lifetime: durationMs,
-            min_lifetime: 0,
-          }
-        : {
-            max_lifetime: 0,
-          };
-
-      await client.sendStateEvent(roomId, 'm.room.retention', retentionContent, '');
-
-      setRoomRetentionPolicies(prev => ({
-        ...prev,
-        [roomId]: durationMs,
-      }));
-
-      console.log(`[Matrix] Disappearing timer set successfully for room ${roomId}`);
-    } catch (err) {
-      console.error('[Matrix] Failed to set disappearing timer:', err);
-      throw err;
-    }
-  }, [client]);
-
   // Security setup functions
   const createSecretStorageWithPassphrase = useCallback(async (passphrase: string): Promise<{ recoveryKey: string } | null> => {
     if (!client) {
@@ -2299,6 +1907,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       console.log('[Matrix Crypto] Secret storage bootstrapped with passphrase');
+
+      // Verify device is cross-signed (critical for bridge trust)
+      const deviceVerified = await verifyAndSignDevice(client, crypto);
+      if (!deviceVerified) {
+        console.warn('[Matrix Crypto] Device could not be cross-signed after passphrase setup');
+      }
 
       // Save recovery key to server for cross-platform access
       const matrixUserId = client.getUserId();
@@ -2379,6 +1993,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       console.log('[Matrix Crypto] Secret storage bootstrapped with generated key');
 
+      // Verify device is cross-signed (critical for bridge trust)
+      const deviceVerified = await verifyAndSignDevice(client, crypto);
+      if (!deviceVerified) {
+        console.warn('[Matrix Crypto] Device could not be cross-signed after generated key setup');
+      }
+
       try {
         const matrixUserId = client.getUserId();
         if (matrixUserId && recoveryKey.encodedPrivateKey) {
@@ -2442,7 +2062,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
         },
       });
-      console.log('[Matrix Crypto] Device verified via cross-signing');
+
+      // Verify device is actually cross-signed (critical for bridge trust)
+      const isDeviceVerified = await verifyAndSignDevice(client, crypto);
+      if (!isDeviceVerified) {
+        console.warn('[Matrix Crypto] Device could not be cross-signed - bridges may reject messages');
+      }
 
       try {
         const matrixUserId = client.getUserId();
@@ -2520,6 +2145,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             },
           });
 
+          // Verify device is cross-signed (critical for bridge trust)
+          const deviceVerified = await verifyAndSignDevice(client, crypto);
+          if (!deviceVerified) {
+            console.warn('[Matrix Crypto] Device could not be cross-signed after server key restore');
+          }
+
           // Cache locally
           const matrixUserId = client.getUserId();
           if (matrixUserId) {
@@ -2596,7 +2227,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
         },
       });
-      console.log('[Matrix Crypto] Device verified via cross-signing');
+
+      // Verify device is actually cross-signed (critical for bridge trust)
+      const isDeviceVerified = await verifyAndSignDevice(client, crypto);
+      if (!isDeviceVerified) {
+        console.warn('[Matrix Crypto] Device could not be cross-signed - bridges may reject messages');
+      }
 
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
 
@@ -2656,19 +2292,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         rooms,
         getRoom,
         isRoomEncrypted,
-        sendMessage,
-        sendAttachment,
-        // Notification callback
-        onNewMessageNotification,
-        // Read receipts
-        sendReadReceipt,
-        getReadReceipts,
-        readReceiptPrivacy,
-        setReadReceiptPrivacy,
-        // Disappearing messages (MSC3827)
-        getDisappearingTimer,
-        setDisappearingTimer,
-        roomRetentionPolicies,
+        // Messaging (from hook)
+        sendMessage: messaging.sendMessage,
+        sendAttachment: messaging.sendAttachment,
+        onNewMessageNotification: messaging.onNewMessageNotification,
+        // Read receipts (from hook)
+        sendReadReceipt: readReceipts.sendReadReceipt,
+        getReadReceipts: readReceipts.getReadReceipts,
+        readReceiptPrivacy: readReceipts.readReceiptPrivacy,
+        setReadReceiptPrivacy: readReceipts.setReadReceiptPrivacy,
+        // Disappearing messages MSC3827 (from hook)
+        getDisappearingTimer: disappearingMessages.getDisappearingTimer,
+        setDisappearingTimer: disappearingMessages.setDisappearingTimer,
+        roomRetentionPolicies: disappearingMessages.roomRetentionPolicies,
         // Internal helpers for bridges provider
         getOrCreateDMRoom,
         ensureRoomCryptoRegistered,

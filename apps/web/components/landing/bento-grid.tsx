@@ -1,44 +1,46 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { Terminal, Clock } from 'lucide-react';
 import {
-    Zap,
-    Terminal,
-    ShieldCheck,
-    MessageSquare,
-    Clock
-} from 'lucide-react';
+    CuteLightningIcon,
+    CuteEncryptionIcon,
+    CuteMessageIcon
+} from '@/components/icons/pricing-icons';
 
 const features = [
     {
         key: 'prioritize',
         title: 'Ruthless Prioritization',
         desc: 'The agent learns who matters. VIPs skip the line; noise gets muted.',
-        icon: Zap,
+        icon: CuteLightningIcon,
         colSpan: 'md:col-span-2',
         gradient: 'from-amber-500/20 to-orange-600/20',
         border: 'border-amber-500/20',
-        text: 'text-amber-400'
+        text: 'text-amber-400',
+        isCuteIcon: true
     },
     {
         key: 'encryption',
         title: 'End-to-End Encrypted',
         desc: 'Your messages are private. Always.',
-        icon: ShieldCheck,
+        icon: CuteEncryptionIcon,
         colSpan: 'md:col-span-1',
         gradient: 'from-emerald-500/20 to-teal-600/20',
         border: 'border-emerald-500/20',
-        text: 'text-emerald-400'
+        text: 'text-emerald-400',
+        isCuteIcon: true
     },
     {
         key: 'reply',
         title: 'Drafts That Sound Like You',
         desc: 'AI that adapts to your tone, slang, and brevity.',
-        icon: MessageSquare,
+        icon: CuteMessageIcon,
         colSpan: 'md:col-span-1',
         gradient: 'from-blue-500/20 to-indigo-600/20',
         border: 'border-blue-500/20',
-        text: 'text-blue-400'
+        text: 'text-blue-400',
+        isCuteIcon: true
     },
     {
         key: 'summary',
@@ -48,7 +50,8 @@ const features = [
         colSpan: 'md:col-span-2',
         gradient: 'from-purple-500/20 to-pink-600/20',
         border: 'border-purple-500/20',
-        text: 'text-purple-400'
+        text: 'text-purple-400',
+        isCuteIcon: false
     },
 ];
 
@@ -108,7 +111,11 @@ export function StarLightBento() {
 
                             <div className="relative z-10 h-full flex flex-col justify-between">
                                 <div className={`w-12 h-12 rounded-2xl bg-white dark:bg-slate-950/50 border border-slate-100 dark:border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
-                                    <feature.icon className={`w-6 h-6 ${feature.text}`} />
+                                    {feature.isCuteIcon ? (
+                                        <feature.icon size={32} animated />
+                                    ) : (
+                                        <feature.icon className={`w-6 h-6 ${feature.text}`} />
+                                    )}
                                 </div>
 
                                 <div>
@@ -129,9 +136,10 @@ export function StarLightBento() {
                     >
                         <div className="bg-white dark:bg-slate-950 rounded-[22px] p-8 flex flex-col md:flex-row items-center justify-around gap-8 text-center h-full">
                             {[
-                                { value: '150ms', label: 'Latency' },
+                                { value: 'Real Time', label: 'Sync' },
                                 { value: 'Zero', label: 'Data Sold' },
-                                { value: '100%', label: 'Open Source' },
+                                { value: 'Agentic', label: 'AI Native' },
+                                { value: 'ZDR', label: 'Data Policy' },
                             ].map((stat) => (
                                 <div key={stat.label}>
                                     <div className="text-3xl md:text-5xl font-bold text-slate-900 dark:text-white mb-2 tracking-tight">{stat.value}</div>

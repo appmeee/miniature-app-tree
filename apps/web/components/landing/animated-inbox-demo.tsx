@@ -1,0 +1,934 @@
+'use client';
+
+import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState, useRef, ComponentType } from 'react';
+import {
+  Search, Calendar, Bell, Sparkles, Star, MoreHorizontal,
+  Send, Pencil, Filter, ChevronLeft, Check, Zap, ListChecks, FileText
+} from 'lucide-react';
+import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon, OutlookIcon } from '@/components/icons/channel-icons';
+import { AppLogo } from '@/components/icons/app-logo';
+
+interface IconProps {
+  className?: string;
+  size?: number;
+}
+
+interface Message {
+  id: number;
+  avatar: string;
+  avatarColor: string;
+  name: string;
+  preview: string;
+  platform: string;
+  Icon: ComponentType<IconProps>;
+  urgent?: boolean;
+  priority?: 'high' | 'medium' | 'low';
+}
+
+type RadarView = 'default' | 'prioritize' | 'summarize' | 'extract' | 'smart_reply';
+
+const messages: Message[] = [
+  {
+    id: 1,
+    avatar: 'S',
+    avatarColor: 'bg-teal-500',
+    name: 'Sarah Chen',
+    preview: 'Hey! Can you review the new logo variants?',
+    platform: 'slack',
+    Icon: SlackIcon,
+    urgent: true,
+    priority: 'high',
+  },
+  {
+    id: 2,
+    avatar: 'A',
+    avatarColor: 'bg-orange-500',
+    name: 'AWS Billing',
+    preview: 'Your invoice for December 2024 is now...',
+    platform: 'gmail',
+    Icon: GmailIcon,
+    priority: 'high',
+  },
+  {
+    id: 3,
+    avatar: 'J',
+    avatarColor: 'bg-blue-500',
+    name: 'Jennifer Park',
+    preview: 'RE: Q1 Planning Meeting - Can we reschedule?',
+    platform: 'outlook',
+    Icon: OutlookIcon,
+    priority: 'medium',
+  },
+  {
+    id: 4,
+    avatar: 'M',
+    avatarColor: 'bg-emerald-500',
+    name: 'Mike Johnson',
+    preview: 'Anyone know how to properly handle...',
+    platform: 'discord',
+    Icon: DiscordIcon,
+    priority: 'low',
+  },
+  {
+    id: 5,
+    avatar: 'M',
+    avatarColor: 'bg-rose-500',
+    name: 'Mom',
+    preview: 'Are you coming to dinner on Sunday?',
+    platform: 'imessage',
+    Icon: IMessageIcon,
+    priority: 'high',
+  },
+  {
+    id: 6,
+    avatar: 'A',
+    avatarColor: 'bg-amber-500',
+    name: 'Alex Rivera',
+    preview: 'Sent you the photos from the offsite!',
+    platform: 'whatsapp',
+    Icon: WhatsAppIcon,
+    priority: 'low',
+  },
+];
+
+const channels = [
+  { name: 'All Messages', key: 'all', count: 6, Icon: null },
+  { name: 'Gmail', key: 'gmail', count: 1, Icon: GmailIcon },
+  { name: 'Outlook', key: 'outlook', count: 1, Icon: OutlookIcon },
+  { name: 'Slack', key: 'slack', count: 1, Icon: SlackIcon },
+  { name: 'Discord', key: 'discord', count: 1, Icon: DiscordIcon },
+  { name: 'iMessage', key: 'imessage', count: 1, Icon: IMessageIcon },
+  { name: 'WhatsApp', key: 'whatsapp', count: 1, Icon: WhatsAppIcon },
+];
+
+const calendarEvents = [
+  { time: '10:00 AM', title: 'Team Sync', type: 'zoom', color: 'bg-blue-500' },
+  { time: '11:30 AM', title: 'Design Review', type: 'figma', color: 'bg-purple-500' },
+  { time: '2:00 PM', title: 'Client Call', type: 'phone', color: 'bg-green-500' },
+  { time: '4:00 PM', title: 'Wrap Up', type: 'meet', color: 'bg-orange-500' },
+];
+
+const aiReplies: Record<number, string> = {
+  0: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.",
+  1: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.",
+  2: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.",
+  3: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.",
+  4: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.",
+  5: "These look amazing! Thanks for sharing. The sunset shots are my favorite.",
+};
+
+export function AnimatedInboxDemo() {
+  const [selectedMessage, setSelectedMessage] = useState<number | null>(null);
+  const [typingText, setTypingText] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [sentMessages, setSentMessages] = useState<Set<number>>(new Set());
+  const [showCursor, setShowCursor] = useState(false);
+  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [radarView, setRadarView] = useState<RadarView>('default');
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedChannel, setSelectedChannel] = useState(0);
+  const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
+  const typingRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Stop auto-play and resume timer
+  const pauseAutoPlay = () => {
+    setIsAutoPlaying(false);
+    setShowCursor(false);
+    if (autoPlayRef.current) {
+      clearTimeout(autoPlayRef.current);
+    }
+    // Resume auto-play after 10 seconds of no interaction
+    autoPlayRef.current = setTimeout(() => {
+      setIsAutoPlaying(true);
+    }, 10000);
+  };
+
+  // Handle message selection
+  const handleMessageClick = (index: number) => {
+    pauseAutoPlay();
+    setShowCalendar(false);
+    setRadarView('default');
+
+    setSelectedMessage(index);
+    setTypingText('');
+    setIsTyping(true);
+
+    // Clear any existing typing animation
+    if (typingRef.current) {
+      clearInterval(typingRef.current);
+    }
+
+    // Start typing the AI reply
+    const reply = aiReplies[index] || "Thanks for your message! I'll get back to you shortly.";
+    let i = 0;
+    typingRef.current = setInterval(() => {
+      if (i <= reply.length) {
+        setTypingText(reply.slice(0, i));
+        i++;
+      } else {
+        setIsTyping(false);
+        if (typingRef.current) clearInterval(typingRef.current);
+      }
+    }, 25);
+  };
+
+  // Handle radar view changes
+  const handleRadarClick = (view: RadarView) => {
+    pauseAutoPlay();
+    setShowCalendar(false);
+    setRadarView(view);
+  };
+
+  // Handle calendar toggle
+  const handleCalendarClick = () => {
+    pauseAutoPlay();
+    setShowCalendar(!showCalendar);
+  };
+
+  // Handle channel selection
+  const handleChannelClick = (index: number) => {
+    pauseAutoPlay();
+    setSelectedChannel(index);
+  };
+
+  // Handle send
+  const handleSend = () => {
+    if (selectedMessage !== null) {
+      setSentMessages(prev => new Set(prev).add(selectedMessage));
+      // Brief delay then move to next message or close
+      setTimeout(() => {
+        const nextMessage = selectedMessage < messages.length - 1 ? selectedMessage + 1 : null;
+        if (nextMessage !== null) {
+          handleMessageClick(nextMessage);
+        } else {
+          setSelectedMessage(null);
+          setTypingText('');
+        }
+      }, 1500);
+    }
+  };
+
+  // Comprehensive auto-play animation
+  useEffect(() => {
+    if (!isAutoPlaying) return;
+
+    let isCancelled = false;
+
+    // Position coordinates for various UI elements (approximate for responsive layout)
+    const positions = {
+      // Messages in inbox (stacked vertically)
+      messages: [
+        { x: 620, y: 190 },
+        { x: 620, y: 250 },
+        { x: 620, y: 310 },
+        { x: 620, y: 370 },
+        { x: 620, y: 430 },
+      ],
+      // Send button in detail panel
+      sendButton: { x: 1020, y: 490 },
+      // AI buttons in Priority Radar panel
+      prioritize: { x: 280, y: 270 },
+      summarize: { x: 360, y: 270 },
+      extract: { x: 280, y: 305 },
+      smartReply: { x: 360, y: 305 },
+      radarBack: { x: 250, y: 220 },
+      // Calendar button in header
+      calendar: { x: 950, y: 75 },
+      // Channels in sidebar
+      channels: [
+        { x: 100, y: 200 },
+        { x: 100, y: 225 },
+        { x: 100, y: 250 },
+        { x: 100, y: 275 },
+        { x: 100, y: 300 },
+        { x: 100, y: 325 },
+      ],
+    };
+
+    const runAutoPlay = async () => {
+      if (isCancelled) return;
+
+      // Reset state at start of cycle
+      setSelectedMessage(null);
+      setTypingText('');
+      setRadarView('default');
+      setShowCalendar(false);
+      setSelectedChannel(0);
+      setSentMessages(new Set());
+
+      // Phase 1: Show calendar
+      setShowCursor(true);
+      setCursorPos(positions.calendar);
+      await delay(1200);
+      if (isCancelled || !isAutoPlaying) return;
+      setShowCalendar(true);
+      await delay(2500);
+      if (isCancelled || !isAutoPlaying) return;
+      setShowCalendar(false);
+
+      // Phase 2: Click through AI buttons
+      // Prioritize
+      setCursorPos(positions.prioritize);
+      await delay(800);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('prioritize');
+      await delay(2000);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Back to default, then Summarize
+      setCursorPos(positions.radarBack);
+      await delay(500);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('default');
+      await delay(400);
+      if (isCancelled || !isAutoPlaying) return;
+
+      setCursorPos(positions.summarize);
+      await delay(600);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('summarize');
+      await delay(2000);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Back to default, then Extract
+      setCursorPos(positions.radarBack);
+      await delay(500);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('default');
+      await delay(400);
+      if (isCancelled || !isAutoPlaying) return;
+
+      setCursorPos(positions.extract);
+      await delay(600);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('extract');
+      await delay(2000);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Back to default, then Smart Reply
+      setCursorPos(positions.radarBack);
+      await delay(500);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('default');
+      await delay(400);
+      if (isCancelled || !isAutoPlaying) return;
+
+      setCursorPos(positions.smartReply);
+      await delay(600);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('smart_reply');
+      await delay(2000);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Reset radar view
+      setCursorPos(positions.radarBack);
+      await delay(500);
+      if (isCancelled || !isAutoPlaying) return;
+      setRadarView('default');
+      await delay(400);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Phase 3: Switch through channels
+      for (let i = 1; i < Math.min(4, channels.length); i++) {
+        setCursorPos(positions.channels[i]);
+        await delay(600);
+        if (isCancelled || !isAutoPlaying) return;
+        setSelectedChannel(i);
+        await delay(1200);
+        if (isCancelled || !isAutoPlaying) return;
+      }
+
+      // Back to All Messages
+      setCursorPos(positions.channels[0]);
+      await delay(600);
+      if (isCancelled || !isAutoPlaying) return;
+      setSelectedChannel(0);
+      await delay(800);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Phase 4: Message + Reply flow (just first 2 messages for brevity)
+      for (let msgIdx = 0; msgIdx < 2; msgIdx++) {
+        // Move to message
+        setCursorPos(positions.messages[msgIdx]);
+        await delay(800);
+        if (isCancelled || !isAutoPlaying) return;
+
+        // Select message
+        setSelectedMessage(msgIdx);
+        setTypingText('');
+        setIsTyping(true);
+
+        // Type the reply
+        const reply = aiReplies[msgIdx] || "";
+        for (let i = 0; i <= reply.length; i++) {
+          if (isCancelled || !isAutoPlaying) return;
+          setTypingText(reply.slice(0, i));
+          await delay(20);
+        }
+        setIsTyping(false);
+
+        // Move to send button
+        await delay(800);
+        if (isCancelled || !isAutoPlaying) return;
+        setCursorPos(positions.sendButton);
+        await delay(600);
+        if (isCancelled || !isAutoPlaying) return;
+
+        // Click send
+        setSentMessages(prev => new Set(prev).add(msgIdx));
+        await delay(1500);
+        if (isCancelled || !isAutoPlaying) return;
+      }
+
+      // Brief pause before restart
+      await delay(2000);
+      if (isCancelled || !isAutoPlaying) return;
+
+      // Restart the loop
+      runAutoPlay();
+    };
+
+    runAutoPlay();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAutoPlaying]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (autoPlayRef.current) clearTimeout(autoPlayRef.current);
+      if (typingRef.current) clearInterval(typingRef.current);
+    };
+  }, []);
+
+  // Filter messages based on selected channel
+  const filteredMessages = selectedChannel === 0
+    ? messages
+    : messages.filter(m => m.platform === channels[selectedChannel]?.key);
+
+  const selectedMsg = selectedMessage !== null ? messages[selectedMessage] : null;
+  const isSent = selectedMessage !== null && sentMessages.has(selectedMessage);
+
+  return (
+    <div className="relative w-full max-w-6xl xl:max-w-7xl mx-auto px-4">
+      {/* Main Container - App Window */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5 }}
+        className="relative rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+      >
+        {/* Window Title Bar */}
+        <div className="h-8 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center px-4 gap-2">
+          <div className="w-3 h-3 rounded-full bg-red-400" />
+          <div className="w-3 h-3 rounded-full bg-yellow-400" />
+          <div className="w-3 h-3 rounded-full bg-green-400" />
+          <span className="ml-4 text-xs text-slate-500 hidden sm:block">AppMeee — Unified Inbox</span>
+        </div>
+
+        {/* App Header */}
+        <div className="h-12 sm:h-14 border-b border-slate-200 dark:border-slate-700 flex items-center px-3 sm:px-4 gap-2 sm:gap-4 bg-white dark:bg-slate-900">
+          <div className="flex items-center gap-2">
+            <AppLogo size="sm" />
+            <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">AppMeee</span>
+          </div>
+          <span className="hidden sm:flex items-center gap-1 text-xs text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/30 px-2 py-1 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
+            {messages.length - sentMessages.size} active
+          </span>
+          <div className="flex-1 mx-2 sm:mx-4 hidden md:block">
+            <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 text-sm text-slate-400 max-w-sm">
+              <Search className="w-4 h-4" />
+              <span className="text-sm">Search messages...</span>
+              <span className="ml-auto text-xs bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">⌘K</span>
+            </div>
+          </div>
+          <div className="flex-1 md:hidden" />
+          <div className="relative hidden sm:block">
+            <button
+              onClick={handleCalendarClick}
+              className={`p-1.5 rounded-lg transition-colors ${showCalendar ? 'bg-teal-50 text-teal-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400'}`}
+            >
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+              {!showCalendar && <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />}
+            </button>
+
+            {/* Calendar Dropdown */}
+            <AnimatePresence>
+              {showCalendar && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50"
+                >
+                  <div className="p-2 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
+                    <h4 className="font-semibold text-xs">Today's Schedule</h4>
+                    <span className="text-[10px] text-slate-500">Jan 4</span>
+                  </div>
+                  <div className="max-h-48 overflow-y-auto p-1.5">
+                    {calendarEvents.map((event, i) => (
+                      <div key={i} className="flex gap-2 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg cursor-default group transition-colors">
+                        <div className="flex flex-col items-end gap-0.5 min-w-[50px]">
+                          <span className="text-[10px] font-medium text-slate-700 dark:text-slate-300">{event.time}</span>
+                          <div className={`w-1.5 h-1.5 rounded-full ${event.color}`} />
+                        </div>
+                        <div className="border-l-2 border-slate-100 dark:border-slate-700 pl-2">
+                          <p className="text-xs font-medium text-slate-900 dark:text-white">{event.title}</p>
+                          <p className="text-[10px] text-slate-400 group-hover:text-teal-500 transition-colors cursor-pointer">Join →</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-1.5 border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50">
+                    <button className="w-full py-1 text-[10px] font-medium text-teal-600 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-900/20 rounded-md transition-colors">
+                      View Full Calendar
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+          <button className="flex items-center gap-1 sm:gap-2 bg-teal-600 text-white px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+            <Sparkles className="w-3 h-3 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">Command</span>
+          </button>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex min-h-[500px] sm:min-h-[520px] lg:min-h-[560px]">
+          {/* Sidebar - Hidden on mobile */}
+          <div className="hidden lg:block w-44 border-r border-slate-200 dark:border-slate-700 p-3 bg-slate-50/50 dark:bg-slate-800/50">
+            <div className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Channels</div>
+
+            <div className="space-y-1">
+              {channels.map((channel, i) => (
+                <button
+                  key={channel.name}
+                  onClick={() => handleChannelClick(i)}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm cursor-pointer transition-all ${
+                    selectedChannel === i
+                      ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50'
+                  }`}
+                >
+                  {channel.Icon ? <channel.Icon size={16} /> : <div className="w-4" />}
+                  <span className="text-xs">{channel.name}</span>
+                  {channel.count && (
+                    <span className="ml-auto text-xs bg-teal-500 text-white px-1.5 py-0.5 rounded-full">{channel.count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Priority Radar Panel - Hidden on smaller screens */}
+          <div className="hidden md:block w-48 border-r border-slate-200 dark:border-slate-700 p-3 overflow-y-auto">
+            <div className="flex items-center justify-between mb-3">
+              {radarView !== 'default' && (
+                <button
+                  onClick={() => handleRadarClick('default')}
+                  className="text-slate-400 hover:text-slate-600 mr-1"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+              <span className="font-semibold text-sm text-slate-900 dark:text-white flex-1">Priority Radar</span>
+              {radarView === 'default' && (
+                <ChevronLeft className="w-4 h-4 text-slate-400" />
+              )}
+            </div>
+
+            <AnimatePresence mode="wait">
+              {radarView === 'default' && (
+                <motion.div
+                  key="default"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="border border-teal-500/30 rounded-xl p-3 bg-teal-50/50 dark:bg-teal-900/20"
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    <span className="text-xs font-medium text-teal-700 dark:text-teal-300">AI Assistant</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 mb-2">
+                    <button
+                      onClick={() => handleRadarClick('prioritize')}
+                      className="text-xs py-1.5 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-teal-400 transition-colors flex items-center gap-1"
+                    >
+                      <Zap className="w-3 h-3 text-teal-500" />
+                      Prioritize
+                    </button>
+                    <button
+                      onClick={() => handleRadarClick('summarize')}
+                      className="text-xs py-1.5 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-purple-400 transition-colors flex items-center gap-1"
+                    >
+                      <ListChecks className="w-3 h-3 text-purple-500" />
+                      Summary
+                    </button>
+                    <button
+                      onClick={() => handleRadarClick('extract')}
+                      className="text-xs py-1.5 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-400 transition-colors flex items-center gap-1"
+                    >
+                      <FileText className="w-3 h-3 text-blue-500" />
+                      Extract
+                    </button>
+                    <button
+                      onClick={() => handleRadarClick('smart_reply')}
+                      className="text-xs py-1.5 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-green-400 transition-colors flex items-center gap-1"
+                    >
+                      <Send className="w-3 h-3 text-green-500" />
+                      Smart Reply
+                    </button>
+                  </div>
+
+                  <button className="w-full text-xs py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 flex items-center justify-center gap-1">
+                    <span className="w-3 h-3 border border-current rounded" />
+                    Pending ({messages.length - sentMessages.size})
+                  </button>
+                </motion.div>
+              )}
+
+              {radarView === 'prioritize' && (
+                <motion.div
+                  key="prioritize"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="space-y-2"
+                >
+                  <p className="text-xs text-slate-500 mb-2">Critical messages:</p>
+                  {messages.filter(m => m.priority === 'high').map(msg => (
+                    <div key={msg.id} className="bg-orange-50 dark:bg-orange-900/10 rounded-lg p-2 border border-orange-100 dark:border-orange-900/20">
+                      <div className="flex items-center gap-1 mb-1">
+                        <span className="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 text-[9px] font-bold px-1 py-0.5 rounded uppercase">HIGH</span>
+                      </div>
+                      <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">{msg.name}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{msg.preview}</div>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+
+              {radarView === 'summarize' && (
+                <motion.div
+                  key="summarize"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="space-y-3"
+                >
+                  <div className="bg-teal-50 dark:bg-teal-900/10 rounded-lg p-2 border border-teal-100 dark:border-teal-900/20 text-xs text-slate-600 dark:text-slate-400">
+                    Messages about <span className="font-semibold text-teal-700 dark:text-teal-400">Design</span> and <span className="font-semibold text-teal-700 dark:text-teal-400">Billing</span>. Family dinner pending.
+                  </div>
+                  <div>
+                    <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-1">Key Points</h4>
+                    <ul className="space-y-1">
+                      {["Logo feedback by EOD", "AWS Invoice ready", "Sunday dinner RSVP"].map((p, i) => (
+                        <li key={i} className="flex gap-1 text-[10px] text-slate-600 dark:text-slate-300">
+                          <span className="w-1 h-1 rounded-full bg-teal-500 mt-1 shrink-0" />
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </motion.div>
+              )}
+
+              {radarView === 'extract' && (
+                <motion.div
+                  key="extract"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="space-y-2"
+                >
+                  <p className="text-[10px] text-slate-500">Action items:</p>
+                  {[
+                    { text: "Review Logo B", prio: "High" },
+                    { text: "Forward Invoice", prio: "High" },
+                    { text: "Confirm Dinner", prio: "Med" },
+                  ].map((item, i) => (
+                    <div key={i} className="bg-blue-50 dark:bg-blue-900/10 rounded-lg p-2 border border-blue-100 dark:border-blue-900/20 flex gap-2 items-start">
+                      <div className="mt-0.5 w-3 h-3 rounded border-2 border-blue-400 shrink-0" />
+                      <div>
+                        <div className="text-[10px] font-medium text-slate-800 dark:text-slate-200">{item.text}</div>
+                        <div className={`text-[9px] font-semibold ${item.prio === 'High' ? 'text-orange-500' : 'text-slate-500'}`}>{item.prio}</div>
+                      </div>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+
+              {radarView === 'smart_reply' && (
+                <motion.div
+                  key="smart_reply"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="space-y-2"
+                >
+                  <p className="text-[10px] text-slate-500">Quick replies:</p>
+                  {[
+                    { to: "Sarah", draft: "Logo B looks great!" },
+                    { to: "Mom", draft: "See you at 6pm!" },
+                  ].map((reply, i) => (
+                    <div key={i} className="bg-green-50 dark:bg-green-900/10 rounded-lg p-2 border border-green-100 dark:border-green-900/20">
+                      <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 mb-1">To: {reply.to}</div>
+                      <div className="text-[10px] text-slate-600 dark:text-slate-400 italic">"{reply.draft}"</div>
+                    </div>
+                  ))}
+                  <button className="w-full text-[10px] py-1.5 rounded-lg bg-green-600 text-white flex items-center justify-center gap-1">
+                    <Send className="w-2.5 h-2.5" />
+                    Send All
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Inbox - Always visible */}
+          <div className="flex-1 min-w-0 border-r border-slate-200 dark:border-slate-700">
+            <div className="h-10 border-b border-slate-200 dark:border-slate-700 flex items-center px-3 sm:px-4 gap-3 text-sm">
+              <span className="font-medium text-slate-900 dark:text-white">Inbox</span>
+              <Filter className="w-4 h-4 text-slate-400" />
+              <span className="ml-auto text-slate-500 text-xs sm:text-sm">All</span>
+              <span className="text-slate-400 text-xs sm:text-sm">Starred</span>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredMessages.length === 0 ? (
+                <div className="p-8 text-center text-slate-400">
+                  <p className="text-sm">No messages in this channel</p>
+                </div>
+              ) : (
+                filteredMessages.map((msg, displayIndex) => {
+                  // Find original index in messages array for state tracking
+                  const originalIndex = messages.findIndex(m => m.id === msg.id);
+                  const msgSent = sentMessages.has(originalIndex);
+                  return (
+                    <motion.div
+                      key={msg.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: displayIndex * 0.1 }}
+                      onClick={() => !msgSent && handleMessageClick(originalIndex)}
+                      className={`flex items-start gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer transition-all ${
+                        selectedMessage === originalIndex
+                          ? 'bg-teal-50 dark:bg-teal-900/20'
+                          : msgSent
+                            ? 'opacity-50 bg-slate-50 dark:bg-slate-800/30'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full ${msg.avatarColor} flex items-center justify-center text-white text-xs sm:text-sm font-medium shrink-0 relative`}>
+                        {msg.avatar}
+                        {msgSent && (
+                          <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5 text-white" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium text-sm ${msgSent ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-white'}`}>
+                            {msg.name}
+                          </span>
+                          {msg.urgent && !msgSent && (
+                            <motion.span
+                              animate={{ scale: [1, 1.2, 1] }}
+                              transition={{ duration: 1.5, repeat: Infinity }}
+                              className="w-2 h-2 rounded-full bg-red-500"
+                            />
+                          )}
+                          {msgSent && (
+                            <span className="text-xs text-green-600 dark:text-green-400">Replied</span>
+                          )}
+                        </div>
+                        <p className={`text-xs sm:text-sm truncate ${msgSent ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {msg.preview}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <msg.Icon size={12} />
+                          <span className="text-xs text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                            {msg.platform}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Message Detail - Shows on selection */}
+          <AnimatePresence>
+            {selectedMsg && (
+              <motion.div
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: 300 }}
+                exit={{ opacity: 0, width: 0 }}
+                className="hidden sm:block overflow-hidden bg-white dark:bg-slate-900"
+              >
+                <div className="w-[300px] p-4 h-full flex flex-col">
+                  <div className="flex items-start gap-3 mb-4">
+                    <div className={`w-10 h-10 rounded-full ${selectedMsg.avatarColor} flex items-center justify-center text-white font-medium`}>
+                      {selectedMsg.avatar}
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-semibold text-slate-900 dark:text-white">{selectedMsg.name}</div>
+                      <div className="text-xs text-slate-400 flex items-center gap-1">
+                        <selectedMsg.Icon size={12} />
+                        2m ago • {selectedMsg.platform}
+                      </div>
+                    </div>
+                    <Star className="w-4 h-4 text-slate-300 hover:text-yellow-400 cursor-pointer" />
+                    <MoreHorizontal className="w-4 h-4 text-slate-300" />
+                  </div>
+
+                  <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 mb-4">
+                    {selectedMsg.preview} We need to finalize by EOD.
+                  </div>
+
+                  {/* AI Suggestion */}
+                  {isSent ? (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="flex-1 flex flex-col items-center justify-center text-center"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
+                        <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
+                      </div>
+                      <p className="text-sm font-medium text-green-600 dark:text-green-400">Message Sent!</p>
+                      <p className="text-xs text-slate-400 mt-1">AI handled this for you</p>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400 text-xs mb-2">
+                        <Sparkles className="w-3 h-3" />
+                        AI Suggested Reply
+                      </div>
+                      <div className="bg-white dark:bg-slate-800 border border-teal-500/30 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 flex-1 min-h-[100px]">
+                        {typingText}
+                        {isTyping && (
+                          <motion.span
+                            animate={{ opacity: [1, 0] }}
+                            transition={{ duration: 0.5, repeat: Infinity }}
+                            className="inline-block w-0.5 h-4 bg-teal-500 ml-0.5 align-middle"
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-3">
+                        <button className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                        <motion.button
+                          onClick={handleSend}
+                          disabled={isTyping}
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          className={`flex items-center gap-1 text-sm px-4 py-1.5 rounded-lg ml-auto transition-colors ${
+                            isTyping
+                              ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed'
+                              : 'bg-teal-600 hover:bg-teal-500 text-white cursor-pointer'
+                          }`}
+                        >
+                          <Send className="w-3 h-3" />
+                          Send
+                        </motion.button>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
+
+      {/* Animated Cursor - Hidden on mobile, only shows during autoplay */}
+      <AnimatePresence>
+        {showCursor && isAutoPlaying && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              x: cursorPos.x,
+              y: cursorPos.y
+            }}
+            exit={{ opacity: 0, scale: 0.5 }}
+            transition={{ type: "spring", damping: 20, stiffness: 200 }}
+            className="absolute top-0 left-0 pointer-events-none z-50 hidden sm:block"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 3L19 12L12 13L9 20L5 3Z"
+                fill="white"
+                stroke="black"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Bottom Navigation */}
+      <div className="lg:hidden mt-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-2 shadow-lg">
+          <div className="flex items-center justify-around gap-1">
+            <button className="flex flex-col items-center gap-0.5 p-2 text-slate-400">
+              <ChevronLeft className="w-5 h-5" />
+              <span className="text-[10px]">Back</span>
+            </button>
+            {channels.slice(0, 6).map((channel, i) => (
+              <button
+                key={channel.key}
+                onClick={() => handleChannelClick(i)}
+                className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all relative ${
+                  selectedChannel === i
+                    ? 'text-teal-600 bg-teal-50 dark:bg-teal-900/20'
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                {channel.Icon ? (
+                  <channel.Icon size={20} />
+                ) : (
+                  <Bell className="w-5 h-5" />
+                )}
+                <span className="text-[10px]">{channel.name === 'All Messages' ? 'All' : channel.name}</span>
+                {channel.count && channel.count > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-teal-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                    {channel.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-center mt-2 text-[10px] text-slate-400">
+          Tap any message to see AI suggestions
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function delay(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}

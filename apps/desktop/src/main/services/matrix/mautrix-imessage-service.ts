@@ -149,7 +149,8 @@ export class MautrixImessageService extends EventEmitter {
     const homeserver = configData.homeserver as Record<string, unknown>;
     homeserver.address = config.homeserverUrl;
     homeserver.domain = config.serverName;
-    homeserver.websocket_proxy = null; // Use HTTP, not websocket
+    // websocket_proxy is set in the config template - don't override it here
+    // The desktop bridge requires wsproxy since Synapse can't reach the local bridge
 
     // Update bridge user
     const bridge = configData.bridge as Record<string, unknown>;

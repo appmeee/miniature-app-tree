@@ -17,6 +17,7 @@ import {
   DiscordIcon,
   WhatsAppIcon,
   IMessageIcon,
+  OutlookIcon,
 } from '@/components/icons/channel-icons';
 import {
   CheckCircle,
@@ -86,6 +87,16 @@ const platforms: Platform[] = [
     cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
   },
   {
+    id: 'outlook',
+    name: 'Outlook',
+    icon: OutlookIcon,
+    description: 'Connect your Microsoft Outlook account for emails',
+    authType: 'oauth',
+    color: 'text-blue-600',
+    bgColor: 'bg-blue-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
     id: 'whatsapp',
     name: 'WhatsApp',
     icon: WhatsAppIcon,
@@ -114,8 +125,8 @@ interface IntegrationsModalProps {
   initialPlatform?: string;
 }
 
-// Gmail status type (non-Matrix integration)
-interface GmailStatus {
+// Email integration status type (non-Matrix integrations)
+interface EmailIntegrationStatus {
   connected: boolean;
   username?: string;
   name?: string;
@@ -127,7 +138,8 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gmailStatus, setGmailStatus] = useState<GmailStatus | null>(null);
+  const [gmailStatus, setGmailStatus] = useState<EmailIntegrationStatus | null>(null);
+  const [outlookStatus, setOutlookStatus] = useState<EmailIntegrationStatus | null>(null);
 
   const { isConnected: matrixConnected } = useMatrixCore();
   const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected } = useMatrixBridges();
@@ -145,12 +157,26 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     }
   }, []);
 
-  // Fetch Gmail status when modal opens
+  // Fetch Outlook status (non-Matrix integration)
+  const fetchOutlookStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/integrations/outlook/status');
+      if (res.ok) {
+        const data = await res.json();
+        setOutlookStatus(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch Outlook status:', err);
+    }
+  }, []);
+
+  // Fetch email integration statuses when modal opens
   useEffect(() => {
     if (open) {
       fetchGmailStatus();
+      fetchOutlookStatus();
     }
-  }, [open, fetchGmailStatus]);
+  }, [open, fetchGmailStatus, fetchOutlookStatus]);
 
   // Handle initial platform selection
   useEffect(() => {
@@ -173,9 +199,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     if (platform.id === 'gmail') {
       return gmailStatus ? { connected: gmailStatus.connected, username: gmailStatus.username, error: gmailStatus.error } : null;
     }
+    // Outlook uses direct OAuth, not Matrix bridge
+    if (platform.id === 'outlook') {
+      return outlookStatus ? { connected: outlookStatus.connected, username: outlookStatus.username, error: outlookStatus.error } : null;
+    }
     if (!platform.bridgeType) return null;
     return bridgeStatuses[platform.bridgeType];
-  }, [bridgeStatuses, gmailStatus]);
+  }, [bridgeStatuses, gmailStatus, outlookStatus]);
 
   // Handle OAuth login - redirects to platform's OAuth page
   const handleOAuthLogin = useCallback(async (platform: Platform) => {
@@ -250,6 +280,21 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
         // Update local state
         setGmailStatus({ connected: false });
+      } else if (platform.id === 'outlook') {
+        // Outlook uses REST API (direct OAuth, not Matrix bridge)
+        console.log('[Integrations] Using REST API for Outlook disconnect');
+        const response = await fetch('/api/integrations/outlook/disconnect', {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Failed to disconnect');
+        }
+
+        // Update local state
+        setOutlookStatus({ connected: false });
       } else if (platform.id === 'imessage') {
         // iMessage uses REST API (client-side integration, not Matrix bridge)
         console.log('[Integrations] Using REST API for iMessage disconnect');
@@ -298,6 +343,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         return;
       }
 
+      // Outlook uses REST API
+      if (platform.id === 'outlook') {
+        await fetchOutlookStatus();
+        toast.info('Status refreshed');
+        return;
+      }
+
       if (!platform.bridgeType) return;
 
       await refreshBridgeStatus(platform.bridgeType);
@@ -307,7 +359,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     } catch (err) {
       console.error('Refresh error:', err);
     }
-  }, [refreshBridgeStatus, fetchGmailStatus]);
+  }, [refreshBridgeStatus, fetchGmailStatus, fetchOutlookStatus]);
 
   // Render platform list view
   const renderPlatformList = () => (
@@ -497,8 +549,32 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               </Button>
             )}
 
+            {/* Outlook uses OAuth redirect */}
+            {selectedPlatform.id === 'outlook' && (
+              <Button
+                className="w-full h-12 text-base"
+                onClick={() => {
+                  setIsConnecting(true);
+                  window.location.href = '/api/integrations/outlook/auth';
+                }}
+                disabled={isConnecting}
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <OutlookIcon className="mr-2 h-5 w-5" />
+                    Connect Outlook Account
+                  </>
+                )}
+              </Button>
+            )}
+
             {/* Other platforms use OAuth redirect */}
-            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && (
+            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && selectedPlatform.id !== 'outlook' && (
               <Button
                 className="w-full h-12 text-base"
                 onClick={() => handleOAuthLogin(selectedPlatform)}
@@ -562,6 +638,29 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 Disconnect
               </Button>
             </div>
+
+            {/* Slack multi-workspace: Add Another Workspace */}
+            {selectedPlatform.id === 'slack' && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground text-center">
+                    Connect to additional Slack workspaces
+                  </p>
+                  <SlackLogin
+                    onSuccess={() => {
+                      toast.success('Workspace added', {
+                        description: 'Your additional workspace has been linked.',
+                      });
+                      if (selectedPlatform.bridgeType) {
+                        refreshBridgeStatus(selectedPlatform.bridgeType);
+                      }
+                    }}
+                    onError={(err) => setError(err)}
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
 

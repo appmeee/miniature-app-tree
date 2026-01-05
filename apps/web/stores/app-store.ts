@@ -37,6 +37,15 @@ export interface DiscordFilter {
   matrixRoomId?: string
 }
 
+export interface SlackFilter {
+  type: 'all' | 'dms' | 'workspace' | 'channel'
+  workspaceId?: string
+  workspaceName?: string
+  channelId?: string
+  channelName?: string
+  matrixRoomId?: string
+}
+
 export interface PendingAgentAction {
   id: string
   type: 'reply' | 'archive' | 'label' | 'forward' | 'schedule'
@@ -56,6 +65,7 @@ interface AppState {
   selectedChannel: string
   selectedConversation: string | null
   discordFilter: DiscordFilter | null
+  slackFilter: SlackFilter | null
   mobileTab: MobileTab
 
   // UI Panels
@@ -86,7 +96,7 @@ interface AppState {
 interface AppActions {
   // Navigation
   setActiveView: (view: ActiveView) => void
-  selectChannel: (channelId: string, filter?: DiscordFilter) => void
+  selectChannel: (channelId: string, filter?: DiscordFilter | SlackFilter) => void
   selectConversation: (id: string | null) => void
   setMobileTab: (tab: MobileTab) => void
 
@@ -127,6 +137,7 @@ const initialState: AppState = {
   selectedChannel: 'all',
   selectedConversation: null,
   discordFilter: null,
+  slackFilter: null,
   mobileTab: 'inbox',
   priorityPanelOpen: false,
   contactsPanelOpen: false,
@@ -152,7 +163,9 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
 
   selectChannel: (channelId, filter) => set({
     selectedChannel: channelId,
-    discordFilter: filter || null,
+    // Set appropriate filter based on channel type
+    discordFilter: channelId === 'discord' ? (filter as DiscordFilter) || null : null,
+    slackFilter: channelId === 'slack' ? (filter as SlackFilter) || null : null,
     selectedConversation: null, // Clear conversation when switching channels
     activeView: 'inbox',
   }),
@@ -292,6 +305,7 @@ export const useNavigationState = () => useAppStore(
     selectedChannel: s.selectedChannel,
     selectedConversation: s.selectedConversation,
     discordFilter: s.discordFilter,
+    slackFilter: s.slackFilter,
     channelCounts: s.channelCounts,
   }))
 )

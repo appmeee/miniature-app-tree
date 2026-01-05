@@ -6,15 +6,32 @@
   // Don't run on non-app pages
   if (!window.location.hostname.includes('slack.com')) return;
 
-  // Extract token from localStorage
+  // Get current team ID from URL (format: app.slack.com/client/TEAM_ID/CHANNEL_ID)
+  function getCurrentTeamId() {
+    const match = window.location.pathname.match(/\/client\/([A-Z0-9]+)/i);
+    return match ? match[1] : null;
+  }
+
+  // Extract token from localStorage for the CURRENT workspace
   function getSlackToken() {
     try {
       const config = localStorage.getItem('localConfig_v2');
       if (config) {
         const parsed = JSON.parse(config);
         if (parsed.teams) {
+          // Get the team ID from the current URL
+          const currentTeamId = getCurrentTeamId();
+
+          if (currentTeamId && parsed.teams[currentTeamId]) {
+            // Return token for the workspace the user is currently viewing
+            console.log('[AppMeee] Extracting token for team:', currentTeamId);
+            return parsed.teams[currentTeamId].token;
+          }
+
+          // Fallback: if URL parsing failed, use first team
           const teamIds = Object.keys(parsed.teams);
           if (teamIds.length > 0) {
+            console.warn('[AppMeee] Could not determine current team, using first team:', teamIds[0]);
             return parsed.teams[teamIds[0]].token;
           }
         }

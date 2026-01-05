@@ -2,15 +2,19 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, MessageSquarePlus, Bot, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Github } from 'lucide-react';
 import { SlackIcon, GmailIcon, DiscordIcon, WhatsAppIcon, IMessageIcon } from '@/components/icons/channel-icons';
-import { Github } from 'lucide-react'; // Keep generic for github if not in channel-icons
+import {
+    CuteEyeIcon,
+    CuteSuggestIcon,
+    CuteDelegateIcon
+} from '@/components/icons/pricing-icons';
 
 const controlLevels = [
     {
         level: 'Observe',
         desc: 'AI reads and flags urgent items. You react.',
-        icon: Eye,
+        icon: CuteEyeIcon,
         color: 'text-blue-400',
         bg: 'bg-blue-500/10',
         border: 'border-blue-500/20'
@@ -18,7 +22,7 @@ const controlLevels = [
     {
         level: 'Suggest',
         desc: 'AI drafts responses for your approval.',
-        icon: MessageSquarePlus,
+        icon: CuteSuggestIcon,
         color: 'text-teal-400',
         bg: 'bg-teal-500/10',
         border: 'border-teal-500/20'
@@ -26,7 +30,7 @@ const controlLevels = [
     {
         level: 'Delegate',
         desc: 'AI handles routine chats autonomously.',
-        icon: Bot,
+        icon: CuteDelegateIcon,
         color: 'text-amber-400',
         bg: 'bg-amber-500/10',
         border: 'border-amber-500/20'
@@ -61,7 +65,7 @@ export function StarLightTrust() {
                             >
                                 <div className="flex items-center justify-between mb-4">
                                     <div className={`p-3 rounded-xl ${level.bg}`}>
-                                        <level.icon className={`w-6 h-6 ${level.color}`} />
+                                        <level.icon size={28} animated={activeLevel === i} />
                                     </div>
                                     {activeLevel === i && (
                                         <motion.div layoutId="check" transition={{ duration: 0.2 }}>

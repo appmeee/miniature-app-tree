@@ -40,6 +40,25 @@ const contextCache = new Map<
   { context: AgentContext; expiresAt: Date }
 >();
 
+// ═══════════════════════════════════════════════════════════════════════════
+// SIGNAL ANALYSIS THROTTLING
+// The buildSignals() function calls AI (detectUrgency + categorizeMessage)
+// This is very expensive - we should only do it for important messages
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SIGNAL_ANALYSIS_THROTTLE_MS = 10 * 60 * 1000; // 10 minutes per conversation
+const signalAnalysisCache = new Map<string, number>();
+
+// Cleanup old entries
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, timestamp] of signalAnalysisCache) {
+    if (now - timestamp > SIGNAL_ANALYSIS_THROTTLE_MS * 2) {
+      signalAnalysisCache.delete(key);
+    }
+  }
+}, 120000); // Cleanup every 2 minutes
+
 export class ContextManager {
   private options: Required<ContextManagerOptions>;
 
@@ -307,12 +326,80 @@ export class ContextManager {
   }
 
   /**
+   * Check if message content indicates importance (cheap heuristic check)
+   */
+  private isMessageImportant(content: string): boolean {
+    if (!content || content.length < 10) return false;
+
+    const lowercaseContent = content.toLowerCase();
+
+    // Skip low-value messages
+    const lowValuePatterns = [
+      /^(lol|haha|nice|cool|ok|okay|sure|thanks|ty|np|gg|rip|yes|no|yeah|nah)$/i,
+      /^[\p{Emoji}\s]+$/u,
+      /^(hi|hey|hello|yo|sup)$/i,
+    ];
+
+    for (const pattern of lowValuePatterns) {
+      if (pattern.test(content.trim())) return false;
+    }
+
+    // Check for high-importance indicators
+    const importantPatterns = [
+      /\b(urgent|asap|important|critical|deadline|emergency)\b/i,
+      /\b(help|please|need|required|must|should)\b/i,
+      /\b(question|problem|issue|error|bug|broken)\b/i,
+      /\?/, // Has a question
+      /\b(meeting|call|schedule|tomorrow|today|monday|tuesday|wednesday|thursday|friday)\b/i,
+      /\$\d+|\d+\s*(usd|dollars?|euros?|pounds?)/i, // Money amounts
+    ];
+
+    for (const pattern of importantPatterns) {
+      if (pattern.test(lowercaseContent)) return true;
+    }
+
+    // If message is reasonably long, it might be important
+    if (content.length > 100) return true;
+
+    return false;
+  }
+
+  /**
    * Build AI-derived signals (urgency, categories)
+   *
+   * OPTIMIZED: Only runs AI analysis for:
+   * - Important messages (heuristic check)
+   * - Conversations not analyzed in last 10 minutes
+   * This dramatically reduces API calls
    */
   private async buildSignals(
     event: AgentEvent
   ): Promise<AgentContext['signals']> {
     try {
+      const content = event.payload?.content || '';
+      const conversationId = event.source?.conversationId;
+
+      // OPTIMIZATION 1: Check if message is important enough for AI analysis
+      if (!this.isMessageImportant(content)) {
+        console.log('[ContextManager] Skipping signal analysis - message not important');
+        return {};
+      }
+
+      // OPTIMIZATION 2: Throttle per conversation
+      if (conversationId) {
+        const lastAnalyzed = signalAnalysisCache.get(conversationId);
+        if (lastAnalyzed) {
+          const elapsed = Date.now() - lastAnalyzed;
+          if (elapsed < SIGNAL_ANALYSIS_THROTTLE_MS) {
+            console.log(`[ContextManager] Signal analysis throttled (analyzed ${Math.round(elapsed / 1000)}s ago)`);
+            return {};
+          }
+        }
+        signalAnalysisCache.set(conversationId, Date.now());
+      }
+
+      console.log('[ContextManager] Running AI signal analysis');
+
       // Run urgency detection and categorization in parallel
       const [urgencyResult, categoryResult] = await Promise.all([
         detectUrgency({
