@@ -226,7 +226,51 @@ export async function POST(request: Request) {
 
     console.log(`[Matrix] forceNewDevice for user: ${username}`);
 
-    // Try to delete the old device
+    // Delete ALL devices for this user via admin API (handles expired tokens)
+    const adminProxyKey = process.env.MATRIX_ADMIN_PROXY_KEY;
+    if (adminProxyKey && existingChannel.matrixUserId) {
+      try {
+        // First get all devices
+        const devicesResponse = await fetch(
+          `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/devices?userId=${encodeURIComponent(existingChannel.matrixUserId)}`,
+          {
+            headers: {
+              'X-API-Key': adminProxyKey,
+              ...getCfAccessHeaders(),
+            },
+          }
+        );
+
+        if (devicesResponse.ok) {
+          const devicesData = await devicesResponse.json();
+          const devices = devicesData.devices || [];
+          console.log(`[Matrix] Found ${devices.length} device(s) to delete`);
+
+          // Delete each device via admin API
+          for (const device of devices) {
+            try {
+              await fetch(
+                `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/device?userId=${encodeURIComponent(existingChannel.matrixUserId)}&deviceId=${encodeURIComponent(device.device_id)}`,
+                {
+                  method: 'DELETE',
+                  headers: {
+                    'X-API-Key': adminProxyKey,
+                    ...getCfAccessHeaders(),
+                  },
+                }
+              );
+              console.log(`[Matrix] Deleted device ${device.device_id} via admin API`);
+            } catch (delErr) {
+              console.warn(`[Matrix] Failed to delete device ${device.device_id}:`, delErr);
+            }
+          }
+        }
+      } catch (adminErr) {
+        console.warn('[Matrix] Admin device cleanup failed:', adminErr);
+      }
+    }
+
+    // Fallback: Try to delete with user's token (may fail if token expired)
     if (existingChannel.matrixAccessToken && existingChannel.matrixDeviceId) {
       try {
         await fetch(
@@ -243,9 +287,9 @@ export async function POST(request: Request) {
             }),
           }
         );
-        console.log(`[Matrix] Deleted old device ${existingChannel.matrixDeviceId}`);
+        console.log(`[Matrix] Deleted old device ${existingChannel.matrixDeviceId} via user token`);
       } catch (deleteErr) {
-        console.warn('[Matrix] Failed to delete old device (continuing):', deleteErr);
+        console.warn('[Matrix] Failed to delete old device with user token (continuing):', deleteErr);
       }
     }
 
