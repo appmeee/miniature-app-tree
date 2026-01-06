@@ -21,10 +21,16 @@ export interface PlanLimits {
     slack: number;        // Slack workspaces
     gmail: number;        // Gmail accounts
     outlook: number;      // Outlook/Microsoft accounts
+    teams: number;        // Microsoft Teams accounts
+    googlemessages: number; // Google Messages accounts (via Matrix bridge)
+    googlevoice: number;  // Google Voice accounts (via Matrix bridge)
+    linkedin: number;     // LinkedIn accounts (via Matrix bridge)
     whatsapp: number;     // WhatsApp accounts (via Matrix bridge)
     imessage: number;     // iMessage accounts (requires macOS)
     signal: number;       // Signal accounts (via Matrix bridge)
     matrix: number;       // Matrix accounts
+    googlecalendar: number; // Google Calendar accounts
+    calcom: number;       // Cal.com accounts
   };
 
   // Discord-specific limits
@@ -95,10 +101,16 @@ export const PLANS: Record<PlanId, Plan> = {
         slack: 1,
         gmail: 1,
         outlook: 1,
+        teams: 0,           // Teams is Pro+ only
+        googlemessages: 0,  // Pro+ only (Matrix bridge)
+        googlevoice: 0,     // Pro+ only (Matrix bridge)
+        linkedin: 0,        // Pro+ only (Matrix bridge)
         whatsapp: 1,
         imessage: 1,
         signal: 1,
         matrix: 1,
+        googlecalendar: 1,  // Google Calendar basic
+        calcom: 1,          // Cal.com (open source)
       },
 
       // Limited Discord sync
@@ -159,10 +171,16 @@ export const PLANS: Record<PlanId, Plan> = {
         slack: 3,
         gmail: 3,
         outlook: 3,
+        teams: 3,
+        googlemessages: 2,
+        googlevoice: 2,
+        linkedin: 2,
         whatsapp: 2,
         imessage: 1, // Limited by device
         signal: 2,
         matrix: 3,
+        googlecalendar: 3,
+        calcom: 2,
       },
 
       discordSyncDays: 30,
@@ -225,10 +243,16 @@ export const PLANS: Record<PlanId, Plan> = {
         slack: 10,
         gmail: 10,
         outlook: 10,
+        teams: 10,
+        googlemessages: 5,
+        googlevoice: 5,
+        linkedin: 5,
         whatsapp: 5,
         imessage: 2,
         signal: 5,
         matrix: 10,
+        googlecalendar: 10,
+        calcom: 5,
       },
 
       discordSyncDays: 90,
@@ -289,10 +313,16 @@ export const PLANS: Record<PlanId, Plan> = {
         slack: -1,
         gmail: -1,
         outlook: -1,
+        teams: -1,
+        googlemessages: -1,
+        googlevoice: -1,
+        linkedin: -1,
         whatsapp: -1,
         imessage: -1,
         signal: -1,
         matrix: -1,
+        googlecalendar: -1,
+        calcom: -1,
       },
 
       discordSyncDays: 365,

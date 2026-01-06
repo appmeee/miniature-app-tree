@@ -40,6 +40,9 @@ export function MatrixBridgesProvider({
     slack: null,
     signal: null,
     imessage: null,
+    googlemessages: null,
+    googlevoice: null,
+    linkedin: null,
   });
 
   // Track if we've already loaded statuses to prevent loops
@@ -115,6 +118,9 @@ export function MatrixBridgesProvider({
             slack: null,
             signal: null,
             imessage: null,
+            googlemessages: null,
+            googlevoice: null,
+            linkedin: null,
           };
           for (const [key, status] of Object.entries(data.bridges)) {
             const bridgeKey = key as BridgeType;

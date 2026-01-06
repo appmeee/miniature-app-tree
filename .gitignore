@@ -84,6 +84,7 @@ docker/synapse/registrations/*.yaml
 docker/bridges/*/config.yaml
 docker/bridges/*/registration.yaml
 docker/bridges/*/*.db
+docker/bridges/*/logs/
 
 # Desktop app bridge configs (contain credentials)
 apps/desktop/resources/bridges/*/config.yaml

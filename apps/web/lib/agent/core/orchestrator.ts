@@ -97,8 +97,10 @@ async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
       aiAnalysesPerDay: 50,
       conversationThrottleMinutes: 5,
       accountsPerIntegration: {
-        discord: 1, slack: 1, gmail: 1, outlook: 1,
+        discord: 1, slack: 1, gmail: 1, outlook: 1, teams: 0,
+        googlemessages: 0, googlevoice: 0, linkedin: 0,
         whatsapp: 1, imessage: 1, signal: 1, matrix: 1,
+        googlecalendar: 1, calcom: 1,
       },
       discordSyncDays: DEFAULT_MAX_MESSAGE_AGE_DAYS,
       discordMessagesPerChannel: 20,

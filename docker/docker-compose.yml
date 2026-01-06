@@ -191,6 +191,69 @@ services:
     networks:
       - appmeee-matrix
 
+  # Google Messages Bridge (mautrix-gmessages)
+  gmessages:
+    image: dock.mau.dev/mautrix/gmessages:latest
+    container_name: appmeee-bridge-gmessages
+    restart: unless-stopped
+    volumes:
+      - ./bridges/gmessages:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-gmessages", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29336/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # Google Voice Bridge (mautrix-gvoice)
+  gvoice:
+    image: dock.mau.dev/mautrix/gvoice:latest
+    container_name: appmeee-bridge-gvoice
+    restart: unless-stopped
+    volumes:
+      - ./bridges/gvoice:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-gvoice", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29338/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
+  # LinkedIn Bridge (mautrix-linkedin)
+  linkedin:
+    image: dock.mau.dev/mautrix/linkedin:latest
+    container_name: appmeee-bridge-linkedin
+    restart: unless-stopped
+    volumes:
+      - ./bridges/linkedin:/data
+    environment:
+      - TZ=UTC
+    command: ["/usr/bin/mautrix-linkedin", "-c", "/data/config.yaml", "--ignore-foreign-tables"]
+    depends_on:
+      synapse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fSs http://localhost:29341/_matrix/mau/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - appmeee-matrix
+
 volumes:
   synapse-db-data:
     name: appmeee-synapse-db-data

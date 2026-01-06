@@ -7,7 +7,7 @@ echo "Checking/creating databases..."
 
 # List of databases needed by bridges
 # Note: bridge configs use mautrix_* naming convention
-DATABASES="synapse mautrix_whatsapp mautrix_discord mautrix_slack mautrix_telegram mautrix_signal"
+DATABASES="synapse mautrix_whatsapp mautrix_discord mautrix_slack mautrix_telegram mautrix_signal mautrix_gmessages mautrix_gvoice mautrix_linkedin"
 
 for db in $DATABASES; do
   echo "Checking database: $db"
