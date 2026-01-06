@@ -9,7 +9,8 @@ import {
   X,
   Sparkles,
   ArrowRight,
-  ChevronDown
+  ChevronDown,
+  Clock
 } from 'lucide-react';
 import { AppLogo } from '@/components/icons/app-logo';
 import {
@@ -25,6 +26,7 @@ import {
 import { PLANS, Plan, calculateYearlySavings } from '@/lib/billing/plans';
 
 // Feature comparison data
+// comingSoon: true marks features that are planned but not yet implemented
 const featureCategories = [
   {
     name: 'Platform Connections',
@@ -35,20 +37,43 @@ const featureCategories = [
     ]
   },
   {
+    name: 'Messaging',
+    features: [
+      { name: 'Discord accounts', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
+      { name: 'WhatsApp accounts', free: '1', pro: '2', business: '5', enterprise: 'Unlimited' },
+      { name: 'Signal accounts', free: '1', pro: '2', business: '5', enterprise: 'Unlimited' },
+      { name: 'iMessage (macOS only)', free: '1', pro: '1', business: '2', enterprise: 'Unlimited' },
+      { name: 'Slack workspaces', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
+      { name: 'Teams accounts', free: false, pro: '3', business: '10', enterprise: 'Unlimited' },
+      { name: 'Google Messages', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
+      { name: 'Google Voice', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
+      { name: 'LinkedIn messaging', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
+    ]
+  },
+  {
+    name: 'Calendar & Scheduling',
+    features: [
+      { name: 'Google Calendar', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
+      { name: 'Cal.com', free: '1', pro: '2', business: '5', enterprise: 'Unlimited', comingSoon: true },
+      { name: 'Meeting scheduling from inbox', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Calendar availability in replies', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+    ]
+  },
+  {
     name: 'Email (Gmail & Outlook)',
     features: [
       { name: 'Unified email inbox', free: true, pro: true, business: true, enterprise: true },
       { name: 'Unified search across accounts', free: true, pro: true, business: true, enterprise: true },
-      { name: 'Auto-labels & smart categorization', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Auto-archive & auto-reminders', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Split inbox views', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Snooze & follow-up reminders', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Send later / scheduling', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Email templates & snippets', free: '3', pro: '20', business: '100', enterprise: 'Unlimited' },
-      { name: 'Read receipts & open tracking', free: false, pro: true, business: true, enterprise: true },
-      { name: 'One-click unsubscribe', free: true, pro: true, business: true, enterprise: true },
+      { name: 'Auto-labels & smart categorization', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Auto-archive & auto-reminders', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Split inbox views', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Snooze & follow-up reminders', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Send later / scheduling', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Email templates & snippets', free: '3', pro: '20', business: '100', enterprise: 'Unlimited', comingSoon: true },
+      { name: 'Read receipts & open tracking', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'One-click unsubscribe', free: true, pro: true, business: true, enterprise: true, comingSoon: true },
       { name: 'Thread summarization (AI)', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Smart BCC tracking', free: false, pro: false, business: true, enterprise: true },
+      { name: 'Smart BCC tracking', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
     ]
   },
   {
@@ -56,9 +81,9 @@ const featureCategories = [
     features: [
       { name: 'AI analyses per day', free: '50', pro: '500', business: '2,000', enterprise: '10,000+' },
       { name: 'Smart replies per day', free: '10', pro: '100', business: '500', enterprise: 'Unlimited' },
-      { name: 'Auto-reply', free: false, pro: true, business: true, enterprise: true },
+      { name: 'Auto-reply', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
       { name: 'Conversation summaries', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Custom rules & filters', free: false, pro: true, business: true, enterprise: true },
+      { name: 'Custom rules & filters', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
     ]
   },
   {
@@ -71,11 +96,11 @@ const featureCategories = [
   {
     name: 'Team & Integrations',
     features: [
-      { name: 'Team members', free: '1', pro: '1', business: '5', enterprise: 'Unlimited' },
-      { name: 'Webhooks (n8n, Zapier)', free: false, pro: false, business: true, enterprise: true },
-      { name: 'API access', free: false, pro: false, business: true, enterprise: true },
-      { name: 'SSO/SAML', free: false, pro: false, business: false, enterprise: true },
-      { name: 'On-premise deployment', free: false, pro: false, business: false, enterprise: true },
+      { name: 'Team members', free: '1', pro: '1', business: '5', enterprise: 'Unlimited', comingSoon: true },
+      { name: 'Webhooks (n8n, Zapier)', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
+      { name: 'API access', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
+      { name: 'SSO/SAML', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
+      { name: 'On-premise deployment', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
     ]
   },
   {
@@ -83,11 +108,11 @@ const featureCategories = [
     features: [
       { name: 'Premium themes', free: false, pro: true, business: true, enterprise: true },
       { name: 'Custom accent colors', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Focus mode', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Message scheduling', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Message templates', free: '3', pro: '20', business: '100', enterprise: 'Unlimited' },
-      { name: 'Quick compose hotkey', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Multi-window mode', free: false, pro: false, business: true, enterprise: true },
+      { name: 'Focus mode', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Message scheduling', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Message templates', free: '3', pro: '20', business: '100', enterprise: 'Unlimited', comingSoon: true },
+      { name: 'Quick compose hotkey', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Multi-window mode', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
       { name: 'Priority sync', free: false, pro: true, business: true, enterprise: true },
     ]
   },
@@ -327,7 +352,15 @@ function FeatureComparisonTable() {
                     className="border-t border-slate-100 dark:border-slate-800"
                   >
                     <td className="py-3 px-4 pl-10 text-sm text-slate-600 dark:text-slate-400">
-                      {feature.name}
+                      <span className="flex items-center gap-2">
+                        {feature.name}
+                        {'comingSoon' in feature && feature.comingSoon && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+                            <Clock className="w-2.5 h-2.5" />
+                            Soon
+                          </span>
+                        )}
+                      </span>
                     </td>
                     {(['free', 'pro', 'business', 'enterprise'] as const).map((planId) => {
                       const value = feature[planId];

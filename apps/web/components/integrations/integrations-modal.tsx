@@ -18,6 +18,10 @@ import {
   WhatsAppIcon,
   IMessageIcon,
   OutlookIcon,
+  TeamsIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
 } from '@/components/icons/channel-icons';
 import {
   CheckCircle,
@@ -97,6 +101,16 @@ const platforms: Platform[] = [
     cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
   },
   {
+    id: 'teams',
+    name: 'Microsoft Teams',
+    icon: TeamsIcon,
+    description: 'Connect your Microsoft Teams for work communication',
+    authType: 'oauth',
+    color: 'text-indigo-600',
+    bgColor: 'bg-indigo-100',
+    cloudNote: 'This integration runs on the cloud. Your messages, contacts, and credentials are stored securely in our servers.',
+  },
+  {
     id: 'whatsapp',
     name: 'WhatsApp',
     icon: WhatsAppIcon,
@@ -116,6 +130,39 @@ const platforms: Platform[] = [
     authType: 'desktop',
     color: 'text-green-600',
     bgColor: 'bg-green-100',
+  },
+  {
+    id: 'googlemessages',
+    name: 'Google Messages',
+    icon: GoogleMessagesIcon,
+    description: 'Connect Google Messages via QR code pairing',
+    bridgeType: 'googlemessages',
+    authType: 'qr',
+    color: 'text-blue-600',
+    bgColor: 'bg-blue-100',
+    cloudNote: 'This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.',
+  },
+  {
+    id: 'googlevoice',
+    name: 'Google Voice',
+    icon: GoogleVoiceIcon,
+    description: 'Connect your Google Voice account',
+    bridgeType: 'googlevoice',
+    authType: 'oauth',
+    color: 'text-green-600',
+    bgColor: 'bg-green-100',
+    cloudNote: 'This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.',
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    icon: LinkedInIcon,
+    description: 'Connect your LinkedIn messages',
+    bridgeType: 'linkedin',
+    authType: 'oauth',
+    color: 'text-blue-700',
+    bgColor: 'bg-blue-100',
+    cloudNote: 'This integration runs on the cloud via Matrix bridge. Requires Pro plan or higher.',
   },
 ];
 
@@ -140,6 +187,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
   const [error, setError] = useState<string | null>(null);
   const [gmailStatus, setGmailStatus] = useState<EmailIntegrationStatus | null>(null);
   const [outlookStatus, setOutlookStatus] = useState<EmailIntegrationStatus | null>(null);
+  const [teamsStatus, setTeamsStatus] = useState<EmailIntegrationStatus | null>(null);
 
   const { isConnected: matrixConnected } = useMatrixCore();
   const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected } = useMatrixBridges();
@@ -170,13 +218,40 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     }
   }, []);
 
+  // Fetch Teams status (non-Matrix integration)
+  const fetchTeamsStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/integrations/teams/status');
+      if (res.ok) {
+        const data = await res.json();
+        setTeamsStatus(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch Teams status:', err);
+    }
+  }, []);
+
   // Fetch email integration statuses when modal opens
   useEffect(() => {
     if (open) {
       fetchGmailStatus();
       fetchOutlookStatus();
+      fetchTeamsStatus();
     }
-  }, [open, fetchGmailStatus, fetchOutlookStatus]);
+  }, [open, fetchGmailStatus, fetchOutlookStatus, fetchTeamsStatus]);
+
+  // Refresh Matrix bridge statuses when modal opens (if connected)
+  useEffect(() => {
+    if (open && matrixConnected) {
+      // Refresh all Matrix bridge statuses to ensure UI is current
+      const bridgesToRefresh: BridgeType[] = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'];
+      bridgesToRefresh.forEach(bridge => {
+        refreshBridgeStatus(bridge).catch(err => {
+          console.log(`[Integrations] Bridge ${bridge} status refresh skipped:`, err);
+        });
+      });
+    }
+  }, [open, matrixConnected, refreshBridgeStatus]);
 
   // Handle initial platform selection
   useEffect(() => {
@@ -203,9 +278,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     if (platform.id === 'outlook') {
       return outlookStatus ? { connected: outlookStatus.connected, username: outlookStatus.username, error: outlookStatus.error } : null;
     }
+    // Teams uses direct OAuth, not Matrix bridge
+    if (platform.id === 'teams') {
+      return teamsStatus ? { connected: teamsStatus.connected, username: teamsStatus.username, error: teamsStatus.error } : null;
+    }
     if (!platform.bridgeType) return null;
     return bridgeStatuses[platform.bridgeType];
-  }, [bridgeStatuses, gmailStatus, outlookStatus]);
+  }, [bridgeStatuses, gmailStatus, outlookStatus, teamsStatus]);
 
   // Handle OAuth login - redirects to platform's OAuth page
   const handleOAuthLogin = useCallback(async (platform: Platform) => {
@@ -295,6 +374,21 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
         // Update local state
         setOutlookStatus({ connected: false });
+      } else if (platform.id === 'teams') {
+        // Teams uses REST API (direct OAuth, not Matrix bridge)
+        console.log('[Integrations] Using REST API for Teams disconnect');
+        const response = await fetch('/api/integrations/teams/disconnect', {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Failed to disconnect');
+        }
+
+        // Update local state
+        setTeamsStatus({ connected: false });
       } else if (platform.id === 'imessage') {
         // iMessage uses REST API (client-side integration, not Matrix bridge)
         console.log('[Integrations] Using REST API for iMessage disconnect');
@@ -350,6 +444,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         return;
       }
 
+      // Teams uses REST API
+      if (platform.id === 'teams') {
+        await fetchTeamsStatus();
+        toast.info('Status refreshed');
+        return;
+      }
+
       if (!platform.bridgeType) return;
 
       await refreshBridgeStatus(platform.bridgeType);
@@ -359,7 +460,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     } catch (err) {
       console.error('Refresh error:', err);
     }
-  }, [refreshBridgeStatus, fetchGmailStatus, fetchOutlookStatus]);
+  }, [refreshBridgeStatus, fetchGmailStatus, fetchOutlookStatus, fetchTeamsStatus]);
 
   // Render platform list view
   const renderPlatformList = () => (
@@ -573,8 +674,32 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               </Button>
             )}
 
+            {/* Teams uses OAuth redirect */}
+            {selectedPlatform.id === 'teams' && (
+              <Button
+                className="w-full h-12 text-base"
+                onClick={() => {
+                  setIsConnecting(true);
+                  window.location.href = '/api/integrations/teams/auth';
+                }}
+                disabled={isConnecting}
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <TeamsIcon className="mr-2 h-5 w-5" />
+                    Connect Microsoft Teams
+                  </>
+                )}
+              </Button>
+            )}
+
             {/* Other platforms use OAuth redirect */}
-            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && selectedPlatform.id !== 'outlook' && (
+            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && selectedPlatform.id !== 'outlook' && selectedPlatform.id !== 'teams' && (
               <Button
                 className="w-full h-12 text-base"
                 onClick={() => handleOAuthLogin(selectedPlatform)}

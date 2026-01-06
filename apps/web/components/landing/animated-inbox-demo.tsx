@@ -6,7 +6,7 @@ import {
   Search, Calendar, Bell, Sparkles, Star, MoreHorizontal,
   Send, Pencil, Filter, ChevronLeft, Check, Zap, ListChecks, FileText
 } from 'lucide-react';
-import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon, OutlookIcon } from '@/components/icons/channel-icons';
+import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon, OutlookIcon, TeamsIcon, GoogleMessagesIcon, GoogleVoiceIcon, LinkedInIcon } from '@/components/icons/channel-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 
 interface IconProps {
@@ -62,6 +62,16 @@ const messages: Message[] = [
   },
   {
     id: 4,
+    avatar: 'D',
+    avatarColor: 'bg-indigo-500',
+    name: 'David Kim',
+    preview: '@channel Sprint retro in 15 minutes!',
+    platform: 'teams',
+    Icon: TeamsIcon,
+    priority: 'high',
+  },
+  {
+    id: 5,
     avatar: 'M',
     avatarColor: 'bg-emerald-500',
     name: 'Mike Johnson',
@@ -71,7 +81,7 @@ const messages: Message[] = [
     priority: 'low',
   },
   {
-    id: 5,
+    id: 6,
     avatar: 'M',
     avatarColor: 'bg-rose-500',
     name: 'Mom',
@@ -81,7 +91,7 @@ const messages: Message[] = [
     priority: 'high',
   },
   {
-    id: 6,
+    id: 7,
     avatar: 'A',
     avatarColor: 'bg-amber-500',
     name: 'Alex Rivera',
@@ -90,16 +100,50 @@ const messages: Message[] = [
     Icon: WhatsAppIcon,
     priority: 'low',
   },
+  {
+    id: 8,
+    avatar: 'R',
+    avatarColor: 'bg-sky-500',
+    name: 'Rachel Wong',
+    preview: "Let's connect! I saw your post about AI...",
+    platform: 'linkedin',
+    Icon: LinkedInIcon,
+    priority: 'medium',
+  },
+  {
+    id: 9,
+    avatar: 'T',
+    avatarColor: 'bg-cyan-500',
+    name: 'Tom Anderson',
+    preview: 'Running late, be there in 10 mins',
+    platform: 'googlemessages',
+    Icon: GoogleMessagesIcon,
+    priority: 'low',
+  },
+  {
+    id: 10,
+    avatar: 'C',
+    avatarColor: 'bg-lime-500',
+    name: 'Client Support',
+    preview: 'Voicemail: "Hi, calling about the project..."',
+    platform: 'googlevoice',
+    Icon: GoogleVoiceIcon,
+    priority: 'medium',
+  },
 ];
 
 const channels = [
-  { name: 'All Messages', key: 'all', count: 6, Icon: null },
+  { name: 'All Messages', key: 'all', count: 10, Icon: null },
   { name: 'Gmail', key: 'gmail', count: 1, Icon: GmailIcon },
   { name: 'Outlook', key: 'outlook', count: 1, Icon: OutlookIcon },
+  { name: 'Teams', key: 'teams', count: 1, Icon: TeamsIcon },
   { name: 'Slack', key: 'slack', count: 1, Icon: SlackIcon },
   { name: 'Discord', key: 'discord', count: 1, Icon: DiscordIcon },
   { name: 'iMessage', key: 'imessage', count: 1, Icon: IMessageIcon },
   { name: 'WhatsApp', key: 'whatsapp', count: 1, Icon: WhatsAppIcon },
+  { name: 'LinkedIn', key: 'linkedin', count: 1, Icon: LinkedInIcon },
+  { name: 'Messages', key: 'googlemessages', count: 1, Icon: GoogleMessagesIcon },
+  { name: 'Voice', key: 'googlevoice', count: 1, Icon: GoogleVoiceIcon },
 ];
 
 const calendarEvents = [
@@ -113,10 +157,16 @@ const aiReplies: Record<number, string> = {
   0: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.",
   1: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.",
   2: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.",
-  3: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.",
-  4: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.",
-  5: "These look amazing! Thanks for sharing. The sunset shots are my favorite.",
+  3: "Thanks for the reminder David! I'll join the retro in a few minutes. Do we have any prep items?",
+  4: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.",
+  5: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.",
+  6: "These look amazing! Thanks for sharing. The sunset shots are my favorite.",
+  7: "Hi Rachel! Thanks for reaching out. I'd love to connect and discuss AI further. Accepted your request!",
+  8: "No worries Tom, take your time! I'll grab us a table near the window.",
+  9: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.",
 };
+
+const MESSAGES_PER_PAGE = 5;
 
 export function AnimatedInboxDemo() {
   const [selectedMessage, setSelectedMessage] = useState<number | null>(null);
@@ -129,6 +179,7 @@ export function AnimatedInboxDemo() {
   const [radarView, setRadarView] = useState<RadarView>('default');
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState(0);
+  const [currentPage, setCurrentPage] = useState(0);
   const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
   const typingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -191,6 +242,13 @@ export function AnimatedInboxDemo() {
   const handleChannelClick = (index: number) => {
     pauseAutoPlay();
     setSelectedChannel(index);
+    setCurrentPage(0); // Reset to first page when switching channels
+  };
+
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    pauseAutoPlay();
+    setCurrentPage(page);
   };
 
   // Handle send
@@ -256,6 +314,7 @@ export function AnimatedInboxDemo() {
       setRadarView('default');
       setShowCalendar(false);
       setSelectedChannel(0);
+      setCurrentPage(0);
       setSentMessages(new Set());
 
       // Phase 1: Show calendar
@@ -348,6 +407,18 @@ export function AnimatedInboxDemo() {
       await delay(800);
       if (isCancelled || !isAutoPlaying) return;
 
+      // Phase 3.5: Cycle through inbox pages
+      const paginationPos = { x: 650, y: 490 };
+      setCursorPos(paginationPos);
+      await delay(600);
+      if (isCancelled || !isAutoPlaying) return;
+      setCurrentPage(1);
+      await delay(1500);
+      if (isCancelled || !isAutoPlaying) return;
+      setCurrentPage(0);
+      await delay(800);
+      if (isCancelled || !isAutoPlaying) return;
+
       // Phase 4: Message + Reply flow (just first 2 messages for brevity)
       for (let msgIdx = 0; msgIdx < 2; msgIdx++) {
         // Move to message
@@ -406,9 +477,14 @@ export function AnimatedInboxDemo() {
   }, []);
 
   // Filter messages based on selected channel
-  const filteredMessages = selectedChannel === 0
+  const allFilteredMessages = selectedChannel === 0
     ? messages
     : messages.filter(m => m.platform === channels[selectedChannel]?.key);
+
+  // Calculate pagination
+  const totalPages = Math.ceil(allFilteredMessages.length / MESSAGES_PER_PAGE);
+  const startIndex = currentPage * MESSAGES_PER_PAGE;
+  const filteredMessages = allFilteredMessages.slice(startIndex, startIndex + MESSAGES_PER_PAGE);
 
   const selectedMsg = selectedMessage !== null ? messages[selectedMessage] : null;
   const isSent = selectedMessage !== null && sentMessages.has(selectedMessage);
@@ -769,6 +845,51 @@ export function AnimatedInboxDemo() {
                 })
               )}
             </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="h-10 border-t border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 px-4"
+              >
+                <button
+                  onClick={() => handlePageChange(Math.max(0, currentPage - 1))}
+                  disabled={currentPage === 0}
+                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed text-slate-500"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <motion.button
+                      key={i}
+                      onClick={() => handlePageChange(i)}
+                      className={`w-2 h-2 rounded-full transition-all ${
+                        currentPage === i
+                          ? 'w-6 bg-teal-500'
+                          : 'bg-slate-300 dark:bg-slate-600 hover:bg-slate-400 dark:hover:bg-slate-500'
+                      }`}
+                      whileHover={{ scale: 1.2 }}
+                      whileTap={{ scale: 0.9 }}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => handlePageChange(Math.min(totalPages - 1, currentPage + 1))}
+                  disabled={currentPage === totalPages - 1}
+                  className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed text-slate-500 rotate-180"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <span className="text-xs text-slate-400 ml-2">
+                  {currentPage + 1} of {totalPages}
+                </span>
+              </motion.div>
+            )}
           </div>
 
           {/* Message Detail - Shows on selection */}
