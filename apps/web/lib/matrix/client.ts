@@ -25,6 +25,9 @@ export const BRIDGE_BOTS = {
   slack: `@slackbot:${MATRIX_CONFIG.serverName}`,
   signal: `@signalbot:${MATRIX_CONFIG.serverName}`,
   imessage: `@imessagebot:${MATRIX_CONFIG.serverName}`,
+  googlemessages: `@gmessagesbot:${MATRIX_CONFIG.serverName}`,
+  googlevoice: `@gvoicebot:${MATRIX_CONFIG.serverName}`,
+  linkedin: `@linkedinbot:${MATRIX_CONFIG.serverName}`,
 } as const;
 
 export type BridgeType = keyof typeof BRIDGE_BOTS;

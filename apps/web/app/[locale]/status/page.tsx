@@ -20,17 +20,31 @@ import {
   Hash,
   MessageCircle,
   Mail,
-  Lock
+  Lock,
+  Smartphone,
+  Voicemail,
+  Briefcase
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AppLogo } from '@/components/icons/app-logo';
+import {
+  WhatsAppIcon,
+  DiscordIcon,
+  SlackIcon,
+  IMessageIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
+  SignalIcon
+} from '@/components/icons/channel-icons';
 
 interface ServiceStatus {
   name: string;
   status: 'operational' | 'degraded' | 'outage' | 'checking';
   description: string;
   icon: typeof Server;
+  customIcon?: React.ComponentType<{ size?: number; className?: string }>;
   lastChecked?: Date;
   responseTime?: number;
 }
@@ -78,11 +92,14 @@ export default function StatusPage() {
 
   // Bridge services only shown to authenticated users (contains connection-specific info)
   const bridgeServices: ServiceStatus[] = [
-    { name: 'WhatsApp Bridge', status: 'checking', description: 'mautrix-whatsapp bridge', icon: Phone },
-    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: Hash },
-    { name: 'Slack Bridge', status: 'checking', description: 'mautrix-slack bridge', icon: MessageSquare },
-    { name: 'Signal Bridge', status: 'checking', description: 'mautrix-signal bridge', icon: MessageCircle },
-    { name: 'iMessage Bridge', status: 'checking', description: 'mautrix-imessage bridge', icon: Mail },
+    { name: 'WhatsApp Bridge', status: 'checking', description: 'mautrix-whatsapp bridge', icon: Phone, customIcon: WhatsAppIcon },
+    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: Hash, customIcon: DiscordIcon },
+    { name: 'Slack Bridge', status: 'checking', description: 'mautrix-slack bridge', icon: MessageSquare, customIcon: SlackIcon },
+    { name: 'Signal Bridge', status: 'checking', description: 'mautrix-signal bridge', icon: MessageCircle, customIcon: SignalIcon },
+    { name: 'iMessage Bridge', status: 'checking', description: 'mautrix-imessage bridge', icon: Mail, customIcon: IMessageIcon },
+    { name: 'Google Messages Bridge', status: 'checking', description: 'mautrix-gmessages bridge', icon: Smartphone, customIcon: GoogleMessagesIcon },
+    { name: 'Google Voice Bridge', status: 'checking', description: 'mautrix-gvoice bridge', icon: Voicemail, customIcon: GoogleVoiceIcon },
+    { name: 'LinkedIn Bridge', status: 'checking', description: 'mautrix-linkedin bridge', icon: Briefcase, customIcon: LinkedInIcon },
   ];
 
   const [services, setServices] = useState<ServiceStatus[]>([
@@ -189,7 +206,10 @@ export default function StatusPage() {
 
       // Bridges - only check and show for authenticated users
       if (isAuthenticated) {
-        const bridgeNames = ['WhatsApp Bridge', 'Discord Bridge', 'Slack Bridge', 'Signal Bridge', 'iMessage Bridge'];
+        const bridgeNames = [
+          'WhatsApp Bridge', 'Discord Bridge', 'Slack Bridge', 'Signal Bridge', 'iMessage Bridge',
+          'Google Messages Bridge', 'Google Voice Bridge', 'LinkedIn Bridge'
+        ];
         setServices(prev => prev.map(s => {
           if (bridgeNames.includes(s.name)) {
             return {
@@ -349,7 +369,11 @@ export default function StatusPage() {
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-white/5 flex items-center justify-center">
-                        <service.icon className="h-5 w-5 text-slate-500 dark:text-gray-400" />
+                        {service.customIcon ? (
+                          <service.customIcon size={24} />
+                        ) : (
+                          <service.icon className="h-5 w-5 text-slate-500 dark:text-gray-400" />
+                        )}
                       </div>
                       <div>
                         <h3 className="font-medium">{service.name}</h3>

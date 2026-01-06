@@ -355,12 +355,17 @@ export function useBridgeBase({
 
     const sdk = await loadSdk();
 
+    // Protocol IDs used in m.bridge state events by mautrix bridges
+    // These match the bridge's network connector ID, not the implementation language
     const protocolIds: Record<BridgeType, string> = {
-      discord: 'discordgo',
-      slack: 'slackgo',
-      whatsapp: 'whatsappgo',
-      signal: 'signalgo',
+      discord: 'discord',
+      slack: 'slack',
+      whatsapp: 'whatsapp',
+      signal: 'signal',
       imessage: 'imessage',
+      googlemessages: 'gmessages',
+      googlevoice: 'gvoice',
+      linkedin: 'linkedin',
     };
 
     try {

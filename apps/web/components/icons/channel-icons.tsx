@@ -192,6 +192,45 @@ export function OutlookIcon({ className, size = 24 }: IconProps) {
   );
 }
 
+export function TeamsIcon({ className, size = 24 }: IconProps) {
+  const id = useId();
+  const gradientId = `teams-grad-${id.replace(/:/g, '')}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Microsoft Teams"
+    >
+      <defs>
+        <linearGradient id={`${gradientId}-1`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#7B83EB" />
+          <stop offset="100%" stopColor="#5059C9" />
+        </linearGradient>
+        <linearGradient id={`${gradientId}-2`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#5059C9" />
+          <stop offset="100%" stopColor="#464EB8" />
+        </linearGradient>
+      </defs>
+      {/* Main Teams shape */}
+      <rect x="2" y="4" width="16" height="14" rx="2" fill={`url(#${gradientId}-1)`} />
+      {/* T letter */}
+      <path d="M6 7H14V9H11V15H9V9H6V7Z" fill="white" />
+      {/* Person circle (top right) */}
+      <circle cx="18" cy="6" r="3" fill={`url(#${gradientId}-2)`} />
+      <circle cx="18" cy="5.5" r="1" fill="white" />
+      <path d="M16.5 7.5C16.5 7.5 17 8.5 18 8.5C19 8.5 19.5 7.5 19.5 7.5" stroke="white" strokeWidth="0.8" strokeLinecap="round" fill="none" />
+      {/* Second person (behind, lighter) */}
+      <circle cx="20" cy="10" r="2.5" fill="#8B8CC7" />
+      <circle cx="20" cy="9.5" r="0.8" fill="white" />
+      <path d="M18.8 11C18.8 11 19.2 11.8 20 11.8C20.8 11.8 21.2 11 21.2 11" stroke="white" strokeWidth="0.6" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 export function IMessageIcon({ className, size = 24 }: IconProps) {
   return (
     <svg
@@ -221,5 +260,138 @@ export function AppMeeeIcon({ className, size = 32 }: IconProps) {
       className={`rounded-[22%] ${className || ''}`}
       unoptimized
     />
+  );
+}
+
+export function GoogleMessagesIcon({ className, size = 24 }: IconProps) {
+  const id = useId();
+  const gradientId = `gmessages-grad-${id.replace(/:/g, '')}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Google Messages"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1A73E8" />
+          <stop offset="100%" stopColor="#34A853" />
+        </linearGradient>
+      </defs>
+      {/* Chat bubble */}
+      <path
+        d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2Z"
+        fill={`url(#${gradientId})`}
+      />
+      {/* Three dots */}
+      <circle cx="8" cy="10" r="1.5" fill="white" />
+      <circle cx="12" cy="10" r="1.5" fill="white" />
+      <circle cx="16" cy="10" r="1.5" fill="white" />
+    </svg>
+  );
+}
+
+export function GoogleVoiceIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Google Voice"
+    >
+      {/* Phone icon with Google green */}
+      <path
+        d="M6.62 10.79C8.06 13.62 10.38 15.94 13.21 17.38L15.41 15.18C15.69 14.9 16.08 14.82 16.43 14.93C17.55 15.3 18.75 15.5 20 15.5C20.55 15.5 21 15.95 21 16.5V20C21 20.55 20.55 21 20 21C10.61 21 3 13.39 3 4C3 3.45 3.45 3 4 3H7.5C8.05 3 8.5 3.45 8.5 4C8.5 5.25 8.7 6.45 9.07 7.57C9.18 7.92 9.1 8.31 8.82 8.59L6.62 10.79Z"
+        fill="#34A853"
+      />
+      {/* Small G badge */}
+      <circle cx="18" cy="6" r="4" fill="#4285F4" />
+      <text x="18" y="8" fontSize="6" fill="white" textAnchor="middle" fontWeight="bold">G</text>
+    </svg>
+  );
+}
+
+export function LinkedInIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="LinkedIn"
+    >
+      <rect x="2" y="2" width="20" height="20" rx="2" fill="#0A66C2" />
+      {/* in text */}
+      <path
+        d="M7 17V10H9V17H7ZM8 9C7.45 9 7 8.55 7 8C7 7.45 7.45 7 8 7C8.55 7 9 7.45 9 8C9 8.55 8.55 9 8 9ZM17 17H15V13.5C15 12.67 14.33 12 13.5 12C12.67 12 12 12.67 12 13.5V17H10V10H12V11C12.5 10.4 13.2 10 14 10C15.66 10 17 11.34 17 13V17Z"
+        fill="white"
+      />
+    </svg>
+  );
+}
+
+export function CalComIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Cal.com"
+    >
+      {/* Cal.com brand - black/dark calendar icon */}
+      <rect x="3" y="4" width="18" height="17" rx="2" fill="#292929" />
+      <rect x="3" y="4" width="18" height="5" rx="2" fill="#111111" />
+      {/* Calendar hangers */}
+      <rect x="7" y="2" width="2" height="4" rx="1" fill="#292929" />
+      <rect x="15" y="2" width="2" height="4" rx="1" fill="#292929" />
+      {/* Calendar dots for dates */}
+      <circle cx="8" cy="13" r="1.5" fill="white" />
+      <circle cx="12" cy="13" r="1.5" fill="white" />
+      <circle cx="16" cy="13" r="1.5" fill="white" />
+      <circle cx="8" cy="17" r="1.5" fill="white" />
+      <circle cx="12" cy="17" r="1.5" fill="white" />
+    </svg>
+  );
+}
+
+export function GoogleCalendarIcon({ className, size = 24 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Google Calendar"
+    >
+      {/* Google Calendar colors */}
+      <rect x="3" y="4" width="18" height="17" rx="2" fill="#4285F4" />
+      <rect x="3" y="4" width="18" height="5" fill="#1967D2" />
+      {/* Calendar hangers */}
+      <rect x="7" y="2" width="2" height="4" rx="1" fill="#4285F4" />
+      <rect x="15" y="2" width="2" height="4" rx="1" fill="#4285F4" />
+      {/* White content area */}
+      <rect x="5" y="10" width="14" height="9" rx="1" fill="white" />
+      {/* Grid lines */}
+      <line x1="5" y1="13" x2="19" y2="13" stroke="#E8EAED" strokeWidth="0.5" />
+      <line x1="5" y1="16" x2="19" y2="16" stroke="#E8EAED" strokeWidth="0.5" />
+      <line x1="9" y1="10" x2="9" y2="19" stroke="#E8EAED" strokeWidth="0.5" />
+      <line x1="14" y1="10" x2="14" y2="19" stroke="#E8EAED" strokeWidth="0.5" />
+      {/* Accent dot */}
+      <circle cx="12" cy="14.5" r="2" fill="#EA4335" />
+    </svg>
   );
 }
