@@ -14,6 +14,9 @@ function createPrismaClient() {
 
   const pool = new Pool({
     connectionString,
+    max: 50, // Increase connection pool size (default was 10)
+    idleTimeoutMillis: 30000, // Close idle connections after 30s
+    connectionTimeoutMillis: 10000, // Fail after 10s if no connection available
     ssl: {
       rejectUnauthorized: false, // For development with self-signed certs
     },

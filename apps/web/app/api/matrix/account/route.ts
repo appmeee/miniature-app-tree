@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { MATRIX_CONFIG, getCfAccessHeaders } from '@/lib/matrix/client';
+import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
 import crypto from 'crypto';
 
 // Generate a secure random password
@@ -76,7 +77,14 @@ export async function GET() {
     // If channel exists with matrixUserId but no valid token, try to re-login
     if (matrixChannel?.matrixUserId && !matrixChannel.matrixAccessToken) {
       console.log('[Matrix API] Channel exists but no valid token, attempting re-login...');
-      password = (matrixChannel.credentials as { password?: string })?.password;
+      // Decrypt credentials to get password
+      try {
+        const decrypted = await decryptCredentials(matrixChannel.credentials as string);
+        password = decrypted.password;
+      } catch {
+        // Legacy unencrypted credentials fallback
+        password = (matrixChannel.credentials as { password?: string })?.password;
+      }
 
       if (password) {
         const username = matrixChannel.matrixUserId.split(':')[0].replace('@', '');
@@ -149,7 +157,13 @@ export async function GET() {
       matrixChannel = result.channel;
       password = result.password;
     } else if (!password) {
-      password = (matrixChannel.credentials as { password?: string })?.password;
+      // Decrypt credentials to get password
+      try {
+        const decrypted = await decryptCredentials(matrixChannel.credentials as string);
+        password = decrypted.password;
+      } catch {
+        password = (matrixChannel.credentials as { password?: string })?.password;
+      }
     }
 
     return NextResponse.json({
@@ -202,7 +216,13 @@ export async function POST(request: Request) {
     }
 
     const username = existingChannel.matrixUserId.split(':')[0].replace('@', '');
-    const password = (existingChannel.credentials as { password: string }).password;
+    let password: string;
+    try {
+      const decrypted = await decryptCredentials(existingChannel.credentials as string);
+      password = decrypted.password;
+    } catch {
+      password = (existingChannel.credentials as { password: string }).password;
+    }
 
     console.log(`[Matrix] forceNewDevice for user: ${username}`);
 
@@ -346,13 +366,13 @@ async function provisionMatrixAccount(userId: string) {
       // If user already exists on homeserver, this means:
       // 1. The user was created on a different environment (dev vs prod)
       // 2. Or the homeserver has stale data
-      // Solution: Reset password via admin API and login (can't truly delete in Synapse)
+      // Solution: Reset password via admin proxy and login (can't truly delete in Synapse)
       if (error.errcode === 'M_USER_IN_USE') {
         console.log(`[Matrix Provision] User ${username} already exists - taking over orphaned account...`);
 
-        const adminSecret = process.env.MATRIX_ADMIN_SHARED_SECRET;
-        if (!adminSecret) {
-          console.error('[Matrix Provision] MATRIX_ADMIN_SHARED_SECRET not configured - cannot recover orphaned user');
+        const adminProxyKey = process.env.MATRIX_ADMIN_PROXY_KEY;
+        if (!adminProxyKey) {
+          console.error('[Matrix Provision] MATRIX_ADMIN_PROXY_KEY not configured - cannot recover orphaned user');
           return {
             error: 'MATRIX_ACCOUNT_CONFLICT',
             errorMessage: 'Matrix account conflict. Please contact support.',
@@ -360,19 +380,19 @@ async function provisionMatrixAccount(userId: string) {
           };
         }
 
-        // Reset password via Synapse admin API (PUT user endpoint)
+        // Reset password via admin proxy (handles token refresh automatically)
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
         try {
           const resetResponse = await fetch(
-            `${MATRIX_CONFIG.homeserverUrl}/_synapse/admin/v2/users/${encodeURIComponent(matrixUserId)}`,
+            `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/reset-password`,
             {
-              method: 'PUT',
+              method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${adminSecret}`,
+                'X-API-Key': adminProxyKey,
                 ...getCfAccessHeaders(),
               },
-              body: JSON.stringify({ password }),
+              body: JSON.stringify({ userId: matrixUserId, password }),
             }
           );
 
@@ -425,8 +445,9 @@ async function provisionMatrixAccount(userId: string) {
       data = await registerResponse.json();
     }
 
-    // Store credentials in database
+    // Store credentials in database (encrypted)
     console.log(`[Matrix Provision] Storing credentials for user ${userId}, Matrix user: ${data.user_id}`);
+    const encryptedCredentials = await encryptCredentials({ password: actualPassword });
     const matrixChannel = await prisma.channel.create({
       data: {
         userId,
@@ -437,7 +458,7 @@ async function provisionMatrixAccount(userId: string) {
         matrixDeviceId: data.device_id,
         matrixUserId: data.user_id,
         matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
-        credentials: { password: actualPassword },
+        credentials: encryptedCredentials,
       },
       select: {
         id: true,
