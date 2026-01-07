@@ -186,7 +186,7 @@ function SignInForm() {
                       <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
                       <Link
                         href="/auth/reset-password"
-                        className="text-xs text-teal-600 dark:text-teal-400 hover:underline"
+                        className="text-xs text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
                       >
                         Forgot password?
                       </Link>
@@ -230,9 +230,9 @@ function SignInForm() {
                     {isLoading ? 'Signing in...' : 'Sign in'}
                   </Button>
 
-                  <div className="text-center text-sm">
-                    <span className="text-slate-500 dark:text-gray-400">Don't have an account? </span>
-                    <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium">
+                  <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
+                    <span className="text-slate-500 dark:text-gray-400">Don't have an account?</span>
+                    <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
                       Sign up
                     </Link>
                   </div>
@@ -270,9 +270,9 @@ function SignInForm() {
                   </div>
                 </div>
 
-                <div className="text-center text-sm">
-                  <span className="text-slate-500 dark:text-gray-400">New to AppMeee? </span>
-                  <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium">
+                <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
+                  <span className="text-slate-500 dark:text-gray-400">New to AppMeee?</span>
+                  <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
                     Create an account
                   </Link>
                 </div>
@@ -282,13 +282,13 @@ function SignInForm() {
 
           {/* Footer */}
           <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
-            <p className="text-center text-xs text-slate-500 dark:text-gray-500">
-              By signing in, you agree to our{' '}
-              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+            <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
+              <span>By signing in, you agree to our</span>
+              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
                 Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+              </Link>
+              <span>and</span>
+              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
                 Privacy Policy
               </Link>
             </p>
