@@ -218,9 +218,9 @@ function SignUpForm() {
                 {isLoading ? 'Creating account...' : 'Create Account'}
               </Button>
 
-              <div className="text-center text-sm">
-                <span className="text-slate-500 dark:text-gray-400">Already have an account? </span>
-                <Link href="/auth/signin" className="text-teal-600 dark:text-teal-400 hover:underline font-medium">
+              <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
+                <span className="text-slate-500 dark:text-gray-400">Already have an account?</span>
+                <Link href="/auth/signin" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
                   Sign in
                 </Link>
               </div>
@@ -229,13 +229,13 @@ function SignUpForm() {
 
           {/* Footer */}
           <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
-            <p className="text-center text-xs text-slate-500 dark:text-gray-500">
-              By creating an account, you agree to our{' '}
-              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+            <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
+              <span>By creating an account, you agree to our</span>
+              <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
                 Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline">
+              </Link>
+              <span>and</span>
+              <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
                 Privacy Policy
               </Link>
             </p>

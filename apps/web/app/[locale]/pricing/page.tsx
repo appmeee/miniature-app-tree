@@ -622,14 +622,14 @@ export default function PricingPage() {
               &copy; {new Date().getFullYear()} AppMeee Inc.
             </span>
           </div>
-          <div className="flex gap-6 text-sm text-slate-500">
-            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+          <div className="flex gap-4 text-sm text-slate-500">
+            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
               Privacy
             </Link>
-            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
               Terms
             </Link>
-            <Link href="/" className="hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link href="/" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
               Home
             </Link>
           </div>
