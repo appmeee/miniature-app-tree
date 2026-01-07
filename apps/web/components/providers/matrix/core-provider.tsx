@@ -809,9 +809,55 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
                 console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
               }
 
-              // Cross-signing keys will be loaded after first sync completes
-              // (public keys arrive via /keys/query during sync)
-              console.log('[Matrix Crypto] Secret storage ready, cross-signing keys will load after sync');
+              // Bootstrap cross-signing to load private keys from secret storage
+              // This is CRITICAL for device signing and bridge trust
+              try {
+                // Check if cross-signing keys are actually in secret storage
+                const csStatus = await crypto.getCrossSigningStatus();
+                const needsNewKeys = csStatus.publicKeysOnDevice && !csStatus.privateKeysInSecretStorage;
+
+                if (needsNewKeys) {
+                  console.log('[Matrix Crypto] Cross-signing keys exist on server but NOT in secret storage');
+                  console.log('[Matrix Crypto] Creating new cross-signing keys and storing in secret storage...');
+                }
+
+                await crypto.bootstrapCrossSigning({
+                  // Create new keys if existing ones aren't in secret storage (orphaned keys)
+                  setupNewCrossSigning: needsNewKeys,
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  authUploadDeviceSigningKeys: async (makeRequest: any) => {
+                    try {
+                      await makeRequest(null);
+                    } catch (err: unknown) {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      const uiaErr = err as any;
+                      if (uiaErr?.data?.flows && password) {
+                        console.log('[Matrix Crypto] UIA required for cross-signing, authenticating...');
+                        await makeRequest({
+                          type: 'm.login.password',
+                          identifier: { type: 'm.id.user', user: matrixUserId },
+                          password,
+                          session: uiaErr?.data?.session,
+                        });
+                      }
+                      // If no password or no UIA flows, keys are already uploaded - this is fine
+                    }
+                  },
+                });
+                console.log('[Matrix Crypto] Cross-signing keys loaded/created successfully');
+
+                // Now sign this device with the loaded cross-signing keys
+                const deviceVerified = await verifyAndSignDevice(matrixClient, crypto);
+                if (deviceVerified) {
+                  console.log('[Matrix Crypto] Device cross-signed successfully after auto-bootstrap ✓');
+                } else {
+                  console.warn('[Matrix Crypto] Device could not be cross-signed after auto-bootstrap');
+                }
+              } catch (crossSignErr) {
+                console.warn('[Matrix Crypto] Failed to load cross-signing from secret storage:', (crossSignErr as Error)?.message);
+              }
+
+              console.log('[Matrix Crypto] Secret storage and cross-signing bootstrap complete');
             } catch (autoBootstrapErr: unknown) {
               const errMsg = (autoBootstrapErr as Error)?.message || '';
               console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', errMsg);
