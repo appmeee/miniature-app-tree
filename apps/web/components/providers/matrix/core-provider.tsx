@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
-import { MATRIX_CONFIG } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, BRIDGE_BOTS } from '@/lib/matrix/client';
 import type {
   MatrixClient,
   Room,
@@ -19,7 +19,7 @@ import { detectBridgeType } from './utils/bridge-detection';
 import { syncMessageToPrisma } from './utils/sync';
 
 // Import extracted helpers and hooks
-import { verifyAndSignDevice, isAuthError } from './helpers/crypto-helpers';
+import { verifyAndSignDevice, isAuthError, trustBridgeBotDevices } from './helpers/crypto-helpers';
 import { useReadReceipts } from './hooks/use-read-receipts';
 import { useDisappearingMessages } from './hooks/use-disappearing-messages';
 import { useMessaging } from './hooks/use-messaging';
@@ -940,6 +940,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setIsCryptoEnabled(false);
         setCryptoVersion(null);
         console.warn('Crypto initialization returned no crypto instance');
+      }
+
+      // Trust bridge bot devices so encryption keys are shared with them
+      // This is critical for sending messages through bridges
+      if (crypto) {
+        try {
+          const bridgeBotUserIds = Object.values(BRIDGE_BOTS);
+          await trustBridgeBotDevices(matrixClient, crypto, bridgeBotUserIds);
+          console.log('[Matrix Crypto] Bridge bot devices trusted successfully');
+        } catch (bridgeTrustErr) {
+          console.warn('[Matrix Crypto] Failed to trust bridge bot devices:', bridgeTrustErr);
+          // Non-fatal - continue with client setup
+        }
       }
 
       // Set up event handlers

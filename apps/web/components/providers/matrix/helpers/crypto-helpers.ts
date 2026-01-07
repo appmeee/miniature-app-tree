@@ -134,3 +134,65 @@ export function createUiaCallback(
     }
   };
 }
+
+/**
+ * Trust bridge bot devices so encryption keys are shared with them
+ * This is necessary because bridge bots are separate Matrix users
+ * and need to receive Megolm session keys to decrypt messages
+ */
+export async function trustBridgeBotDevices(
+  matrixClient: MatrixClient,
+  crypto: CryptoApi,
+  bridgeBotUserIds: string[]
+): Promise<void> {
+  console.log('[Matrix Crypto] Trusting bridge bot devices for:', bridgeBotUserIds);
+
+  for (const botUserId of bridgeBotUserIds) {
+    try {
+      // Get the bot's devices
+      const deviceInfo = await crypto.getUserDeviceInfo([botUserId], true);
+      const botDevices = deviceInfo.get(botUserId);
+
+      if (!botDevices || botDevices.size === 0) {
+        console.log(`[Matrix Crypto] No devices found for ${botUserId}`);
+        continue;
+      }
+
+      console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
+
+      for (const [deviceId, device] of botDevices) {
+        try {
+          // Check current verification status
+          const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+
+          if (status?.crossSigningVerified || status?.locallyVerified) {
+            console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
+            continue;
+          }
+
+          // Mark the device as locally verified (trusted)
+          // This tells the SDK to share encryption keys with this device
+          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}`);
+
+          // Use setDeviceVerified to locally trust the device
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (typeof (crypto as any).setDeviceVerified === 'function') {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            await (crypto as any).setDeviceVerified(botUserId, deviceId, true);
+            console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
+          } else {
+            // Alternative: try using the device verification API
+            console.log(`[Matrix Crypto] setDeviceVerified not available, device info:`, {
+              deviceId,
+              keys: device.keys ? Object.keys(device.keys) : 'none',
+            });
+          }
+        } catch (deviceErr) {
+          console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
+        }
+      }
+    } catch (err) {
+      console.warn(`[Matrix Crypto] Failed to get devices for ${botUserId}:`, err);
+    }
+  }
+}
