@@ -151,10 +151,10 @@ function WebLandingPage() {
             </span>
           </div>
 
-          <div className="flex gap-6 text-sm text-slate-500">
-            <Link href="/privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-slate-900 dark:hover:text-white transition-colors">Terms</Link>
-            <a href="https://github.com/appmeee" className="hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
+          <div className="flex gap-4 text-sm text-slate-500">
+            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Terms</Link>
+            <a href="https://github.com/appmeee" className="min-h-[44px] px-2 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors">
               GitHub <ExternalLink className="w-3 h-3" />
             </a>
           </div>
