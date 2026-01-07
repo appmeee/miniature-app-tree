@@ -403,29 +403,39 @@ export function useBridgeBase({
       let isConnected = false;
       let username: string | undefined;
 
-      for (const room of allRooms) {
-        try {
-          const timeline = room.getLiveTimeline();
-          const state = timeline?.getState?.(sdk.EventTimeline?.FORWARDS ?? 'f');
+      // Process rooms in batches to avoid blocking the main thread
+      const BATCH_SIZE = 20;
+      for (let i = 0; i < allRooms.length && !isConnected; i += BATCH_SIZE) {
+        // Yield to main thread between batches to prevent freezing
+        if (i > 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
 
-          const bridgeEvents = [
-            ...(state?.getStateEvents?.('m.bridge') || []),
-            ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
-          ];
+        const batch = allRooms.slice(i, i + BATCH_SIZE);
+        for (const room of batch) {
+          try {
+            const timeline = room.getLiveTimeline();
+            const state = timeline?.getState?.(sdk.EventTimeline?.FORWARDS ?? 'f');
 
-          for (const event of bridgeEvents) {
-            const content = event.getContent?.();
-            if (content?.protocol?.id === protocolId) {
-              isConnected = true;
-              username = content.network?.displayname || content.channel?.displayname;
-              console.log(`[Matrix] Found ${bridge} bridge room: ${room.roomId}, network: ${username}`);
-              break;
+            const bridgeEvents = [
+              ...(state?.getStateEvents?.('m.bridge') || []),
+              ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
+            ];
+
+            for (const event of bridgeEvents) {
+              const content = event.getContent?.();
+              if (content?.protocol?.id === protocolId) {
+                isConnected = true;
+                username = content.network?.displayname || content.channel?.displayname;
+                console.log(`[Matrix] Found ${bridge} bridge room: ${room.roomId}, network: ${username}`);
+                break;
+              }
             }
-          }
 
-          if (isConnected) break;
-        } catch {
-          // Skip rooms that fail to read state
+            if (isConnected) break;
+          } catch {
+            // Skip rooms that fail to read state
+          }
         }
       }
 
