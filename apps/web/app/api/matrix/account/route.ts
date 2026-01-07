@@ -90,6 +90,11 @@ export async function GET() {
         const username = matrixChannel.matrixUserId.split(':')[0].replace('@', '');
 
         try {
+          // IMPORTANT: Pass device_id to reuse existing device instead of creating a new one
+          // This preserves cross-signing status and crypto keys
+          const existingDeviceId = matrixChannel.matrixDeviceId;
+          console.log(`[Matrix API] Re-login attempting to reuse device: ${existingDeviceId}`);
+
           const loginResponse = await fetch(
             `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
             {
@@ -102,6 +107,8 @@ export async function GET() {
                 type: 'm.login.password',
                 identifier: { type: 'm.id.user', user: username },
                 password,
+                // Reuse existing device to preserve cross-signing and crypto keys
+                device_id: existingDeviceId,
                 initial_device_display_name: `AppMeee Web (${new Date().toISOString().split('T')[0]})`,
               }),
             }
@@ -109,7 +116,7 @@ export async function GET() {
 
           if (loginResponse.ok) {
             const loginData = await loginResponse.json();
-            console.log('[Matrix API] Re-login successful, device:', loginData.device_id);
+            console.log('[Matrix API] Re-login successful, device:', loginData.device_id, existingDeviceId === loginData.device_id ? '(reused)' : '(NEW - should not happen!)');
 
             matrixChannel = await prisma.channel.update({
               where: { id: matrixChannel.id },
