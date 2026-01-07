@@ -407,6 +407,8 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
       } else if (platform.bridgeType && matrixConnected) {
         // Other bridges use Matrix bridge commands
         await sendBridgeCommand(platform.bridgeType, 'logout');
+        // Update local state and DB - this persists disconnect across page reloads
+        setBridgeConnected(platform.bridgeType, false);
       } else if (platform.bridgeType) {
         throw new Error('Matrix not connected');
       }
@@ -415,17 +417,14 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         description: `Disconnected from ${platform.name}`,
       });
 
-      setTimeout(() => {
-        if (platform.bridgeType) {
-          refreshBridgeStatus(platform.bridgeType);
-        }
-      }, 1000);
+      // Don't auto-refresh after logout - status is already set to disconnected
+      // User can manually refresh if needed, and reconnecting requires explicit action
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to logout');
     } finally {
       setIsConnecting(false);
     }
-  }, [matrixConnected, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected]);
+  }, [matrixConnected, sendBridgeCommand, setBridgeConnected]);
 
   // Handle refresh status
   const handleRefresh = useCallback(async (platform: Platform) => {

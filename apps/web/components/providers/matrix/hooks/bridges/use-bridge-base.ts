@@ -442,15 +442,25 @@ export function useBridgeBase({
       console.log(`[Matrix] ${bridge} bridge status from room state: ${isConnected ? 'CONNECTED' : 'NOT CONNECTED'}, roomStateUsername: ${username}`);
 
       // Only update status if we found a connection, or if not already connected
-      // This prevents room state refresh from overwriting a successful login
+      // This prevents room state refresh from overwriting a successful login or explicit disconnect
       setBridgeStatuses(prev => {
         const currentStatus = prev[bridge];
+
         // Don't overwrite a connected status with NOT CONNECTED from room state
         // Room state detection may not work for all bridge types
         if (!isConnected && currentStatus?.connected) {
           console.log(`[Matrix] ${bridge} keeping existing connected status (room state detection incomplete)`);
           return prev;
         }
+
+        // Don't overwrite a DISCONNECTED status with CONNECTED from room state
+        // Room state shows bridge rooms exist, not actual login status
+        // If user explicitly disconnected (DB status DISCONNECTED), respect that
+        if (isConnected && currentStatus?.connected === false) {
+          console.log(`[Matrix] ${bridge} keeping disconnected status (user explicitly disconnected, ignoring room state)`);
+          return prev;
+        }
+
         // Prefer existing username over room state username (room state often has channel/server names, not user names)
         // Only use room state username if we don't have an existing one
         const finalUsername = currentStatus?.username || username;
