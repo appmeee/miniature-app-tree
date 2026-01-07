@@ -596,25 +596,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     try {
       const sdk = await loadSdk();
 
+      // Check if crypto store exists - but DON'T create a new device just because it's missing
+      // The SDK will create a fresh crypto store for the existing device during initialization
+      // Only create a new device if there's an actual crypto key conflict (handled in catch block)
       const hasCryptoStore = await checkCryptoStoreExists(deviceId);
-      if (!hasCryptoStore && !isRetry) {
-        // Check if we recently created a device to prevent rate limiting loops
-        const lastDeviceCreation = localStorage.getItem('matrix_last_device_creation');
-        const now = Date.now();
-        const DEVICE_CREATION_COOLDOWN = 60000; // 1 minute cooldown
-
-        if (lastDeviceCreation && (now - parseInt(lastDeviceCreation, 10)) < DEVICE_CREATION_COOLDOWN) {
-          console.log(`[Matrix] Device creation on cooldown, proceeding with existing device ${deviceId}`);
-          // Don't request new device, try to initialize with existing one
-        } else {
-          console.log(`[Matrix] No crypto store found for device ${deviceId}, requesting new device...`);
-          localStorage.setItem('matrix_last_device_creation', String(now));
-          await clearStores(undefined, true);
-          initializingRef.current = false;
-          currentDeviceIdRef.current = null;
-          const newCreds = await requestNewDevice();
-          return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
-        }
+      if (!hasCryptoStore) {
+        console.log(`[Matrix] No crypto store found for device ${deviceId}, will create fresh store during initialization`);
+        // Continue with existing device - SDK will create new crypto store
       }
 
       const actualDeviceId = deviceId;
