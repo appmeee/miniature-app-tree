@@ -93,11 +93,10 @@ export const metadata: Metadata = {
     site: '@appmeee',
   },
 
-  // Icons
+  // Icons - Next.js auto-detects icon.svg in app folder
   icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon-16x16.png',
-    apple: '/apple-touch-icon.png',
+    icon: '/icon.svg',
+    apple: '/icon.svg',
   },
 
   // App-specific
