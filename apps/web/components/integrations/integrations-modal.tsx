@@ -240,18 +240,14 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     }
   }, [open, fetchGmailStatus, fetchOutlookStatus, fetchTeamsStatus]);
 
-  // Refresh Matrix bridge statuses when modal opens (if connected)
+  // Refresh only the selected platform's bridge status when modal opens (if connected)
   useEffect(() => {
-    if (open && matrixConnected) {
-      // Refresh all Matrix bridge statuses to ensure UI is current
-      const bridgesToRefresh: BridgeType[] = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'];
-      bridgesToRefresh.forEach(bridge => {
-        refreshBridgeStatus(bridge).catch(err => {
-          console.log(`[Integrations] Bridge ${bridge} status refresh skipped:`, err);
-        });
+    if (open && matrixConnected && selectedPlatform?.bridgeType) {
+      refreshBridgeStatus(selectedPlatform.bridgeType).catch(err => {
+        console.log(`[Integrations] Bridge ${selectedPlatform.bridgeType} status refresh skipped:`, err);
       });
     }
-  }, [open, matrixConnected, refreshBridgeStatus]);
+  }, [open, matrixConnected, selectedPlatform?.bridgeType, refreshBridgeStatus]);
 
   // Handle initial platform selection
   useEffect(() => {

@@ -92,29 +92,61 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string } | null>(null);
 
-  // Check if extension is installed
+  // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
   useEffect(() => {
-    if (isElectron || !EXTENSION_ID) {
+    if (isElectron) {
       setExtensionInstalled(false);
       return;
     }
 
-    try {
-      window.chrome?.runtime?.sendMessage(
-        EXTENSION_ID,
-        { type: 'PING' },
-        (response) => {
-          if (window.chrome?.runtime?.lastError || !response?.success) {
-            setExtensionInstalled(false);
-          } else {
-            setExtensionInstalled(true);
+    // Try postMessage detection first (works without knowing extension ID)
+    const handleExtensionResponse = (event: MessageEvent) => {
+      if (event.data?.type === 'APPMEEE_EXTENSION_PONG') {
+        console.log('[DiscordLogin] Extension detected via postMessage');
+        setExtensionInstalled(true);
+        setLoginMethod('extension');
+        window.removeEventListener('message', handleExtensionResponse);
+      }
+    };
+
+    window.addEventListener('message', handleExtensionResponse);
+
+    // Send ping to detect extension
+    window.postMessage({ type: 'APPMEEE_EXTENSION_PING' }, '*');
+
+    // Fallback: try chrome.runtime if EXTENSION_ID is set
+    if (EXTENSION_ID) {
+      try {
+        window.chrome?.runtime?.sendMessage(
+          EXTENSION_ID,
+          { type: 'PING' },
+          (response) => {
+            if (!window.chrome?.runtime?.lastError && response?.success) {
+              console.log('[DiscordLogin] Extension detected via chrome.runtime');
+              setExtensionInstalled(true);
+              setLoginMethod('extension');
+            }
           }
-        }
-      );
-    } catch {
-      setExtensionInstalled(false);
+        );
+      } catch {
+        // Ignore - postMessage detection may still work
+      }
     }
-  }, []);
+
+    // If no response after 500ms, assume no extension
+    const timeout = setTimeout(() => {
+      window.removeEventListener('message', handleExtensionResponse);
+      if (extensionInstalled === null) {
+        console.log('[DiscordLogin] No extension detected');
+        setExtensionInstalled(false);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener('message', handleExtensionResponse);
+      clearTimeout(timeout);
+    };
+  }, [extensionInstalled]);
 
   // SECURITY: Listen for credential-ready signal (nonce included, no credentials)
   // Then retrieve via secure MessageChannel to content script's isolated world
