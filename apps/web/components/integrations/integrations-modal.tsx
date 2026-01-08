@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -192,6 +192,11 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
   const { isConnected: matrixConnected } = useMatrixCore();
   const { bridgeStatuses, sendBridgeCommand, refreshBridgeStatus, setBridgeConnected } = useMatrixBridges();
 
+  // Store refreshBridgeStatus in a ref to avoid infinite loops
+  // (refreshBridgeStatus changes identity when bridgeStatuses updates, which it does after refresh)
+  const refreshBridgeStatusRef = useRef(refreshBridgeStatus);
+  refreshBridgeStatusRef.current = refreshBridgeStatus;
+
   // Fetch Gmail status (non-Matrix integration)
   const fetchGmailStatus = useCallback(async () => {
     try {
@@ -241,13 +246,14 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
   }, [open, fetchGmailStatus, fetchOutlookStatus, fetchTeamsStatus]);
 
   // Refresh only the selected platform's bridge status when modal opens (if connected)
+  // Uses ref to avoid infinite loops (refreshBridgeStatus changes identity after each refresh)
   useEffect(() => {
     if (open && matrixConnected && selectedPlatform?.bridgeType) {
-      refreshBridgeStatus(selectedPlatform.bridgeType).catch(err => {
+      refreshBridgeStatusRef.current(selectedPlatform.bridgeType).catch(err => {
         console.log(`[Integrations] Bridge ${selectedPlatform.bridgeType} status refresh skipped:`, err);
       });
     }
-  }, [open, matrixConnected, selectedPlatform?.bridgeType, refreshBridgeStatus]);
+  }, [open, matrixConnected, selectedPlatform?.bridgeType]);
 
   // Handle initial platform selection
   useEffect(() => {
