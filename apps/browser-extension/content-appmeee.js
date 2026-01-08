@@ -24,14 +24,14 @@
       };
       console.log('[AppMeee Extension] Stored credentials securely for:', message.platform);
 
-      // Signal that credentials are ready (no sensitive data in event)
-      // Also include nonce in signal so page doesn't need to read from URL
-      window.dispatchEvent(new CustomEvent('appmeee-extension-credentials-ready', {
-        detail: {
-          platform: message.platform,
-          nonce: message.credentials?.nonce // Page needs this to retrieve
-        }
-      }));
+      // Signal that credentials are ready via postMessage (crosses isolation boundary)
+      // CustomEvent doesn't cross from content script to page's JS world
+      window.postMessage({
+        type: 'APPMEEE_CREDENTIALS_READY',
+        platform: message.platform,
+        nonce: message.credentials?.nonce // Page needs this to retrieve
+      }, '*');
+      console.log('[AppMeee Extension] Sent credentials-ready signal via postMessage');
 
       sendResponse({ success: true });
     }
