@@ -1,0 +1,199 @@
+/**
+ * Matrix crypto initialization hook
+ *
+ * Handles:
+ * - Cross-signing bootstrap
+ * - Device isolation mode
+ * - Device verification
+ * - Bridge bot trust
+ */
+
+import { useCallback } from 'react';
+import { BRIDGE_BOTS } from '@/lib/matrix/client';
+import { verifyAndSignDevice, trustBridgeBotDevices } from '../helpers/crypto-helpers';
+import type { MatrixClient } from '../types';
+
+export interface CryptoInitOptions {
+  matrixUserId: string;
+  password?: string;
+  pendingRecoveryKeyRef: React.MutableRefObject<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>;
+}
+
+export interface CryptoInitResult {
+  isCryptoEnabled: boolean;
+  cryptoVersion: string | null;
+}
+
+export interface UseCryptoInitReturn {
+  initializeCrypto: (
+    client: MatrixClient,
+    options: CryptoInitOptions
+  ) => Promise<CryptoInitResult>;
+  trustBridgeBots: (client: MatrixClient) => Promise<void>;
+}
+
+export function useCryptoInit(): UseCryptoInitReturn {
+  /**
+   * Create UIA (User-Interactive Authentication) handler for cross-signing
+   */
+  const createUiaHandler = useCallback((
+    matrixUserId: string,
+    password?: string
+  ) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return async (makeRequest: any) => {
+      try {
+        await makeRequest(null);
+      } catch (err: unknown) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const uiaErr = err as any;
+        if (uiaErr?.data?.flows && password) {
+          console.log('[Matrix Crypto] UIA required, authenticating with password...');
+          const session = uiaErr?.data?.session;
+          await makeRequest({
+            type: 'm.login.password',
+            identifier: {
+              type: 'm.id.user',
+              user: matrixUserId,
+            },
+            password,
+            session,
+          });
+          console.log('[Matrix Crypto] UIA completed successfully');
+          return;
+        }
+        throw err;
+      }
+    };
+  }, []);
+
+  /**
+   * Set device isolation mode to AllDevices
+   */
+  const setDeviceIsolationMode = useCallback(async (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    crypto: any
+  ) => {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const cryptoApi = await import('matrix-js-sdk').then((m: any) => m.cryptoApi || m);
+      if (cryptoApi?.AllDevicesIsolationMode) {
+        crypto.setDeviceIsolationMode(new cryptoApi.AllDevicesIsolationMode(false));
+        console.log('[Matrix Crypto] Device isolation mode set to AllDevices');
+      }
+    } catch (isolationErr) {
+      console.warn('[Matrix Crypto] Failed to set device isolation mode:', isolationErr);
+    }
+  }, []);
+
+  /**
+   * Bootstrap cross-signing for first-time setup
+   */
+  const bootstrapCrossSigning = useCallback(async (
+    client: MatrixClient,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    crypto: any,
+    options: CryptoInitOptions
+  ): Promise<boolean> => {
+    const { matrixUserId, password } = options;
+
+    try {
+      const crossSigningStatus = await crypto.getCrossSigningStatus();
+      console.log('[Matrix Crypto] Cross-signing status:', crossSigningStatus);
+
+      const needsBootstrap = !crossSigningStatus.privateKeysInSecretStorage &&
+                              !crossSigningStatus.privateKeysCachedLocally;
+
+      if (needsBootstrap) {
+        console.log('[Matrix Crypto] Bootstrapping cross-signing (first time setup)...');
+        await crypto.bootstrapCrossSigning({
+          authUploadDeviceSigningKeys: createUiaHandler(matrixUserId, password),
+        });
+        console.log('[Matrix Crypto] Cross-signing bootstrapped successfully');
+
+        // Verify device is cross-signed after initial bootstrap
+        const deviceVerified = await verifyAndSignDevice(client, crypto);
+        if (deviceVerified) {
+          console.log('[Matrix Crypto] Device is cross-signed after initial bootstrap ✓');
+        } else {
+          console.warn('[Matrix Crypto] Device could not be cross-signed after bootstrap');
+        }
+        return true;
+      } else {
+        console.log('[Matrix Crypto] Cross-signing already set up, skipping bootstrap');
+        return false;
+      }
+    } catch (crossSignErr: unknown) {
+      const err = crossSignErr as { message?: string; httpStatus?: number; data?: { flows?: unknown[] } };
+      const errMsg = err?.message || String(crossSignErr);
+      const httpStatus = err?.httpStatus;
+
+      if (errMsg.includes('404') || errMsg.includes('not found')) {
+        console.log('[Matrix Crypto] Cross-signing not available on homeserver (this is OK)');
+      } else if (errMsg.includes('already') || errMsg.includes('exist')) {
+        console.log('[Matrix Crypto] Cross-signing keys already set up by another device');
+      } else if (httpStatus === 401 || errMsg.includes('401') || errMsg.includes('Unauthorized')) {
+        console.log('[Matrix Crypto] Cross-signing upload requires re-authentication (UIA) - skipping');
+      } else if (err?.data?.flows) {
+        console.log('[Matrix Crypto] Cross-signing requires interactive auth - skipping for now');
+      } else {
+        console.warn('[Matrix Crypto] Cross-signing bootstrap skipped:', errMsg);
+      }
+      return false;
+    }
+  }, [createUiaHandler]);
+
+  /**
+   * Initialize all crypto subsystems
+   */
+  const initializeCrypto = useCallback(async (
+    client: MatrixClient,
+    options: CryptoInitOptions
+  ): Promise<CryptoInitResult> => {
+    const crypto = client.getCrypto();
+
+    if (!crypto) {
+      console.warn('[Matrix Crypto] Crypto initialization returned no crypto instance');
+      return { isCryptoEnabled: false, cryptoVersion: null };
+    }
+
+    const version = await crypto.getVersion();
+    console.log('[Matrix Crypto] Crypto version:', version);
+
+    // Set device isolation mode
+    await setDeviceIsolationMode(crypto);
+
+    // Bootstrap cross-signing
+    await bootstrapCrossSigning(client, crypto, options);
+
+    return {
+      isCryptoEnabled: true,
+      cryptoVersion: version || 'Rust Crypto',
+    };
+  }, [setDeviceIsolationMode, bootstrapCrossSigning]);
+
+  /**
+   * Trust all bridge bot devices for encryption key sharing
+   */
+  const trustBridgeBots = useCallback(async (client: MatrixClient) => {
+    const crypto = client.getCrypto();
+    if (!crypto) {
+      console.warn('[Matrix Crypto] Cannot trust bridge bots - no crypto instance');
+      return;
+    }
+
+    try {
+      const bridgeBotUserIds = Object.values(BRIDGE_BOTS);
+      await trustBridgeBotDevices(client, crypto, bridgeBotUserIds);
+      console.log('[Matrix Crypto] Bridge bot devices trusted successfully');
+    } catch (bridgeTrustErr) {
+      console.warn('[Matrix Crypto] Failed to trust bridge bot devices:', bridgeTrustErr);
+      // Non-fatal - continue with client setup
+    }
+  }, []);
+
+  return {
+    initializeCrypto,
+    trustBridgeBots,
+  };
+}
