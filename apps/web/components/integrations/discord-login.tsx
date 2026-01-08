@@ -702,6 +702,17 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         </div>
       </div>
 
+      <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 text-amber-800 text-sm">
+        <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className="font-medium">CAPTCHA may be required</p>
+          <p className="text-amber-700 text-xs mt-1">
+            QR login may trigger a CAPTCHA which isn&apos;t supported. If this happens,
+            use the browser extension instead or disable your VPN.
+          </p>
+        </div>
+      </div>
+
       <Button
         variant="outline"
         onClick={initiateQRLogin}
