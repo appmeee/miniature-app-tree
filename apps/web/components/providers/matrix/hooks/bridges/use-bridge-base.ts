@@ -550,23 +550,115 @@ export function useBridgeBase({
 
     try {
       console.log(`[Matrix] Disconnecting ${bridge} bridge...`);
-      const response = await sendCommand('logout');
-      console.log(`[Matrix] ${bridge} logout response:`, response);
 
-      const lowerResponse = response?.toLowerCase() || '';
-      const isSuccess = !lowerResponse.includes('error') &&
-                        !lowerResponse.includes('failed') &&
-                        !lowerResponse.includes('not logged in');
+      // Step 1: Try to send logout command to bridge
+      // mautrix-discord responds with "Logged out successfully." or similar
+      let logoutSuccess = false;
+      let logoutResponse = '';
+      try {
+        logoutResponse = await sendCommand('logout');
+        console.log(`[Matrix] ${bridge} logout response:`, logoutResponse);
+        // Check if bridge confirmed logout
+        // mautrix-discord: "Logged out successfully." or "You're not logged in"
+        // mautrix-slack: "Logged out successfully."
+        const responseLower = logoutResponse.toLowerCase();
+        logoutSuccess = responseLower.includes('logged out') ||
+                        responseLower.includes('successfully') ||
+                        responseLower.includes('not logged in') || // Already logged out
+                        responseLower.includes("you're not logged"); // Already logged out
 
-      if (isSuccess || lowerResponse.includes('logged out')) {
-        setConnected(false);
-        console.log(`[Matrix] ${bridge} bridge disconnected successfully`);
-        return true;
-      } else {
-        console.error(`[Matrix] ${bridge} logout may have failed:`, response);
-        setConnected(false);
-        return true;
+        if (!logoutSuccess && !responseLower.includes('error')) {
+          // Unknown response - log it but assume partial success
+          console.warn(`[Matrix] ${bridge} logout response unclear:`, logoutResponse);
+          logoutSuccess = true; // Assume it worked if no explicit error
+        }
+      } catch (err) {
+        console.warn(`[Matrix] ${bridge} logout command failed:`, err);
+        // If client-side logout fails (e.g., encryption issues), use server-side cleanup
+        console.log(`[Matrix] Attempting server-side cleanup for ${bridge}...`);
+        try {
+          const cleanupResponse = await fetch('/api/matrix/cleanup-orphan-rooms', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ bridgeType: bridge }),
+          });
+          if (cleanupResponse.ok) {
+            const cleanupData = await cleanupResponse.json();
+            console.log(`[Matrix] Server-side cleanup result:`, cleanupData);
+          }
+        } catch (cleanupErr) {
+          console.warn(`[Matrix] Server-side cleanup failed:`, cleanupErr);
+        }
       }
+
+      // Step 2: Find and leave all rooms associated with this bridge
+      // Discord rooms have members like @discord_*:appmeee.com or @discordbot:appmeee.com
+      // Slack rooms have @slack_*:appmeee.com or @slackbot:appmeee.com
+      // etc.
+      const bridgeUserPattern = bridge === 'imessage'
+        ? /^@imessage[_-]/i
+        : new RegExp(`^@${bridge}[_-]`, 'i');
+      const bridgeBotPattern = new RegExp(`^@${bridge}bot:`, 'i');
+
+      const allRooms = client.getRooms();
+      const bridgeRooms: string[] = [];
+
+      for (const room of allRooms) {
+        const members = room.getJoinedMembers();
+        const memberIds = members.map((m: { userId: string }) => m.userId);
+
+        // Check if any member is a bridge puppet or the bridge bot
+        const hasBridgeUser = memberIds.some((id: string) =>
+          bridgeUserPattern.test(id) || bridgeBotPattern.test(id)
+        );
+
+        if (hasBridgeUser) {
+          bridgeRooms.push(room.roomId);
+        }
+      }
+
+      console.log(`[Matrix] Found ${bridgeRooms.length} ${bridge} rooms to leave:`, bridgeRooms);
+
+      // Step 3: Leave all bridge rooms (client-side)
+      for (const roomId of bridgeRooms) {
+        try {
+          console.log(`[Matrix] Leaving ${bridge} room: ${roomId}`);
+          await client.leave(roomId);
+          // Also forget the room to remove it from client state
+          try {
+            await client.forget(roomId);
+          } catch {
+            // forget may fail if room is already gone, that's ok
+          }
+        } catch (err) {
+          console.warn(`[Matrix] Failed to leave room ${roomId}:`, err);
+        }
+      }
+
+      // Step 4: If logout didn't succeed, also use server-side to leave rooms
+      if (!logoutSuccess && bridgeRooms.length > 0) {
+        console.log(`[Matrix] Using server-side to clean up ${bridgeRooms.length} rooms...`);
+        try {
+          await fetch('/api/matrix/cleanup-orphan-rooms', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ roomIds: bridgeRooms }),
+          });
+        } catch (serverErr) {
+          console.warn(`[Matrix] Server-side room cleanup failed:`, serverErr);
+        }
+      }
+
+      // Step 5: Update status
+      setConnected(false);
+
+      // Step 6: Update database to clear bridge status
+      await updateBridgeStatusInDb(bridge, false);
+
+      console.log(`[Matrix] ${bridge} bridge disconnected successfully, left ${bridgeRooms.length} rooms`);
+      return true;
     } catch (err) {
       console.error(`[Matrix] Failed to disconnect ${bridge}:`, err);
       setConnected(false);
