@@ -6,7 +6,8 @@
   "permissions": [
     "cookies",
     "storage",
-    "tabs"
+    "tabs",
+    "scripting"
   ],
   "host_permissions": [
     "https://*.slack.com/*",
@@ -30,13 +31,14 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://localhost:3000/*", "https://appmeee.com/*", "https://*.appmeee.com/*"],
+      "matches": ["http://localhost:3000/*", "https://localhost:3000/*", "https://appmeee.com/*", "https://*.appmeee.com/*"],
       "js": ["content-appmeee.js"],
       "run_at": "document_idle"
     }
   ],
   "externally_connectable": {
     "matches": [
+      "http://localhost:3000/*",
       "https://localhost:3000/*",
       "https://appmeee.com/*",
       "https://*.appmeee.com/*"

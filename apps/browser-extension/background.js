@@ -47,7 +47,7 @@ async function notifyAppMeeeTab(platform, credentials) {
   const appmeeeTab = await findAppMeeeTab();
 
   if (appmeeeTab) {
-    // Send message to the existing tab via content script
+    // Try to send message to the existing tab via content script
     try {
       await chrome.tabs.sendMessage(appmeeeTab.id, {
         type: 'APPMEEE_CREDENTIALS',
@@ -59,19 +59,36 @@ async function notifyAppMeeeTab(platform, credentials) {
       await chrome.windows.update(appmeeeTab.windowId, { focused: true });
       return { success: true, method: 'message' };
     } catch (err) {
-      console.error('[AppMeee] Failed to message tab:', err);
-      // Tab might not have content script, fall back to URL fragment
-      // SECURITY: Use fragment (#) instead of query param (?)
-      // - Fragments are not sent to server
-      // - Can be cleared immediately before XSS runs
-      const tabBaseUrl = new URL(appmeeeTab.url).origin;
-      const redirectUrl = `${tabBaseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
-      await chrome.tabs.update(appmeeeTab.id, {
-        url: redirectUrl,
-        active: true
-      });
-      await chrome.windows.update(appmeeeTab.windowId, { focused: true });
-      return { success: true, method: 'redirect' };
+      console.log('[AppMeee] Content script not ready, injecting...');
+      // Content script not loaded, inject it programmatically
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: appmeeeTab.id },
+          files: ['content-appmeee.js']
+        });
+        // Wait briefly for script to initialize
+        await new Promise(resolve => setTimeout(resolve, 100));
+        // Try sending message again
+        await chrome.tabs.sendMessage(appmeeeTab.id, {
+          type: 'APPMEEE_CREDENTIALS',
+          platform,
+          credentials
+        });
+        await chrome.tabs.update(appmeeeTab.id, { active: true });
+        await chrome.windows.update(appmeeeTab.windowId, { focused: true });
+        return { success: true, method: 'injected' };
+      } catch (injectErr) {
+        console.warn('[AppMeee] Script injection failed, using redirect:', injectErr);
+        // Fall back to URL fragment redirect
+        const tabBaseUrl = new URL(appmeeeTab.url).origin;
+        const redirectUrl = `${tabBaseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
+        await chrome.tabs.update(appmeeeTab.id, {
+          url: redirectUrl,
+          active: true
+        });
+        await chrome.windows.update(appmeeeTab.windowId, { focused: true });
+        return { success: true, method: 'redirect' };
+      }
     }
   } else {
     // No existing tab, create one using auto-detected URL
@@ -148,6 +165,17 @@ async function getDiscordToken() {
 
 // Handle messages from content scripts
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Close the sender's tab (called after successful credential send)
+  if (message.type === 'CLOSE_TAB') {
+    if (sender.tab?.id) {
+      chrome.tabs.remove(sender.tab.id);
+      sendResponse({ success: true });
+    } else {
+      sendResponse({ success: false, error: 'No tab to close' });
+    }
+    return true;
+  }
+
   // Get auto-detected URL (for popup display)
   if (message.type === 'GET_APPMEEE_URL') {
     getAppMeeeUrl().then(url => sendResponse({ url }));
