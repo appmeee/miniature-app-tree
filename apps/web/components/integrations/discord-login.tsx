@@ -99,9 +99,12 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       return;
     }
 
+    let detected = false;
+
     // Try postMessage detection first (works without knowing extension ID)
     const handleExtensionResponse = (event: MessageEvent) => {
-      if (event.data?.type === 'APPMEEE_EXTENSION_PONG') {
+      if (event.data?.type === 'APPMEEE_EXTENSION_PONG' && !detected) {
+        detected = true;
         console.log('[DiscordLogin] Extension detected via postMessage');
         setExtensionInstalled(true);
         setLoginMethod('extension');
@@ -121,7 +124,8 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           EXTENSION_ID,
           { type: 'PING' },
           (response) => {
-            if (!window.chrome?.runtime?.lastError && response?.success) {
+            if (!window.chrome?.runtime?.lastError && response?.success && !detected) {
+              detected = true;
               console.log('[DiscordLogin] Extension detected via chrome.runtime');
               setExtensionInstalled(true);
               setLoginMethod('extension');
@@ -136,7 +140,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     // If no response after 500ms, assume no extension
     const timeout = setTimeout(() => {
       window.removeEventListener('message', handleExtensionResponse);
-      if (extensionInstalled === null) {
+      if (!detected) {
         console.log('[DiscordLogin] No extension detected');
         setExtensionInstalled(false);
       }
@@ -146,19 +150,21 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       window.removeEventListener('message', handleExtensionResponse);
       clearTimeout(timeout);
     };
-  }, [extensionInstalled]);
+  }, []); // Empty deps - only run once on mount
 
-  // SECURITY: Listen for credential-ready signal (nonce included, no credentials)
+  // SECURITY: Listen for credential-ready signal via postMessage (crosses content script isolation)
   // Then retrieve via secure MessageChannel to content script's isolated world
   useEffect(() => {
     if (typeof window === 'undefined' || isElectron) return;
 
-    const handleCredentialsReady = async (event: CustomEvent<{ platform: string; nonce?: string }>) => {
-      console.log('[DiscordLogin] Credentials ready signal received:', event.detail.platform);
-      if (event.detail.platform !== 'discord') return;
+    const handleCredentialsReady = async (event: MessageEvent) => {
+      if (event.data?.type !== 'APPMEEE_CREDENTIALS_READY') return;
+      if (event.data.platform !== 'discord') return;
+
+      console.log('[DiscordLogin] Credentials ready signal received via postMessage');
 
       // SECURITY: Get nonce from event (sent by content script, not URL)
-      const nonce = event.detail.nonce;
+      const nonce = event.data.nonce;
       if (!nonce) {
         console.error('[DiscordLogin] No nonce in credential-ready event');
         return;
@@ -168,6 +174,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       try {
         const response = await retrieveCredentialsSecurely(nonce);
         if (response.token) {
+          console.log('[DiscordLogin] Credentials retrieved successfully');
           setPendingCredentials({ token: response.token });
         }
       } catch (err) {
@@ -175,8 +182,8 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       }
     };
 
-    window.addEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
-    return () => window.removeEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
+    window.addEventListener('message', handleCredentialsReady);
+    return () => window.removeEventListener('message', handleCredentialsReady);
   }, []);
 
   // SECURITY: Check for #connect=discord on page load (redirect flow)
