@@ -542,23 +542,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           preset: sdk.Preset.TrustedPrivateChat,
         };
 
-        // Only enable encryption for non-bridge-bot rooms
-        // Bridge bots can't decrypt encrypted messages, so admin commands won't work
-        if (!isBridgeBot) {
-          roomOptions.initial_state = [
-            {
-              type: 'm.room.encryption',
-              state_key: '',
-              content: {
-                algorithm: 'm.megolm.v1.aes-sha2',
-              },
+        // Always enable encryption - mautrix bridges support E2BE (end-to-bridge encryption)
+        roomOptions.initial_state = [
+          {
+            type: 'm.room.encryption',
+            state_key: '',
+            content: {
+              algorithm: 'm.megolm.v1.aes-sha2',
             },
-          ];
-        }
+          },
+        ];
 
         const result = await client.createRoom(roomOptions);
 
-        console.log(`Created ${isBridgeBot ? 'unencrypted bridge bot' : 'encrypted'} DM room ${result.room_id} with ${targetUserId}`);
+        console.log(`Created encrypted DM room ${result.room_id} with ${targetUserId}`);
         roomCacheRef.current[targetUserId] = result.room_id;
         return result.room_id;
       } catch (err: unknown) {
