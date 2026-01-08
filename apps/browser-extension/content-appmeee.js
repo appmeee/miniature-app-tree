@@ -44,6 +44,14 @@
   // No inline script injection needed - page creates channel directly
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
+
+    // Respond to extension detection ping
+    if (event.data?.type === 'APPMEEE_EXTENSION_PING') {
+      console.log('[AppMeee Extension] Ping received, sending pong');
+      window.postMessage({ type: 'APPMEEE_EXTENSION_PONG' }, '*');
+      return;
+    }
+
     if (event.data?.type !== 'APPMEEE_RETRIEVE_CREDENTIALS') return;
 
     const { nonce } = event.data;
