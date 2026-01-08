@@ -60,7 +60,7 @@ export async function POST() {
         },
         body: JSON.stringify({
           msgtype: 'm.text',
-          body: 'login',
+          body: 'login-qr',
         }),
       }
     );
