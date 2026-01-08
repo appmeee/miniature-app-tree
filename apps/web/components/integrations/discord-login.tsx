@@ -55,17 +55,48 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   const { isConnected: matrixConnected } = useMatrixCore();
 
   const handleLoginSuccess = useCallback(async () => {
-    // Auto-bridge all Discord guilds after successful login
+    // Auto-bridge all Discord guilds using client-side encrypted commands
+    // Server-side API can't encrypt, so we must use the Matrix SDK here
     try {
-      console.log('[Discord Login] Triggering auto-bridge for all guilds...');
-      const autoBridgeResponse = await fetch('/api/integrations/discord/auto-bridge', {
-        method: 'POST',
-      });
-      const autoBridgeData = await autoBridgeResponse.json();
-      console.log('[Discord Login] Auto-bridge result:', autoBridgeData);
+      console.log('[Discord Login] Fetching guild status via encrypted bridge command...');
+      const guildsResponse = await sendBridgeCommand('discord', 'guilds status');
+      console.log('[Discord Login] Guilds status response:', guildsResponse);
 
-      if (autoBridgeData.success) {
-        console.log(`[Discord Login] Bridged ${autoBridgeData.bridged} guilds, ${autoBridgeData.alreadyBridged} already bridged`);
+      // Parse mautrix-discord "guilds status" response
+      // Format: "* Guild Name (`123456789`) - never bridge messages" or "* Guild Name (`123456789`) - bridge all messages"
+      const guilds: { id: string; name: string; bridged: boolean }[] = [];
+      const lines = guildsResponse.split('\n');
+      for (const line of lines) {
+        const match = line.match(/^\*\s+(.+?)\s+\(`(\d+)`\)\s+-\s+(.+)$/);
+        if (match) {
+          const bridgingStatus = match[3].toLowerCase();
+          guilds.push({
+            name: match[1].trim(),
+            id: match[2],
+            bridged: !bridgingStatus.includes('never'),
+          });
+        }
+      }
+
+      console.log(`[Discord Login] Found ${guilds.length} guilds`);
+
+      // Bridge unbridged guilds
+      const unbridgedGuilds = guilds.filter(g => !g.bridged);
+      if (unbridgedGuilds.length > 0) {
+        console.log(`[Discord Login] Bridging ${unbridgedGuilds.length} unbridged guilds...`);
+        for (const guild of unbridgedGuilds) {
+          try {
+            console.log(`[Discord Login] Bridging guild: ${guild.name} (${guild.id})`);
+            const bridgeResponse = await sendBridgeCommand('discord', `guilds bridge ${guild.id} --entire`);
+            console.log(`[Discord Login] Bridge response for ${guild.name}:`, bridgeResponse);
+            // Small delay between commands to avoid rate limiting
+            await new Promise(resolve => setTimeout(resolve, 500));
+          } catch (err) {
+            console.warn(`[Discord Login] Failed to bridge guild ${guild.name}:`, err);
+          }
+        }
+      } else {
+        console.log('[Discord Login] All guilds already bridged');
       }
     } catch (err) {
       // Don't block login success on auto-bridge failure
@@ -77,7 +108,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     } else {
       setState(s => ({ ...s, status: 'guild_selection' }));
     }
-  }, [skipGuildSelection, onSuccess]);
+  }, [skipGuildSelection, onSuccess, sendBridgeCommand]);
   const [state, setState] = useState<QRLoginState>({
     qrUrl: null,
     status: 'idle',

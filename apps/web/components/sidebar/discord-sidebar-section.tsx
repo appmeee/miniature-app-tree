@@ -173,9 +173,7 @@ export function DiscordSidebarSection({
     getDiscordGuilds,
     fetchAvailableDiscordGuilds,
     bridgeDiscordGuild,
-    bridgeStatuses,
   } = useMatrixBridges();
-  const discordStatus = bridgeStatuses.discord;
 
   // Fetch bridged guilds from Matrix room state (fast, no bridge commands)
   const fetchBridgedGuilds = useCallback(() => {
@@ -211,7 +209,7 @@ export function DiscordSidebarSection({
 
   // Fetch all available guilds (including unbridged) via bridge command
   const loadAvailableGuilds = useCallback(async () => {
-    if (!discordStatus?.connected) return;
+    if (!isConnected) return;
 
     setLoadingMore(true);
     try {
@@ -251,7 +249,7 @@ export function DiscordSidebarSection({
     } finally {
       setLoadingMore(false);
     }
-  }, [discordStatus?.connected, fetchAvailableDiscordGuilds]);
+  }, [isConnected, fetchAvailableDiscordGuilds]);
 
   // Bridge a guild when clicked
   const handleBridgeGuild = useCallback(async (guild: DiscordGuild) => {
@@ -313,13 +311,13 @@ export function DiscordSidebarSection({
     }
   }, [expanded, isConnected, hasFetched, fetchBridgedGuilds]);
 
-  // Re-fetch when Discord bridge status changes
+  // Re-fetch when Discord connection status changes
   useEffect(() => {
-    if (discordStatus?.connected && expanded) {
+    if (isConnected && expanded) {
       setHasFetched(false);
       setHasLoadedAvailable(false);
     }
-  }, [discordStatus?.connected, expanded]);
+  }, [isConnected, expanded]);
 
   const toggleExpanded = () => {
     if (!isConnected) {
@@ -681,8 +679,8 @@ export function DiscordSidebarSection({
                 );
               })}
 
-              {/* Load more servers button */}
-              {!loading && hasFetched && !hasLoadedAvailable && discordStatus?.connected && (
+              {/* Load more servers button - use isConnected prop (more reliable than bridge status) */}
+              {!loading && hasFetched && !hasLoadedAvailable && isConnected && (
                 <Button
                   variant="ghost"
                   size="sm"
