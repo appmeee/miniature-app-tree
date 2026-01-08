@@ -346,12 +346,49 @@ export function useBridgeBase({
       }, BRIDGE_POLL_INTERVAL);
     });
 
-    // Send the command
+    // Send the command - use sendEvent to have more control over encryption
     console.log(`[Matrix] Sending bridge command to ${bridge}: ${command}`);
-    await client.sendMessage(roomId, {
+
+    // Create the event content
+    const content = {
       msgtype: 'm.text',
       body: command,
-    });
+    };
+
+    // For bridge rooms, manually encrypt before sending since hasEncryptionStateEvent
+    // may return false if room state hasn't synced yet
+    try {
+      // Force encrypt the message using crypto backend directly
+      const eventType = 'm.room.message';
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const cryptoBackend = crypto as any;
+
+      if (typeof cryptoBackend.encryptEvent === 'function') {
+        // Create a minimal event object for encryption
+        const MatrixEvent = (await loadSdk()).MatrixEvent;
+        const event = new MatrixEvent({
+          type: eventType,
+          room_id: roomId,
+          content,
+        });
+
+        console.log(`[Matrix] Manually encrypting event for bridge room...`);
+        await cryptoBackend.encryptEvent(event, room);
+
+        // Send the encrypted event
+        const encryptedContent = event.getWireContent();
+        const encryptedType = event.getWireType();
+        console.log(`[Matrix] Sending encrypted event type: ${encryptedType}`);
+        await client.sendEvent(roomId, encryptedType, encryptedContent);
+      } else {
+        // Fallback to regular sendMessage
+        console.warn(`[Matrix] encryptEvent not available, using sendMessage`);
+        await client.sendMessage(roomId, content);
+      }
+    } catch (encryptErr) {
+      console.error(`[Matrix] Failed to encrypt/send message:`, encryptErr);
+      throw encryptErr;
+    }
 
     return responsePromise;
   }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk, reconnect]);
