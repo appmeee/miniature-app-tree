@@ -636,18 +636,23 @@ export function useBridgeBase({
         }
       }
 
-      // Step 4: If logout didn't succeed, also use server-side to leave rooms
-      if (!logoutSuccess && bridgeRooms.length > 0) {
-        console.log(`[Matrix] Using server-side to clean up ${bridgeRooms.length} rooms...`);
+      // Step 4: ALWAYS clean up database records (MatrixRoomMapping, Messages, etc.)
+      // This ensures no orphan data remains after disconnect
+      if (bridgeRooms.length > 0) {
+        console.log(`[Matrix] Cleaning up database records for ${bridgeRooms.length} ${bridge} rooms...`);
         try {
-          await fetch('/api/matrix/cleanup-orphan-rooms', {
+          const cleanupResponse = await fetch('/api/matrix/cleanup-orphan-rooms', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
-            body: JSON.stringify({ roomIds: bridgeRooms }),
+            body: JSON.stringify({ bridgeType: bridge, roomIds: bridgeRooms }),
           });
+          if (cleanupResponse.ok) {
+            const result = await cleanupResponse.json();
+            console.log(`[Matrix] Database cleanup result:`, result);
+          }
         } catch (serverErr) {
-          console.warn(`[Matrix] Server-side room cleanup failed:`, serverErr);
+          console.warn(`[Matrix] Database cleanup failed:`, serverErr);
         }
       }
 
