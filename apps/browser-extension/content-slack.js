@@ -103,16 +103,11 @@
             btn.innerHTML = '✅ Sent to AppMeee!';
             btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
 
-            // Show success message based on method used
-            if (response.method === 'message') {
-              // Existing tab was messaged - this tab can be closed
-              setTimeout(() => {
-                btn.innerHTML = '✅ You can close this tab';
-              }, 1000);
-            } else {
-              // Had to redirect or open new tab
-              btn.innerHTML = '✅ Check AppMeee tab';
-            }
+            // Close this tab after a brief delay
+            setTimeout(() => {
+              btn.innerHTML = '✅ Closing tab...';
+              chrome.runtime.sendMessage({ type: 'CLOSE_TAB' });
+            }, 1500);
           } else {
             alert('❌ ' + (response.error || 'Unknown error'));
             resetButton();
