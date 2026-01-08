@@ -11,7 +11,7 @@ node_modules
 .env.development.local
 .env.test.local
 .env.production.local
-
+./core-provider.tsx.bak
 # Testing
 coverage
 
@@ -112,3 +112,4 @@ apps/desktop/src/main/services/imessage/native/swift/.build/
 apps/desktop/resources/bridges/*/mautrix-*
 apps/desktop/resources/bridges/*/*.dylibsupabase_backup.dump
 supabase_backup.sql
+/core-provider.tsx.bak

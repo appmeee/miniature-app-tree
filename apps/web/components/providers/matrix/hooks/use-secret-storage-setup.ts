@@ -1,0 +1,271 @@
+/**
+ * Matrix secret storage setup hook
+ *
+ * Handles:
+ * - Secret storage detection and auto-bootstrap
+ * - Key backup checking and restoration
+ * - Cross-signing key loading from secret storage
+ * - Security setup phase management
+ */
+
+import { useCallback } from 'react';
+import { verifyAndSignDevice } from '../helpers/crypto-helpers';
+import type { MatrixClient, SecuritySetupPhase } from '../types';
+
+export interface SecretStorageCheckResult {
+  phase: SecuritySetupPhase;
+  hasExistingBackup: boolean;
+}
+
+export interface SecretStorageRefs {
+  pendingRecoveryKeyRef: React.MutableRefObject<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>;
+}
+
+export interface UseSecretStorageSetupOptions {
+  checkServerRecoveryKey: () => Promise<{ exists: boolean; matrixUserId?: string }>;
+}
+
+export interface UseSecretStorageSetupReturn {
+  checkAndSetupSecretStorage: (
+    client: MatrixClient,
+    matrixUserId: string,
+    password: string | undefined,
+    refs: SecretStorageRefs
+  ) => Promise<SecretStorageCheckResult>;
+}
+
+export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): UseSecretStorageSetupReturn {
+  const { checkServerRecoveryKey } = options;
+
+  /**
+   * Auto-bootstrap with cached recovery key
+   */
+  const autoBootstrapWithCachedKey = useCallback(async (
+    client: MatrixClient,
+    matrixUserId: string,
+    cachedRecoveryKey: string,
+    password: string | undefined,
+    refs: SecretStorageRefs
+  ): Promise<boolean> => {
+    const crypto = client.getCrypto();
+    if (!crypto) return false;
+
+    console.log('[Matrix Crypto] Found cached recovery key, auto-bootstrapping...');
+
+    try {
+      const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+      const decodedKey = decodeRecoveryKey(cachedRecoveryKey);
+      refs.pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedRecoveryKey };
+
+      await crypto.bootstrapSecretStorage({
+        createSecretStorageKey: async () => ({ privateKey: decodedKey }),
+      });
+      console.log('[Matrix Crypto] Secret storage bootstrap complete');
+
+      // Load session backup key from secret storage (essential for decrypting backup)
+      try {
+        await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+        console.log('[Matrix Crypto] Session backup key loaded from secret storage');
+
+        const backupInfo = await crypto.checkKeyBackupAndEnable();
+        console.log('[Matrix Crypto] Backup trust after loading:', backupInfo?.trustInfo);
+      } catch (backupKeyErr) {
+        console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
+      }
+
+      // Bootstrap cross-signing to load private keys from secret storage
+      // CRITICAL for device signing and bridge trust
+      try {
+        const csStatus = await crypto.getCrossSigningStatus();
+        const needsNewKeys = csStatus.publicKeysOnDevice && !csStatus.privateKeysInSecretStorage;
+
+        if (needsNewKeys) {
+          console.log('[Matrix Crypto] Cross-signing keys exist on server but NOT in secret storage');
+          console.log('[Matrix Crypto] Creating new cross-signing keys and storing in secret storage...');
+        }
+
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: needsNewKeys,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          authUploadDeviceSigningKeys: async (makeRequest: any) => {
+            try {
+              await makeRequest(null);
+            } catch (err: unknown) {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const uiaErr = err as any;
+              if (uiaErr?.data?.flows && password) {
+                console.log('[Matrix Crypto] UIA required for cross-signing, authenticating...');
+                await makeRequest({
+                  type: 'm.login.password',
+                  identifier: { type: 'm.id.user', user: matrixUserId },
+                  password,
+                  session: uiaErr?.data?.session,
+                });
+              }
+              // If no password or no UIA flows, keys are already uploaded
+            }
+          },
+        });
+        console.log('[Matrix Crypto] Cross-signing keys loaded/created successfully');
+
+        // Sign this device with the loaded cross-signing keys
+        const deviceVerified = await verifyAndSignDevice(client, crypto);
+        if (deviceVerified) {
+          console.log('[Matrix Crypto] Device cross-signed successfully after auto-bootstrap ✓');
+        } else {
+          console.warn('[Matrix Crypto] Device could not be cross-signed after auto-bootstrap');
+        }
+      } catch (crossSignErr) {
+        console.warn('[Matrix Crypto] Failed to load cross-signing from secret storage:', (crossSignErr as Error)?.message);
+      }
+
+      console.log('[Matrix Crypto] Secret storage and cross-signing bootstrap complete');
+      return true;
+    } catch (autoBootstrapErr: unknown) {
+      const errMsg = (autoBootstrapErr as Error)?.message || '';
+      console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', errMsg);
+
+      // Only remove cached key if it's definitely invalid
+      const isInvalidKey = errMsg.toLowerCase().includes('invalid') ||
+                           errMsg.toLowerCase().includes('wrong key') ||
+                           errMsg.toLowerCase().includes('bad mac') ||
+                           errMsg.toLowerCase().includes('decryption failed');
+
+      const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+      if (isInvalidKey) {
+        console.warn('[Matrix Crypto] Cached key is invalid, removing from storage');
+        localStorage.removeItem(storageKey);
+      } else {
+        console.log('[Matrix Crypto] Keeping cached key - error may be transient');
+      }
+      refs.pendingRecoveryKeyRef.current = null;
+      return false;
+    }
+  }, []);
+
+  /**
+   * Check key backup status and determine setup phase
+   */
+  const checkKeyBackupStatus = useCallback(async (
+    client: MatrixClient,
+    hasSecretStorage: boolean,
+    cachedRecoveryKey: string | null
+  ): Promise<SecretStorageCheckResult> => {
+    const crypto = client.getCrypto();
+    if (!crypto) {
+      return { phase: 'idle', hasExistingBackup: false };
+    }
+
+    const currentKeyBackup = await crypto.checkKeyBackupAndEnable();
+    const activeVersion = await crypto.getActiveSessionBackupVersion();
+
+    console.log('[Matrix Crypto] Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
+    console.log('[Matrix Crypto] Active backup version we trust:', activeVersion);
+
+    // Check for server backup if no local backup (cross-platform sync)
+    let serverBackupExists = false;
+    if (!cachedRecoveryKey) {
+      const serverStatus = await checkServerRecoveryKey();
+      serverBackupExists = serverStatus.exists;
+      if (serverBackupExists) {
+        console.log('[Matrix Crypto] Server backup found - user can restore with passphrase');
+      }
+    }
+
+    if (!hasSecretStorage && !currentKeyBackup && !serverBackupExists) {
+      console.log('[Matrix Crypto] No security setup found, prompting user...');
+      return { phase: 'choose_method', hasExistingBackup: false };
+    }
+
+    if ((hasSecretStorage || currentKeyBackup || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
+      console.log('[Matrix Crypto] Existing backup found but no cached key - showing options...');
+      return { phase: 'choose_method', hasExistingBackup: true };
+    }
+
+    if (activeVersion) {
+      console.log('[Matrix Crypto] Key backup is trusted and active');
+      try {
+        await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+        const backupInfo = await crypto.getKeyBackupInfo();
+        if (backupInfo) {
+          console.log('[Matrix Crypto] Restoring keys from backup...');
+          await crypto.restoreKeyBackup();
+          console.log('[Matrix Crypto] Key restore complete');
+        }
+        return { phase: 'idle', hasExistingBackup: true };
+      } catch (restoreErr) {
+        console.warn('[Matrix Crypto] Failed to restore from backup:', restoreErr);
+        return { phase: 'idle', hasExistingBackup: true };
+      }
+    }
+
+    console.log('[Matrix Crypto] Security setup state unclear, staying idle');
+    return { phase: 'idle', hasExistingBackup: false };
+  }, [checkServerRecoveryKey]);
+
+  /**
+   * Main function to check and setup secret storage
+   */
+  const checkAndSetupSecretStorage = useCallback(async (
+    client: MatrixClient,
+    matrixUserId: string,
+    password: string | undefined,
+    refs: SecretStorageRefs
+  ): Promise<SecretStorageCheckResult> => {
+    const crypto = client.getCrypto();
+    if (!crypto) {
+      return { phase: 'idle', hasExistingBackup: false };
+    }
+
+    try {
+      console.log('[Matrix Crypto] Checking secret storage and key backup status...');
+
+      const hasSecretStorage = await client.secretStorage.hasKey();
+      const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+      const cachedRecoveryKey = localStorage.getItem(storageKey);
+
+      console.log('[Matrix Crypto] Secret storage exists:', hasSecretStorage);
+      console.log('[Matrix Crypto] Cached recovery key exists:', !!cachedRecoveryKey);
+
+      // Auto-bootstrap if we have cached recovery key
+      if (hasSecretStorage && cachedRecoveryKey) {
+        const success = await autoBootstrapWithCachedKey(
+          client,
+          matrixUserId,
+          cachedRecoveryKey,
+          password,
+          refs
+        );
+        if (success) {
+          return checkKeyBackupStatus(client, hasSecretStorage, cachedRecoveryKey);
+        }
+      }
+
+      return checkKeyBackupStatus(client, hasSecretStorage, cachedRecoveryKey);
+    } catch (secretStorageErr: unknown) {
+      const errMsg = (secretStorageErr as Error)?.message || '';
+      console.warn('[Matrix Crypto] Secret storage check failed:', errMsg);
+
+      // Handle error - check for cached key or server backup
+      const cachedKey = localStorage.getItem(`appmeee_recovery_key_${matrixUserId}`);
+      if (cachedKey) {
+        console.log('[Matrix Crypto] Error during storage check but cached key exists - prompting for verification');
+        return { phase: 'enter_recovery', hasExistingBackup: true };
+      }
+
+      // Check for server backup (cross-platform sync)
+      const serverStatus = await checkServerRecoveryKey();
+      if (serverStatus.exists) {
+        console.log('[Matrix Crypto] No local key but server backup exists - user can restore with passphrase');
+        return { phase: 'choose_method', hasExistingBackup: true };
+      }
+
+      console.log('[Matrix Crypto] No cached key and storage check failed - prompting fresh setup');
+      return { phase: 'choose_method', hasExistingBackup: false };
+    }
+  }, [autoBootstrapWithCachedKey, checkKeyBackupStatus, checkServerRecoveryKey]);
+
+  return {
+    checkAndSetupSecretStorage,
+  };
+}
