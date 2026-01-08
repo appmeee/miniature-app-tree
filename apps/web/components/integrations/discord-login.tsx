@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, RefreshCw, Smartphone, Monitor, Download, ExternalLink } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -86,8 +86,9 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     status: 'idle',
     error: null,
   });
+  // Default to extension for web users - QR is only a backup if extension not installed
   const [loginMethod, setLoginMethod] = useState<'browser' | 'qr' | 'extension'>(
-    isElectron ? 'browser' : (EXTENSION_ID ? 'extension' : 'qr')
+    isElectron ? 'browser' : 'extension'
   );
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string } | null>(null);
@@ -241,13 +242,18 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     doRetrieve();
   }, []);
 
+  // Store callback refs to avoid triggering effect on every render
+  const sendBridgeCommandRef = useRef(sendBridgeCommand);
+  const setBridgeConnectedRef = useRef(setBridgeConnected);
+  const handleLoginSuccessRef = useRef(handleLoginSuccess);
+  const onErrorRef = useRef(onError);
+  sendBridgeCommandRef.current = sendBridgeCommand;
+  setBridgeConnectedRef.current = setBridgeConnected;
+  handleLoginSuccessRef.current = handleLoginSuccess;
+  onErrorRef.current = onError;
+
   // Process pending credentials when Matrix is ready
   useEffect(() => {
-    console.log('[DiscordLogin] Checking credentials processing:', {
-      hasPendingCredentials: !!pendingCredentials,
-      matrixConnected,
-    });
-
     if (!pendingCredentials || !matrixConnected) return;
 
     console.log('[DiscordLogin] Processing credentials, Matrix is connected');
@@ -257,26 +263,26 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
     (async () => {
       try {
-        const bridgeResponse = await sendBridgeCommand(
+        const bridgeResponse = await sendBridgeCommandRef.current(
           'discord',
           `login-token user ${credentials.token}`
         );
 
         if (bridgeResponse && !bridgeResponse.toLowerCase().includes('error')) {
           const usernameMatch = bridgeResponse.match(/logged in as\s+([^\s]+)/i);
-          setBridgeConnected('discord', true, usernameMatch?.[1]);
-          handleLoginSuccess();
+          setBridgeConnectedRef.current('discord', true, usernameMatch?.[1]);
+          handleLoginSuccessRef.current();
         } else {
           setState({ qrUrl: null, status: 'error', error: bridgeResponse || 'Bridge login failed' });
-          onError(bridgeResponse || 'Bridge login failed');
+          onErrorRef.current(bridgeResponse || 'Bridge login failed');
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to connect';
         setState({ qrUrl: null, status: 'error', error: message });
-        onError(message);
+        onErrorRef.current(message);
       }
     })();
-  }, [pendingCredentials, matrixConnected, sendBridgeCommand, setBridgeConnected, handleLoginSuccess, onError]);
+  }, [pendingCredentials, matrixConnected]);
 
   // Open Discord for extension flow
   const openDiscord = useCallback(() => {
@@ -428,14 +434,16 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     };
   }, [state.status, onSuccess]);
 
-  // Auto-start login on mount based on selected method
+  // Auto-start QR login only when extension is confirmed not installed
+  // Extension detection takes 500ms, so wait for that to complete first
   useEffect(() => {
     if (loginMethod === 'browser' && isElectron) {
       // Don't auto-start browser login - let user click the button
-    } else if (loginMethod === 'qr') {
+    } else if (loginMethod === 'qr' && extensionInstalled === false) {
+      // Only auto-start QR if we've confirmed no extension (not while detecting)
       initiateQRLogin();
     }
-  }, [loginMethod, initiateQRLogin]);
+  }, [loginMethod, extensionInstalled, initiateQRLogin]);
 
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
