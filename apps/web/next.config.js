@@ -46,9 +46,9 @@ const nextConfig = {
           new TerserPlugin({
             terserOptions: {
               compress: {
-                drop_console: true,      // Remove console.log
+                drop_console: false,     // Keep console.log for debugging crypto issues
                 drop_debugger: true,     // Remove debugger statements
-                pure_funcs: ['console.log', 'console.info', 'console.debug'],
+                // pure_funcs disabled to keep logs
                 passes: 2,               // Multiple passes for better compression
               },
               mangle: {
