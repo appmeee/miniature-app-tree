@@ -129,7 +129,52 @@ export function useMessaging({ client, ensureRoomCryptoRegistered }: UseMessagin
         };
       }
 
-      await client.sendMessage(roomId, content);
+      // Check if room might be encrypted even if hasEncryptionStateEvent() returns false
+      // This happens when the timeline state hasn't synced yet
+      const crypto = client.getCrypto();
+      let sentViaManualEncryption = false;
+
+      if (crypto && room) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cryptoBackend = crypto as any;
+
+        // Check if room has bridge bots (likely encrypted bridge room)
+        const members = room.getJoinedMembers();
+        const hasBridgeBot = members.some((m: { userId: string }) =>
+          m.userId.includes('bot:') ||
+          Object.values(BRIDGE_BOTS).some(botId => m.userId === botId)
+        );
+
+        // For bridge rooms, try manual encryption even if hasEncryptionStateEvent is false
+        if (hasBridgeBot && typeof cryptoBackend.encryptEvent === 'function') {
+          try {
+            // Import MatrixEvent class
+            const { MatrixEvent } = await import('matrix-js-sdk');
+            const event = new MatrixEvent({
+              type: 'm.room.message',
+              room_id: roomId,
+              content,
+            });
+
+            console.log(`[Matrix] Attempting manual encryption for bridge room ${roomId}...`);
+            await cryptoBackend.encryptEvent(event, room);
+            const encryptedContent = event.getWireContent();
+            const encryptedType = event.getWireType();
+
+            if (encryptedType === 'm.room.encrypted') {
+              console.log(`[Matrix] Manual encryption successful, sending encrypted event`);
+              await client.sendEvent(roomId, encryptedType, encryptedContent);
+              sentViaManualEncryption = true;
+            }
+          } catch (encryptErr) {
+            console.warn(`[Matrix] Manual encryption failed, falling back to sendMessage:`, encryptErr);
+          }
+        }
+      }
+
+      if (!sentViaManualEncryption) {
+        await client.sendMessage(roomId, content);
+      }
     } catch (err: unknown) {
       const error = err as { errcode?: string; message?: string; data?: { errcode?: string; error?: string } };
       const errCode = error?.errcode || error?.data?.errcode;
@@ -253,7 +298,47 @@ export function useMessaging({ client, ensureRoomCryptoRegistered }: UseMessagin
         }
       }
 
-      await client.sendMessage(roomId, content);
+      // Manual encryption for bridge rooms (same as sendMessage)
+      const crypto = client.getCrypto();
+      let sentViaManualEncryption = false;
+
+      if (crypto && room) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cryptoBackend = crypto as any;
+        const members = room.getJoinedMembers();
+        const hasBridgeBot = members.some((m: { userId: string }) =>
+          m.userId.includes('bot:') ||
+          Object.values(BRIDGE_BOTS).some(botId => m.userId === botId)
+        );
+
+        if (hasBridgeBot && typeof cryptoBackend.encryptEvent === 'function') {
+          try {
+            const { MatrixEvent } = await import('matrix-js-sdk');
+            const event = new MatrixEvent({
+              type: 'm.room.message',
+              room_id: roomId,
+              content,
+            });
+
+            console.log(`[Matrix] Attempting manual encryption for attachment in bridge room...`);
+            await cryptoBackend.encryptEvent(event, room);
+            const encryptedContent = event.getWireContent();
+            const encryptedType = event.getWireType();
+
+            if (encryptedType === 'm.room.encrypted') {
+              console.log(`[Matrix] Attachment encryption successful`);
+              await client.sendEvent(roomId, encryptedType, encryptedContent);
+              sentViaManualEncryption = true;
+            }
+          } catch (encryptErr) {
+            console.warn(`[Matrix] Attachment encryption failed, falling back:`, encryptErr);
+          }
+        }
+      }
+
+      if (!sentViaManualEncryption) {
+        await client.sendMessage(roomId, content);
+      }
       console.log(`[Matrix] Attachment sent successfully`);
 
       return mxcUrl;
