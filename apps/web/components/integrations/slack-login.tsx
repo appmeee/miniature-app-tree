@@ -13,10 +13,6 @@ interface SlackLoginProps {
 
 type LoginStatus = 'idle' | 'checking_extension' | 'connecting' | 'browser_login' | 'success' | 'error';
 
-// Extension ID - update this after publishing to Chrome Web Store
-// For development, Chrome assigns a random ID when loading unpacked
-const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || '';
-
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
@@ -55,29 +51,42 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [connectedWorkspace, setConnectedWorkspace] = useState<string | null>(null);
 
-  // Check if extension is installed
+  // Check if extension is installed via postMessage (works without knowing extension ID)
   useEffect(() => {
-    if (isElectron || !EXTENSION_ID) {
+    if (isElectron) {
       setExtensionInstalled(false);
       return;
     }
 
-    // Try to ping the extension
-    try {
-      window.chrome?.runtime?.sendMessage(
-        EXTENSION_ID,
-        { type: 'PING' },
-        (response) => {
-          if (window.chrome?.runtime?.lastError || !response?.success) {
-            setExtensionInstalled(false);
-          } else {
-            setExtensionInstalled(true);
-          }
-        }
-      );
-    } catch {
-      setExtensionInstalled(false);
-    }
+    let detected = false;
+
+    const handleExtensionResponse = (event: MessageEvent) => {
+      if (event.data?.type === 'APPMEEE_EXTENSION_PONG' && !detected) {
+        detected = true;
+        console.log('[SlackLogin] Extension detected via postMessage');
+        setExtensionInstalled(true);
+        window.removeEventListener('message', handleExtensionResponse);
+      }
+    };
+
+    window.addEventListener('message', handleExtensionResponse);
+
+    // Send ping to detect extension
+    window.postMessage({ type: 'APPMEEE_EXTENSION_PING' }, '*');
+
+    // If no response after 500ms, assume no extension
+    const timeout = setTimeout(() => {
+      window.removeEventListener('message', handleExtensionResponse);
+      if (!detected) {
+        console.log('[SlackLogin] No extension detected');
+        setExtensionInstalled(false);
+      }
+    }, 500);
+
+    return () => {
+      window.removeEventListener('message', handleExtensionResponse);
+      clearTimeout(timeout);
+    };
   }, []);
 
   // Pending credentials received from extension (via custom event)
@@ -117,7 +126,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   // SECURITY: Check for #connect=slack on page load (redirect flow)
   // Fragment is read and cleared immediately before any XSS can execute
   useEffect(() => {
-    if (typeof window === 'undefined' || isElectron || !EXTENSION_ID) return;
+    if (typeof window === 'undefined' || isElectron) return;
 
     // SECURITY: Read from fragment (#), not query params (?)
     // Fragments are not sent to server and can be cleared instantly
@@ -148,21 +157,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           setPendingCredentials({ token: response.token, cookie: response.cookie });
         }
       } catch (err) {
-        console.error('[SlackLogin] Secure retrieval failed, trying fallback:', err);
-        // Fallback to external message (still has nonce validation in background script)
-        window.chrome?.runtime?.sendMessage(
-          EXTENSION_ID,
-          { type: 'GET_SLACK_CREDENTIALS', nonce },
-          (response) => {
-            if (window.chrome?.runtime?.lastError || !response?.success) {
-              console.error('[SlackLogin] Fallback also failed:', response?.error);
-              return;
-            }
-            if (response.token && response.cookie) {
-              setPendingCredentials({ token: response.token, cookie: response.cookie });
-            }
-          }
-        );
+        console.error('[SlackLogin] Secure credential retrieval failed:', err);
       }
     };
 
@@ -373,23 +368,20 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
         <div className="p-4 rounded-lg border-2 border-dashed border-purple-300 bg-purple-50/50 space-y-3">
           <div className="flex items-center gap-2 text-purple-800">
             <Download className="h-5 w-5" />
-            <span className="font-medium">Install Browser Extension</span>
+            <span className="font-medium">Browser Extension Required</span>
           </div>
           <p className="text-xs text-purple-700">
-            Install the AppMeee Connector extension to connect Slack and Discord.
+            The AppMeee Connector extension is required to connect Slack and Discord.
           </p>
-          <a
-            href="https://chrome.google.com/webstore/detail/appmeee-connector/YOUR_EXTENSION_ID"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg font-medium text-sm hover:bg-purple-700 transition-colors w-full justify-center"
-          >
-            <ExternalLink className="h-4 w-4" />
-            Install Extension
-          </a>
-          <p className="text-xs text-purple-600 text-center">
-            Or load unpacked from <code>apps/browser-extension</code> for development
-          </p>
+          <div className="text-xs text-purple-700 space-y-1">
+            <p className="font-medium">To install:</p>
+            <ol className="list-decimal list-inside space-y-0.5">
+              <li>Open <code className="bg-purple-100 px-1 rounded">chrome://extensions</code></li>
+              <li>Enable &quot;Developer mode&quot; (top right)</li>
+              <li>Click &quot;Load unpacked&quot;</li>
+              <li>Select the <code className="bg-purple-100 px-1 rounded">apps/browser-extension</code> folder</li>
+            </ol>
+          </div>
         </div>
       )}
 

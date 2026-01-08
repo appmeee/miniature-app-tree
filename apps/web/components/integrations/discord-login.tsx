@@ -23,9 +23,6 @@ interface QRLoginState {
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
-// Extension ID for browser extension flow
-const EXTENSION_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || '';
-
 // SECURITY: Retrieve credentials via MessageChannel (private point-to-point communication)
 // This is CSP-compliant and XSS-resistant - response only goes to the caller
 function retrieveCredentialsSecurely(nonce: string): Promise<{ token?: string; error?: string }> {
@@ -118,26 +115,6 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     // Send ping to detect extension
     window.postMessage({ type: 'APPMEEE_EXTENSION_PING' }, '*');
 
-    // Fallback: try chrome.runtime if EXTENSION_ID is set
-    if (EXTENSION_ID) {
-      try {
-        window.chrome?.runtime?.sendMessage(
-          EXTENSION_ID,
-          { type: 'PING' },
-          (response) => {
-            if (!window.chrome?.runtime?.lastError && response?.success && !detected) {
-              detected = true;
-              console.log('[DiscordLogin] Extension detected via chrome.runtime');
-              setExtensionInstalled(true);
-              setLoginMethod('extension');
-            }
-          }
-        );
-      } catch {
-        // Ignore - postMessage detection may still work
-      }
-    }
-
     // If no response after 500ms, assume no extension
     const timeout = setTimeout(() => {
       window.removeEventListener('message', handleExtensionResponse);
@@ -190,7 +167,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   // SECURITY: Check for #connect=discord on page load (redirect flow)
   // Fragment is read and cleared immediately before any XSS can execute
   useEffect(() => {
-    if (typeof window === 'undefined' || isElectron || !EXTENSION_ID) return;
+    if (typeof window === 'undefined' || isElectron) return;
 
     // SECURITY: Read from fragment (#), not query params (?)
     // Fragments are not sent to server and can be cleared instantly
@@ -221,21 +198,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           setPendingCredentials({ token: response.token });
         }
       } catch (err) {
-        console.error('[DiscordLogin] Secure retrieval failed, trying fallback:', err);
-        // Fallback to external message (still has nonce validation in background script)
-        window.chrome?.runtime?.sendMessage(
-          EXTENSION_ID,
-          { type: 'GET_DISCORD_CREDENTIALS', nonce },
-          (response) => {
-            if (window.chrome?.runtime?.lastError || !response?.success) {
-              console.error('[DiscordLogin] Fallback also failed:', response?.error);
-              return;
-            }
-            if (response.token) {
-              setPendingCredentials({ token: response.token });
-            }
-          }
-        );
+        console.error('[DiscordLogin] Secure credential retrieval failed:', err);
       }
     };
 
@@ -604,23 +567,30 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           <div className="p-4 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50/50 space-y-3">
             <div className="flex items-center gap-2 text-indigo-800">
               <Download className="h-5 w-5" />
-              <span className="font-medium">Install Browser Extension</span>
+              <span className="font-medium">Browser Extension Required</span>
             </div>
             <p className="text-xs text-indigo-700">
-              Install the AppMeee Connector extension to connect Discord and Slack.
+              The AppMeee Connector extension is required to connect Discord and Slack.
             </p>
-            <a
-              href="https://chrome.google.com/webstore/detail/appmeee-connector/YOUR_EXTENSION_ID"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium text-sm hover:bg-indigo-700 transition-colors w-full justify-center"
+            <div className="text-xs text-indigo-700 space-y-1">
+              <p className="font-medium">To install:</p>
+              <ol className="list-decimal list-inside space-y-0.5">
+                <li>Open <code className="bg-indigo-100 px-1 rounded">chrome://extensions</code></li>
+                <li>Enable &quot;Developer mode&quot; (top right)</li>
+                <li>Click &quot;Load unpacked&quot;</li>
+                <li>Select the <code className="bg-indigo-100 px-1 rounded">apps/browser-extension</code> folder</li>
+              </ol>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setLoginMethod('qr');
+              }}
+              className="w-full"
             >
-              <ExternalLink className="h-4 w-4" />
-              Install Extension
-            </a>
-            <p className="text-xs text-indigo-600 text-center">
-              Or load unpacked from <code>apps/browser-extension</code> for development
-            </p>
+              <Smartphone className="mr-2 h-4 w-4" />
+              Use QR Code Instead
+            </Button>
           </div>
         )}
 
