@@ -90,15 +90,19 @@ export function useBridgeBase({
     }
     console.log(`[Matrix] sendBridgeCommand: roomId=${roomId}`);
 
-    // Prepare encryption if room is encrypted
+    // ALWAYS prepare encryption for bridge rooms - bridges require encrypted messages
     const room = client.getRoom(roomId);
-    if (room?.hasEncryptionStateEvent()) {
-      const crypto = client.getCrypto();
-      if (!crypto) {
-        console.error(`[Matrix] Room ${roomId} is encrypted but crypto is not available!`);
-        throw new Error('Encryption required but crypto module not initialized');
-      }
+    const hasEncryption = room?.hasEncryptionStateEvent();
+    console.log(`[Matrix] Room encryption state: hasEncryptionStateEvent=${hasEncryption}, room=${room ? 'exists' : 'null'}`);
 
+    // For bridge rooms, we MUST encrypt - the bridge config has require: true
+    const crypto = client.getCrypto();
+    if (!crypto) {
+      console.error(`[Matrix] Crypto module not available! Messages will be unencrypted.`);
+      throw new Error('Encryption required but crypto module not initialized');
+    }
+
+    if (room) {
       try {
         console.log(`[Matrix] Preparing encryption for room ${roomId}...`);
         await ensureRoomCryptoRegistered(room);
@@ -129,6 +133,9 @@ export function useBridgeBase({
         // Don't send unencrypted - the bridge will reject it anyway
         throw new Error(`Encryption required but failed to prepare: ${err instanceof Error ? err.message : 'Unknown error'}`);
       }
+    } else {
+      console.error(`[Matrix] Room ${roomId} not found in client state!`);
+      throw new Error(`Room not found: ${roomId}`);
     }
 
     // Find ALL rooms that contain this bridge bot (including management rooms)
