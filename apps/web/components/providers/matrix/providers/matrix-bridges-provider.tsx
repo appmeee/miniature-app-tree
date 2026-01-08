@@ -105,23 +105,26 @@ export function MatrixBridgesProvider({
   });
 
   // Load stored bridge statuses from database
-  const loadStoredBridgeStatuses = useCallback(async () => {
+  // Returns the loaded statuses for immediate use (state update is async)
+  const loadStoredBridgeStatuses = useCallback(async (): Promise<Record<BridgeType, BridgeStatus | null>> => {
+    const defaultStatuses: Record<BridgeType, BridgeStatus | null> = {
+      whatsapp: null,
+      discord: null,
+      slack: null,
+      signal: null,
+      imessage: null,
+      googlemessages: null,
+      googlevoice: null,
+      linkedin: null,
+    };
+
     try {
       const response = await fetch('/api/matrix/bridge-status');
       if (response.ok) {
         const data = await response.json();
         if (data.bridges) {
           console.log('[Matrix] Loaded stored bridge statuses:', data.bridges);
-          const newStatuses: Record<BridgeType, BridgeStatus | null> = {
-            whatsapp: null,
-            discord: null,
-            slack: null,
-            signal: null,
-            imessage: null,
-            googlemessages: null,
-            googlevoice: null,
-            linkedin: null,
-          };
+          const newStatuses: Record<BridgeType, BridgeStatus | null> = { ...defaultStatuses };
           for (const [key, status] of Object.entries(data.bridges)) {
             const bridgeKey = key as BridgeType;
             if (bridgeKey in newStatuses) {
@@ -129,11 +132,13 @@ export function MatrixBridgesProvider({
             }
           }
           setBridgeStatuses(newStatuses);
+          return newStatuses; // Return for immediate use
         }
       }
     } catch (err) {
       console.error('[Matrix] Failed to load stored bridge statuses:', err);
     }
+    return defaultStatuses;
   }, []);
 
   // Store refs to bridge refresh functions to avoid dependency loops
@@ -152,6 +157,55 @@ export function MatrixBridgesProvider({
     imessage: imessageBridge.refreshStatus,
   };
 
+  // Clean up orphan rooms for bridges that are not connected
+  // This prevents "Cannot encrypt event in unconfigured room" errors
+  const cleanupOrphanBridgeRooms = useCallback(async (bridgeType: BridgeType) => {
+    if (!client) return;
+
+    // Patterns to identify bridge users
+    const bridgeUserPattern = bridgeType === 'imessage'
+      ? /^@imessage[_-]/i
+      : new RegExp(`^@${bridgeType}[_-]`, 'i');
+    const bridgeBotPattern = new RegExp(`^@${bridgeType}bot:`, 'i');
+
+    const allRooms = client.getRooms();
+    const orphanRooms: string[] = [];
+
+    for (const room of allRooms) {
+      const members = room.getJoinedMembers();
+      const memberIds = members.map((m: { userId: string }) => m.userId);
+
+      // Check if any member is a bridge puppet or the bridge bot
+      const hasBridgeUser = memberIds.some((id: string) =>
+        bridgeUserPattern.test(id) || bridgeBotPattern.test(id)
+      );
+
+      if (hasBridgeUser) {
+        orphanRooms.push(room.roomId);
+      }
+    }
+
+    if (orphanRooms.length === 0) return;
+
+    console.log(`[Matrix] Cleaning up ${orphanRooms.length} orphan ${bridgeType} rooms...`);
+
+    for (const roomId of orphanRooms) {
+      try {
+        console.log(`[Matrix] Leaving orphan ${bridgeType} room: ${roomId}`);
+        await client.leave(roomId);
+        try {
+          await client.forget(roomId);
+        } catch {
+          // forget may fail if room is already gone
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to leave orphan room ${roomId}:`, err);
+      }
+    }
+
+    console.log(`[Matrix] Cleaned up ${orphanRooms.length} orphan ${bridgeType} rooms`);
+  }, [client]);
+
   // Load stored statuses when connected, then refresh from room state
   // Only runs once when first connected (hasLoadedStatusesRef prevents loops)
   useEffect(() => {
@@ -161,8 +215,25 @@ export function MatrixBridgesProvider({
       // Load stored statuses first, THEN refresh from room state
       // This ensures database status is loaded before room state detection runs
       const initBridgeStatuses = async () => {
-        await loadStoredBridgeStatuses();
-        console.log('[Matrix] Stored bridge statuses loaded, waiting before room state refresh...');
+        // loadStoredBridgeStatuses returns the statuses for immediate use
+        // (state update via setBridgeStatuses is async and won't be available yet)
+        const loadedStatuses = await loadStoredBridgeStatuses();
+        console.log('[Matrix] Stored bridge statuses loaded:', loadedStatuses);
+
+        // Clean up orphan rooms for bridges that are NOT connected
+        // This handles the case where rooms exist from previous session but bridge is disconnected
+        const bridgeTypes: BridgeType[] = ['discord', 'slack', 'whatsapp', 'signal', 'imessage'];
+        for (const bridgeType of bridgeTypes) {
+          // Use the returned statuses directly (not bridgeStatuses state which may not be updated yet)
+          const status = loadedStatuses[bridgeType];
+          if (!status?.connected) {
+            // Bridge is not connected, clean up any orphan rooms
+            console.log(`[Matrix] Bridge ${bridgeType} not connected, cleaning up orphan rooms...`);
+            await cleanupOrphanBridgeRooms(bridgeType);
+          } else {
+            console.log(`[Matrix] Bridge ${bridgeType} is connected, skipping orphan cleanup`);
+          }
+        }
 
         // Wait a bit for React state to settle, then refresh from room state
         // Room state refresh won't overwrite connected statuses (see use-bridge-base.ts)
@@ -178,7 +249,7 @@ export function MatrixBridgesProvider({
 
       initBridgeStatuses();
     }
-  }, [isConnected, client, loadStoredBridgeStatuses]);
+  }, [isConnected, client, loadStoredBridgeStatuses, bridgeStatuses, cleanupOrphanBridgeRooms]);
 
   // Reset the flag when disconnected so we reload on reconnect
   useEffect(() => {
