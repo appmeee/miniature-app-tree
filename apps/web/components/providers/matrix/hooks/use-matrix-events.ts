@@ -350,6 +350,18 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
   }, []);
 
   /**
+   * Check if error is a key conflict error (one-time key already exists)
+   */
+  const isKeyConflictError = useCallback((error: Error): boolean => {
+    const errorStr = String(error?.message || '') + JSON.stringify(error);
+    return (
+      errorStr.includes('One time key') ||
+      errorStr.includes('already exists') ||
+      errorStr.includes('M_UNKNOWN') && errorStr.includes('key')
+    );
+  }, []);
+
+  /**
    * Setup session and auth error handlers
    */
   const setupAuthHandlers = useCallback((
@@ -362,10 +374,30 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
       callbacks.onError('Session logged out');
     });
 
-    // Handle sync errors - especially auth errors which need token refresh
+    // Handle sync errors - especially auth errors and key conflicts
     client.on(sdk.ClientEvent.SyncUnexpectedError, async (error: Error) => {
       console.error('[Matrix Sync] Unexpected sync error:', error);
 
+      // Check for key conflict errors (device key mismatch)
+      if (isKeyConflictError(error) && !isHandlingAuthErrorRef.current) {
+        isHandlingAuthErrorRef.current = true;
+        console.log('[Matrix Sync] Key conflict detected, creating new device...');
+
+        try {
+          client.stopClient();
+          client.removeAllListeners();
+          await callbacks.onReconnect();
+          console.log('[Matrix Sync] Successfully recovered from key conflict');
+        } catch (reconnectErr) {
+          console.error('[Matrix Sync] Failed to recover from key conflict:', reconnectErr);
+          callbacks.onError('Encryption key conflict. Please clear browser data and sign in again.');
+        } finally {
+          isHandlingAuthErrorRef.current = false;
+        }
+        return;
+      }
+
+      // Check for auth errors
       if (isAuthError(error) && !isHandlingAuthErrorRef.current) {
         isHandlingAuthErrorRef.current = true;
         console.log('[Matrix Sync] Authentication error detected, attempting recovery...');
@@ -383,7 +415,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         }
       }
     });
-  }, []);
+  }, [isKeyConflictError]);
 
   /**
    * Setup all event handlers on the Matrix client

@@ -21,6 +21,7 @@ import {
   DisappearingMessagesSettings,
   formatDisappearingTimer
 } from '@/components/conversation/disappearing-messages'
+import { EncryptedMedia } from '@/components/conversation/encrypted-media'
 
 interface ReplyInfo {
   eventId: string
@@ -904,13 +905,16 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         <div className="space-y-1">
                           {/* Render image with mxc:// URL conversion */}
                           {(() => {
-                            // Encrypted media placeholder - decryption not yet implemented
-                            if (msg.isEncryptedMedia && msg.encryptionInfo) {
+                            // Encrypted media - decrypt and display
+                            if (msg.isEncryptedMedia && msg.encryptionInfo && msg.mediaUrl) {
                               return (
-                                <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
-                                  <ImageIcon className="h-4 w-4" />
-                                  <span>Encrypted image</span>
-                                </div>
+                                <EncryptedMedia
+                                  mxcUrl={msg.mediaUrl}
+                                  encryptionInfo={msg.encryptionInfo}
+                                  mimeType={msg.mediaMimeType}
+                                  alt={msg.content || 'Encrypted image'}
+                                  matrixClient={matrixClient}
+                                />
                               )
                             }
 
