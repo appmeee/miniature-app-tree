@@ -301,10 +301,31 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       } catch (err) {
         console.error('[Matrix] Failed to connect:', err);
+        const errorCode = (err as Error & { code?: string }).code;
+
+        // Handle device re-auth failure by requesting new device
+        if (errorCode === 'DEVICE_REAUTH_FAILED') {
+          console.log('[Matrix] Device re-auth failed, requesting new device...');
+          try {
+            const newCreds = await requestNewDevice();
+            await initializeClient(
+              newCreds.accessToken,
+              newCreds.userId,
+              newCreds.deviceId,
+              newCreds.password
+            );
+            return; // Success after recovery
+          } catch (recoveryErr) {
+            console.error('[Matrix] Failed to recover with new device:', recoveryErr);
+            setError('Failed to create new device');
+            initializingRef.current = false;
+            return;
+          }
+        }
+
         setError(err instanceof Error ? err.message : 'Failed to connect');
         initializingRef.current = false;
 
-        const errorCode = (err as Error & { code?: string }).code;
         if (errorCode === 'MATRIX_ACCOUNT_CONFLICT') {
           toast.error('Matrix Account Sync Issue', {
             description: 'Your account was used on a different server.',
@@ -317,7 +338,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     };
 
     connect();
-  }, [session, sessionStatus, client, fetchMatrixCredentials, initializeClient]);
+  }, [session, sessionStatus, client, fetchMatrixCredentials, initializeClient, requestNewDevice]);
 
   // Reconnect
   const reconnect = useCallback(async () => {
@@ -341,12 +362,27 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         );
       }
     } catch (err) {
+      const errorCode = (err as Error & { code?: string }).code;
+
+      // Handle device re-auth failure by requesting new device
+      if (errorCode === 'DEVICE_REAUTH_FAILED') {
+        console.log('[Matrix] Reconnect: device re-auth failed, requesting new device...');
+        const newCreds = await requestNewDevice();
+        await initializeClient(
+          newCreds.accessToken,
+          newCreds.userId,
+          newCreds.deviceId,
+          newCreds.password
+        );
+        return;
+      }
+
       setError(err instanceof Error ? err.message : 'Failed to reconnect');
       throw err;
     } finally {
       setIsLoading(false);
     }
-  }, [client, fetchMatrixCredentials, initializeClient]);
+  }, [client, fetchMatrixCredentials, initializeClient, requestNewDevice]);
 
   // Disconnect
   const disconnect = useCallback(() => {

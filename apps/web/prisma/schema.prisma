@@ -33,6 +33,7 @@ model User {
   matrixBridges       MatrixBridge[]
   matrixEncryptionKeys MatrixEncryptionKey[]
   recoveryKey         UserRecoveryKey?
+  devices             UserDevice[]
   gmailState          GmailState?
   gmailThreads        GmailThread[]
   discordGuilds       DiscordGuild[]
@@ -426,7 +427,35 @@ model UserRecoveryKey {
   @@index([matrixUserId])
 }
 
+// User Matrix Device - tracks all Matrix devices per user
+// Each user can have one device per client type (DESKTOP, WEB, MOBILE)
+model UserDevice {
+  id            String     @id @default(cuid())
+  userId        String
+  deviceId      String     // Matrix device ID (e.g., WEB_A1B2C3D4)
+  clientType    ClientType // DESKTOP, WEB, or MOBILE
+  matrixUserId  String     // Matrix user ID (@user:server)
+  displayName   String?    // Device display name shown in Matrix
+  lastSeenAt    DateTime   @default(now()) // Last activity timestamp
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  isActive      Boolean    @default(true) // Soft delete flag
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientType]) // One device per client type per user
+  @@unique([deviceId])           // Device IDs are globally unique
+  @@index([matrixUserId])
+  @@index([userId, isActive])
+}
+
 // Enums
+enum ClientType {
+  DESKTOP
+  WEB
+  MOBILE
+}
+
 enum ChannelType {
   GMAIL
   SLACK
