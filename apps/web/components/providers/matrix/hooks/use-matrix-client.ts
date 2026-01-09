@@ -56,12 +56,51 @@ export function useMatrixClient(): UseMatrixClientReturn {
   }, []);
 
   /**
+   * Detect client type for device ID prefix
+   */
+  const getClientType = useCallback((): 'DESKTOP' | 'WEB' | 'MOBILE' => {
+    if (typeof window === 'undefined') return 'WEB';
+
+    // Check if running in Electron
+    if ('electron' in window || navigator.userAgent.includes('Electron')) {
+      return 'DESKTOP';
+    }
+    // Check if mobile browser
+    if (/Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+      return 'MOBILE';
+    }
+    return 'WEB';
+  }, []);
+
+  /**
+   * Store device ID for this client type (local cache - server is source of truth)
+   */
+  const setClientDeviceId = useCallback((userId: string, deviceId: string): void => {
+    const clientType = getClientType();
+    const storageKey = `matrix_device_${clientType}_${userId}`;
+    localStorage.setItem(storageKey, deviceId);
+    console.log(`[Matrix] Stored ${clientType} device: ${deviceId}`);
+  }, [getClientType]);
+
+  /**
    * Fetch Matrix credentials from our API
+   * Client tells API which device ID to use (based on client type)
+   * API logs in with that device ID so access token matches
    */
   const fetchMatrixCredentials = useCallback(async (forceNew = false) => {
     console.log('[Matrix] Fetching Matrix credentials...', { forceNew });
 
-    const url = forceNew ? '/api/matrix/account?forceNewDevice=true' : '/api/matrix/account';
+    // Get or create device ID for this client type
+    // We need to tell API which device ID to use for login
+    const clientType = getClientType();
+
+    // Build URL with client type (API will use this for device ID)
+    const params = new URLSearchParams({ clientType });
+    if (forceNew) {
+      params.append('forceNewDevice', 'true');
+    }
+
+    const url = `/api/matrix/account?${params.toString()}`;
     const response = await fetch(url, {
       method: forceNew ? 'POST' : 'GET',
       credentials: 'include',
@@ -87,34 +126,69 @@ export function useMatrixClient(): UseMatrixClientReturn {
         (error as Error & { code?: string }).code = 'MATRIX_ACCOUNT_CONFLICT';
         throw error;
       }
+      if (data.error === 'DEVICE_REAUTH_FAILED') {
+        // Device exists but re-auth failed - expose this so caller can decide to force new
+        const error = new Error(data.errorMessage || 'Device re-authentication failed');
+        (error as Error & { code?: string; deviceId?: string }).code = 'DEVICE_REAUTH_FAILED';
+        (error as Error & { code?: string; deviceId?: string }).deviceId = data.deviceId;
+        throw error;
+      }
       throw new Error(data.error || 'Failed to get Matrix credentials');
     }
 
-    console.log('[Matrix] Device credentials received:', {
+    // Store the device ID locally for this client type
+    if (data.deviceId && data.userId) {
+      setClientDeviceId(data.userId, data.deviceId);
+    }
+
+    console.log('[Matrix] Device credentials ready:', {
       userId: data.userId,
       deviceId: data.deviceId,
+      clientType,
       homeserver: data.homeserver,
     });
     return data;
-  }, []);
+  }, [getClientType, setClientDeviceId]);
 
   /**
-   * Request new device credentials from the API
+   * Request new device - tells API to create a NEW device for this client type
+   * Used when recovering from key conflicts or resetting device
    */
   const requestNewDevice = useCallback(async () => {
-    console.log('[Matrix] Requesting new device credentials...');
-    const response = await fetch('/api/matrix/account?forceNewDevice=true', {
+    const clientType = getClientType();
+    console.log(`[Matrix] Requesting new ${clientType} device...`);
+
+    // Tell API to create new device for this client type
+    const params = new URLSearchParams({
+      clientType,
+      forceNewDevice: 'true',
+    });
+
+    const response = await fetch(`/api/matrix/account?${params.toString()}`, {
       method: 'POST',
       credentials: 'include',
     });
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Unknown error' }));
-      throw new Error(error.error || 'Failed to get new device');
+      throw new Error(error.error || 'Failed to create new device');
     }
 
-    return response.json();
-  }, []);
+    const data = await response.json();
+
+    // Store the new device ID locally
+    if (data.deviceId && data.userId) {
+      setClientDeviceId(data.userId, data.deviceId);
+    }
+
+    console.log('[Matrix] New device created:', {
+      userId: data.userId,
+      deviceId: data.deviceId,
+      clientType,
+    });
+
+    return data;
+  }, [getClientType, setClientDeviceId]);
 
   /**
    * Create a Matrix client with IndexedDB stores
