@@ -179,14 +179,39 @@ export function useBridgeBase({
         reject(new Error('Bridge response timeout after 30s'));
       }, BRIDGE_COMMAND_TIMEOUT);
 
+      // Extended content type for image messages with encryption info
+      interface EncryptedFileInfo {
+        url: string;
+        v: string;
+        key: {
+          kty: string;
+          key_ops: string[];
+          alg: string;
+          k: string;
+          ext: boolean;
+        };
+        iv: string;
+        hashes: {
+          sha256: string;
+        };
+      }
+
+      interface MessageContent {
+        body?: string;
+        msgtype?: string;
+        file?: EncryptedFileInfo;
+        url?: string;
+        info?: { mimetype?: string };
+      }
+
       const tryResolve = (event: {
         getRoomId?: () => string;
         getSender?: () => string;
         getId?: () => string;
         isEncrypted?: () => boolean;
         isDecryptionFailure?: () => boolean;
-        getContent?: () => { body?: string; msgtype?: string };
-        getClearContent?: () => { body?: string; msgtype?: string };
+        getContent?: () => MessageContent;
+        getClearContent?: () => MessageContent;
         room_id?: string;
         sender?: string;
       }) => {
@@ -204,7 +229,7 @@ export function useBridgeBase({
         if (event.isEncrypted?.() && !event.isDecryptionFailure?.()) {
           // For encrypted events, try to get decrypted content first
           const clearContent = event.getClearContent?.();
-          if (!clearContent?.body) {
+          if (!clearContent?.body && !clearContent?.file) {
             // If no decrypted content yet, add to pending for later processing
             if (eventId) pendingEvents.add(eventId);
             return;
@@ -215,6 +240,31 @@ export function useBridgeBase({
         // For unencrypted events, use getContent
         const content = event.isEncrypted?.() ? event.getClearContent?.() : event.getContent?.();
         const body = content?.body;
+        const msgtype = content?.msgtype;
+
+        // Check if this is an encrypted image message (QR code from WhatsApp bridge)
+        if ((msgtype === 'm.image' || msgtype === 'm.file') && content?.file) {
+          console.log(`[Matrix] Bridge ${bridge} received encrypted image/file message`);
+          // Return special format with file encryption info for client to decrypt
+          const fileInfo = content.file;
+          resolved = true;
+          clearTimeout(timeout);
+          cleanup();
+          // Encode the encrypted file info as JSON so the client can use EncryptedMedia component
+          const encryptedImageData = JSON.stringify({
+            type: 'encrypted_image',
+            mxcUrl: fileInfo.url,
+            encryptionInfo: {
+              key: fileInfo.key,
+              iv: fileInfo.iv,
+              hashes: fileInfo.hashes,
+            },
+            mimeType: content.info?.mimetype || 'image/png',
+          });
+          console.log(`[Matrix] Bridge ${bridge} encrypted image data:`, encryptedImageData.substring(0, 200));
+          resolve(encryptedImageData);
+          return;
+        }
 
         if (body && typeof body === 'string') {
           // Skip placeholder messages for undecryptable events
@@ -317,11 +367,36 @@ export function useBridgeBase({
               const isEncrypted = event.isEncrypted?.();
               const content = isEncrypted ? event.getClearContent?.() : event.getContent?.();
               const body = content?.body;
+              const msgtype = (content as MessageContent)?.msgtype;
 
-              // Skip if encrypted but not yet decrypted
-              if (isEncrypted && !body) {
+              // Skip if encrypted but not yet decrypted (check for body OR file)
+              if (isEncrypted && !body && !(content as MessageContent)?.file) {
                 console.log(`[Bridge ${bridge}] Poll: found encrypted event from bot in ${botRoomId}, waiting for decryption`);
                 continue;
+              }
+
+              // Check if this is an encrypted image message (QR code from WhatsApp bridge)
+              if ((msgtype === 'm.image' || msgtype === 'm.file') && (content as MessageContent)?.file) {
+                const typedContent = content as MessageContent;
+                const fileInfo = typedContent.file!;
+                console.log(`[Matrix] Bridge ${bridge} poll: received encrypted image/file message from ${botRoomId}`);
+                resolved = true;
+                clearTimeout(timeout);
+                cleanup();
+                // Encode the encrypted file info as JSON
+                const encryptedImageData = JSON.stringify({
+                  type: 'encrypted_image',
+                  mxcUrl: fileInfo.url,
+                  encryptionInfo: {
+                    key: fileInfo.key,
+                    iv: fileInfo.iv,
+                    hashes: fileInfo.hashes,
+                  },
+                  mimeType: typedContent.info?.mimetype || 'image/png',
+                });
+                console.log(`[Matrix] Bridge ${bridge} encrypted image data (polled):`, encryptedImageData.substring(0, 200));
+                resolve(encryptedImageData);
+                return;
               }
 
               if (body && typeof body === 'string') {
