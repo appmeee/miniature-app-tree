@@ -29,6 +29,7 @@ export type SecuritySetupPhase =
   | 'enter_passphrase'
   | 'confirm_passphrase'
   | 'show_recovery_key'
+  | 'save_key_passphrase'
   | 'enter_recovery'
   | 'restoring'
   | 'complete'
