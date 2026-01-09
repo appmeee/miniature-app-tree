@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix';
 import { cn } from '@/lib/utils';
+import { EncryptedMedia } from '@/components/conversation/encrypted-media';
 
 // Convert mxc:// URL to HTTPS URL using Matrix media endpoint
 function mxcToHttps(mxcUrl: string, homeserverUrl: string): string {
@@ -22,6 +23,26 @@ function mxcToHttps(mxcUrl: string, homeserverUrl: string): string {
   return `${baseUrl}/_matrix/media/v3/download/${server}/${mediaId}`;
 }
 
+// Type for encrypted image data returned by bridge command handler
+interface EncryptedImageData {
+  type: 'encrypted_image';
+  mxcUrl: string;
+  encryptionInfo: {
+    key: {
+      kty: string;
+      key_ops: string[];
+      alg: string;
+      k: string;
+      ext: boolean;
+    };
+    iv: string;
+    hashes: {
+      sha256: string;
+    };
+  };
+  mimeType: string;
+}
+
 interface WhatsAppLoginProps {
   onSuccess: () => void;
   onError: (error: string) => void;
@@ -30,9 +51,15 @@ interface WhatsAppLoginProps {
 type LoginStatus = 'idle' | 'requesting' | 'showing_qr' | 'waiting' | 'success' | 'error';
 type DeviceType = 'iphone' | 'android';
 
+// QR data can be raw text data, a plain image URL, or an encrypted image with decryption info
+type QRData =
+  | { type: 'data'; value: string }
+  | { type: 'image'; value: string }
+  | { type: 'encrypted_image'; encryptedImageData: EncryptedImageData };
+
 interface LoginState {
   status: LoginStatus;
-  qrData: { type: 'data' | 'image'; value: string } | null;
+  qrData: QRData | null;
   error: string | null;
 }
 
@@ -80,7 +107,21 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   }, []);
 
   // Extract QR code data from bridge response
-  const extractQRData = (response: string): { type: 'data' | 'image'; value: string } | null => {
+  const extractQRData = (response: string): QRData | null => {
+    // Check if response is encrypted image JSON from the bridge command handler
+    // Format: {"type":"encrypted_image","mxcUrl":"mxc://...","encryptionInfo":{...},"mimeType":"..."}
+    if (response.startsWith('{') && response.includes('"type":"encrypted_image"')) {
+      try {
+        const parsed = JSON.parse(response) as EncryptedImageData;
+        if (parsed.type === 'encrypted_image' && parsed.mxcUrl && parsed.encryptionInfo) {
+          console.log('[WhatsApp Login] Found encrypted QR image:', parsed.mxcUrl);
+          return { type: 'encrypted_image', encryptedImageData: parsed };
+        }
+      } catch (e) {
+        console.warn('[WhatsApp Login] Failed to parse encrypted image JSON:', e);
+      }
+    }
+
     // Check if response is an mxc image URL from the bridge
     if (response.startsWith('mxc_image:')) {
       const mxcUrl = response.replace('mxc_image:', '');
@@ -419,7 +460,17 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
       {state.qrData ? (
         <div className="flex justify-center py-1">
           <div className="p-2 bg-white rounded-lg shadow-sm">
-            {state.qrData.type === 'image' ? (
+            {state.qrData.type === 'encrypted_image' ? (
+              // Display encrypted image using the EncryptedMedia component
+              <EncryptedMedia
+                mxcUrl={state.qrData.encryptedImageData.mxcUrl}
+                encryptionInfo={state.qrData.encryptedImageData.encryptionInfo}
+                mimeType={state.qrData.encryptedImageData.mimeType}
+                alt="WhatsApp QR Code"
+                matrixClient={client}
+                className="w-[140px] h-[140px] rounded"
+              />
+            ) : state.qrData.type === 'image' ? (
               // Display image from Matrix media server
               <img
                 src={mxcToHttps(state.qrData.value, homeserverUrl)}
@@ -428,7 +479,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
                 height={140}
                 className="rounded"
                 onError={(e) => {
-                  console.error('[WhatsApp Login] Failed to load QR image:', state.qrData?.value);
+                  console.error('[WhatsApp Login] Failed to load QR image:', state.qrData?.type === 'image' ? state.qrData.value : 'N/A');
                   // Try falling back to QRCodeSVG if image fails
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
