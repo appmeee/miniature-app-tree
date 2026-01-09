@@ -2,97 +2,39 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
-import { randomBytes, scrypt, createCipheriv, createDecipheriv } from 'crypto';
 
-// Encryption config for recovery key storage
-const ALGORITHM = 'aes-256-gcm';
-const KEY_LENGTH = 32;
-const IV_LENGTH = 16;
-const TAG_LENGTH = 16;
-const DEFAULT_SCRYPT_N = 16384; // CPU/memory cost parameter
+/**
+ * Recovery Key API - Encrypted Blob Storage
+ *
+ * SECURITY: All encryption/decryption happens CLIENT-SIDE.
+ * The server is just a dumb store for encrypted blobs.
+ * The passphrase NEVER touches the server.
+ *
+ * Flow:
+ * 1. Client encrypts recovery key with passphrase using Web Crypto API
+ * 2. Client sends encrypted blob + salt + iterations to server
+ * 3. Server stores it (cannot decrypt without passphrase)
+ * 4. On restore: client fetches blob, decrypts locally
+ */
 
-// Derive encryption key from passphrase using scrypt
-async function deriveKeyFromPassphrase(
-  passphrase: string,
-  salt: Buffer
-): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    scrypt(passphrase, salt, KEY_LENGTH, { N: DEFAULT_SCRYPT_N, r: 8, p: 1 }, (err, derivedKey) => {
-      if (err) reject(err);
-      else resolve(derivedKey);
-    });
-  });
-}
-
-// Encrypt recovery key with passphrase
-async function encryptRecoveryKey(
-  recoveryKey: string,
-  passphrase: string
-): Promise<{ encrypted: string; salt: string }> {
-  const salt = randomBytes(32);
-  const key = await deriveKeyFromPassphrase(passphrase, salt);
-  const iv = randomBytes(IV_LENGTH);
-
-  const cipher = createCipheriv(ALGORITHM, key, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(recoveryKey, 'utf8'),
-    cipher.final(),
-  ]);
-  const tag = cipher.getAuthTag();
-
-  // Combine IV + tag + encrypted data
-  const combined = Buffer.concat([iv, tag, encrypted]);
-
-  return {
-    encrypted: combined.toString('base64'),
-    salt: salt.toString('base64'),
-  };
-}
-
-// Decrypt recovery key with passphrase
-async function decryptRecoveryKey(
-  encryptedData: string,
-  passphrase: string,
-  saltBase64: string
-): Promise<string> {
-  const salt = Buffer.from(saltBase64, 'base64');
-  const key = await deriveKeyFromPassphrase(passphrase, salt);
-  const combined = Buffer.from(encryptedData, 'base64');
-
-  const iv = combined.subarray(0, IV_LENGTH);
-  const tag = combined.subarray(IV_LENGTH, IV_LENGTH + TAG_LENGTH);
-  const encrypted = combined.subarray(IV_LENGTH + TAG_LENGTH);
-
-  const decipher = createDecipheriv(ALGORITHM, key, iv);
-  decipher.setAuthTag(tag);
-
-  const decrypted = Buffer.concat([
-    decipher.update(encrypted),
-    decipher.final(),
-  ]);
-
-  return decrypted.toString('utf8');
-}
-
-// Schema for saving recovery key
+// Schema for saving pre-encrypted recovery key
 const saveKeySchema = z.object({
-  recoveryKey: z.string().min(1),
-  passphrase: z.string().min(8),
+  encryptedData: z.string().min(1), // Base64 encoded encrypted blob (IV + tag + ciphertext)
+  salt: z.string().min(1),          // Base64 encoded salt for key derivation
+  iterations: z.number().min(1),    // Scrypt N parameter
   matrixUserId: z.string().min(1),
 });
 
-// Schema for retrieving recovery key
-const getKeySchema = z.object({
-  passphrase: z.string().min(1),
-});
-
-// GET - Check if recovery key exists for user
-export async function GET() {
+// GET - Check if recovery key exists and optionally return encrypted blob for client-side decryption
+export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    const { searchParams } = new URL(request.url);
+    const includeEncrypted = searchParams.get('includeEncrypted') === 'true';
 
     const recoveryKey = await prisma.userRecoveryKey.findUnique({
       where: { userId: session.user.id },
@@ -101,14 +43,40 @@ export async function GET() {
         matrixUserId: true,
         createdAt: true,
         updatedAt: true,
+        // Only include encrypted data if requested (for client-side decryption)
+        ...(includeEncrypted && {
+          encryptedRecoveryKey: true,
+          keyDerivationSalt: true,
+          keyDerivationIterations: true,
+        }),
       },
     });
 
-    return NextResponse.json({
-      exists: !!recoveryKey,
-      matrixUserId: recoveryKey?.matrixUserId || null,
-      createdAt: recoveryKey?.createdAt || null,
-    });
+    if (!recoveryKey) {
+      return NextResponse.json({
+        exists: false,
+        matrixUserId: null,
+        createdAt: null,
+      });
+    }
+
+    // Base response
+    const response: Record<string, unknown> = {
+      exists: true,
+      matrixUserId: recoveryKey.matrixUserId,
+      createdAt: recoveryKey.createdAt,
+    };
+
+    // Include encrypted data for client-side decryption if requested
+    if (includeEncrypted && 'encryptedRecoveryKey' in recoveryKey) {
+      response.encryptedData = {
+        encrypted: (recoveryKey as { encryptedRecoveryKey: string }).encryptedRecoveryKey,
+        salt: (recoveryKey as { keyDerivationSalt: string }).keyDerivationSalt,
+        iterations: (recoveryKey as { keyDerivationIterations: number }).keyDerivationIterations,
+      };
+    }
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error('[Recovery Key API] GET error:', error);
     return NextResponse.json(
@@ -118,7 +86,7 @@ export async function GET() {
   }
 }
 
-// POST - Save encrypted recovery key (or retrieve with passphrase)
+// POST - Store pre-encrypted recovery key (client does all encryption)
 export async function POST(request: Request) {
   try {
     const session = await auth();
@@ -127,95 +95,41 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-
-    // Check if this is a save or retrieve operation
-    if (body.recoveryKey) {
-      // Save operation
-      const result = saveKeySchema.safeParse(body);
-      if (!result.success) {
-        return NextResponse.json(
-          { error: 'Invalid request', details: result.error.format() },
-          { status: 400 }
-        );
-      }
-
-      const { recoveryKey, passphrase, matrixUserId } = result.data;
-
-      // Encrypt the recovery key with the passphrase
-      const { encrypted, salt } = await encryptRecoveryKey(
-        recoveryKey,
-        passphrase
+    const result = saveKeySchema.safeParse(body);
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.format() },
+        { status: 400 }
       );
-
-      // Upsert the recovery key
-      await prisma.userRecoveryKey.upsert({
-        where: { userId: session.user.id },
-        create: {
-          userId: session.user.id,
-          matrixUserId,
-          encryptedRecoveryKey: encrypted,
-          keyDerivationSalt: salt,
-          keyDerivationIterations: DEFAULT_SCRYPT_N,
-        },
-        update: {
-          matrixUserId,
-          encryptedRecoveryKey: encrypted,
-          keyDerivationSalt: salt,
-          keyDerivationIterations: DEFAULT_SCRYPT_N,
-        },
-      });
-
-      console.log(`[Recovery Key API] Saved encrypted recovery key for user ${session.user.id}`);
-
-      return NextResponse.json({ success: true });
-    } else {
-      // Retrieve operation - decrypt with passphrase
-      const result = getKeySchema.safeParse(body);
-      if (!result.success) {
-        return NextResponse.json(
-          { error: 'Invalid request', details: result.error.format() },
-          { status: 400 }
-        );
-      }
-
-      const { passphrase } = result.data;
-
-      const storedKey = await prisma.userRecoveryKey.findUnique({
-        where: { userId: session.user.id },
-      });
-
-      if (!storedKey) {
-        return NextResponse.json(
-          { error: 'No recovery key found' },
-          { status: 404 }
-        );
-      }
-
-      try {
-        const recoveryKey = await decryptRecoveryKey(
-          storedKey.encryptedRecoveryKey,
-          passphrase,
-          storedKey.keyDerivationSalt
-        );
-
-        console.log(`[Recovery Key API] Successfully decrypted recovery key for user ${session.user.id}`);
-
-        return NextResponse.json({
-          recoveryKey,
-          matrixUserId: storedKey.matrixUserId,
-        });
-      } catch (decryptError) {
-        console.error('[Recovery Key API] Decryption failed:', decryptError);
-        return NextResponse.json(
-          { error: 'Invalid passphrase' },
-          { status: 401 }
-        );
-      }
     }
+
+    const { encryptedData, salt, iterations, matrixUserId } = result.data;
+
+    // Store the pre-encrypted blob (server cannot decrypt this)
+    await prisma.userRecoveryKey.upsert({
+      where: { userId: session.user.id },
+      create: {
+        userId: session.user.id,
+        matrixUserId,
+        encryptedRecoveryKey: encryptedData,
+        keyDerivationSalt: salt,
+        keyDerivationIterations: iterations,
+      },
+      update: {
+        matrixUserId,
+        encryptedRecoveryKey: encryptedData,
+        keyDerivationSalt: salt,
+        keyDerivationIterations: iterations,
+      },
+    });
+
+    console.log(`[Recovery Key API] Stored encrypted recovery key for user ${session.user.id} (server cannot decrypt)`);
+
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[Recovery Key API] POST error:', error);
     return NextResponse.json(
-      { error: 'Failed to process recovery key' },
+      { error: 'Failed to save recovery key' },
       { status: 500 }
     );
   }
