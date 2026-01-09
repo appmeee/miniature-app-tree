@@ -20,6 +20,7 @@ export type SecuritySetupPhase =
   | 'enter_passphrase'   // Enter a passphrase for new setup
   | 'confirm_passphrase' // Confirm the passphrase
   | 'show_recovery_key'  // Show the generated recovery key
+  | 'save_key_passphrase' // Enter passphrase to protect key on server
   | 'enter_recovery'     // Enter existing recovery key/passphrase
   | 'restoring'          // Restoring keys from backup
   | 'complete'           // Setup complete
@@ -254,32 +255,20 @@ export function SecuritySetupDialog({
                   <Button
                     className="w-full justify-start gap-3 h-auto py-4"
                     variant="outline"
-                    onClick={handleCreateWithGeneratedKey}
-                    disabled={loading}
-                  >
-                    <Key className="h-5 w-5" />
-                    <div className="text-left">
-                      <div className="font-medium">Generate a Security Key</div>
-                      <div className="text-xs text-muted-foreground">
-                        We'll create a unique key for you to save
-                      </div>
-                    </div>
-                    {loading && <Loader2 className="ml-auto h-4 w-4 animate-spin" />}
-                  </Button>
-                  <Button
-                    className="w-full justify-start gap-3 h-auto py-4"
-                    variant="outline"
                     onClick={() => onPhaseChange('enter_passphrase')}
                     disabled={loading}
                   >
                     <Shield className="h-5 w-5" />
                     <div className="text-left">
-                      <div className="font-medium">Use a Passphrase</div>
+                      <div className="font-medium">Create a Passphrase</div>
                       <div className="text-xs text-muted-foreground">
-                        Create a memorable phrase instead
+                        Protects your messages and syncs across all devices
                       </div>
                     </div>
                   </Button>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Your passphrase encrypts your messages. You'll need it to access your messages on new devices.
+                  </p>
                 </>
               )}
             </div>

@@ -1041,7 +1041,7 @@ function AgentTab() {
 export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: SettingsModalProps) {
   const { data: session } = useSession()
   const { theme, setTheme } = useTheme()
-  const { isConnected: matrixConnected, readReceiptPrivacy, setReadReceiptPrivacy } = useMatrixCore()
+  const { isConnected: matrixConnected, readReceiptPrivacy, setReadReceiptPrivacy, hasServerBackup, setSecuritySetupPhase, isCryptoEnabled } = useMatrixCore()
   const { bridgeStatuses, disconnectBridge } = useMatrixBridges()
   const [disconnectingBridge, setDisconnectingBridge] = React.useState<string | null>(null)
   const [activeTab, setActiveTab] = React.useState(initialTab)
@@ -1655,8 +1655,47 @@ export function SettingsModal({ open, onOpenChange, initialTab = 'profile' }: Se
 
               {/* Security Tab */}
               <TabsContent value="security" className="space-y-6">
+                {/* Message Encryption Section */}
                 <div>
-                  <h3 className="text-lg font-medium mb-4">Security Settings</h3>
+                  <h3 className="text-lg font-medium mb-4">Message Encryption</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">End-to-End Encryption</p>
+                        <p className="text-sm text-muted-foreground">
+                          {isCryptoEnabled ? 'Your messages are encrypted' : 'Encryption not available'}
+                        </p>
+                      </div>
+                      <Badge variant={isCryptoEnabled ? 'default' : 'secondary'}>
+                        {isCryptoEnabled ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Recovery Key</p>
+                        <p className="text-sm text-muted-foreground">
+                          {hasServerBackup
+                            ? 'Recovery key saved - you can restore on new devices'
+                            : 'Set up a recovery key to access messages on other devices'}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSecuritySetupPhase('choose_method')}
+                        disabled={!matrixConnected}
+                      >
+                        {hasServerBackup ? 'Manage' : 'Set Up'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Account Security</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
