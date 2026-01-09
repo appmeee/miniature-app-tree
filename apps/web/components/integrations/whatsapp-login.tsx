@@ -59,9 +59,24 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     };
   }, []);
 
-  // Auto-start login on mount
+  // Track if we've initialized
+  const initializedRef = useRef(false);
+
+  // Check if already connected on mount - only start login if not connected
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
+    const whatsappStatus = bridgeStatuses['whatsapp'];
+    if (whatsappStatus?.connected) {
+      console.log('[WhatsApp Login] Already connected, skipping login flow');
+      setState({ status: 'success', qrData: null, error: null });
+      onSuccess();
+      return;
+    }
+    // Not connected - start login flow
     initiateLogin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Extract QR code data from bridge response
