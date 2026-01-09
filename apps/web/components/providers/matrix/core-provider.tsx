@@ -483,8 +483,15 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const matrixUserId = client.getUserId();
       if (matrixUserId && recoveryKey.encodedPrivateKey) {
+        // Save to localStorage for this device
         const storageKey = `appmeee_recovery_key_${matrixUserId}`;
         localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+
+        // Also save to server for cross-device access
+        // Use the recovery key itself as the "passphrase" for server encryption
+        // User will need to enter their recovery key on new devices anyway
+        await saveRecoveryKeyToServer(recoveryKey.encodedPrivateKey, recoveryKey.encodedPrivateKey, matrixUserId);
+        console.log('[Matrix Crypto] Recovery key saved to server for cross-device access');
       }
 
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
@@ -493,7 +500,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       setSecuritySetupError(err instanceof Error ? err.message : 'Failed to generate security key');
       return null;
     }
-  }, [client, userId]);
+  }, [client, userId, saveRecoveryKeyToServer]);
 
   const restoreWithRecoveryKey = useCallback(async (recoveryKey: string): Promise<boolean> => {
     if (!client) {
