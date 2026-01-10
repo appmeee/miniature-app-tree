@@ -10,9 +10,9 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import {
-  Loader2,
-  ArrowRight,
-} from 'lucide-react'
+  CuteLoaderIcon,
+  CuteArrowRightIcon,
+} from '@/components/icons/cute-icons'
 import { CalendarIcon, SparkleCalendarIcon } from '@/components/icons/feature-icons'
 import { format, differenceInMinutes } from 'date-fns'
 
@@ -139,7 +139,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
             )}
           >
             Join Meeting
-            <ArrowRight className="h-3 w-3" />
+            <CuteArrowRightIcon className="h-3 w-3" />
           </a>
         )}
 
@@ -260,7 +260,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
           <div className="max-h-[300px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-teal-500" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-teal-500" />
               </div>
             ) : error ? (
               <div className="text-center py-10 px-4">

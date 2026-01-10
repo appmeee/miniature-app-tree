@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
-import { MoreHorizontal, Plus, Copy, ChevronUp } from 'lucide-react'
+import { CuteMoreHorizontalIcon, CutePlusIcon, CuteCopyIcon, CuteChevronUpIcon } from '@/components/icons/cute-icons'
 import { useState, useRef, useEffect } from 'react'
 
 // Simple Kanban Props
@@ -52,14 +52,14 @@ function ColumnMenu({ isOpen, onClose, onCollapse, onCopyIds, columnTitle }: Col
                 onClick={onCollapse}
                 className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
             >
-                <ChevronUp className="h-4 w-4" />
+                <CuteChevronUpIcon className="h-4 w-4" />
                 Collapse Column
             </button>
             <button
                 onClick={onCopyIds}
                 className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
             >
-                <Copy className="h-4 w-4" />
+                <CuteCopyIcon className="h-4 w-4" />
                 Copy Message IDs
             </button>
         </motion.div>
@@ -149,7 +149,7 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                                         onClick={() => setOpenMenu(openMenu === col.id ? null : col.id)}
                                         className="text-gray-500 hover:text-white"
                                     >
-                                        <MoreHorizontal className="h-4 w-4" />
+                                        <CuteMoreHorizontalIcon className="h-4 w-4" />
                                     </button>
                                     <AnimatePresence>
                                         <ColumnMenu
@@ -201,7 +201,7 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                                     onClick={handleAddItem}
                                     className="w-full py-2 flex items-center justify-center text-sm text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 rounded-lg border border-dashed border-gray-800 hover:border-gray-700 transition-all"
                                 >
-                                    <Plus className="h-4 w-4 mr-1" />
+                                    <CutePlusIcon className="h-4 w-4 mr-1" />
                                     Add Item
                                 </button>
                             </div>

@@ -3,9 +3,18 @@
 import * as React from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
-  Search, Sparkles, Zap, Bot, Loader2,
-  Monitor, Wifi, Calendar, CalendarPlus, Users, UserSearch
-} from 'lucide-react'
+  CuteSearchIcon,
+  CuteSparklesIcon,
+  CuteZapIcon,
+  CuteBotIcon,
+  CuteLoaderIcon,
+  CuteMonitorIcon,
+  CuteWifiIcon,
+  CuteCalendarIcon,
+  CuteCalendarPlusIcon,
+  CuteUsersIcon,
+  CuteUserSearchIcon,
+} from '@/components/icons/cute-icons'
 import { cn } from '@/lib/utils'
 import { useElectron } from '@/hooks/use-electron'
 import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
@@ -172,7 +181,7 @@ export function CommandPalette({
         id: 'calendar-day',
         title: 'Open Day',
         description: "See today's schedule",
-        icon: Calendar,
+        icon: CuteCalendarIcon,
         action: () => onOpenCalendar('day'),
         category: 'Calendar',
         keywords: ['calendar', 'day', 'schedule', 'today', '0']
@@ -181,7 +190,7 @@ export function CommandPalette({
         id: 'calendar-week',
         title: 'Open Week',
         description: 'See your week at a glance',
-        icon: Calendar,
+        icon: CuteCalendarIcon,
         action: () => onOpenCalendar('week'),
         category: 'Calendar',
         keywords: ['calendar', 'week', 'schedule', '2']
@@ -193,7 +202,7 @@ export function CommandPalette({
         id: 'calendar-create',
         title: 'Create Event',
         description: 'Schedule a new event',
-        icon: CalendarPlus,
+        icon: CuteCalendarPlusIcon,
         action: () => onCreateEvent(),
         category: 'Calendar',
         keywords: ['calendar', 'event', 'create', 'new', 'meeting', 'schedule', 'b']
@@ -202,7 +211,7 @@ export function CommandPalette({
         id: 'calendar-empty',
         title: 'Create Empty Event',
         description: 'Create a blank event to fill in',
-        icon: CalendarPlus,
+        icon: CuteCalendarPlusIcon,
         action: () => onCreateEvent(),
         category: 'Calendar',
         keywords: ['calendar', 'event', 'empty', 'blank', 'new']
@@ -221,7 +230,7 @@ export function CommandPalette({
         id: 'contacts-all',
         title: 'View Contacts',
         description: 'Browse all your contacts',
-        icon: Users,
+        icon: CuteUsersIcon,
         action: () => onOpenContacts(),
         category: 'Contacts',
         keywords: ['contacts', 'people', 'address', 'book', 'directory']
@@ -230,7 +239,7 @@ export function CommandPalette({
         id: 'contacts-search',
         title: 'Search Contacts',
         description: 'Find a specific contact',
-        icon: UserSearch,
+        icon: CuteUserSearchIcon,
         action: () => onOpenContacts(),
         category: 'Contacts',
         keywords: ['contacts', 'search', 'find', 'person', 'lookup']
@@ -249,7 +258,7 @@ export function CommandPalette({
         id: 'desktop-integrations',
         title: 'Manage Integrations',
         description: 'Connect WhatsApp, iMessage, and more',
-        icon: Wifi,
+        icon: CuteWifiIcon,
         action: () => {
           api?.navigate('/integrations')
         },
@@ -260,7 +269,7 @@ export function CommandPalette({
         id: 'desktop-fullscreen',
         title: 'Toggle Fullscreen',
         description: 'Enter or exit fullscreen mode',
-        icon: Monitor,
+        icon: CuteMonitorIcon,
         action: () => {
           api?.toggleFullscreen()
         },
@@ -271,7 +280,7 @@ export function CommandPalette({
         id: 'desktop-minimize',
         title: 'Minimize to Tray',
         description: 'Hide window to system tray',
-        icon: Monitor,
+        icon: CuteMonitorIcon,
         action: () => {
           api?.minimizeToTray()
         },
@@ -287,7 +296,7 @@ export function CommandPalette({
       id: `ai-${cmd.command}`,
       title: `/${cmd.command}`,
       description: cmd.description,
-      icon: Bot,
+      icon: CuteBotIcon,
       action: async () => {
         if (onAICommand) {
           setIsProcessingAI(true)
@@ -438,9 +447,9 @@ export function CommandPalette({
         {/* Search Input */}
         <div className="flex items-center pl-4 pr-4 md:pl-5 md:pr-14 py-3 md:py-4 border-b border-border/50">
           {isAIMode ? (
-            <Bot className="mr-3 md:mr-4 h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
+            <CuteBotIcon className="mr-3 md:mr-4 h-5 w-5 text-primary flex-shrink-0" aria-hidden="true" />
           ) : (
-            <Search className="mr-3 md:mr-4 h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+            <CuteSearchIcon className="mr-3 md:mr-4 h-5 w-5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           )}
           <input
             ref={inputRef}
@@ -456,7 +465,7 @@ export function CommandPalette({
           <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground ml-4 flex-shrink-0">
             {isElectron && (
               <span className="flex items-center gap-1.5 text-green-600 font-medium mr-1">
-                <Wifi className="h-3.5 w-3.5" />
+                <CuteWifiIcon className="h-3.5 w-3.5" />
                 Desktop
               </span>
             )}
@@ -477,7 +486,7 @@ export function CommandPalette({
           <div className="px-5 py-4 bg-primary/5 border-b border-border/50">
             <div className="flex items-center gap-4">
               <div className="p-2 bg-primary/10 rounded-lg">
-                <Bot className="h-5 w-5 text-primary" />
+                <CuteBotIcon className="h-5 w-5 text-primary" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold">
@@ -488,7 +497,7 @@ export function CommandPalette({
                 </div>
               </div>
               {isProcessingAI ? (
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <CuteLoaderIcon className="h-5 w-5 animate-spin text-primary" />
               ) : (
                 <button
                   onClick={executeAICommand}
@@ -528,7 +537,7 @@ export function CommandPalette({
                     <span className="text-green-600 font-medium normal-case tracking-normal">(Native)</span>
                   )}
                   {category === 'AI Commands' && (
-                    <Bot className="h-3.5 w-3.5 text-primary" />
+                    <CuteBotIcon className="h-3.5 w-3.5 text-primary" />
                   )}
                 </div>
                 <div className="space-y-1">
@@ -573,7 +582,7 @@ export function CommandPalette({
                         </div>
                         {isSelected && (
                           <div className="ml-auto flex-shrink-0">
-                            <Sparkles className="h-4 w-4 text-primary animate-pulse" aria-hidden="true" />
+                            <CuteSparklesIcon className="h-4 w-4 text-primary animate-pulse" aria-hidden="true" />
                           </div>
                         )}
                       </button>
@@ -606,7 +615,7 @@ export function CommandPalette({
                   className="flex items-center gap-2 px-3 md:px-3.5 py-2 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary hover:bg-primary/5 transition-all duration-150 flex-shrink-0 whitespace-nowrap"
                   onClick={() => setSearch(`/${cmd.command}`)}
                 >
-                  <Bot className="h-3.5 w-3.5" />
+                  <CuteBotIcon className="h-3.5 w-3.5" />
                   /{cmd.command}
                 </button>
               ))}
@@ -623,7 +632,7 @@ export function CommandPalette({
               onClick={() => setSearch(`gemini ${search}`)}
             >
               <div className="p-1.5 bg-primary/10 rounded-md group-hover:bg-primary/20 transition-colors">
-                <Zap className="h-3.5 w-3.5 text-primary" />
+                <CuteZapIcon className="h-3.5 w-3.5 text-primary" />
               </div>
               <span>Ask Gemini: &ldquo;<span className="text-foreground font-medium">{search}</span>&rdquo;</span>
             </button>

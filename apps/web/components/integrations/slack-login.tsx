@@ -2,7 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle, CheckCircle, Monitor, Download, ExternalLink } from 'lucide-react';
+import {
+  CuteLoaderIcon,
+  CuteAlertIcon,
+  CuteCheckCircleIcon,
+  CuteMonitorIcon,
+  CuteDownloadIcon,
+  CuteExternalLinkIcon,
+} from '@/components/icons/cute-icons';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 
@@ -271,7 +278,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   if (pendingCredentials && !matrixConnected) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-purple-600" />
         <p className="text-sm text-muted-foreground">Waiting for Matrix connection...</p>
       </div>
     );
@@ -280,7 +287,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   if (status === 'checking_extension' || status === 'connecting') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-purple-600" />
         <p className="text-sm text-muted-foreground">
           {status === 'checking_extension' ? 'Checking extension...' : 'Connecting to Slack...'}
         </p>
@@ -291,7 +298,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   if (status === 'browser_login') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-purple-600" />
         <p className="text-sm text-muted-foreground">Waiting for Slack login...</p>
         <p className="text-xs text-muted-foreground">
           A browser window has opened. Please log in to Slack.
@@ -307,7 +314,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
         <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-          <CheckCircle className="h-8 w-8 text-green-600" />
+          <CuteCheckCircleIcon className="h-8 w-8 text-green-600" />
         </div>
         <p className="font-medium text-green-700">
           {connectedWorkspace
@@ -322,7 +329,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
         <Button
@@ -350,7 +357,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           className="w-full bg-purple-600 hover:bg-purple-700"
           size="lg"
         >
-          <Monitor className="mr-2 h-5 w-5" />
+          <CuteMonitorIcon className="mr-2 h-5 w-5" />
           Log in with Browser
         </Button>
       </div>
@@ -367,7 +374,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
       {extensionInstalled === false && (
         <div className="p-4 rounded-lg border-2 border-dashed border-purple-300 bg-purple-50/50 space-y-3">
           <div className="flex items-center gap-2 text-purple-800">
-            <Download className="h-5 w-5" />
+            <CuteDownloadIcon className="h-5 w-5" />
             <span className="font-medium">Browser Extension Required</span>
           </div>
           <p className="text-xs text-purple-700">
@@ -392,7 +399,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
             className="w-full bg-purple-600 hover:bg-purple-700"
             size="lg"
           >
-            <ExternalLink className="mr-2 h-5 w-5" />
+            <CuteExternalLinkIcon className="mr-2 h-5 w-5" />
             Open Slack
           </Button>
           <div className="p-3 rounded-lg bg-purple-50 text-purple-800 text-sm">
@@ -409,7 +416,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
 
       {extensionInstalled === null && (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
+          <CuteLoaderIcon className="h-6 w-6 animate-spin text-purple-600" />
         </div>
       )}
     </div>

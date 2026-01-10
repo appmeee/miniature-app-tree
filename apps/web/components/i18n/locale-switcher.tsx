@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useLocaleSwitch, localeNames, type Locale } from '@/lib/i18n'
-import { Globe } from 'lucide-react'
+import { CuteGlobeIcon } from '@/components/icons/cute-icons'
 
 interface LocaleSwitcherProps {
   showIcon?: boolean
@@ -21,7 +21,7 @@ export function LocaleSwitcher({ showIcon = true, className }: LocaleSwitcherPro
   return (
     <Select value={currentLocale} onValueChange={(value) => switchLocale(value as Locale)}>
       <SelectTrigger className={className ?? 'w-40'}>
-        {showIcon && <Globe className="h-4 w-4 mr-2" />}
+        {showIcon && <CuteGlobeIcon className="h-4 w-4 mr-2" />}
         <SelectValue>{localeNames[currentLocale]}</SelectValue>
       </SelectTrigger>
       <SelectContent>

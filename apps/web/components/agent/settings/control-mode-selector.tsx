@@ -6,13 +6,13 @@ import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
-  Hand,
-  SlidersHorizontal,
-  Bot,
-  Check,
-  AlertCircle,
-  Pause,
-} from 'lucide-react';
+  CuteHandIcon,
+  CuteSlidersIcon,
+  CuteBotIcon,
+  CuteCheckIcon,
+  CuteAlertIcon,
+  CutePauseIcon,
+} from '@/components/icons/cute-icons';
 import { CONTROL_MODE_INFO } from '@/types/agent';
 
 interface ControlModeSelectorProps {
@@ -26,9 +26,9 @@ interface ControlModeSelectorProps {
 }
 
 const MODE_ICONS: Record<ControlMode, React.ReactNode> = {
-  MANUAL: <Hand className="h-5 w-5" />,
-  SEMI_AUTO: <SlidersHorizontal className="h-5 w-5" />,
-  FULL_AUTO: <Bot className="h-5 w-5" />,
+  MANUAL: <CuteHandIcon className="h-5 w-5" />,
+  SEMI_AUTO: <CuteSlidersIcon className="h-5 w-5" />,
+  FULL_AUTO: <CuteBotIcon className="h-5 w-5" />,
 };
 
 const MODE_COLORS: Record<ControlMode, string> = {
@@ -85,7 +85,7 @@ export function ControlModeSelector({
       {/* Pause Warning */}
       {isPaused && (
         <div className="flex items-center gap-3 rounded-lg border border-yellow-300 bg-yellow-50 p-3">
-          <Pause className="h-5 w-5 text-yellow-600" />
+          <CutePauseIcon className="h-5 w-5 text-yellow-600" />
           <div className="flex-1">
             <p className="text-sm font-medium text-yellow-800">Agent Paused</p>
             {pauseReason && (
@@ -130,7 +130,7 @@ export function ControlModeSelector({
                       mode === 'FULL_AUTO' && 'bg-green-500'
                     )}
                   >
-                    <Check className="h-3 w-3 text-white" />
+                    <CuteCheckIcon className="h-3 w-3 text-white" />
                   </div>
                 </div>
               )}
@@ -177,7 +177,7 @@ export function ControlModeSelector({
       {/* Full Auto Warning */}
       {currentMode === 'FULL_AUTO' && !isPaused && (
         <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
+          <CuteAlertIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
           <div className="flex-1">
             <p className="text-sm font-medium text-amber-800">
               Full Autonomous Mode Active
@@ -193,7 +193,7 @@ export function ControlModeSelector({
             disabled={isUpdating || disabled}
             className="flex-shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
           >
-            <Pause className="mr-1 inline h-3 w-3" />
+            <CutePauseIcon className="mr-1 inline h-3 w-3" />
             Pause
           </button>
         </div>

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { Search, X } from 'lucide-react'
+import { CuteSearchIcon, CuteXIcon } from '@/components/icons/cute-icons'
 
 // Common emoji categories
 const EMOJI_CATEGORIES = {
@@ -96,7 +96,7 @@ export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) 
       {/* Header */}
       <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search emojis..."
             value={search}
@@ -105,7 +105,7 @@ export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) 
           />
         </div>
         <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}>
-          <X className="h-4 w-4" />
+          <CuteXIcon className="h-4 w-4" />
         </Button>
       </div>
 

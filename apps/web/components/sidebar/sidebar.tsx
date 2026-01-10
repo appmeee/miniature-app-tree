@@ -1,7 +1,11 @@
 "use client"
 
 import React from 'react'
-import { Plus, Settings, LogOut } from 'lucide-react'
+import {
+  CutePlusIcon,
+  CuteSettingsIcon,
+  CuteLogOutIcon,
+} from '@/components/icons/cute-icons'
 import { signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -246,7 +250,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     aria-label={t('common.settings')}
                     onClick={() => setSettingsOpen(true)}
                   >
-                    <Settings className="h-4 w-4" />
+                    <CuteSettingsIcon className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
@@ -263,7 +267,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     aria-label={t('common.settings')}
                     onClick={() => setSettingsOpen(true)}
                   >
-                    <Settings className="h-4 w-4" />
+                    <CuteSettingsIcon className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
@@ -284,7 +288,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               aria-label={t('common.signOut')}
               onClick={() => signOut({ callbackUrl: '/auth/signin' })}
             >
-              <LogOut className="h-4 w-4 mr-2" />
+              <CuteLogOutIcon className="h-4 w-4 mr-2" />
               {t('common.signOut')}
             </Button>
           </div>
@@ -299,7 +303,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   {t('common.channels')}
                 </h2>
                 <Button variant="ghost" size="icon" className="h-6 w-6">
-                  <Plus className="h-3 w-3" />
+                  <CutePlusIcon className="h-3 w-3" />
                 </Button>
               </div>
             )}
@@ -524,7 +528,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               variant="outline"
               onClick={() => setAddChannelOpen(true)}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <CutePlusIcon className="h-4 w-4 mr-2" />
               {t('common.addChannel')}
             </Button>
           )}

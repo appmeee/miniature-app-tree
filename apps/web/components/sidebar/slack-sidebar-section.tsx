@@ -6,14 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
-  ChevronRight,
-  ChevronDown,
-  MessageSquare,
-  Loader2,
-  Hash,
-  Users,
-  Plus,
-} from 'lucide-react';
+  CuteChevronRightIcon,
+  CuteChevronDownIcon,
+  CuteMessageIcon,
+  CuteLoaderIcon,
+  CuteHashIcon,
+  CuteUsersIcon,
+  CutePlusIcon,
+} from '@/components/icons/cute-icons';
 import { SlackIcon } from '@/components/icons/channel-icons';
 import {
   Tooltip,
@@ -254,9 +254,9 @@ export function SlackSidebarSection({
               </Badge>
             )}
             {expanded ? (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <CuteChevronDownIcon className="h-4 w-4 text-muted-foreground" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" />
             )}
           </>
         ) : (
@@ -284,14 +284,14 @@ export function SlackSidebarSection({
                 className="w-full justify-start h-8 text-sm"
                 onClick={() => onSelect({ type: 'dms' })}
               >
-                <MessageSquare className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                <CuteMessageIcon className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                 All Direct Messages
               </Button>
 
               {/* Loading state */}
               {loading && (
                 <div className="flex items-center justify-center py-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <CuteLoaderIcon className="h-4 w-4 animate-spin text-muted-foreground" />
                 </div>
               )}
 
@@ -319,9 +319,9 @@ export function SlackSidebarSection({
                           onClick={(e) => toggleWorkspaceExpanded(workspace.id, e)}
                         >
                           {isWorkspaceExpanded ? (
-                            <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                            <CuteChevronDownIcon className="h-3 w-3 text-muted-foreground" />
                           ) : (
-                            <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                            <CuteChevronRightIcon className="h-3 w-3 text-muted-foreground" />
                           )}
                         </Button>
                       )}
@@ -395,11 +395,11 @@ export function SlackSidebarSection({
                                   onClick={(e) => toggleSectionExpanded(`${workspace.id}-channels`, e)}
                                 >
                                   {expandedSections.has(`${workspace.id}-channels`) ? (
-                                    <ChevronDown className="h-3 w-3 mr-1 flex-shrink-0" />
+                                    <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                   ) : (
-                                    <ChevronRight className="h-3 w-3 mr-1 flex-shrink-0" />
+                                    <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                   )}
-                                  <Hash className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                  <CuteHashIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
                                   <span className="truncate uppercase tracking-wide">Channels</span>
                                   <span className="ml-auto text-[10px] opacity-60">
                                     {workspace.channels.length}
@@ -436,7 +436,7 @@ export function SlackSidebarSection({
                                               matrixRoomId: channel.roomId,
                                             })}
                                           >
-                                            <Hash className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
+                                            <CuteHashIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
                                             <span className="truncate">{channel.channelName.replace(/^#/, '')}</span>
                                           </Button>
                                         ))}
@@ -457,11 +457,11 @@ export function SlackSidebarSection({
                                   onClick={(e) => toggleSectionExpanded(`${workspace.id}-dms`, e)}
                                 >
                                   {expandedSections.has(`${workspace.id}-dms`) ? (
-                                    <ChevronDown className="h-3 w-3 mr-1 flex-shrink-0" />
+                                    <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                   ) : (
-                                    <ChevronRight className="h-3 w-3 mr-1 flex-shrink-0" />
+                                    <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                   )}
-                                  <Users className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                  <CuteUsersIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
                                   <span className="truncate uppercase tracking-wide">Direct Messages</span>
                                   <span className="ml-auto text-[10px] opacity-60">
                                     {workspace.directMessages.length}
@@ -498,7 +498,7 @@ export function SlackSidebarSection({
                                               matrixRoomId: dm.roomId,
                                             })}
                                           >
-                                            <MessageSquare className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
+                                            <CuteMessageIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
                                             <span className="truncate">{dm.channelName}</span>
                                           </Button>
                                         ))}
@@ -524,7 +524,7 @@ export function SlackSidebarSection({
                   className="w-full justify-start h-8 text-sm text-muted-foreground hover:text-foreground"
                   onClick={onAddWorkspace}
                 >
-                  <Plus className="h-3.5 w-3.5 mr-2" />
+                  <CutePlusIcon className="h-3.5 w-3.5 mr-2" />
                   Add Workspace
                 </Button>
               )}
