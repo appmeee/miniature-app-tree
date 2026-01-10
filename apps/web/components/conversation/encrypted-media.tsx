@@ -96,20 +96,24 @@ async function decryptMedia(
 
 /**
  * Convert mxc:// URL to https:// URL
+ * Uses authenticated client media endpoint for encrypted media
  */
-function mxcToHttp(mxcUrl: string, matrixClient: unknown): string | null {
-  // Try using Matrix client's built-in method
+function mxcToHttp(mxcUrl: string, matrixClient: unknown, useAuthEndpoint = true): string | null {
   const client = matrixClient as { mxcUrlToHttp?: (url: string) => string; baseUrl?: string };
-  if (client?.mxcUrlToHttp) {
-    return client.mxcUrlToHttp(mxcUrl);
-  }
 
-  // Manual conversion
+  // Manual conversion - prefer authenticated endpoint for encrypted media
   const match = mxcUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/);
   if (!match) return null;
 
   const [, serverName, mediaId] = match;
   const baseUrl = client?.baseUrl || 'https://matrix.appmeee.com';
+
+  // Use authenticated media endpoint (Matrix 1.11+) for encrypted content
+  // Falls back to legacy endpoint if auth endpoint fails
+  if (useAuthEndpoint) {
+    return `${baseUrl}/_matrix/client/v1/media/download/${serverName}/${mediaId}`;
+  }
+
   return `${baseUrl}/_matrix/media/v3/download/${serverName}/${mediaId}`;
 }
 
@@ -149,16 +153,8 @@ export function EncryptedMedia({
         setLoading(true);
         setError(null);
 
-        // Convert mxc:// to https://
-        const httpUrl = mxcToHttp(mxcUrl, matrixClient);
-        if (!httpUrl) {
-          throw new Error('Invalid media URL');
-        }
-
         // Get access token for authenticated media download
         const accessToken = getAccessToken(matrixClient);
-
-        // Fetch the encrypted media with authentication if available
         const fetchOptions: RequestInit = {};
         if (accessToken) {
           fetchOptions.headers = {
@@ -166,7 +162,26 @@ export function EncryptedMedia({
           };
         }
 
-        const response = await fetch(httpUrl, fetchOptions);
+        // Try authenticated endpoint first (Matrix 1.11+), fall back to legacy
+        let response: Response | null = null;
+        let httpUrl = mxcToHttp(mxcUrl, matrixClient, true);
+
+        if (!httpUrl) {
+          throw new Error('Invalid media URL');
+        }
+
+        response = await fetch(httpUrl, fetchOptions);
+
+        // If authenticated endpoint fails, try legacy endpoint
+        if (!response.ok && response.status === 404) {
+          const legacyUrl = mxcToHttp(mxcUrl, matrixClient, false);
+          if (legacyUrl) {
+            console.log('[EncryptedMedia] Auth endpoint 404, trying legacy endpoint');
+            response = await fetch(legacyUrl, fetchOptions);
+            httpUrl = legacyUrl;
+          }
+        }
+
         if (!response.ok) {
           throw new Error(`Failed to fetch media: ${response.status}`);
         }

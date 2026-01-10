@@ -432,15 +432,42 @@ download_imessage_bridge() {
     else
         print_warning "Could not download mautrix-imessage automatically"
         print_info "Please download manually from: https://github.com/mautrix/imessage/releases"
+        return
     fi
 
-    # Download libolm if needed
+    # Copy libolm from homebrew if needed
     if [ ! -f "$bridge_dir/libolm.3.dylib" ]; then
-        print_step "Downloading libolm..."
-        # This would need to be hosted somewhere or built
-        print_warning "libolm.3.dylib needs to be obtained separately"
-        print_info "Install via: brew install libolm"
+        print_step "Setting up libolm..."
+
+        # Try to find libolm from homebrew
+        local libolm_path=""
+        if [ -f "/opt/homebrew/opt/libolm/lib/libolm.3.dylib" ]; then
+            libolm_path="/opt/homebrew/opt/libolm/lib/libolm.3.dylib"
+        elif [ -f "/usr/local/opt/libolm/lib/libolm.3.dylib" ]; then
+            libolm_path="/usr/local/opt/libolm/lib/libolm.3.dylib"
+        fi
+
+        if [ -n "$libolm_path" ]; then
+            cp "$libolm_path" "$bridge_dir/libolm.3.dylib"
+            print_success "Copied libolm from homebrew"
+        else
+            print_warning "libolm not found. Install via: brew install libolm"
+            print_info "Then re-run this setup"
+            return
+        fi
     fi
+
+    # Fix library paths so mautrix-imessage uses bundled libolm
+    print_step "Fixing library paths..."
+    /usr/bin/install_name_tool -change "/usr/local/opt/libolm/lib/libolm.3.dylib" "@executable_path/libolm.3.dylib" "$bridge_dir/mautrix-imessage" 2>/dev/null || true
+    /usr/bin/install_name_tool -change "/opt/homebrew/opt/libolm/lib/libolm.3.dylib" "@executable_path/libolm.3.dylib" "$bridge_dir/mautrix-imessage" 2>/dev/null || true
+    /usr/bin/install_name_tool -change "@rpath/libolm.3.dylib" "@executable_path/libolm.3.dylib" "$bridge_dir/mautrix-imessage" 2>/dev/null || true
+
+    # Re-sign binaries with ad-hoc signature
+    codesign --force --sign - "$bridge_dir/libolm.3.dylib" 2>/dev/null || true
+    codesign --force --sign - "$bridge_dir/mautrix-imessage" 2>/dev/null || true
+
+    print_success "mautrix-imessage configured to use bundled libolm"
 }
 
 #===============================================================================
