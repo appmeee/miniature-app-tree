@@ -1,6 +1,10 @@
 "use client"
 
-import { Search, Command, MoreVertical } from 'lucide-react'
+import {
+  CuteSearchIcon,
+  CuteCommandIcon,
+  CuteMoreVerticalIcon,
+} from '@/components/icons/cute-icons'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
@@ -105,10 +109,10 @@ export function Header({
             "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors"
           )}
         >
-          <Search className="h-4 w-4" />
+          <CuteSearchIcon className="h-4 w-4" />
           <span className="flex-1 text-left">{t('common.search')}</span>
           <kbd className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700">
-            <Command className="h-2.5 w-2.5" />K
+            <CuteCommandIcon className="h-2.5 w-2.5" />K
           </kbd>
         </button>
       </div>
@@ -122,7 +126,7 @@ export function Header({
           className="md:hidden h-9 w-9"
           onClick={onSearchClick}
         >
-          <Search className="h-5 w-5" />
+          <CuteSearchIcon className="h-5 w-5" />
         </Button>
 
         {/* Notifications */}
@@ -188,7 +192,7 @@ export function Header({
           className="hidden sm:flex h-9 gap-1.5 bg-brand-500 hover:bg-brand-600 text-white"
           onClick={onCommandPaletteClick}
         >
-          <Command className="h-4 w-4" />
+          <CuteCommandIcon className="h-4 w-4" />
           <span className="text-sm">Command</span>
         </Button>
 
@@ -197,7 +201,7 @@ export function Header({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9">
-                <MoreVertical className="h-5 w-5" />
+                <CuteMoreVerticalIcon className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -214,10 +218,10 @@ export function Header({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={onCommandPaletteClick}>
-                <Command className="h-4 w-4 mr-2" />
+                <CuteCommandIcon className="h-4 w-4 mr-2" />
                 {t('common.commandPalette')}
                 <kbd className="ml-auto text-[10px] text-muted-foreground">
-                  <Command className="h-2.5 w-2.5 inline" />K
+                  <CuteCommandIcon className="h-2.5 w-2.5 inline" />K
                 </kbd>
               </DropdownMenuItem>
             </DropdownMenuContent>

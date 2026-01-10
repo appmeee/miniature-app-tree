@@ -15,16 +15,16 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  Search,
-  MessageSquare,
-  Loader2,
-  Clock,
-  X,
-  Mail,
-  Phone,
-  ChevronRight,
-  Star,
-} from 'lucide-react'
+  CuteSearchIcon,
+  CuteMessageIcon,
+  CuteLoaderIcon,
+  CuteClockIcon,
+  CuteXIcon,
+  CuteMailIcon,
+  CutePhoneIcon,
+  CuteChevronRightIcon,
+  CuteStarIcon,
+} from '@/components/icons/cute-icons'
 import { ContactsIcon } from '@/components/icons/feature-icons'
 import {
   GmailIcon,
@@ -161,7 +161,7 @@ function ContactItem({
         </Avatar>
         {/* Primary platform badge */}
         {platforms[0] && (() => {
-          const PlatformIcon = platformIcons[platforms[0]] || MessageSquare
+          const PlatformIcon = platformIcons[platforms[0]] || CuteMessageIcon
           const color = platformColors[platforms[0]] || '#888'
           return (
             <div
@@ -182,20 +182,20 @@ function ContactItem({
             {contact.name || contact.email || 'Unknown'}
           </p>
           {contact.conversationCount > 10 && (
-            <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" aria-label="Frequent contact" />
+            <CuteStarIcon className="h-3.5 w-3.5 text-amber-400 fill-amber-400" aria-label="Frequent contact" />
           )}
         </div>
 
         <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
           {contact.email && (
             <span className="flex items-center gap-1 truncate max-w-[180px]">
-              <Mail className="h-3 w-3" aria-hidden="true" />
+              <CuteMailIcon className="h-3 w-3" aria-hidden="true" />
               {contact.email}
             </span>
           )}
           {contact.metadata?.phone && (
             <span className="flex items-center gap-1">
-              <Phone className="h-3 w-3" aria-hidden="true" />
+              <CutePhoneIcon className="h-3 w-3" aria-hidden="true" />
               {contact.metadata.phone}
             </span>
           )}
@@ -207,7 +207,7 @@ function ContactItem({
           {platforms.length > 0 && (
             <div className="flex items-center gap-1">
               {platforms.slice(0, 4).map((platform, idx) => {
-                const PlatformIcon = platformIcons[platform] || MessageSquare
+                const PlatformIcon = platformIcons[platform] || CuteMessageIcon
                 const color = platformColors[platform] || '#888'
                 return (
                   <div
@@ -226,7 +226,7 @@ function ContactItem({
 
           {/* Last active */}
           <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <Clock className="h-3 w-3" aria-hidden="true" />
+            <CuteClockIcon className="h-3 w-3" aria-hidden="true" />
             {getTimeAgo(contact.updatedAt)}
           </span>
 
@@ -240,7 +240,7 @@ function ContactItem({
       </div>
 
       {/* Action hint */}
-      <ChevronRight className="h-5 w-5 text-muted-foreground/50 flex-shrink-0" aria-hidden="true" />
+      <CuteChevronRightIcon className="h-5 w-5 text-muted-foreground/50 flex-shrink-0" aria-hidden="true" />
     </motion.button>
   )
 }
@@ -432,14 +432,14 @@ export function ContactsModal({
                 onClick={() => onOpenChange(false)}
                 aria-label="Close contacts"
               >
-                <X className="h-4 w-4" />
+                <CuteXIcon className="h-4 w-4" />
               </Button>
             </div>
           </div>
 
           {/* Search input */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" aria-hidden="true" />
+            <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" aria-hidden="true" />
             <Input
               ref={searchInputRef}
               placeholder="Search contacts..."
@@ -493,7 +493,7 @@ export function ContactsModal({
           >
             {isLoading ? (
               <div className="flex items-center justify-center py-16" aria-live="polite" aria-busy="true">
-                <Loader2 className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
+                <CuteLoaderIcon className="h-8 w-8 animate-spin text-cyan-400" aria-hidden="true" />
                 <span className="sr-only">Loading contacts</span>
               </div>
             ) : error ? (
@@ -503,7 +503,7 @@ export function ContactsModal({
               </div>
             ) : filteredContacts.length === 0 ? (
               <div className="text-center py-12 px-4">
-                <Search className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden="true" />
+                <CuteSearchIcon className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden="true" />
                 <p className="text-base font-medium">
                   {search ? 'No matches found' : 'No contacts yet'}
                 </p>

@@ -6,16 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
-  ChevronRight,
-  ChevronDown,
-  MessageSquare,
-  Settings2,
-  Loader2,
-  RefreshCw,
-  Hash,
-  FolderOpen,
-  GripVertical,
-} from 'lucide-react';
+  CuteChevronRightIcon,
+  CuteChevronDownIcon,
+  CuteMessageIcon,
+  CuteSettingsIcon,
+  CuteLoaderIcon,
+  CuteRefreshIcon,
+  CuteHashIcon,
+  CuteFolderIcon,
+  CuteGripVerticalIcon,
+} from '@/components/icons/cute-icons';
 import { DiscordIcon } from '@/components/icons/channel-icons';
 import {
   Tooltip,
@@ -407,9 +407,9 @@ export function DiscordSidebarSection({
               </Badge>
             )}
             {expanded ? (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <CuteChevronDownIcon className="h-4 w-4 text-muted-foreground" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" />
             )}
           </>
         ) : (
@@ -437,14 +437,14 @@ export function DiscordSidebarSection({
                 className="w-full justify-start h-8 text-sm"
                 onClick={() => onSelect({ type: 'dms' })}
               >
-                <MessageSquare className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                <CuteMessageIcon className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                 Direct Messages
               </Button>
 
               {/* Loading state */}
               {loading && (
                 <div className="flex items-center justify-center py-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <CuteLoaderIcon className="h-4 w-4 animate-spin text-muted-foreground" />
                 </div>
               )}
 
@@ -474,9 +474,9 @@ export function DiscordSidebarSection({
                           onClick={(e) => toggleGuildExpanded(guild.id, e)}
                         >
                           {isGuildExpanded ? (
-                            <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                            <CuteChevronDownIcon className="h-3 w-3 text-muted-foreground" />
                           ) : (
-                            <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                            <CuteChevronRightIcon className="h-3 w-3 text-muted-foreground" />
                           )}
                         </Button>
                       )}
@@ -505,7 +505,7 @@ export function DiscordSidebarSection({
                           >
                             <div className="relative">
                               {isBridging ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                <CuteLoaderIcon className="h-4 w-4 animate-spin mr-2" />
                               ) : guild.icon ? (
                                 <img
                                   src={guild.icon}
@@ -578,7 +578,7 @@ export function DiscordSidebarSection({
                                       matrixRoomId: channel.roomId,
                                     })}
                                   >
-                                    <Hash className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                    <CuteHashIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
                                     <span className="truncate">{channel.channelName}</span>
                                   </Button>
                                 ))}
@@ -608,7 +608,7 @@ export function DiscordSidebarSection({
                                   <div className="flex items-center">
                                     {/* Drag handle */}
                                     <div className="opacity-0 group-hover/cat:opacity-60 cursor-grab active:cursor-grabbing px-1">
-                                      <GripVertical className="h-3 w-3 text-muted-foreground" />
+                                      <CuteGripVerticalIcon className="h-3 w-3 text-muted-foreground" />
                                     </div>
                                     <Button
                                       variant="ghost"
@@ -617,11 +617,11 @@ export function DiscordSidebarSection({
                                       onClick={(e) => toggleCategoryExpanded(category.categoryId, e)}
                                     >
                                       {isCategoryExpanded ? (
-                                        <ChevronDown className="h-3 w-3 mr-1 flex-shrink-0" />
+                                        <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                       ) : (
-                                        <ChevronRight className="h-3 w-3 mr-1 flex-shrink-0" />
+                                        <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
                                       )}
-                                      <FolderOpen className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                      <CuteFolderIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
                                       <span className="truncate uppercase tracking-wide">{category.categoryName}</span>
                                       <span className="ml-auto text-[10px] opacity-60">
                                         {category.channels.length}
@@ -660,7 +660,7 @@ export function DiscordSidebarSection({
                                                 matrixRoomId: channel.roomId,
                                               })}
                                             >
-                                              <Hash className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
+                                              <CuteHashIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
                                               <span className="truncate">{channel.channelName}</span>
                                             </Button>
                                           ))}
@@ -689,9 +689,9 @@ export function DiscordSidebarSection({
                   disabled={loadingMore}
                 >
                   {loadingMore ? (
-                    <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                    <CuteLoaderIcon className="h-3.5 w-3.5 mr-2 animate-spin" />
                   ) : (
-                    <RefreshCw className="h-3.5 w-3.5 mr-2" />
+                    <CuteRefreshIcon className="h-3.5 w-3.5 mr-2" />
                   )}
                   {loadingMore ? 'Loading...' : 'Load More Servers'}
                 </Button>
@@ -705,7 +705,7 @@ export function DiscordSidebarSection({
                   className="w-full justify-start h-8 text-sm text-muted-foreground hover:text-foreground"
                   onClick={onManageServers}
                 >
-                  <Settings2 className="h-3.5 w-3.5 mr-2" />
+                  <CuteSettingsIcon className="h-3.5 w-3.5 mr-2" />
                   Manage Servers
                 </Button>
               )}

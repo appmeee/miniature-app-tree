@@ -13,18 +13,18 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Settings,
-  Mail,
-  Tag,
-  Bell,
-  FileEdit,
-  Plus,
-  X,
-  Loader2,
-  Trash2,
-  ChevronRight,
-  Sparkles,
-} from 'lucide-react'
+  CuteSettingsIcon,
+  CuteMailIcon,
+  CuteTagIcon,
+  CuteBellIcon,
+  CuteEditIcon,
+  CutePlusIcon,
+  CuteXIcon,
+  CuteLoaderIcon,
+  CuteTrashIcon,
+  CuteChevronRightIcon,
+  CuteSparklesIcon,
+} from '@/components/icons/cute-icons'
 import { toast } from 'sonner'
 import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
 
@@ -44,10 +44,10 @@ type Tab = 'auto-bcc' | 'auto-labels' | 'auto-reminders' | 'auto-drafts'
 // ═══════════════════════════════════════════════════════════════════════════
 
 const TABS = [
-  { id: 'auto-bcc' as const, label: 'Auto Bcc', icon: Mail, color: 'text-blue-400' },
-  { id: 'auto-labels' as const, label: 'Auto Labels', icon: Tag, color: 'text-purple-400' },
-  { id: 'auto-reminders' as const, label: 'Auto Reminders', icon: Bell, color: 'text-amber-400' },
-  { id: 'auto-drafts' as const, label: 'Auto Drafts', icon: FileEdit, color: 'text-teal-400' },
+  { id: 'auto-bcc' as const, label: 'Auto Bcc', icon: CuteMailIcon, color: 'text-blue-400' },
+  { id: 'auto-labels' as const, label: 'Auto Labels', icon: CuteTagIcon, color: 'text-purple-400' },
+  { id: 'auto-reminders' as const, label: 'Auto Reminders', icon: CuteBellIcon, color: 'text-amber-400' },
+  { id: 'auto-drafts' as const, label: 'Auto Drafts', icon: CuteEditIcon, color: 'text-teal-400' },
 ]
 
 const LABEL_COLORS = [
@@ -206,7 +206,7 @@ function AutoBccTab({
                   onClick={handleAddDomain}
                   disabled={!newDomain.trim()}
                 >
-                  <Plus className="h-4 w-4" />
+                  <CutePlusIcon className="h-4 w-4" />
                 </Button>
               </div>
               {(preferences?.autoBccExcludeDomains?.length ?? 0) > 0 && (
@@ -222,7 +222,7 @@ function AutoBccTab({
                         onClick={() => handleRemoveDomain(domain)}
                         className="text-muted-foreground hover:text-foreground"
                       >
-                        <X className="h-3 w-3" />
+                        <CuteXIcon className="h-3 w-3" />
                       </button>
                     </span>
                   ))}
@@ -250,7 +250,7 @@ function AutoBccTab({
                   onClick={handleAddEmail}
                   disabled={!newEmail.includes('@')}
                 >
-                  <Plus className="h-4 w-4" />
+                  <CutePlusIcon className="h-4 w-4" />
                 </Button>
               </div>
               {(preferences?.autoBccExcludeEmails?.length ?? 0) > 0 && (
@@ -266,7 +266,7 @@ function AutoBccTab({
                         onClick={() => handleRemoveEmail(email)}
                         className="text-muted-foreground hover:text-foreground"
                       >
-                        <X className="h-3 w-3" />
+                        <CuteXIcon className="h-3 w-3" />
                       </button>
                     </span>
                   ))}
@@ -382,7 +382,7 @@ function AutoLabelsTab({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" />
+                  <CuteSparklesIcon className="h-3 w-3" />
                   Custom AI Labels
                 </label>
                 <Button
@@ -391,7 +391,7 @@ function AutoLabelsTab({
                   onClick={() => setShowNewLabel(true)}
                   className="text-xs"
                 >
-                  <Plus className="h-3 w-3 mr-1" />
+                  <CutePlusIcon className="h-3 w-3 mr-1" />
                   Add Label
                 </Button>
               </div>
@@ -420,7 +420,7 @@ function AutoLabelsTab({
                       onClick={() => handleRemoveCustomLabel(index)}
                       className="h-7 w-7 text-muted-foreground hover:text-red-400"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <CuteTrashIcon className="h-3 w-3" />
                     </Button>
                   </div>
                 ))}
@@ -625,7 +625,7 @@ function AutoDraftsTab({
                       <p className="text-xs text-muted-foreground">{style.description}</p>
                     </div>
                     {preferences?.autoDraftStyle === style.value && (
-                      <ChevronRight className="h-4 w-4 text-teal-400" />
+                      <CuteChevronRightIcon className="h-4 w-4 text-teal-400" />
                     )}
                   </button>
                 ))}
@@ -685,7 +685,7 @@ export function EmailAutomationSettings({
       <DialogContent className="sm:max-w-[600px] p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50 max-h-[85vh] overflow-hidden">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <Settings className="h-5 w-5 text-teal-500" />
+            <CuteSettingsIcon className="h-5 w-5 text-teal-500" />
             Email Automation
           </DialogTitle>
         </DialogHeader>
@@ -714,7 +714,7 @@ export function EmailAutomationSettings({
           <div className="flex-1 p-6 overflow-y-auto max-h-[60vh]">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (
               <>

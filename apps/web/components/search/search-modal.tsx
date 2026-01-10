@@ -12,18 +12,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
-  Search,
-  User,
-  MessageSquare,
-  Calendar,
-  Hash,
-  AtSign,
-  Filter,
-  X,
-  ChevronRight,
-  Loader2,
-  Phone
-} from 'lucide-react'
+  CuteSearchIcon,
+  CuteUserIcon,
+  CuteMessageIcon,
+  CuteCalendarIcon,
+  CuteHashIcon,
+  CuteAtSignIcon,
+  CuteFilterIcon,
+  CuteXIcon,
+  CuteChevronRightIcon,
+  CuteLoaderIcon,
+  CutePhoneIcon,
+} from '@/components/icons/cute-icons'
 import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -289,7 +289,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
       case 'discord': return DiscordIcon
       case 'imessage': return IMessageIcon
       case 'whatsapp': return WhatsAppIcon
-      default: return MessageSquare
+      default: return CuteMessageIcon
     }
   }
 
@@ -333,7 +333,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
         {/* Search Header */}
         <div className="p-4 border-b">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               ref={inputRef}
               value={search}
@@ -347,7 +347,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                 onClick={() => setSearch('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
-                <X className="h-4 w-4" />
+                <CuteXIcon className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -359,7 +359,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
             className="mt-3 gap-2"
             onClick={() => setShowFilters(!showFilters)}
           >
-            <Filter className="h-3 w-3" />
+            <CuteFilterIcon className="h-3 w-3" />
             Filters
             {(filters.channel !== 'all' || filters.dateRange !== 'all' || filters.hasAttachment) && (
               <Badge variant="secondary" className="ml-1 h-5 px-1">
@@ -455,7 +455,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
               <div className="p-4 pb-6">
                 {isLoading ? (
                   <div className="flex items-center justify-center py-12">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
                 ) : (
                   <>
@@ -604,7 +604,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                           onClick={() => setSearch(term)}
                           className="flex-1 text-sm text-left flex items-center gap-2"
                         >
-                          <Search className="h-3 w-3 text-muted-foreground" />
+                          <CuteSearchIcon className="h-3 w-3 text-muted-foreground" />
                           {term}
                         </button>
                         <button
@@ -616,7 +616,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                           className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted transition-opacity"
                           aria-label={`Remove "${term}" from recent searches`}
                         >
-                          <X className="h-3 w-3 text-muted-foreground" />
+                          <CuteXIcon className="h-3 w-3 text-muted-foreground" />
                         </button>
                       </div>
                     ))}
@@ -628,19 +628,19 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                 <h3 className="text-sm font-medium text-muted-foreground mb-3">Search Tips</h3>
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
+                    <CutePhoneIcon className="h-4 w-4" />
                     <span>Search by phone number for iMessage contacts</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <AtSign className="h-4 w-4" />
+                    <CuteAtSignIcon className="h-4 w-4" />
                     <span>Search for people by name or email</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Hash className="h-4 w-4" />
+                    <CuteHashIcon className="h-4 w-4" />
                     <span>Search conversation names</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
+                    <CuteCalendarIcon className="h-4 w-4" />
                     <span>Use filters to search by date</span>
                   </div>
                 </div>
@@ -762,7 +762,7 @@ function MessageResultItem({ message, search, onSelect, getChannelIcon, highligh
             {highlightMatch(message.content, search)}
           </p>
         </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+        <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
       </div>
     </button>
   )
@@ -840,7 +840,7 @@ function ConversationResultItem({ conversation, search, onSelect, getChannelIcon
               {highlightMatch(conversation.title, search)}
             </p>
             {isPhoneNumber && (
-              <Phone className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+              <CutePhoneIcon className="h-3 w-3 text-muted-foreground flex-shrink-0" />
             )}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -852,7 +852,7 @@ function ConversationResultItem({ conversation, search, onSelect, getChannelIcon
             {formatDistanceToNow(new Date(conversation.lastActivity), { addSuffix: true })}
           </p>
         </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+        <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
       </div>
     </button>
   )
@@ -913,7 +913,7 @@ function ContactResultItem({ contact, search, highlightMatch }: ContactResultIte
         <Avatar className="h-10 w-10">
           {contact.avatar && <AvatarImage src={contact.avatar} />}
           <AvatarFallback>
-            {contact.name?.[0]?.toUpperCase() || <User className="h-5 w-5" />}
+            {contact.name?.[0]?.toUpperCase() || <CuteUserIcon className="h-5 w-5" />}
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
@@ -926,7 +926,7 @@ function ContactResultItem({ contact, search, highlightMatch }: ContactResultIte
             )}
             {contact.phone && (
               <span className="flex items-center gap-1">
-                <Phone className="h-3 w-3" />
+                <CutePhoneIcon className="h-3 w-3" />
                 {highlightMatch(contact.phone, search)}
               </span>
             )}
@@ -937,7 +937,7 @@ function ContactResultItem({ contact, search, highlightMatch }: ContactResultIte
             {formatDistanceToNow(new Date(contact.lastActive), { addSuffix: true })}
           </span>
         )}
-        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+        <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
     </button>
   )

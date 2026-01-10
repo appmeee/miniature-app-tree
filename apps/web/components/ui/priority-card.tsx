@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { AlertCircle, Clock, Star, TrendingUp } from 'lucide-react'
+import { CuteAlertIcon, CuteClockIcon, CuteStarIcon, CuteTrendingUpIcon } from '@/components/icons/cute-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 interface PriorityCardProps {
@@ -19,25 +19,25 @@ interface PriorityCardProps {
 
 const priorityConfig = {
   urgent: {
-    icon: AlertCircle,
+    icon: CuteAlertIcon,
     color: 'bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40',
     iconColor: 'text-teal-500',
     label: 'Urgent'
   },
   high: {
-    icon: Clock,
+    icon: CuteClockIcon,
     color: 'bg-cyan-500/10 border-cyan-500/20 hover:border-cyan-500/40',
     iconColor: 'text-cyan-500',
     label: 'High Priority'
   },
   trending: {
-    icon: TrendingUp,
+    icon: CuteTrendingUpIcon,
     color: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40',
     iconColor: 'text-emerald-500',
     label: 'Trending'
   },
   starred: {
-    icon: Star,
+    icon: CuteStarIcon,
     color: 'bg-teal-400/10 border-teal-400/20 hover:border-teal-400/40',
     iconColor: 'text-teal-400',
     label: 'Starred'

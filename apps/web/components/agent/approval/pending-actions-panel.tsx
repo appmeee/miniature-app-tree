@@ -8,14 +8,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import {
-  RefreshCw,
-  CheckCheck,
-  XCircle,
-  Bot,
-  ChevronDown,
-  ChevronUp,
-  Loader2,
-} from 'lucide-react';
+  CuteRefreshIcon,
+  CuteCheckCheckIcon,
+  CuteXCircleIcon,
+  CuteBotIcon,
+  CuteChevronDownIcon,
+  CuteChevronUpIcon,
+  CuteLoaderIcon,
+} from '@/components/icons/cute-icons';
 import { usePendingActions, type PendingAction } from '@/hooks/use-pending-actions';
 import { ActionReviewCard } from './action-review-card';
 
@@ -135,13 +135,13 @@ export function PendingActionsPanel({
       <Card className={cn('cursor-pointer', className)} onClick={() => setIsExpanded(true)}>
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
-            <Bot className="h-5 w-5 text-primary" />
+            <CuteBotIcon className="h-5 w-5 text-primary" />
             <span className="font-medium">Pending Actions</span>
             {actions.length > 0 && (
               <Badge variant="default">{actions.length}</Badge>
             )}
           </div>
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          <CuteChevronDownIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </Card>
     );
@@ -152,7 +152,7 @@ export function PendingActionsPanel({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Bot className="h-5 w-5 text-primary" />
+            <CuteBotIcon className="h-5 w-5 text-primary" />
             <CardTitle className="text-base">Pending Actions</CardTitle>
             {actions.length > 0 && (
               <Badge variant="secondary">{actions.length}</Badge>
@@ -166,7 +166,7 @@ export function PendingActionsPanel({
               onClick={() => refresh()}
               disabled={isLoading}
             >
-              <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
+              <CuteRefreshIcon className={cn('h-4 w-4', isLoading && 'animate-spin')} />
             </Button>
             <Button
               variant="ghost"
@@ -174,7 +174,7 @@ export function PendingActionsPanel({
               className="h-8 w-8"
               onClick={() => setIsExpanded(false)}
             >
-              <ChevronUp className="h-4 w-4" />
+              <CuteChevronUpIcon className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -211,9 +211,9 @@ export function PendingActionsPanel({
                 className="h-7 text-xs text-red-600 hover:text-red-700"
               >
                 {isBatchProcessing ? (
-                  <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                  <CuteLoaderIcon className="h-3 w-3 animate-spin mr-1" />
                 ) : (
-                  <XCircle className="h-3 w-3 mr-1" />
+                  <CuteXCircleIcon className="h-3 w-3 mr-1" />
                 )}
                 {selectedIds.size === 1 ? 'Reject' : 'Reject All'}
               </Button>
@@ -224,9 +224,9 @@ export function PendingActionsPanel({
                 className="h-7 text-xs bg-green-600 hover:bg-green-700"
               >
                 {isBatchProcessing ? (
-                  <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                  <CuteLoaderIcon className="h-3 w-3 animate-spin mr-1" />
                 ) : (
-                  <CheckCheck className="h-3 w-3 mr-1" />
+                  <CuteCheckCheckIcon className="h-3 w-3 mr-1" />
                 )}
                 {selectedIds.size === 1 ? 'Approve' : 'Approve All'}
               </Button>
@@ -259,11 +259,11 @@ export function PendingActionsPanel({
 
             {isLoading && actions.length === 0 ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : filteredActions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Bot className="h-10 w-10 text-muted-foreground/50 mb-2" />
+                <CuteBotIcon className="h-10 w-10 text-muted-foreground/50 mb-2" />
                 <p className="text-sm text-muted-foreground">
                   {filter === 'all'
                     ? 'No pending actions'
@@ -297,11 +297,11 @@ export function PendingActionsPanel({
 
             {isLoading && actions.length === 0 ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : filteredActions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Bot className="h-10 w-10 text-muted-foreground/50 mb-2" />
+                <CuteBotIcon className="h-10 w-10 text-muted-foreground/50 mb-2" />
                 <p className="text-sm text-muted-foreground">
                   {filter === 'all'
                     ? 'No pending actions'

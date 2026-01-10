@@ -3,7 +3,7 @@
  * Centralized configuration for all supported messaging platforms
  */
 
-import { MessageSquare } from 'lucide-react'
+import { CuteMessageSquareIcon } from '@/components/icons/cute-icons'
 import {
   GmailIcon,
   SlackIcon,
@@ -71,7 +71,7 @@ export const platformConfig: Record<PlatformId, PlatformConfig> = {
   },
   matrix: {
     id: 'matrix',
-    icon: MessageSquare,
+    icon: CuteMessageSquareIcon,
     color: '#0dbd8b',
     label: 'Matrix',
   },

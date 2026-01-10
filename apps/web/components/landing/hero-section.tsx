@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
-import { Brain, Sparkles, ArrowRight } from 'lucide-react';
+import { CuteBrainIcon, CuteSparklesIcon, CuteArrowRightIcon } from '@/components/icons/cute-icons';
 import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon, IMessageIcon, OutlookIcon } from '@/components/icons/channel-icons';
 import Link from 'next/link';
 
@@ -28,7 +28,7 @@ export function StarLightHero() {
                         transition={{ duration: 0.5 }}
                         className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-500/20 bg-teal-500/5 dark:bg-teal-500/10 backdrop-blur-sm mb-8"
                     >
-                        <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                        <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                         <span className="text-sm font-medium text-teal-700 dark:text-teal-300 tracking-wide">
                             INTELLIGENT MESSAGE ORCHESTRATION
                         </span>
@@ -71,7 +71,7 @@ export function StarLightHero() {
                                 className="w-full sm:w-auto text-lg h-14 px-8 bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-semibold shadow-[0_0_20px_rgba(20,184,166,0.3)] hover:shadow-[0_0_30px_rgba(20,184,166,0.5)] transition-all duration-300"
                             >
                                 Start Free Trial
-                                <ArrowRight className="ml-2 w-5 h-5" />
+                                <CuteArrowRightIcon className="ml-2 w-5 h-5" />
                             </Button>
                         </Link>
                         <Link href="/download">
@@ -136,7 +136,7 @@ export function StarLightHero() {
                                 {/* Center: The Processor (Brain) */}
                                 <div className="relative z-10">
                                     <div className="w-16 h-16 md:w-24 md:h-24 rounded-full bg-white dark:bg-slate-900 border border-teal-500/50 flex items-center justify-center shadow-[0_0_40px_rgba(20,184,166,0.2)] dark:shadow-[0_0_40px_rgba(20,184,166,0.3)]">
-                                        <Brain className="w-8 h-8 md:w-12 md:h-12 text-teal-600 dark:text-teal-400 animate-pulse" />
+                                        <CuteBrainIcon className="w-8 h-8 md:w-12 md:h-12 text-teal-600 dark:text-teal-400 animate-pulse" />
                                     </div>
                                     {/* Connection Lines */}
                                     <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-teal-500/50 to-transparent -z-10" />

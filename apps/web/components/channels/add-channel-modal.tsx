@@ -14,17 +14,17 @@ import {
   OutlookIcon
 } from '@/components/icons/channel-icons';
 import {
-  CheckCircle,
-  XCircle,
-  Loader2,
-  ArrowRight,
-  Shield,
-  Zap,
-  Users,
-  MessageSquare,
-  Mail,
-  Hash
-} from 'lucide-react';
+  CuteCheckCircleIcon,
+  CuteXCircleIcon,
+  CuteLoaderIcon,
+  CuteArrowRightIcon,
+  CuteShieldIcon,
+  CuteZapIcon,
+  CuteUsersIcon,
+  CuteMessageIcon,
+  CuteMailIcon,
+  CuteHashIcon,
+} from '@/components/icons/cute-icons';
 import { cn } from '@/lib/utils';
 
 interface Channel {
@@ -120,7 +120,7 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
 
         {/* Security Notice */}
         <Alert className="mx-6 mt-4 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-          <Shield className="h-4 w-4" />
+          <CuteShieldIcon className="h-4 w-4" />
           <AlertDescription className="text-sm">
             <strong>Secure Integration</strong>
             <br />
@@ -130,7 +130,7 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
 
         {error && (
           <Alert variant="destructive" className="mx-6 mt-4">
-            <XCircle className="h-4 w-4" />
+            <CuteXCircleIcon className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -175,7 +175,7 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
                             <h3 className="text-lg font-semibold">{channel.name}</h3>
                             {isConnected && (
                               <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/20">
-                                <CheckCircle className="w-3 h-3 mr-1" />
+                                <CuteCheckCircleIcon className="w-3 h-3 mr-1" />
                                 Connected
                               </Badge>
                             )}
@@ -207,18 +207,18 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
                           >
                             {isCurrentlyConnecting ? (
                               <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" />
                                 Connecting...
                               </>
                             ) : isConnected ? (
                               <>
-                                <CheckCircle className="mr-2 h-4 w-4" />
+                                <CuteCheckCircleIcon className="mr-2 h-4 w-4" />
                                 Connected
                               </>
                             ) : (
                               <>
                                 Connect
-                                <ArrowRight className="ml-2 h-4 w-4" />
+                                <CuteArrowRightIcon className="ml-2 h-4 w-4" />
                               </>
                             )}
                           </Button>
@@ -234,28 +234,28 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
                 <h3 className="text-lg font-semibold mb-4 text-muted-foreground">Coming Soon</h3>
                 <div className="grid grid-cols-2 gap-4 opacity-60">
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
-                    <MessageSquare className="h-8 w-8 text-blue-500" />
+                    <CuteMessageIcon className="h-8 w-8 text-blue-500" />
                     <div>
                       <p className="font-medium">Microsoft Teams</p>
                       <p className="text-sm text-muted-foreground">Enterprise collaboration</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
-                    <Hash className="h-8 w-8 text-gray-500" />
+                    <CuteHashIcon className="h-8 w-8 text-gray-500" />
                     <div>
                       <p className="font-medium">Twitter/X</p>
                       <p className="text-sm text-muted-foreground">Social messaging</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
-                    <Mail className="h-8 w-8 text-green-500" />
+                    <CuteMailIcon className="h-8 w-8 text-green-500" />
                     <div>
                       <p className="font-medium">WhatsApp Business</p>
                       <p className="text-sm text-muted-foreground">Customer communication</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
-                    <Users className="h-8 w-8 text-purple-500" />
+                    <CuteUsersIcon className="h-8 w-8 text-purple-500" />
                     <div>
                       <p className="font-medium">Telegram</p>
                       <p className="text-sm text-muted-foreground">Secure messaging</p>
@@ -269,7 +269,7 @@ export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: 
               {connectedChannels.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                    <Zap className="h-8 w-8 text-muted-foreground" />
+                    <CuteZapIcon className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <h3 className="text-lg font-semibold mb-2">No Connected Channels</h3>
                   <p className="text-muted-foreground mb-6">

@@ -10,6 +10,7 @@
 
 import { useCallback } from 'react';
 import { verifyAndSignDevice } from '../helpers/crypto-helpers';
+import { getCachedRecoveryKey } from '../utils/storage';
 import type { MatrixClient, SecuritySetupPhase } from '../types';
 
 export interface SecretStorageCheckResult {
@@ -247,7 +248,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       console.warn('[Matrix Crypto] Secret storage check failed:', errMsg);
 
       // Handle error - check for cached key or server backup
-      const cachedKey = localStorage.getItem(`appmeee_recovery_key_${matrixUserId}`);
+      const cachedKey = await getCachedRecoveryKey(matrixUserId);
       if (cachedKey) {
         console.log('[Matrix Crypto] Error during storage check but cached key exists - prompting for verification');
         return { phase: 'enter_recovery', hasExistingBackup: true };

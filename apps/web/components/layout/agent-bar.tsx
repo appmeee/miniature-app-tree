@@ -1,10 +1,15 @@
 "use client"
 
-import { Sparkles, ChevronUp, Check, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n'
+import {
+  CuteSparklesIcon,
+  CuteChevronUpIcon,
+  CuteCheckIcon,
+  CuteXIcon,
+} from '@/components/icons/cute-icons'
 
 export interface PendingAction {
   id: string
@@ -68,7 +73,7 @@ export function AgentBar({
                   "w-8 h-8 rounded-full flex items-center justify-center",
                   "bg-brand-500/20 text-brand-400"
                 )}>
-                  <Sparkles className="h-4 w-4" />
+                  <CuteSparklesIcon className="h-4 w-4" />
                 </div>
                 {isProcessing && (
                   <motion.div
@@ -111,7 +116,7 @@ export function AgentBar({
                 aria-label={t('agent.reject')}
                 title={t('agent.reject')}
               >
-                <X className="h-4 w-4" />
+                <CuteXIcon className="h-4 w-4" />
                 <span className="sr-only">{t('agent.reject')}</span>
               </Button>
 
@@ -123,7 +128,7 @@ export function AgentBar({
                 onClick={onReview || onExpand}
               >
                 <span className="mr-1">{t('agent.review')}</span>
-                <ChevronUp className="h-3 w-3" />
+                <CuteChevronUpIcon className="h-3 w-3" />
               </Button>
 
               {/* Approve All */}
@@ -136,7 +141,7 @@ export function AgentBar({
                   )}
                   onClick={onApproveAll}
                 >
-                  <Check className="h-4 w-4 mr-1" />
+                  <CuteCheckIcon className="h-4 w-4 mr-1" />
                   {t('agent.approveAll')}
                 </Button>
               )}

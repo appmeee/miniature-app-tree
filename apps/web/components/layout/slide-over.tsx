@@ -1,10 +1,10 @@
 "use client"
 
 import React from 'react'
-import { X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { CuteXIcon } from '@/components/icons/cute-icons'
 
 interface SlideOverProps {
   open?: boolean
@@ -108,7 +108,7 @@ export function SlideOver({
                     className="flex-shrink-0 -mr-2 -mt-1"
                     onClick={onClose}
                   >
-                    <X className="h-5 w-5" />
+                    <CuteXIcon className="h-5 w-5" />
                     <span className="sr-only">Close</span>
                   </Button>
                 </div>
@@ -190,7 +190,7 @@ export function BottomSheet({
               <div className="flex items-center justify-between px-4 pb-3 border-b border-slate-200 dark:border-gray-800">
                 <h2 className="text-lg font-semibold">{title}</h2>
                 <Button variant="ghost" size="icon" onClick={onClose}>
-                  <X className="h-5 w-5" />
+                  <CuteXIcon className="h-5 w-5" />
                 </Button>
               </div>
             )}

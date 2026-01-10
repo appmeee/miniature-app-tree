@@ -8,13 +8,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
-  Loader2,
-  Server,
-  Check,
-  AlertCircle,
-  RefreshCw,
-  Crown,
-} from 'lucide-react';
+  CuteLoaderIcon,
+  CuteServerIcon,
+  CuteCheckIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+  CuteCrownIcon,
+} from '@/components/icons/cute-icons';
 
 interface DiscordGuild {
   id: string;
@@ -137,7 +137,7 @@ export function DiscordGuildSelector({
   if (loading) {
     return (
       <div className={cn('flex flex-col items-center justify-center py-12', className)}>
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-4" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600 mb-4" />
         <p className="text-sm text-muted-foreground">Loading your Discord servers...</p>
       </div>
     );
@@ -147,11 +147,11 @@ export function DiscordGuildSelector({
     return (
       <div className={cn('space-y-4', className)}>
         <div className="flex items-center gap-2 p-4 rounded-lg bg-red-50 text-red-700">
-          <AlertCircle className="h-5 w-5 flex-shrink-0" />
+          <CuteAlertIcon className="h-5 w-5 flex-shrink-0" />
           <span className="text-sm">{error}</span>
         </div>
         <Button onClick={fetchGuilds} variant="outline" className="w-full">
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <CuteRefreshIcon className="h-4 w-4 mr-2" />
           Try Again
         </Button>
       </div>
@@ -161,7 +161,7 @@ export function DiscordGuildSelector({
   if (guilds.length === 0) {
     return (
       <div className={cn('text-center py-12', className)}>
-        <Server className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+        <CuteServerIcon className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
         <p className="text-sm text-muted-foreground mb-2">
           No Discord servers found
         </p>
@@ -177,7 +177,7 @@ export function DiscordGuildSelector({
       {showHeader && (
         <div className="space-y-2">
           <h3 className="font-semibold flex items-center gap-2">
-            <Server className="h-5 w-5 text-indigo-600" />
+            <CuteServerIcon className="h-5 w-5 text-indigo-600" />
             Select Discord Servers
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -238,7 +238,7 @@ export function DiscordGuildSelector({
                       className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-yellow-400 flex items-center justify-center"
                       title="Server Owner"
                     >
-                      <Crown className="h-3 w-3 text-yellow-900" />
+                      <CuteCrownIcon className="h-3 w-3 text-yellow-900" />
                     </div>
                   )}
                 </div>
@@ -279,12 +279,12 @@ export function DiscordGuildSelector({
         >
           {saving ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <CuteLoaderIcon className="h-4 w-4 mr-2 animate-spin" />
               Saving...
             </>
           ) : (
             <>
-              <Check className="h-4 w-4 mr-2" />
+              <CuteCheckIcon className="h-4 w-4 mr-2" />
               Save Preferences
             </>
           )}

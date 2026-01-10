@@ -8,7 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Mail, Lock, ArrowLeft, CheckCircle2, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import {
+  CuteMailIcon,
+  CuteLockIcon,
+  CuteArrowLeftIcon,
+  CuteSuccessIcon,
+  CuteEyeIcon,
+  CuteEyeOffIcon,
+  CuteAlertIcon,
+} from '@/components/icons/cute-icons';
 import { AppMeeeIcon } from '@/components/icons/channel-icons';
 
 function ResetPasswordForm() {
@@ -141,7 +149,7 @@ function ResetPasswordForm() {
           <div className="px-8 pb-8 space-y-6">
             {error && (
               <Alert variant="destructive" className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
-                <AlertCircle className="h-4 w-4" />
+                <CuteAlertIcon className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
@@ -153,7 +161,7 @@ function ResetPasswordForm() {
                 className="text-center space-y-4"
               >
                 <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                  <CuteSuccessIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-slate-900 dark:text-gray-100">
@@ -177,7 +185,7 @@ function ResetPasswordForm() {
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">New password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
@@ -196,7 +204,7 @@ function ResetPasswordForm() {
                       className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                       onClick={() => setShowPassword(!showPassword)}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
                     </Button>
                   </div>
                 </div>
@@ -204,7 +212,7 @@ function ResetPasswordForm() {
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword" className="text-slate-700 dark:text-gray-300">Confirm password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                    <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                     <Input
                       id="confirmPassword"
                       type={showPassword ? 'text' : 'password'}
@@ -233,7 +241,7 @@ function ResetPasswordForm() {
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                    <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                     <Input
                       id="email"
                       type="email"
@@ -260,7 +268,7 @@ function ResetPasswordForm() {
                     href="/auth/signin"
                     className="text-sm text-slate-500 dark:text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 inline-flex items-center gap-1"
                   >
-                    <ArrowLeft className="h-4 w-4" />
+                    <CuteArrowLeftIcon className="h-4 w-4" />
                     Back to sign in
                   </Link>
                 </div>

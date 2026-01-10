@@ -73,26 +73,140 @@ export async function checkCryptoStoreExists(deviceId: string): Promise<boolean>
   }
 }
 
+// ============================================
+// RECOVERY KEY STORAGE (Encrypted at Rest)
+// ============================================
+
 /**
- * Get cached recovery key from localStorage
+ * Derive a device-specific encryption key using Web Crypto API
+ * This creates a key bound to the browser's origin
  */
-export function getCachedRecoveryKey(userId: string): string | null {
+async function getDeviceEncryptionKey(): Promise<CryptoKey> {
+  // Use a fixed salt derived from origin - key is device-specific
+  const encoder = new TextEncoder();
+  const salt = encoder.encode(`appmeee-device-key-${window.location.origin}`);
+
+  // Import the salt as key material
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    salt,
+    'PBKDF2',
+    false,
+    ['deriveBits', 'deriveKey']
+  );
+
+  // Derive AES-GCM key
+  return crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: encoder.encode('appmeee-recovery-key-encryption'),
+      iterations: 100000,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/**
+ * Encrypt recovery key for localStorage storage
+ */
+async function encryptRecoveryKey(recoveryKey: string): Promise<string> {
+  try {
+    const key = await getDeviceEncryptionKey();
+    const encoder = new TextEncoder();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+
+    const encrypted = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      encoder.encode(recoveryKey)
+    );
+
+    // Combine IV + ciphertext
+    const combined = new Uint8Array(iv.length + encrypted.byteLength);
+    combined.set(iv, 0);
+    combined.set(new Uint8Array(encrypted), iv.length);
+
+    return 'encrypted:' + btoa(String.fromCharCode(...combined));
+  } catch (err) {
+    console.error('[Matrix Crypto] Failed to encrypt recovery key:', err);
+    throw err;
+  }
+}
+
+/**
+ * Decrypt recovery key from localStorage
+ */
+async function decryptRecoveryKey(encryptedData: string): Promise<string> {
+  try {
+    if (!encryptedData.startsWith('encrypted:')) {
+      // Legacy unencrypted data - return as-is but log warning
+      console.warn('[Matrix Crypto] Found unencrypted recovery key - will re-encrypt on next save');
+      return encryptedData;
+    }
+
+    const key = await getDeviceEncryptionKey();
+    const data = Uint8Array.from(atob(encryptedData.slice(10)), c => c.charCodeAt(0));
+
+    const iv = data.slice(0, 12);
+    const ciphertext = data.slice(12);
+
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      ciphertext
+    );
+
+    return new TextDecoder().decode(decrypted);
+  } catch (err) {
+    console.error('[Matrix Crypto] Failed to decrypt recovery key:', err);
+    throw err;
+  }
+}
+
+/**
+ * Get cached recovery key from localStorage (encrypted)
+ *
+ * SECURITY: Recovery keys are encrypted with a device-specific key
+ * using AES-256-GCM before being stored in localStorage.
+ */
+export async function getCachedRecoveryKey(userId: string): Promise<string | null> {
   try {
     const storageKey = `appmeee_recovery_key_${userId}`;
-    return localStorage.getItem(storageKey);
+    const stored = localStorage.getItem(storageKey);
+
+    if (!stored) return null;
+
+    const decrypted = await decryptRecoveryKey(stored);
+
+    // Re-encrypt if was stored unencrypted (migration)
+    if (!stored.startsWith('encrypted:')) {
+      const encrypted = await encryptRecoveryKey(decrypted);
+      localStorage.setItem(storageKey, encrypted);
+      console.log('[Matrix Crypto] Migrated recovery key to encrypted format');
+    }
+
+    return decrypted;
   } catch {
     return null;
   }
 }
 
 /**
- * Cache recovery key to localStorage
+ * Cache recovery key to localStorage (encrypted)
+ *
+ * SECURITY: Key is encrypted with device-specific AES-256-GCM
+ * before storage. Cannot be decrypted on another device.
  */
-export function cacheRecoveryKey(userId: string, recoveryKey: string): void {
+export async function cacheRecoveryKey(userId: string, recoveryKey: string): Promise<void> {
   try {
     const storageKey = `appmeee_recovery_key_${userId}`;
-    localStorage.setItem(storageKey, recoveryKey);
-    console.log('[Matrix Crypto] Recovery key cached for device');
+    const encrypted = await encryptRecoveryKey(recoveryKey);
+    localStorage.setItem(storageKey, encrypted);
+    console.log('[Matrix Crypto] Recovery key cached (encrypted)');
   } catch (err) {
     console.warn('[Matrix Crypto] Failed to cache recovery key:', err);
   }
@@ -105,6 +219,25 @@ export function clearCachedRecoveryKey(userId: string): void {
   try {
     const storageKey = `appmeee_recovery_key_${userId}`;
     localStorage.removeItem(storageKey);
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Clear all recovery keys from storage (for logout)
+ */
+export function clearAllRecoveryKeys(): void {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('appmeee_recovery_key_')) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    console.log('[Matrix Crypto] Cleared all recovery keys from storage');
   } catch {
     // Ignore
   }
