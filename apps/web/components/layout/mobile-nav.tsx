@@ -1,7 +1,12 @@
 "use client"
 
 import React, { useState } from 'react'
-import { Inbox, Bot, Settings, ChevronLeft } from 'lucide-react'
+import {
+  CuteInboxIcon,
+  CuteBotIcon,
+  CuteSettingsIcon,
+  CuteChevronLeftIcon,
+} from '@/components/icons/cute-icons'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n'
 import { platformConfig, type PlatformId } from '@/lib/platforms/config'
@@ -54,7 +59,7 @@ export function MobileNav({
               "active:scale-95 active:opacity-70"
             )}
           >
-            <ChevronLeft className="h-5 w-5" />
+            <CuteChevronLeftIcon className="h-5 w-5" />
             <span className="text-[10px] font-medium">Back</span>
           </button>
 
@@ -72,7 +77,7 @@ export function MobileNav({
                 : "text-slate-500 dark:text-gray-400"
             )}
           >
-            <Inbox className="h-5 w-5" />
+            <CuteInboxIcon className="h-5 w-5" />
             <span className="text-[10px] font-medium">All</span>
           </button>
 
@@ -109,10 +114,10 @@ export function MobileNav({
 
   // Main nav tabs
   const tabs: { id: NavTab; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
-    { id: 'inbox', icon: Inbox, label: t('navigation.inbox') || 'Inbox' },
-    { id: 'channels', icon: platformConfig[selectedChannel as PlatformId]?.icon || Inbox, label: platformConfig[selectedChannel as PlatformId]?.label || 'Channels' },
-    { id: 'agent', icon: Bot, label: t('agent.title') || 'Agent' },
-    { id: 'settings', icon: Settings, label: t('common.settings') || 'Settings' },
+    { id: 'inbox', icon: CuteInboxIcon, label: t('navigation.inbox') || 'Inbox' },
+    { id: 'channels', icon: platformConfig[selectedChannel as PlatformId]?.icon || CuteInboxIcon, label: platformConfig[selectedChannel as PlatformId]?.label || 'Channels' },
+    { id: 'agent', icon: CuteBotIcon, label: t('agent.title') || 'Agent' },
+    { id: 'settings', icon: CuteSettingsIcon, label: t('common.settings') || 'Settings' },
   ]
 
   return (

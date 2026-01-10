@@ -2,7 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  CuteLoaderIcon,
+  CuteCheckCircleIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+} from '@/components/icons/cute-icons';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 import { MATRIX_CONFIG } from '@/lib/matrix/client';
@@ -212,7 +217,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   if (state.status === 'checking') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
-        <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+        <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
         <p className="text-sm text-muted-foreground">Checking permissions...</p>
       </div>
     );
@@ -223,7 +228,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>iMessage requires the AppMeee desktop app on macOS.</span>
         </div>
         <Button variant="outline" className="w-full" asChild>
@@ -238,11 +243,11 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>{state.error}</span>
         </div>
         <Button onClick={checkAvailability} variant="outline" className="w-full">
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
       </div>
@@ -254,11 +259,11 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>Matrix connection required. Please wait for Matrix to connect.</span>
         </div>
         <Button onClick={handleAllow} className="w-full bg-green-600 hover:bg-green-700">
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
       </div>
@@ -270,7 +275,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-          <CheckCircle2 className="h-6 w-6 text-green-600" />
+          <CuteCheckCircleIcon className="h-6 w-6 text-green-600" />
         </div>
         <p className="font-medium text-green-700 dark:text-green-400">Connected successfully!</p>
       </div>
@@ -281,7 +286,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   if (state.status === 'starting') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
-        <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+        <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
         <p className="text-sm text-muted-foreground">Starting iMessage bridge...</p>
       </div>
     );
@@ -292,11 +297,11 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span className="line-clamp-2">{state.error}</span>
         </div>
         <Button onClick={checkAvailability} className="w-full bg-green-600 hover:bg-green-700">
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
       </div>
@@ -312,7 +317,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
           <div className={`w-2 h-2 rounded-full ${state.hasFullDiskAccess ? 'bg-green-500' : 'bg-amber-500'}`} />
           <span className="text-sm flex-1">Full Disk Access</span>
           {state.hasFullDiskAccess ? (
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CuteCheckCircleIcon className="h-4 w-4 text-green-500" />
           ) : (
             <span className="text-xs text-muted-foreground">Required</span>
           )}
@@ -321,9 +326,9 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
           <div className={`w-2 h-2 rounded-full ${matrixConnected ? 'bg-green-500' : 'bg-amber-500'}`} />
           <span className="text-sm flex-1">Matrix Connection</span>
           {matrixConnected ? (
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CuteCheckCircleIcon className="h-4 w-4 text-green-500" />
           ) : (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+            <CuteLoaderIcon className="h-4 w-4 animate-spin text-muted-foreground" />
           )}
         </div>
       </div>
@@ -343,7 +348,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
             onClick={checkAvailability}
             className="mt-2 h-7 text-xs"
           >
-            <RefreshCw className="mr-1.5 h-3 w-3" />
+            <CuteRefreshIcon className="mr-1.5 h-3 w-3" />
             Check Again
           </Button>
         </div>

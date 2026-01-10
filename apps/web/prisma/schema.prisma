@@ -20,6 +20,10 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  // Account deletion (GDPR Right to Erasure with grace period)
+  deletionRequestedAt DateTime? // When user requested deletion
+  deletionScheduledAt DateTime? // When deletion will occur (15 days after request)
+
   accounts            Account[]
   sessions            Session[]
   apiKeys             ApiKey[]
@@ -527,6 +531,13 @@ enum AuditLogAction {
   MATRIX_BRIDGE_ERROR
   MATRIX_ROOM_CREATED
   MATRIX_MESSAGE_BRIDGED
+  MESSAGE_RETENTION_CLEANUP
+  MESSAGE_RETENTION_CLEANUP_FAILED
+  DATA_ENCRYPTED
+  DATA_DECRYPTED
+  USER_DELETED
+  USER_DELETION_SCHEDULED
+  USER_DELETION_CANCELLED
 }
 
 // Bridge type enum for Matrix bridges

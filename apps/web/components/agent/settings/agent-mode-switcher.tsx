@@ -14,7 +14,13 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { Bot, Hand, SlidersHorizontal, Pause, Play } from 'lucide-react';
+import {
+  CuteBotIcon,
+  CuteHandIcon,
+  CuteSlidersIcon,
+  CutePauseIcon,
+  CutePlayIcon,
+} from '@/components/icons/cute-icons';
 
 const modeConfig: Record<
   ControlMode,
@@ -28,19 +34,19 @@ const modeConfig: Record<
   MANUAL: {
     label: 'Manual',
     description: 'AI assists only with /ai commands',
-    icon: <Hand className="h-4 w-4" />,
+    icon: <CuteHandIcon className="h-4 w-4" />,
     gradient: 'from-slate-500 to-gray-600',
   },
   SEMI_AUTO: {
     label: 'Semi-Auto',
     description: 'You control which features automate',
-    icon: <SlidersHorizontal className="h-4 w-4" />,
+    icon: <CuteSlidersIcon className="h-4 w-4" />,
     gradient: 'from-blue-500 to-cyan-500',
   },
   FULL_AUTO: {
     label: 'Full Auto',
     description: '24/7 autonomous with safety rails',
-    icon: <Bot className="h-4 w-4" />,
+    icon: <CuteBotIcon className="h-4 w-4" />,
     gradient: 'from-green-500 to-emerald-500',
   },
 };
@@ -123,7 +129,7 @@ export function AgentModeSwitcher({
                 className
               )}
             >
-              <Bot
+              <CuteBotIcon
                 className={cn(
                   'h-5 w-5',
                   !isConfigured && 'text-gray-500',
@@ -159,7 +165,7 @@ export function AgentModeSwitcher({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border pb-2">
             <div className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-primary" />
+              <CuteBotIcon className="h-4 w-4 text-primary" />
               <span className="text-sm font-medium">Agent Mode</span>
             </div>
             {/* Pause/Resume Button - only show when configured */}
@@ -178,12 +184,12 @@ export function AgentModeSwitcher({
               >
                 {isPaused ? (
                   <>
-                    <Play className="h-3 w-3" />
+                    <CutePlayIcon className="h-3 w-3" />
                     Resume
                   </>
                 ) : (
                   <>
-                    <Pause className="h-3 w-3" />
+                    <CutePauseIcon className="h-3 w-3" />
                     Pause
                   </>
                 )}
@@ -194,7 +200,7 @@ export function AgentModeSwitcher({
           {/* Unconfigured state - setup prompt */}
           {!isConfigured && (
             <div className="rounded-md bg-muted/50 px-3 py-4 text-center">
-              <Bot className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <CuteBotIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
               <p className="text-sm font-medium mb-1">Agent not configured</p>
               <p className="text-xs text-muted-foreground mb-3">
                 Set up your AI agent to automate messages and tasks.

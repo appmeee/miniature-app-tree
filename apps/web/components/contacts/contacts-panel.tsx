@@ -9,21 +9,21 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import {
-  Users,
-  Search,
-  RefreshCw,
-  ChevronLeft,
-  ChevronDown,
-  ChevronRight,
-  MessageSquare,
-  MoreHorizontal,
-  SortAsc,
-  Clock,
-  Loader2,
-  Phone,
-  UsersRound,
-  Bot,
-} from 'lucide-react'
+  CuteUsersIcon,
+  CuteSearchIcon,
+  CuteRefreshIcon,
+  CuteChevronLeftIcon,
+  CuteChevronDownIcon,
+  CuteChevronRightIcon,
+  CuteMessageIcon,
+  CuteMoreHorizontalIcon,
+  CuteSortAscIcon,
+  CuteClockIcon,
+  CuteLoaderIcon,
+  CutePhoneIcon,
+  CuteUsersRoundIcon,
+  CuteBotIcon,
+} from '@/components/icons/cute-icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,10 +80,10 @@ interface Category {
 }
 
 const CATEGORIES: Category[] = [
-  { key: 'phone', label: 'Phone', icon: Phone, color: '#34c759', description: 'iMessage, WhatsApp & SMS contacts' },
+  { key: 'phone', label: 'Phone', icon: CutePhoneIcon, color: '#34c759', description: 'iMessage, WhatsApp & SMS contacts' },
   { key: 'slack', label: 'Slack', icon: SlackIcon, color: '#4a154b', description: 'Slack DM contacts' },
   { key: 'discord', label: 'Discord', icon: DiscordIcon, color: '#5865f2', description: 'Discord DM contacts' },
-  { key: 'groups', label: 'Groups', icon: UsersRound, color: '#f59e0b', description: 'Group chats' },
+  { key: 'groups', label: 'Groups', icon: CuteUsersRoundIcon, color: '#f59e0b', description: 'Group chats' },
 ]
 
 const platformIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -92,7 +92,7 @@ const platformIcons: Record<string, React.ComponentType<{ className?: string }>>
   DISCORD: DiscordIcon,
   IMESSAGE: IMessageIcon,
   WHATSAPP: WhatsAppIcon,
-  MATRIX: MessageSquare,
+  MATRIX: CuteMessageIcon,
 }
 
 const platformColors: Record<string, string> = {
@@ -395,7 +395,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
             <div className="flex-shrink-0 p-4 border-b border-border">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-teal-500" aria-hidden="true" />
+                  <CuteUsersIcon className="h-5 w-5 text-teal-500" aria-hidden="true" />
                   <h2 className="font-semibold" id="contacts-panel-title">Contacts</h2>
                   <span
                     className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
@@ -413,7 +413,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                     className="h-8 w-8"
                     aria-label="Sync contacts from messages"
                   >
-                    <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} aria-hidden="true" />
+                    <CuteRefreshIcon className={cn('h-4 w-4', syncing && 'animate-spin')} aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -422,14 +422,14 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                     className="h-8 w-8"
                     aria-label="Close contacts panel"
                   >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <CuteChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
 
               {/* Search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <Input
                   placeholder="Search contacts..."
                   value={search}
@@ -482,8 +482,8 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                   <span className="text-xs text-muted-foreground">Sort:</span>
                   <div className="flex gap-1">
                     {[
-                      { value: 'name', label: 'Name', icon: SortAsc },
-                      { value: 'recent', label: 'Recent', icon: Clock },
+                      { value: 'name', label: 'Name', icon: CuteSortAscIcon },
+                      { value: 'recent', label: 'Recent', icon: CuteClockIcon },
                     ].map(({ value, label, icon: Icon }) => (
                       <Button
                         key={value}
@@ -506,7 +506,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                     className={cn('h-6 px-2 text-xs', showSystem && 'text-amber-500')}
                     title="Show system contacts (bots, short codes)"
                   >
-                    <Bot className="h-3 w-3 mr-1" aria-hidden="true" />
+                    <CuteBotIcon className="h-3 w-3 mr-1" aria-hidden="true" />
                     {showSystem ? 'Hide' : 'Show'} system ({categorizedContacts.system.length})
                   </Button>
                 )}
@@ -517,11 +517,11 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
             <ScrollArea className="flex-1">
               {loading ? (
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading contacts" />
+                  <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading contacts" />
                 </div>
               ) : visibleTotal === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground/50 mb-3" aria-hidden="true" />
+                  <CuteUsersIcon className="h-12 w-12 text-muted-foreground/50 mb-3" aria-hidden="true" />
                   <p className="text-sm text-muted-foreground mb-2">
                     {search ? 'No contacts match your search' : 'No contacts yet'}
                   </p>
@@ -533,7 +533,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                       disabled={syncing}
                       className="mt-2"
                     >
-                      <RefreshCw className={cn('h-4 w-4 mr-2', syncing && 'animate-spin')} aria-hidden="true" />
+                      <CuteRefreshIcon className={cn('h-4 w-4 mr-2', syncing && 'animate-spin')} aria-hidden="true" />
                       Sync from messages
                     </Button>
                   )}
@@ -555,9 +555,9 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                           aria-controls={`category-${category.key}`}
                         >
                           {isCollapsed ? (
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           ) : (
-                            <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            <CuteChevronDownIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           )}
                           <span style={{ color: category.color }} aria-hidden="true">
                             <Icon className="h-4 w-4" />
@@ -619,7 +619,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                                                 .filter((p): p is string => typeof p === 'string' && p.length > 0)
                                                 .slice(0, 3)
                                                 .map((platform, idx) => {
-                                                  const PlatformIcon = platformIcons[platform] || MessageSquare
+                                                  const PlatformIcon = platformIcons[platform] || CuteMessageIcon
                                                   const color = platformColors[platform] || '#888'
                                                   return (
                                                     <div
@@ -651,12 +651,12 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                                             onClick={(e) => e.stopPropagation()}
                                             aria-label={`Actions for ${contact.name || contact.email || 'contact'}`}
                                           >
-                                            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
                                           </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem>
-                                            <MessageSquare className="h-4 w-4 mr-2" aria-hidden="true" />
+                                            <CuteMessageIcon className="h-4 w-4 mr-2" aria-hidden="true" />
                                             Start conversation
                                           </DropdownMenuItem>
                                           <DropdownMenuSeparator />
@@ -686,11 +686,11 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                         aria-controls="category-system"
                       >
                         {collapsedCategories.has('system') ? (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         ) : (
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          <CuteChevronDownIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                         )}
-                        <Bot className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                        <CuteBotIcon className="h-4 w-4 text-amber-500" aria-hidden="true" />
                         <h3 className="text-sm font-medium text-muted-foreground">System</h3>
                         <span className="text-xs text-muted-foreground ml-auto">
                           {categorizedContacts.system.length}
@@ -716,7 +716,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                                   <div className="flex items-center gap-3">
                                     <Avatar className="h-8 w-8">
                                       <AvatarFallback className="bg-muted text-muted-foreground text-xs">
-                                        <Bot className="h-4 w-4" />
+                                        <CuteBotIcon className="h-4 w-4" />
                                       </AvatarFallback>
                                     </Avatar>
                                     <p className="text-sm truncate">
@@ -747,7 +747,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-teal-500" />
+            <CuteMessageIcon className="h-5 w-5 text-teal-500" />
             Select Conversation
           </DialogTitle>
           <DialogDescription>
@@ -758,12 +758,12 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
 
         {loadingConversations ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {contactConversations.map((conv, index) => {
-              const PlatformIcon = platformIcons[conv.platform] || MessageSquare
+              const PlatformIcon = platformIcons[conv.platform] || CuteMessageIcon
               const platformColor = platformColors[conv.platform] || '#888'
 
               return (
@@ -785,7 +785,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
                       {conv.lastMessageAt && ` • ${new Date(conv.lastMessageAt).toLocaleDateString()}`}
                     </p>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" />
                 </button>
               )
             })}

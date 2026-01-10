@@ -20,24 +20,24 @@ import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useTranslation } from '@/lib/i18n'
 import {
-  MessageSquare,
-  Star,
-  Archive,
-  Sparkles,
-  Bell,
-  Users,
-  ShoppingBag,
-  Hash,
-  Mail,
-  MoreHorizontal,
-  Paperclip,
-  Filter,
-  ChevronDown,
-  AlertCircle,
-  Inbox as InboxIcon,
-  Check,
-  FolderOpen
-} from 'lucide-react'
+  CuteMessageIcon,
+  CuteStarIcon,
+  CuteArchiveIcon,
+  CuteSparklesIcon,
+  CuteBellIcon,
+  CuteUsersIcon,
+  CuteShoppingBagIcon,
+  CuteHashIcon,
+  CuteMailIcon,
+  CuteMoreHorizontalIcon,
+  CutePaperclipIcon,
+  CuteFilterIcon,
+  CuteChevronDownIcon,
+  CuteAlertIcon,
+  CuteInboxIcon,
+  CuteCheckIcon,
+  CuteFolderIcon,
+} from '@/components/icons/cute-icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,7 +91,7 @@ const platformConfig = {
     label: 'Signal'
   },
   matrix: {
-    icon: MessageSquare,
+    icon: CuteMessageIcon,
     color: '#0dbd8b',
     label: 'Matrix'
   },
@@ -101,27 +101,27 @@ const platformConfig = {
 const categoryConfig = {
   important: {
     label: 'Important',
-    icon: Sparkles,
+    icon: CuteSparklesIcon,
     color: ds.colors.semantic.error.base,
   },
   updates: {
     label: 'Updates',
-    icon: Bell,
+    icon: CuteBellIcon,
     color: ds.colors.semantic.info.base,
   },
   social: {
     label: 'Social',
-    icon: Users,
+    icon: CuteUsersIcon,
     color: ds.colors.semantic.success.base,
   },
   promotions: {
     label: 'Promotions',
-    icon: ShoppingBag,
+    icon: CuteShoppingBagIcon,
     color: ds.colors.semantic.warning.base,
   },
   forums: {
     label: 'Forums',
-    icon: Hash,
+    icon: CuteHashIcon,
     color: ds.colors.brand[500],
   }
 }
@@ -952,14 +952,14 @@ export const Inbox = React.memo(function Inbox({
                       activeFilter !== 'all' && "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"
                     )}
                   >
-                    <Filter className="h-4 w-4" />
+                    <CuteFilterIcon className="h-4 w-4" />
                     <span className="text-sm">
                       {activeFilter === 'all' && t('inbox.filters.all')}
                       {activeFilter === 'unread' && t('inbox.filters.unread')}
                       {activeFilter === 'priority' && t('inbox.filters.priority')}
                       {activeFilter === 'archived' && t('inbox.filters.archived')}
                     </span>
-                    <ChevronDown className="h-3 w-3 opacity-50" />
+                    <CuteChevronDownIcon className="h-3 w-3 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -967,43 +967,43 @@ export const Inbox = React.memo(function Inbox({
                     onClick={() => setActiveFilter('all')}
                     className="gap-2"
                   >
-                    <InboxIcon className="h-4 w-4" />
+                    <CuteInboxIcon className="h-4 w-4" />
                     {t('inbox.filters.all')}
-                    {activeFilter === 'all' && <Check className="h-4 w-4 ml-auto" />}
+                    {activeFilter === 'all' && <CuteCheckIcon className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setActiveFilter('unread')}
                     className="gap-2"
                   >
-                    <Mail className="h-4 w-4" />
+                    <CuteMailIcon className="h-4 w-4" />
                     {t('inbox.filters.unread')}
-                    {activeFilter === 'unread' && <Check className="h-4 w-4 ml-auto" />}
+                    {activeFilter === 'unread' && <CuteCheckIcon className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setActiveFilter('priority')}
                     className="gap-2"
                   >
-                    <AlertCircle className="h-4 w-4" />
+                    <CuteAlertIcon className="h-4 w-4" />
                     {t('inbox.filters.priority')}
-                    {activeFilter === 'priority' && <Check className="h-4 w-4 ml-auto" />}
+                    {activeFilter === 'priority' && <CuteCheckIcon className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => setActiveFilter('archived')}
                     className="gap-2"
                   >
-                    <Archive className="h-4 w-4" />
+                    <CuteArchiveIcon className="h-4 w-4" />
                     {t('inbox.filters.archived')}
-                    {activeFilter === 'archived' && <Check className="h-4 w-4 ml-auto" />}
+                    {activeFilter === 'archived' && <CuteCheckIcon className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => setHideEmpty(!hideEmpty)}
                     className="gap-2"
                   >
-                    <MessageSquare className="h-4 w-4" />
+                    <CuteMessageIcon className="h-4 w-4" />
                     {t('inbox.filters.hideEmpty')}
-                    {hideEmpty && <Check className="h-4 w-4 ml-auto" />}
+                    {hideEmpty && <CuteCheckIcon className="h-4 w-4 ml-auto" />}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1020,7 +1020,7 @@ export const Inbox = React.memo(function Inbox({
                 aria-pressed={starredOnly}
                 aria-label={starredOnly ? t('common.all') : t('common.starred')}
               >
-                <Star className={cn("h-4 w-4", starredOnly && "fill-current")} />
+                <CuteStarIcon className={cn("h-4 w-4", starredOnly && "fill-current")} />
                 <span className="text-sm">{t('common.starred')}</span>
               </Button>
             </div>
@@ -1046,7 +1046,7 @@ export const Inbox = React.memo(function Inbox({
             ) : filteredMessages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
                 <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-gray-900 flex items-center justify-center mb-4">
-                  <Mail className="h-7 w-7 text-slate-400 dark:text-gray-600" aria-hidden="true" />
+                  <CuteMailIcon className="h-7 w-7 text-slate-400 dark:text-gray-600" aria-hidden="true" />
                 </div>
                 <h2 className="text-base font-medium text-slate-700 dark:text-gray-300 mb-1">
                   {starredOnly ? t('inbox.emptyStarred') : t('inbox.empty')}
@@ -1073,7 +1073,7 @@ export const Inbox = React.memo(function Inbox({
                     {/* Category header */}
                     <div className="sticky top-0 z-10 px-5 py-2 bg-slate-50/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-slate-100 dark:border-gray-800">
                       <div className="flex items-center gap-2">
-                        <FolderOpen className="h-4 w-4 text-slate-400 dark:text-gray-500" />
+                        <CuteFolderIcon className="h-4 w-4 text-slate-400 dark:text-gray-500" />
                         <span className="text-sm font-medium text-slate-600 dark:text-gray-400">
                           {group.categoryName}
                         </span>
@@ -1151,11 +1151,11 @@ function AgentPriorityBadge({ metadata }: { metadata?: Record<string, unknown> }
   const { priority, score } = analysis.priority;
 
   const config: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
-    CRITICAL: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-600 dark:text-red-400', icon: <AlertCircle className="h-3 w-3" /> },
-    HIGH: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-600 dark:text-orange-400', icon: <AlertCircle className="h-3 w-3" /> },
-    MEDIUM: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-600 dark:text-yellow-400', icon: <Sparkles className="h-3 w-3" /> },
-    LOW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', icon: <Sparkles className="h-3 w-3" /> },
-    DEFER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', icon: <Sparkles className="h-3 w-3" /> },
+    CRITICAL: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-600 dark:text-red-400', icon: <CuteAlertIcon className="h-3 w-3" /> },
+    HIGH: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-600 dark:text-orange-400', icon: <CuteAlertIcon className="h-3 w-3" /> },
+    MEDIUM: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-600 dark:text-yellow-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
+    LOW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
+    DEFER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
   };
 
   const style = config[priority] || config.MEDIUM;
@@ -1252,13 +1252,11 @@ function MessageRow({
           <div
             className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center
                        bg-white dark:bg-gray-950 shadow-sm"
-            style={{ border: `2px solid ${platform.color}` }}
+            style={{ border: `2px solid ${platform.color}`, color: platform.color }}
             aria-label={platform.label}
           >
             <PlatformIcon
               className="h-2.5 w-2.5"
-              style={{ color: platform.color }}
-              aria-hidden="true"
             />
           </div>
         </div>
@@ -1346,7 +1344,7 @@ function MessageRow({
                 className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-gray-500"
                 aria-label={`${message.attachments} ${t('inbox.attachments')}`}
               >
-                <Paperclip className="h-3 w-3" aria-hidden="true" />
+                <CutePaperclipIcon className="h-3 w-3" aria-hidden="true" />
                 {message.attachments}
               </span>
             )}
@@ -1371,7 +1369,7 @@ function MessageRow({
             aria-label={message.isStarred ? t('inbox.unstar') : t('inbox.star')}
             aria-pressed={message.isStarred}
           >
-            <Star
+            <CuteStarIcon
               className={cn("h-4 w-4", message.isStarred && "fill-amber-400 text-amber-400")}
               aria-hidden="true"
             />
@@ -1382,7 +1380,7 @@ function MessageRow({
             className="h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
             aria-label={t('inbox.archive')}
           >
-            <Archive className="h-4 w-4" aria-hidden="true" />
+            <CuteArchiveIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
@@ -1390,7 +1388,7 @@ function MessageRow({
             className="h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
             aria-label={t('inbox.moreActions')}
           >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>

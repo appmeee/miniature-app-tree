@@ -1,7 +1,11 @@
 "use client"
 
 import React from 'react'
-import { Settings, Plus, Bot } from 'lucide-react'
+import {
+  CuteSettingsIcon,
+  CutePlusIcon,
+  CuteBotIcon,
+} from '@/components/icons/cute-icons'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -117,7 +121,7 @@ export function NavRail({
                 className="w-10 h-10 mt-2 text-muted-foreground hover:text-foreground"
                 onClick={onAddChannelClick}
               >
-                <Plus className="h-4 w-4" />
+                <CutePlusIcon className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">
@@ -140,7 +144,7 @@ export function NavRail({
                 )}
                 onClick={onAgentClick}
               >
-                <Bot className="h-5 w-5" />
+                <CuteBotIcon className="h-5 w-5" />
                 {agentActive && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-brand-500 rounded-full animate-pulse" />
                 )}
@@ -160,7 +164,7 @@ export function NavRail({
                 className="w-10 h-10"
                 onClick={onSettingsClick}
               >
-                <Settings className="h-5 w-5" />
+                <CuteSettingsIcon className="h-5 w-5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">

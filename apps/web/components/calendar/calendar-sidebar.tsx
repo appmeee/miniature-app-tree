@@ -6,17 +6,17 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  Video,
-  X,
-  Loader2,
-  ExternalLink,
-} from 'lucide-react'
+  CuteChevronLeftIcon,
+  CuteChevronRightIcon,
+  CuteCalendarIcon,
+  CuteClockIcon,
+  CuteMapPinIcon,
+  CuteUsersIcon,
+  CuteVideoIcon,
+  CuteXIcon,
+  CuteLoaderIcon,
+  CuteExternalLinkIcon,
+} from '@/components/icons/cute-icons'
 import {
   format,
   isToday,
@@ -114,27 +114,27 @@ function EventCard({
         {!compact && (
           <div className="flex flex-col gap-1 mt-1.5 text-white/80">
             <span className="text-xs flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+              <CuteClockIcon className="h-3 w-3" />
               {formatEventTime(event)}
             </span>
 
             <div className="flex items-center gap-2">
               {event.location && (
                 <span className="text-xs flex items-center gap-1 truncate">
-                  <MapPin className="h-3 w-3" />
+                  <CuteMapPinIcon className="h-3 w-3" />
                   <span className="truncate max-w-[100px]">{event.location}</span>
                 </span>
               )}
 
               {hasConference && (
                 <span className="text-xs flex items-center gap-1">
-                  <Video className="h-3 w-3" />
+                  <CuteVideoIcon className="h-3 w-3" />
                 </span>
               )}
 
               {attendeeCount > 0 && (
                 <span className="text-xs flex items-center gap-1">
-                  <Users className="h-3 w-3" />
+                  <CuteUsersIcon className="h-3 w-3" />
                   {attendeeCount}
                 </span>
               )}
@@ -502,7 +502,7 @@ export function CalendarSidebar({
           {/* Header */}
           <div className="flex items-center justify-between px-4 h-14 border-b border-border/30">
             <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-teal-500" />
+              <CuteCalendarIcon className="h-5 w-5 text-teal-500" />
               <h2 className="font-semibold text-sm">Calendar</h2>
             </div>
 
@@ -514,7 +514,7 @@ export function CalendarSidebar({
                 onClick={() => window.open('https://calendar.google.com', '_blank')}
                 title="Open Google Calendar"
               >
-                <ExternalLink className="h-4 w-4" />
+                <CuteExternalLinkIcon className="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
@@ -522,7 +522,7 @@ export function CalendarSidebar({
                 className="h-7 w-7"
                 onClick={onClose}
               >
-                <X className="h-4 w-4" />
+                <CuteXIcon className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -536,7 +536,7 @@ export function CalendarSidebar({
                 className="h-8 w-8"
                 onClick={goToPrevious}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <CuteChevronLeftIcon className="h-4 w-4" />
               </Button>
 
               <Button
@@ -554,7 +554,7 @@ export function CalendarSidebar({
                 className="h-8 w-8"
                 onClick={goToNext}
               >
-                <ChevronRight className="h-4 w-4" />
+                <CuteChevronRightIcon className="h-4 w-4" />
               </Button>
             </div>
 
@@ -591,11 +591,11 @@ export function CalendarSidebar({
           <div className="flex-1 overflow-hidden">
             {isLoading ? (
               <div className="flex items-center justify-center h-full">
-                <Loader2 className="h-6 w-6 animate-spin text-teal-500" />
+                <CuteLoaderIcon className="h-6 w-6 animate-spin text-teal-500" />
               </div>
             ) : error ? (
               <div className="flex flex-col items-center justify-center h-full text-center px-4">
-                <Calendar className="h-12 w-12 text-muted-foreground/30 mb-3" />
+                <CuteCalendarIcon className="h-12 w-12 text-muted-foreground/30 mb-3" />
                 <p className="text-sm text-muted-foreground">
                   {error.includes('refresh token') || error.includes('not connected')
                     ? 'Google Calendar not connected'

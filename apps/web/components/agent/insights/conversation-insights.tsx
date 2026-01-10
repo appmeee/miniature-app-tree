@@ -18,25 +18,25 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
-  ChevronDown,
-  ChevronRight,
-  AlertTriangle,
-  Clock,
-  Calendar,
-  User,
-  DollarSign,
-  Tag,
-  CheckCircle2,
-  ArrowUpRight,
-  Zap,
-  Sparkles,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  FileText,
-  Target,
-  Lightbulb,
-} from 'lucide-react';
+  CuteChevronDownIcon,
+  CuteChevronRightIcon,
+  CuteAlertIcon,
+  CuteClockIcon,
+  CuteCalendarIcon,
+  CuteUserIcon,
+  CuteDollarSignIcon,
+  CuteTagIcon,
+  CuteCheckCircleIcon,
+  CuteArrowUpRightIcon,
+  CuteZapIcon,
+  CuteSparklesIcon,
+  CuteTrendingUpIcon,
+  CuteTrendingDownIcon,
+  CuteMinusIcon,
+  CuteFileIcon,
+  CuteTargetIcon,
+  CuteLightbulbIcon,
+} from '@/components/icons/cute-icons';
 import type { PriorityLevel, PrioritizeOutput } from '@/lib/agent/capabilities/prioritize';
 import type { SummarizeOutput, ActionItem } from '@/lib/agent/capabilities/summarize';
 
@@ -76,7 +76,7 @@ const PRIORITY_CONFIG: Record<PriorityLevel, {
     color: 'text-red-500 dark:text-red-400',
     bgColor: 'bg-red-500/10 dark:bg-red-500/20',
     borderColor: 'border-red-500/30',
-    icon: <AlertTriangle className="h-3.5 w-3.5" />,
+    icon: <CuteAlertIcon className="h-3.5 w-3.5" />,
     pulse: true,
   },
   HIGH: {
@@ -84,28 +84,28 @@ const PRIORITY_CONFIG: Record<PriorityLevel, {
     color: 'text-orange-500 dark:text-orange-400',
     bgColor: 'bg-orange-500/10 dark:bg-orange-500/20',
     borderColor: 'border-orange-500/30',
-    icon: <Zap className="h-3.5 w-3.5" />,
+    icon: <CuteZapIcon className="h-3.5 w-3.5" />,
   },
   MEDIUM: {
     label: 'Medium',
     color: 'text-yellow-600 dark:text-yellow-400',
     bgColor: 'bg-yellow-500/10 dark:bg-yellow-500/20',
     borderColor: 'border-yellow-500/30',
-    icon: <Clock className="h-3.5 w-3.5" />,
+    icon: <CuteClockIcon className="h-3.5 w-3.5" />,
   },
   LOW: {
     label: 'Low',
     color: 'text-blue-500 dark:text-blue-400',
     bgColor: 'bg-blue-500/10 dark:bg-blue-500/20',
     borderColor: 'border-blue-500/30',
-    icon: <Minus className="h-3.5 w-3.5" />,
+    icon: <CuteMinusIcon className="h-3.5 w-3.5" />,
   },
   DEFER: {
     label: 'Defer',
     color: 'text-slate-500 dark:text-slate-400',
     bgColor: 'bg-slate-500/10 dark:bg-slate-500/20',
     borderColor: 'border-slate-500/30',
-    icon: <Clock className="h-3.5 w-3.5" />,
+    icon: <CuteClockIcon className="h-3.5 w-3.5" />,
   },
 };
 
@@ -116,22 +116,22 @@ const SENTIMENT_CONFIG: Record<string, {
 }> = {
   positive: {
     label: 'Positive',
-    icon: <TrendingUp className="h-3 w-3" />,
+    icon: <CuteTrendingUpIcon className="h-3 w-3" />,
     color: 'text-emerald-500',
   },
   negative: {
     label: 'Negative',
-    icon: <TrendingDown className="h-3 w-3" />,
+    icon: <CuteTrendingDownIcon className="h-3 w-3" />,
     color: 'text-red-500',
   },
   neutral: {
     label: 'Neutral',
-    icon: <Minus className="h-3 w-3" />,
+    icon: <CuteMinusIcon className="h-3 w-3" />,
     color: 'text-slate-400',
   },
   mixed: {
     label: 'Mixed',
-    icon: <Sparkles className="h-3 w-3" />,
+    icon: <CuteSparklesIcon className="h-3 w-3" />,
     color: 'text-purple-500',
   },
 };
@@ -195,7 +195,7 @@ function CollapsibleSection({
         )}
       >
         <span className="text-muted-foreground group-hover:text-foreground transition-colors">
-          {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {isOpen ? <CuteChevronDownIcon className="h-3.5 w-3.5" /> : <CuteChevronRightIcon className="h-3.5 w-3.5" />}
         </span>
         <span className="text-muted-foreground">{icon}</span>
         <span className="text-xs font-medium text-foreground uppercase tracking-wider">
@@ -271,20 +271,20 @@ function ActionItemRow({
         <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
           {item.assignee && (
             <span className="flex items-center gap-0.5">
-              <User className="h-2.5 w-2.5" />
+              <CuteUserIcon className="h-2.5 w-2.5" />
               {item.assignee}
             </span>
           )}
           {item.deadline && (
             <span className="flex items-center gap-0.5">
-              <Calendar className="h-2.5 w-2.5" />
+              <CuteCalendarIcon className="h-2.5 w-2.5" />
               {item.deadline}
             </span>
           )}
         </div>
       </div>
       {onClick && (
-        <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+        <CuteArrowUpRightIcon className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
       )}
     </div>
   );
@@ -296,10 +296,10 @@ function ExtractedInfoSection({
   extractedInfo: NonNullable<PrioritizeOutput['extractedInfo']>
 }) {
   const sections = [
-    { key: 'dates', icon: <Calendar className="h-3 w-3" />, label: 'Dates', items: extractedInfo.dates },
-    { key: 'names', icon: <User className="h-3 w-3" />, label: 'People', items: extractedInfo.names },
-    { key: 'amounts', icon: <DollarSign className="h-3 w-3" />, label: 'Amounts', items: extractedInfo.amounts },
-    { key: 'topics', icon: <Tag className="h-3 w-3" />, label: 'Topics', items: extractedInfo.topics },
+    { key: 'dates', icon: <CuteCalendarIcon className="h-3 w-3" />, label: 'Dates', items: extractedInfo.dates },
+    { key: 'names', icon: <CuteUserIcon className="h-3 w-3" />, label: 'People', items: extractedInfo.names },
+    { key: 'amounts', icon: <CuteDollarSignIcon className="h-3 w-3" />, label: 'Amounts', items: extractedInfo.amounts },
+    { key: 'topics', icon: <CuteTagIcon className="h-3 w-3" />, label: 'Topics', items: extractedInfo.topics },
   ].filter(s => s.items && s.items.length > 0);
 
   if (sections.length === 0) return null;
@@ -351,7 +351,7 @@ export function ConversationInsights({
         className
       )}>
         <div className="flex items-center gap-2 text-muted-foreground">
-          <Sparkles className="h-4 w-4 animate-pulse" />
+          <CuteSparklesIcon className="h-4 w-4 animate-pulse" />
           <span className="text-xs">Analyzing conversation...</span>
         </div>
         <div className="mt-3 space-y-2">
@@ -380,7 +380,7 @@ export function ConversationInsights({
           'bg-muted/30 border-b border-border/30'
         )}>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
+            <CuteSparklesIcon className="h-4 w-4 text-primary" />
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Insights
             </span>
@@ -400,7 +400,7 @@ export function ConversationInsights({
             {hasSummary && summary.summary && (
               <CollapsibleSection
                 title="Summary"
-                icon={<FileText className="h-3.5 w-3.5" />}
+                icon={<CuteFileIcon className="h-3.5 w-3.5" />}
                 defaultOpen={true}
                 badge={
                   <span className={cn(
@@ -422,7 +422,7 @@ export function ConversationInsights({
             {hasSummary && summary.keyPoints && summary.keyPoints.length > 0 && (
               <CollapsibleSection
                 title="Key Points"
-                icon={<Lightbulb className="h-3.5 w-3.5" />}
+                icon={<CuteLightbulbIcon className="h-3.5 w-3.5" />}
                 count={summary.keyPoints.length}
                 defaultOpen={!compact}
               >
@@ -441,7 +441,7 @@ export function ConversationInsights({
             {hasSummary && summary.actionItems && summary.actionItems.length > 0 && (
               <CollapsibleSection
                 title="Action Items"
-                icon={<Target className="h-3.5 w-3.5" />}
+                icon={<CuteTargetIcon className="h-3.5 w-3.5" />}
                 count={summary.actionItems.length}
                 defaultOpen={true}
               >
@@ -461,7 +461,7 @@ export function ConversationInsights({
             {hasPriority && priority.urgencyIndicators && priority.urgencyIndicators.length > 0 && (
               <CollapsibleSection
                 title="Signals"
-                icon={<Zap className="h-3.5 w-3.5" />}
+                icon={<CuteZapIcon className="h-3.5 w-3.5" />}
                 count={priority.urgencyIndicators.length}
                 defaultOpen={!compact}
               >
@@ -473,13 +473,13 @@ export function ConversationInsights({
             {hasPriority && priority.suggestedActions && priority.suggestedActions.length > 0 && (
               <CollapsibleSection
                 title="Suggested Actions"
-                icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                icon={<CuteCheckCircleIcon className="h-3.5 w-3.5" />}
                 defaultOpen={!compact}
               >
                 <ul className="space-y-1.5">
                   {priority.suggestedActions.map((action, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                      <CheckCircle2 className="h-3 w-3 text-primary mt-1 flex-shrink-0" />
+                      <CuteCheckCircleIcon className="h-3 w-3 text-primary mt-1 flex-shrink-0" />
                       <span>{action}</span>
                     </li>
                   ))}
@@ -491,7 +491,7 @@ export function ConversationInsights({
             {hasPriority && priority.extractedInfo && (
               <CollapsibleSection
                 title="Extracted"
-                icon={<Tag className="h-3.5 w-3.5" />}
+                icon={<CuteTagIcon className="h-3.5 w-3.5" />}
                 defaultOpen={!compact}
               >
                 <ExtractedInfoSection extractedInfo={priority.extractedInfo} />
@@ -502,7 +502,7 @@ export function ConversationInsights({
             {hasSummary && summary.decisions && summary.decisions.length > 0 && (
               <CollapsibleSection
                 title="Decisions Made"
-                icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                icon={<CuteCheckCircleIcon className="h-3.5 w-3.5" />}
                 count={summary.decisions.length}
                 defaultOpen={false}
               >
@@ -520,7 +520,7 @@ export function ConversationInsights({
             {hasSummary && summary.topics && summary.topics.length > 0 && (
               <CollapsibleSection
                 title="Topics"
-                icon={<Tag className="h-3.5 w-3.5" />}
+                icon={<CuteTagIcon className="h-3.5 w-3.5" />}
                 defaultOpen={false}
               >
                 <div className="flex flex-wrap gap-1.5">
@@ -545,7 +545,7 @@ export function ConversationInsights({
             'flex items-center gap-2 px-3 py-2',
             'bg-orange-500/10 border-t border-orange-500/20'
           )}>
-            <Calendar className="h-3.5 w-3.5 text-orange-500" />
+            <CuteCalendarIcon className="h-3.5 w-3.5 text-orange-500" />
             <span className="text-xs font-medium text-orange-600 dark:text-orange-400">
               Deadline: {priority.deadline}
             </span>

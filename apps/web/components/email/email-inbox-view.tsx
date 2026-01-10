@@ -7,19 +7,19 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import {
-  ArrowLeft,
-  Star,
-  Archive,
-  Trash2,
-  Reply,
-  ReplyAll,
-  Forward,
-  Send,
-  Loader2,
-  Paperclip,
-  Search,
-  Inbox,
-} from 'lucide-react'
+  CuteArrowLeftIcon,
+  CuteStarIcon,
+  CuteArchiveIcon,
+  CuteTrashIcon,
+  CuteReplyIcon,
+  CuteReplyAllIcon,
+  CuteForwardIcon,
+  CuteSendIcon,
+  CuteLoaderIcon,
+  CutePaperclipIcon,
+  CuteSearchIcon,
+  CuteInboxIcon,
+} from '@/components/icons/cute-icons'
 import { format, isToday, isYesterday, isThisWeek } from 'date-fns'
 import { toast } from 'sonner'
 import DOMPurify from 'dompurify'
@@ -409,7 +409,7 @@ export function EmailInboxView({
             onClick={handleBack}
             className="h-8 w-8 shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <CuteArrowLeftIcon className="h-4 w-4" />
           </Button>
 
           <div className="flex-1 min-w-0 overflow-hidden">
@@ -425,7 +425,7 @@ export function EmailInboxView({
               className="h-8 w-8"
               onClick={() => onArchiveEmail(selectedEmail.id)}
             >
-              <Archive className="h-4 w-4" />
+              <CuteArchiveIcon className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
@@ -433,7 +433,7 @@ export function EmailInboxView({
               className={cn("h-8 w-8", selectedEmail.isStarred && "text-amber-500")}
               onClick={() => onStarEmail(selectedEmail.id)}
             >
-              <Star className={cn("h-4 w-4", selectedEmail.isStarred && "fill-current")} />
+              <CuteStarIcon className={cn("h-4 w-4", selectedEmail.isStarred && "fill-current")} />
             </Button>
             <Button
               variant="ghost"
@@ -444,7 +444,7 @@ export function EmailInboxView({
                 handleBack()
               }}
             >
-              <Trash2 className="h-4 w-4" />
+              <CuteTrashIcon className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -562,7 +562,7 @@ export function EmailInboxView({
                   />
                   <div className="px-4 py-3 border-t border-border/50 flex items-center justify-between">
                     <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Paperclip className="h-4 w-4" />
+                      <CutePaperclipIcon className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
@@ -571,10 +571,10 @@ export function EmailInboxView({
                       className="gap-2"
                     >
                       {isSending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <CuteLoaderIcon className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          <Send className="h-4 w-4" />
+                          <CuteSendIcon className="h-4 w-4" />
                           Send
                         </>
                       )}
@@ -596,7 +596,7 @@ export function EmailInboxView({
                   className="gap-2"
                   onClick={() => setReplyMode('reply')}
                 >
-                  <Reply className="h-4 w-4" />
+                  <CuteReplyIcon className="h-4 w-4" />
                   Reply
                 </Button>
                 <Button
@@ -605,7 +605,7 @@ export function EmailInboxView({
                   className="gap-2"
                   onClick={() => setReplyMode('replyAll')}
                 >
-                  <ReplyAll className="h-4 w-4" />
+                  <CuteReplyAllIcon className="h-4 w-4" />
                   Reply All
                 </Button>
                 <Button
@@ -614,7 +614,7 @@ export function EmailInboxView({
                   className="gap-2"
                   onClick={() => setReplyMode('forward')}
                 >
-                  <Forward className="h-4 w-4" />
+                  <CuteForwardIcon className="h-4 w-4" />
                   Forward
                 </Button>
               </div>
@@ -704,7 +704,7 @@ export function EmailInboxView({
     <div className={cn("flex flex-col h-full bg-background w-full min-w-0 overflow-hidden", className)}>
       {/* Header */}
       <div className="flex items-center gap-3 px-4 h-14 border-b border-border/50 min-w-0">
-        <Inbox className="h-5 w-5 text-muted-foreground shrink-0" />
+        <CuteInboxIcon className="h-5 w-5 text-muted-foreground shrink-0" />
         <h1 className="text-base font-semibold text-foreground">Inbox</h1>
         <span className="text-sm text-muted-foreground">
           {emails.filter(e => !e.isRead).length} unread
@@ -714,7 +714,7 @@ export function EmailInboxView({
 
         {/* Search */}
         <div className="relative w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             id="email-search"
             type="text"
@@ -731,7 +731,7 @@ export function EmailInboxView({
         <div ref={listRef} className="divide-y divide-border/30">
           {filteredEmails.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-              <Inbox className="h-12 w-12 mb-4 opacity-30" />
+              <CuteInboxIcon className="h-12 w-12 mb-4 opacity-30" />
               <p className="text-base font-medium">No emails found</p>
               <p className="text-sm mt-1">
                 {searchQuery ? 'Try a different search term' : 'Your inbox is empty'}
@@ -812,7 +812,7 @@ export function EmailInboxView({
                         : "text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:text-muted-foreground"
                     )}
                   >
-                    <Star className={cn("h-4 w-4", email.isStarred && "fill-current")} />
+                    <CuteStarIcon className={cn("h-4 w-4", email.isStarred && "fill-current")} />
                   </button>
 
                   {/* Archive */}
@@ -823,7 +823,7 @@ export function EmailInboxView({
                     }}
                     className="p-1 rounded text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:text-muted-foreground transition-colors"
                   >
-                    <Archive className="h-4 w-4" />
+                    <CuteArchiveIcon className="h-4 w-4" />
                   </button>
                 </div>
               </motion.div>

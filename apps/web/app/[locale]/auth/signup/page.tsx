@@ -7,7 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { User, Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import {
+  CuteUserIcon,
+  CuteMailIcon,
+  CuteLockIcon,
+  CuteAlertIcon,
+  CuteEyeIcon,
+  CuteEyeOffIcon,
+} from '@/components/icons/cute-icons'
 import Link from 'next/link'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 
@@ -112,7 +119,7 @@ function SignUpForm() {
             <form onSubmit={handleSignUp} className="space-y-4">
               {error && (
                 <Alert variant="destructive" className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
-                  <AlertCircle className="h-4 w-4" />
+                  <CuteAlertIcon className="h-4 w-4" />
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -120,7 +127,7 @@ function SignUpForm() {
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-slate-700 dark:text-gray-300">Full Name</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteUserIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="name"
                     type="text"
@@ -137,7 +144,7 @@ function SignUpForm() {
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="email"
                     type="email"
@@ -154,7 +161,7 @@ function SignUpForm() {
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -174,7 +181,7 @@ function SignUpForm() {
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     disabled={isLoading}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
                   </Button>
                 </div>
                 <p className="text-xs text-slate-400 dark:text-gray-500">
@@ -185,7 +192,7 @@ function SignUpForm() {
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword" className="text-slate-700 dark:text-gray-300">Confirm Password</Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -205,7 +212,7 @@ function SignUpForm() {
                     aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                     disabled={isLoading}
                   >
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showConfirmPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
                   </Button>
                 </div>
               </div>

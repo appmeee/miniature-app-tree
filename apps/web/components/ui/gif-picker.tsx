@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { Search, X, Loader2 } from 'lucide-react'
+import { CuteSearchIcon, CuteXIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
 
 interface GifPickerProps {
   onSelect: (gifUrl: string) => void
@@ -102,7 +102,7 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
       {/* Header */}
       <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search GIFs..."
             value={search}
@@ -111,7 +111,7 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
           />
         </div>
         <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}>
-          <X className="h-4 w-4" />
+          <CuteXIcon className="h-4 w-4" />
         </Button>
       </div>
 
@@ -146,7 +146,7 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : error ? (
           <div className="p-6 text-center">

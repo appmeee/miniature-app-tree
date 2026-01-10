@@ -5,26 +5,26 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useParams } from 'next/navigation';
 import {
-  MessageSquare,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  RefreshCw,
-  ArrowLeft,
-  Server,
-  Database,
-  Shield,
-  Wifi,
-  Clock,
-  Phone,
-  Hash,
-  MessageCircle,
-  Mail,
-  Lock,
-  Smartphone,
-  Voicemail,
-  Briefcase
-} from 'lucide-react';
+  CuteMessageSquareIcon,
+  CuteCheckCircleIcon,
+  CuteXCircleIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+  CuteArrowLeftIcon,
+  CuteServerIcon,
+  CuteDatabaseIcon,
+  CuteShieldIcon,
+  CuteWifiIcon,
+  CuteClockIcon,
+  CutePhoneIcon,
+  CuteHashIcon,
+  CuteMessageCircleIcon,
+  CuteMailIcon,
+  CuteLockIcon,
+  CuteSmartphoneIcon,
+  CuteVoicemailIcon,
+  CuteBriefcaseIcon
+} from '@/components/icons/cute-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AppLogo } from '@/components/icons/app-logo';
@@ -43,7 +43,7 @@ interface ServiceStatus {
   name: string;
   status: 'operational' | 'degraded' | 'outage' | 'checking';
   description: string;
-  icon: typeof Server;
+  icon: React.ComponentType<{ className?: string }>;
   customIcon?: React.ComponentType<{ size?: number; className?: string }>;
   lastChecked?: Date;
   responseTime?: number;
@@ -52,13 +52,13 @@ interface ServiceStatus {
 const StatusIcon = ({ status }: { status: ServiceStatus['status'] }) => {
   switch (status) {
     case 'operational':
-      return <CheckCircle2 className="h-5 w-5 text-emerald-500" />;
+      return <CuteCheckCircleIcon className="h-5 w-5 text-emerald-500" />;
     case 'degraded':
-      return <AlertCircle className="h-5 w-5 text-amber-500" />;
+      return <CuteAlertIcon className="h-5 w-5 text-amber-500" />;
     case 'outage':
-      return <XCircle className="h-5 w-5 text-red-500" />;
+      return <CuteXCircleIcon className="h-5 w-5 text-red-500" />;
     case 'checking':
-      return <RefreshCw className="h-5 w-5 text-gray-400 animate-spin" />;
+      return <CuteRefreshIcon className="h-5 w-5 text-gray-400 animate-spin" />;
   }
 };
 
@@ -84,22 +84,22 @@ export default function StatusPage() {
 
   // Public services shown to everyone
   const publicServices: ServiceStatus[] = [
-    { name: 'API Server', status: 'checking', description: 'Main application API', icon: Server },
-    { name: 'Database', status: 'checking', description: 'PostgreSQL database', icon: Database },
-    { name: 'Authentication', status: 'checking', description: 'NextAuth service', icon: Shield },
-    { name: 'Matrix Homeserver', status: 'checking', description: 'Synapse Matrix server', icon: Wifi },
+    { name: 'API Server', status: 'checking', description: 'Main application API', icon: CuteServerIcon },
+    { name: 'Database', status: 'checking', description: 'PostgreSQL database', icon: CuteDatabaseIcon },
+    { name: 'Authentication', status: 'checking', description: 'NextAuth service', icon: CuteShieldIcon },
+    { name: 'Matrix Homeserver', status: 'checking', description: 'Synapse Matrix server', icon: CuteWifiIcon },
   ];
 
   // Bridge services only shown to authenticated users (contains connection-specific info)
   const bridgeServices: ServiceStatus[] = [
-    { name: 'WhatsApp Bridge', status: 'checking', description: 'mautrix-whatsapp bridge', icon: Phone, customIcon: WhatsAppIcon },
-    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: Hash, customIcon: DiscordIcon },
-    { name: 'Slack Bridge', status: 'checking', description: 'mautrix-slack bridge', icon: MessageSquare, customIcon: SlackIcon },
-    { name: 'Signal Bridge', status: 'checking', description: 'mautrix-signal bridge', icon: MessageCircle, customIcon: SignalIcon },
-    { name: 'iMessage Bridge', status: 'checking', description: 'mautrix-imessage bridge', icon: Mail, customIcon: IMessageIcon },
-    { name: 'Google Messages Bridge', status: 'checking', description: 'mautrix-gmessages bridge', icon: Smartphone, customIcon: GoogleMessagesIcon },
-    { name: 'Google Voice Bridge', status: 'checking', description: 'mautrix-gvoice bridge', icon: Voicemail, customIcon: GoogleVoiceIcon },
-    { name: 'LinkedIn Bridge', status: 'checking', description: 'mautrix-linkedin bridge', icon: Briefcase, customIcon: LinkedInIcon },
+    { name: 'WhatsApp Bridge', status: 'checking', description: 'mautrix-whatsapp bridge', icon: CutePhoneIcon, customIcon: WhatsAppIcon },
+    { name: 'Discord Bridge', status: 'checking', description: 'mautrix-discord bridge', icon: CuteHashIcon, customIcon: DiscordIcon },
+    { name: 'Slack Bridge', status: 'checking', description: 'mautrix-slack bridge', icon: CuteMessageSquareIcon, customIcon: SlackIcon },
+    { name: 'Signal Bridge', status: 'checking', description: 'mautrix-signal bridge', icon: CuteMessageCircleIcon, customIcon: SignalIcon },
+    { name: 'iMessage Bridge', status: 'checking', description: 'mautrix-imessage bridge', icon: CuteMailIcon, customIcon: IMessageIcon },
+    { name: 'Google Messages Bridge', status: 'checking', description: 'mautrix-gmessages bridge', icon: CuteSmartphoneIcon, customIcon: GoogleMessagesIcon },
+    { name: 'Google Voice Bridge', status: 'checking', description: 'mautrix-gvoice bridge', icon: CuteVoicemailIcon, customIcon: GoogleVoiceIcon },
+    { name: 'LinkedIn Bridge', status: 'checking', description: 'mautrix-linkedin bridge', icon: CuteBriefcaseIcon, customIcon: LinkedInIcon },
   ];
 
   const [services, setServices] = useState<ServiceStatus[]>([
@@ -253,7 +253,7 @@ export default function StatusPage() {
             href={isAuthenticated ? `/${locale}/app` : `/${locale}`}
             className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
           </Link>
 
@@ -264,7 +264,7 @@ export default function StatusPage() {
             disabled={isRefreshing}
             className="text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"
           >
-            <RefreshCw className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
+            <CuteRefreshIcon className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")} />
             Refresh
           </Button>
         </div>
@@ -299,7 +299,7 @@ export default function StatusPage() {
               </h2>
               {lastUpdated && (
                 <p className="text-sm text-slate-500 dark:text-gray-500 flex items-center gap-1 mt-1">
-                  <Clock className="h-3 w-3" />
+                  <CuteClockIcon className="h-3 w-3" />
                   Last updated: {lastUpdated.toLocaleTimeString()}
                 </p>
               )}
@@ -356,7 +356,7 @@ export default function StatusPage() {
         {isAuthenticated ? (
           <div>
             <h2 className="text-sm font-medium text-slate-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Lock className="h-3 w-3" />
+              <CuteLockIcon className="h-3 w-3" />
               Your Connected Bridges
             </h2>
             <div className="space-y-3">
@@ -402,7 +402,7 @@ export default function StatusPage() {
         ) : (
           <div className="p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 border-dashed shadow-sm">
             <div className="flex items-center gap-3 text-slate-500 dark:text-gray-400">
-              <Lock className="h-5 w-5" />
+              <CuteLockIcon className="h-5 w-5" />
               <div>
                 <h3 className="font-medium text-slate-700 dark:text-gray-300">Bridge Status</h3>
                 <p className="text-sm">

@@ -5,7 +5,21 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { Send, MoreHorizontal, CheckCheck, Paperclip, Image as ImageIcon, X, File, Loader2, Smile, Reply, CornerDownRight, Clock, Sparkles } from 'lucide-react'
+import {
+  CuteSendIcon,
+  CuteMoreHorizontalIcon,
+  CuteCheckCheckIcon,
+  CutePaperclipIcon,
+  CuteImageIcon,
+  CuteXIcon,
+  CuteFileIcon,
+  CuteLoaderIcon,
+  CuteSmileIcon,
+  CuteReplyIcon,
+  CuteCornerDownRightIcon,
+  CuteClockIcon,
+  CuteSparklesIcon,
+} from '@/components/icons/cute-icons'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
@@ -797,7 +811,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             <Popover open={showDisappearingSettings} onOpenChange={setShowDisappearingSettings}>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-muted-foreground">
-                  <Clock className={cn(
+                  <CuteClockIcon className={cn(
                     "h-4 w-4",
                     getDisappearingTimer(conversationId.replace('matrix:', '')) && "text-primary"
                   )} />
@@ -816,7 +830,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           )}
 
           <Button variant="ghost" size="icon" className="h-8 w-8">
-            <MoreHorizontal className="h-4 w-4" />
+            <CuteMoreHorizontalIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -870,7 +884,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         messageInputRef.current?.focus()
                       }}
                     >
-                      <Reply className="h-3.5 w-3.5" />
+                      <CuteReplyIcon className="h-3.5 w-3.5" />
                     </Button>
                   )}
 
@@ -887,7 +901,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           ? "bg-primary/80 text-primary-foreground/80"
                           : "bg-muted/80"
                       )}>
-                        <CornerDownRight className="h-3 w-3 flex-shrink-0" />
+                        <CuteCornerDownRightIcon className="h-3 w-3 flex-shrink-0" />
                         <span className="font-medium">{msg.replyTo.sender}:</span>
                         <span className="truncate">{msg.replyTo.body}</span>
                       </div>
@@ -961,7 +975,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         </div>
                       ) : msg.mediaUrl && (msg.mediaType === 'm.file' || msg.mediaType === 'm.video' || msg.mediaType === 'm.audio') ? (
                         <div className="flex items-center gap-2">
-                          <File className="h-4 w-4 flex-shrink-0" />
+                          <CuteFileIcon className="h-4 w-4 flex-shrink-0" />
                           <span className="break-all">{msg.content}</span>
                         </div>
                       ) : (
@@ -1001,7 +1015,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                       )}
                       {/* Double check for delivered/read (single chat) */}
                       {isOutbound && receipts.length === 0 && msg.isRead && (
-                        <CheckCheck className="h-3 w-3 text-teal-500 ml-0.5" />
+                        <CuteCheckCheckIcon className="h-3 w-3 text-teal-500 ml-0.5" />
                       )}
                     </div>
                   </div>
@@ -1017,7 +1031,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         messageInputRef.current?.focus()
                       }}
                     >
-                      <Reply className="h-3.5 w-3.5" />
+                      <CuteReplyIcon className="h-3.5 w-3.5" />
                     </Button>
                   )}
                 </div>
@@ -1034,7 +1048,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         {(smartReplies.length > 0 || smartRepliesLoading) && (
           <div className="px-4 pt-3 pb-2">
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="h-4 w-4 text-teal-500" />
+              <CuteSparklesIcon className="h-4 w-4 text-teal-500" />
               <span className="text-xs font-medium text-muted-foreground">
                 {smartRepliesLoading ? 'Generating replies...' : 'Smart Replies'}
               </span>
@@ -1079,7 +1093,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         {replyingTo && (
           <div className="px-4 pt-3 pb-2">
             <div className="flex items-center gap-2 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg border-l-2 border-teal-500">
-              <Reply className="h-4 w-4 text-teal-500 flex-shrink-0" />
+              <CuteReplyIcon className="h-4 w-4 text-teal-500 flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-teal-700 dark:text-teal-400">
                   Replying to {replyingTo.from}
@@ -1094,7 +1108,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 className="h-6 w-6"
                 onClick={() => setReplyingTo(null)}
               >
-                <X className="h-3.5 w-3.5" />
+                <CuteXIcon className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
@@ -1105,9 +1119,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           <div className="px-4 pt-3 pb-2">
             <div className="flex items-center gap-2 p-2 bg-slate-100 dark:bg-gray-800 rounded-lg">
               {selectedFile.type.startsWith('image/') ? (
-                <ImageIcon className="h-5 w-5 text-teal-500" />
+                <CuteImageIcon className="h-5 w-5 text-teal-500" />
               ) : (
-                <File className="h-5 w-5 text-slate-500" />
+                <CuteFileIcon className="h-5 w-5 text-slate-500" />
               )}
               <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
               <span className="text-xs text-muted-foreground">
@@ -1120,7 +1134,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 onClick={clearSelectedFile}
                 disabled={isUploading}
               >
-                <X className="h-3.5 w-3.5" />
+                <CuteXIcon className="h-3.5 w-3.5" />
               </Button>
             </div>
             {isUploading && (
@@ -1157,7 +1171,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             onClick={() => fileInputRef.current?.click()}
             disabled={isSending || isUploading}
           >
-            <Paperclip className="h-5 w-5" />
+            <CutePaperclipIcon className="h-5 w-5" />
           </Button>
 
           {/* Emoji picker */}
@@ -1169,7 +1183,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
                 disabled={isSending || isUploading}
               >
-                <Smile className="h-5 w-5" />
+                <CuteSmileIcon className="h-5 w-5" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -1210,9 +1224,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             onClick={selectedFile ? handleSendAttachment : handleSendMessage}
           >
             {isSending || isUploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <CuteLoaderIcon className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <CuteSendIcon className="h-4 w-4" />
             )}
           </Button>
         </div>

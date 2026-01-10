@@ -2,17 +2,17 @@
 
 import { motion } from 'framer-motion'
 import {
-  Star,
-  Archive,
-  Sparkles,
-  Bell,
-  Users,
-  ShoppingBag,
-  Hash,
-  MoreHorizontal,
-  Paperclip,
-  AlertCircle,
-} from 'lucide-react'
+  CuteStarIcon,
+  CuteArchiveIcon,
+  CuteSparklesIcon,
+  CuteBellIcon,
+  CuteUsersIcon,
+  CuteShoppingBagIcon,
+  CuteHashIcon,
+  CuteMoreHorizontalIcon,
+  CutePaperclipIcon,
+  CuteAlertIcon,
+} from '@/components/icons/cute-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -28,27 +28,27 @@ type TranslationFn = (key: string, params?: Record<string, string | number>) => 
 const categoryConfig = {
   important: {
     label: 'Important',
-    icon: Sparkles,
+    icon: CuteSparklesIcon,
     color: ds.colors.semantic.error.base,
   },
   updates: {
     label: 'Updates',
-    icon: Bell,
+    icon: CuteBellIcon,
     color: ds.colors.semantic.info.base,
   },
   social: {
     label: 'Social',
-    icon: Users,
+    icon: CuteUsersIcon,
     color: ds.colors.semantic.success.base,
   },
   promotions: {
     label: 'Promotions',
-    icon: ShoppingBag,
+    icon: CuteShoppingBagIcon,
     color: ds.colors.semantic.warning.base,
   },
   forums: {
     label: 'Forums',
-    icon: Hash,
+    icon: CuteHashIcon,
     color: ds.colors.brand[500],
   }
 }
@@ -114,11 +114,11 @@ function AgentPriorityBadge({ metadata }: { metadata?: Record<string, unknown> }
   const { priority, score } = analysis.priority
 
   const config: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
-    CRITICAL: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-600 dark:text-red-400', icon: <AlertCircle className="h-3 w-3" /> },
-    HIGH: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-600 dark:text-orange-400', icon: <AlertCircle className="h-3 w-3" /> },
-    MEDIUM: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-600 dark:text-yellow-400', icon: <Sparkles className="h-3 w-3" /> },
-    LOW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', icon: <Sparkles className="h-3 w-3" /> },
-    DEFER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', icon: <Sparkles className="h-3 w-3" /> },
+    CRITICAL: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-600 dark:text-red-400', icon: <CuteAlertIcon className="h-3 w-3" /> },
+    HIGH: { bg: 'bg-orange-100 dark:bg-orange-900/30', text: 'text-orange-600 dark:text-orange-400', icon: <CuteAlertIcon className="h-3 w-3" /> },
+    MEDIUM: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-600 dark:text-yellow-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
+    LOW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-600 dark:text-blue-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
+    DEFER: { bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-500 dark:text-slate-400', icon: <CuteSparklesIcon className="h-3 w-3" /> },
   }
 
   const style = config[priority] || config.MEDIUM
@@ -297,7 +297,7 @@ export function MessageRow({
                 className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-gray-500"
                 aria-label={`${message.attachments} ${t('inbox.attachments')}`}
               >
-                <Paperclip className="h-3 w-3" aria-hidden="true" />
+                <CutePaperclipIcon className="h-3 w-3" aria-hidden="true" />
                 {message.attachments}
               </span>
             )}
@@ -325,7 +325,7 @@ export function MessageRow({
             aria-label={message.isStarred ? t('inbox.unstar') : t('inbox.star')}
             aria-pressed={message.isStarred}
           >
-            <Star
+            <CuteStarIcon
               className={cn("h-4 w-4", message.isStarred && "fill-amber-400 text-amber-400")}
               aria-hidden="true"
             />
@@ -340,7 +340,7 @@ export function MessageRow({
             onClick={onArchive}
             aria-label={t('inbox.archive')}
           >
-            <Archive className="h-4 w-4" aria-hidden="true" />
+            <CuteArchiveIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
@@ -351,7 +351,7 @@ export function MessageRow({
             )}
             aria-label={t('inbox.moreActions')}
           >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>

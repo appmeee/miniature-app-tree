@@ -11,7 +11,13 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import {
+  CuteMailIcon,
+  CuteLockIcon,
+  CuteAlertIcon,
+  CuteEyeIcon,
+  CuteEyeOffIcon,
+} from '@/components/icons/cute-icons'
 import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 
@@ -123,7 +129,7 @@ function SignInForm() {
             {/* Error Messages */}
             {(error || authError) && (
               <Alert variant="destructive" className="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
-                <AlertCircle className="h-4 w-4" />
+                <CuteAlertIcon className="h-4 w-4" />
                 <AlertDescription>
                   {authError || (error === 'SessionExpired'
                     ? 'Your session has expired. Please sign in again.'
@@ -134,7 +140,7 @@ function SignInForm() {
 
             {/* Zero Trust Notice */}
             <Alert className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
-              <Lock className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <CuteLockIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               <AlertDescription className="text-sm text-teal-800 dark:text-teal-200">
                 <strong>Zero Trust Security</strong>
                 <br />
@@ -166,7 +172,7 @@ function SignInForm() {
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                       <Input
                         id="email"
                         type="email"
@@ -192,7 +198,7 @@ function SignInForm() {
                       </Link>
                     </div>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                       <Input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
@@ -214,9 +220,9 @@ function SignInForm() {
                         disabled={isLoading}
                       >
                         {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
+                          <CuteEyeOffIcon className="h-4 w-4" />
                         ) : (
-                          <Eye className="h-4 w-4" />
+                          <CuteEyeIcon className="h-4 w-4" />
                         )}
                       </Button>
                     </div>
