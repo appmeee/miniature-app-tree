@@ -29,13 +29,14 @@
     "directories": {
       "output": "release/${version}"
     },
+    "afterPack": "./build/afterPack.js",
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "assets/icon.icns",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.helpers.plist",
       "notarize": true,
       "extendInfo": {
         "LSMinimumSystemVersion": "10.15.0"

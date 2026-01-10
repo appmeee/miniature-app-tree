@@ -40,16 +40,40 @@ export async function verifyAndSignDevice(
       locallyVerified: verificationStatus?.locallyVerified,
     });
 
+    // Check if self-signing key is available (required to sign devices)
+    const csStatus = await crypto.getCrossSigningStatus();
+    if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
+      console.warn('[Matrix Crypto] Self-signing key not cached - cannot sign device');
+      console.log('[Matrix Crypto] Attempting to load cross-signing keys from secret storage...');
+
+      // Try to bootstrap cross-signing to load the keys
+      try {
+        await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
+        const newCsStatus = await crypto.getCrossSigningStatus();
+        if (!newCsStatus.privateKeysCachedLocally?.selfSigningKey) {
+          console.warn('[Matrix Crypto] Cross-signing keys still not loaded after bootstrap');
+          return false;
+        }
+        console.log('[Matrix Crypto] Cross-signing keys loaded from secret storage ✓');
+      } catch (bootstrapErr) {
+        console.warn('[Matrix Crypto] Failed to load cross-signing keys:', bootstrapErr);
+        return false;
+      }
+    }
+
     // Try to sign the device with cross-signing keys
-    // This requires the self-signing key to be available (loaded from secret storage)
     try {
       await crypto.crossSignDevice(deviceId);
       console.log('[Matrix Crypto] Device signed successfully with cross-signing keys ✓');
 
+      // Force refresh device info from server to update local cache
+      // Without this, getDeviceVerificationStatus may return stale data
+      await crypto.getUserDeviceInfo([deviceUserId], true);
+
       // Verify the signing worked
       const newStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
       if (newStatus?.crossSigningVerified) {
-        console.log('[Matrix Crypto] Device cross-signing verified after explicit sign ✓');
+        console.log('[Matrix Crypto] Device cross-signing verified ✓');
         return true;
       } else {
         console.warn('[Matrix Crypto] Device sign completed but verification still shows not cross-signed');
@@ -160,32 +184,34 @@ export async function trustBridgeBotDevices(
 
       console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
 
-      for (const [deviceId, device] of botDevices) {
+      for (const [deviceId] of botDevices) {
         try {
           // Check current verification status
+          // Note: Property is 'localVerified' not 'locallyVerified' in newer SDK
           const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
 
-          if (status?.crossSigningVerified || status?.locallyVerified) {
+          if (status?.crossSigningVerified || isLocallyVerified) {
             console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
             continue;
           }
 
           // Mark the device as locally verified (trusted)
           // This tells the SDK to share encryption keys with this device
-          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}`);
+          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
 
           // Use setDeviceVerified to locally trust the device
+          await crypto.setDeviceVerified(botUserId, deviceId, true);
+
+          // Verify it worked
+          const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          if (typeof (crypto as any).setDeviceVerified === 'function') {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await (crypto as any).setDeviceVerified(botUserId, deviceId, true);
+          const nowVerified = newStatus?.locallyVerified || (newStatus as any)?.localVerified;
+          if (nowVerified) {
             console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
           } else {
-            // Alternative: try using the device verification API
-            console.log(`[Matrix Crypto] setDeviceVerified not available, device info:`, {
-              deviceId,
-              keys: device.keys ? Object.keys(device.keys) : 'none',
-            });
+            console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, newStatus);
           }
         } catch (deviceErr) {
           console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);

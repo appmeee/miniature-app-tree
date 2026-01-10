@@ -174,9 +174,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         );
         setSecuritySetupPhase(storageResult.phase);
         setHasExistingBackup(storageResult.hasExistingBackup);
-
-        // Trust bridge bots
-        await trustBridgeBots(matrixClient);
       }
 
       // Get SDK for event setup
@@ -223,6 +220,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       if (typeof window !== 'undefined') {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__MATRIX_CLIENT__ = matrixClient;
+      }
+
+      // Trust bridge bots after client is started (devices can be fetched)
+      // Run in background - don't block initialization
+      if (cryptoResult.isCryptoEnabled) {
+        trustBridgeBots(matrixClient).catch(err => {
+          console.warn('[Matrix] Failed to trust bridge bots:', err);
+        });
       }
 
       console.log('[Matrix] Client initialized with E2E encryption');
