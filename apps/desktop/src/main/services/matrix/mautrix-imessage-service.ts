@@ -132,6 +132,59 @@ export class MautrixImessageService extends EventEmitter {
   }
 
   /**
+   * Sync critical secrets from template without full config
+   * Used when start() is called but no stored config exists (e.g., after app update)
+   */
+  private async syncSecretsFromTemplate(): Promise<void> {
+    const templatePath = path.join(path.dirname(this.binaryPath), 'config.yaml');
+
+    if (!fs.existsSync(templatePath) || !fs.existsSync(this.configPath)) {
+      console.warn('[Mautrix iMessage] Cannot sync secrets - template or config not found');
+      return;
+    }
+
+    try {
+      const templateContent = fs.readFileSync(templatePath, 'utf8');
+      const templateData = yaml.parse(templateContent) as Record<string, unknown>;
+      const templateHs = templateData?.homeserver as Record<string, unknown> | undefined;
+
+      const configContent = fs.readFileSync(this.configPath, 'utf8');
+      const configData = yaml.parse(configContent) as Record<string, unknown>;
+      const homeserver = configData.homeserver as Record<string, unknown>;
+
+      let updated = false;
+
+      // Sync sync_proxy_shared_secret
+      if (templateHs?.sync_proxy_shared_secret && !homeserver.sync_proxy_shared_secret) {
+        console.log('[Mautrix iMessage] Syncing sync_proxy_shared_secret from template');
+        homeserver.sync_proxy_shared_secret = templateHs.sync_proxy_shared_secret;
+        updated = true;
+      }
+
+      // Sync appservice tokens
+      const appservice = configData.appservice as Record<string, unknown>;
+      const templateAs = templateData?.appservice as Record<string, unknown> | undefined;
+      if (templateAs?.as_token && !appservice.as_token) {
+        appservice.as_token = templateAs.as_token;
+        updated = true;
+      }
+      if (templateAs?.hs_token && !appservice.hs_token) {
+        appservice.hs_token = templateAs.hs_token;
+        updated = true;
+      }
+
+      if (updated) {
+        fs.writeFileSync(this.configPath, yaml.stringify(configData));
+        console.log('[Mautrix iMessage] Secrets synced from template');
+      } else {
+        console.log('[Mautrix iMessage] No secrets needed syncing');
+      }
+    } catch (err) {
+      console.error('[Mautrix iMessage] Failed to sync secrets from template:', err);
+    }
+  }
+
+  /**
    * Update the mautrix-imessage configuration
    */
   private async updateConfig(config: MautrixImessageConfig): Promise<void> {
@@ -246,7 +299,9 @@ export class MautrixImessageService extends EventEmitter {
       console.log('[Mautrix iMessage] Running config migration before start...');
       await this.updateConfig(storedConfig);
     } else {
-      console.warn('[Mautrix iMessage] No stored config found - skipping migration');
+      // No stored config, but still sync critical secrets from template
+      console.log('[Mautrix iMessage] No stored config - syncing secrets from template...');
+      await this.syncSecretsFromTemplate();
     }
 
     // Set DYLD_LIBRARY_PATH for libolm
