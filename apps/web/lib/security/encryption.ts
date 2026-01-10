@@ -102,3 +102,85 @@ export function hashData(data: string): string {
   hash.update(data)
   return hash.digest('hex')
 }
+
+// ============================================
+// MESSAGE CONTENT ENCRYPTION (At-Rest Security)
+// ============================================
+
+const MESSAGE_ENCRYPTION_PREFIX = 'enc:v1:'
+
+/**
+ * Encrypt message content for at-rest storage
+ * Uses the server ENCRYPTION_KEY for symmetric encryption
+ */
+export async function encryptMessageContent(content: string): Promise<string> {
+  if (!content) return content
+
+  const encryptionKey = process.env.ENCRYPTION_KEY
+  if (!encryptionKey) {
+    console.warn('ENCRYPTION_KEY not set - storing message content unencrypted')
+    return content
+  }
+
+  const encrypted = await encrypt(content, encryptionKey)
+  return MESSAGE_ENCRYPTION_PREFIX + encrypted
+}
+
+/**
+ * Decrypt message content from storage
+ * Handles both encrypted and legacy unencrypted content
+ */
+export async function decryptMessageContent(content: string): Promise<string> {
+  if (!content) return content
+
+  // Check if content is encrypted
+  if (!content.startsWith(MESSAGE_ENCRYPTION_PREFIX)) {
+    // Legacy unencrypted content - return as-is
+    return content
+  }
+
+  const encryptionKey = process.env.ENCRYPTION_KEY
+  if (!encryptionKey) {
+    throw new Error('ENCRYPTION_KEY required to decrypt message content')
+  }
+
+  const encryptedData = content.slice(MESSAGE_ENCRYPTION_PREFIX.length)
+  return decrypt(encryptedData, encryptionKey)
+}
+
+/**
+ * Check if message content is encrypted
+ */
+export function isMessageEncrypted(content: string): boolean {
+  return content?.startsWith(MESSAGE_ENCRYPTION_PREFIX) ?? false
+}
+
+/**
+ * Encrypt message object (content + htmlContent)
+ */
+export async function encryptMessage(message: {
+  content: string
+  htmlContent?: string | null
+}): Promise<{ content: string; htmlContent: string | null }> {
+  return {
+    content: await encryptMessageContent(message.content),
+    htmlContent: message.htmlContent
+      ? await encryptMessageContent(message.htmlContent)
+      : null,
+  }
+}
+
+/**
+ * Decrypt message object (content + htmlContent)
+ */
+export async function decryptMessage(message: {
+  content: string
+  htmlContent?: string | null
+}): Promise<{ content: string; htmlContent: string | null }> {
+  return {
+    content: await decryptMessageContent(message.content),
+    htmlContent: message.htmlContent
+      ? await decryptMessageContent(message.htmlContent)
+      : null,
+  }
+}

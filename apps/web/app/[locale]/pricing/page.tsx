@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
-  Check,
-  X,
-  Sparkles,
-  ArrowRight,
-  ChevronDown,
-  Clock
-} from 'lucide-react';
+  CuteCheckIcon,
+  CuteXIcon,
+  CuteSparklesIcon,
+  CuteArrowRightIcon,
+  CuteChevronDownIcon,
+  CuteClockIcon
+} from '@/components/icons/cute-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 import {
   FreePlanIcon,
@@ -19,7 +19,6 @@ import {
   BusinessPlanIcon,
   EnterprisePlanIcon,
   CuteShieldIcon,
-  CuteClockIcon,
   CuteAIIcon,
   CuteUsersIcon,
 } from '@/components/icons/pricing-icons';
@@ -258,7 +257,7 @@ function PricingCard({
               className={`w-full h-12 ${colors.border} ${colors.text} hover:${colors.bg} font-semibold`}
             >
               Contact Sales
-              <ArrowRight className="w-4 h-4 ml-2" />
+              <CuteArrowRightIcon className="w-4 h-4 ml-2" />
             </Button>
           </Link>
         ) : plan.priceMonthly === 0 ? (
@@ -290,7 +289,7 @@ function PricingCard({
           {plan.features.map((feature, i) => (
             <div key={i} className="flex items-start gap-3">
               <div className={`mt-0.5 p-0.5 rounded-full ${colors.bg}`}>
-                <Check className={`w-3.5 h-3.5 ${colors.text}`} />
+                <CuteCheckIcon className={`w-3.5 h-3.5 ${colors.text}`} />
               </div>
               <span className="text-sm text-slate-600 dark:text-slate-300">{feature}</span>
             </div>
@@ -332,7 +331,7 @@ function FeatureComparisonTable() {
               >
                 <td colSpan={5} className="py-3 px-4">
                   <div className="flex items-center gap-2">
-                    <ChevronDown
+                    <CuteChevronDownIcon
                       className={`w-4 h-4 text-slate-400 transition-transform ${
                         expandedCategory === category.name ? 'rotate-180' : ''
                       }`}
@@ -356,7 +355,7 @@ function FeatureComparisonTable() {
                         {feature.name}
                         {'comingSoon' in feature && feature.comingSoon && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                            <Clock className="w-2.5 h-2.5" />
+                            <CuteClockIcon className="w-2.5 h-2.5" />
                             Soon
                           </span>
                         )}
@@ -371,11 +370,11 @@ function FeatureComparisonTable() {
                             value ? (
                               <div className="flex justify-center">
                                 <div className={`p-1 rounded-full ${colors.bg}`}>
-                                  <Check className={`w-4 h-4 ${colors.text}`} />
+                                  <CuteCheckIcon className={`w-4 h-4 ${colors.text}`} />
                                 </div>
                               </div>
                             ) : (
-                              <X className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                              <CuteXIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
                             )
                           ) : (
                             <span className={`text-sm font-medium ${
@@ -446,7 +445,7 @@ export default function PricingPage() {
             animate={{ opacity: 1, y: 0 }}
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-teal-500/20 bg-teal-500/5 dark:bg-teal-500/10 backdrop-blur-sm mb-8"
           >
-            <Sparkles className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
               Email + Messaging, unified
             </span>
@@ -593,7 +592,7 @@ export default function PricingPage() {
                   className="w-full sm:w-auto bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 font-semibold shadow-lg shadow-teal-500/25 h-14 px-8"
                 >
                   Start Free Trial
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <CuteArrowRightIcon className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
               <Link href="/contact">

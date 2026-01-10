@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInboxStore } from '@/stores/inbox-store'
-import { X, LayoutDashboard, Sparkles } from 'lucide-react'
+import { CuteXIcon, CuteLayoutDashboardIcon, CuteSparklesIcon } from '@/components/icons/cute-icons'
 import { Button } from '@/components/ui/button'
 import { KanbanBoard } from './widgets/kanban-board'
 import { MetricGrid } from './widgets/metric-grid'
@@ -47,7 +47,7 @@ export function GenerativeDashboard() {
                 <div className="flex-shrink-0 h-16 border-b border-gray-800 flex items-center justify-between px-6 bg-gray-950/50">
                     <div className="flex items-center gap-3">
                         <div className="bg-purple-500/20 p-2 rounded-lg">
-                            <Sparkles className="h-5 w-5 text-purple-400" />
+                            <CuteSparklesIcon className="h-5 w-5 text-purple-400" />
                         </div>
                         <div>
                             <h2 className="text-lg font-semibold text-white flex items-center gap-2">
@@ -64,7 +64,7 @@ export function GenerativeDashboard() {
 
                     <div className="flex items-center gap-2">
                         <Button variant="ghost" className="text-gray-400 hover:text-white" onClick={handleEditLayout}>
-                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                            <CuteLayoutDashboardIcon className="h-4 w-4 mr-2" />
                             Edit Layout
                         </Button>
                         <div className="h-4 w-px bg-gray-800 mx-2" />
@@ -73,7 +73,7 @@ export function GenerativeDashboard() {
                             onClick={() => setDashboardOpen(false)}
                             className="text-gray-400 hover:text-white"
                         >
-                            <X className="h-5 w-5" />
+                            <CuteXIcon className="h-5 w-5" />
                         </Button>
                     </div>
                 </div>

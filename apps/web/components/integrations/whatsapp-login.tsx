@@ -2,7 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  CuteLoaderIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+} from '@/components/icons/cute-icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix';
@@ -366,7 +370,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
   if (state.status === 'requesting') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
-        <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+        <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
         <p className="text-sm text-muted-foreground">Connecting to WhatsApp...</p>
       </div>
     );
@@ -389,7 +393,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span className="line-clamp-2">{state.error}</span>
         </div>
 
@@ -397,7 +401,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           onClick={initiateLogin}
           className="w-full bg-green-600 hover:bg-green-700"
         >
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
       </div>
@@ -497,7 +501,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         </div>
       ) : (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          <CuteLoaderIcon className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       )}
 
@@ -509,7 +513,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
           onClick={initiateLogin}
           className="text-muted-foreground text-xs h-7"
         >
-          <RefreshCw className="mr-1.5 h-3 w-3" />
+          <CuteRefreshIcon className="mr-1.5 h-3 w-3" />
           Refresh QR Code
         </Button>
       </div>

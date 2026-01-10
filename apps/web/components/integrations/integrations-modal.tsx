@@ -24,16 +24,16 @@ import {
   LinkedInIcon,
 } from '@/components/icons/channel-icons';
 import {
-  CheckCircle,
-  XCircle,
-  Loader2,
-  ArrowLeft,
-  ExternalLink,
-  Cloud,
-  Monitor,
-  AlertCircle,
-  RefreshCw,
-} from 'lucide-react';
+  CuteCheckCircleIcon,
+  CuteXCircleIcon,
+  CuteLoaderIcon,
+  CuteArrowLeftIcon,
+  CuteExternalLinkIcon,
+  CuteCloudIcon,
+  CuteMonitorIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+} from '@/components/icons/cute-icons';
 import { cn } from '@/lib/utils';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
@@ -493,7 +493,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                   <h3 className="font-semibold">{platform.name}</h3>
                   {isConnectedToPlatform && (
                     <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">
-                      <CheckCircle className="w-3 h-3 mr-1" />
+                      <CuteCheckCircleIcon className="w-3 h-3 mr-1" />
                       Connected
                     </Badge>
                   )}
@@ -505,7 +505,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 </p>
               </div>
 
-              <ExternalLink className="h-4 w-4 text-muted-foreground" />
+              <CuteExternalLinkIcon className="h-4 w-4 text-muted-foreground" />
             </div>
           </Card>
         );
@@ -545,7 +545,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         {/* Error display */}
         {error && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
-            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -553,7 +553,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         {/* Connection status */}
         {status?.error && !error && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-yellow-50 text-yellow-700 text-sm">
-            <AlertCircle className="h-4 w-4 flex-shrink-0" />
+            <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
             <span>{status.error}</span>
           </div>
         )}
@@ -639,7 +639,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               >
                 {isConnecting ? (
                   <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <CuteLoaderIcon className="mr-2 h-5 w-5 animate-spin" />
                     Connecting...
                   </>
                 ) : (
@@ -663,7 +663,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               >
                 {isConnecting ? (
                   <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <CuteLoaderIcon className="mr-2 h-5 w-5 animate-spin" />
                     Connecting...
                   </>
                 ) : (
@@ -687,7 +687,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               >
                 {isConnecting ? (
                   <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <CuteLoaderIcon className="mr-2 h-5 w-5 animate-spin" />
                     Connecting...
                   </>
                 ) : (
@@ -708,13 +708,13 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               >
                 {isConnecting ? (
                   <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <CuteLoaderIcon className="mr-2 h-5 w-5 animate-spin" />
                     Connecting...
                   </>
                 ) : (
                   <>
                     Log in with {selectedPlatform.name}
-                    <ExternalLink className="ml-2 h-4 w-4" />
+                    <CuteExternalLinkIcon className="ml-2 h-4 w-4" />
                   </>
                 )}
               </Button>
@@ -723,7 +723,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
             {selectedPlatform.authType === 'desktop' && selectedPlatform.id !== 'imessage' && (
               <div className="text-center space-y-4">
                 <div className="p-4 rounded-lg bg-muted/50">
-                  <Monitor className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                  <CuteMonitorIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
                     {selectedPlatform.name} requires the desktop app for secure access.
                   </p>
@@ -738,7 +738,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
           /* Connected state - show manage options */
           <div className="space-y-4">
             <div className="flex items-center justify-center gap-2 p-4 rounded-lg bg-green-50">
-              <CheckCircle className="h-5 w-5 text-green-600" />
+              <CuteCheckCircleIcon className="h-5 w-5 text-green-600" />
               <span className="font-medium text-green-700">
                 Connected{status?.username ? ` as ${status.username}` : ''}
               </span>
@@ -751,7 +751,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 onClick={() => handleRefresh(selectedPlatform)}
                 disabled={isConnecting}
               >
-                <RefreshCw className={cn("mr-2 h-4 w-4", isConnecting && "animate-spin")} />
+                <CuteRefreshIcon className={cn("mr-2 h-4 w-4", isConnecting && "animate-spin")} />
                 Refresh
               </Button>
               <Button
@@ -760,7 +760,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 onClick={() => handleLogout(selectedPlatform)}
                 disabled={isConnecting}
               >
-                <XCircle className="mr-2 h-4 w-4" />
+                <CuteXCircleIcon className="mr-2 h-4 w-4" />
                 Disconnect
               </Button>
             </div>
@@ -795,7 +795,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
           <>
             <Separator />
             <div className="flex items-start gap-3 text-sm text-muted-foreground">
-              <Cloud className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <CuteCloudIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="font-medium text-foreground mb-1">
                   This integration runs on the cloud.
@@ -832,7 +832,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 }
               }}
             >
-              <ArrowLeft className="h-4 w-4" />
+              <CuteArrowLeftIcon className="h-4 w-4" />
             </Button>
           )}
           <DialogTitle className="text-center">

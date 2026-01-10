@@ -13,17 +13,17 @@ import {
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  Calendar,
-  Clock,
-  MapPin,
-  Video,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Sparkles,
-  X,
-} from 'lucide-react'
+  CuteCalendarIcon,
+  CuteClockIcon,
+  CuteMapPinIcon,
+  CuteVideoIcon,
+  CuteExternalLinkIcon,
+  CuteChevronLeftIcon,
+  CuteChevronRightIcon,
+  CuteLoaderIcon,
+  CuteSparklesIcon,
+  CuteXIcon,
+} from '@/components/icons/cute-icons'
 import { CalendarIcon } from '@/components/icons/feature-icons'
 import {
   format,
@@ -129,7 +129,7 @@ function EventItem({
       <div className="pl-4">
         {/* Time & Status */}
         <div className="flex items-center gap-2 mb-1.5">
-          <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          <CuteClockIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="text-sm text-muted-foreground">
             {formatEventTime(event)}
           </span>
@@ -140,7 +140,7 @@ function EventItem({
           )}
           {status === 'soon' && (
             <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-400 rounded-full flex items-center gap-1">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+              <CuteSparklesIcon className="h-2.5 w-2.5" aria-hidden="true" />
               Soon
             </span>
           )}
@@ -155,7 +155,7 @@ function EventItem({
         <div className="flex items-center gap-4 mt-2 flex-wrap">
           {event.location && (
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <CuteMapPinIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="truncate max-w-[200px]">{event.location}</span>
             </span>
           )}
@@ -172,7 +172,7 @@ function EventItem({
               )}
               aria-label={`Join video call for ${event.title}`}
             >
-              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+              <CuteVideoIcon className="h-3.5 w-3.5" aria-hidden="true" />
               Join Call
             </a>
           )}
@@ -406,7 +406,7 @@ export function CalendarModal({
                   onClick={navigatePrev}
                   aria-label={`Previous ${view}`}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <CuteChevronLeftIcon className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -423,7 +423,7 @@ export function CalendarModal({
                   onClick={navigateNext}
                   aria-label={`Next ${view}`}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <CuteChevronRightIcon className="h-4 w-4" />
                 </Button>
               </div>
 
@@ -436,7 +436,7 @@ export function CalendarModal({
                 onClick={() => onOpenChange(false)}
                 aria-label="Close calendar"
               >
-                <X className="h-4 w-4" />
+                <CuteXIcon className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -447,12 +447,12 @@ export function CalendarModal({
           <div className="p-4">
             {isLoading ? (
               <div className="flex items-center justify-center py-16" aria-live="polite" aria-busy="true">
-                <Loader2 className="h-8 w-8 animate-spin text-teal-400" aria-hidden="true" />
+                <CuteLoaderIcon className="h-8 w-8 animate-spin text-teal-400" aria-hidden="true" />
                 <span className="sr-only">Loading calendar events</span>
               </div>
             ) : error ? (
               <div className="text-center py-12 px-4" role="alert">
-                <Calendar className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden="true" />
+                <CuteCalendarIcon className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden="true" />
                 <p className="text-base text-muted-foreground">
                   {error.includes('refresh token') ? 'Google Calendar not connected' : error}
                 </p>
@@ -472,7 +472,7 @@ export function CalendarModal({
                 {events.length === 0 ? (
                   <div className="text-center py-12">
                     <div className="w-16 h-16 rounded-full bg-teal-500/10 flex items-center justify-center mx-auto mb-4">
-                      <Sparkles className="h-7 w-7 text-teal-400" aria-hidden="true" />
+                      <CuteSparklesIcon className="h-7 w-7 text-teal-400" aria-hidden="true" />
                     </div>
                     <p className="text-base font-medium">All clear!</p>
                     <p className="text-sm text-muted-foreground mt-1">
@@ -537,7 +537,7 @@ export function CalendarModal({
             className="text-xs text-muted-foreground hover:text-foreground"
             onClick={() => window.open('https://calendar.google.com', '_blank')}
           >
-            <ExternalLink className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+            <CuteExternalLinkIcon className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
             Open in Google Calendar
           </Button>
 
@@ -550,7 +550,7 @@ export function CalendarModal({
                 onCreateEvent()
               }}
             >
-              <Calendar className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <CuteCalendarIcon className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
               Create Event
             </Button>
           )}

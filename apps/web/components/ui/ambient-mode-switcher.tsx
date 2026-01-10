@@ -14,7 +14,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { Sparkles, Target, Waves, Moon } from 'lucide-react'
+import { CuteSparklesIcon, CuteTargetIcon, CuteWavesIcon, CuteMoonIcon } from '@/components/icons/cute-icons'
 
 const modeConfig: Record<AmbientMode, {
   label: string
@@ -25,19 +25,19 @@ const modeConfig: Record<AmbientMode, {
   focus: {
     label: 'Focus',
     description: 'Clean and sharp for productivity',
-    icon: <Target className="h-4 w-4" />,
+    icon: <CuteTargetIcon className="h-4 w-4" />,
     gradient: 'from-slate-500 to-gray-500',
   },
   flow: {
     label: 'Flow',
     description: 'Relaxed with ambient effects',
-    icon: <Waves className="h-4 w-4" />,
+    icon: <CuteWavesIcon className="h-4 w-4" />,
     gradient: 'from-teal-500 to-cyan-500',
   },
   zen: {
     label: 'Zen',
     description: 'Calm and tranquil atmosphere',
-    icon: <Moon className="h-4 w-4" />,
+    icon: <CuteMoonIcon className="h-4 w-4" />,
     gradient: 'from-purple-500 to-indigo-500',
   },
 }
@@ -64,7 +64,7 @@ export function AmbientModeSwitcher({ className }: AmbientModeSwitcherProps) {
                 className
               )}
             >
-              <Sparkles className={cn(
+              <CuteSparklesIcon className={cn(
                 "h-5 w-5",
                 mode === 'focus' && "text-gray-400",
                 mode === 'flow' && "text-teal-500",
@@ -79,7 +79,7 @@ export function AmbientModeSwitcher({ className }: AmbientModeSwitcherProps) {
       <PopoverContent align="end" className="w-72 p-3">
         <div className="space-y-2">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
-            <Sparkles className="h-4 w-4 text-primary" />
+            <CuteSparklesIcon className="h-4 w-4 text-primary" />
             <span className="font-medium text-sm">Ambient Mode</span>
           </div>
 

@@ -7,25 +7,25 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import {
-  Check,
-  X,
-  Edit3,
-  Clock,
-  Bot,
-  MessageSquare,
-  Calendar,
-  Tag,
-  Archive,
-  AlertCircle,
-} from 'lucide-react';
+  CuteCheckIcon,
+  CuteXIcon,
+  CuteEditIcon,
+  CuteClockIcon,
+  CuteBotIcon,
+  CuteMessageIcon,
+  CuteCalendarIcon,
+  CuteTagIcon,
+  CuteArchiveIcon,
+  CuteAlertIcon,
+} from '@/components/icons/cute-icons';
 import type { PendingAction } from '@/hooks/use-pending-actions';
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
-  AUTO_REPLY: <MessageSquare className="h-4 w-4" />,
-  AUTO_DRAFT: <Edit3 className="h-4 w-4" />,
-  AUTO_CALENDAR: <Calendar className="h-4 w-4" />,
-  AUTO_LABEL: <Tag className="h-4 w-4" />,
-  AUTO_ARCHIVE: <Archive className="h-4 w-4" />,
+  AUTO_REPLY: <CuteMessageIcon className="h-4 w-4" />,
+  AUTO_DRAFT: <CuteEditIcon className="h-4 w-4" />,
+  AUTO_CALENDAR: <CuteCalendarIcon className="h-4 w-4" />,
+  AUTO_LABEL: <CuteTagIcon className="h-4 w-4" />,
+  AUTO_ARCHIVE: <CuteArchiveIcon className="h-4 w-4" />,
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -117,7 +117,7 @@ export function ActionReviewCard({
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 text-primary">
-                {ACTION_ICONS[action.action] ?? <Bot className="h-4 w-4" />}
+                {ACTION_ICONS[action.action] ?? <CuteBotIcon className="h-4 w-4" />}
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export function ActionReviewCard({
               <div className="rounded-lg bg-emerald-500/8 border border-emerald-500/20 p-3">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <div className="h-5 w-5 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                    <Bot className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    <CuteBotIcon className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
                     Suggested Reply
@@ -207,7 +207,7 @@ export function ActionReviewCard({
                          hover:border-red-300 dark:hover:border-red-800
                          transition-colors"
             >
-              <X className="h-3.5 w-3.5 mr-1.5" />
+              <CuteXIcon className="h-3.5 w-3.5 mr-1.5" />
               Reject
             </Button>
             <Button
@@ -220,7 +220,7 @@ export function ActionReviewCard({
                          text-white shadow-sm
                          transition-colors"
             >
-              <Check className="h-3.5 w-3.5 mr-1.5" />
+              <CuteCheckIcon className="h-3.5 w-3.5 mr-1.5" />
               Approve
             </Button>
           </div>
@@ -250,7 +250,7 @@ export function ActionReviewCard({
           )}
 
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            {ACTION_ICONS[action.action] ?? <Bot className="h-4 w-4" />}
+            {ACTION_ICONS[action.action] ?? <CuteBotIcon className="h-4 w-4" />}
           </div>
 
           <div>
@@ -265,7 +265,7 @@ export function ActionReviewCard({
               )}
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" />
+              <CuteClockIcon className="h-3 w-3" />
               <span>
                 {minutesRemaining > 0
                   ? `Expires in ${minutesRemaining}m`
@@ -293,7 +293,7 @@ export function ActionReviewCard({
       <div className="p-4 space-y-3">
         {/* Reasoning */}
         <div className="flex items-start gap-2 text-sm text-muted-foreground">
-          <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
           <p>{action.reasoning}</p>
         </div>
 
@@ -310,7 +310,7 @@ export function ActionReviewCard({
                 className="h-6 text-xs"
                 onClick={() => setIsEditing(!isEditing)}
               >
-                <Edit3 className="h-3 w-3 mr-1" />
+                <CuteEditIcon className="h-3 w-3 mr-1" />
                 {isEditing ? 'Cancel' : 'Edit'}
               </Button>
             </div>
@@ -340,7 +340,7 @@ export function ActionReviewCard({
           disabled={isProcessing}
           className="text-red-600 hover:text-red-700 hover:bg-red-50 hover:border-red-200"
         >
-          <X className="h-4 w-4 mr-1" />
+          <CuteXIcon className="h-4 w-4 mr-1" />
           Reject
         </Button>
         <Button
@@ -349,7 +349,7 @@ export function ActionReviewCard({
           disabled={isProcessing}
           className="bg-green-600 hover:bg-green-700"
         >
-          <Check className="h-4 w-4 mr-1" />
+          <CuteCheckIcon className="h-4 w-4 mr-1" />
           {isEditing ? 'Approve with Edits' : 'Approve'}
         </Button>
       </div>

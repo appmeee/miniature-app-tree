@@ -3,16 +3,16 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Sparkles,
-    Send,
-    Edit3,
-    Check,
-    X,
-    Star,
-    Calendar,
-    Bell,
-    ListChecks
-} from 'lucide-react';
+    CuteSparklesIcon,
+    CuteSendIcon,
+    CuteEditIcon,
+    CuteCheckIcon,
+    CuteXIcon,
+    CuteStarIcon,
+    CuteCalendarIcon,
+    CuteBellIcon,
+    CuteListChecksIcon,
+} from '@/components/icons/cute-icons';
 import {
     GmailIcon,
     SlackIcon,
@@ -160,7 +160,7 @@ export function DemoInbox() {
                         viewport={{ once: true }}
                         className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6 shadow-sm"
                     >
-                        <Sparkles className="w-4 h-4 text-teal-500" />
+                        <CuteSparklesIcon className="w-4 h-4 text-teal-500" />
                         <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Try it yourself</span>
                     </motion.div>
 
@@ -296,7 +296,7 @@ export function DemoInbox() {
                                                                         {message.from}
                                                                     </span>
                                                                     <span className="text-xs text-slate-400 flex items-center gap-1">
-                                                                        {isApproved && <Check className="w-3 h-3 text-green-500" />}
+                                                                        {isApproved && <CuteCheckIcon className="w-3 h-3 text-green-500" />}
                                                                         {message.time}
                                                                     </span>
                                                                 </div>
@@ -332,7 +332,7 @@ export function DemoInbox() {
                                                                 </div>
                                                             </div>
                                                             <button onClick={() => setSelectedMessage(null)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
-                                                                <X className="w-4 h-4 text-slate-400" />
+                                                                <CuteXIcon className="w-4 h-4 text-slate-400" />
                                                             </button>
                                                         </div>
 
@@ -342,7 +342,7 @@ export function DemoInbox() {
 
                                                         <div className="flex-1">
                                                             <div className="flex items-center gap-2 mb-2">
-                                                                <Sparkles className="w-4 h-4 text-teal-500" />
+                                                                <CuteSparklesIcon className="w-4 h-4 text-teal-500" />
                                                                 <span className="text-sm font-medium text-teal-600 dark:text-teal-400">AI Draft</span>
                                                             </div>
                                                             <motion.div
@@ -364,18 +364,18 @@ export function DemoInbox() {
                                                                                 animate={{ scale: 1 }}
                                                                                 transition={{ delay: 0.1, type: "spring" }}
                                                                             >
-                                                                                <Check className="w-4 h-4" />
+                                                                                <CuteCheckIcon className="w-4 h-4" />
                                                                             </motion.div>
                                                                             Message Sent!
                                                                         </motion.div>
                                                                     ) : (
                                                                         <>
                                                                             <Button onClick={() => handleApprove(selected.id)} size="sm" className="bg-teal-600 hover:bg-teal-500 text-white">
-                                                                                <Send className="w-4 h-4 mr-1" />
+                                                                                <CuteSendIcon className="w-4 h-4 mr-1" />
                                                                                 Approve & Send
                                                                             </Button>
                                                                             <Button variant="outline" size="sm" className="border-slate-300 dark:border-slate-600">
-                                                                                <Edit3 className="w-4 h-4 mr-1" />
+                                                                                <CuteEditIcon className="w-4 h-4 mr-1" />
                                                                                 Edit
                                                                             </Button>
                                                                         </>
@@ -387,7 +387,7 @@ export function DemoInbox() {
                                                 ) : (
                                                     <div className="flex-1 flex items-center justify-center text-slate-400">
                                                         <div className="text-center">
-                                                            <Star className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                                                            <CuteStarIcon className="w-10 h-10 mx-auto mb-3 opacity-20" />
                                                             <p className="text-sm">Select a message to see AI in action</p>
                                                         </div>
                                                     </div>
@@ -433,7 +433,7 @@ export function DemoInbox() {
                                                     onClick={() => setShowCalendar(!showCalendar)}
                                                     className={`p-2 rounded-lg transition-colors relative ${showCalendar ? 'bg-teal-50 text-teal-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500'}`}
                                                 >
-                                                    <Calendar className="w-5 h-5" />
+                                                    <CuteCalendarIcon className="w-5 h-5" />
                                                     {!showCalendar && <div className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />}
                                                 </button>
 
@@ -481,10 +481,10 @@ export function DemoInbox() {
 
                                             </div>
                                             <button className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500">
-                                                <Bell className="w-5 h-5" />
+                                                <CuteBellIcon className="w-5 h-5" />
                                             </button>
                                             <div className="py-1.5 px-3 bg-teal-600 text-white text-sm font-medium rounded-lg shadow-sm shadow-teal-500/20 hover:bg-teal-700 transition-colors cursor-pointer flex items-center gap-2">
-                                                <Sparkles className="w-4 h-4" />
+                                                <CuteSparklesIcon className="w-4 h-4" />
                                                 <span>Command</span>
                                             </div>
                                         </div>
@@ -598,7 +598,7 @@ export function DemoInbox() {
                                                             className="bg-teal-50 dark:bg-teal-900/10 rounded-xl p-4 mb-4 border border-teal-100 dark:border-teal-900/20"
                                                         >
                                                             <div className="flex items-center gap-2 font-semibold text-teal-800 dark:text-teal-400 mb-3">
-                                                                <Sparkles className="w-4 h-4" />
+                                                                <CuteSparklesIcon className="w-4 h-4" />
                                                                 AI Assistant
                                                             </div>
                                                             <div className="grid grid-cols-2 gap-2 mb-3">
@@ -628,14 +628,14 @@ export function DemoInbox() {
                                                                     onClick={() => setRadarView('extract')}
                                                                     className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 transition-colors text-left flex items-center gap-1.5"
                                                                 >
-                                                                    <ListChecks className="w-3 h-3 text-blue-500" />
+                                                                    <CuteListChecksIcon className="w-3 h-3 text-blue-500" />
                                                                     Extract Actions
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setRadarView('smart_reply')}
                                                                     className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-green-300 dark:hover:border-green-700 transition-colors text-left flex items-center gap-1.5"
                                                                 >
-                                                                    <Send className="w-3 h-3 text-green-500" />
+                                                                    <CuteSendIcon className="w-3 h-3 text-green-500" />
                                                                     Smart Reply
                                                                 </button>
                                                             </div>
@@ -745,7 +745,7 @@ export function DemoInbox() {
                                                              </div>
 
                                                              <Button size="sm" className="w-full bg-green-600 hover:bg-green-500 text-white h-8 text-xs gap-2">
-                                                                <Send className="w-3 h-3" />
+                                                                <CuteSendIcon className="w-3 h-3" />
                                                                 Send All (3)
                                                              </Button>
                                                         </motion.div>
@@ -885,7 +885,7 @@ export function DemoInbox() {
                                                                 </div>
                                                                 <div className="flex gap-2">
                                                                     <button className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400">
-                                                                        <Star className="w-5 h-5" />
+                                                                        <CuteStarIcon className="w-5 h-5" />
                                                                     </button>
                                                                     <button className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400">
                                                                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
@@ -906,7 +906,7 @@ export function DemoInbox() {
                                                             <div className="mt-auto">
                                                                 <div className="flex items-center gap-2 mb-3">
                                                                     <div className="flex items-center gap-1.5 text-teal-600 bg-teal-50 dark:bg-teal-900/20 px-2 py-1 rounded text-xs font-semibold">
-                                                                        <Sparkles className="w-3 h-3" />
+                                                                        <CuteSparklesIcon className="w-3 h-3" />
                                                                         AI Suggested Reply
                                                                     </div>
                                                                 </div>
@@ -925,20 +925,20 @@ export function DemoInbox() {
                                                                                 animate={{ scale: 1 }}
                                                                                 className="flex items-center gap-2 px-4 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium shadow-sm"
                                                                             >
-                                                                                <Check className="w-4 h-4" />
+                                                                                <CuteCheckIcon className="w-4 h-4" />
                                                                                 Sent!
                                                                             </motion.div>
                                                                         ) : (
                                                                             <>
                                                                                 <button className="px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5">
-                                                                                    <Edit3 className="w-3.5 h-3.5" />
+                                                                                    <CuteEditIcon className="w-3.5 h-3.5" />
                                                                                     Edit
                                                                                 </button>
                                                                                 <button
                                                                                     onClick={() => handleApprove(selected.id)}
                                                                                     className="px-3 py-1.5 text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-sm shadow-teal-600/20 transition-all flex items-center gap-1.5"
                                                                                 >
-                                                                                    <Send className="w-3.5 h-3.5" />
+                                                                                    <CuteSendIcon className="w-3.5 h-3.5" />
                                                                                     Send
                                                                                 </button>
                                                                             </>

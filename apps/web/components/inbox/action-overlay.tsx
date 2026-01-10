@@ -2,7 +2,13 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInboxStore } from '@/stores/inbox-store'
-import { Check, X, Calendar, User, MessageSquare } from 'lucide-react'
+import {
+  CuteCheckIcon,
+  CuteXIcon,
+  CuteCalendarIcon,
+  CuteUserIcon,
+  CuteMessageIcon,
+} from '@/components/icons/cute-icons'
 import { Button } from '@/components/ui/button'
 import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
 
@@ -11,7 +17,7 @@ const PlatformIcons: Record<string, React.ComponentType<{ className?: string }>>
     slack: SlackIcon,
     discord: DiscordIcon,
     whatsapp: WhatsAppIcon,
-    default: MessageSquare
+    default: CuteMessageIcon,
 }
 
 export function ActionOverlay() {
@@ -32,7 +38,7 @@ export function ActionOverlay() {
                         <div>
                             <h2 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
                                 <span className="bg-teal-500/20 text-teal-400 p-2 rounded-lg">
-                                    <Check className="h-6 w-6" />
+                                    <CuteCheckIcon className="h-6 w-6" />
                                 </span>
                                 Action Items
                             </h2>
@@ -45,7 +51,7 @@ export function ActionOverlay() {
                             onClick={() => setActionMode(false)}
                             className="text-gray-400 hover:text-white hover:bg-white/10 rounded-full h-12 w-12 p-0"
                         >
-                            <X className="h-6 w-6" />
+                            <CuteXIcon className="h-6 w-6" />
                         </Button>
                     </div>
 
@@ -67,7 +73,7 @@ export function ActionOverlay() {
                                         </div>
                                         {item.deadline && (
                                             <span className="text-xs font-medium text-orange-400 bg-orange-400/10 px-2 py-1 rounded-full border border-orange-400/20 flex items-center gap-1">
-                                                <Calendar className="h-3 w-3" />
+                                                <CuteCalendarIcon className="h-3 w-3" />
                                                 Due {item.deadline}
                                             </span>
                                         )}
@@ -84,7 +90,7 @@ export function ActionOverlay() {
 
                                     {item.assignee && (
                                         <div className="flex items-center gap-2 text-sm text-gray-400 mb-6 bg-gray-800/50 p-2 rounded-lg">
-                                            <User className="h-4 w-4 text-teal-500" />
+                                            <CuteUserIcon className="h-4 w-4 text-teal-500" />
                                             <span>Assignee: <span className="text-gray-300">{item.assignee}</span></span>
                                         </div>
                                     )}

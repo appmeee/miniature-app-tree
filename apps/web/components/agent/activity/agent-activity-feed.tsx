@@ -14,29 +14,29 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import {
-  Check,
-  X,
-  Clock,
-  Edit3,
-  MessageSquare,
-  Calendar,
-  Tag,
-  Archive,
-  Bot,
-  AlertCircle,
-  RefreshCw,
-  Loader2,
-  ChevronDown,
-} from 'lucide-react';
+  CuteCheckIcon,
+  CuteXIcon,
+  CuteClockIcon,
+  CuteEditIcon,
+  CuteMessageIcon,
+  CuteCalendarIcon,
+  CuteTagIcon,
+  CuteArchiveIcon,
+  CuteBotIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+  CuteLoaderIcon,
+  CuteChevronDownIcon,
+} from '@/components/icons/cute-icons';
 import { useAgentActivity, type AgentActivityItem } from '@/hooks/use-agent-activity';
 import type { AgentAction, ApprovalStatus } from '@prisma/client';
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
-  AUTO_REPLY: <MessageSquare className="h-4 w-4" />,
-  AUTO_DRAFT: <Edit3 className="h-4 w-4" />,
-  AUTO_CALENDAR: <Calendar className="h-4 w-4" />,
-  AUTO_LABEL: <Tag className="h-4 w-4" />,
-  AUTO_ARCHIVE: <Archive className="h-4 w-4" />,
+  AUTO_REPLY: <CuteMessageIcon className="h-4 w-4" />,
+  AUTO_DRAFT: <CuteEditIcon className="h-4 w-4" />,
+  AUTO_CALENDAR: <CuteCalendarIcon className="h-4 w-4" />,
+  AUTO_LABEL: <CuteTagIcon className="h-4 w-4" />,
+  AUTO_ARCHIVE: <CuteArchiveIcon className="h-4 w-4" />,
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -51,11 +51,11 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const STATUS_CONFIG: Record<ApprovalStatus, { icon: React.ReactNode; label: string; color: string }> = {
-  PENDING: { icon: <Clock className="h-3 w-3" />, label: 'Pending', color: 'text-yellow-600 bg-yellow-50' },
-  APPROVED: { icon: <Check className="h-3 w-3" />, label: 'Approved', color: 'text-green-600 bg-green-50' },
-  REJECTED: { icon: <X className="h-3 w-3" />, label: 'Rejected', color: 'text-red-600 bg-red-50' },
-  EXPIRED: { icon: <AlertCircle className="h-3 w-3" />, label: 'Expired', color: 'text-gray-600 bg-gray-50' },
-  AUTO: { icon: <Check className="h-3 w-3" />, label: 'Auto', color: 'text-blue-600 bg-blue-50' },
+  PENDING: { icon: <CuteClockIcon className="h-3 w-3" />, label: 'Pending', color: 'text-yellow-600 bg-yellow-50' },
+  APPROVED: { icon: <CuteCheckIcon className="h-3 w-3" />, label: 'Approved', color: 'text-green-600 bg-green-50' },
+  REJECTED: { icon: <CuteXIcon className="h-3 w-3" />, label: 'Rejected', color: 'text-red-600 bg-red-50' },
+  EXPIRED: { icon: <CuteAlertIcon className="h-3 w-3" />, label: 'Expired', color: 'text-gray-600 bg-gray-50' },
+  AUTO: { icon: <CuteCheckIcon className="h-3 w-3" />, label: 'Auto', color: 'text-blue-600 bg-blue-50' },
 };
 
 interface AgentActivityFeedProps {
@@ -110,7 +110,7 @@ export function AgentActivityFeed({
         <div className="flex items-start gap-3">
           {/* Icon */}
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary flex-shrink-0">
-            {ACTION_ICONS[item.action] ?? <Bot className="h-4 w-4" />}
+            {ACTION_ICONS[item.action] ?? <CuteBotIcon className="h-4 w-4" />}
           </div>
 
           {/* Content */}
@@ -129,7 +129,7 @@ export function AgentActivityFeed({
                 </Badge>
                 {item.wasModified && (
                   <Badge variant="secondary" className="text-xs h-5">
-                    <Edit3 className="h-2.5 w-2.5 mr-1" />
+                    <CuteEditIcon className="h-2.5 w-2.5 mr-1" />
                     Edited
                   </Badge>
                 )}
@@ -138,7 +138,7 @@ export function AgentActivityFeed({
                 <span className="text-xs text-muted-foreground">
                   {formatTime(item.createdAt)}
                 </span>
-                <ChevronDown
+                <CuteChevronDownIcon
                   className={cn(
                     'h-4 w-4 text-muted-foreground transition-transform',
                     isExpanded && 'rotate-180'
@@ -223,7 +223,7 @@ export function AgentActivityFeed({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Bot className="h-5 w-5 text-primary" />
+            <CuteBotIcon className="h-5 w-5 text-primary" />
             <CardTitle className="text-base">Activity</CardTitle>
           </div>
           <Button
@@ -233,7 +233,7 @@ export function AgentActivityFeed({
             onClick={() => refresh()}
             disabled={isLoading}
           >
-            <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} />
+            <CuteRefreshIcon className={cn('h-4 w-4', isLoading && 'animate-spin')} />
           </Button>
         </div>
 
@@ -286,11 +286,11 @@ export function AgentActivityFeed({
 
           {isLoading && items.length === 0 ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Bot className="h-10 w-10 text-muted-foreground/50 mb-2" />
+              <CuteBotIcon className="h-10 w-10 text-muted-foreground/50 mb-2" />
               <p className="text-sm text-muted-foreground">No activity yet</p>
             </div>
           ) : (
@@ -306,7 +306,7 @@ export function AgentActivityFeed({
                   disabled={isLoading}
                 >
                   {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <CuteLoaderIcon className="h-4 w-4 animate-spin mr-2" />
                   ) : null}
                   Load more
                 </Button>

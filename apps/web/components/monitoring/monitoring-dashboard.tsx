@@ -15,16 +15,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  Activity,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Database,
-  Server,
-  TrendingUp,
-  Users,
-  XCircle,
-} from 'lucide-react';
+  CuteActivityIcon,
+  CuteAlertIcon,
+  CuteCheckCircleIcon,
+  CuteClockIcon,
+  CuteDatabaseIcon,
+  CuteServerIcon,
+  CuteTrendingUpIcon,
+  CuteUsersIcon,
+  CuteXCircleIcon,
+} from '@/components/icons/cute-icons';
 import { formatDistanceToNow } from 'date-fns';
 
 interface SystemHealth {
@@ -103,11 +103,11 @@ export function MonitoringDashboard() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'healthy':
-        return <CheckCircle2 className="h-5 w-5 text-green-500" />;
+        return <CuteCheckCircleIcon className="h-5 w-5 text-green-500" />;
       case 'warning':
-        return <AlertCircle className="h-5 w-5 text-yellow-500" />;
+        return <CuteAlertIcon className="h-5 w-5 text-yellow-500" />;
       case 'critical':
-        return <XCircle className="h-5 w-5 text-red-500" />;
+        return <CuteXCircleIcon className="h-5 w-5 text-red-500" />;
       default:
         return null;
     }
@@ -173,7 +173,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">CPU Cores</CardTitle>
-                <Server className="h-4 w-4 text-muted-foreground" />
+                <CuteServerIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{health?.system.cpuCount}</div>
@@ -186,7 +186,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Memory Usage</CardTitle>
-                <Database className="h-4 w-4 text-muted-foreground" />
+                <CuteDatabaseIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -201,7 +201,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Avg Response Time</CardTitle>
-                <Clock className="h-4 w-4 text-muted-foreground" />
+                <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -211,7 +211,7 @@ export function MonitoringDashboard() {
                   <p className="text-xs text-muted-foreground">
                     {health?.application.requestsPerMinute.toFixed(1)} req/min
                   </p>
-                  <TrendingUp className="h-3 w-3 text-green-500" />
+                  <CuteTrendingUpIcon className="h-3 w-3 text-green-500" />
                 </div>
               </CardContent>
             </Card>
@@ -219,7 +219,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Error Rate</CardTitle>
-                <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                <CuteAlertIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -237,7 +237,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">System Activity</CardTitle>
-                <Activity className="h-4 w-4 text-muted-foreground" />
+                <CuteActivityIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -252,7 +252,7 @@ export function MonitoringDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <CuteUsersIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">

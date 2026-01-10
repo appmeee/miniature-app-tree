@@ -15,13 +15,13 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import {
-  Webhook,
-  Plus,
-  Copy,
-  Trash2,
-  AlertCircle,
-  Zap,
-} from 'lucide-react'
+  CuteWebhookIcon,
+  CutePlusIcon,
+  CuteCopyIcon,
+  CuteTrashIcon,
+  CuteAlertIcon,
+  CuteZapIcon,
+} from '@/components/icons/cute-icons'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
@@ -247,11 +247,11 @@ export function WebhooksSection() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Webhook className="h-5 w-5 text-muted-foreground" />
+          <CuteWebhookIcon className="h-5 w-5 text-muted-foreground" />
           <h3 className="text-lg font-medium">Webhooks</h3>
         </div>
         <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" />
+          <CutePlusIcon className="h-4 w-4 mr-1" />
           Add Webhook
         </Button>
       </div>
@@ -262,7 +262,7 @@ export function WebhooksSection() {
 
       {webhooks.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          <Webhook className="h-8 w-8 mx-auto mb-2 opacity-50" />
+          <CuteWebhookIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
           <p>No webhooks configured</p>
           <p className="text-xs">Add a webhook to receive real-time notifications</p>
         </div>
@@ -328,7 +328,7 @@ export function WebhooksSection() {
                   {isTesting === webhook.id ? (
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   ) : (
-                    <Zap className="h-4 w-4" />
+                    <CuteZapIcon className="h-4 w-4" />
                   )}
                 </Button>
                 <Button
@@ -341,7 +341,7 @@ export function WebhooksSection() {
                   {deletingId === webhook.id ? (
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   ) : (
-                    <Trash2 className="h-4 w-4" />
+                    <CuteTrashIcon className="h-4 w-4" />
                   )}
                 </Button>
               </div>
@@ -374,7 +374,7 @@ export function WebhooksSection() {
             <div className="space-y-4">
               <div className="p-4 rounded-lg border bg-amber-500/10 border-amber-500/20">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
+                  <CuteAlertIcon className="h-5 w-5 text-amber-500 mt-0.5" />
                   <div>
                     <p className="font-medium text-amber-500">Save this secret</p>
                     <p className="text-sm text-muted-foreground mt-1">
@@ -397,7 +397,7 @@ export function WebhooksSection() {
                     size="icon"
                     onClick={() => handleCopy(newWebhook.secret)}
                   >
-                    <Copy className="h-4 w-4" />
+                    <CuteCopyIcon className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

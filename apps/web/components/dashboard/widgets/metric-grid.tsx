@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowUp, ArrowDown, Minus } from 'lucide-react'
+import { CuteArrowUpIcon, CuteArrowDownIcon, CuteMinusIcon } from '@/components/icons/cute-icons'
 
 export interface MetricData {
     metrics: {
@@ -27,9 +27,9 @@ export function MetricGrid({ data }: { data: MetricData }) {
 
                     {metric.change !== undefined && (
                         <div className="flex items-center gap-1 text-xs">
-                            {metric.trend === 'up' && <ArrowUp className="h-3 w-3 text-emerald-500" />}
-                            {metric.trend === 'down' && <ArrowDown className="h-3 w-3 text-red-500" />}
-                            {metric.trend === 'neutral' && <Minus className="h-3 w-3 text-gray-500" />}
+                            {metric.trend === 'up' && <CuteArrowUpIcon className="h-3 w-3 text-emerald-500" />}
+                            {metric.trend === 'down' && <CuteArrowDownIcon className="h-3 w-3 text-red-500" />}
+                            {metric.trend === 'neutral' && <CuteMinusIcon className="h-3 w-3 text-gray-500" />}
 
                             <span className={
                                 metric.trend === 'up' ? 'text-emerald-500' :

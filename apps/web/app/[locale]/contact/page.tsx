@@ -7,15 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Crown,
-  Building2,
-  Users,
-  CheckCircle2,
-  ArrowLeft,
-  Loader2,
-  Mail,
-  MessageSquare,
-} from 'lucide-react';
+  CuteCrownIcon,
+  CuteBuilding2Icon,
+  CuteUsersIcon,
+  CuteCheckCircleIcon,
+  CuteArrowLeftIcon,
+  CuteLoaderIcon,
+  CuteMailIcon,
+  CuteMessageSquareIcon,
+} from '@/components/icons/cute-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 
 const teamSizes = [
@@ -27,10 +27,10 @@ const teamSizes = [
 ];
 
 const interests = [
-  { value: 'enterprise', label: 'Enterprise Plan', icon: Crown },
-  { value: 'business', label: 'Business Plan', icon: Building2 },
-  { value: 'demo', label: 'Request a Demo', icon: MessageSquare },
-  { value: 'partnership', label: 'Partnership', icon: Users },
+  { value: 'enterprise', label: 'Enterprise Plan', icon: CuteCrownIcon },
+  { value: 'business', label: 'Business Plan', icon: CuteBuilding2Icon },
+  { value: 'demo', label: 'Request a Demo', icon: CuteMessageSquareIcon },
+  { value: 'partnership', label: 'Partnership', icon: CuteUsersIcon },
 ];
 
 export default function ContactPage() {
@@ -86,7 +86,7 @@ export default function ContactPage() {
             </Link>
             <Link href="/pricing">
               <Button variant="ghost" className="text-slate-600 dark:text-slate-300">
-                <ArrowLeft className="w-4 h-4 mr-2" />
+                <CuteArrowLeftIcon className="w-4 h-4 mr-2" />
                 Back to Pricing
               </Button>
             </Link>
@@ -103,7 +103,7 @@ export default function ContactPage() {
               className="text-center py-16"
             >
               <div className="w-20 h-20 rounded-full bg-teal-500/10 flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 className="w-10 h-10 text-teal-500" />
+                <CuteCheckCircleIcon className="w-10 h-10 text-teal-500" />
               </div>
               <h1 className="text-3xl font-bold mb-4">Message Sent!</h1>
               <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-md mx-auto">
@@ -131,7 +131,7 @@ export default function ContactPage() {
                 className="text-center mb-12"
               >
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-amber-500/20 bg-amber-500/5 dark:bg-amber-500/10 backdrop-blur-sm mb-6">
-                  <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <CuteCrownIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
                     Enterprise & Sales
                   </span>
@@ -271,12 +271,12 @@ export default function ContactPage() {
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <CuteLoaderIcon className="w-4 h-4 mr-2 animate-spin" />
                       Sending...
                     </>
                   ) : (
                     <>
-                      <Mail className="w-4 h-4 mr-2" />
+                      <CuteMailIcon className="w-4 h-4 mr-2" />
                       Send Message
                     </>
                   )}

@@ -12,14 +12,14 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import {
-  Search,
-  MessageSquare,
-  ChevronRight,
-  Loader2,
-  UserPlus,
-  Clock,
-  Sparkles,
-} from 'lucide-react'
+  CuteSearchIcon,
+  CuteMessageIcon,
+  CuteChevronRightIcon,
+  CuteLoaderIcon,
+  CuteUserPlusIcon,
+  CuteClockIcon,
+  CuteSparklesIcon,
+} from '@/components/icons/cute-icons'
 import {
   GmailIcon,
   SlackIcon,
@@ -108,7 +108,7 @@ function ContactItem({
 }) {
   const platforms = contact.metadata?.platforms?.filter((p): p is string => typeof p === 'string' && p.length > 0) || []
   const primaryPlatform = platforms[0]
-  const PlatformIcon = primaryPlatform ? platformIcons[primaryPlatform] : MessageSquare
+  const PlatformIcon = primaryPlatform ? platformIcons[primaryPlatform] : CuteMessageIcon
   const platformColor = primaryPlatform ? platformColors[primaryPlatform] : '#888'
 
   return (
@@ -149,7 +149,7 @@ function ContactItem({
         </p>
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <Clock className="h-2.5 w-2.5" />
+            <CuteClockIcon className="h-2.5 w-2.5" />
             {getTimeAgo(contact.updatedAt)}
           </span>
           {contact.conversationCount > 0 && (
@@ -161,7 +161,7 @@ function ContactItem({
       </div>
 
       {/* Action hint */}
-      <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+      <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
     </motion.button>
   )
 }
@@ -285,7 +285,7 @@ export function ContactsPeek({
 
               {/* Compact search */}
               <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <CuteSearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Search people..."
                   value={search}
@@ -305,7 +305,7 @@ export function ContactsPeek({
           <div className="p-2 max-h-[300px] overflow-y-auto">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+                <CuteLoaderIcon className="h-5 w-5 animate-spin text-cyan-400" />
               </div>
             ) : error ? (
               <div className="text-center py-6 px-4">
@@ -316,9 +316,9 @@ export function ContactsPeek({
               <div className="text-center py-6 px-4">
                 <div className="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center mx-auto mb-3">
                   {search ? (
-                    <Search className="h-5 w-5 text-cyan-400" />
+                    <CuteSearchIcon className="h-5 w-5 text-cyan-400" />
                   ) : (
-                    <UserPlus className="h-5 w-5 text-cyan-400" />
+                    <CuteUserPlusIcon className="h-5 w-5 text-cyan-400" />
                   )}
                 </div>
                 <p className="text-sm font-medium">
@@ -360,10 +360,10 @@ export function ContactsPeek({
                 }}
               >
                 <span className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <CuteSparklesIcon className="h-3.5 w-3.5" />
                   View all contacts
                 </span>
-                <ChevronRight className="h-3.5 w-3.5" />
+                <CuteChevronRightIcon className="h-3.5 w-3.5" />
               </Button>
             </div>
           )}

@@ -3,9 +3,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState, useRef, ComponentType } from 'react';
 import {
-  Search, Calendar, Bell, Sparkles, Star, MoreHorizontal,
-  Send, Pencil, Filter, ChevronLeft, Check, Zap, ListChecks, FileText
-} from 'lucide-react';
+  CuteSearchIcon, CuteCalendarIcon, CuteBellIcon, CuteSparklesIcon, CuteStarIcon, CuteMoreHorizontalIcon,
+  CuteSendIcon, CutePencilIcon, CuteFilterIcon, CuteChevronLeftIcon, CuteCheckIcon, CuteZapIcon, CuteListChecksIcon, CuteFileIcon
+} from '@/components/icons/cute-icons';
 import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon, OutlookIcon, TeamsIcon, GoogleMessagesIcon, GoogleVoiceIcon, LinkedInIcon } from '@/components/icons/channel-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 
@@ -518,7 +518,7 @@ export function AnimatedInboxDemo() {
           </span>
           <div className="flex-1 mx-2 sm:mx-4 hidden md:block">
             <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 text-sm text-slate-400 max-w-sm">
-              <Search className="w-4 h-4" />
+              <CuteSearchIcon className="w-4 h-4" />
               <span className="text-sm">Search messages...</span>
               <span className="ml-auto text-xs bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">⌘K</span>
             </div>
@@ -529,7 +529,7 @@ export function AnimatedInboxDemo() {
               onClick={handleCalendarClick}
               className={`p-1.5 rounded-lg transition-colors ${showCalendar ? 'bg-teal-50 text-teal-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400'}`}
             >
-              <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+              <CuteCalendarIcon className="w-4 h-4 sm:w-5 sm:h-5" />
               {!showCalendar && <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />}
             </button>
 
@@ -569,9 +569,9 @@ export function AnimatedInboxDemo() {
               )}
             </AnimatePresence>
           </div>
-          <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+          <CuteBellIcon className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
           <button className="flex items-center gap-1 sm:gap-2 bg-teal-600 text-white px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium">
-            <Sparkles className="w-3 h-3 sm:w-4 sm:h-4" />
+            <CuteSparklesIcon className="w-3 h-3 sm:w-4 sm:h-4" />
             <span className="hidden sm:inline">Command</span>
           </button>
         </div>
@@ -612,13 +612,13 @@ export function AnimatedInboxDemo() {
                     onClick={() => handleRadarClick('default')}
                     className="text-slate-400 hover:text-slate-600 mr-1"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <CuteChevronLeftIcon className="w-4 h-4" />
                   </button>
                 )}
                 Priority Radar
               </h3>
               {radarView === 'default' && (
-                <ChevronLeft className="w-4 h-4 text-slate-400" />
+                <CuteChevronLeftIcon className="w-4 h-4 text-slate-400" />
               )}
             </div>
 
@@ -632,7 +632,7 @@ export function AnimatedInboxDemo() {
                   className="bg-teal-50 dark:bg-teal-900/10 rounded-xl p-4 mb-4 border border-teal-100 dark:border-teal-900/20"
                 >
                   <div className="flex items-center gap-2 font-semibold text-teal-800 dark:text-teal-400 mb-3">
-                    <Sparkles className="w-4 h-4" />
+                    <CuteSparklesIcon className="w-4 h-4" />
                     AI Assistant
                   </div>
 
@@ -641,34 +641,34 @@ export function AnimatedInboxDemo() {
                       onClick={() => handleRadarClick('prioritize')}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors text-left flex items-center gap-1.5"
                     >
-                      <Zap className="w-3 h-3 text-teal-500" />
+                      <CuteZapIcon className="w-3 h-3 text-teal-500" />
                       Prioritize
                     </button>
                     <button
                       onClick={() => handleRadarClick('summarize')}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-700 transition-colors text-left flex items-center gap-1.5"
                     >
-                      <ListChecks className="w-3 h-3 text-purple-500" />
+                      <CuteListChecksIcon className="w-3 h-3 text-purple-500" />
                       Summarize
                     </button>
                     <button
                       onClick={() => handleRadarClick('extract')}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 transition-colors text-left flex items-center gap-1.5"
                     >
-                      <FileText className="w-3 h-3 text-blue-500" />
+                      <CuteFileIcon className="w-3 h-3 text-blue-500" />
                       Extract
                     </button>
                     <button
                       onClick={() => handleRadarClick('smart_reply')}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-green-300 dark:hover:border-green-700 transition-colors text-left flex items-center gap-1.5"
                     >
-                      <Send className="w-3 h-3 text-green-500" />
+                      <CuteSendIcon className="w-3 h-3 text-green-500" />
                       Smart Reply
                     </button>
                   </div>
 
                   <button className="w-full text-xs font-medium py-2 rounded border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 flex items-center justify-center gap-2">
-                    <Bell className="w-3 h-3" />
+                    <CuteBellIcon className="w-3 h-3" />
                     Pending ({messages.length - sentMessages.size})
                   </button>
                 </motion.div>
@@ -764,7 +764,7 @@ export function AnimatedInboxDemo() {
                     </div>
                   ))}
                   <button className="w-full text-[10px] py-1.5 rounded-lg bg-green-600 text-white flex items-center justify-center gap-1">
-                    <Send className="w-2.5 h-2.5" />
+                    <CuteSendIcon className="w-2.5 h-2.5" />
                     Send All
                   </button>
                 </motion.div>
@@ -776,7 +776,7 @@ export function AnimatedInboxDemo() {
           <div className="flex-1 min-w-0 border-r border-slate-200 dark:border-slate-700">
             <div className="h-10 border-b border-slate-200 dark:border-slate-700 flex items-center px-3 sm:px-4 gap-3 text-sm">
               <span className="font-medium text-slate-900 dark:text-white">Inbox</span>
-              <Filter className="w-4 h-4 text-slate-400" />
+              <CuteFilterIcon className="w-4 h-4 text-slate-400" />
               <span className="ml-auto text-slate-500 text-xs sm:text-sm">All</span>
               <span className="text-slate-400 text-xs sm:text-sm">Starred</span>
             </div>
@@ -810,7 +810,7 @@ export function AnimatedInboxDemo() {
                         {msg.avatar}
                         {msgSent && (
                           <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
-                            <Check className="w-3 h-3 text-white" />
+                            <CuteCheckIcon className="w-3 h-3 text-white" />
                           </div>
                         )}
                       </div>
@@ -858,7 +858,7 @@ export function AnimatedInboxDemo() {
                   disabled={currentPage === 0}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed text-slate-500"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <CuteChevronLeftIcon className="w-4 h-4" />
                 </button>
 
                 <div className="flex items-center gap-1.5">
@@ -882,7 +882,7 @@ export function AnimatedInboxDemo() {
                   disabled={currentPage === totalPages - 1}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed text-slate-500 rotate-180"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <CuteChevronLeftIcon className="w-4 h-4" />
                 </button>
 
                 <span className="text-xs text-slate-400 ml-2">
@@ -913,8 +913,8 @@ export function AnimatedInboxDemo() {
                         2m ago • {selectedMsg.platform}
                       </div>
                     </div>
-                    <Star className="w-4 h-4 text-slate-300 hover:text-yellow-400 cursor-pointer" />
-                    <MoreHorizontal className="w-4 h-4 text-slate-300" />
+                    <CuteStarIcon className="w-4 h-4 text-slate-300 hover:text-yellow-400 cursor-pointer" />
+                    <CuteMoreHorizontalIcon className="w-4 h-4 text-slate-300" />
                   </div>
 
                   <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 mb-4">
@@ -929,7 +929,7 @@ export function AnimatedInboxDemo() {
                       className="flex-1 flex flex-col items-center justify-center text-center"
                     >
                       <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
-                        <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
+                        <CuteCheckIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
                       </div>
                       <p className="text-sm font-medium text-green-600 dark:text-green-400">Message Sent!</p>
                       <p className="text-xs text-slate-400 mt-1">AI handled this for you</p>
@@ -941,7 +941,7 @@ export function AnimatedInboxDemo() {
                       className="flex-1 flex flex-col"
                     >
                       <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400 text-xs mb-2">
-                        <Sparkles className="w-3 h-3" />
+                        <CuteSparklesIcon className="w-3 h-3" />
                         AI Suggested Reply
                       </div>
                       <div className="bg-white dark:bg-slate-800 border border-teal-500/30 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 flex-1 min-h-[100px]">
@@ -956,7 +956,7 @@ export function AnimatedInboxDemo() {
                       </div>
                       <div className="flex items-center gap-2 mt-3">
                         <button className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
-                          <Pencil className="w-3 h-3" />
+                          <CutePencilIcon className="w-3 h-3" />
                           Edit
                         </button>
                         <motion.button
@@ -970,7 +970,7 @@ export function AnimatedInboxDemo() {
                               : 'bg-teal-600 hover:bg-teal-500 text-white cursor-pointer'
                           }`}
                         >
-                          <Send className="w-3 h-3" />
+                          <CuteSendIcon className="w-3 h-3" />
                           Send
                         </motion.button>
                       </div>
@@ -1016,7 +1016,7 @@ export function AnimatedInboxDemo() {
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-2 shadow-lg">
           <div className="flex items-center justify-around gap-1">
             <button className="flex flex-col items-center gap-0.5 p-2 text-slate-400">
-              <ChevronLeft className="w-5 h-5" />
+              <CuteChevronLeftIcon className="w-5 h-5" />
               <span className="text-[10px]">Back</span>
             </button>
             {channels.slice(0, 6).map((channel, i) => (
@@ -1032,7 +1032,7 @@ export function AnimatedInboxDemo() {
                 {channel.Icon ? (
                   <channel.Icon size={20} />
                 ) : (
-                  <Bell className="w-5 h-5" />
+                  <CuteBellIcon className="w-5 h-5" />
                 )}
                 <span className="text-[10px]">{channel.name === 'All Messages' ? 'All' : channel.name}</span>
                 {channel.count && channel.count > 0 && (
