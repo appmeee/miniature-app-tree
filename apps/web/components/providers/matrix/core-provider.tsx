@@ -25,6 +25,7 @@ import type {
   SecuritySetupPhase,
 } from './types';
 import { verifyAndSignDevice } from './helpers/crypto-helpers';
+import { cacheRecoveryKey } from './utils/storage';
 
 // Import composed hooks
 import { useMatrixClient } from './hooks/use-matrix-client';
@@ -587,7 +588,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const matrixUserId = client.getUserId();
       if (matrixUserId) {
-        localStorage.setItem(`appmeee_recovery_key_${matrixUserId}`, recoveryKey);
+        await cacheRecoveryKey(matrixUserId, recoveryKey);
       }
 
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();

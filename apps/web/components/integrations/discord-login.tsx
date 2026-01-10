@@ -2,7 +2,15 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle, RefreshCw, Smartphone, Monitor, Download, ExternalLink } from 'lucide-react';
+import {
+  CuteLoaderIcon,
+  CuteAlertIcon,
+  CuteRefreshIcon,
+  CuteSmartphoneIcon,
+  CuteMonitorIcon,
+  CuteDownloadIcon,
+  CuteExternalLinkIcon,
+} from '@/components/icons/cute-icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
@@ -443,7 +451,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   if (pendingCredentials && !matrixConnected) {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600" />
         <p className="text-sm text-muted-foreground">Waiting for Matrix connection...</p>
       </div>
     );
@@ -452,7 +460,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   if (state.status === 'connecting') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600" />
         <p className="text-sm text-muted-foreground">Connecting to Discord...</p>
       </div>
     );
@@ -461,7 +469,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   if (state.status === 'loading') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600" />
         <p className="text-sm text-muted-foreground">Generating QR code...</p>
       </div>
     );
@@ -470,7 +478,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   if (state.status === 'browser_login') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        <CuteLoaderIcon className="h-8 w-8 animate-spin text-indigo-600" />
         <p className="text-sm text-muted-foreground">Waiting for Discord login...</p>
         <p className="text-xs text-muted-foreground">
           A browser window has opened. Please log in to Discord.
@@ -490,7 +498,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
-          <AlertCircle className="h-4 w-4 flex-shrink-0" />
+          <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>{state.error}</span>
         </div>
         {isElectron ? (
@@ -499,7 +507,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
               onClick={initiateBrowserLogin}
               className="flex-1 bg-indigo-600 hover:bg-indigo-700"
             >
-              <Monitor className="mr-2 h-4 w-4" />
+              <CuteMonitorIcon className="mr-2 h-4 w-4" />
               Browser Login
             </Button>
             <Button
@@ -510,7 +518,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
               }}
               className="flex-1"
             >
-              <Smartphone className="mr-2 h-4 w-4" />
+              <CuteSmartphoneIcon className="mr-2 h-4 w-4" />
               QR Code
             </Button>
           </div>
@@ -519,7 +527,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
             onClick={initiateQRLogin}
             className="w-full bg-indigo-600 hover:bg-indigo-700"
           >
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <CuteRefreshIcon className="mr-2 h-4 w-4" />
             Try Again
           </Button>
         )}
@@ -555,12 +563,12 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           className="w-full bg-indigo-600 hover:bg-indigo-700"
           size="lg"
         >
-          <Monitor className="mr-2 h-5 w-5" />
+          <CuteMonitorIcon className="mr-2 h-5 w-5" />
           Log in with Browser
         </Button>
 
         <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 text-blue-800 text-sm">
-          <Monitor className="h-5 w-5 flex-shrink-0 mt-0.5" />
+          <CuteMonitorIcon className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-medium">How it works:</p>
             <ol className="list-decimal list-inside mt-1 space-y-1 text-blue-700 text-xs">
@@ -597,7 +605,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         {extensionInstalled === false && (
           <div className="p-4 rounded-lg border-2 border-dashed border-indigo-300 bg-indigo-50/50 space-y-3">
             <div className="flex items-center gap-2 text-indigo-800">
-              <Download className="h-5 w-5" />
+              <CuteDownloadIcon className="h-5 w-5" />
               <span className="font-medium">Browser Extension Required</span>
             </div>
             <p className="text-xs text-indigo-700">
@@ -619,7 +627,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
               }}
               className="w-full"
             >
-              <Smartphone className="mr-2 h-4 w-4" />
+              <CuteSmartphoneIcon className="mr-2 h-4 w-4" />
               Use QR Code Instead
             </Button>
           </div>
@@ -632,7 +640,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
               className="w-full bg-indigo-600 hover:bg-indigo-700"
               size="lg"
             >
-              <ExternalLink className="mr-2 h-5 w-5" />
+              <CuteExternalLinkIcon className="mr-2 h-5 w-5" />
               Open Discord
             </Button>
             <div className="p-3 rounded-lg bg-indigo-50 text-indigo-800 text-sm">
@@ -649,7 +657,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
         {extensionInstalled === null && (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+            <CuteLoaderIcon className="h-6 w-6 animate-spin text-indigo-600" />
           </div>
         )}
 
@@ -691,7 +699,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       )}
 
       <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 text-blue-800 text-sm">
-        <Smartphone className="h-5 w-5 flex-shrink-0 mt-0.5" />
+        <CuteSmartphoneIcon className="h-5 w-5 flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-medium">How to scan:</p>
           <ol className="list-decimal list-inside mt-1 space-y-1 text-blue-700 text-xs">
@@ -704,7 +712,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       </div>
 
       <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 text-amber-800 text-sm">
-        <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
+        <CuteAlertIcon className="h-5 w-5 flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-medium">CAPTCHA may be required</p>
           <p className="text-amber-700 text-xs mt-1">
@@ -719,7 +727,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         onClick={initiateQRLogin}
         className="w-full"
       >
-        <RefreshCw className="mr-2 h-4 w-4" />
+        <CuteRefreshIcon className="mr-2 h-4 w-4" />
         Generate New Code
       </Button>
 

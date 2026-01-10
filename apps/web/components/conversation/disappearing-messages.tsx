@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Clock, Check, ChevronRight } from 'lucide-react';
+import { CuteClockIcon, CuteCheckIcon, CuteChevronRightIcon } from '@/components/icons/cute-icons';
 import { cn } from '@/lib/utils';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
 
@@ -76,7 +76,7 @@ export function DisappearingMessagesSettings({
     // Compact inline selector for conversation header
     return (
       <div className="flex items-center gap-2">
-        <Clock className="h-4 w-4 text-muted-foreground" />
+        <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
         <select
           value={currentTimer ?? 'null'}
           onChange={(e) => {
@@ -106,7 +106,7 @@ export function DisappearingMessagesSettings({
     <div className="space-y-4">
       <div className="flex items-center gap-3 pb-2 border-b border-border">
         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-          <Clock className="h-5 w-5 text-primary" />
+          <CuteClockIcon className="h-5 w-5 text-primary" />
         </div>
         <div>
           <h3 className="font-semibold">Disappearing messages</h3>
@@ -146,7 +146,7 @@ export function DisappearingMessagesSettings({
                     ? "border-primary bg-primary"
                     : "border-muted-foreground"
                 )}>
-                  {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
+                  {isSelected && <CuteCheckIcon className="h-3 w-3 text-primary-foreground" />}
                 </div>
                 <div className="text-left">
                   <p className="font-medium">{timer.label}</p>
@@ -191,9 +191,9 @@ export function DisappearingMessagesButton({
       onClick={onClick}
       className={cn("gap-2 text-muted-foreground", className)}
     >
-      <Clock className={cn("h-4 w-4", isEnabled && "text-primary")} />
+      <CuteClockIcon className={cn("h-4 w-4", isEnabled && "text-primary")} />
       {isEnabled ? formatDisappearingTimer(currentTimer) : 'Off'}
-      <ChevronRight className="h-3 w-3" />
+      <CuteChevronRightIcon className="h-3 w-3" />
     </Button>
   );
 }

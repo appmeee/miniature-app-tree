@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Shield, Key, Download, Copy, Check, AlertTriangle, Loader2 } from 'lucide-react'
+import { CuteShieldIcon, CuteKeyIcon, CuteDownloadIcon, CuteCopyIcon, CuteCheckIcon, CuteAlertIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
 
 export type SecuritySetupPhase =
   | 'idle'
@@ -191,7 +191,7 @@ export function SecuritySetupDialog({
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                <Shield className="h-6 w-6 text-primary" />
+                <CuteShieldIcon className="h-6 w-6 text-primary" />
               </div>
               <DialogTitle className="text-center">Secure Your Messages</DialogTitle>
               <DialogDescription className="text-center">
@@ -203,7 +203,7 @@ export function SecuritySetupDialog({
 
             {displayError && (
               <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertTriangle className="h-4 w-4" />
+                <CuteAlertIcon className="h-4 w-4" />
                 {displayError}
               </div>
             )}
@@ -216,7 +216,7 @@ export function SecuritySetupDialog({
                     variant="outline"
                     onClick={() => onPhaseChange('enter_recovery')}
                   >
-                    <Key className="h-5 w-5" />
+                    <CuteKeyIcon className="h-5 w-5" />
                     <div className="text-left">
                       <div className="font-medium">Enter Recovery Key</div>
                       <div className="text-xs text-muted-foreground">
@@ -240,14 +240,14 @@ export function SecuritySetupDialog({
                     onClick={handleCreateWithGeneratedKey}
                     disabled={loading}
                   >
-                    <Shield className="h-5 w-5 text-amber-500" />
+                    <CuteShieldIcon className="h-5 w-5 text-amber-500" />
                     <div className="text-left">
                       <div className="font-medium">Reset & Create New Key</div>
                       <div className="text-xs text-muted-foreground">
                         Start fresh (old messages won't be recoverable)
                       </div>
                     </div>
-                    {loading && <Loader2 className="ml-auto h-4 w-4 animate-spin" />}
+                    {loading && <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />}
                   </Button>
                 </>
               ) : (
@@ -258,7 +258,7 @@ export function SecuritySetupDialog({
                     onClick={() => onPhaseChange('enter_passphrase')}
                     disabled={loading}
                   >
-                    <Shield className="h-5 w-5" />
+                    <CuteShieldIcon className="h-5 w-5" />
                     <div className="text-left">
                       <div className="font-medium">Create a Passphrase</div>
                       <div className="text-xs text-muted-foreground">
@@ -293,7 +293,7 @@ export function SecuritySetupDialog({
 
             {displayError && (
               <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertTriangle className="h-4 w-4" />
+                <CuteAlertIcon className="h-4 w-4" />
                 {displayError}
               </div>
             )}
@@ -340,7 +340,7 @@ export function SecuritySetupDialog({
                 onClick={handleCreateWithPassphrase}
                 disabled={loading || !passphrase || passphrase !== passphraseConfirm}
               >
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {loading ? <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Continue
               </Button>
             </DialogFooter>
@@ -359,7 +359,7 @@ export function SecuritySetupDialog({
 
             {displayError && (
               <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertTriangle className="h-4 w-4" />
+                <CuteAlertIcon className="h-4 w-4" />
                 {displayError}
               </div>
             )}
@@ -387,7 +387,7 @@ export function SecuritySetupDialog({
                 Back
               </Button>
               <Button onClick={handleRestore} disabled={loading || !recoveryKeyInput.trim()}>
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {loading ? <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Restore
               </Button>
             </DialogFooter>
@@ -399,7 +399,7 @@ export function SecuritySetupDialog({
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
-                <Key className="h-6 w-6 text-green-500" />
+                <CuteKeyIcon className="h-6 w-6 text-green-500" />
               </div>
               <DialogTitle className="text-center">Save Your Recovery Key</DialogTitle>
               <DialogDescription className="text-center">
@@ -416,11 +416,11 @@ export function SecuritySetupDialog({
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={handleCopyKey}>
-                  {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+                  {copied ? <CuteCheckIcon className="mr-2 h-4 w-4" /> : <CuteCopyIcon className="mr-2 h-4 w-4" />}
                   {copied ? 'Copied!' : 'Copy'}
                 </Button>
                 <Button variant="outline" className="flex-1" onClick={handleDownloadKey}>
-                  {downloaded ? <Check className="mr-2 h-4 w-4" /> : <Download className="mr-2 h-4 w-4" />}
+                  {downloaded ? <CuteCheckIcon className="mr-2 h-4 w-4" /> : <CuteDownloadIcon className="mr-2 h-4 w-4" />}
                   {downloaded ? 'Saved!' : 'Download'}
                 </Button>
               </div>
@@ -448,7 +448,7 @@ export function SecuritySetupDialog({
               </DialogDescription>
             </DialogHeader>
             <div className="flex justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <CuteLoaderIcon className="h-8 w-8 animate-spin text-primary" />
             </div>
           </>
         )
@@ -458,7 +458,7 @@ export function SecuritySetupDialog({
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
-                <Check className="h-6 w-6 text-green-500" />
+                <CuteCheckIcon className="h-6 w-6 text-green-500" />
               </div>
               <DialogTitle className="text-center">All Set!</DialogTitle>
               <DialogDescription className="text-center">
@@ -478,7 +478,7 @@ export function SecuritySetupDialog({
           <>
             <DialogHeader>
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-                <AlertTriangle className="h-6 w-6 text-destructive" />
+                <CuteAlertIcon className="h-6 w-6 text-destructive" />
               </div>
               <DialogTitle className="text-center">Something Went Wrong</DialogTitle>
               <DialogDescription className="text-center">

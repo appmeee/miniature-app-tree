@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ImageIcon, Loader2, AlertCircle } from 'lucide-react';
+import { CuteImageIcon, CuteLoaderIcon, CuteAlertIcon } from '@/components/icons/cute-icons';
 
 interface EncryptionInfo {
   key: {
@@ -231,7 +231,7 @@ export function EncryptedMedia({
   if (loading) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <CuteLoaderIcon className="h-4 w-4 animate-spin" />
         <span>Decrypting...</span>
       </div>
     );
@@ -240,7 +240,7 @@ export function EncryptedMedia({
   if (error) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-destructive/10 rounded-lg text-destructive text-xs">
-        <AlertCircle className="h-4 w-4" />
+        <CuteAlertIcon className="h-4 w-4" />
         <span>Failed to decrypt image</span>
       </div>
     );
@@ -249,7 +249,7 @@ export function EncryptedMedia({
   if (!blobUrl) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
-        <ImageIcon className="h-4 w-4" />
+        <CuteImageIcon className="h-4 w-4" />
         <span>Encrypted image</span>
       </div>
     );

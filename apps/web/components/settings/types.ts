@@ -1,0 +1,48 @@
+/**
+ * Settings Modal Types
+ *
+ * Shared types for settings components
+ */
+
+import type { ReactNode } from 'react'
+import type { ControlMode, AgentAction } from '@prisma/client'
+
+export interface SettingsModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialTab?: SettingsTab
+}
+
+export type SettingsTab =
+  | 'profile'
+  | 'channels'
+  | 'preferences'
+  | 'notifications'
+  | 'security'
+  | 'automation'
+  | 'agent'
+
+export interface ChannelConfig {
+  id: string
+  name: string
+  icon: React.ComponentType<{ className?: string }>
+  bridgeType: 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'signal' | 'gmail' | 'outlook' | null
+  description: string
+}
+
+export interface ModeConfig {
+  label: string
+  description: string
+  icon: ReactNode
+  gradient: string
+  features: string[]
+}
+
+export interface AgentFeature {
+  action: AgentAction
+  label: string
+  description: string
+  icon: ReactNode
+}
+
+export type ModeConfigRecord = Record<ControlMode, ModeConfig>

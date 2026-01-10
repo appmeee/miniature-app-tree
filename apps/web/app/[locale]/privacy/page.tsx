@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { CuteArrowLeftIcon } from '@/components/icons/cute-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 
 export default function PrivacyPage() {
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-            <ArrowLeft className="h-4 w-4" />
+            <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
           </Link>
           <AppLogo size="sm" />

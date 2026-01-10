@@ -4,14 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { PendingActionsPanel } from '@/components/agent/approval'
 import {
-  ChevronLeft,
-  Activity,
-  MessageSquare,
-  Zap,
-  Filter,
-  Bot,
-  Sparkles,
-} from 'lucide-react'
+  CuteChevronLeftIcon,
+  CuteActivityIcon,
+  CuteMessageSquareIcon,
+  CuteZapIcon,
+  CuteFilterIcon,
+  CuteBotIcon,
+  CuteSparklesIcon,
+} from '@/components/icons/cute-icons'
 import { cn } from '@/lib/utils'
 
 // ============================================
@@ -127,7 +127,7 @@ export function PriorityRadar({
                 onClick={onClose}
                 className="h-8 w-8 -mr-2 -mt-1 text-gray-400 hover:text-gray-100"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <CuteChevronLeftIcon className="h-4 w-4" />
               </Button>
             </div>
 
@@ -187,7 +187,7 @@ function PriorityList({
   if (items.length === 0) {
     return (
       <div className="text-center py-8 text-gray-500">
-        <Zap className="h-8 w-8 mx-auto mb-2 opacity-50" />
+        <CuteZapIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
         <p className="text-sm">Run /prioritize to analyze your inbox</p>
       </div>
     )
@@ -233,7 +233,7 @@ function ActionsList({ items }: { items: RadarAction[] }) {
   if (items.length === 0) {
     return (
       <div className="text-center py-8 text-gray-500">
-        <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
+        <CuteActivityIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
         <p className="text-sm">Run /actions to extract tasks</p>
       </div>
     )
@@ -272,7 +272,7 @@ function SummaryView({ summary }: { summary: RadarSummary | null }) {
   if (!summary) {
     return (
       <div className="text-center py-8 text-gray-500">
-        <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+        <CuteMessageSquareIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
         <p className="text-sm">Run /summarize to get an overview</p>
       </div>
     )
@@ -342,7 +342,7 @@ function AIActionsPanel({
   return (
     <div className="mt-8 p-4 rounded-xl bg-gradient-to-br from-teal-500/10 to-cyan-500/10 border border-teal-500/20">
       <div className="flex items-center gap-2 mb-3">
-        <Sparkles className="h-5 w-5 text-teal-400" />
+        <CuteSparklesIcon className="h-5 w-5 text-teal-400" />
         <span className="font-semibold text-sm">AI Assistant</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -352,7 +352,7 @@ function AIActionsPanel({
           onClick={() => onAICommand('prioritize')}
           className="justify-start text-xs"
         >
-          <Zap className="h-3 w-3 mr-2" />
+          <CuteZapIcon className="h-3 w-3 mr-2" />
           Prioritize
         </Button>
         <Button
@@ -361,7 +361,7 @@ function AIActionsPanel({
           onClick={() => onAICommand('summarize')}
           className="justify-start text-xs"
         >
-          <MessageSquare className="h-3 w-3 mr-2" />
+          <CuteMessageSquareIcon className="h-3 w-3 mr-2" />
           Summarize
         </Button>
         <Button
@@ -370,7 +370,7 @@ function AIActionsPanel({
           onClick={() => onAICommand('actions')}
           className="justify-start text-xs"
         >
-          <Activity className="h-3 w-3 mr-2" />
+          <CuteActivityIcon className="h-3 w-3 mr-2" />
           Extract Actions
         </Button>
         <Button
@@ -379,7 +379,7 @@ function AIActionsPanel({
           onClick={() => onAICommand('reply')}
           className="justify-start text-xs"
         >
-          <Filter className="h-3 w-3 mr-2" />
+          <CuteFilterIcon className="h-3 w-3 mr-2" />
           Smart Reply
         </Button>
       </div>
@@ -392,7 +392,7 @@ function AIActionsPanel({
           onClick={() => onModeChange('pending')}
           className="w-full mt-3 justify-center text-xs"
         >
-          <Bot className="h-3 w-3 mr-2" />
+          <CuteBotIcon className="h-3 w-3 mr-2" />
           View Pending ({pendingActionsCount})
         </Button>
       )}

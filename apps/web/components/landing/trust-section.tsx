@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Github } from 'lucide-react';
+import { CuteCheckCircleIcon, CuteGithubIcon } from '@/components/icons/cute-icons';
 import { SlackIcon, GmailIcon, DiscordIcon, WhatsAppIcon, IMessageIcon } from '@/components/icons/channel-icons';
 import {
     CuteEyeIcon,
@@ -69,7 +69,7 @@ export function StarLightTrust() {
                                     </div>
                                     {activeLevel === i && (
                                         <motion.div layoutId="check" transition={{ duration: 0.2 }}>
-                                            <CheckCircle2 className={`w-5 h-5 ${level.color}`} />
+                                            <CuteCheckCircleIcon className={`w-5 h-5 ${level.color}`} />
                                         </motion.div>
                                     )}
                                 </div>
@@ -118,7 +118,7 @@ export function StarLightTrust() {
                     <div className="flex items-center gap-2"><DiscordIcon size={24} /> Discord</div>
                     <div className="flex items-center gap-2"><WhatsAppIcon size={24} /> WhatsApp</div>
                     <div className="flex items-center gap-2"><IMessageIcon size={24} /> iMessage</div>
-                    <div className="flex items-center gap-2"><Github className="w-6 h-6" /> GitHub</div>
+                    <div className="flex items-center gap-2"><CuteGithubIcon className="w-6 h-6" /> GitHub</div>
                 </div>
 
                 <p className="text-slate-500 text-sm mb-8">

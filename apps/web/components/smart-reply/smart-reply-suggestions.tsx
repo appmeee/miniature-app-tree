@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Sparkles, ThumbsUp, ThumbsDown, Copy, Send } from 'lucide-react';
+import { CuteSparklesIcon, CuteThumbsUpIcon, CuteThumbsDownIcon, CuteCopyIcon, CuteSendIcon } from '@/components/icons/cute-icons';
 import { toast } from 'sonner';
 
 interface SmartReplySuggestion {
@@ -101,7 +101,7 @@ export function SmartReplySuggestions({
       {/* Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Sparkles className="h-5 w-5 text-purple-500" />
+          <CuteSparklesIcon className="h-5 w-5 text-purple-500" />
           <span className="font-semibold">Smart Reply</span>
         </div>
 
@@ -169,7 +169,7 @@ export function SmartReplySuggestions({
                       className="h-8 w-8"
                       onClick={() => handleFeedback(suggestion.id, 'helpful')}
                     >
-                      <ThumbsUp className="h-4 w-4" />
+                      <CuteThumbsUpIcon className="h-4 w-4" />
                     </Button>
 
                     <Button
@@ -178,7 +178,7 @@ export function SmartReplySuggestions({
                       className="h-8 w-8"
                       onClick={() => handleFeedback(suggestion.id, 'not_helpful')}
                     >
-                      <ThumbsDown className="h-4 w-4" />
+                      <CuteThumbsDownIcon className="h-4 w-4" />
                     </Button>
 
                     <Button
@@ -187,7 +187,7 @@ export function SmartReplySuggestions({
                       className="h-8 w-8"
                       onClick={() => copyToClipboard(suggestion.suggestion)}
                     >
-                      <Copy className="h-4 w-4" />
+                      <CuteCopyIcon className="h-4 w-4" />
                     </Button>
 
                     <Button
@@ -196,7 +196,7 @@ export function SmartReplySuggestions({
                       className="h-8 w-8"
                       onClick={() => handleSelectReply(suggestion)}
                     >
-                      <Send className="h-4 w-4" />
+                      <CuteSendIcon className="h-4 w-4" />
                     </Button>
 
                     {onSendReply && (

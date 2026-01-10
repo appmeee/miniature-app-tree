@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Loader2, Monitor, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
+import { CuteLoaderIcon, CuteMonitorIcon, CuteCheckCircleIcon, CuteXCircleIcon, CuteRefreshIcon } from '@/components/icons/cute-icons'
 
 interface DesktopConnectionProps {
   apiKey: string;
@@ -58,7 +58,7 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
     <Card className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Monitor className="h-5 w-5" />
+          <CuteMonitorIcon className="h-5 w-5" />
           <h3 className="font-semibold">Desktop Connection</h3>
         </div>
         <Badge
@@ -67,12 +67,12 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
         >
           {connected ? (
             <React.Fragment>
-              <CheckCircle className="h-3 w-3" />
+              <CuteCheckCircleIcon className="h-3 w-3" />
               Connected
             </React.Fragment>
           ) : (
             <React.Fragment>
-              <XCircle className="h-3 w-3" />
+              <CuteXCircleIcon className="h-3 w-3" />
               Disconnected
             </React.Fragment>
           )}
@@ -85,17 +85,17 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="flex items-center gap-2">
               {permissions.hasFullDiskAccess ? (
-                <CheckCircle className="h-3 w-3 text-green-500" />
+                <CuteCheckCircleIcon className="h-3 w-3 text-green-500" />
               ) : (
-                <XCircle className="h-3 w-3 text-red-500" />
+                <CuteXCircleIcon className="h-3 w-3 text-red-500" />
               )}
               <span>Full Disk Access</span>
             </div>
             <div className="flex items-center gap-2">
               {permissions.hasAutomationPermission ? (
-                <CheckCircle className="h-3 w-3 text-green-500" />
+                <CuteCheckCircleIcon className="h-3 w-3 text-green-500" />
               ) : (
-                <XCircle className="h-3 w-3 text-red-500" />
+                <CuteXCircleIcon className="h-3 w-3 text-red-500" />
               )}
               <span>Messages Automation</span>
             </div>
@@ -128,12 +128,12 @@ export function DesktopConnection({ apiKey, onMessagesReceived }: DesktopConnect
         >
           {loading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CuteLoaderIcon className="mr-2 h-4 w-4 animate-spin" />
               Loading messages...
             </>
           ) : (
             <>
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <CuteRefreshIcon className="mr-2 h-4 w-4" />
               Refresh Messages
             </>
           )}

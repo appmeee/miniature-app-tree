@@ -32,9 +32,9 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import {
-  ChevronLeft, ChevronRight,
-  Maximize2, Minimize2,
-} from 'lucide-react'
+  CuteChevronLeftIcon, CuteChevronRightIcon,
+  CuteMaximize2Icon, CuteMinimize2Icon,
+} from '@/components/icons/cute-icons'
 import { useRouter, useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -47,7 +47,7 @@ import {
   useUIState,
   useAppActions,
 } from '@/stores/app-store'
-import { BarChart3, Settings, User } from 'lucide-react'
+import { CuteBarChartIcon, CuteSettingsIcon, CuteUserIcon } from '@/components/icons/cute-icons'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -259,7 +259,7 @@ export default function Home() {
       id: 'status',
       title: 'System Status',
       description: 'View service health and bridge status',
-      icon: BarChart3,
+      icon: CuteBarChartIcon,
       action: () => router.push(`/${locale}/status`),
       category: 'Navigation',
       keywords: ['status', 'health', 'services', 'bridges', 'operational', 'outage']
@@ -268,7 +268,7 @@ export default function Home() {
       id: 'settings',
       title: 'Settings',
       description: 'Manage your account and preferences',
-      icon: Settings,
+      icon: CuteSettingsIcon,
       action: () => {
         setSettingsTab('preferences')
         setSettingsOpen(true)
@@ -280,7 +280,7 @@ export default function Home() {
       id: 'profile',
       title: 'Profile',
       description: 'View and edit your profile',
-      icon: User,
+      icon: CuteUserIcon,
       action: () => {
         setSettingsTab('profile')
         setSettingsOpen(true)
@@ -825,7 +825,7 @@ export default function Home() {
                                 : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
                             )}
                           >
-                            <ChevronLeft className="h-3 w-3" />
+                            <CuteChevronLeftIcon className="h-3 w-3" />
                           </Button>
                         )}
                         <Inbox
@@ -858,7 +858,7 @@ export default function Home() {
                             onClick={() => setInboxCollapsed(false)}
                             className="h-8 w-8 text-gray-400 hover:text-gray-100"
                           >
-                            <ChevronRight className="h-4 w-4" />
+                            <CuteChevronRightIcon className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent side="right">Expand inbox</TooltipContent>
@@ -883,7 +883,7 @@ export default function Home() {
                             onClick={() => setSelectedConversation(undefined)}
                             className="bg-gray-900/50 backdrop-blur-sm"
                           >
-                            <ChevronLeft className="h-4 w-4" />
+                            <CuteChevronLeftIcon className="h-4 w-4" />
                           </Button>
                         </div>
                       )}
@@ -899,7 +899,7 @@ export default function Home() {
                                 onClick={() => setConversationMaximized(!conversationMaximized)}
                                 className="bg-gray-900/50 backdrop-blur-sm"
                               >
-                                {conversationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                                {conversationMaximized ? <CuteMinimize2Icon className="h-4 w-4" /> : <CuteMaximize2Icon className="h-4 w-4" />}
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>

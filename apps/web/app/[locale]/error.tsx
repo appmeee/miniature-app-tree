@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, RefreshCw, Home } from 'lucide-react'
+import { CuteAlertIcon, CuteRefreshIcon, CuteHomeIcon } from '@/components/icons/cute-icons'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 
@@ -27,7 +27,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 p-4">
       <div className="max-w-md w-full text-center space-y-6">
         <div className="mx-auto w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center">
-          <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
+          <CuteAlertIcon className="h-8 w-8 text-red-600 dark:text-red-400" />
         </div>
 
         <div className="space-y-2">
@@ -57,7 +57,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
         <div className="flex items-center justify-center gap-3">
           <Button onClick={reset} variant="default" className="gap-2">
-            <RefreshCw className="h-4 w-4" />
+            <CuteRefreshIcon className="h-4 w-4" />
             Try again
           </Button>
           <Button
@@ -65,7 +65,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             variant="outline"
             className="gap-2"
           >
-            <Home className="h-4 w-4" />
+            <CuteHomeIcon className="h-4 w-4" />
             Go home
           </Button>
         </div>
