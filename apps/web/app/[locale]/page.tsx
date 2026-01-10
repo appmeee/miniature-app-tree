@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Menu, X, Download, ExternalLink } from 'lucide-react';
+import { CuteMenuIcon, CuteXIcon, CuteDownloadIcon, CuteExternalLinkIcon } from '@/components/icons/cute-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AppLogo as AppMeeeIcon, AppLogo } from '@/components/icons/app-logo';
 import {
@@ -72,7 +72,7 @@ function WebLandingPage() {
               </Link>
               <Link href="/download">
                 <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-slate-200 font-semibold border-0">
-                  <Download className="w-4 h-4 mr-2" />
+                  <CuteDownloadIcon className="w-4 h-4 mr-2" />
                   Download
                 </Button>
               </Link>
@@ -84,7 +84,7 @@ function WebLandingPage() {
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
-                {mobileMenuOpen ? <X /> : <Menu />}
+                {mobileMenuOpen ? <CuteXIcon /> : <CuteMenuIcon />}
               </button>
             </div>
           </div>
@@ -155,7 +155,7 @@ function WebLandingPage() {
             <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Terms</Link>
             <a href="https://github.com/appmeee" className="min-h-[44px] px-2 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors">
-              GitHub <ExternalLink className="w-3 h-3" />
+              GitHub <CuteExternalLinkIcon className="w-3 h-3" />
             </a>
           </div>
         </div>

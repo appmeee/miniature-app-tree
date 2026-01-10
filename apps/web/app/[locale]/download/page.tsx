@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  ArrowLeft,
-  Apple,
-  CheckCircle2,
-  Loader2,
-  Mail,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+  CuteArrowLeftIcon,
+  CuteAppleIcon,
+  CuteCheckCircleIcon,
+  CuteLoaderIcon,
+  CuteMailIcon,
+  CuteSparklesIcon,
+  CuteUsersIcon,
+} from '@/components/icons/cute-icons';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 
@@ -64,7 +64,7 @@ export default function DownloadPage() {
       <header className="border-b border-slate-200 dark:border-white/5">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-            <ArrowLeft className="h-4 w-4" />
+            <CuteArrowLeftIcon className="h-4 w-4" />
             <span className="text-sm">Back to AppMeee</span>
           </Link>
         </div>
@@ -92,7 +92,7 @@ export default function DownloadPage() {
 
           {/* Coming Soon Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-sm font-medium mb-12">
-            <Sparkles className="h-4 w-4" />
+            <CuteSparklesIcon className="h-4 w-4" />
             Coming Soon
           </div>
 
@@ -133,12 +133,12 @@ export default function DownloadPage() {
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        <CuteLoaderIcon className="h-4 w-4 animate-spin mr-2" />
                         Joining...
                       </>
                     ) : (
                       <>
-                        <Mail className="h-4 w-4 mr-2" />
+                        <CuteMailIcon className="h-4 w-4 mr-2" />
                         Join Waitlist
                       </>
                     )}
@@ -156,7 +156,7 @@ export default function DownloadPage() {
                 className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg"
               >
                 <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                  <CuteCheckCircleIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
                   You&apos;re on the list!
@@ -166,7 +166,7 @@ export default function DownloadPage() {
                 </p>
                 {position && (
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 text-sm font-medium">
-                    <Users className="h-4 w-4" />
+                    <CuteUsersIcon className="h-4 w-4" />
                     #{position} on the waitlist
                   </div>
                 )}
@@ -177,7 +177,7 @@ export default function DownloadPage() {
           {/* Platform Badge */}
           <div className="flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500 mb-12">
             <span className="flex items-center gap-2">
-              <Apple className="h-5 w-5" />
+              <CuteAppleIcon className="h-5 w-5" />
               macOS
             </span>
             <span>•</span>
@@ -198,7 +198,7 @@ export default function DownloadPage() {
                   transition={{ delay: 0.1 + i * 0.05 }}
                   className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-transparent"
                 >
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
+                  <CuteCheckCircleIcon className="h-5 w-5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
                   <span className="text-slate-700 dark:text-gray-300">{feature}</span>
                 </motion.div>
               ))}

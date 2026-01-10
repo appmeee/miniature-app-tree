@@ -13,16 +13,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  Video,
-  X,
-  Loader2,
-  Plus,
-  Sparkles,
-} from 'lucide-react'
+  CuteCalendarIcon,
+  CuteClockIcon,
+  CuteMapPinIcon,
+  CuteUsersIcon,
+  CuteVideoIcon,
+  CuteXIcon,
+  CuteLoaderIcon,
+  CutePlusIcon,
+  CuteSparklesIcon,
+} from '@/components/icons/cute-icons'
 import { format, addHours, setMinutes, setHours } from 'date-fns'
 import { toast } from 'sonner'
 import { useCalendar } from '@/hooks/use-calendar'
@@ -188,11 +188,11 @@ export function CreateEventModal({
       <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-background/95 backdrop-blur-xl border-border/50">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
-            <Calendar className="h-5 w-5 text-teal-500" />
+            <CuteCalendarIcon className="h-5 w-5 text-teal-500" />
             Create Event
             {initialData?.title && (
               <span className="flex items-center gap-1 text-xs font-normal text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full">
-                <Sparkles className="h-3 w-3" />
+                <CuteSparklesIcon className="h-3 w-3" />
                 AI Suggested
               </span>
             )}
@@ -215,7 +215,7 @@ export function CreateEventModal({
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-1">
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
+                <CuteCalendarIcon className="h-3 w-3" />
                 Date
               </label>
               <Input
@@ -228,7 +228,7 @@ export function CreateEventModal({
             </div>
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+                <CuteClockIcon className="h-3 w-3" />
                 Start
               </label>
               <Input
@@ -241,7 +241,7 @@ export function CreateEventModal({
             </div>
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1">
-                <Clock className="h-3 w-3" />
+                <CuteClockIcon className="h-3 w-3" />
                 End
               </label>
               <Input
@@ -284,7 +284,7 @@ export function CreateEventModal({
           {/* Location */}
           <div>
             <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1">
-              <MapPin className="h-3 w-3" />
+              <CuteMapPinIcon className="h-3 w-3" />
               Location
             </label>
             <Input
@@ -307,7 +307,7 @@ export function CreateEventModal({
                   : "bg-muted/30 text-muted-foreground hover:bg-muted/50 border border-transparent"
               )}
             >
-              <Video className="h-4 w-4" />
+              <CuteVideoIcon className="h-4 w-4" />
               <span>Add Google Meet</span>
               {addMeetLink && (
                 <span className="ml-auto text-xs opacity-60">Enabled</span>
@@ -318,7 +318,7 @@ export function CreateEventModal({
           {/* Attendees */}
           <div>
             <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1">
-              <Users className="h-3 w-3" />
+              <CuteUsersIcon className="h-3 w-3" />
               Attendees
             </label>
             <div className="flex gap-2">
@@ -341,7 +341,7 @@ export function CreateEventModal({
                 onClick={handleAddAttendee}
                 disabled={!attendeesInput.includes('@')}
               >
-                <Plus className="h-4 w-4" />
+                <CutePlusIcon className="h-4 w-4" />
               </Button>
             </div>
 
@@ -363,7 +363,7 @@ export function CreateEventModal({
                         onClick={() => handleRemoveAttendee(email)}
                         className="text-muted-foreground hover:text-foreground"
                       >
-                        <X className="h-3 w-3" />
+                        <CuteXIcon className="h-3 w-3" />
                       </button>
                     </motion.div>
                   ))}
@@ -399,12 +399,12 @@ export function CreateEventModal({
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <CuteLoaderIcon className="h-4 w-4 animate-spin" />
                 Creating...
               </>
             ) : (
               <>
-                <Calendar className="h-4 w-4" />
+                <CuteCalendarIcon className="h-4 w-4" />
                 Create Event
               </>
             )}

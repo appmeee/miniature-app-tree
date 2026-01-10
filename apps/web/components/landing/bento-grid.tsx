@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Terminal, Clock } from 'lucide-react';
+import { CuteTerminalIcon, CuteClockIcon } from '@/components/icons/cute-icons';
 import {
     CuteLightningIcon,
     CuteEncryptionIcon,
@@ -46,12 +46,12 @@ const features = [
         key: 'summary',
         title: 'Thread Summarization',
         desc: 'Turn a 200-message Slack thread into 3 bullet points.',
-        icon: Terminal,
+        icon: CuteTerminalIcon,
         colSpan: 'md:col-span-2',
         gradient: 'from-purple-500/20 to-pink-600/20',
         border: 'border-purple-500/20',
         text: 'text-purple-400',
-        isCuteIcon: false
+        isCuteIcon: true
     },
 ];
 
@@ -74,7 +74,7 @@ export function StarLightBento() {
                         viewport={{ once: true }}
                         className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-4 shadow-sm"
                     >
-                        <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        <CuteClockIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                         <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Time Reclaimed: 3h/day</span>
                     </motion.div>
 
