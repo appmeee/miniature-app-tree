@@ -125,22 +125,28 @@ export class MautrixImessageService extends EventEmitter {
    * Update the mautrix-imessage configuration
    */
   private async updateConfig(config: MautrixImessageConfig): Promise<void> {
-    // Load template config from resources
+    // Load template config from resources - ALWAYS load this first
     const templatePath = path.join(
       path.dirname(this.binaryPath),
       'config.yaml'
     );
 
+    // Always load template to get authoritative values (tokens, secrets from CI/CD)
+    let templateData: Record<string, unknown> | null = null;
+    if (fs.existsSync(templatePath)) {
+      const templateContent = fs.readFileSync(templatePath, 'utf8');
+      templateData = yaml.parse(templateContent) as Record<string, unknown>;
+    }
+
     let configData: Record<string, unknown>;
 
     if (fs.existsSync(this.configPath)) {
-      // Load existing config
+      // Load existing user config
       const existingConfig = fs.readFileSync(this.configPath, 'utf8');
       configData = yaml.parse(existingConfig) as Record<string, unknown>;
-    } else if (fs.existsSync(templatePath)) {
-      // Load template config
-      const templateConfig = fs.readFileSync(templatePath, 'utf8');
-      configData = yaml.parse(templateConfig) as Record<string, unknown>;
+    } else if (templateData) {
+      // No user config - use template
+      configData = templateData;
     } else {
       throw new Error('No configuration template found');
     }
@@ -149,15 +155,40 @@ export class MautrixImessageService extends EventEmitter {
     const homeserver = configData.homeserver as Record<string, unknown>;
     homeserver.address = config.homeserverUrl;
     homeserver.domain = config.serverName;
-    // websocket_proxy is set in the config template - don't override it here
-    // The desktop bridge requires wsproxy since Synapse can't reach the local bridge
+
+    // ALWAYS sync critical values from template (authoritative source from CI/CD)
+    // These secrets should always come from the template, not user config
+    const templateHomeserver = templateData?.homeserver as Record<string, unknown> | undefined;
+
+    // sync_proxy_shared_secret: Required for MSC2409/MSC3202 to-device messages via websocket
+    // Priority: env var > template (authoritative)
+    const envSecret = process.env.SYNC_PROXY_SHARED_SECRET;
+    if (envSecret) {
+      homeserver.sync_proxy_shared_secret = envSecret;
+    } else if (templateHomeserver?.sync_proxy_shared_secret) {
+      homeserver.sync_proxy_shared_secret = templateHomeserver.sync_proxy_shared_secret;
+    }
+
+    // Also sync websocket_proxy from template if not set
+    if (!homeserver.websocket_proxy && templateHomeserver?.websocket_proxy) {
+      homeserver.websocket_proxy = templateHomeserver.websocket_proxy;
+    }
+
+    // Sync appservice tokens from template (these are the registration tokens)
+    const appservice = configData.appservice as Record<string, unknown>;
+    const templateAppservice = templateData?.appservice as Record<string, unknown> | undefined;
+    if (templateAppservice?.as_token) {
+      appservice.as_token = templateAppservice.as_token;
+    }
+    if (templateAppservice?.hs_token) {
+      appservice.hs_token = templateAppservice.hs_token;
+    }
 
     // Update bridge user
     const bridge = configData.bridge as Record<string, unknown>;
     bridge.user = config.matrixUserId;
 
     // Update database path to use data directory
-    const appservice = configData.appservice as Record<string, unknown>;
     const database = appservice.database as Record<string, unknown>;
     database.uri = `file:${path.join(this.dataDir, 'mautrix-imessage.db')}?_txlock=immediate`;
 
