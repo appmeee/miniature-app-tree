@@ -112,6 +112,9 @@ export class MautrixImessageService extends EventEmitter {
       throw new Error(`mautrix-imessage binary not found at ${this.binaryPath}`);
     }
 
+    // Store config for future use (so start() can access it for migrations)
+    this.store.set('matrixConfig', config);
+
     // Create or update configuration
     await this.updateConfig(config);
 
@@ -119,6 +122,13 @@ export class MautrixImessageService extends EventEmitter {
     await this.start();
 
     console.log('[Mautrix iMessage] Service initialized');
+  }
+
+  /**
+   * Get stored Matrix config (for config migrations on restart)
+   */
+  private getStoredConfig(): MautrixImessageConfig | null {
+    return this.store.get('matrixConfig', null) as MautrixImessageConfig | null;
   }
 
   /**
@@ -134,8 +144,13 @@ export class MautrixImessageService extends EventEmitter {
     // Always load template to get authoritative values (tokens, secrets from CI/CD)
     let templateData: Record<string, unknown> | null = null;
     if (fs.existsSync(templatePath)) {
+      console.log('[Mautrix iMessage] Loading template config from:', templatePath);
       const templateContent = fs.readFileSync(templatePath, 'utf8');
       templateData = yaml.parse(templateContent) as Record<string, unknown>;
+      const templateHs = templateData?.homeserver as Record<string, unknown> | undefined;
+      console.log('[Mautrix iMessage] Template has sync_proxy_shared_secret:', !!templateHs?.sync_proxy_shared_secret);
+    } else {
+      console.warn('[Mautrix iMessage] Template config not found at:', templatePath);
     }
 
     let configData: Record<string, unknown>;
@@ -162,11 +177,18 @@ export class MautrixImessageService extends EventEmitter {
 
     // sync_proxy_shared_secret: Required for MSC2409/MSC3202 to-device messages via websocket
     // Priority: env var > template (authoritative)
+    // This MUST be synced on every startup to ensure config migrations work
     const envSecret = process.env.SYNC_PROXY_SHARED_SECRET;
     if (envSecret) {
+      console.log('[Mautrix iMessage] Using sync_proxy_shared_secret from environment');
       homeserver.sync_proxy_shared_secret = envSecret;
     } else if (templateHomeserver?.sync_proxy_shared_secret) {
+      console.log('[Mautrix iMessage] Migrating sync_proxy_shared_secret from template');
       homeserver.sync_proxy_shared_secret = templateHomeserver.sync_proxy_shared_secret;
+    } else {
+      console.warn('[Mautrix iMessage] WARNING: No sync_proxy_shared_secret found in template or env!');
+      console.warn('[Mautrix iMessage] Template path:', path.join(path.dirname(this.binaryPath), 'config.yaml'));
+      console.warn('[Mautrix iMessage] Template homeserver:', JSON.stringify(templateHomeserver, null, 2));
     }
 
     // Also sync websocket_proxy from template if not set
@@ -216,6 +238,16 @@ export class MautrixImessageService extends EventEmitter {
     }
 
     console.log('[Mautrix iMessage] Starting bridge...');
+
+    // Run config migration on every start to ensure new secrets/settings are synced
+    // This is critical for picking up changes from app updates
+    const storedConfig = this.getStoredConfig();
+    if (storedConfig) {
+      console.log('[Mautrix iMessage] Running config migration before start...');
+      await this.updateConfig(storedConfig);
+    } else {
+      console.warn('[Mautrix iMessage] No stored config found - skipping migration');
+    }
 
     // Set DYLD_LIBRARY_PATH for libolm
     const libPath = path.dirname(this.binaryPath);

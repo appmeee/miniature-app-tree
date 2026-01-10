@@ -59,6 +59,9 @@ export class EncryptionService extends EventEmitter {
       // Set up key backup
       await this.setupKeyBackup();
 
+      // Trust bridge bot devices for key sharing
+      await this.trustBridgeBotDevices();
+
       this.isInitialized = true;
       this.emit('initialized');
       console.log('Encryption service initialized');
@@ -222,6 +225,81 @@ export class EncryptionService extends EventEmitter {
       console.warn('Key backup setup failed:', error);
       // Non-fatal - can still encrypt/decrypt without backup
     }
+  }
+
+  /**
+   * Trust bridge bot devices so they can receive Megolm session keys
+   * This enables the iMessage bridge to decrypt messages from the desktop app
+   */
+  private async trustBridgeBotDevices(): Promise<void> {
+    if (!this.client) return;
+
+    const crypto = this.client.getCrypto();
+    if (!crypto) {
+      console.log('[Encryption] Crypto not available, skipping bridge bot trust');
+      return;
+    }
+
+    // Bridge bot user IDs - these need to receive our encryption keys
+    const bridgeBotUserIds = [
+      '@imessagebot:appmeee.com',
+      '@whatsappbot:appmeee.com',
+      '@discordbot:appmeee.com',
+      '@slackbot:appmeee.com',
+      '@signalbot:appmeee.com',
+      '@telegrambot:appmeee.com',
+    ];
+
+    console.log('[Encryption] Trusting bridge bot devices for key sharing...');
+
+    for (const botUserId of bridgeBotUserIds) {
+      try {
+        // Get the bot's devices - force refresh from server
+        const deviceInfo = await crypto.getUserDeviceInfo([botUserId], true);
+        const botDevices = deviceInfo.get(botUserId);
+
+        if (!botDevices || botDevices.size === 0) {
+          // This is normal - not all bridges may be running
+          continue;
+        }
+
+        console.log(`[Encryption] Found ${botDevices.size} device(s) for ${botUserId}`);
+
+        for (const [deviceId] of botDevices) {
+          try {
+            // Check current verification status
+            const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+            const isLocallyVerified = status?.localVerified;
+
+            if (status?.crossSigningVerified || isLocallyVerified) {
+              console.log(`[Encryption] Device ${deviceId} for ${botUserId} already verified`);
+              continue;
+            }
+
+            // Mark the device as locally verified (trusted)
+            // This tells the SDK to share encryption keys with this device
+            console.log(`[Encryption] Marking device ${deviceId} as trusted for ${botUserId}...`);
+            await crypto.setDeviceVerified(botUserId, deviceId, true);
+
+            // Verify it worked
+            const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+            const nowVerified = newStatus?.localVerified;
+            if (nowVerified) {
+              console.log(`[Encryption] Device ${deviceId} marked as verified ✓`);
+            } else {
+              console.warn(`[Encryption] Device ${deviceId} verification may not have worked`);
+            }
+          } catch (deviceErr) {
+            console.warn(`[Encryption] Failed to verify device ${deviceId}:`, deviceErr);
+          }
+        }
+      } catch (err) {
+        // Silently skip bots that don't exist (not all bridges may be running)
+        console.debug(`[Encryption] Could not get devices for ${botUserId}`);
+      }
+    }
+
+    console.log('[Encryption] Bridge bot trust setup complete');
   }
 
   /**
