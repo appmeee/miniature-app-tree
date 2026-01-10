@@ -42,10 +42,18 @@ jobs:
 
       - name: Trigger broadcast
         if: steps.changes.outputs.should_broadcast == 'true'
+        env:
+          APP_URL: ${{ secrets.APP_URL || 'https://appmeee.com' }}
+          BROADCAST_TOKEN: ${{ secrets.BROADCAST_API_TOKEN }}
         run: |
-          curl -X POST "${{ secrets.APP_URL }}/api/admin/broadcast/tos-update" \
+          if [ -z "$BROADCAST_TOKEN" ]; then
+            echo "BROADCAST_API_TOKEN not configured - skipping broadcast"
+            exit 0
+          fi
+
+          curl -X POST "${APP_URL}/api/admin/broadcast/tos-update" \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${{ secrets.BROADCAST_API_TOKEN }}" \
+            -H "Authorization: Bearer ${BROADCAST_TOKEN}" \
             -d '{
               "effectiveDate": "${{ steps.date.outputs.effective_date }}",
               "termsChanged": ${{ steps.changes.outputs.terms_changed > 0 }},
