@@ -468,24 +468,10 @@ export function useBridgeBase({
     return responsePromise;
   }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk, reconnect]);
 
-  // Refresh status for this bridge
+  // Refresh status for this bridge by asking the bridge bot directly
+  // This is more reliable than checking room state, which only shows rooms exist
   const refreshStatus = useCallback(async () => {
     if (!client) return;
-
-    const sdk = await loadSdk();
-
-    // Protocol IDs used in m.bridge state events by mautrix bridges
-    // These match the bridge's network connector ID, not the implementation language
-    const protocolIds: Record<BridgeType, string> = {
-      discord: 'discord',
-      slack: 'slack',
-      whatsapp: 'whatsapp',
-      signal: 'signal',
-      imessage: 'imessage',
-      googlemessages: 'gmessages',
-      googlevoice: 'gvoice',
-      linkedin: 'linkedin',
-    };
 
     try {
       // For iMessage, check Electron API status (not database or room state)
@@ -512,99 +498,93 @@ export function useBridgeBase({
         } catch (err) {
           console.warn('[Matrix] Failed to check iMessage Electron status:', err);
         }
-        return; // Always return for iMessage - don't use room state
+        return; // Always return for iMessage - don't use bridge commands
       }
 
-      const protocolId = protocolIds[bridge];
-      console.log(`[Matrix] Refreshing ${bridge} status by checking room state for protocol: ${protocolId}`);
+      // For Matrix bridges, send a status command to get the actual login status
+      // Different bridges support different commands:
+      // - mautrix-whatsapp: "ping" returns "Logged in as +1234567890" or "You're not logged in"
+      // - mautrix-discord: "ping" works similarly
+      // - mautrix-slack: "ping" works similarly
+      // - mautrix-signal: "ping" works similarly
+      const statusCommand = bridge === 'discord' ? 'ping' :
+                           bridge === 'slack' ? 'ping' :
+                           bridge === 'whatsapp' ? 'ping' :
+                           bridge === 'signal' ? 'ping' : 'ping';
 
-      const allRooms = client.getRooms();
-      let isConnected = false;
-      let username: string | undefined;
+      console.log(`[Matrix] Refreshing ${bridge} status by sending ${statusCommand} command...`);
 
-      // Process rooms in batches to avoid blocking the main thread
-      const BATCH_SIZE = 20;
-      for (let i = 0; i < allRooms.length && !isConnected; i += BATCH_SIZE) {
-        // Yield to main thread between batches to prevent freezing
-        if (i > 0) {
-          await new Promise(resolve => setTimeout(resolve, 0));
-        }
+      try {
+        const response = await sendCommand(statusCommand);
+        console.log(`[Matrix] ${bridge} ${statusCommand} response:`, response);
 
-        const batch = allRooms.slice(i, i + BATCH_SIZE);
-        for (const room of batch) {
-          try {
-            const timeline = room.getLiveTimeline();
-            const state = timeline?.getState?.(sdk.EventTimeline?.FORWARDS ?? 'f');
+        // Parse the response to determine login status
+        // Common patterns across mautrix bridges:
+        // - "Logged in as +1234567890" / "Logged in as user#1234" / "Logged in as @user"
+        // - "You're not logged in" / "Not logged in"
+        // - Some bridges include additional info like "Pong!" before the status
+        const responseLower = response.toLowerCase();
 
-            const bridgeEvents = [
-              ...(state?.getStateEvents?.('m.bridge') || []),
-              ...(state?.getStateEvents?.('uk.half-shot.bridge') || []),
-            ];
+        const isLoggedIn = responseLower.includes('logged in as') ||
+                          responseLower.includes('connected as') ||
+                          (responseLower.includes('logged in') && !responseLower.includes('not logged in') && !responseLower.includes("n't logged in"));
 
-            for (const event of bridgeEvents) {
-              const content = event.getContent?.();
-              if (content?.protocol?.id === protocolId) {
-                isConnected = true;
-                username = content.network?.displayname || content.channel?.displayname;
-                console.log(`[Matrix] Found ${bridge} bridge room: ${room.roomId}, network: ${username}`);
-                break;
-              }
-            }
+        const isNotLoggedIn = responseLower.includes("not logged in") ||
+                             responseLower.includes("you're not logged") ||
+                             responseLower.includes("not connected") ||
+                             responseLower.includes("aren't logged in");
 
-            if (isConnected) break;
-          } catch {
-            // Skip rooms that fail to read state
+        if (isLoggedIn && !isNotLoggedIn) {
+          // Extract username from response
+          // Common patterns: "Logged in as +1234567890", "Logged in as user#1234"
+          let username: string | undefined;
+          const usernameMatch = response.match(/logged in (?:as |to )?([^\s,.(]+(?:[#@+][^\s,.]+)?)/i) ||
+                               response.match(/connected (?:as |to )?([^\s,.(]+)/i);
+          if (usernameMatch) {
+            username = usernameMatch[1].trim();
           }
+
+          console.log(`[Matrix] ${bridge} is connected as: ${username || 'unknown'}`);
+          setBridgeStatuses(prev => ({
+            ...prev,
+            [bridge]: { bridge, connected: true, username },
+          }));
+          await updateBridgeStatusInDb(bridge, true);
+        } else if (isNotLoggedIn) {
+          console.log(`[Matrix] ${bridge} is not logged in (${statusCommand} confirmed)`);
+          setBridgeStatuses(prev => ({
+            ...prev,
+            [bridge]: { bridge, connected: false },
+          }));
+          await updateBridgeStatusInDb(bridge, false);
+        } else {
+          // Unclear response - could be "Unknown command" or other message
+          // Don't change status, log for debugging
+          console.log(`[Matrix] ${bridge} ${statusCommand} response unclear, not changing status:`, response);
         }
-      }
+      } catch (err) {
+        // If command fails, it might be because we can't reach the bot
+        // This could mean network issues, encryption issues, or the user isn't logged in
+        console.warn(`[Matrix] ${bridge} ${statusCommand} command failed:`, err);
 
-      console.log(`[Matrix] ${bridge} bridge status from room state: ${isConnected ? 'CONNECTED' : 'NOT CONNECTED'}, roomStateUsername: ${username}`);
-
-      // Only update status if we found a connection, or if not already connected
-      // This prevents room state refresh from overwriting a successful login or explicit disconnect
-      setBridgeStatuses(prev => {
-        const currentStatus = prev[bridge];
-
-        // Don't overwrite a connected status with NOT CONNECTED from room state
-        // Room state detection may not work for all bridge types
-        if (!isConnected && currentStatus?.connected) {
-          console.log(`[Matrix] ${bridge} keeping existing connected status (room state detection incomplete)`);
-          return prev;
+        // Check if the error message itself indicates login status
+        const errorMsg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+        if (errorMsg.includes('not logged in') || errorMsg.includes("you're not logged")) {
+          console.log(`[Matrix] ${bridge} is not logged in (from error response)`);
+          setBridgeStatuses(prev => ({
+            ...prev,
+            [bridge]: { bridge, connected: false },
+          }));
+          await updateBridgeStatusInDb(bridge, false);
         }
-
-        // Don't overwrite a DISCONNECTED status with CONNECTED from room state
-        // Room state shows bridge rooms exist, not actual login status
-        // If user explicitly disconnected (DB status DISCONNECTED), respect that
-        if (isConnected && currentStatus?.connected === false) {
-          console.log(`[Matrix] ${bridge} keeping disconnected status (user explicitly disconnected, ignoring room state)`);
-          return prev;
-        }
-
-        // Prefer existing username over room state username (room state often has channel/server names, not user names)
-        // Only use room state username if we don't have an existing one
-        const finalUsername = currentStatus?.username || username;
-        return {
-          ...prev,
-          [bridge]: { bridge, connected: isConnected, username: finalUsername },
-        };
-      });
-
-      // Only update database if we're setting to connected, or current status is not connected
-      if (isConnected) {
-        await updateBridgeStatusInDb(bridge, isConnected);
+        // For other errors (timeout, network, encryption), leave status unchanged
+        // The user's database-stored status will be used instead
       }
     } catch (err) {
       console.error(`[Matrix] Failed to refresh ${bridge} status:`, err);
-      setBridgeStatuses(prev => ({
-        ...prev,
-        [bridge]: {
-          bridge,
-          connected: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
-        },
-      }));
+      // Don't set to disconnected on outer errors - could be transient issues
     }
-  }, [client, bridge, loadSdk, setBridgeStatuses]);
+  }, [client, bridge, sendCommand, setBridgeStatuses]);
 
   // Set connection status
   const setConnected = useCallback((connected: boolean, username?: string) => {

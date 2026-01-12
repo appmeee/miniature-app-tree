@@ -235,16 +235,12 @@ export function MatrixBridgesProvider({
           }
         }
 
-        // Wait a bit for React state to settle, then refresh from room state
-        // Room state refresh won't overwrite connected statuses (see use-bridge-base.ts)
-        setTimeout(() => {
-          console.log('[Matrix] Refreshing all bridge statuses from room state...');
-          bridgeRefreshRef.current.whatsapp();
-          bridgeRefreshRef.current.discord();
-          bridgeRefreshRef.current.slack();
-          bridgeRefreshRef.current.signal();
-          bridgeRefreshRef.current.imessage();
-        }, 2000);
+        // NOTE: We no longer auto-refresh bridge statuses on init
+        // The database-stored status is used instead
+        // refreshStatus now sends ping commands to the bridge bot, which would
+        // interfere with active login flows and cause duplicate QR codes
+        // Status is only refreshed when explicitly requested by the user
+        console.log('[Matrix] Using database-stored bridge statuses (no auto-refresh)');
       };
 
       initBridgeStatuses();
