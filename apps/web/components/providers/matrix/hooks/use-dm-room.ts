@@ -161,21 +161,21 @@ export function useDMRoom(): UseDMRoomReturn {
         const room = client.getRoom(roomId);
         if (!room) continue;
 
-        // Skip rooms the user has left
-        if (!isUserMemberOfRoom(room, myUserId)) {
-          console.log(`[Matrix] Skipping m.direct room ${roomId} - user is no longer a member`);
-          continue;
-        }
+        const isMember = isUserMemberOfRoom(room, myUserId);
 
         if (isBridgeBot) {
           // Management room = bot has sent messages in this room
           if (isBotManagementRoom(room, targetUserId)) {
-            console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId}`);
+            // Return the room even if user left - caller will re-join
+            console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId} (member: ${isMember})`);
             return roomId;
           }
         } else if (!isBridgedChannel(room)) {
-          console.log(`[Matrix] Found DM room via m.direct for ${targetUserId}: ${roomId}`);
-          return roomId;
+          // For non-bot rooms, only return if user is still a member
+          if (isMember) {
+            console.log(`[Matrix] Found DM room via m.direct for ${targetUserId}: ${roomId}`);
+            return roomId;
+          }
         }
       }
 
@@ -351,8 +351,26 @@ export function useDMRoom(): UseDMRoomReturn {
     // Check m.direct account data
     const mDirectRoom = findRoomInMDirect(client, targetUserId, isBridgeBot);
     if (mDirectRoom) {
-      roomCacheRef.current[targetUserId] = mDirectRoom;
-      return mDirectRoom;
+      // Check if we need to re-join (for bridge bot rooms, we might have left)
+      const room = client.getRoom(mDirectRoom);
+      const needsRejoin = room && !isUserMemberOfRoom(room, myUserId);
+
+      if (needsRejoin) {
+        console.log(`[Matrix] Re-joining room ${mDirectRoom} (user had left)`);
+        try {
+          await client.joinRoom(mDirectRoom);
+          console.log(`[Matrix] Successfully re-joined room ${mDirectRoom}`);
+          roomCacheRef.current[targetUserId] = mDirectRoom;
+          return mDirectRoom;
+        } catch (joinErr) {
+          console.warn(`[Matrix] Failed to re-join room ${mDirectRoom}, will create new:`, joinErr);
+          // Fall through to create new room
+        }
+      } else {
+        // User is already a member, use the room
+        roomCacheRef.current[targetUserId] = mDirectRoom;
+        return mDirectRoom;
+      }
     }
 
     // Search existing rooms
