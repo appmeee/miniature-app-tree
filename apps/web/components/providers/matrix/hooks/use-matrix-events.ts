@@ -25,9 +25,34 @@ export interface MessageNotification {
   isEncrypted: boolean;
 }
 
+export interface ReactionNotification {
+  roomId: string;
+  targetEventId: string;
+  reactionEventId: string;
+  sender: string;
+  emoji: string;
+  isRemoval: boolean;
+}
+
+export interface MessageEditNotification {
+  roomId: string;
+  originalEventId: string;
+  newContent: string;
+  editEventId: string;
+}
+
+export interface MessageRedactionNotification {
+  roomId: string;
+  redactedEventId: string;
+  reason?: string;
+}
+
 export interface EventCallbacks {
   onRoomsUpdated: (rooms: Room[]) => void;
   onNewMessage?: (notification: MessageNotification) => void;
+  onReaction?: (notification: ReactionNotification) => void;
+  onMessageEdit?: (notification: MessageEditNotification) => void;
+  onMessageRedaction?: (notification: MessageRedactionNotification) => void;
   onError: (error: string) => void;
   onReconnect: () => Promise<void>;
 }
@@ -73,6 +98,37 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
       const sender = event.getSender?.();
       const roomId = room?.roomId;
 
+      // Handle reaction events
+      if (eventType === 'm.reaction' && callbacks.onReaction) {
+        const content = event.getContent();
+        const relatesTo = content?.['m.relates_to'];
+
+        if (relatesTo?.rel_type === 'm.annotation' && relatesTo?.event_id && relatesTo?.key) {
+          callbacks.onReaction({
+            roomId,
+            targetEventId: relatesTo.event_id,
+            reactionEventId: event.getId() || '',
+            sender: sender || '',
+            emoji: relatesTo.key,
+            isRemoval: false,
+          });
+        }
+        return;
+      }
+
+      // Handle redaction events
+      if (eventType === 'm.room.redaction' && callbacks.onMessageRedaction) {
+        const redactedEventId = event.event?.redacts || event.getAssociatedId?.();
+        if (redactedEventId) {
+          callbacks.onMessageRedaction({
+            roomId,
+            redactedEventId,
+            reason: event.getContent()?.reason,
+          });
+        }
+        return;
+      }
+
       if (eventType !== 'm.room.message' && eventType !== 'm.room.encrypted') return;
 
       const eventId = event.getId();
@@ -106,6 +162,19 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
       }
 
       if (!content?.body) return;
+
+      // Check if this is an edit (m.replace relation)
+      const relatesTo = content['m.relates_to'];
+      if (relatesTo?.rel_type === 'm.replace' && relatesTo?.event_id && callbacks.onMessageEdit) {
+        const newContent = content['m.new_content'];
+        callbacks.onMessageEdit({
+          roomId,
+          originalEventId: relatesTo.event_id,
+          newContent: newContent?.body || content.body?.replace(/^\* /, ''), // Remove leading "* " prefix
+          editEventId: eventId,
+        });
+        // Still process as a regular message for storage, but mark it
+      }
 
       // Trigger notification for new inbound messages
       if (!isHistorical && sender !== client.getUserId() && callbacks.onNewMessage) {
