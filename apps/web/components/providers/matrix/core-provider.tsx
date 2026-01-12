@@ -600,7 +600,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
       const backupInfo = await crypto.getKeyBackupInfo();
       if (backupInfo) {
+        console.log('[Matrix Crypto] Key backup exists (version:', backupInfo.version, '), restoring...');
         await crypto.restoreKeyBackup();
+      } else {
+        // No key backup exists on server - create one (only if none exists)
+        console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+        try {
+          await crypto.resetKeyBackup();
+          console.log('[Matrix Crypto] Key backup created successfully');
+        } catch (backupErr) {
+          console.warn('[Matrix Crypto] Failed to create key backup:', backupErr);
+          // Non-fatal - continue without backup
+        }
       }
 
       return true;
@@ -679,7 +690,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const backupInfo = await crypto.getKeyBackupInfo();
       if (backupInfo) {
+        console.log('[Matrix Crypto] Key backup exists (version:', backupInfo.version, '), restoring...');
         await crypto.restoreKeyBackup();
+      } else {
+        // No key backup exists on server - create one (only if none exists)
+        console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+        try {
+          await crypto.resetKeyBackup();
+          console.log('[Matrix Crypto] Key backup created successfully');
+        } catch (backupErr) {
+          console.warn('[Matrix Crypto] Failed to create key backup:', backupErr);
+          // Non-fatal - continue without backup
+        }
       }
 
       return true;
