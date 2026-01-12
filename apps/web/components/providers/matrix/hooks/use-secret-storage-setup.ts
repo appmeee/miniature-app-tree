@@ -74,6 +74,21 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
       }
 
+      // Check if ANY backup exists on server (even if we can't decrypt it)
+      // Only create a new one if none exists at all - avoid duplicate backups
+      try {
+        const existingBackup = await crypto.getKeyBackupInfo();
+        if (!existingBackup) {
+          console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+          await crypto.resetKeyBackup();
+          console.log('[Matrix Crypto] Key backup created successfully');
+        } else {
+          console.log('[Matrix Crypto] Key backup already exists (version:', existingBackup.version, ')');
+        }
+      } catch (backupCheckErr) {
+        console.warn('[Matrix Crypto] Failed to check/create key backup:', backupCheckErr);
+      }
+
       // Bootstrap cross-signing to load private keys from secret storage
       // CRITICAL for device signing and bridge trust
       try {

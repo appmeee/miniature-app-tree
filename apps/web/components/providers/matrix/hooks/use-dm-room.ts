@@ -76,21 +76,29 @@ export function useDMRoom(): UseDMRoomReturn {
   }, []);
 
   /**
-   * Check if a room has bot messages (indicating management room)
+   * Check if a room is a bot management room.
+   *
+   * The definitive signal: bot has sent messages in this room.
+   * - Management rooms: bot sends QR codes, welcome messages, command responses
+   * - Bridged contact rooms: ALL messages come from puppets, NEVER from the bot
    */
-  const roomHasBotMessages = useCallback((room: Room, botUserId: string): boolean => {
+  const isBotManagementRoom = useCallback((room: Room, botUserId: string): boolean => {
     try {
       const timeline = room.getLiveTimeline?.();
       const events = timeline?.getEvents?.() || [];
-      for (const event of events.slice(-50)) {
+
+      // Check last 100 events for bot messages
+      for (const event of events.slice(-100)) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const sender = (event as any).getSender?.() || (event as any).sender;
-        if (sender === botUserId) return true;
+        if (sender === botUserId) {
+          return true;
+        }
       }
+      return false;
     } catch {
-      // Ignore errors
+      return false;
     }
-    return false;
   }, []);
 
   /**
@@ -123,6 +131,9 @@ export function useDMRoom(): UseDMRoomReturn {
     targetUserId: string,
     isBridgeBot: boolean
   ): string | null => {
+    const myUserId = client.getUserId();
+    if (!myUserId) return null;
+
     try {
       const directEvent = client.getAccountData?.('m.direct');
       const directContent = directEvent?.getContent?.() || {};
@@ -137,7 +148,8 @@ export function useDMRoom(): UseDMRoomReturn {
         if (!room) continue;
 
         if (isBridgeBot) {
-          if (roomHasBotMessages(room, targetUserId)) {
+          // Management room = exactly 2 members (me + bot), not bridged contacts
+          if (isBotManagementRoom(room, targetUserId)) {
             console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId}`);
             return roomId;
           }
@@ -152,7 +164,7 @@ export function useDMRoom(): UseDMRoomReturn {
       console.warn('[Matrix] Failed to check m.direct account data:', err);
     }
     return null;
-  }, [isBridgedChannel, roomHasBotMessages]);
+  }, [isBridgedChannel, isBotManagementRoom]);
 
   /**
    * Search existing rooms for a suitable DM room
@@ -162,6 +174,9 @@ export function useDMRoom(): UseDMRoomReturn {
     targetUserId: string,
     isBridgeBot: boolean
   ): string | null => {
+    const myUserId = client.getUserId();
+    if (!myUserId) return null;
+
     const existingRooms = client.getRooms();
     let bestRoom: { roomId: string; isDirect: boolean; memberCount: number } | null = null;
 
@@ -178,22 +193,27 @@ export function useDMRoom(): UseDMRoomReturn {
       const isDirect = room.isDmRoom?.() ?? false;
       const memberCount = allMembers.length;
 
-      // For bridge bots, check if bot has sent messages (management room)
-      if (isBridgeBot && roomHasBotMessages(room, targetUserId)) {
-        console.log(`[Matrix] Found bridge management room: ${room.roomId}`);
-        return room.roomId;
+      // For bridge bots, ONLY return a management room (exactly 2 members: me + bot)
+      // Do NOT fall back to other rooms - they are bridged contact rooms, not bot control rooms
+      if (isBridgeBot) {
+        if (isBotManagementRoom(room, targetUserId)) {
+          console.log(`[Matrix] Found bridge management room: ${room.roomId}`);
+          return room.roomId;
+        }
+        // Skip this room - it's not the bot management room (likely a bridged contact)
+        continue;
       }
 
-      // Skip bridged channels for non-bot or when no management room found
+      // Skip bridged channels for non-bot targets
       if (isBridgedChannel(room)) continue;
 
       // Prefer DMs with exactly 2 members
-      if (!isBridgeBot && isDirect && memberCount === 2) {
+      if (isDirect && memberCount === 2) {
         console.log(`[Matrix] Found existing DM room: ${room.roomId}`);
         return room.roomId;
       }
 
-      // Track best fallback room
+      // Track best fallback room (only for non-bridge-bot cases)
       const isBetterRoom = !bestRoom ||
         (isDirect && !bestRoom.isDirect) ||
         (memberCount < bestRoom.memberCount);
@@ -202,13 +222,14 @@ export function useDMRoom(): UseDMRoomReturn {
       }
     }
 
-    if (bestRoom) {
+    // Only use bestRoom for non-bridge-bot targets
+    if (bestRoom && !isBridgeBot) {
       console.log(`[Matrix] Using best available room: ${bestRoom.roomId}`);
       return bestRoom.roomId;
     }
 
     return null;
-  }, [isBridgedChannel, roomHasBotMessages]);
+  }, [isBridgedChannel, isBotManagementRoom]);
 
   /**
    * Create a new encrypted DM room
@@ -276,18 +297,20 @@ export function useDMRoom(): UseDMRoomReturn {
     // Wait for initial sync to complete
     await waitForSync(client);
 
+    const myUserId = client.getUserId();
     const isBridgeBot = BRIDGE_BOT_PREFIXES.some(prefix => targetUserId.startsWith(prefix));
 
     // Check cache first (with validation)
     if (roomCacheRef.current[targetUserId]) {
       const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
-      if (cachedRoom) {
+      if (cachedRoom && myUserId) {
         if (isBridgeBot) {
-          if (roomHasBotMessages(cachedRoom, targetUserId)) {
+          // Management room = exactly 2 members (me + bot)
+          if (isBotManagementRoom(cachedRoom, targetUserId)) {
             console.log(`[Matrix] Using cached management room for ${targetUserId}`);
             return roomCacheRef.current[targetUserId];
           }
-          console.log(`[Matrix] Clearing cached room for bridge bot - no bot messages`);
+          console.log(`[Matrix] Clearing cached room for bridge bot - not a management room`);
         } else if (!isBridgedChannel(cachedRoom)) {
           console.log(`[Matrix] Using cached room for ${targetUserId}`);
           return roomCacheRef.current[targetUserId];
@@ -316,7 +339,7 @@ export function useDMRoom(): UseDMRoomReturn {
     const newRoomId = await createNewDMRoom(client, targetUserId, loadSdk);
     roomCacheRef.current[targetUserId] = newRoomId;
     return newRoomId;
-  }, [waitForSync, isBridgedChannel, roomHasBotMessages, findRoomInMDirect, findExistingRoom, createNewDMRoom]);
+  }, [waitForSync, isBridgedChannel, isBotManagementRoom, findRoomInMDirect, findExistingRoom, createNewDMRoom]);
 
   /**
    * Clear the room cache
