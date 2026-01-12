@@ -269,10 +269,11 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         }
       }
 
-      // Method 4: Send login qr command - returns status if already logged in
+      // Method 4: Send ping command to check if login succeeded
+      // DO NOT send "login qr" here - that generates a new QR code each time!
       try {
-        const response = await sendBridgeCommand('whatsapp', 'login qr');
-        console.log('[WhatsApp Login] Poll response:', response?.substring(0, 100));
+        const response = await sendBridgeCommand('whatsapp', 'ping');
+        console.log('[WhatsApp Login] Ping response:', response?.substring(0, 100));
 
         if (response && checkLoginSuccess(response)) {
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -280,7 +281,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         }
       } catch (err) {
         // Ignore polling errors - bridge might still be processing
-        console.log('[WhatsApp Login] Poll check failed (continuing):', err);
+        console.log('[WhatsApp Login] Ping check failed (continuing):', err);
       }
     };
 
