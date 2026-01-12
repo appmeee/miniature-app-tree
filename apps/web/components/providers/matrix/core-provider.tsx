@@ -39,6 +39,9 @@ import { useStorageManagement } from './hooks/use-storage-management';
 import { useReadReceipts } from './hooks/use-read-receipts';
 import { useDisappearingMessages } from './hooks/use-disappearing-messages';
 import { useMessaging } from './hooks/use-messaging';
+import { useTyping } from './hooks/use-typing';
+import { useReactions } from './hooks/use-reactions';
+import { useMessageActions } from './hooks/use-message-actions';
 
 const MatrixCoreContext = createContext<MatrixCoreContextValue | null>(null);
 
@@ -116,6 +119,9 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const readReceipts = useReadReceipts({ client });
   const disappearingMessages = useDisappearingMessages({ client });
   const messaging = useMessaging({ client, ensureRoomCryptoRegistered });
+  const typing = useTyping({ client });
+  const reactions = useReactions({ client });
+  const messageActions = useMessageActions({ client });
 
   /**
    * Initialize the Matrix client with full crypto setup
@@ -736,6 +742,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         getDisappearingTimer: disappearingMessages.getDisappearingTimer,
         setDisappearingTimer: disappearingMessages.setDisappearingTimer,
         roomRetentionPolicies: disappearingMessages.roomRetentionPolicies,
+        // Typing indicators
+        sendTyping: typing.sendTyping,
+        getTypingUsers: typing.getTypingUsers,
+        // Reactions
+        sendReaction: reactions.sendReaction,
+        removeReaction: reactions.removeReaction,
+        getReactions: reactions.getReactions,
+        getAggregatedReactions: reactions.getAggregatedReactions,
+        // Message actions (edit/unsend)
+        editMessage: messageActions.editMessage,
+        redactMessage: messageActions.redactMessage,
+        canEditMessage: messageActions.canEditMessage,
+        canRedactMessage: messageActions.canRedactMessage,
         // Internal helpers
         getOrCreateDMRoom,
         ensureRoomCryptoRegistered,
