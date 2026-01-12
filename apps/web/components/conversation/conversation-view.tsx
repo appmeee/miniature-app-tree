@@ -19,6 +19,8 @@ import {
   CuteCornerDownRightIcon,
   CuteClockIcon,
   CuteSparklesIcon,
+  CutePencilIcon,
+  CuteTrashIcon,
 } from '@/components/icons/cute-icons'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
@@ -36,6 +38,10 @@ import {
   formatDisappearingTimer
 } from '@/components/conversation/disappearing-messages'
 import { EncryptedMedia } from '@/components/conversation/encrypted-media'
+import { TypingIndicator } from '@/components/conversation/typing-indicator'
+import { ReactionBar } from '@/components/conversation/reaction-bar'
+import { ReactionPicker } from '@/components/conversation/reaction-picker'
+import type { AggregatedReaction } from '@/components/providers/matrix/types'
 
 interface ReplyInfo {
   eventId: string
@@ -105,7 +111,24 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const perf = usePerformance('ConversationView')
 
   // Matrix context for sending messages and read receipts
-  const { sendMessage, sendAttachment, isConnected: matrixConnected, client: matrixClient, rooms, sendReadReceipt, getReadReceipts, getDisappearingTimer } = useMatrixCore()
+  const {
+    sendMessage,
+    sendAttachment,
+    isConnected: matrixConnected,
+    client: matrixClient,
+    rooms,
+    sendReadReceipt,
+    getReadReceipts,
+    getDisappearingTimer,
+    // Rich features
+    sendTyping,
+    getTypingUsers,
+    sendReaction,
+    removeReaction,
+    getAggregatedReactions,
+    editMessage,
+    redactMessage,
+  } = useMatrixCore()
 
   // DEBUG: Log matrixClient state
   console.log('[ConversationView] Matrix context:', {
@@ -132,8 +155,15 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Reply state
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
 
+  // Edit state
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null)
+  const [editText, setEditText] = useState('')
+
   // Disappearing messages popover state
   const [showDisappearingSettings, setShowDisappearingSettings] = useState(false)
+
+  // Typing debounce ref
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     // CRITICAL: Clear stale state immediately when conversation changes
@@ -769,6 +799,105 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     messageInputRef.current?.focus()
   }, [])
 
+  // Handle typing indicator
+  const handleTyping = useCallback(() => {
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected || !sendTyping) return
+
+    // Send typing notification
+    sendTyping(matrixRoomId, true)
+
+    // Clear previous timeout
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current)
+    }
+
+    // Set timeout to stop typing indicator after 4 seconds of inactivity
+    typingTimeoutRef.current = setTimeout(() => {
+      sendTyping(matrixRoomId, false)
+    }, 4000)
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendTyping])
+
+  // Stop typing when component unmounts or conversation changes
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+      }
+    }
+  }, [conversationId])
+
+  // Handle reaction toggle
+  const handleReactionToggle = useCallback(async (messageEventId: string, emoji: string, myReactionEventId?: string) => {
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected) return
+
+    try {
+      if (myReactionEventId) {
+        // Remove existing reaction
+        await removeReaction(matrixRoomId, myReactionEventId)
+      } else {
+        // Add new reaction
+        await sendReaction(matrixRoomId, messageEventId, emoji)
+      }
+    } catch (error) {
+      console.error('Error toggling reaction:', error)
+      toast.error('Failed to update reaction')
+    }
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendReaction, removeReaction])
+
+  // Handle edit message
+  const handleStartEdit = useCallback((msg: Message) => {
+    setEditingMessage(msg)
+    setEditText(msg.content)
+  }, [])
+
+  const handleSaveEdit = useCallback(async () => {
+    if (!editingMessage?.matrixEventId || !editText.trim()) return
+
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected) return
+
+    try {
+      await editMessage(matrixRoomId, editingMessage.matrixEventId, editText.trim())
+      setEditingMessage(null)
+      setEditText('')
+      toast.success('Message edited')
+    } catch (error) {
+      console.error('Error editing message:', error)
+      toast.error('Failed to edit message')
+    }
+  }, [editingMessage, editText, conversation?.metadata?.matrixRoomId, matrixConnected, editMessage])
+
+  const handleCancelEdit = useCallback(() => {
+    setEditingMessage(null)
+    setEditText('')
+  }, [])
+
+  // Handle unsend message
+  const handleUnsend = useCallback(async (msg: Message) => {
+    if (!msg.matrixEventId) return
+
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected) return
+
+    try {
+      await redactMessage(matrixRoomId, msg.matrixEventId)
+      toast.success('Message unsent')
+    } catch (error) {
+      console.error('Error unsending message:', error)
+      toast.error('Failed to unsend message')
+    }
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, redactMessage])
+
+  // Get typing users for current room
+  const matrixRoomId = conversationId?.startsWith('matrix:')
+    ? conversationId.replace('matrix:', '')
+    : null
+  const typingUsers = matrixRoomId && getTypingUsers
+    ? getTypingUsers(matrixRoomId)
+    : []
+
   if (!conversationId) {
     return (
       <div className={cn(
@@ -868,24 +997,40 @@ export function ConversationView({ conversationId, className, smartReplies = [],
               {messages.slice(-displayLimit).map((msg) => {
               const isOutbound = msg.direction === 'OUTBOUND'
               const receipts = messageReceipts[msg.id] || []
+              // Get reactions for this message
+              const reactions: AggregatedReaction[] = msg.matrixEventId && matrixRoomId && getAggregatedReactions
+                ? getAggregatedReactions(matrixRoomId, msg.matrixEventId)
+                : []
               return (
                 <div
                   key={msg.id}
                   className={cn("flex group overflow-hidden", isOutbound ? "justify-end" : "justify-start")}
                 >
-                  {/* Reply button for inbound messages (left side) */}
+                  {/* Action buttons for inbound messages (left side) */}
                   {!isOutbound && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity self-center mr-1"
-                      onClick={() => {
-                        setReplyingTo(msg)
-                        messageInputRef.current?.focus()
-                      }}
-                    >
-                      <CuteReplyIcon className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity self-center mr-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => {
+                          setReplyingTo(msg)
+                          messageInputRef.current?.focus()
+                        }}
+                      >
+                        <CuteReplyIcon className="h-3.5 w-3.5" />
+                      </Button>
+                      {msg.matrixEventId && (
+                        <ReactionPicker
+                          onSelect={(emoji) => handleReactionToggle(msg.matrixEventId!, emoji)}
+                          trigger={
+                            <Button variant="ghost" size="icon" className="h-6 w-6">
+                              <CuteSmileIcon className="h-3.5 w-3.5" />
+                            </Button>
+                          }
+                        />
+                      )}
+                    </div>
                   )}
 
                   <div className={cn("max-w-[85%] lg:max-w-[75%] min-w-0 space-y-1", isOutbound && "items-end")}>
@@ -1018,21 +1163,62 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         <CuteCheckCheckIcon className="h-3 w-3 text-teal-500 ml-0.5" />
                       )}
                     </div>
+
+                    {/* Reactions bar */}
+                    {reactions.length > 0 && msg.matrixEventId && (
+                      <ReactionBar
+                        reactions={reactions}
+                        onToggle={(emoji, myReactionEventId) =>
+                          handleReactionToggle(msg.matrixEventId!, emoji, myReactionEventId)
+                        }
+                        className={isOutbound ? 'justify-end' : 'justify-start'}
+                      />
+                    )}
                   </div>
 
-                  {/* Reply button for outbound messages (right side) */}
+                  {/* Action buttons for outbound messages (right side) */}
                   {isOutbound && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity self-center ml-1"
-                      onClick={() => {
-                        setReplyingTo(msg)
-                        messageInputRef.current?.focus()
-                      }}
-                    >
-                      <CuteReplyIcon className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity self-center ml-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => {
+                          setReplyingTo(msg)
+                          messageInputRef.current?.focus()
+                        }}
+                      >
+                        <CuteReplyIcon className="h-3.5 w-3.5" />
+                      </Button>
+                      {msg.matrixEventId && (
+                        <>
+                          <ReactionPicker
+                            onSelect={(emoji) => handleReactionToggle(msg.matrixEventId!, emoji)}
+                            trigger={
+                              <Button variant="ghost" size="icon" className="h-6 w-6">
+                                <CuteSmileIcon className="h-3.5 w-3.5" />
+                              </Button>
+                            }
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => handleStartEdit(msg)}
+                          >
+                            <CutePencilIcon className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-destructive hover:text-destructive"
+                            onClick={() => handleUnsend(msg)}
+                          >
+                            <CuteTrashIcon className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
               )
@@ -1041,6 +1227,36 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           )}
         </div>
       </ScrollArea>
+
+      {/* Typing Indicator */}
+      {typingUsers.length > 0 && (
+        <TypingIndicator typingUsers={typingUsers} className="border-t border-slate-200/50 dark:border-gray-800/50" />
+      )}
+
+      {/* Edit mode inline editor */}
+      {editingMessage && (
+        <div className="border-t border-slate-200 dark:border-gray-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
+          <div className="flex items-center gap-2 mb-2">
+            <CutePencilIcon className="h-4 w-4 text-amber-600" />
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Editing message</span>
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              className="flex-1 h-10 px-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-white dark:bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveEdit()
+                if (e.key === 'Escape') handleCancelEdit()
+              }}
+              autoFocus
+            />
+            <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+            <Button size="sm" onClick={handleSaveEdit} disabled={!editText.trim()}>Save</Button>
+          </div>
+        </div>
+      )}
 
       {/* Message Input - minimal */}
       <div className="border-t border-slate-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
@@ -1202,7 +1418,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             ref={messageInputRef}
             type="text"
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value)
+              handleTyping()
+            }}
             placeholder="Type a message..."
             className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
             onKeyDown={(e) => {
