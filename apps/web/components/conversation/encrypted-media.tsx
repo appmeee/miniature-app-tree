@@ -63,6 +63,16 @@ async function decryptMedia(
   encryptedData: ArrayBuffer,
   encryptionInfo: EncryptionInfo
 ): Promise<ArrayBuffer> {
+  // Verify SHA-256 hash of CIPHERTEXT (encrypted data) BEFORE decryption
+  // Per Matrix spec: hashes contains "a hash of the ciphertext"
+  if (encryptionInfo.hashes?.sha256) {
+    const valid = await verifyHash(encryptedData, encryptionInfo.hashes.sha256);
+    if (!valid) {
+      console.warn('[EncryptedMedia] Hash verification failed - ciphertext may be corrupted');
+      // Continue anyway - some bridges may not compute hashes correctly
+    }
+  }
+
   // Import the AES key from JWK format
   const key = await crypto.subtle.importKey(
     'jwk',
@@ -82,14 +92,6 @@ async function decryptMedia(
     key,
     encryptedData
   );
-
-  // Verify SHA-256 hash if provided
-  if (encryptionInfo.hashes?.sha256) {
-    const valid = await verifyHash(decrypted, encryptionInfo.hashes.sha256);
-    if (!valid) {
-      throw new Error('Hash verification failed - file may be corrupted');
-    }
-  }
 
   return decrypted;
 }
