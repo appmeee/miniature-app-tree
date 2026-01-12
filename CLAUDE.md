@@ -135,6 +135,12 @@ AuditLog       → Security audit trail
 4. Lint before commit: `pnpm lint`
 5. Push and create PR
 
+## Git Commit Rules
+
+- Do NOT add `Co-Authored-By` lines to commits
+- Keep commit messages concise and descriptive
+- Use imperative mood (e.g., "fix bug" not "fixed bug")
+
 ## Troubleshooting
 
 ### Prisma client out of sync
