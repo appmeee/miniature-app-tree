@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { CuteImageIcon, CuteLoaderIcon, CuteAlertIcon } from '@/components/icons/cute-icons';
 
 interface EncryptionInfo {
@@ -145,8 +145,19 @@ export function EncryptedMedia({
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Track which URL we've already decrypted to prevent re-decryption loops
+  const decryptedUrlRef = useRef<string | null>(null);
+
+  // Serialize encryptionInfo to a stable string for dependency comparison
+  const encryptionKey = encryptionInfo?.key?.k || '';
+  const encryptionIv = encryptionInfo?.iv || '';
 
   useEffect(() => {
+    // Skip if we've already successfully decrypted this exact URL
+    if (decryptedUrlRef.current === mxcUrl && blobUrl) {
+      return;
+    }
+
     let cancelled = false;
     let objectUrl: string | null = null;
 
@@ -199,6 +210,8 @@ export function EncryptedMedia({
         const blob = new Blob([decryptedData], { type: mimeType });
         objectUrl = URL.createObjectURL(blob);
         setBlobUrl(objectUrl);
+        // Mark this URL as successfully decrypted
+        decryptedUrlRef.current = mxcUrl;
       } catch (err) {
         if (!cancelled) {
           console.error('[EncryptedMedia] Decryption failed:', err);
@@ -219,7 +232,9 @@ export function EncryptedMedia({
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [mxcUrl, encryptionInfo, mimeType, matrixClient]);
+    // Use stable keys instead of encryptionInfo object to prevent infinite loops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mxcUrl, encryptionKey, encryptionIv, mimeType]);
 
   // Cleanup blob URL on unmount
   useEffect(() => {
