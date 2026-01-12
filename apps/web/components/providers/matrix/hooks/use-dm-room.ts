@@ -76,6 +76,20 @@ export function useDMRoom(): UseDMRoomReturn {
   }, []);
 
   /**
+   * Check if current user is still a member of the room (joined or invited)
+   */
+  const isUserMemberOfRoom = useCallback((room: Room, userId: string): boolean => {
+    try {
+      const member = room.getMember(userId);
+      if (!member) return false;
+      const membership = member.membership;
+      return membership === 'join' || membership === 'invite';
+    } catch {
+      return false;
+    }
+  }, []);
+
+  /**
    * Check if a room is a bot management room.
    *
    * The definitive signal: bot has sent messages in this room.
@@ -147,8 +161,14 @@ export function useDMRoom(): UseDMRoomReturn {
         const room = client.getRoom(roomId);
         if (!room) continue;
 
+        // Skip rooms the user has left
+        if (!isUserMemberOfRoom(room, myUserId)) {
+          console.log(`[Matrix] Skipping m.direct room ${roomId} - user is no longer a member`);
+          continue;
+        }
+
         if (isBridgeBot) {
-          // Management room = exactly 2 members (me + bot), not bridged contacts
+          // Management room = bot has sent messages in this room
           if (isBotManagementRoom(room, targetUserId)) {
             console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId}`);
             return roomId;
@@ -164,7 +184,7 @@ export function useDMRoom(): UseDMRoomReturn {
       console.warn('[Matrix] Failed to check m.direct account data:', err);
     }
     return null;
-  }, [isBridgedChannel, isBotManagementRoom]);
+  }, [isBridgedChannel, isBotManagementRoom, isUserMemberOfRoom]);
 
   /**
    * Search existing rooms for a suitable DM room
@@ -304,21 +324,28 @@ export function useDMRoom(): UseDMRoomReturn {
     if (roomCacheRef.current[targetUserId]) {
       const cachedRoom = client.getRoom(roomCacheRef.current[targetUserId]);
       if (cachedRoom && myUserId) {
-        if (isBridgeBot) {
-          // Management room = exactly 2 members (me + bot)
+        // First check: are we still a member of this room?
+        if (!isUserMemberOfRoom(cachedRoom, myUserId)) {
+          console.log(`[Matrix] Clearing cached room - user is no longer a member`);
+          delete roomCacheRef.current[targetUserId];
+        } else if (isBridgeBot) {
+          // Management room = bot has sent messages in this room
           if (isBotManagementRoom(cachedRoom, targetUserId)) {
             console.log(`[Matrix] Using cached management room for ${targetUserId}`);
             return roomCacheRef.current[targetUserId];
           }
           console.log(`[Matrix] Clearing cached room for bridge bot - not a management room`);
+          delete roomCacheRef.current[targetUserId];
         } else if (!isBridgedChannel(cachedRoom)) {
           console.log(`[Matrix] Using cached room for ${targetUserId}`);
           return roomCacheRef.current[targetUserId];
         } else {
           console.log(`[Matrix] Clearing invalid cached room`);
+          delete roomCacheRef.current[targetUserId];
         }
+      } else {
+        delete roomCacheRef.current[targetUserId];
       }
-      delete roomCacheRef.current[targetUserId];
     }
 
     // Check m.direct account data
@@ -339,7 +366,7 @@ export function useDMRoom(): UseDMRoomReturn {
     const newRoomId = await createNewDMRoom(client, targetUserId, loadSdk);
     roomCacheRef.current[targetUserId] = newRoomId;
     return newRoomId;
-  }, [waitForSync, isBridgedChannel, isBotManagementRoom, findRoomInMDirect, findExistingRoom, createNewDMRoom]);
+  }, [waitForSync, isBridgedChannel, isBotManagementRoom, isUserMemberOfRoom, findRoomInMDirect, findExistingRoom, createNewDMRoom]);
 
   /**
    * Clear the room cache
