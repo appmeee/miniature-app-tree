@@ -163,6 +163,52 @@ export interface MatrixDisappearingContextValue {
   roomRetentionPolicies: Record<string, number | null>;
 }
 
+// Typing user info
+export interface TypingUser {
+  userId: string;
+  displayName?: string;
+}
+
+// Typing indicators context
+export interface MatrixTypingContextValue {
+  sendTyping: (roomId: string, isTyping: boolean, timeout?: number) => Promise<void>;
+  getTypingUsers: (roomId: string) => TypingUser[];
+}
+
+// Reaction info
+export interface Reaction {
+  eventId: string;
+  sender: string;
+  senderDisplayName?: string;
+  emoji: string;
+  timestamp: number;
+}
+
+// Aggregated reaction (grouped by emoji)
+export interface AggregatedReaction {
+  emoji: string;
+  count: number;
+  users: Array<{ userId: string; displayName?: string }>;
+  includesMe: boolean;
+  myReactionEventId?: string;
+}
+
+// Reactions context
+export interface MatrixReactionsContextValue {
+  sendReaction: (roomId: string, targetEventId: string, emoji: string) => Promise<void>;
+  removeReaction: (roomId: string, reactionEventId: string) => Promise<void>;
+  getReactions: (roomId: string, targetEventId: string) => Reaction[];
+  getAggregatedReactions: (roomId: string, targetEventId: string) => AggregatedReaction[];
+}
+
+// Message actions context (edit/unsend)
+export interface MatrixMessageActionsContextValue {
+  editMessage: (roomId: string, eventId: string, newContent: string) => Promise<void>;
+  redactMessage: (roomId: string, eventId: string, reason?: string) => Promise<void>;
+  canEditMessage: (eventId: string, senderId: string) => boolean;
+  canRedactMessage: (eventId: string, senderId: string) => boolean;
+}
+
 // Single bridge context (for individual bridge providers)
 export interface BridgeContextValue {
   status: BridgeStatus | null;
@@ -262,7 +308,10 @@ export interface MatrixCoreContextValue
     MatrixRoomsContextValue,
     MatrixMessagesContextValue,
     MatrixReadReceiptsContextValue,
-    MatrixDisappearingContextValue {}
+    MatrixDisappearingContextValue,
+    MatrixTypingContextValue,
+    MatrixReactionsContextValue,
+    MatrixMessageActionsContextValue {}
 
 // Full combined context (for backwards compatibility)
 export interface MatrixContextValue extends MatrixCoreContextValue, MatrixBridgesContextValue {}
