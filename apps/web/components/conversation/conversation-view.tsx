@@ -41,6 +41,7 @@ import { EncryptedMedia } from '@/components/conversation/encrypted-media'
 import { TypingIndicator } from '@/components/conversation/typing-indicator'
 import { ReactionBar } from '@/components/conversation/reaction-bar'
 import { ReactionPicker } from '@/components/conversation/reaction-picker'
+import { VoiceRecorder } from '@/components/conversation/voice-recorder'
 import type { AggregatedReaction } from '@/components/providers/matrix/types'
 
 interface ReplyInfo {
@@ -151,6 +152,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Emoji picker
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const messageInputRef = useRef<HTMLInputElement>(null)
+
+  // Voice recording state
+  const [isRecording, setIsRecording] = useState(false)
 
   // Reply state
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
@@ -799,6 +803,42 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     messageInputRef.current?.focus()
   }, [])
 
+  // Handle voice message send
+  const handleSendVoiceMessage = useCallback(async (audioBlob: Blob, duration: number) => {
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected || !sendAttachment) {
+      toast.error('Cannot send voice message in this conversation')
+      return
+    }
+
+    setIsRecording(false)
+
+    try {
+      // Create a file from the blob with appropriate extension
+      const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm'
+      const fileName = `voice-message-${Date.now()}.${extension}`
+      const audioFile = new File([audioBlob], fileName, { type: audioBlob.type })
+
+      // Send the audio file
+      await sendAttachment(matrixRoomId, audioFile, () => {})
+
+      // Optimistically add voice message to UI
+      const optimisticMessage: Message = {
+        id: `temp-voice-${Date.now()}`,
+        from: 'You',
+        content: `🎤 Voice message (${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2, '0')})`,
+        sentAt: new Date().toISOString(),
+        isRead: true,
+        direction: 'OUTBOUND',
+      }
+      setMessages(prev => [...prev, optimisticMessage])
+      toast.success('Voice message sent')
+    } catch (error) {
+      console.error('[VoiceMessage] Failed to send:', error)
+      toast.error('Failed to send voice message')
+    }
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendAttachment])
+
   // Handle typing indicator
   const handleTyping = useCallback(() => {
     const matrixRoomId = conversation?.metadata?.matrixRoomId
@@ -1391,63 +1431,77 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           </Button>
 
           {/* Emoji picker */}
-          <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
-                disabled={isSending || isUploading}
+          {!isRecording && (
+            <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
+                  disabled={isSending || isUploading}
+                >
+                  <CuteSmileIcon className="h-5 w-5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                align="start"
+                className="w-auto p-0 border-0 bg-transparent shadow-none"
               >
-                <CuteSmileIcon className="h-5 w-5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              side="top"
-              align="start"
-              className="w-auto p-0 border-0 bg-transparent shadow-none"
-            >
-              <EmojiPicker
-                onSelect={handleEmojiSelect}
-                onClose={() => setShowEmojiPicker(false)}
-              />
-            </PopoverContent>
-          </Popover>
+                <EmojiPicker
+                  onSelect={handleEmojiSelect}
+                  onClose={() => setShowEmojiPicker(false)}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
 
-          <input
-            ref={messageInputRef}
-            type="text"
-            value={message}
-            onChange={(e) => {
-              setMessage(e.target.value)
-              handleTyping()
-            }}
-            placeholder="Type a message..."
-            className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                if (selectedFile) {
-                  handleSendAttachment()
-                } else {
-                  handleSendMessage()
-                }
-              }
-            }}
-            disabled={isSending || isUploading}
+          {/* Voice recorder - shows mic button when idle, recording UI when recording */}
+          <VoiceRecorder
+            onSend={handleSendVoiceMessage}
+            onRecordingChange={setIsRecording}
+            disabled={isSending || isUploading || !!selectedFile}
           />
-          <Button
-            size="icon"
-            className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
-            disabled={(!message.trim() && !selectedFile) || isSending || isUploading}
-            onClick={selectedFile ? handleSendAttachment : handleSendMessage}
-          >
-            {isSending || isUploading ? (
-              <CuteLoaderIcon className="h-4 w-4 animate-spin" />
-            ) : (
-              <CuteSendIcon className="h-4 w-4" />
-            )}
-          </Button>
+
+          {/* Text input and send - hidden when recording */}
+          {!isRecording && (
+            <>
+              <input
+                ref={messageInputRef}
+                type="text"
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value)
+                  handleTyping()
+                }}
+                placeholder="Type a message..."
+                className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    if (selectedFile) {
+                      handleSendAttachment()
+                    } else {
+                      handleSendMessage()
+                    }
+                  }
+                }}
+                disabled={isSending || isUploading}
+              />
+              <Button
+                size="icon"
+                className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
+                disabled={(!message.trim() && !selectedFile) || isSending || isUploading}
+                onClick={selectedFile ? handleSendAttachment : handleSendMessage}
+              >
+                {isSending || isUploading ? (
+                  <CuteLoaderIcon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CuteSendIcon className="h-4 w-4" />
+                )}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>
