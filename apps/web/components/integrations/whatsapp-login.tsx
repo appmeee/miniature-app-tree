@@ -218,6 +218,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
     let pollCount = 0;
     const maxPolls = 60; // 60 polls * 3s = 3 minutes
+    let lastPingPoll = 0; // Track when we last sent ping
 
     const checkStatus = async () => {
       pollCount++;
@@ -232,7 +233,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return;
       }
 
-      // Method 1: Check local bridge status
+      // Method 1: Check local bridge status (instant, no network)
       const status = bridgeStatuses['whatsapp'];
       if (status?.connected) {
         if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -241,7 +242,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return;
       }
 
-      // Method 2: Check for new portal rooms (strong indicator of successful login)
+      // Method 2: Check for new portal rooms (instant, no network)
       // WhatsApp bridge creates portal rooms after successful login
       const portalCheck = checkForPortalRooms();
       if (portalCheck.found) {
@@ -253,7 +254,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         return;
       }
 
-      // Method 3: Check if room count increased significantly (bridge creating portals)
+      // Method 3: Check if room count increased significantly (instant, no network)
       const currentRoomCount = client?.getRooms().length ?? 0;
       if (initialRoomCountRef.current !== null && currentRoomCount > initialRoomCountRef.current + 2) {
         console.log('[WhatsApp Login] Room count increased from', initialRoomCountRef.current, 'to', currentRoomCount);
@@ -269,23 +270,26 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
         }
       }
 
-      // Method 4: Send ping command to check if login succeeded
-      // DO NOT send "login qr" here - that generates a new QR code each time!
-      try {
-        const response = await sendBridgeCommand('whatsapp', 'ping');
-        console.log('[WhatsApp Login] Ping response:', response?.substring(0, 100));
+      // Method 4: Send ping command as fallback - only every 15 seconds (5 polls)
+      // Local methods above should catch most logins, ping is just a backup
+      if (pollCount - lastPingPoll >= 5) {
+        lastPingPoll = pollCount;
+        try {
+          const response = await sendBridgeCommand('whatsapp', 'ping');
+          console.log('[WhatsApp Login] Ping response:', response?.substring(0, 100));
 
-        if (response && checkLoginSuccess(response)) {
-          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-          return;
+          if (response && checkLoginSuccess(response)) {
+            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+            return;
+          }
+        } catch (err) {
+          // Ignore polling errors - bridge might still be processing
+          console.log('[WhatsApp Login] Ping check failed (continuing):', err);
         }
-      } catch (err) {
-        // Ignore polling errors - bridge might still be processing
-        console.log('[WhatsApp Login] Ping check failed (continuing):', err);
       }
     };
 
-    // Poll every 3 seconds
+    // Poll every 3 seconds (but ping only every 15s)
     pollIntervalRef.current = setInterval(checkStatus, 3000);
 
     timeoutRef.current = setTimeout(() => {

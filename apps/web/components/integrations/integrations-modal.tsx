@@ -428,20 +428,44 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     }
   }, [matrixConnected, sendBridgeCommand, setBridgeConnected]);
 
-  // Handle refresh status
+  // Handle refresh status AND trigger sync
   const handleRefresh = useCallback(async (platform: Platform) => {
     try {
-      // Gmail uses REST API
+      // Gmail: trigger sync then refresh status
       if (platform.id === 'gmail') {
+        toast.info('Syncing emails...', { id: 'gmail-sync' });
+        try {
+          const syncRes = await fetch('/api/integrations/gmail/sync', { method: 'POST' });
+          if (syncRes.ok) {
+            const result = await syncRes.json();
+            toast.success(`Synced ${result.synced || 0} emails`, { id: 'gmail-sync' });
+          } else {
+            toast.error('Sync failed', { id: 'gmail-sync' });
+          }
+        } catch (syncErr) {
+          console.error('Gmail sync error:', syncErr);
+          toast.error('Sync failed', { id: 'gmail-sync' });
+        }
         await fetchGmailStatus();
-        toast.info('Status refreshed');
         return;
       }
 
-      // Outlook uses REST API
+      // Outlook: trigger sync then refresh status
       if (platform.id === 'outlook') {
+        toast.info('Syncing emails...', { id: 'outlook-sync' });
+        try {
+          const syncRes = await fetch('/api/integrations/outlook/sync', { method: 'POST' });
+          if (syncRes.ok) {
+            const result = await syncRes.json();
+            toast.success(`Synced ${result.synced || 0} emails`, { id: 'outlook-sync' });
+          } else {
+            toast.error('Sync failed', { id: 'outlook-sync' });
+          }
+        } catch (syncErr) {
+          console.error('Outlook sync error:', syncErr);
+          toast.error('Sync failed', { id: 'outlook-sync' });
+        }
         await fetchOutlookStatus();
-        toast.info('Status refreshed');
         return;
       }
 
