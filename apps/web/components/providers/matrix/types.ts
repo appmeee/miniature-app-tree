@@ -144,6 +144,7 @@ export interface NewMessageNotification {
 export interface MatrixMessagesContextValue {
   sendMessage: (roomId: string, message: string, replyToEventId?: string) => Promise<void>;
   sendAttachment: (roomId: string, file: File, progressCallback?: (percent: number) => void) => Promise<string>;
+  sendVoiceMessage: (roomId: string, audioBlob: Blob, durationSeconds: number) => Promise<string>;
   // Notification callback registration
   onNewMessageNotification: (callback: ((notification: NewMessageNotification) => void) | null) => void;
 }
