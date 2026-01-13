@@ -157,6 +157,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Voice recording state
   const [isRecording, setIsRecording] = useState(false)
 
+  // Drag and drop state
+  const [isDragging, setIsDragging] = useState(false)
+  const dragCounterRef = useRef(0)
+
   // Reply state
   const [replyingTo, setReplyingTo] = useState<Message | null>(null)
 
@@ -835,6 +839,52 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendVoiceMessage])
 
+  // Drag and drop handlers
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current++
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      setIsDragging(true)
+    }
+  }, [])
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current--
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false)
+    }
+  }, [])
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
+    dragCounterRef.current = 0
+
+    const files = e.dataTransfer.files
+    if (files && files.length > 0) {
+      const file = files[0]
+      // Validate file type (images, videos, audio, documents)
+      const validTypes = ['image/', 'video/', 'audio/', 'application/pdf', 'text/']
+      const isValid = validTypes.some(type => file.type.startsWith(type))
+
+      if (isValid) {
+        setSelectedFile(file)
+        toast.info(`Ready to send: ${file.name}`)
+      } else {
+        toast.error('Unsupported file type')
+      }
+    }
+  }, [])
+
   // Handle typing indicator
   const handleTyping = useCallback(() => {
     const matrixRoomId = conversation?.metadata?.matrixRoomId
@@ -950,11 +1000,32 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   }
 
   return (
-    <div className={cn(
-      "flex flex-col h-full",
-      "bg-slate-50 dark:bg-gray-950",
-      className
-    )}>
+    <div
+      className={cn(
+        "flex flex-col h-full relative",
+        "bg-slate-50 dark:bg-gray-950",
+        className
+      )}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {/* Drag and drop overlay */}
+      {isDragging && (
+        <div className="absolute inset-0 z-50 bg-teal-500/10 border-2 border-dashed border-teal-500 rounded-lg flex items-center justify-center backdrop-blur-sm">
+          <div className="text-center">
+            <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-teal-500/20 flex items-center justify-center">
+              <svg className="w-8 h-8 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p className="text-lg font-medium text-teal-600 dark:text-teal-400">Drop file to attach</p>
+            <p className="text-sm text-teal-500/70">Images, videos, audio, PDFs</p>
+          </div>
+        </div>
+      )}
+
       {/* Header - minimal */}
       <div className="h-16 px-6 border-b border-slate-200 dark:border-gray-800 flex items-center justify-between bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
         <div className="flex items-center gap-3">
