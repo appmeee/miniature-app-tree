@@ -35,7 +35,7 @@ import {
   CuteChevronLeftIcon, CuteChevronRightIcon,
   CuteMaximize2Icon, CuteMinimize2Icon,
 } from '@/components/icons/cute-icons'
-import { useRouter, useParams } from 'next/navigation'
+import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useTheme } from 'next-themes'
@@ -65,7 +65,53 @@ const archivo = Archivo({
 export default function Home() {
   const router = useRouter()
   const params = useParams()
+  const searchParams = useSearchParams()
   const locale = (params?.locale as string) || 'en'
+
+  // ============================================
+  // Handle OAuth success - trigger sync after redirect
+  // (Serverless functions kill background tasks after response)
+  // ============================================
+  React.useEffect(() => {
+    const success = searchParams.get('success')
+    if (!success) return
+
+    const triggerSync = async () => {
+      if (success === 'gmail') {
+        toast.info('Syncing Gmail...', { id: 'gmail-sync' })
+        try {
+          const res = await fetch('/api/integrations/gmail/sync', { method: 'POST' })
+          const data = await res.json()
+          if (data.success) {
+            toast.success(`Synced ${data.synced} emails`, { id: 'gmail-sync' })
+          } else {
+            toast.error('Gmail sync failed', { id: 'gmail-sync' })
+          }
+        } catch {
+          toast.error('Gmail sync failed', { id: 'gmail-sync' })
+        }
+      } else if (success === 'outlook') {
+        toast.info('Syncing Outlook...', { id: 'outlook-sync' })
+        try {
+          const res = await fetch('/api/integrations/outlook/sync', { method: 'POST' })
+          const data = await res.json()
+          if (data.success) {
+            toast.success(`Synced ${data.synced} emails`, { id: 'outlook-sync' })
+          } else {
+            toast.error('Outlook sync failed', { id: 'outlook-sync' })
+          }
+        } catch {
+          toast.error('Outlook sync failed', { id: 'outlook-sync' })
+        }
+      }
+      // Clear the success param from URL
+      const url = new URL(window.location.href)
+      url.searchParams.delete('success')
+      router.replace(url.pathname + url.search, { scroll: false })
+    }
+
+    triggerSync()
+  }, [searchParams, router])
 
   // ============================================
   // App Store - Secure in-memory state (no localStorage)
