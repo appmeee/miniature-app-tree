@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { GmailClient } from '@/lib/integrations/gmail/client';
+import { GmailSyncService } from '@/lib/integrations/gmail/sync';
 import { z } from 'zod';
 import { google } from 'googleapis';
 import { prisma } from '@/lib/db/prisma';
@@ -163,6 +164,14 @@ export async function GET(request: NextRequest) {
         console.log('[Gmail OAuth] Saving channel for user:', session.user.id, 'email:', email);
         await gmailClient.handleCallback(tokens, email);
         console.log('[Gmail OAuth] Channel saved successfully');
+
+        // Trigger initial sync (don't await - let it run in background)
+        const syncService = new GmailSyncService(session.user.id);
+        syncService.syncMessages().then(result => {
+          console.log('[Gmail OAuth] Initial sync completed:', result);
+        }).catch(err => {
+          console.error('[Gmail OAuth] Initial sync failed:', err);
+        });
 
         // Redirect to app on success
         return NextResponse.redirect(

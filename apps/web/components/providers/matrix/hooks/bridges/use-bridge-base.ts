@@ -675,10 +675,10 @@ export function useBridgeBase({
 
       console.log(`[Matrix] Found ${bridgeRooms.length} ${bridge} rooms to leave:`, bridgeRooms);
 
-      // Step 3: Leave all bridge rooms (client-side)
-      for (const roomId of bridgeRooms) {
+      // Step 3: Leave all bridge rooms in parallel (much faster)
+      console.log(`[Matrix] Leaving ${bridgeRooms.length} ${bridge} rooms in parallel...`);
+      await Promise.all(bridgeRooms.map(async (roomId) => {
         try {
-          console.log(`[Matrix] Leaving ${bridge} room: ${roomId}`);
           await client.leave(roomId);
           // Also forget the room to remove it from client state
           try {
@@ -689,7 +689,7 @@ export function useBridgeBase({
         } catch (err) {
           console.warn(`[Matrix] Failed to leave room ${roomId}:`, err);
         }
-      }
+      }));
 
       // Step 4: ALWAYS clean up database records (MatrixRoomMapping, Messages, etc.)
       // This ensures no orphan data remains after disconnect
