@@ -22,9 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CuteAlertIcon } from '@/components/icons/cute-icons'
+import { CuteAlertIcon, CuteShieldIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
 import { SadWaveIcon } from '@/components/icons/sad-wave-icon'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useDeviceVerification } from '@/components/providers/matrix/hooks'
+import { DeviceVerificationDialog } from '@/components/security/device-verification-dialog'
 import { ApiKeysSection } from '@/components/settings/api-keys-section'
 import { WebhooksSection } from '@/components/settings/webhooks-section'
 import { toast } from 'sonner'
@@ -37,9 +39,26 @@ export function SecurityTab() {
     hasServerBackup,
     setSecuritySetupPhase,
     isCryptoEnabled,
+    client,
   } = useMatrixCore()
 
+  // Device verification hook
+  const {
+    verificationRequest,
+    isVerifying,
+    startSelfVerification,
+    clearVerification,
+  } = useDeviceVerification(client)
+
+  const [showVerificationDialog, setShowVerificationDialog] = React.useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false)
+
+  // Auto-show verification dialog when there's an incoming request
+  React.useEffect(() => {
+    if (verificationRequest && verificationRequest.phase !== 'idle') {
+      setShowVerificationDialog(true)
+    }
+  }, [verificationRequest])
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = React.useState('')
 
@@ -145,6 +164,36 @@ export function SecurityTab() {
                 disabled={!matrixConnected}
               >
                 {hasServerBackup ? 'Manage' : 'Set Up'}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Device Verification</p>
+                <p className="text-sm text-muted-foreground">
+                  Verify this device to sync encrypted messages securely
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setShowVerificationDialog(true)
+                  startSelfVerification()
+                }}
+                disabled={!matrixConnected || !isCryptoEnabled || isVerifying}
+              >
+                {isVerifying ? (
+                  <>
+                    <CuteLoaderIcon className="h-4 w-4 mr-2 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  <>
+                    <CuteShieldIcon className="h-4 w-4 mr-2" />
+                    Verify Device
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -354,6 +403,16 @@ export function SecurityTab() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Device Verification Dialog */}
+      <DeviceVerificationDialog
+        open={showVerificationDialog || !!verificationRequest}
+        request={verificationRequest}
+        onClose={() => {
+          setShowVerificationDialog(false)
+          clearVerification()
+        }}
+      />
     </>
   )
 }
