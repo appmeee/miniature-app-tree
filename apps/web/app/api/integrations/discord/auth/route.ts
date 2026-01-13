@@ -53,8 +53,9 @@ export async function GET(request: NextRequest) {
         prisma.channel.count({
           where: { userId: session.user.id, type: ChannelType.DISCORD, isActive: true },
         }),
+        // Exclude Matrix from total count - it's core infrastructure, not a user integration
         prisma.channel.count({
-          where: { userId: session.user.id, isActive: true },
+          where: { userId: session.user.id, isActive: true, type: { not: ChannelType.MATRIX } },
         }),
       ]);
 
@@ -142,8 +143,9 @@ export async function GET(request: NextRequest) {
           prisma.channel.count({
             where: { userId: session.user.id, type: ChannelType.DISCORD, isActive: true },
           }),
+          // Exclude Matrix from total count - it's core infrastructure, not a user integration
           prisma.channel.count({
-            where: { userId: session.user.id, isActive: true },
+            where: { userId: session.user.id, isActive: true, type: { not: ChannelType.MATRIX } },
           }),
         ]);
 
