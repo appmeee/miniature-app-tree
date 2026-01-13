@@ -14,6 +14,7 @@ export interface UseMessagingOptions {
 export interface UseMessagingReturn {
   sendMessage: (roomId: string, message: string, replyToEventId?: string) => Promise<void>;
   sendAttachment: (roomId: string, file: File, progressCallback?: (percent: number) => void) => Promise<string>;
+  sendVoiceMessage: (roomId: string, audioBlob: Blob, durationSeconds: number) => Promise<string>;
   onNewMessageNotification: (callback: ((notification: NewMessageNotification) => void) | null) => void;
   notificationCallbackRef: React.MutableRefObject<((notification: NewMessageNotification) => void) | null>;
 }
@@ -348,6 +349,128 @@ export function useMessaging({ client, ensureRoomCryptoRegistered }: UseMessagin
     }
   }, [client, ensureRoomCryptoRegistered]);
 
+  /**
+   * Send a voice message with proper Matrix voice message metadata
+   * This ensures bridges (WhatsApp, Signal, etc.) recognize it as a voice note
+   */
+  const sendVoiceMessage = useCallback(async (
+    roomId: string,
+    audioBlob: Blob,
+    durationSeconds: number
+  ): Promise<string> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    const room = client.getRoom(roomId);
+    const isEncrypted = room?.hasEncryptionStateEvent() ?? false;
+
+    // Prepare encryption if needed
+    if (isEncrypted && room) {
+      try {
+        await ensureRoomCryptoRegistered(room);
+        const crypto = client.getCrypto();
+        if (crypto) {
+          const members = room.getJoinedMembers();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const memberIds = members.map((m: any) => m.userId);
+          await crypto.getUserDeviceInfo(memberIds, true);
+          await crypto.prepareToEncrypt(room);
+        }
+      } catch (err) {
+        console.warn(`[Matrix] Failed to prepare encryption for voice message:`, err);
+      }
+    }
+
+    try {
+      // Determine file extension and mime type
+      // Prefer OGG with Opus for best bridge compatibility (WhatsApp uses this)
+      let mimeType = audioBlob.type;
+      let extension = 'ogg';
+
+      if (mimeType.includes('mp4') || mimeType.includes('aac')) {
+        extension = 'm4a';
+      } else if (mimeType.includes('webm')) {
+        // WebM with Opus - convert mime type for better compatibility
+        mimeType = 'audio/ogg';
+        extension = 'ogg';
+      }
+
+      const fileName = `voice-${Date.now()}.${extension}`;
+      const file = new File([audioBlob], fileName, { type: mimeType });
+
+      console.log(`[Matrix] Uploading voice message: ${fileName} (${file.size} bytes, ${mimeType}, ${durationSeconds}s)`);
+
+      // Upload the audio file
+      const uploadResponse = await client.uploadContent(file, {
+        name: fileName,
+      });
+
+      const mxcUrl = uploadResponse.content_uri;
+      console.log(`[Matrix] Voice message uploaded, MXC URL: ${mxcUrl}`);
+
+      // Build voice message content with MSC3245 voice flag
+      // This tells bridges to send as a voice note, not a file attachment
+      const content: Record<string, unknown> = {
+        msgtype: 'm.audio',
+        body: fileName,
+        url: mxcUrl,
+        info: {
+          size: file.size,
+          mimetype: mimeType,
+          duration: durationSeconds * 1000, // Duration in milliseconds
+        },
+        // MSC3245: Voice message indicator - bridges look for this
+        'org.matrix.msc3245.voice': {},
+        // Also include waveform placeholder for clients that display it
+        'org.matrix.msc1767.audio': {
+          duration: durationSeconds * 1000,
+          waveform: [], // Could add actual waveform data in the future
+        },
+      };
+
+      // Send the message (with encryption if needed)
+      const crypto = client.getCrypto();
+      let sentViaManualEncryption = false;
+
+      if (crypto && room) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cryptoBackend = crypto as any;
+        const members = room.getJoinedMembers();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const memberIds = members.map((m: any) => m.userId);
+
+        if (cryptoBackend.encryptEvent && typeof cryptoBackend.encryptEvent === 'function') {
+          try {
+            const encryptedContent = await cryptoBackend.encryptEvent(
+              { type: 'm.room.message', content, room_id: roomId },
+              room
+            );
+            await client.sendEvent(roomId, 'm.room.encrypted', encryptedContent);
+            sentViaManualEncryption = true;
+            console.log(`[Matrix] Voice message sent with manual encryption`);
+          } catch (encErr) {
+            console.warn(`[Matrix] Manual encryption failed for voice message:`, encErr);
+          }
+        } else {
+          try {
+            await crypto.getUserDeviceInfo(memberIds, true);
+          } catch {
+            // Ignore
+          }
+        }
+      }
+
+      if (!sentViaManualEncryption) {
+        await client.sendEvent(roomId, 'm.room.message', content);
+        console.log(`[Matrix] Voice message sent (unencrypted or via SDK encryption)`);
+      }
+
+      return mxcUrl;
+    } catch (err) {
+      console.error(`[Matrix] Failed to send voice message:`, err);
+      throw err;
+    }
+  }, [client, ensureRoomCryptoRegistered]);
+
   const onNewMessageNotification = useCallback((callback: ((notification: NewMessageNotification) => void) | null) => {
     notificationCallbackRef.current = callback;
   }, []);
@@ -355,6 +478,7 @@ export function useMessaging({ client, ensureRoomCryptoRegistered }: UseMessagin
   return {
     sendMessage,
     sendAttachment,
+    sendVoiceMessage,
     onNewMessageNotification,
     notificationCallbackRef,
   };

@@ -115,6 +115,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const {
     sendMessage,
     sendAttachment,
+    sendVoiceMessage,
     isConnected: matrixConnected,
     client: matrixClient,
     rooms,
@@ -806,7 +807,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Handle voice message send
   const handleSendVoiceMessage = useCallback(async (audioBlob: Blob, duration: number) => {
     const matrixRoomId = conversation?.metadata?.matrixRoomId
-    if (!matrixRoomId || !matrixConnected || !sendAttachment) {
+    if (!matrixRoomId || !matrixConnected || !sendVoiceMessage) {
       toast.error('Cannot send voice message in this conversation')
       return
     }
@@ -814,13 +815,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     setIsRecording(false)
 
     try {
-      // Create a file from the blob with appropriate extension
-      const extension = audioBlob.type.includes('mp4') ? 'mp4' : 'webm'
-      const fileName = `voice-message-${Date.now()}.${extension}`
-      const audioFile = new File([audioBlob], fileName, { type: audioBlob.type })
-
-      // Send the audio file
-      await sendAttachment(matrixRoomId, audioFile, () => {})
+      // Send via dedicated voice message function (includes MSC3245 voice flag)
+      await sendVoiceMessage(matrixRoomId, audioBlob, duration)
 
       // Optimistically add voice message to UI
       const optimisticMessage: Message = {
@@ -837,7 +833,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       console.error('[VoiceMessage] Failed to send:', error)
       toast.error('Failed to send voice message')
     }
-  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendAttachment])
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendVoiceMessage])
 
   // Handle typing indicator
   const handleTyping = useCallback(() => {

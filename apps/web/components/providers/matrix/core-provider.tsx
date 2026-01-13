@@ -754,6 +754,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         // Messaging
         sendMessage: messaging.sendMessage,
         sendAttachment: messaging.sendAttachment,
+        sendVoiceMessage: messaging.sendVoiceMessage,
         onNewMessageNotification: messaging.onNewMessageNotification,
         // Read receipts
         sendReadReceipt: readReceipts.sendReadReceipt,
