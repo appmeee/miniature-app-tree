@@ -158,10 +158,13 @@ export interface MatrixReadReceiptsContextValue {
 }
 
 // Disappearing messages context (MSC3827)
+// NOTE: Only works for pure Matrix rooms, not bridged conversations
 export interface MatrixDisappearingContextValue {
   getDisappearingTimer: (roomId: string) => number | null;
   setDisappearingTimer: (roomId: string, durationMs: number | null) => Promise<void>;
   roomRetentionPolicies: Record<string, number | null>;
+  isDisappearingSupported: (roomId: string) => boolean;
+  getUnsupportedReason: (roomId: string) => string | null;
 }
 
 // Typing user info

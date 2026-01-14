@@ -7,7 +7,21 @@ import crypto from 'crypto';
 import type { ClientType } from '@prisma/client';
 
 // Valid client types (matches Prisma enum)
-const VALID_CLIENT_TYPES: ClientType[] = ['DESKTOP', 'WEB', 'MOBILE'];
+const VALID_CLIENT_TYPES: ClientType[] = [
+  'DESKTOP',
+  'WEB',
+  'WEB_CHROME',
+  'WEB_FIREFOX',
+  'WEB_SAFARI',
+  'WEB_EDGE',
+  'WEB_OPERA',
+  'WEB_BRAVE',
+  'WEB_ARC',
+  'WEB_OTHER',
+  'MOBILE',
+  'MOBILE_IOS',
+  'MOBILE_ANDROID',
+];
 
 // Device info stored per client type
 interface DeviceInfo {

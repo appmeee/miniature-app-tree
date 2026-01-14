@@ -2,9 +2,13 @@
 // SECURITY: Credentials are stored in content script's isolated world,
 // NOT broadcast via CustomEvent (which would be visible to XSS)
 // CSP-compliant: No inline script injection
+// Cross-browser compatible (Chrome, Firefox, Safari, Opera, Edge, Brave, Arc)
 
 (function() {
   'use strict';
+
+  // Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
+  const api = typeof browser !== 'undefined' ? browser : chrome;
 
   console.log('[AppMeee Extension] Content script loaded on AppMeee page');
 
@@ -12,7 +16,7 @@
   let pendingCredentials = null;
 
   // Listen for messages from the background script
-  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('[AppMeee Extension] Received message:', message.type);
 
     if (message.type === 'APPMEEE_CREDENTIALS') {

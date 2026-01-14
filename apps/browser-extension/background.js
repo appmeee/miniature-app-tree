@@ -1,4 +1,8 @@
 // AppMeee Connector - Background Service Worker
+// Cross-browser compatible (Chrome, Firefox, Safari, Opera, Edge, Brave, Arc)
+
+// Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
+const api = typeof browser !== 'undefined' ? browser : chrome;
 
 // Pending credentials storage (in memory, cleared when extension restarts)
 let pendingCredentials = {
@@ -49,44 +53,44 @@ async function notifyAppMeeeTab(platform, credentials) {
   if (appmeeeTab) {
     // Try to send message to the existing tab via content script
     try {
-      await chrome.tabs.sendMessage(appmeeeTab.id, {
+      await api.tabs.sendMessage(appmeeeTab.id, {
         type: 'APPMEEE_CREDENTIALS',
         platform,
         credentials
       });
       // Focus the AppMeee tab
-      await chrome.tabs.update(appmeeeTab.id, { active: true });
-      await chrome.windows.update(appmeeeTab.windowId, { focused: true });
+      await api.tabs.update(appmeeeTab.id, { active: true });
+      await api.windows.update(appmeeeTab.windowId, { focused: true });
       return { success: true, method: 'message' };
     } catch (err) {
       console.log('[AppMeee] Content script not ready, injecting...');
       // Content script not loaded, inject it programmatically
       try {
-        await chrome.scripting.executeScript({
+        await api.scripting.executeScript({
           target: { tabId: appmeeeTab.id },
           files: ['content-appmeee.js']
         });
         // Wait briefly for script to initialize
         await new Promise(resolve => setTimeout(resolve, 100));
         // Try sending message again
-        await chrome.tabs.sendMessage(appmeeeTab.id, {
+        await api.tabs.sendMessage(appmeeeTab.id, {
           type: 'APPMEEE_CREDENTIALS',
           platform,
           credentials
         });
-        await chrome.tabs.update(appmeeeTab.id, { active: true });
-        await chrome.windows.update(appmeeeTab.windowId, { focused: true });
+        await api.tabs.update(appmeeeTab.id, { active: true });
+        await api.windows.update(appmeeeTab.windowId, { focused: true });
         return { success: true, method: 'injected' };
       } catch (injectErr) {
         console.warn('[AppMeee] Script injection failed, using redirect:', injectErr);
         // Fall back to URL fragment redirect
         const tabBaseUrl = new URL(appmeeeTab.url).origin;
         const redirectUrl = `${tabBaseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
-        await chrome.tabs.update(appmeeeTab.id, {
+        await api.tabs.update(appmeeeTab.id, {
           url: redirectUrl,
           active: true
         });
-        await chrome.windows.update(appmeeeTab.windowId, { focused: true });
+        await api.windows.update(appmeeeTab.windowId, { focused: true });
         return { success: true, method: 'redirect' };
       }
     }
@@ -95,7 +99,7 @@ async function notifyAppMeeeTab(platform, credentials) {
     // SECURITY: Use fragment for nonce delivery
     const baseUrl = await getAppMeeeUrl();
     const redirectUrl = `${baseUrl}/en/app#connect=${platform}${credentials.nonce ? '&nonce=' + credentials.nonce : ''}`;
-    await chrome.tabs.create({ url: redirectUrl });
+    await api.tabs.create({ url: redirectUrl });
     return { success: true, method: 'new_tab' };
   }
 }
@@ -112,7 +116,7 @@ const APPMEEE_URLS = [
 // Auto-detect AppMeee URL by finding an open tab
 async function getAppMeeeUrl() {
   // First, check if there's already an open AppMeee tab
-  const tabs = await chrome.tabs.query({});
+  const tabs = await api.tabs.query({});
 
   for (const url of APPMEEE_URLS) {
     const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
@@ -135,7 +139,7 @@ async function getAppMeeeUrl() {
 
 // Find any AppMeee tab across all known URLs
 async function findAppMeeeTab() {
-  const tabs = await chrome.tabs.query({});
+  const tabs = await api.tabs.query({});
 
   for (const url of APPMEEE_URLS) {
     const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
@@ -145,30 +149,30 @@ async function findAppMeeeTab() {
   return null;
 }
 
-// Get Slack cookie via chrome.cookies API
+// Get Slack cookie via api.cookies API
 async function getSlackCookie() {
-  const cookies = await chrome.cookies.getAll({ domain: '.slack.com', name: 'd' });
+  const cookies = await api.cookies.getAll({ domain: '.slack.com', name: 'd' });
   if (cookies.length > 0) return cookies[0].value;
 
-  const cookies2 = await chrome.cookies.getAll({ domain: 'slack.com', name: 'd' });
+  const cookies2 = await api.cookies.getAll({ domain: 'slack.com', name: 'd' });
   return cookies2.length > 0 ? cookies2[0].value : null;
 }
 
 // Get Discord token cookie
 async function getDiscordToken() {
-  const cookies = await chrome.cookies.getAll({ domain: '.discord.com', name: 'token' });
+  const cookies = await api.cookies.getAll({ domain: '.discord.com', name: 'token' });
   if (cookies.length > 0) return cookies[0].value;
 
-  const cookies2 = await chrome.cookies.getAll({ domain: 'discord.com', name: 'token' });
+  const cookies2 = await api.cookies.getAll({ domain: 'discord.com', name: 'token' });
   return cookies2.length > 0 ? cookies2[0].value : null;
 }
 
 // Handle messages from content scripts
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Close the sender's tab (called after successful credential send)
   if (message.type === 'CLOSE_TAB') {
     if (sender.tab?.id) {
-      chrome.tabs.remove(sender.tab.id);
+      api.tabs.remove(sender.tab.id);
       sendResponse({ success: true });
     } else {
       sendResponse({ success: false, error: 'No tab to close' });
@@ -277,7 +281,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 // Handle messages from AppMeee web pages (via externally_connectable)
-chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+api.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
   console.log('[AppMeee Extension] External message from:', sender.origin, message);
 
   // Security: Validate sender for all credential operations
@@ -333,7 +337,7 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
 
   // Check if extension is installed (for feature detection) - PING is safe, no credentials
   if (message.type === 'PING') {
-    sendResponse({ success: true, version: chrome.runtime.getManifest().version });
+    sendResponse({ success: true, version: api.runtime.getManifest().version });
     return true;
   }
 });

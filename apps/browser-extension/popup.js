@@ -1,4 +1,8 @@
 // AppMeee Connector - Popup Script
+// Cross-browser compatible (Chrome, Firefox, Safari, Opera, Edge, Brave, Arc)
+
+// Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
+const api = typeof browser !== 'undefined' ? browser : chrome;
 
 document.addEventListener('DOMContentLoaded', () => {
   const statusBadge = document.getElementById('status-badge');
@@ -12,29 +16,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const DISCORD_URL = 'https://discord.com/channels/@me';
 
   // Get auto-detected URL from background script
-  chrome.runtime.sendMessage({ type: 'GET_APPMEEE_URL' }, (response) => {
-    const url = response?.url || 'https://appmeee.com';
-    const isLocal = url.includes('localhost') || url.includes('local.appmeee.com');
+  // Use Promise-based API for cross-browser compatibility
+  (async () => {
+    try {
+      const response = await api.runtime.sendMessage({ type: 'GET_APPMEEE_URL' });
+      const url = response?.url || 'https://appmeee.com';
+      const isLocal = url.includes('localhost') || url.includes('local.appmeee.com');
 
-    // Update server URL display (strip protocol)
-    serverUrl.textContent = url.replace('https://', '').replace('http://', '');
+      // Update server URL display (strip protocol)
+      serverUrl.textContent = url.replace('https://', '').replace('http://', '');
 
-    // Update status badge
-    if (isLocal) {
-      statusBadge.className = 'status-badge local';
-      statusText.textContent = 'Development';
-    } else {
-      statusBadge.className = 'status-badge online';
-      statusText.textContent = 'Production';
+      // Update status badge
+      if (isLocal) {
+        statusBadge.className = 'status-badge local';
+        statusText.textContent = 'Development';
+      } else {
+        statusBadge.className = 'status-badge online';
+        statusText.textContent = 'Production';
+      }
+    } catch (err) {
+      console.error('[AppMeee Extension] Failed to get URL:', err);
+      serverUrl.textContent = 'appmeee.com';
     }
-  });
+  })();
 
   // Platform click handlers - open in new tab
   slackButton.addEventListener('click', () => {
-    chrome.tabs.create({ url: SLACK_URL });
+    api.tabs.create({ url: SLACK_URL });
   });
 
   discordButton.addEventListener('click', () => {
-    chrome.tabs.create({ url: DISCORD_URL });
+    api.tabs.create({ url: DISCORD_URL });
   });
 });

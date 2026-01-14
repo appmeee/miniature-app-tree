@@ -478,10 +478,52 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       console.error('[Matrix Crypto] Failed to create secret storage:', err);
-      setSecuritySetupError(err instanceof Error ? err.message : 'Failed to create security key');
+
+      // Check for key conflict error - needs device re-registration
+      // Build error string from multiple sources for robust detection
+      const errObj = err as { message?: string; errcode?: string; data?: { error?: string }; name?: string };
+      const errorParts = [
+        errObj.message || '',
+        errObj.errcode || '',
+        errObj.data?.error || '',
+        errObj.name || '',
+        String(err),
+      ].join(' ').toLowerCase();
+
+      console.log('[Matrix Crypto] Error detection string:', errorParts.substring(0, 200));
+
+      const isKeyConflict =
+        errorParts.includes('already exists') ||
+        errorParts.includes('one time key') ||
+        errorParts.includes('otk') ||
+        errorParts.includes('unpickling') ||
+        errorParts.includes('keys/upload') ||
+        (errorParts.includes('400') && errorParts.includes('key'));
+
+      if (isKeyConflict) {
+        console.log('[Matrix Crypto] Key conflict detected, attempting automatic recovery...');
+        // Show a non-error message while recovering
+        setSecuritySetupError(null);
+        setSecuritySetupPhase('idle'); // Hide dialog during recovery
+
+        // Trigger reconnect with new device
+        try {
+          await clearStores(undefined, true);
+          const newCreds = await requestNewDevice();
+          await initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+          // After successful recovery, show the setup dialog again
+          setSecuritySetupPhase('choose_method');
+        } catch (recoveryErr) {
+          console.error('[Matrix Crypto] Auto-recovery failed:', recoveryErr);
+          setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
+          setSecuritySetupPhase('error');
+        }
+      } else {
+        setSecuritySetupError(err instanceof Error ? err.message : 'Failed to create security key');
+      }
       return null;
     }
-  }, [client, userId, saveRecoveryKeyToServer]);
+  }, [client, userId, saveRecoveryKeyToServer, clearStores, requestNewDevice, initializeClient]);
 
   const createSecretStorageWithGeneratedKey = useCallback(async (): Promise<{ recoveryKey: string } | null> => {
     if (!client) {
@@ -545,10 +587,52 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       console.error('[Matrix Crypto] Failed to create secret storage:', err);
-      setSecuritySetupError(err instanceof Error ? err.message : 'Failed to generate security key');
+
+      // Check for key conflict error - needs device re-registration
+      // Build error string from multiple sources for robust detection
+      const errObj = err as { message?: string; errcode?: string; data?: { error?: string }; name?: string };
+      const errorParts = [
+        errObj.message || '',
+        errObj.errcode || '',
+        errObj.data?.error || '',
+        errObj.name || '',
+        String(err),
+      ].join(' ').toLowerCase();
+
+      console.log('[Matrix Crypto] Error detection string:', errorParts.substring(0, 200));
+
+      const isKeyConflict =
+        errorParts.includes('already exists') ||
+        errorParts.includes('one time key') ||
+        errorParts.includes('otk') ||
+        errorParts.includes('unpickling') ||
+        errorParts.includes('keys/upload') ||
+        (errorParts.includes('400') && errorParts.includes('key'));
+
+      if (isKeyConflict) {
+        console.log('[Matrix Crypto] Key conflict detected, attempting automatic recovery...');
+        // Show a non-error message while recovering
+        setSecuritySetupError(null);
+        setSecuritySetupPhase('idle'); // Hide dialog during recovery
+
+        // Trigger reconnect with new device
+        try {
+          await clearStores(undefined, true);
+          const newCreds = await requestNewDevice();
+          await initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
+          // After successful recovery, show the setup dialog again
+          setSecuritySetupPhase('choose_method');
+        } catch (recoveryErr) {
+          console.error('[Matrix Crypto] Auto-recovery failed:', recoveryErr);
+          setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
+          setSecuritySetupPhase('error');
+        }
+      } else {
+        setSecuritySetupError(err instanceof Error ? err.message : 'Failed to generate security key');
+      }
       return null;
     }
-  }, [client, userId, saveRecoveryKeyToServer]);
+  }, [client, userId, saveRecoveryKeyToServer, clearStores, requestNewDevice, initializeClient]);
 
   const restoreWithRecoveryKey = useCallback(async (recoveryKey: string): Promise<boolean> => {
     if (!client) {
@@ -761,10 +845,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         getReadReceipts: readReceipts.getReadReceipts,
         readReceiptPrivacy: readReceipts.readReceiptPrivacy,
         setReadReceiptPrivacy: readReceipts.setReadReceiptPrivacy,
-        // Disappearing messages
+        // Disappearing messages (Matrix-only, not bridged rooms)
         getDisappearingTimer: disappearingMessages.getDisappearingTimer,
         setDisappearingTimer: disappearingMessages.setDisappearingTimer,
         roomRetentionPolicies: disappearingMessages.roomRetentionPolicies,
+        isDisappearingSupported: disappearingMessages.isDisappearingSupported,
+        getUnsupportedReason: disappearingMessages.getUnsupportedReason,
         // Typing indicators
         sendTyping: typing.sendTyping,
         getTypingUsers: typing.getTypingUsers,
