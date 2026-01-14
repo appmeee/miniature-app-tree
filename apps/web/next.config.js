@@ -98,7 +98,17 @@ const nextConfig = {
   experimental: {
     // Use pnpm for package resolution
     externalDir: true
-  }
+  },
+
+  // Rewrites for Microsoft domain verification (locale-prefixed path)
+  async rewrites() {
+    return [
+      {
+        source: '/:locale/.well-known/microsoft-identity-association.json',
+        destination: '/.well-known/microsoft-identity-association.json',
+      },
+    ];
+  },
 };
 
 export default nextConfig;
