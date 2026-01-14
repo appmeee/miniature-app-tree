@@ -57,19 +57,64 @@ export function useMatrixClient(): UseMatrixClientReturn {
 
   /**
    * Detect client type for device ID prefix
+   * Returns browser-specific type for web clients
    */
-  const getClientType = useCallback((): 'DESKTOP' | 'WEB' | 'MOBILE' => {
+  type ClientType = 'DESKTOP' | 'WEB' | 'WEB_CHROME' | 'WEB_FIREFOX' | 'WEB_SAFARI' | 'WEB_EDGE' | 'WEB_OPERA' | 'WEB_BRAVE' | 'WEB_ARC' | 'WEB_OTHER' | 'MOBILE' | 'MOBILE_IOS' | 'MOBILE_ANDROID';
+
+  const getClientType = useCallback((): ClientType => {
     if (typeof window === 'undefined') return 'WEB';
 
-    // Check if running in Electron
-    if ('electron' in window || navigator.userAgent.includes('Electron')) {
+    const ua = navigator.userAgent;
+
+    // Check if running in Electron (desktop app)
+    if ('electron' in window || ua.includes('Electron')) {
       return 'DESKTOP';
     }
+
     // Check if mobile browser
-    if (/Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      return 'MOBILE_IOS';
+    }
+    if (/Android/i.test(ua)) {
+      return 'MOBILE_ANDROID';
+    }
+    if (/webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
       return 'MOBILE';
     }
-    return 'WEB';
+
+    // Web browser detection (order matters - more specific first)
+    // Arc browser identifies itself uniquely
+    if (ua.includes('Arc/')) {
+      return 'WEB_ARC';
+    }
+    // Brave has a specific API check
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((navigator as any).brave?.isBrave) {
+      return 'WEB_BRAVE';
+    }
+    // Opera (check before Chrome as Opera includes Chrome in UA)
+    if (ua.includes('OPR/') || ua.includes('Opera/')) {
+      return 'WEB_OPERA';
+    }
+    // Edge (check before Chrome as Edge includes Chrome in UA)
+    if (ua.includes('Edg/')) {
+      return 'WEB_EDGE';
+    }
+    // Firefox
+    if (ua.includes('Firefox/') && !ua.includes('Seamonkey/')) {
+      return 'WEB_FIREFOX';
+    }
+    // Safari (check after Chrome/Edge/Opera which all include Safari in UA)
+    if (ua.includes('Safari/') && !ua.includes('Chrome/') && !ua.includes('Chromium/')) {
+      return 'WEB_SAFARI';
+    }
+    // Chrome (includes Chromium-based browsers not detected above)
+    if (ua.includes('Chrome/') || ua.includes('Chromium/')) {
+      return 'WEB_CHROME';
+    }
+
+    // Unknown but definitely a web browser
+    return 'WEB_OTHER';
   }, []);
 
   /**

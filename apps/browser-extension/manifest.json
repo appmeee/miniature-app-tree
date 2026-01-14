@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AppMeee Connector",
-  "version": "0.1.0",
-  "description": "Connect Slack and Discord to AppMeee",
+  "version": "0.2.0",
+  "description": "Connect Slack and Discord to AppMeee - Works on Chrome, Firefox, Safari, Opera, Edge, and Brave",
   "permissions": [
     "cookies",
     "storage",
@@ -17,22 +17,23 @@
     "https://*.appmeee.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
       "matches": ["https://app.slack.com/*", "https://*.slack.com/*"],
-      "js": ["content-slack.js"],
+      "js": ["browser-polyfill.js", "content-slack.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://discord.com/*", "https://*.discord.com/*"],
-      "js": ["content-discord.js"],
+      "js": ["browser-polyfill.js", "content-discord.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["http://localhost:3000/*", "https://localhost:3000/*", "https://appmeee.com/*", "https://*.appmeee.com/*"],
-      "js": ["content-appmeee.js"],
+      "js": ["browser-polyfill.js", "content-appmeee.js"],
       "run_at": "document_idle"
     }
   ],
@@ -56,5 +57,11 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "extension@appmeee.com",
+      "strict_min_version": "109.0"
+    }
   }
 }

@@ -1,7 +1,11 @@
 // AppMeee Connector - Slack Content Script
+// Cross-browser compatible (Chrome, Firefox, Safari, Opera, Edge, Brave, Arc)
 
 (function() {
   'use strict';
+
+  // Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
+  const api = typeof browser !== 'undefined' ? browser : chrome;
 
   // Don't run on non-app pages
   if (!window.location.hostname.includes('slack.com')) return;
@@ -90,30 +94,29 @@
       }
 
       // Send message to background script to store credentials AND notify AppMeee tab
-      chrome.runtime.sendMessage(
-        { type: 'CONNECT_SLACK_AND_NOTIFY', token },
-        (response) => {
-          if (chrome.runtime.lastError) {
-            alert('❌ Extension error: ' + chrome.runtime.lastError.message);
-            resetButton();
-            return;
-          }
+      // Use Promise-based API for cross-browser compatibility
+      (async () => {
+        try {
+          const response = await api.runtime.sendMessage({ type: 'CONNECT_SLACK_AND_NOTIFY', token });
 
           if (response.success) {
             btn.innerHTML = '✅ Sent to AppMeee!';
             btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
 
             // Close this tab after a brief delay
-            setTimeout(() => {
+            setTimeout(async () => {
               btn.innerHTML = '✅ Closing tab...';
-              chrome.runtime.sendMessage({ type: 'CLOSE_TAB' });
+              await api.runtime.sendMessage({ type: 'CLOSE_TAB' });
             }, 1500);
           } else {
             alert('❌ ' + (response.error || 'Unknown error'));
             resetButton();
           }
+        } catch (err) {
+          alert('❌ Extension error: ' + err.message);
+          resetButton();
         }
-      );
+      })();
 
       function resetButton() {
         btn.innerHTML = '📤 Send to AppMeee';
