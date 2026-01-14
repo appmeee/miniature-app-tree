@@ -454,10 +454,21 @@ model UserDevice {
 }
 
 // Enums
+// Client types with browser-specific variants for web
 enum ClientType {
   DESKTOP
-  WEB
+  WEB           // Fallback for unknown browsers
+  WEB_CHROME
+  WEB_FIREFOX
+  WEB_SAFARI
+  WEB_EDGE
+  WEB_OPERA
+  WEB_BRAVE
+  WEB_ARC
+  WEB_OTHER     // Unknown browser but definitely web
   MOBILE
+  MOBILE_IOS
+  MOBILE_ANDROID
 }
 
 enum ChannelType {

@@ -266,6 +266,31 @@ export function SecuritySetupDialog({
                       </div>
                     </div>
                   </Button>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">
+                        Or
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    className="w-full justify-start gap-3 h-auto py-4"
+                    variant="outline"
+                    onClick={handleCreateWithGeneratedKey}
+                    disabled={loading}
+                  >
+                    <CuteKeyIcon className="h-5 w-5" />
+                    <div className="text-left">
+                      <div className="font-medium">Generate Recovery Key</div>
+                      <div className="text-xs text-muted-foreground">
+                        Auto-generate a secure key (no passphrase needed)
+                      </div>
+                    </div>
+                    {loading && <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />}
+                  </Button>
                   <p className="text-xs text-muted-foreground text-center">
                     Your passphrase encrypts your messages. You'll need it to access your messages on new devices.
                   </p>
@@ -273,11 +298,7 @@ export function SecuritySetupDialog({
               )}
             </div>
 
-            <DialogFooter>
-              <Button variant="ghost" onClick={onSkip} disabled={loading}>
-                Skip for now
-              </Button>
-            </DialogFooter>
+            {/* Skip option removed - security setup is required for multi-device sync */}
           </>
         )
 

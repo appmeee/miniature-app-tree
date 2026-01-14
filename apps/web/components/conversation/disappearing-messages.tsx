@@ -39,11 +39,13 @@ export function DisappearingMessagesSettings({
   onClose,
   compact = false,
 }: DisappearingMessagesSettingsProps) {
-  const { getDisappearingTimer, setDisappearingTimer, isConnected } = useMatrixCore();
+  const { getDisappearingTimer, setDisappearingTimer, isConnected, isDisappearingSupported, getUnsupportedReason } = useMatrixCore();
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const currentTimer = getDisappearingTimer(roomId);
+  const isSupported = isDisappearingSupported(roomId);
+  const unsupportedReason = getUnsupportedReason(roomId);
 
   const handleSelectTimer = useCallback(async (value: number | null) => {
     if (!isConnected) {
@@ -74,6 +76,16 @@ export function DisappearingMessagesSettings({
 
   if (compact) {
     // Compact inline selector for conversation header
+    // Show disabled state for bridged rooms
+    if (!isSupported) {
+      return (
+        <div className="flex items-center gap-2 opacity-50" title={unsupportedReason || 'Not supported for this chat'}>
+          <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">N/A</span>
+        </div>
+      );
+    }
+
     return (
       <div className="flex items-center gap-2">
         <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
@@ -105,16 +117,27 @@ export function DisappearingMessagesSettings({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 pb-2 border-b border-border">
-        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-          <CuteClockIcon className="h-5 w-5 text-primary" />
+        <div className={cn(
+          "w-10 h-10 rounded-full flex items-center justify-center",
+          isSupported ? "bg-primary/10" : "bg-muted"
+        )}>
+          <CuteClockIcon className={cn("h-5 w-5", isSupported ? "text-primary" : "text-muted-foreground")} />
         </div>
         <div>
           <h3 className="font-semibold">Disappearing messages</h3>
           <p className="text-sm text-muted-foreground">
-            Messages will be deleted for everyone after the set time
+            {isSupported
+              ? 'Messages will be deleted for everyone after the set time'
+              : 'Not available for bridged conversations'}
           </p>
         </div>
       </div>
+
+      {!isSupported && unsupportedReason && (
+        <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
+          {unsupportedReason}
+        </div>
+      )}
 
       {error && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
@@ -125,18 +148,19 @@ export function DisappearingMessagesSettings({
       <div className="space-y-1">
         {DISAPPEARING_TIMERS.map((timer) => {
           const isSelected = timer.value === currentTimer;
+          const isDisabled = isUpdating || !isConnected || !isSupported;
 
           return (
             <button
               key={String(timer.value)}
               type="button"
               onClick={() => handleSelectTimer(timer.value)}
-              disabled={isUpdating || !isConnected}
+              disabled={isDisabled}
               className={cn(
                 "w-full flex items-center justify-between p-3 rounded-lg transition-colors",
-                "hover:bg-accent/50",
+                !isDisabled && "hover:bg-accent/50",
                 isSelected && "bg-accent",
-                isUpdating && "opacity-50 cursor-not-allowed"
+                isDisabled && "opacity-50 cursor-not-allowed"
               )}
             >
               <div className="flex items-center gap-3">
