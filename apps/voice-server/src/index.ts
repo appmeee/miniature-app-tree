@@ -5,12 +5,19 @@ import { loadConfig, validateConfig } from './config.js';
 import { DiscordVoiceClient } from './discord-voice.js';
 import { LiveKitService } from './livekit.js';
 import { VoiceBridge } from './bridge.js';
+import { UserVoiceManager } from './user-voice.js';
+import { isBridgeDbConfigured, closeBridgePool } from './bridge-db.js';
 import type {
   JoinVoiceRequest,
   JoinVoiceResponse,
   LeaveVoiceRequest,
   VoiceStateUpdate,
 } from './types.js';
+
+// Extended request with optional matrixUserId for user token lookup
+interface ExtendedJoinRequest extends JoinVoiceRequest {
+  matrixUserId?: string | null;
+}
 
 // Validate configuration before starting
 const configValidation = validateConfig();
@@ -38,6 +45,16 @@ const livekit = new LiveKitService({
 });
 const bridge = new VoiceBridge(discordVoice, livekit);
 
+// User voice manager for direct user token connections
+const userVoice = new UserVoiceManager();
+
+// Log bridge database status
+if (isBridgeDbConfigured()) {
+  console.log('[Server] Bridge database configured - user token voice enabled');
+} else {
+  console.log('[Server] Bridge database not configured - using bot relay only');
+}
+
 // Create Express app
 const app = express();
 app.use(express.json());
@@ -63,8 +80,136 @@ app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     discord: discordVoice.ready,
-    stats: bridge.getStats(),
+    bridgeDbConfigured: isBridgeDbConfigured(),
+    stats: {
+      ...bridge.getStats(),
+      ...userVoice.getStats(),
+    },
   });
+});
+
+// Get all voice states across all guilds
+// This endpoint is called by the web app to get voice channel presence
+app.get('/api/voice/states', async (req, res) => {
+  const { guildId } = req.query;
+
+  if (!discordVoice.ready) {
+    return res.status(503).json({ error: 'Discord bot is not ready' });
+  }
+
+  try {
+    const guilds = await discordVoice.getGuilds();
+    const voiceStates: Array<{
+      guildId: string;
+      guildName: string;
+      guildIcon: string | null;
+      channels: Array<{
+        id: string;
+        name: string;
+        participants: Array<{
+          id: string;
+          name: string;
+          avatar: string | null;
+          source: 'discord' | 'appmeee';
+          speaking: boolean;
+          muted: boolean;
+          deafened: boolean;
+        }>;
+      }>;
+    }> = [];
+
+    for (const guild of guilds) {
+      // If guildId filter provided, skip non-matching guilds
+      if (guildId && guild.id !== guildId) continue;
+
+      const guildVoiceState = {
+        guildId: guild.id,
+        guildName: guild.name,
+        guildIcon: guild.iconURL(),
+        channels: [] as Array<{
+          id: string;
+          name: string;
+          participants: Array<{
+            id: string;
+            name: string;
+            avatar: string | null;
+            source: 'discord' | 'appmeee';
+            speaking: boolean;
+            muted: boolean;
+            deafened: boolean;
+          }>;
+        }>,
+      };
+
+      // Get all voice channels in this guild
+      const channels = guild.channels.cache.filter(
+        (ch) => ch.isVoiceBased() && !ch.isThread()
+      );
+
+      for (const [channelId, channel] of channels) {
+        if (!channel.isVoiceBased()) continue;
+
+        const participants: Array<{
+          id: string;
+          name: string;
+          avatar: string | null;
+          source: 'discord' | 'appmeee';
+          speaking: boolean;
+          muted: boolean;
+          deafened: boolean;
+        }> = [];
+
+        // Get Discord participants
+        if ('members' in channel) {
+          for (const [memberId, member] of channel.members) {
+            if (member.user.bot) continue;
+            participants.push({
+              id: memberId,
+              name: member.displayName,
+              avatar: member.user.displayAvatarURL(),
+              source: 'discord',
+              speaking: false,
+              muted: member.voice.selfMute ?? false,
+              deafened: member.voice.selfDeaf ?? false,
+            });
+          }
+        }
+
+        // Add AppMeee participants from bridge sessions
+        const sessions = bridge.getChannelSessions(guild.id, channelId);
+        for (const session of sessions) {
+          participants.push({
+            id: session.userId,
+            name: `User ${session.userId.slice(0, 8)}`,
+            avatar: null,
+            source: 'appmeee',
+            speaking: false,
+            muted: session.muted,
+            deafened: session.deafened,
+          });
+        }
+
+        // Only include channels with participants or all channels if requested
+        if (participants.length > 0) {
+          guildVoiceState.channels.push({
+            id: channelId,
+            name: channel.name,
+            participants,
+          });
+        }
+      }
+
+      voiceStates.push(guildVoiceState);
+    }
+
+    res.json({
+      voiceStates,
+      fetchedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('[API] Error getting voice states:', error);
+    res.status(500).json({ error: 'Failed to get voice states' });
+  }
 });
 
 // Get voice channel state
@@ -101,7 +246,7 @@ app.get('/api/voice/channel/:guildId/:channelId', async (req, res) => {
 
 // Join voice channel
 app.post('/api/voice/join', async (req, res) => {
-  const body = req.body as JoinVoiceRequest;
+  const body = req.body as ExtendedJoinRequest;
 
   if (!body.userId || !body.guildId || !body.channelId) {
     return res.status(400).json({
@@ -111,7 +256,46 @@ app.post('/api/voice/join', async (req, res) => {
   }
 
   try {
-    // Wait for Discord bot to be ready
+    // Try user token connection first if Matrix MXID is provided
+    if (body.matrixUserId && isBridgeDbConfigured()) {
+      console.log(`[API] Attempting user token connection for ${body.userId}`);
+
+      const userResult = await userVoice.joinAsUser(
+        body.userId,
+        body.matrixUserId,
+        body.guildId,
+        body.channelId
+      );
+
+      if (userResult.success) {
+        console.log(`[API] User ${body.userId} connected as themselves`);
+
+        // For user connections, still create LiveKit session for WebRTC
+        // but the Discord connection is direct (not through bot)
+        const roomName = await livekit.getOrCreateRoom(body.guildId, body.channelId);
+        const token = await livekit.generateToken(
+          roomName,
+          body.userId,
+          `User ${body.userId.slice(0, 8)}`
+        );
+
+        return res.json({
+          success: true,
+          sessionId: `user-${body.userId}-${Date.now()}`,
+          livekit: {
+            serverUrl: livekit.getServerUrl(),
+            token,
+            roomName,
+          },
+          connectionType: 'user',
+        } satisfies JoinVoiceResponse & { connectionType: string });
+      }
+
+      // User token failed, fall through to bot relay
+      console.log(`[API] User token connection failed, falling back to bot relay`);
+    }
+
+    // Bot relay fallback
     if (!discordVoice.ready) {
       return res.status(503).json({
         success: false,
@@ -130,7 +314,8 @@ app.post('/api/voice/join', async (req, res) => {
       success: true,
       sessionId: result.session.sessionId,
       livekit: result.livekit,
-    } satisfies JoinVoiceResponse);
+      connectionType: 'bot',
+    } satisfies JoinVoiceResponse & { connectionType: string });
   } catch (error) {
     console.error('[API] Error joining voice:', error);
     res.status(500).json({
@@ -142,14 +327,25 @@ app.post('/api/voice/join', async (req, res) => {
 
 // Leave voice channel
 app.post('/api/voice/leave', async (req, res) => {
-  const body = req.body as LeaveVoiceRequest;
+  const body = req.body as LeaveVoiceRequest & { userId?: string };
 
-  if (!body.sessionId) {
-    return res.status(400).json({ error: 'Missing sessionId' });
+  if (!body.sessionId && !body.userId) {
+    return res.status(400).json({ error: 'Missing sessionId or userId' });
   }
 
   try {
-    await bridge.destroySession(body.sessionId);
+    // Check if this is a user token connection
+    if (body.userId && userVoice.isUserConnected(body.userId)) {
+      await userVoice.disconnect(body.userId);
+      return res.json({ success: true, connectionType: 'user' });
+    }
+
+    // Bot relay session
+    if (body.sessionId) {
+      await bridge.destroySession(body.sessionId);
+      return res.json({ success: true, connectionType: 'bot' });
+    }
+
     res.json({ success: true });
   } catch (error) {
     console.error('[API] Error leaving voice:', error);
@@ -266,8 +462,14 @@ async function shutdown(): Promise<void> {
   }
   wsConnections.clear();
 
+  // Cleanup user voice connections
+  await userVoice.cleanup();
+
   // Cleanup bridge
   await bridge.cleanup();
+
+  // Close bridge database pool
+  await closeBridgePool();
 
   // Destroy Discord client
   await discordVoice.destroy();
