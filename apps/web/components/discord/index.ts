@@ -2,3 +2,4 @@
 export { VoiceChannelList } from './voice-channel-list';
 export { VoiceParticipant } from './voice-participant';
 export { VoiceSection } from './voice-section';
+export { VoiceControls } from './voice-controls';
