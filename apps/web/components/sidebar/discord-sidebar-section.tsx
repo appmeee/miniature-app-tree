@@ -85,6 +85,10 @@ export function DiscordSidebarSection({
   const voice = useVoiceConnection({ voiceServerUrl });
 
   // Handle joining voice channel via WebRTC
+  // The useVoiceConnection hook handles the full flow:
+  // 1. Call API to create session and get LiveKit credentials
+  // 2. Connect to LiveKit room
+  // 3. Store sessionId for leave functionality
   const handleJoinVoice = useCallback(async (guildId: string, channelId: string) => {
     if (!voiceServerUrl) {
       console.error('[Discord] Voice server URL not configured');
@@ -92,23 +96,7 @@ export function DiscordSidebarSection({
     }
 
     try {
-      // Call API to join voice channel
-      const response = await fetch('/api/integrations/discord/voice/join', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guildId, channelId }),
-      });
-
-      const data = await response.json();
-
-      if (!data.success || !data.livekit) {
-        console.error('[Discord] Failed to join voice:', data.error);
-        return;
-      }
-
-      // Connect to LiveKit with returned credentials
-      // The useVoiceConnection hook handles the actual connection
-      // For now, we'll use a simpler approach - just call the join method
+      // Let the hook handle everything - it calls the API and connects to LiveKit
       await voice.join('user', guildId, channelId);
     } catch (error) {
       console.error('[Discord] Error joining voice:', error);
