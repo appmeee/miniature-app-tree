@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useMatrixBridges } from '@/components/providers/matrix';
 import type { DiscordGuildInfo, DiscordCategoryInfo } from '@/components/providers/matrix/types';
+import { VoiceSection } from '@/components/discord';
 
 interface DiscordGuild {
   id: string;
@@ -696,6 +697,10 @@ export function DiscordSidebarSection({
                   {loadingMore ? 'Loading...' : 'Load More Servers'}
                 </Button>
               )}
+
+              {/* Voice Channels section - shows who's in voice (polling-based) */}
+              {/* Uses Electron deep links when available, falls back to web */}
+              <VoiceSection isConnected={isConnected} />
 
               {/* Manage servers link */}
               {onManageServers && (
