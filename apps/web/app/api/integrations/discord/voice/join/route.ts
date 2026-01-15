@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { ChannelType } from '@prisma/client';
 import { z } from 'zod';
 
 const joinSchema = z.object({
@@ -13,6 +15,13 @@ const joinSchema = z.object({
  * Joins a Discord voice channel via the voice relay server.
  * Returns LiveKit connection credentials for WebRTC audio.
  *
+ * The endpoint passes the user's Matrix MXID to the voice server,
+ * which can then query the mautrix-discord bridge database directly
+ * for the user's Discord token (both are on the same VPS).
+ *
+ * If the user has a Discord token stored in the bridge, voice server
+ * uses it for direct Gateway connection. Otherwise falls back to bot relay.
+ *
  * Request body:
  * - guildId: Discord guild ID
  * - channelId: Discord voice channel ID
@@ -21,6 +30,7 @@ const joinSchema = z.object({
  * - success: boolean
  * - sessionId: string (voice session ID)
  * - livekit: { serverUrl, token, roomName }
+ * - connectionType: 'user' | 'bot' (indicates which token was used)
  */
 export async function POST(request: Request) {
   try {
@@ -52,7 +62,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // Forward request to voice server
+    // Get user's Matrix MXID from our Channel table
+    // Voice server will use this to look up their Discord token from mautrix-discord
+    const matrixChannel = await prisma.channel.findFirst({
+      where: {
+        userId: session.user.id,
+        type: ChannelType.MATRIX,
+        isActive: true,
+      },
+      select: {
+        matrixUserId: true,
+      },
+    });
+
+    // Forward request to voice server with Matrix MXID for token lookup
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/join`, {
       method: 'POST',
       headers: {
@@ -62,6 +85,8 @@ export async function POST(request: Request) {
         userId: session.user.id,
         guildId,
         channelId,
+        // Pass Matrix MXID so voice server can look up Discord token locally
+        matrixUserId: matrixChannel?.matrixUserId || null,
       }),
     });
 
@@ -79,6 +104,7 @@ export async function POST(request: Request) {
       success: true,
       sessionId: voiceData.sessionId,
       livekit: voiceData.livekit,
+      connectionType: voiceData.connectionType || 'bot',
     });
   } catch (error) {
     console.error('[Voice Join] Error:', error);

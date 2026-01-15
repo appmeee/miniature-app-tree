@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -16,9 +16,7 @@ import {
 interface VoiceSectionProps {
   /** Whether Discord is connected */
   isConnected: boolean;
-  /** Called when user clicks "Join in Discord" - if not provided, uses default behavior */
-  onJoinInDiscord?: (guildId: string, channelId: string) => void;
-  /** Called when user clicks "Join Voice" to join via WebRTC */
+  /** Called when user clicks "Join" to join via WebRTC voice relay */
   onJoinVoice?: (guildId: string, channelId: string) => void;
   /** CSS class name */
   className?: string;
@@ -26,46 +24,13 @@ interface VoiceSectionProps {
 
 /**
  * Voice channels section for the Discord sidebar.
- * Shows voice channels with current participants and "Join in Discord" action.
+ * Shows voice channels with current participants and WebRTC voice join.
  *
  * Uses polling to fetch voice state (not real-time).
- *
- * When running in Electron (desktop app), uses native deep links via shell.openExternal
- * for better reliability. Falls back to window.open for web.
+ * Voice connection happens via our voice relay server (LiveKit + Discord bot).
  */
-export function VoiceSection({ isConnected, onJoinInDiscord, onJoinVoice, className }: VoiceSectionProps) {
+export function VoiceSection({ isConnected, onJoinVoice, className }: VoiceSectionProps) {
   const [expanded, setExpanded] = useState(false);
-
-  // Check if voice server is available (VOICE_SERVER_URL is set)
-  const voiceServerAvailable = !!process.env.NEXT_PUBLIC_VOICE_SERVER_URL;
-
-  // Default handler for joining voice - uses Electron API when available
-  const handleJoinInDiscord = useCallback(async (guildId: string, channelId: string) => {
-    // If custom handler provided, use it
-    if (onJoinInDiscord) {
-      onJoinInDiscord(guildId, channelId);
-      return;
-    }
-
-    // Check if running in Electron with Discord voice API
-    if (typeof window !== 'undefined' && window.electronAPI?.discord?.joinVoiceChannel) {
-      try {
-        const result = await window.electronAPI.discord.joinVoiceChannel(guildId, channelId);
-        if (!result.success) {
-          console.warn('[VoiceSection] Electron deep link failed:', result.error);
-          // Fall back to web
-          window.open(`https://discord.com/channels/${guildId}/${channelId}`, '_blank');
-        }
-      } catch (err) {
-        console.error('[VoiceSection] Electron API error:', err);
-        // Fall back to web
-        window.open(`https://discord.com/channels/${guildId}/${channelId}`, '_blank');
-      }
-    } else {
-      // Web fallback - try discord:// protocol first, then https://
-      window.open(`discord://discord.com/channels/${guildId}/${channelId}`, '_blank');
-    }
-  }, [onJoinInDiscord]);
 
   const {
     voiceStates,
@@ -181,9 +146,7 @@ export function VoiceSection({ isConnected, onJoinInDiscord, onJoinVoice, classN
                             ? activeChannels
                             : guildState.channels.slice(0, 5), // Show first 5 if none active
                       }}
-                      onJoinInDiscord={handleJoinInDiscord}
                       onJoinVoice={onJoinVoice}
-                      voiceServerAvailable={voiceServerAvailable}
                     />
                   </div>
                 );
