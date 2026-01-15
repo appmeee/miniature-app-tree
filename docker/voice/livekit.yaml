@@ -1,0 +1,42 @@
+# LiveKit Server Configuration
+# https://docs.livekit.io/realtime/self-hosting/configuration/
+
+port: 7880
+rtc:
+  port_range_start: 50000
+  port_range_end: 50100
+  # Use TCP for clients behind restrictive NATs
+  tcp_port: 7881
+  # STUN servers for ICE
+  stun_servers:
+    - stun.l.google.com:19302
+    - stun1.l.google.com:19302
+  # Use external IP for production (set via environment)
+  # use_external_ip: true
+
+# Keys for authentication
+keys:
+  devkey: secret
+
+# Room settings
+room:
+  # Rooms are deleted after this many seconds of being empty
+  empty_timeout: 300
+  # Maximum participants per room
+  max_participants: 50
+
+# Logging
+logging:
+  level: info
+  # Use JSON format for production
+  # json: true
+
+# Redis for multi-node (optional)
+# redis:
+#   address: redis:6379
+
+# Webhook for room events (optional)
+# webhook:
+#   urls:
+#     - http://voice-relay:4000/api/livekit/webhook
+#   api_key: devkey

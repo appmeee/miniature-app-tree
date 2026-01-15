@@ -1,0 +1,70 @@
+# Voice Infrastructure for AppMeee
+# Provides LiveKit SFU for WebRTC and TURN server for NAT traversal
+
+services:
+  # LiveKit Server - WebRTC SFU
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: appmeee-livekit
+    restart: unless-stopped
+    ports:
+      - "7880:7880"     # HTTP/WebSocket API
+      - "7881:7881"     # WebRTC TCP
+      - "7882:7882/udp" # WebRTC UDP (TURN relay)
+      - "50000-50100:50000-50100/udp" # WebRTC UDP ports
+    environment:
+      - LIVEKIT_KEYS=devkey:secret
+    command: >
+      --config /etc/livekit.yaml
+      --bind 0.0.0.0
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    networks:
+      - voice-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:7880"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # TURN Server - NAT traversal for WebRTC
+  coturn:
+    image: coturn/coturn:latest
+    container_name: appmeee-coturn
+    restart: unless-stopped
+    ports:
+      - "3478:3478/udp"   # STUN/TURN UDP
+      - "3478:3478/tcp"   # STUN/TURN TCP
+      - "5349:5349/tcp"   # STUN/TURN TLS
+      - "49152-49200:49152-49200/udp" # Relay ports
+    volumes:
+      - ./turnserver.conf:/etc/turnserver.conf:ro
+    networks:
+      - voice-network
+    command: ["-c", "/etc/turnserver.conf"]
+
+  # Voice Relay Server (AppMeee)
+  voice-relay:
+    build:
+      context: ../../apps/voice-server
+      dockerfile: Dockerfile
+    container_name: appmeee-voice-relay
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - LIVEKIT_API_KEY=devkey
+      - LIVEKIT_API_SECRET=secret
+      - LIVEKIT_SERVER_URL=ws://livekit:7880
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,https://localhost:3000,https://appmeee.com}
+    depends_on:
+      livekit:
+        condition: service_healthy
+    networks:
+      - voice-network
+
+networks:
+  voice-network:
+    driver: bridge

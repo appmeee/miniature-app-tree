@@ -423,6 +423,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Check if we have a stored Discord session
     hasStoredSession: () => ipcRenderer.invoke('discord:hasStoredSession') as Promise<boolean>,
 
+    // Voice Channel Deep Links (Phase 2)
+    // Opens Discord app (or web) to the specified voice channel
+    joinVoiceChannel: (guildId: string, channelId: string) =>
+      ipcRenderer.invoke('discord:joinVoiceChannel', guildId, channelId) as Promise<{ success: boolean; error?: string }>,
+
+    // Open Discord to a specific guild/server
+    openGuild: (guildId: string) =>
+      ipcRenderer.invoke('discord:openGuild', guildId) as Promise<{ success: boolean; error?: string }>,
+
+    // Open Discord DMs
+    openDMs: () =>
+      ipcRenderer.invoke('discord:openDMs') as Promise<{ success: boolean; error?: string }>,
+
+    // Get URL for a channel (for display/copying)
+    getChannelUrl: (guildId: string, channelId: string, useAppProtocol?: boolean) =>
+      ipcRenderer.invoke('discord:getChannelUrl', guildId, channelId, useAppProtocol) as Promise<string>,
+
     // Events
     onLoginSuccess: (callback: (data: { token: string }) => void) => {
       const handler = (_: unknown, data: { token: string }) => callback(data);
@@ -614,12 +631,18 @@ export interface ElectronAPI {
     resetPreferences: () => Promise<boolean>;
   };
 
-  // Discord Browser Login
+  // Discord Browser Login & Voice
   discord: {
     startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
+    // Voice Channel Deep Links (Phase 2)
+    joinVoiceChannel: (guildId: string, channelId: string) => Promise<{ success: boolean; error?: string }>;
+    openGuild: (guildId: string) => Promise<{ success: boolean; error?: string }>;
+    openDMs: () => Promise<{ success: boolean; error?: string }>;
+    getChannelUrl: (guildId: string, channelId: string, useAppProtocol?: boolean) => Promise<string>;
+    // Events
     onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;

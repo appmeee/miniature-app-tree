@@ -1,0 +1,4 @@
+// Voice Channel Components (Phase 1: Presence only)
+export { VoiceChannelList } from './voice-channel-list';
+export { VoiceParticipant } from './voice-participant';
+export { VoiceSection } from './voice-section';

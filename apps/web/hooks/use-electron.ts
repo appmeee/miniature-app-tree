@@ -157,10 +157,17 @@ interface ElectronAPI {
     verifyDevice: (userId: string, deviceId: string) => Promise<void>;
   };
   discord: {
+    // Login
     startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
+    // Voice Channel Deep Links (Phase 2)
+    joinVoiceChannel: (guildId: string, channelId: string) => Promise<{ success: boolean; error?: string }>;
+    openGuild: (guildId: string) => Promise<{ success: boolean; error?: string }>;
+    openDMs: () => Promise<{ success: boolean; error?: string }>;
+    getChannelUrl: (guildId: string, channelId: string, useAppProtocol?: boolean) => Promise<string>;
+    // Events
     onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;

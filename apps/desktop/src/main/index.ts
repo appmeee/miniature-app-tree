@@ -6,6 +6,7 @@ import { getBridgeManager, BridgeManager, BridgeType } from './services/matrix/b
 import { getIMessageBridge, IMessageBridge } from './services/matrix/imessage-bridge';
 import { getEncryptionService } from './services/matrix/encryption-service';
 import { getDiscordLoginService, DiscordLoginService } from './services/discord-login';
+import { getDiscordVoiceService, DiscordVoiceService } from './services/discord-voice';
 import { getSlackLoginService, SlackLoginService } from './services/slack-login';
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
 import { getNotificationService, NotificationService } from './services/notification-service';
@@ -24,6 +25,7 @@ let matrixService: MatrixService | null = null;
 let bridgeManager: BridgeManager | null = null;
 let imessageBridge: IMessageBridge | null = null;
 let discordLoginService: DiscordLoginService | null = null;
+let discordVoiceService: DiscordVoiceService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
@@ -789,6 +791,38 @@ ipcMain.handle('discord:hasStoredSession', async () => {
     discordLoginService = getDiscordLoginService();
   }
   return discordLoginService.hasStoredSession();
+});
+
+// ============================================================
+// IPC Handlers - Discord Voice (Deep Links)
+// ============================================================
+
+ipcMain.handle('discord:joinVoiceChannel', async (_, guildId: string, channelId: string) => {
+  if (!discordVoiceService) {
+    discordVoiceService = getDiscordVoiceService();
+  }
+  return discordVoiceService.joinVoiceChannel(guildId, channelId);
+});
+
+ipcMain.handle('discord:openGuild', async (_, guildId: string) => {
+  if (!discordVoiceService) {
+    discordVoiceService = getDiscordVoiceService();
+  }
+  return discordVoiceService.openGuild(guildId);
+});
+
+ipcMain.handle('discord:openDMs', async () => {
+  if (!discordVoiceService) {
+    discordVoiceService = getDiscordVoiceService();
+  }
+  return discordVoiceService.openDMs();
+});
+
+ipcMain.handle('discord:getChannelUrl', async (_, guildId: string, channelId: string, useAppProtocol?: boolean) => {
+  if (!discordVoiceService) {
+    discordVoiceService = getDiscordVoiceService();
+  }
+  return discordVoiceService.getChannelUrl(guildId, channelId, useAppProtocol);
 });
 
 // ============================================================
