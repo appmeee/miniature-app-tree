@@ -206,6 +206,8 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     const room = roomRef.current;
     const sessionId = sessionIdRef.current;
 
+    console.log('[VoiceConnection] Leaving voice channel, sessionId:', sessionId);
+
     if (room) {
       room.disconnect();
       roomRef.current = null;
@@ -214,16 +216,25 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     // Notify server through Vercel API (avoids CORS)
     if (sessionId) {
       try {
-        await fetch('/api/integrations/discord/voice/leave', {
+        console.log('[VoiceConnection] Sending leave request to server...');
+        const response = await fetch('/api/integrations/discord/voice/leave', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ sessionId }),
         });
+        const data = await response.json();
+        console.log('[VoiceConnection] Leave response:', data);
+
+        if (!response.ok || !data.success) {
+          console.error('[VoiceConnection] Leave failed:', data.error || response.status);
+        }
       } catch (error) {
         console.error('[VoiceConnection] Failed to notify leave:', error);
       }
       sessionIdRef.current = null;
+    } else {
+      console.warn('[VoiceConnection] No sessionId to leave - was session stored correctly?');
     }
 
     setState({
@@ -237,7 +248,7 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
       localDeafened: false,
       error: null,
     });
-  }, [voiceServerUrl]);
+  }, []);
 
   // Toggle local mute
   const toggleMute = useCallback(async () => {
