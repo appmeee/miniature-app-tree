@@ -1,0 +1,71 @@
+# Production Voice Infrastructure for AppMeee
+# Deploy to: 65.21.59.87
+#
+# Setup:
+#   1. SSH to server
+#   2. Copy this directory to server
+#   3. Create .env file with production secrets
+#   4. Run: docker compose -f docker-compose.prod.yml up -d
+
+services:
+  # LiveKit Server - WebRTC SFU
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: appmeee-livekit
+    restart: always
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "50000-50100:50000-50100/udp"
+    environment:
+      - LIVEKIT_KEYS=${LIVEKIT_API_KEY:-devkey}:${LIVEKIT_API_SECRET:-secret}
+    command: >
+      --config /etc/livekit.yaml
+      --bind 0.0.0.0
+      --node-ip 65.21.59.87
+    volumes:
+      - ./livekit.prod.yaml:/etc/livekit.yaml:ro
+    networks:
+      - voice-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:7880"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # TURN Server for NAT traversal
+  coturn:
+    image: coturn/coturn:latest
+    container_name: appmeee-coturn
+    restart: always
+    network_mode: host
+    volumes:
+      - ./turnserver.prod.conf:/etc/turnserver.conf:ro
+    command: ["-c", "/etc/turnserver.conf"]
+
+  # Voice Relay Server
+  voice-relay:
+    build:
+      context: ../../apps/voice-server
+      dockerfile: Dockerfile
+    container_name: appmeee-voice-relay
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY:-devkey}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-secret}
+      - LIVEKIT_SERVER_URL=ws://livekit:7880
+      - ALLOWED_ORIGINS=https://appmeee.com,https://local.appmeee.com:3000
+    depends_on:
+      livekit:
+        condition: service_healthy
+    networks:
+      - voice-network
+
+networks:
+  voice-network:
+    driver: bridge

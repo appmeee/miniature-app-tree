@@ -73,6 +73,7 @@ export class DiscordClient {
         GatewayIntentBits.DirectMessages,
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildVoiceStates, // Required for voice channel presence
       ],
     });
 
@@ -442,5 +443,23 @@ export class DiscordClient {
     this.client.on('messageDelete', (message) => {
       onMessageDelete(message.id, message.channelId);
     });
+  }
+
+  /**
+   * Get the underlying discord.js Client for advanced use cases (e.g., voice service)
+   * Client must be initialized first.
+   */
+  getRawClient(): Client {
+    if (!this.client) {
+      throw new Error('Client not initialized. Call initialize() first.');
+    }
+    return this.client;
+  }
+
+  /**
+   * Check if the client is initialized
+   */
+  isInitialized(): boolean {
+    return this.client !== null;
   }
 }

@@ -14,3 +14,6 @@ onlyBuiltDependencies:
   - zlib-sync
   - better-sqlite3
   - electron
+  - "@discordjs/opus"
+  - sodium-native
+  - prism-media
