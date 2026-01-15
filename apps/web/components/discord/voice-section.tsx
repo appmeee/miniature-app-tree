@@ -18,6 +18,8 @@ interface VoiceSectionProps {
   isConnected: boolean;
   /** Called when user clicks "Join in Discord" - if not provided, uses default behavior */
   onJoinInDiscord?: (guildId: string, channelId: string) => void;
+  /** Called when user clicks "Join Voice" to join via WebRTC */
+  onJoinVoice?: (guildId: string, channelId: string) => void;
   /** CSS class name */
   className?: string;
 }
@@ -31,8 +33,11 @@ interface VoiceSectionProps {
  * When running in Electron (desktop app), uses native deep links via shell.openExternal
  * for better reliability. Falls back to window.open for web.
  */
-export function VoiceSection({ isConnected, onJoinInDiscord, className }: VoiceSectionProps) {
+export function VoiceSection({ isConnected, onJoinInDiscord, onJoinVoice, className }: VoiceSectionProps) {
   const [expanded, setExpanded] = useState(false);
+
+  // Check if voice server is available (VOICE_SERVER_URL is set)
+  const voiceServerAvailable = !!process.env.NEXT_PUBLIC_VOICE_SERVER_URL;
 
   // Default handler for joining voice - uses Electron API when available
   const handleJoinInDiscord = useCallback(async (guildId: string, channelId: string) => {
@@ -177,6 +182,8 @@ export function VoiceSection({ isConnected, onJoinInDiscord, className }: VoiceS
                             : guildState.channels.slice(0, 5), // Show first 5 if none active
                       }}
                       onJoinInDiscord={handleJoinInDiscord}
+                      onJoinVoice={onJoinVoice}
+                      voiceServerAvailable={voiceServerAvailable}
                     />
                   </div>
                 );

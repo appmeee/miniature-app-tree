@@ -24,7 +24,8 @@ import {
 } from '@/components/ui/tooltip';
 import { useMatrixBridges } from '@/components/providers/matrix';
 import type { DiscordGuildInfo, DiscordCategoryInfo } from '@/components/providers/matrix/types';
-import { VoiceSection } from '@/components/discord';
+import { VoiceSection, VoiceControls } from '@/components/discord';
+import { useVoiceConnection } from '@/hooks/use-voice-connection';
 
 interface DiscordGuild {
   id: string;
@@ -78,6 +79,41 @@ export function DiscordSidebarSection({
   const [categoryOrders, setCategoryOrders] = useState<Record<string, string[]>>({});
   const [draggedCategory, setDraggedCategory] = useState<{ guildId: string; categoryName: string } | null>(null);
   const [dragOverCategory, setDragOverCategory] = useState<string | null>(null);
+
+  // Voice connection state
+  const voiceServerUrl = process.env.NEXT_PUBLIC_VOICE_SERVER_URL || '';
+  const voice = useVoiceConnection({ voiceServerUrl });
+
+  // Handle joining voice channel via WebRTC
+  const handleJoinVoice = useCallback(async (guildId: string, channelId: string) => {
+    if (!voiceServerUrl) {
+      console.error('[Discord] Voice server URL not configured');
+      return;
+    }
+
+    try {
+      // Call API to join voice channel
+      const response = await fetch('/api/integrations/discord/voice/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guildId, channelId }),
+      });
+
+      const data = await response.json();
+
+      if (!data.success || !data.livekit) {
+        console.error('[Discord] Failed to join voice:', data.error);
+        return;
+      }
+
+      // Connect to LiveKit with returned credentials
+      // The useVoiceConnection hook handles the actual connection
+      // For now, we'll use a simpler approach - just call the join method
+      await voice.join('user', guildId, channelId);
+    } catch (error) {
+      console.error('[Discord] Error joining voice:', error);
+    }
+  }, [voiceServerUrl, voice]);
 
   // Default category priority order (Community first, Career second, etc.)
   const DEFAULT_CATEGORY_PRIORITY = ['Community', 'Career', 'General', 'Announcements'];
@@ -700,7 +736,25 @@ export function DiscordSidebarSection({
 
               {/* Voice Channels section - shows who's in voice (polling-based) */}
               {/* Uses Electron deep links when available, falls back to web */}
-              <VoiceSection isConnected={isConnected} />
+              <VoiceSection
+                isConnected={isConnected}
+                onJoinVoice={handleJoinVoice}
+              />
+
+              {/* Voice controls bar - shows when connected to voice */}
+              {(voice.isConnected || voice.isConnecting) && (
+                <VoiceControls
+                  isConnected={voice.isConnected}
+                  isConnecting={voice.isConnecting}
+                  participants={voice.participants}
+                  localMuted={voice.localMuted}
+                  localDeafened={voice.localDeafened}
+                  onToggleMute={voice.toggleMute}
+                  onToggleDeafen={voice.toggleDeafen}
+                  onLeave={voice.leave}
+                  channelName={voice.roomName || 'Voice Channel'}
+                />
+              )}
 
               {/* Manage servers link */}
               {onManageServers && (
