@@ -189,14 +189,12 @@ app.get('/api/voice/states', async (req, res) => {
           });
         }
 
-        // Only include channels with participants or all channels if requested
-        if (participants.length > 0) {
-          guildVoiceState.channels.push({
-            id: channelId,
-            name: channel.name,
-            participants,
-          });
-        }
+        // Include all voice channels so users can join empty ones
+        guildVoiceState.channels.push({
+          id: channelId,
+          name: channel.name,
+          participants,
+        });
       }
 
       voiceStates.push(guildVoiceState);
