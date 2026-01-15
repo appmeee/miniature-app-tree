@@ -7,13 +7,13 @@
  *
  * This provides a better experience since the user appears in Discord
  * as themselves rather than through a bot relay.
+ *
+ * NOTE: Uses discord.js-selfbot-v13 which supports user tokens, unlike
+ * the official discord.js library which only supports bot tokens.
  */
 
-import {
-  Client,
-  GatewayIntentBits,
-  VoiceChannel,
-} from 'discord.js';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { Client, Intents } = require('discord-selfbot');
 import {
   joinVoiceChannel,
   VoiceConnectionStatus,
@@ -24,8 +24,11 @@ import {
 import { EventEmitter } from 'events';
 import { getDiscordTokenFromBridge } from './bridge-db.js';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SelfbotClient = any;
+
 interface UserConnection {
-  client: Client;
+  client: SelfbotClient;
   connection: VoiceConnection | null;
   guildId: string;
   channelId: string;
@@ -88,12 +91,13 @@ export class UserVoiceManager extends EventEmitter {
       await this.disconnect(appUserId);
     }
 
-    // Create new client for this user
-    const client = new Client({
+    // Create new client for this user (using selfbot v13 API)
+    const client: SelfbotClient = new Client({
       intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildVoiceStates,
+        Intents.FLAGS.GUILDS,
+        Intents.FLAGS.GUILD_VOICE_STATES,
       ],
+      checkUpdate: false,
     });
 
     try {
@@ -107,7 +111,7 @@ export class UserVoiceManager extends EventEmitter {
           clearTimeout(timeout);
           resolve();
         });
-        client.once('error', (err) => {
+        client.once('error', (err: Error) => {
           clearTimeout(timeout);
           reject(err);
         });
@@ -119,7 +123,7 @@ export class UserVoiceManager extends EventEmitter {
       const guild = await client.guilds.fetch(guildId);
       const channel = await guild.channels.fetch(channelId);
 
-      if (!channel || !(channel instanceof VoiceChannel)) {
+      if (!channel || !channel.isVoice?.()) {
         throw new Error(`Channel ${channelId} is not a voice channel`);
       }
 
