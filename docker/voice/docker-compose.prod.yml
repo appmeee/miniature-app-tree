@@ -60,12 +60,20 @@ services:
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-secret}
       - LIVEKIT_SERVER_URL=ws://livekit:7880
       - ALLOWED_ORIGINS=https://appmeee.com,https://local.appmeee.com:3000
+      # Mautrix Discord bridge database for user token lookup
+      # Enables users to join voice as themselves (not through bot relay)
+      - MAUTRIX_DISCORD_DATABASE_URL=${MAUTRIX_DISCORD_DATABASE_URL:-}
     depends_on:
       livekit:
         condition: service_healthy
     networks:
       - voice-network
+      - matrix  # Access to synapse-db for mautrix-discord token lookup
 
 networks:
   voice-network:
     driver: bridge
+  # External network from synapse docker-compose
+  # Allows voice-relay to query mautrix-discord database
+  matrix:
+    external: true

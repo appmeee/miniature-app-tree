@@ -83,10 +83,11 @@ export function getVoiceStateChangeType(
 }
 
 /**
- * Generate Discord deep link to join a voice channel
+ * Generate Discord link to join a voice channel
+ * Uses https URL which works universally - browser will prompt to open in Discord app if installed
  */
 export function getDiscordVoiceLink(guildId: string, channelId: string): string {
-  return `discord://discord.com/channels/${guildId}/${channelId}`
+  return `https://discord.com/channels/${guildId}/${channelId}`
 }
 
 /**
