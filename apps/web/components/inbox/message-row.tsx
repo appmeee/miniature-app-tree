@@ -184,15 +184,22 @@ export function MessageRow({
       onKeyDown={onKeyDown}
       className={cn(
         "group relative cursor-pointer outline-none overflow-hidden",
-        "transition-colors duration-150 ease-out",
+        "transition-all duration-150 ease-out",
         "border-l-[3px]",
         "hover:bg-slate-50 dark:hover:bg-gray-900/50",
-        isSelected && "bg-slate-50 dark:bg-gray-900/50",
-        isFocused && "ring-2 ring-inset ring-teal-500/50",
-        !message.isRead && "bg-teal-50/30 dark:bg-teal-950/20"
+        // Selected state - more prominent styling
+        isSelected && [
+          "bg-teal-50/80 dark:bg-teal-950/40",
+          "ring-1 ring-inset ring-teal-500/30 dark:ring-teal-400/20",
+          "shadow-sm"
+        ],
+        // Focused state (keyboard navigation)
+        isFocused && !isSelected && "ring-2 ring-inset ring-teal-500/50",
+        // Unread state (only if not selected)
+        !message.isRead && !isSelected && "bg-teal-50/30 dark:bg-teal-950/20"
       )}
       style={{
-        borderLeftColor: isSelected || !message.isRead ? platform.color : 'transparent'
+        borderLeftColor: isSelected ? platform.color : (!message.isRead ? platform.color : 'transparent')
       }}
     >
       <div className="flex items-start gap-3 px-4 py-3">

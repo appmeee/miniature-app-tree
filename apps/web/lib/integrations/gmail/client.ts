@@ -95,7 +95,15 @@ export class GmailClient {
         },
       });
     } catch (error) {
-      throw new Error('Failed to refresh Gmail access token');
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error('[Gmail] Token refresh failed:', errorMessage);
+
+      // Check for common OAuth errors
+      if (errorMessage.includes('invalid_grant') || errorMessage.includes('Token has been expired or revoked')) {
+        throw new Error('Gmail authorization expired. Please reconnect your Gmail account.');
+      }
+
+      throw new Error(`Failed to refresh Gmail access token: ${errorMessage}`);
     }
   }
 
