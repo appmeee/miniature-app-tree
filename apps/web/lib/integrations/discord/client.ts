@@ -1,6 +1,6 @@
 import { Client, GatewayIntentBits, TextChannel, DMChannel, Message as DiscordMessage, Guild } from 'discord.js';
 import { prisma } from '@/lib/db/prisma';
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
+import { encryptCredentials } from '@/lib/security/encryption';
 import { ChannelType } from '@prisma/client';
 
 const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || 'https://localhost:3000/api/integrations/discord/auth';
@@ -48,22 +48,14 @@ export class DiscordClient {
   }
 
   async initialize() {
-    // Get stored token from database
-    const channel = await prisma.channel.findFirst({
-      where: {
-        userId: this.userId,
-        type: ChannelType.DISCORD,
-        isActive: true,
-      },
-    });
+    // Use bot token from environment (shared bot for all users)
+    const botToken = process.env.DISCORD_BOT_TOKEN;
 
-    if (!channel || !channel.credentials) {
-      throw new Error('Discord channel not found or not active');
+    if (!botToken) {
+      throw new Error('DISCORD_BOT_TOKEN not configured');
     }
 
-    // Decrypt stored token
-    const credentials = await decryptCredentials(channel.credentials as string);
-    this.token = credentials.bot_token;
+    this.token = botToken;
 
     // Initialize Discord client
     this.client = new Client({
