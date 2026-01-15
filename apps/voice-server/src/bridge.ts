@@ -212,6 +212,13 @@ export class VoiceBridge extends EventEmitter {
   }
 
   /**
+   * Get all active sessions (for debugging)
+   */
+  getAllSessions(): VoiceSession[] {
+    return Array.from(this.sessions.values());
+  }
+
+  /**
    * Update session mute/deafen state
    */
   updateSessionState(

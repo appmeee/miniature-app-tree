@@ -112,6 +112,8 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
 
       try {
         // Request voice session through Vercel API (avoids CORS)
+        console.log('[VoiceConnection] Joining voice channel:', { guildId, channelId });
+
         const response = await fetch('/api/integrations/discord/voice/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -119,7 +121,9 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
           body: JSON.stringify({ guildId, channelId }),
         });
 
+        console.log('[VoiceConnection] Join response status:', response.status);
         const data: JoinVoiceResponse = await response.json();
+        console.log('[VoiceConnection] Join response data:', data);
 
         if (!data.success || !data.livekit) {
           throw new Error(data.error || 'Failed to join voice channel');
