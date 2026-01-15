@@ -111,12 +111,12 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
       setState((prev) => ({ ...prev, isConnecting: true, error: null }));
 
       try {
-        // Request voice session from server
-        const response = await fetch(`${voiceServerUrl}/api/voice/join`, {
+        // Request voice session through Vercel API (avoids CORS)
+        const response = await fetch('/api/integrations/discord/voice/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ userId, guildId, channelId }),
+          body: JSON.stringify({ guildId, channelId }),
         });
 
         const data: JoinVoiceResponse = await response.json();
@@ -211,10 +211,10 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
       roomRef.current = null;
     }
 
-    // Notify server
+    // Notify server through Vercel API (avoids CORS)
     if (sessionId) {
       try {
-        await fetch(`${voiceServerUrl}/api/voice/leave`, {
+        await fetch('/api/integrations/discord/voice/leave', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
