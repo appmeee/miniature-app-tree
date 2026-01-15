@@ -372,6 +372,55 @@ app.get('/api/voice/user/:userId/sessions', (req, res) => {
   res.json({ sessions });
 });
 
+// Debug: Get all active sessions (admin endpoint)
+app.get('/api/voice/sessions', (_req, res) => {
+  const stats = {
+    ...bridge.getStats(),
+    ...userVoice.getStats(),
+  };
+
+  // Get all sessions from bridge
+  const allSessions = bridge.getAllSessions();
+
+  res.json({
+    stats,
+    sessions: allSessions.map((s) => ({
+      sessionId: s.sessionId,
+      userId: s.userId,
+      guildId: s.guildId,
+      channelId: s.channelId,
+      createdAt: s.createdAt,
+      muted: s.muted,
+      deafened: s.deafened,
+    })),
+  });
+});
+
+// Debug: Force destroy a session (admin endpoint)
+app.delete('/api/voice/sessions/:sessionId', async (req, res) => {
+  const { sessionId } = req.params;
+
+  try {
+    await bridge.destroySession(sessionId);
+    res.json({ success: true, message: `Session ${sessionId} destroyed` });
+  } catch (error) {
+    console.error('[API] Error destroying session:', error);
+    res.status(500).json({ error: 'Failed to destroy session' });
+  }
+});
+
+// Debug: Force clear all sessions (admin endpoint)
+app.delete('/api/voice/sessions', async (_req, res) => {
+  try {
+    await bridge.cleanup();
+    await userVoice.cleanup();
+    res.json({ success: true, message: 'All sessions cleared' });
+  } catch (error) {
+    console.error('[API] Error clearing sessions:', error);
+    res.status(500).json({ error: 'Failed to clear sessions' });
+  }
+});
+
 // Error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[API] Unhandled error:', err);
