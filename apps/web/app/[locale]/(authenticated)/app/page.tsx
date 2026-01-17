@@ -9,13 +9,12 @@ import { SlackSidebarSection } from '@/components/sidebar/slack-sidebar-section'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import { Inbox } from '@/components/inbox/inbox'
 import { ConversationView } from '@/components/conversation/conversation-view'
-import { EmailInboxView } from '@/components/email'
+import { EmailReaderConcept } from '@/components/email'
 import { CalendarSidebar, CreateEventModal } from '@/components/calendar'
 import { ContactsPanel } from '@/components/contacts'
 import { CalendarModal } from '@/components/header/calendar-modal'
 import { ContactsModal } from '@/components/header/contacts-modal'
-import { CommandPalette } from '@/components/ui/command-palette'
-import { SearchModal } from '@/components/search/search-modal'
+import { OmniSearch } from '@/components/search/omni-search'
 import { SettingsModal } from '@/components/settings/settings-modal'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
@@ -47,7 +46,6 @@ import {
   useUIState,
   useAppActions,
 } from '@/stores/app-store'
-import { CuteBarChartIcon, CuteSettingsIcon, CuteUserIcon } from '@/components/icons/cute-icons'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -148,19 +146,14 @@ export default function Home() {
   const contactsOpen = contactsPanelOpen
 
   // Derived modal states from activeModal
-  const commandPaletteOpen = activeModal === 'command'
-  const searchOpen = activeModal === 'search'
+  const omniSearchOpen = activeModal === 'command' || activeModal === 'search'
   const settingsOpen = activeModal === 'settings'
   const calendarOpen = activeModal === 'calendar'
   const integrationsOpen = activeModal === 'integrations'
 
   // Stable setter functions using React.useCallback
-  const setCommandPaletteOpen = React.useCallback(
+  const setOmniSearchOpen = React.useCallback(
     (open: boolean) => open ? openModal('command') : closeModal(),
-    [openModal, closeModal]
-  )
-  const setSearchOpen = React.useCallback(
-    (open: boolean) => open ? openModal('search') : closeModal(),
     [openModal, closeModal]
   )
   const setSettingsOpen = React.useCallback(
@@ -242,29 +235,81 @@ export default function Home() {
   const inboxMessages = useInboxStore((state) => state.messages)
 
   // Transform Gmail messages into EmailThread format for Superhuman-style inbox
+  // Group messages by threadId to show threaded conversations
   const gmailEmailThreads = React.useMemo(() => {
-    return inboxMessages
-      .filter(m => m.platform.toLowerCase() === 'gmail')
-      .map(m => ({
-        id: m.conversationId || m.id,
+    const gmailMessages = inboxMessages.filter(m => m.platform.toLowerCase() === 'gmail')
+
+    // Group messages by threadId (from metadata) or conversationId
+    const threadMap = new Map<string, typeof gmailMessages>()
+
+    gmailMessages.forEach(m => {
+      const threadId = (m.metadata as Record<string, unknown>)?.threadId as string | undefined
+      const groupKey = threadId || m.conversationId || m.id
+
+      if (!threadMap.has(groupKey)) {
+        threadMap.set(groupKey, [])
+      }
+      threadMap.get(groupKey)!.push(m)
+    })
+
+    // Convert grouped messages to EmailThread format
+    return Array.from(threadMap.entries()).map(([groupKey, messages]) => {
+      // Sort messages by timestamp (oldest first for thread view)
+      const sortedMessages = [...messages].sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      )
+
+      // Use the most recent message for thread-level properties
+      const latestMessage = sortedMessages[sortedMessages.length - 1]
+      // Use the first message for the subject (original email)
+      const firstMessage = sortedMessages[0]
+
+      // Check if any message is unread
+      const hasUnread = sortedMessages.some(m => !m.isRead)
+      // Check if any message is starred
+      const isStarred = sortedMessages.some(m => m.isStarred)
+
+      return {
+        id: latestMessage.conversationId || latestMessage.id,
+        conversationId: latestMessage.conversationId,
+        threadId: (latestMessage.metadata as Record<string, unknown>)?.threadId as string | undefined,
+        messageId: latestMessage.id,
         from: {
-          name: m.from.name,
-          email: m.from.email || '',
-          avatar: m.from.avatar,
+          name: latestMessage.from.name,
+          email: latestMessage.from.email || '',
+          avatar: latestMessage.from.avatar,
         },
-        to: m.to,           // Pass through recipients
-        cc: m.cc,           // Pass through CC
-        subject: m.subject || 'No Subject',
-        preview: m.content.substring(0, 100),
-        content: m.content,
-        htmlContent: m.htmlContent,
-        timestamp: new Date(m.timestamp),
-        isRead: m.isRead,
-        isStarred: m.isStarred || false,
-        isReminder: false, // TODO: Implement reminder tracking
+        to: latestMessage.to,
+        cc: latestMessage.cc,
+        subject: firstMessage.subject || 'No Subject',
+        preview: latestMessage.content.substring(0, 100),
+        content: latestMessage.content,
+        htmlContent: latestMessage.htmlContent,
+        timestamp: new Date(latestMessage.timestamp),
+        isRead: !hasUnread,
+        isStarred: isStarred,
+        isReminder: false,
         labels: [],
-        category: (m.priority <= 2 ? 'important' : 'other') as 'important' | 'other',
-      }))
+        platform: 'gmail' as const,
+        category: (latestMessage.priority <= 2 ? 'important' : 'other') as 'important' | 'other',
+        // Include all messages for threaded view (sorted oldest to newest)
+        messages: sortedMessages.map(m => ({
+          id: m.id,
+          from: {
+            name: m.from.name,
+            email: m.from.email || '',
+            avatar: m.from.avatar,
+          },
+          to: m.to,
+          cc: m.cc,
+          htmlContent: m.htmlContent,
+          content: m.content,
+          timestamp: new Date(m.timestamp),
+          isRead: m.isRead,
+        })),
+        messageCount: sortedMessages.length,
+      }
+    }).sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()) // Sort threads by latest message
   }, [inboxMessages])
 
   // Handlers for EmailInboxView actions
@@ -295,58 +340,92 @@ export default function Home() {
     }
   }, [inboxMessages])
 
+  // Handler for sending email replies
+  const handleSendReply = React.useCallback(async (params: {
+    emailId: string
+    threadId?: string
+    messageId?: string
+    platform?: 'gmail' | 'outlook' | 'icloud'
+    body: string
+    mode: 'reply' | 'reply-all' | 'forward'
+    forwardTo?: string
+  }): Promise<{ success: boolean; error?: string }> => {
+    const { threadId, body, platform } = params
+    // Note: 'mode' (reply/reply-all/forward) is available but not yet used
+    // Will be needed when implementing reply-all and forward functionality
+
+    // Validate we have the necessary data
+    if (!body.trim()) {
+      return { success: false, error: 'Message body is required' }
+    }
+
+    try {
+      // Route to the appropriate platform API
+      if (platform === 'gmail') {
+        if (!threadId) {
+          return { success: false, error: 'Thread ID is required for Gmail replies' }
+        }
+
+        const response = await fetch('/api/integrations/gmail/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            threadId,
+            body,
+            // Note: reply-all and forward would need additional handling
+            // For now, we just support basic reply
+          }),
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          return { success: false, error: data.error || 'Failed to send reply' }
+        }
+
+        toast.success('Reply sent!')
+        return { success: true }
+
+      } else if (platform === 'outlook') {
+        // TODO: Implement Outlook reply
+        return { success: false, error: 'Outlook replies not yet implemented' }
+
+      } else {
+        return { success: false, error: `Platform ${platform || 'unknown'} not supported` }
+      }
+
+    } catch (error) {
+      console.error('Send reply error:', error)
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to send reply'
+      }
+    }
+  }, [])
+
   // Prevent hydration mismatch - only use theme after mount
   React.useEffect(() => setMounted(true), [])
   const isDark = mounted && resolvedTheme === 'dark'
 
-  // Navigation commands for command palette
-  const navigationCommands = React.useMemo(() => [
-    {
-      id: 'status',
-      title: 'System Status',
-      description: 'View service health and bridge status',
-      icon: CuteBarChartIcon,
-      action: () => router.push(`/${locale}/status`),
-      category: 'Navigation',
-      keywords: ['status', 'health', 'services', 'bridges', 'operational', 'outage']
-    },
-    {
-      id: 'settings',
-      title: 'Settings',
-      description: 'Manage your account and preferences',
-      icon: CuteSettingsIcon,
-      action: () => {
-        setSettingsTab('preferences')
-        setSettingsOpen(true)
-      },
-      category: 'Navigation',
-      keywords: ['settings', 'preferences', 'account', 'configuration']
-    },
-    {
-      id: 'profile',
-      title: 'Profile',
-      description: 'View and edit your profile',
-      icon: CuteUserIcon,
-      action: () => {
-        setSettingsTab('profile')
-        setSettingsOpen(true)
-      },
-      category: 'Navigation',
-      keywords: ['profile', 'user', 'account']
-    },
-  ], [router, locale])
+  // Handler for opening settings from OmniSearch
+  const handleOpenSettings = React.useCallback((tab?: string) => {
+    if (tab) {
+      setSettingsTab(tab as typeof settingsTab)
+    }
+    setSettingsOpen(true)
+  }, [])
 
   // Calendar handlers
   const handleOpenCalendar = React.useCallback((view: 'day' | 'week') => {
     setCalendarView(view)
     setCalendarModalOpen(true)
-    setCommandPaletteOpen(false)
-  }, [])
+    setOmniSearchOpen(false)
+  }, [setOmniSearchOpen])
 
   const handleCreateEvent = React.useCallback(() => {
     setCreateEventOpen(true)
-    setCommandPaletteOpen(false)
-  }, [])
+    setOmniSearchOpen(false)
+  }, [setOmniSearchOpen])
 
   // AI hook for Gemini-powered features
   const { prioritizeMessages, summarizeConversation, extractActionItems, generateSmartReplies, generateDashboard } = useAI()
@@ -695,11 +774,11 @@ export default function Home() {
   useKeyboardNavigation([
     {
       ...APP_SHORTCUTS.commandPalette,
-      action: () => setCommandPaletteOpen(true),
+      action: () => setOmniSearchOpen(true),
     },
     {
       ...APP_SHORTCUTS.search,
-      action: () => setSearchOpen(true),
+      action: () => setOmniSearchOpen(true),
     },
     {
       ...APP_SHORTCUTS.togglePriorityPanel,
@@ -731,8 +810,8 @@ export default function Home() {
           description: a.proposedContent || undefined,
         }))}
         onChannelSelect={(channelId) => selectChannel(channelId)}
-        onSearchClick={() => setSearchOpen(true)}
-        onCommandPaletteClick={() => setCommandPaletteOpen(true)}
+        onSearchClick={() => setOmniSearchOpen(true)}
+        onCommandPaletteClick={() => setOmniSearchOpen(true)}
         onSettingsClick={() => setSettingsOpen(true)}
         onAgentClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
         onAgentReview={() => setPriorityPanelOpen(true)}
@@ -784,12 +863,14 @@ export default function Home() {
             <motion.main layout="position" className="flex-1 h-full flex relative overflow-hidden">
               {/* Gmail: Email inbox experience */}
               {selectedChannel === 'gmail' ? (
-                <EmailInboxView
+                <EmailReaderConcept
                   className="flex-1"
                   emails={gmailEmailThreads}
+                  selectedEmailId={selectedConversation}
                   onStarEmail={handleStarEmail}
                   onArchiveEmail={handleArchiveEmail}
                   onDeleteEmail={handleDeleteEmail}
+                  onSendReply={handleSendReply}
                 />
               ) : (
                 <>
@@ -992,26 +1073,22 @@ export default function Home() {
             <ActionOverlay />
             <GenerativeDashboard />
 
-          {/* Command Palette */}
-          <CommandPalette
-            open={commandPaletteOpen}
-            onOpenChange={setCommandPaletteOpen}
-            commands={navigationCommands}
+          {/* Unified Omni-Search (⌘K) */}
+          <OmniSearch
+            open={omniSearchOpen}
+            onOpenChange={setOmniSearchOpen}
+            onSelectConversation={(conversationId) => {
+              setSelectedConversation(conversationId)
+              setOmniSearchOpen(false)
+            }}
+            onSelectChannel={(channel) => selectChannel(channel)}
             onAICommand={handleAICommand}
-            conversationId={selectedConversation}
             onOpenCalendar={handleOpenCalendar}
             onCreateEvent={handleCreateEvent}
             onOpenContacts={() => setContactsModalOpen(true)}
-          />
-
-          {/* Search Modal */}
-          <SearchModal
-            open={searchOpen}
-            onOpenChange={setSearchOpen}
-            onSelectConversation={(conversationId) => {
-              setSelectedConversation(conversationId)
-              setSearchOpen(false)
-            }}
+            onOpenSettings={handleOpenSettings}
+            onNavigate={(path) => router.push(path)}
+            locale={locale}
           />
 
           {/* Settings Modal */}
