@@ -66,7 +66,7 @@ function applySecurityHeaders(request: NextRequest, response: NextResponse): Nex
     "img-src 'self' data: https: http: blob:; " +
     "font-src 'self' https://fonts.gstatic.com https://*.google.com; " +
     "frame-src 'self' https://*.hcaptcha.com https://accounts.google.com https://*.google.com https://*.youtube.com https://*.gstatic.com; " +
-    "connect-src 'self' https://matrix.appmeee.com wss://matrix.appmeee.com https://*.appmeee.com wss://*.appmeee.com http://localhost:* ws://localhost:* https://*.supabase.co wss://*.supabase.co https://discord.com https://*.discord.com https://slack.com https://*.slack.com https://api.openai.com"
+    "connect-src 'self' https://appmeee.com wss://appmeee.com https://*.appmeee.com wss://*.appmeee.com http://localhost:* ws://localhost:* https://*.supabase.co wss://*.supabase.co https://discord.com https://*.discord.com https://slack.com https://*.slack.com https://api.openai.com"
   )
   if (request.url.startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
