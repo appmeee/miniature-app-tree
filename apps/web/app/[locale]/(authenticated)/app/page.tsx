@@ -203,6 +203,19 @@ export default function Home() {
   const [calendarModalOpen, setCalendarModalOpen] = React.useState(false)
   const [contactsModalOpen, setContactsModalOpen] = React.useState(false)
 
+  // Thread messages cache for email threading view
+  // Maps conversationId -> array of all messages in thread
+  const [threadMessagesCache, setThreadMessagesCache] = React.useState<Record<string, {
+    id: string
+    from: { name: string; email: string; avatar?: string }
+    to?: string[]
+    cc?: string[]
+    htmlContent?: string
+    content?: string
+    timestamp: Date
+    isRead: boolean
+  }[]>>({})
+
   // Mobile detection for responsive layout
   const [isMobile, setIsMobile] = React.useState(false)
   React.useEffect(() => {
@@ -234,51 +247,33 @@ export default function Home() {
   // Get real message stats from inbox store
   const inboxMessages = useInboxStore((state) => state.messages)
 
-  // Transform Gmail messages into EmailThread format for Superhuman-style inbox
-  // Group messages by threadId to show threaded conversations
+  // Transform Gmail messages into EmailThread format with thread caching for full conversations
   const gmailEmailThreads = React.useMemo(() => {
     const gmailMessages = inboxMessages.filter(m => m.platform.toLowerCase() === 'gmail')
-
-    // Group messages by threadId (from metadata) or conversationId
     const threadMap = new Map<string, typeof gmailMessages>()
 
     gmailMessages.forEach(m => {
       const threadId = (m.metadata as Record<string, unknown>)?.threadId as string | undefined
       const groupKey = threadId || m.conversationId || m.id
-
-      if (!threadMap.has(groupKey)) {
-        threadMap.set(groupKey, [])
-      }
+      if (!threadMap.has(groupKey)) threadMap.set(groupKey, [])
       threadMap.get(groupKey)!.push(m)
     })
 
-    // Convert grouped messages to EmailThread format
-    return Array.from(threadMap.entries()).map(([groupKey, messages]) => {
-      // Sort messages by timestamp (oldest first for thread view)
+    return Array.from(threadMap.entries()).map(([, messages]) => {
       const sortedMessages = [...messages].sort(
         (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
       )
-
-      // Use the most recent message for thread-level properties
       const latestMessage = sortedMessages[sortedMessages.length - 1]
-      // Use the first message for the subject (original email)
       const firstMessage = sortedMessages[0]
-
-      // Check if any message is unread
-      const hasUnread = sortedMessages.some(m => !m.isRead)
-      // Check if any message is starred
-      const isStarred = sortedMessages.some(m => m.isStarred)
+      const convId = latestMessage.conversationId
+      const cachedMessages = convId ? threadMessagesCache[convId] : null
 
       return {
-        id: latestMessage.conversationId || latestMessage.id,
-        conversationId: latestMessage.conversationId,
+        id: convId || latestMessage.id,
+        conversationId: convId,
         threadId: (latestMessage.metadata as Record<string, unknown>)?.threadId as string | undefined,
         messageId: latestMessage.id,
-        from: {
-          name: latestMessage.from.name,
-          email: latestMessage.from.email || '',
-          avatar: latestMessage.from.avatar,
-        },
+        from: { name: latestMessage.from.name, email: latestMessage.from.email || '', avatar: latestMessage.from.avatar },
         to: latestMessage.to,
         cc: latestMessage.cc,
         subject: firstMessage.subject || 'No Subject',
@@ -286,31 +281,46 @@ export default function Home() {
         content: latestMessage.content,
         htmlContent: latestMessage.htmlContent,
         timestamp: new Date(latestMessage.timestamp),
-        isRead: !hasUnread,
-        isStarred: isStarred,
+        isRead: !sortedMessages.some(m => !m.isRead),
+        isStarred: sortedMessages.some(m => m.isStarred),
         isReminder: false,
         labels: [],
         platform: 'gmail' as const,
         category: (latestMessage.priority <= 2 ? 'important' : 'other') as 'important' | 'other',
-        // Include all messages for threaded view (sorted oldest to newest)
-        messages: sortedMessages.map(m => ({
+        // Use cached full thread messages if available, otherwise use inbox messages
+        messages: cachedMessages && cachedMessages.length > 1 ? cachedMessages : sortedMessages.map(m => ({
           id: m.id,
-          from: {
-            name: m.from.name,
-            email: m.from.email || '',
-            avatar: m.from.avatar,
-          },
-          to: m.to,
-          cc: m.cc,
-          htmlContent: m.htmlContent,
-          content: m.content,
-          timestamp: new Date(m.timestamp),
-          isRead: m.isRead,
+          from: { name: m.from.name, email: m.from.email || '', avatar: m.from.avatar },
+          to: m.to, cc: m.cc, htmlContent: m.htmlContent || undefined, content: m.content,
+          timestamp: new Date(m.timestamp), isRead: m.isRead,
         })),
-        messageCount: sortedMessages.length,
+        messageCount: cachedMessages?.length || sortedMessages.length,
       }
-    }).sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()) // Sort threads by latest message
-  }, [inboxMessages])
+    }).sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+  }, [inboxMessages, threadMessagesCache])
+
+  // Fetch full thread messages when viewing a Gmail email
+  React.useEffect(() => {
+    if (selectedChannel !== 'gmail' || !selectedConversation) return
+    const thread = gmailEmailThreads.find(t => t.conversationId === selectedConversation || t.id === selectedConversation)
+    if (!thread?.conversationId || threadMessagesCache[thread.conversationId]) return
+
+    fetch(`/api/conversations/${thread.conversationId}/messages`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.messages?.length > 0) {
+          setThreadMessagesCache(prev => ({
+            ...prev,
+            [thread.conversationId!]: data.messages.map((m: any) => ({
+              id: m.id, from: { name: m.from.name, email: m.from.email, avatar: undefined },
+              to: m.to, cc: m.cc, htmlContent: m.htmlContent || undefined, content: m.content || undefined,
+              timestamp: new Date(m.timestamp), isRead: m.isRead,
+            }))
+          }))
+        }
+      })
+      .catch(err => console.error('Error fetching thread:', err))
+  }, [selectedChannel, selectedConversation, gmailEmailThreads, threadMessagesCache])
 
   // Handlers for EmailInboxView actions
   const handleStarEmail = React.useCallback((id: string) => {
@@ -399,6 +409,50 @@ export default function Home() {
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Failed to send reply'
+      }
+    }
+  }, [])
+
+  // Handler for sending new emails (compose)
+  const handleSendNewEmail = React.useCallback(async (params: {
+    to: string
+    cc?: string
+    bcc?: string
+    subject: string
+    body: string
+    platform?: 'gmail' | 'outlook' | 'icloud'
+  }): Promise<{ success: boolean; error?: string }> => {
+    const { to, cc, bcc, subject, body, platform } = params
+
+    if (!to.trim() || !subject.trim() || !body.trim()) {
+      return { success: false, error: 'To, subject, and body are required' }
+    }
+
+    try {
+      if (platform === 'gmail' || !platform) {
+        // Use the existing Gmail send endpoint which supports both new emails and replies
+        const response = await fetch('/api/integrations/gmail/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to, cc, bcc, subject, body }),
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          return { success: false, error: data.error || 'Failed to send email' }
+        }
+
+        toast.success('Email sent!')
+        return { success: true }
+      } else {
+        return { success: false, error: `Platform ${platform} not yet supported for compose` }
+      }
+    } catch (error) {
+      console.error('Send new email error:', error)
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to send email'
       }
     }
   }, [])
@@ -871,6 +925,7 @@ export default function Home() {
                   onArchiveEmail={handleArchiveEmail}
                   onDeleteEmail={handleDeleteEmail}
                   onSendReply={handleSendReply}
+                  onSendNewEmail={handleSendNewEmail}
                 />
               ) : (
                 <>

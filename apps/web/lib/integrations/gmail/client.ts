@@ -317,18 +317,31 @@ export class GmailClient {
     return Buffer.from(data, 'base64url').toString('utf-8');
   }
 
-  async sendMessage(to: string, subject: string, body: string): Promise<string> {
+  async sendMessage(
+    to: string,
+    subject: string,
+    body: string,
+    options?: { cc?: string; bcc?: string }
+  ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
 
-    const message = [
+    const headers = [
       'Content-Type: text/plain; charset=utf-8',
       'MIME-Version: 1.0',
       `To: ${to}`,
-      `Subject: ${subject}`,
-      '',
-      body,
-    ].join('\n');
+    ];
+
+    if (options?.cc) {
+      headers.push(`Cc: ${options.cc}`);
+    }
+    if (options?.bcc) {
+      headers.push(`Bcc: ${options.bcc}`);
+    }
+
+    headers.push(`Subject: ${subject}`);
+
+    const message = [...headers, '', body].join('\n');
 
     const encodedMessage = Buffer.from(message)
       .toString('base64')
