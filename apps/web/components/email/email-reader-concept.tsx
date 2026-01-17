@@ -43,6 +43,40 @@ import { CuteStarIcon } from '@/components/icons/cute-icons-status'
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
+ * Strip HTML tags for plain text preview in list view
+ */
+function stripHtmlForPreview(html: string): string {
+  if (!html) return ''
+
+  // Remove DOCTYPE declarations (including truncated ones without closing >)
+  let text = html.replace(/<!DOCTYPE[^>]*>?/gi, '')
+
+  // Remove style and script tags with their content
+  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+
+  // Remove all HTML tags (including truncated/incomplete tags)
+  text = text.replace(/<[^>]*>?/g, ' ')
+
+  // Remove any remaining < that might be start of truncated tag
+  text = text.replace(/<[^>]*$/g, '')
+
+  // Decode common HTML entities
+  text = text.replace(/&nbsp;/gi, ' ')
+  text = text.replace(/&amp;/gi, '&')
+  text = text.replace(/&lt;/gi, '<')
+  text = text.replace(/&gt;/gi, '>')
+  text = text.replace(/&quot;/gi, '"')
+  text = text.replace(/&#39;/gi, "'")
+  text = text.replace(/&#\d+;/gi, '') // Remove numeric entities
+
+  // Collapse multiple whitespace into single space
+  text = text.replace(/\s+/g, ' ').trim()
+
+  return text
+}
+
+/**
  * Clean email body content by stripping raw SMTP headers
  * Emails often include technical headers in forwarded/bounced messages
  * This extracts just the human-readable content
@@ -591,7 +625,7 @@ function EmailRow({
         {/* Preview - hidden in compact mode */}
         {!isCompact && (
           <p className="text-sm text-gray-500 dark:text-white/40 line-clamp-2 leading-relaxed">
-            {email.preview}
+            {stripHtmlForPreview(email.preview)}
           </p>
         )}
 
