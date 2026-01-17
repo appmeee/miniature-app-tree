@@ -305,7 +305,11 @@ export const Inbox = React.memo(function Inbox({
           isStarred: false,
           isArchived: false,
           attachments: conv.attachments || 0,
-          metadata: conv.metadata
+          metadata: {
+            ...conv.metadata,
+            // Include externalId as threadId for Gmail (conversation's externalId = Gmail threadId)
+            threadId: conv.externalId,
+          }
         }
       })
       endTransform()

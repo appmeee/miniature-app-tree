@@ -1,5 +1,7 @@
+import NextAuth from 'next-auth'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { authConfig } from './auth.config'
 
 // i18n Configuration (inline to avoid import issues in Edge runtime)
 // Note: Must match lib/i18n/config.ts - duplicated here because Edge runtime can't import
@@ -72,8 +74,11 @@ function applySecurityHeaders(request: NextRequest, response: NextResponse): Nex
   return response
 }
 
+// Create NextAuth middleware instance (Edge-compatible, no database access)
+const { auth } = NextAuth(authConfig)
+
 // Zero Trust Security Middleware
-export async function middleware(request: NextRequest) {
+export default auth(async function middleware(request) {
   const { pathname } = request.nextUrl
 
   // Skip locale handling for API routes, static files, and Vercel system paths
@@ -92,55 +97,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(newUrl)
   }
 
-  // Remove locale prefix for path matching
-  const pathnameWithoutLocale = pathname.replace(`/${pathnameLocale}`, '') || '/'
-
-  // Public paths that don't require authentication
-  const publicPaths = ['/', '/auth/signin', '/auth/signup', '/auth/error', '/.well-known', '/status', '/download', '/privacy', '/terms', '/pricing', '/contact', '/api/integrations', '/api/contact-sales']
-  const isPublicPath = publicPaths.some(path =>
-    path === '/' ? pathnameWithoutLocale === '/' : pathnameWithoutLocale.startsWith(path)
-  )
-
   // Create response with security headers
   const response = applySecurityHeaders(request, NextResponse.next())
 
   // Add locale to response headers for downstream use
   response.headers.set('X-Locale', pathnameLocale)
 
-  // Skip auth check for public paths
-  if (isPublicPath) {
-    return response
+  // Auth is handled by NextAuth's authorized callback in auth.config.ts
+  // The `auth` wrapper automatically checks the session and either:
+  // - Allows the request if authorized callback returns true
+  // - Redirects to signIn page if returns false
+  //
+  // We can access the session via request.auth (injected by NextAuth)
+  if (request.auth?.user) {
+    response.headers.set('X-User-Id', request.auth.user.id || '')
+    response.headers.set('X-User-Email', request.auth.user.email || '')
   }
 
-  // For protected routes, fetch session from API endpoint
-  // This works on Vercel Edge runtime unlike direct auth calls
-  try {
-    const sessionResponse = await fetch(`${request.nextUrl.origin}/api/auth/session`, {
-      headers: {
-        cookie: request.headers.get('cookie') || '',
-      },
-    })
-
-    const session = await sessionResponse.json()
-
-    if (!session?.user) {
-      // No valid session - redirect to sign in (with locale prefix)
-      const signInUrl = new URL(`/${pathnameLocale}/auth/signin`, request.nextUrl.origin)
-      signInUrl.searchParams.set('callbackUrl', request.nextUrl.pathname)
-      return NextResponse.redirect(signInUrl)
-    }
-
-    // Add user context to headers for downstream use
-    response.headers.set('X-User-Id', session.user.id || '')
-    response.headers.set('X-User-Email', session.user.email || '')
-
-    return response
-  } catch (error) {
-    console.error('[Middleware] Session check error:', error)
-    // On error, allow the request - page will handle auth
-    return response
-  }
-}
+  return response
+})
 
 export const config = {
   matcher: [

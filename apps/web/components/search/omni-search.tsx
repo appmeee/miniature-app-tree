@@ -1,0 +1,785 @@
+"use client"
+
+import React, { useEffect, useState, useMemo } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
+import {
+  CuteSearchIcon,
+  CuteSparklesIcon,
+  CuteBotIcon,
+  CuteLoaderIcon,
+  CuteCalendarIcon,
+  CuteCalendarPlusIcon,
+  CuteUsersIcon,
+  CuteUserSearchIcon,
+  CuteHashIcon,
+  CuteChevronRightIcon,
+  CuteSettingsIcon,
+  CuteBarChartIcon,
+  CuteUserIcon,
+  CuteMailIcon,
+  CuteInboxIcon,
+} from '@/components/icons/cute-icons'
+import type { IconComponent } from '@/components/icons/types'
+import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
+import { useInboxStore } from '@/stores/inbox-store'
+import { formatDistanceToNow } from 'date-fns'
+import { useDebounce } from '@/hooks/use-debounce'
+
+// ============================================
+// Types
+// ============================================
+
+interface OmniSearchProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSelectConversation?: (conversationId: string) => void
+  onSelectChannel?: (channel: string) => void // Switch to a specific channel
+  onAICommand?: (command: string, args: string) => Promise<void>
+  onOpenCalendar?: (view: 'day' | 'week') => void
+  onCreateEvent?: () => void
+  onOpenContacts?: () => void
+  onOpenSettings?: (tab?: string) => void
+  onNavigate?: (path: string) => void
+  locale?: string
+}
+
+interface CommandItem {
+  id: string
+  title: string
+  description?: string
+  icon: IconComponent
+  action: () => void | Promise<void>
+  category: 'ai' | 'navigation' | 'calendar' | 'contacts' | 'channels'
+  keywords: string[]
+  shortcut?: string
+}
+
+interface SearchResult {
+  id: string
+  type: 'message' | 'email' | 'contact' | 'conversation' | 'calendar'
+  title: string
+  subtitle?: string
+  content?: string
+  icon?: IconComponent
+  platform?: string
+  timestamp?: Date
+  avatar?: string
+  conversationId?: string
+  action?: () => void
+}
+
+// ============================================
+// AI Commands
+// ============================================
+
+const AI_COMMANDS = [
+  { command: 'prioritize', description: 'Prioritize messages & auto-star important ones', icon: CuteSparklesIcon },
+  { command: 'summarize', description: 'Summarize conversations', icon: CuteBotIcon },
+  { command: 'actions', description: 'Extract action items from messages', icon: CuteInboxIcon },
+  { command: 'reply', description: 'Generate smart reply suggestions', icon: CuteMailIcon },
+  { command: 'star', description: 'Auto-star important messages', icon: CuteSparklesIcon },
+]
+
+// ============================================
+// Component
+// ============================================
+
+export function OmniSearch({
+  open,
+  onOpenChange,
+  onSelectConversation,
+  onSelectChannel,
+  onAICommand,
+  onOpenCalendar,
+  onCreateEvent,
+  onOpenContacts,
+  onOpenSettings,
+  onNavigate,
+  locale = 'en',
+}: OmniSearchProps) {
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 200)
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [mode, setMode] = useState<'search' | 'commands' | 'ai'>('search')
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const selectedRef = React.useRef<HTMLButtonElement>(null)
+
+  const { cmd, alt } = useModifierSymbol()
+  const { rooms, isConnected: matrixConnected } = useMatrixCore()
+  const inboxMessages = useInboxStore((state) => state.messages)
+
+  // ============================================
+  // Detect mode from input
+  // ============================================
+  useEffect(() => {
+    if (search.startsWith('/')) {
+      setMode('ai')
+    } else if (search.startsWith('>')) {
+      setMode('commands')
+    } else {
+      setMode('search')
+    }
+    setSelectedIndex(0)
+  }, [search])
+
+  // ============================================
+  // Navigation Commands
+  // ============================================
+  const navigationCommands = useMemo((): CommandItem[] => {
+    const cmds: CommandItem[] = []
+
+    if (onNavigate) {
+      cmds.push({
+        id: 'nav-status',
+        title: 'System Status',
+        description: 'View service health and bridge status',
+        icon: CuteBarChartIcon,
+        action: () => onNavigate(`/${locale}/status`),
+        category: 'navigation',
+        keywords: ['status', 'health', 'services', 'bridges'],
+      })
+    }
+
+    if (onOpenSettings) {
+      cmds.push({
+        id: 'nav-settings',
+        title: 'Settings',
+        description: 'Manage your account and preferences',
+        icon: CuteSettingsIcon,
+        action: () => onOpenSettings('preferences'),
+        category: 'navigation',
+        keywords: ['settings', 'preferences', 'account', 'configuration'],
+      })
+      cmds.push({
+        id: 'nav-profile',
+        title: 'Profile',
+        description: 'View and edit your profile',
+        icon: CuteUserIcon,
+        action: () => onOpenSettings('profile'),
+        category: 'navigation',
+        keywords: ['profile', 'user', 'account'],
+      })
+    }
+
+    if (onOpenCalendar) {
+      cmds.push({
+        id: 'cal-day',
+        title: 'Today\'s Schedule',
+        description: 'Open calendar day view',
+        icon: CuteCalendarIcon,
+        action: () => onOpenCalendar('day'),
+        category: 'calendar',
+        keywords: ['calendar', 'today', 'schedule', 'day'],
+        shortcut: `${alt}0`,
+      })
+      cmds.push({
+        id: 'cal-week',
+        title: 'Week View',
+        description: 'Open calendar week view',
+        icon: CuteCalendarIcon,
+        action: () => onOpenCalendar('week'),
+        category: 'calendar',
+        keywords: ['calendar', 'week', 'schedule'],
+        shortcut: `${alt}2`,
+      })
+    }
+
+    if (onCreateEvent) {
+      cmds.push({
+        id: 'cal-create',
+        title: 'New Event',
+        description: 'Create a calendar event',
+        icon: CuteCalendarPlusIcon,
+        action: () => onCreateEvent(),
+        category: 'calendar',
+        keywords: ['event', 'create', 'meeting', 'schedule', 'new'],
+        shortcut: `${alt}B`,
+      })
+    }
+
+    if (onOpenContacts) {
+      cmds.push({
+        id: 'contacts-view',
+        title: 'View Contacts',
+        description: 'Browse all contacts',
+        icon: CuteUsersIcon,
+        action: () => onOpenContacts(),
+        category: 'contacts',
+        keywords: ['contacts', 'people', 'directory'],
+      })
+      cmds.push({
+        id: 'contacts-search',
+        title: 'Find Contact',
+        description: 'Search for a specific person',
+        icon: CuteUserSearchIcon,
+        action: () => onOpenContacts(),
+        category: 'contacts',
+        keywords: ['find', 'search', 'person', 'lookup'],
+      })
+    }
+
+    return cmds
+  }, [onNavigate, onOpenSettings, onOpenCalendar, onCreateEvent, onOpenContacts, locale, alt])
+
+  // ============================================
+  // AI Command Items
+  // ============================================
+  const aiCommandItems = useMemo((): CommandItem[] => {
+    return AI_COMMANDS.map(cmd => ({
+      id: `ai-${cmd.command}`,
+      title: `/${cmd.command}`,
+      description: cmd.description,
+      icon: cmd.icon,
+      action: async () => {
+        if (onAICommand) {
+          setIsProcessing(true)
+          try {
+            await onAICommand(cmd.command, '')
+            onOpenChange(false)
+          } finally {
+            setIsProcessing(false)
+          }
+        }
+      },
+      category: 'ai' as const,
+      keywords: [cmd.command],
+    }))
+  }, [onAICommand, onOpenChange])
+
+  // ============================================
+  // Search Results
+  // ============================================
+  const searchResults = useMemo((): SearchResult[] => {
+    if (mode !== 'search' || !debouncedSearch.trim()) return []
+
+    const query = debouncedSearch.toLowerCase()
+    const results: SearchResult[] = []
+
+    // Search emails from inbox store
+    const emailResults = inboxMessages
+      .filter(m => m.platform.toLowerCase() === 'gmail')
+      .filter(m =>
+        m.subject?.toLowerCase().includes(query) ||
+        m.content?.toLowerCase().includes(query) ||
+        m.from?.name?.toLowerCase().includes(query) ||
+        m.from?.email?.toLowerCase().includes(query)
+      )
+      .slice(0, 5)
+      .map(m => ({
+        id: `email-${m.id}`,
+        type: 'email' as const,
+        title: m.subject || 'No Subject',
+        subtitle: m.from?.name || m.from?.email || 'Unknown',
+        content: m.content?.substring(0, 100),
+        icon: GmailIcon,
+        platform: 'gmail',
+        timestamp: new Date(m.timestamp),
+        conversationId: m.conversationId || m.id,
+      }))
+
+    results.push(...emailResults)
+
+    // Search other messages (Discord, Slack, etc.)
+    const messageResults = inboxMessages
+      .filter(m => m.platform.toLowerCase() !== 'gmail')
+      .filter(m =>
+        m.content?.toLowerCase().includes(query) ||
+        m.from?.name?.toLowerCase().includes(query)
+      )
+      .slice(0, 5)
+      .map(m => ({
+        id: `msg-${m.id}`,
+        type: 'message' as const,
+        title: m.from?.name || 'Unknown',
+        subtitle: m.platform,
+        content: m.content?.substring(0, 100),
+        icon: getChannelIcon(m.platform),
+        platform: m.platform.toLowerCase(),
+        timestamp: new Date(m.timestamp),
+        conversationId: m.conversationId || m.id,
+      }))
+
+    results.push(...messageResults)
+
+    // Search Matrix rooms
+    if (matrixConnected && rooms?.length > 0) {
+      const roomResults = rooms
+        .filter(room => {
+          const name = room.name?.toLowerCase() || ''
+          const roomId = room.roomId?.toLowerCase() || ''
+          return name.includes(query) || roomId.includes(query)
+        })
+        .slice(0, 3)
+        .map(room => ({
+          id: `room-${room.roomId}`,
+          type: 'conversation' as const,
+          title: room.name || 'Matrix Room',
+          subtitle: `${room.getJoinedMembers?.()?.length || 0} members`,
+          icon: CuteHashIcon,
+          platform: 'matrix',
+          conversationId: `matrix:${room.roomId}`,
+        }))
+
+      results.push(...roomResults)
+    }
+
+    // Sort by timestamp (most recent first)
+    return results.sort((a, b) => {
+      if (a.timestamp && b.timestamp) {
+        return b.timestamp.getTime() - a.timestamp.getTime()
+      }
+      return 0
+    })
+  }, [mode, debouncedSearch, inboxMessages, matrixConnected, rooms])
+
+  // ============================================
+  // Filtered Commands
+  // ============================================
+  const filteredCommands = useMemo((): CommandItem[] => {
+    if (mode === 'ai') {
+      const query = search.slice(1).toLowerCase() // Remove leading /
+      if (!query) return aiCommandItems
+      return aiCommandItems.filter(cmd =>
+        cmd.title.toLowerCase().includes(query) ||
+        cmd.keywords.some(k => k.includes(query))
+      )
+    }
+
+    if (mode === 'commands') {
+      const query = search.slice(1).toLowerCase() // Remove leading >
+      if (!query) return navigationCommands
+      return navigationCommands.filter(cmd =>
+        cmd.title.toLowerCase().includes(query) ||
+        cmd.description?.toLowerCase().includes(query) ||
+        cmd.keywords.some(k => k.includes(query))
+      )
+    }
+
+    return []
+  }, [mode, search, aiCommandItems, navigationCommands])
+
+  // ============================================
+  // All Items (for keyboard navigation)
+  // ============================================
+  const allItems = useMemo((): (SearchResult | CommandItem)[] => {
+    if (mode === 'search') return searchResults as (SearchResult | CommandItem)[]
+    return filteredCommands as (SearchResult | CommandItem)[]
+  }, [mode, searchResults, filteredCommands])
+
+  // ============================================
+  // Keyboard Navigation
+  // ============================================
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!open) return
+
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault()
+          setSelectedIndex(prev => Math.min(prev + 1, allItems.length - 1))
+          break
+        case 'ArrowUp':
+          e.preventDefault()
+          setSelectedIndex(prev => Math.max(prev - 1, 0))
+          break
+        case 'Enter':
+          e.preventDefault()
+          if (allItems[selectedIndex]) {
+            const item = allItems[selectedIndex]
+            if ('action' in item && item.action) {
+              item.action()
+            } else if ('conversationId' in item && item.conversationId) {
+              // Switch to the appropriate channel first (e.g., Gmail for emails)
+              if ('platform' in item && item.platform && onSelectChannel) {
+                onSelectChannel(item.platform)
+              }
+              onSelectConversation?.(item.conversationId)
+              onOpenChange(false)
+            }
+          }
+          break
+        case 'Escape':
+          e.preventDefault()
+          onOpenChange(false)
+          break
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open, allItems, selectedIndex, onSelectConversation, onSelectChannel, onOpenChange])
+
+  // ============================================
+  // Auto-scroll selected item into view
+  // ============================================
+  useEffect(() => {
+    if (selectedRef.current) {
+      selectedRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  }, [selectedIndex])
+
+  // ============================================
+  // Reset on open
+  // ============================================
+  useEffect(() => {
+    if (open) {
+      setSearch('')
+      setSelectedIndex(0)
+      setMode('search')
+      setTimeout(() => inputRef.current?.focus(), 50)
+    }
+  }, [open])
+
+  // ============================================
+  // Render
+  // ============================================
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="w-[95vw] max-w-2xl p-0 overflow-hidden mx-auto"
+        aria-label="Search and commands"
+        hideCloseButton
+      >
+        <DialogTitle className="sr-only">Search and Commands</DialogTitle>
+
+        {/* Search Input */}
+        <div className="flex items-center px-4 py-3 border-b border-border/50">
+          {mode === 'ai' ? (
+            <CuteBotIcon className="mr-3 h-5 w-5 text-primary flex-shrink-0" />
+          ) : mode === 'commands' ? (
+            <CuteChevronRightIcon className="mr-3 h-5 w-5 text-amber-500 flex-shrink-0" />
+          ) : (
+            <CuteSearchIcon className="mr-3 h-5 w-5 text-muted-foreground flex-shrink-0" />
+          )}
+          <input
+            ref={inputRef}
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search everything... (/ for AI, > for commands)"
+            className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
+          />
+          {isProcessing && (
+            <CuteLoaderIcon className="h-4 w-4 animate-spin text-primary ml-2" />
+          )}
+          <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground ml-4">
+            <kbd className="px-1.5 py-0.5 bg-muted/80 rounded text-[10px] font-mono">{cmd}K</kbd>
+          </div>
+        </div>
+
+        {/* Mode Indicator */}
+        {mode !== 'search' && (
+          <div className="px-4 py-2 bg-muted/30 border-b border-border/50 text-xs text-muted-foreground">
+            {mode === 'ai' ? (
+              <span className="flex items-center gap-2">
+                <CuteBotIcon className="h-3.5 w-3.5 text-primary" />
+                <span>AI Commands</span>
+                <span className="text-muted-foreground/60">— Type command name or press Enter</span>
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <CuteChevronRightIcon className="h-3.5 w-3.5 text-amber-500" />
+                <span>Navigation Commands</span>
+                <span className="text-muted-foreground/60">— Type to filter</span>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Results */}
+        <ScrollArea className="max-h-[400px]">
+          <div className="p-2">
+            {/* Empty State */}
+            {!search && mode === 'search' && (
+              <div className="p-4 space-y-4">
+                {/* Quick Actions */}
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">Quick Actions</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {navigationCommands.slice(0, 4).map((cmd) => {
+                      const CmdIcon = cmd.icon
+                      return (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          onClick={() => cmd.action()}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent text-left transition-colors"
+                        >
+                          <CmdIcon className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">{cmd.title}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* AI Shortcuts */}
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">AI Commands</div>
+                  <div className="flex flex-wrap gap-2 px-2">
+                    {AI_COMMANDS.slice(0, 4).map((cmd) => (
+                      <button
+                        key={cmd.command}
+                        type="button"
+                        onClick={() => setSearch(`/${cmd.command}`)}
+                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary transition-all"
+                      >
+                        <CuteBotIcon className="h-3.5 w-3.5" />
+                        /{cmd.command}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tips */}
+                <div className="px-2 pt-2 text-xs text-muted-foreground space-y-1">
+                  <p>Type <code className="px-1 py-0.5 bg-muted rounded">/</code> for AI commands</p>
+                  <p>Type <code className="px-1 py-0.5 bg-muted rounded">&gt;</code> for navigation</p>
+                  <p>Or just search for messages, emails, contacts...</p>
+                </div>
+              </div>
+            )}
+
+            {/* Search Results */}
+            {mode === 'search' && searchResults.length > 0 && (
+              <div className="space-y-1">
+                {searchResults.map((result, index) => (
+                  <SearchResultItem
+                    key={result.id}
+                    result={result}
+                    isSelected={index === selectedIndex}
+                    innerRef={index === selectedIndex ? selectedRef : undefined}
+                    onClick={() => {
+                      if (result.conversationId) {
+                        // Switch to the appropriate channel first (e.g., Gmail for emails)
+                        if (result.platform && onSelectChannel) {
+                          onSelectChannel(result.platform)
+                        }
+                        onSelectConversation?.(result.conversationId)
+                        onOpenChange(false)
+                      }
+                    }}
+                    query={debouncedSearch}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* No Search Results */}
+            {mode === 'search' && search && searchResults.length === 0 && (
+              <div className="py-12 text-center text-sm text-muted-foreground">
+                <p>No results for &ldquo;{search}&rdquo;</p>
+                <p className="mt-2 text-xs">
+                  Try <code className="px-1.5 py-0.5 bg-muted rounded">/prioritize</code> to use AI
+                </p>
+              </div>
+            )}
+
+            {/* Commands */}
+            {(mode === 'ai' || mode === 'commands') && (
+              <div className="space-y-1">
+                {filteredCommands.map((cmd, index) => (
+                  <CommandResultItem
+                    key={cmd.id}
+                    command={cmd}
+                    isSelected={index === selectedIndex}
+                    innerRef={index === selectedIndex ? selectedRef : undefined}
+                    onClick={() => cmd.action()}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* No Commands */}
+            {(mode === 'ai' || mode === 'commands') && filteredCommands.length === 0 && (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No matching commands
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        {/* Footer */}
+        <div className="px-4 py-2 border-t border-border/50 bg-muted/20">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↑↓</kbd>
+                Navigate
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↵</kbd>
+                Select
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">Esc</kbd>
+                Close
+              </span>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ============================================
+// Sub-components
+// ============================================
+
+function getChannelIcon(platform: string): IconComponent {
+  switch (platform.toLowerCase()) {
+    case 'gmail': return GmailIcon as IconComponent
+    case 'slack': return SlackIcon as IconComponent
+    case 'discord': return DiscordIcon as IconComponent
+    case 'imessage': return IMessageIcon as IconComponent
+    case 'whatsapp': return WhatsAppIcon as IconComponent
+    default: return CuteHashIcon
+  }
+}
+
+interface SearchResultItemProps {
+  result: SearchResult
+  isSelected: boolean
+  onClick: () => void
+  query: string
+  innerRef?: React.RefObject<HTMLButtonElement | null>
+}
+
+function SearchResultItem({ result, isSelected, onClick, query, innerRef }: SearchResultItemProps) {
+  const Icon: IconComponent = result.icon || CuteHashIcon
+
+  const highlightMatch = (text: string) => {
+    if (!query || !text) return text
+    try {
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const parts = text.split(new RegExp(`(${escaped})`, 'gi'))
+      return (
+        <>
+          {parts.map((part, i) =>
+            part.toLowerCase() === query.toLowerCase() ? (
+              <mark key={i} className="bg-yellow-200 dark:bg-yellow-900/50 text-inherit rounded-sm px-0.5">
+                {part}
+              </mark>
+            ) : (
+              part
+            )
+          )}
+        </>
+      )
+    } catch {
+      return text
+    }
+  }
+
+  return (
+    <button
+      ref={innerRef}
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all",
+        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
+      )}
+    >
+      {result.avatar ? (
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={result.avatar} />
+          <AvatarFallback>
+            <Icon className="h-4 w-4" />
+          </AvatarFallback>
+        </Avatar>
+      ) : (
+        <div className={cn(
+          "h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0",
+          result.type === 'email' ? "bg-red-500/10 text-red-500" :
+          result.type === 'message' ? "bg-blue-500/10 text-blue-500" :
+          "bg-muted"
+        )}>
+          <Icon className="h-4 w-4" />
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium truncate">{highlightMatch(result.title)}</span>
+          {result.platform && (
+            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 capitalize">
+              {result.platform}
+            </Badge>
+          )}
+        </div>
+        {result.subtitle && (
+          <p className="text-xs text-muted-foreground truncate">{result.subtitle}</p>
+        )}
+        {result.content && (
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
+            {highlightMatch(result.content)}
+          </p>
+        )}
+      </div>
+      {result.timestamp && (
+        <span className="text-xs text-muted-foreground flex-shrink-0">
+          {formatDistanceToNow(result.timestamp, { addSuffix: true })}
+        </span>
+      )}
+      {isSelected && (
+        <CuteSparklesIcon className="h-4 w-4 text-primary flex-shrink-0" />
+      )}
+    </button>
+  )
+}
+
+interface CommandResultItemProps {
+  command: CommandItem
+  isSelected: boolean
+  onClick: () => void
+  innerRef?: React.RefObject<HTMLButtonElement | null>
+}
+
+function CommandResultItem({ command, isSelected, onClick, innerRef }: CommandResultItemProps) {
+  const Icon = command.icon
+
+  return (
+    <button
+      ref={innerRef}
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "w-full flex items-center gap-3 px-3 py-3 rounded-lg text-left transition-all",
+        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+        command.category === 'ai' && "border-l-2 border-primary/60 ml-1"
+      )}
+    >
+      <div className={cn(
+        "h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0",
+        command.category === 'ai' ? "bg-primary/10 text-primary" :
+        command.category === 'calendar' ? "bg-blue-500/10 text-blue-500" :
+        command.category === 'contacts' ? "bg-green-500/10 text-green-500" :
+        "bg-muted"
+      )}>
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="text-sm font-medium">{command.title}</div>
+        {command.description && (
+          <p className="text-xs text-muted-foreground">{command.description}</p>
+        )}
+      </div>
+      {command.shortcut && (
+        <kbd className="px-2 py-1 bg-muted rounded text-[10px] font-mono text-muted-foreground flex-shrink-0">
+          {command.shortcut}
+        </kbd>
+      )}
+      {isSelected && (
+        <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+      )}
+    </button>
+  )
+}
