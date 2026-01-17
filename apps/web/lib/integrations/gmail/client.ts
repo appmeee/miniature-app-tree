@@ -84,14 +84,26 @@ export class GmailClient {
 
   private async refreshAccessToken(channelId: string) {
     try {
+      // Check if we have a refresh token before attempting refresh
+      const currentCreds = this.oauth2Client.credentials;
+      if (!currentCreds.refresh_token) {
+        console.error('[Gmail] No refresh token available - user needs to reconnect');
+        throw new Error('Gmail authorization expired. Please disconnect and reconnect your Gmail account to grant offline access.');
+      }
+
       const { credentials } = await this.oauth2Client.refreshAccessToken();
       this.oauth2Client.setCredentials(credentials);
 
-      // Update stored tokens
+      // Update stored tokens (preserve refresh_token if new response doesn't include one)
+      const updatedCredentials = {
+        ...credentials,
+        refresh_token: credentials.refresh_token || currentCreds.refresh_token,
+      };
+
       await prisma.channel.update({
         where: { id: channelId },
         data: {
-          credentials: await encryptCredentials(credentials),
+          credentials: await encryptCredentials(updatedCredentials),
         },
       });
     } catch (error) {
@@ -101,6 +113,11 @@ export class GmailClient {
       // Check for common OAuth errors
       if (errorMessage.includes('invalid_grant') || errorMessage.includes('Token has been expired or revoked')) {
         throw new Error('Gmail authorization expired. Please reconnect your Gmail account.');
+      }
+
+      // Check for no refresh token error
+      if (errorMessage.includes('No refresh token') || errorMessage.includes('refresh_token')) {
+        throw new Error('Gmail authorization expired. Please disconnect and reconnect your Gmail account.');
       }
 
       throw new Error(`Failed to refresh Gmail access token: ${errorMessage}`);
@@ -124,6 +141,9 @@ export class GmailClient {
       scope: scopes,
       state,
       include_granted_scopes: true,
+      // Force consent screen to always get a new refresh token
+      // Without this, Google only returns refresh_token on first auth
+      prompt: 'consent',
     });
   }
 
