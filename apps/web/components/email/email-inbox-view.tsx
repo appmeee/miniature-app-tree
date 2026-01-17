@@ -747,10 +747,15 @@ export function EmailInboxView({
                 transition={{ delay: index * 0.02 }}
                 onClick={() => handleSelectEmail(email)}
                 className={cn(
-                  "group flex items-start gap-4 px-4 py-4 cursor-pointer transition-colors",
-                  focusedIndex === index && "bg-muted/50",
-                  !email.isRead && "bg-primary/[0.03]",
-                  "hover:bg-muted/30"
+                  "group flex items-start gap-4 px-4 py-4 cursor-pointer transition-all duration-150 border-l-[3px]",
+                  // Default state - transparent border
+                  "border-l-transparent",
+                  // Focused/selected state - prominent left border + stronger background
+                  focusedIndex === index && "border-l-primary bg-primary/10 dark:bg-primary/15",
+                  // Unread state (only if not focused)
+                  !email.isRead && focusedIndex !== index && "bg-primary/[0.03]",
+                  // Hover state (only if not focused)
+                  focusedIndex !== index && "hover:bg-muted/40 hover:border-l-muted-foreground/30"
                 )}
               >
                 {/* Avatar */}
