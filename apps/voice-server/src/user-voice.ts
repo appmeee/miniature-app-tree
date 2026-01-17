@@ -12,7 +12,8 @@
  * the official discord.js library which only supports bot tokens.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
 const { Client, Intents } = require('discord-selfbot');
 import {
   joinVoiceChannel,
