@@ -49,7 +49,10 @@
     "retry": "Erneut versuchen",
     "download": "Herunterladen",
     "uploading": "Wird hochgeladen...",
-    "processing": "Wird verarbeitet..."
+    "processing": "Wird verarbeitet...",
+    "notifications": "Benachrichtigungen",
+    "toggleTheme": "Thema wechseln",
+    "commandPalette": "Befehlspalette"
   },
   "navigation": {
     "home": "Startseite",
@@ -64,7 +67,8 @@
     "privacy": "Datenschutz",
     "terms": "Nutzungsbedingungen",
     "github": "GitHub",
-    "backToApp": "Zurück zu AppMeee"
+    "backToApp": "Zurück zu AppMeee",
+    "mobile": "Mobil"
   },
   "landing": {
     "hero": {
@@ -460,7 +464,65 @@
     "mainContent": "Hauptinhalt",
     "closeModal": "Modal schließen",
     "openMenu": "Menü öffnen",
-    "toggleTheme": "Thema wechseln"
+    "toggleTheme": "Thema wechseln",
+    "searchAndCommands": "Suche und Befehle",
+    "syncContacts": "Kontakte aus Nachrichten synchronisieren",
+    "closePanel": "Panel schließen",
+    "searchContacts": "Kontakte suchen",
+    "filterContacts": "Kontakte nach Kategorie filtern",
+    "loadingContacts": "Kontakte werden geladen",
+    "contactsGrouped": "Kontakte nach Kategorie gruppiert",
+    "multiplePlatforms": "Auf mehreren Plattformen verfügbar",
+    "priorityPulse": "Prioritätspuls",
+    "threadConnection": "Thread-Verbindung",
+    "ambientMode": "Umgebungsmodus",
+    "smartReply": "Intelligente Antwort",
+    "workspaceFlow": "Arbeitsablauf",
+    "serverOwner": "Serverbesitzer",
+    "highPriority": "Hohe Priorität"
+  },
+  "placeholders": {
+    "searchGifs": "GIFs suchen...",
+    "searchEmojis": "Emojis suchen...",
+    "searchMessages": "Nachrichten suchen...",
+    "searchContacts": "Kontakte suchen...",
+    "deleteAccount": "MEIN KONTO LÖSCHEN",
+    "labelName": "Label-Name",
+    "aiPrompt": "KI-Prompt: z.B., 'Auf E-Mails über Rechnungen anwenden'",
+    "emailSignature": "Ihre Signatur für automatisch erstellte E-Mails...",
+    "eventTitle": "Ereignistitel",
+    "addLocation": "Ort hinzufügen",
+    "addEmail": "E-Mail-Adresse hinzufügen",
+    "addDescription": "Beschreibung oder Notizen hinzufügen",
+    "enterPassphrase": "Geben Sie eine starke Passphrase ein",
+    "confirmPassphrase": "Bestätigen Sie Ihre Passphrase",
+    "enterRecoveryKey": "Geben Sie Ihren Wiederherstellungsschlüssel oder Ihre Passphrase ein",
+    "status": "Status",
+    "action": "Aktion"
+  },
+  "tooltips": {
+    "sendTestWebhook": "Test-Webhook senden",
+    "openGoogleCalendar": "Google Calendar öffnen",
+    "showSystemContacts": "Systemkontakte anzeigen (Bots, Kurzcodes)",
+    "composeEmail": "Neue E-Mail verfassen",
+    "attachFile": "Datei anhängen",
+    "aiAssist": "KI-Unterstützung",
+    "recordVoice": "Sprachnachricht aufnehmen"
+  },
+  "insights": {
+    "summary": "Zusammenfassung",
+    "keyPoints": "Kernpunkte",
+    "actionItems": "Aufgaben",
+    "signals": "Signale",
+    "suggestedActions": "Vorgeschlagene Aktionen",
+    "extracted": "Extrahiert",
+    "decisionsMade": "Getroffene Entscheidungen",
+    "topics": "Themen"
+  },
+  "searchResults": {
+    "messages": "Nachrichten",
+    "conversations": "Unterhaltungen",
+    "contacts": "Kontakte"
   },
   "time": {
     "now": "Jetzt",
@@ -473,6 +535,8 @@
   },
   "agent": {
     "title": "KI-Agent",
+    "idle": "Inaktiv",
+    "active": "Aktiv",
     "processing": "Verarbeitung...",
     "actionReady": "Aktion bereit",
     "actionsReady": "Aktionen bereit",

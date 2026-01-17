@@ -49,7 +49,10 @@
         "retry": "再試行",
         "download": "ダウンロード",
         "uploading": "アップロード中...",
-        "processing": "処理中..."
+        "processing": "処理中...",
+        "notifications": "通知",
+        "toggleTheme": "テーマを切り替える",
+        "commandPalette": "コマンドパレット"
     },
     "navigation": {
         "home": "ホーム",
@@ -64,7 +67,8 @@
         "privacy": "プライバシー",
         "terms": "利用規約",
         "github": "GitHub",
-        "backToApp": "AppMeeeに戻る"
+        "backToApp": "AppMeeeに戻る",
+        "mobile": "モバイル"
     },
     "landing": {
         "hero": {
@@ -460,7 +464,65 @@
         "mainContent": "メインコンテンツ",
         "closeModal": "モーダルを閉じる",
         "openMenu": "メニューを開く",
-        "toggleTheme": "テーマを切り替え"
+        "toggleTheme": "テーマを切り替え",
+        "searchAndCommands": "検索とコマンド",
+        "syncContacts": "メッセージから連絡先を同期",
+        "closePanel": "パネルを閉じる",
+        "searchContacts": "連絡先を検索",
+        "filterContacts": "カテゴリで連絡先をフィルター",
+        "loadingContacts": "連絡先を読み込み中",
+        "contactsGrouped": "カテゴリ別に連絡先をグループ化",
+        "multiplePlatforms": "複数のプラットフォームで利用可能",
+        "priorityPulse": "優先パルス",
+        "threadConnection": "スレッド接続",
+        "ambientMode": "アンビエントモード",
+        "smartReply": "スマートリプライ",
+        "workspaceFlow": "ワークスペースフロー",
+        "serverOwner": "サーバー所有者",
+        "highPriority": "高優先度"
+    },
+    "placeholders": {
+        "searchGifs": "GIFを検索...",
+        "searchEmojis": "絵文字を検索...",
+        "searchMessages": "メッセージを検索...",
+        "searchContacts": "連絡先を検索...",
+        "deleteAccount": "アカウントを削除",
+        "labelName": "ラベル名",
+        "aiPrompt": "AIプロンプト: 例「請求書に関するメールに適用」",
+        "emailSignature": "自動作成メールの署名...",
+        "eventTitle": "イベントタイトル",
+        "addLocation": "場所を追加",
+        "addEmail": "メールアドレスを追加",
+        "addDescription": "説明またはメモを追加",
+        "enterPassphrase": "強力なパスフレーズを入力",
+        "confirmPassphrase": "パスフレーズを確認",
+        "enterRecoveryKey": "回復キーまたはパスフレーズを入力",
+        "status": "ステータス",
+        "action": "アクション"
+    },
+    "tooltips": {
+        "sendTestWebhook": "テストWebhookを送信",
+        "openGoogleCalendar": "Google Calendarを開く",
+        "showSystemContacts": "システム連絡先を表示（ボット、短縮コード）",
+        "composeEmail": "新しいメールを作成",
+        "attachFile": "ファイルを添付",
+        "aiAssist": "AIアシスト",
+        "recordVoice": "音声メッセージを録音"
+    },
+    "insights": {
+        "summary": "概要",
+        "keyPoints": "重要ポイント",
+        "actionItems": "アクションアイテム",
+        "signals": "シグナル",
+        "suggestedActions": "推奨アクション",
+        "extracted": "抽出済み",
+        "decisionsMade": "決定事項",
+        "topics": "トピック"
+    },
+    "searchResults": {
+        "messages": "メッセージ",
+        "conversations": "会話",
+        "contacts": "連絡先"
     },
     "time": {
         "now": "今",
@@ -473,6 +535,8 @@
     },
     "agent": {
         "title": "AIエージェント",
+        "idle": "待機中",
+        "active": "アクティブ",
         "processing": "処理中...",
         "actionReady": "アクション準備完了",
         "actionsReady": "アクション準備完了",
