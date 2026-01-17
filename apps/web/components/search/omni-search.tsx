@@ -290,9 +290,9 @@ export function OmniSearch({
 
     results.push(...emailResults)
 
-    // Search other messages (Discord, Slack, etc.)
+    // Search other messages (Discord, Slack, etc.) - excluding Matrix until bridge issues resolved
     const messageResults = inboxMessages
-      .filter(m => m.platform.toLowerCase() !== 'gmail')
+      .filter(m => m.platform.toLowerCase() !== 'gmail' && m.platform.toLowerCase() !== 'matrix')
       .filter(m =>
         m.content?.toLowerCase().includes(query) ||
         m.from?.name?.toLowerCase().includes(query)
