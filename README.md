@@ -1,6 +1,6 @@
 # AppMeee
 
-A unified messaging platform for busy professionals. Aggregates iMessage, Discord, Slack, Gmail, and Matrix into a single inbox with AI-powered smart replies and end-to-end encryption.
+A unified messaging platform for busy professionals. Aggregates iMessage, Discord, Slack, and Gmail into a single inbox with AI-powered smart replies and end-to-end encryption.
 
 ## Overview
 
@@ -10,13 +10,27 @@ AppMeee consolidates your messaging platforms into one interface. Instead of swi
 
 **Unified Inbox**
 - View messages from all platforms in one timeline
-- Search across all conversations
+- Search across all conversations with OmniSearch (⌘K)
 - Consistent UI regardless of source platform
+- Drag and drop file attachments
+
+**Email Reader**
+- Editorial-style dark theme optimized for readability
+- Full keyboard navigation (j/k to navigate, Enter to open, Escape to close)
+- Compose emails with CC/BCC support
+- HTML email rendering with automatic preview text extraction
+- Threaded conversation view
 
 **iMessage Integration**
 - Access iMessage through the macOS desktop app
 - Messages stay local on your machine
-- Full end-to-end encryption via Matrix protocol
+- Rich features: reactions, typing indicators, edit/unsend
+- Voice message recording and playback
+
+**Discord Voice**
+- Join Discord voice channels from the web app
+- WebRTC relay powered by LiveKit
+- Mute/deafen controls
 
 **Smart Replies**
 - AI-generated reply suggestions
@@ -24,10 +38,10 @@ AppMeee consolidates your messaging platforms into one interface. Instead of swi
 - One-click send
 
 **Internationalization (i18n)**
-- Multi-language support (English, Spanish, French, German)
-- Locale-prefixed URLs (`/en/app`, `/es/app`, etc.)
+- Multi-language support (English, Spanish, French, German, Japanese)
+- Locale-prefixed URLs (`/en/app`, `/es/app`, `/jpn/app`, etc.)
 - Auto-detection from browser language
-- Persistent language preference
+- Comprehensive accessibility translations
 
 **Push Notifications**
 - Browser notifications via Web Push API
@@ -36,10 +50,11 @@ AppMeee consolidates your messaging platforms into one interface. Instead of swi
 - Sound toggle with notification filters
 
 **Security**
-- Matrix E2E encryption with cross-signing
+- Device verification UI for encryption setup
 - OAuth tokens encrypted at rest (AES-256-GCM)
 - Zero-trust architecture with continuous verification
-- Production code obfuscation and source map protection
+- Client-side recovery key encryption
+- Cross-browser extension support for secure OAuth flows
 
 ## Quick Start
 
@@ -186,11 +201,15 @@ The installer will be in `apps/desktop/release/`.
 ### Message Flow
 
 ```
-External Platform --> Matrix Bridge --> Synapse --> Web App
-                                                --> Desktop App
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Discord   │────▶│             │────▶│   Web App   │
+│   Slack     │────▶│  Unified    │────▶│             │
+│   Gmail     │────▶│  Message    │────▶│  Desktop    │
+│   iMessage  │────▶│  Store      │────▶│  App        │
+└─────────────┘     └─────────────┘     └─────────────┘
 ```
 
-All platforms normalize to the Matrix protocol. The web and desktop apps connect to Synapse as Matrix clients with full E2E encryption support.
+Each platform connects via its native API (OAuth for cloud services, local access for iMessage). Messages are normalized into a unified format for consistent display and search.
 
 ### Data Model
 
@@ -198,22 +217,24 @@ All platforms normalize to the Matrix protocol. The web and desktop apps connect
 User --> Channel --> Conversation --> Message
 ```
 
-- **Channel**: Connected platform (Discord, Slack, Gmail, iMessage, Matrix)
+- **Channel**: Connected platform (Discord, Slack, Gmail, iMessage)
 - **Conversation**: Unified thread that may span platforms
-- **Message**: Individual message with platform-specific metadata
+- **Message**: Individual message with platform-specific metadata stored in JSON fields
 
 ## Integrations
 
 | Platform | Method | Status |
 |----------|--------|--------|
-| iMessage | Native macOS access | Available |
-| Discord | OAuth + API | Available |
-| Slack | OAuth + API | Available |
-| Gmail | Google OAuth | Available |
-| Matrix | Native client | Available |
-| WhatsApp | Matrix bridge | Planned |
-| Telegram | Matrix bridge | Planned |
-| Signal | Matrix bridge | Planned |
+| iMessage | Native macOS access | ✅ Available |
+| Discord | OAuth + API + Voice | ✅ Available |
+| Slack | OAuth + API | ✅ Available |
+| Gmail | Google OAuth | ✅ Available |
+| Matrix | Native client | ⏸️ Paused |
+| WhatsApp | Matrix bridge | 🚧 In Progress |
+| Telegram | Matrix bridge | 📋 Planned |
+| Signal | Matrix bridge | 📋 Planned |
+
+> **Note:** Matrix integration is temporarily disabled while bridge issues are being resolved. Direct platform integrations (Discord, Slack, Gmail) work independently.
 
 ## Development
 
@@ -270,4 +291,4 @@ cd apps/web && pnpm db:generate && pnpm db:push
 
 Proprietary - All Rights Reserved
 
-Copyright 2025 AppMeee
+Copyright 2026 AppMeee
