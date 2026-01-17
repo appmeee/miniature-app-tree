@@ -49,7 +49,10 @@
     "retry": "Retry",
     "download": "Download",
     "uploading": "Uploading...",
-    "processing": "Processing..."
+    "processing": "Processing...",
+    "notifications": "Notifications",
+    "toggleTheme": "Toggle theme",
+    "commandPalette": "Command palette"
   },
   "navigation": {
     "home": "Home",
@@ -64,7 +67,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "github": "GitHub",
-    "backToApp": "Back to AppMeee"
+    "backToApp": "Back to AppMeee",
+    "mobile": "Mobile"
   },
   "landing": {
     "hero": {
@@ -460,7 +464,65 @@
     "mainContent": "Main content",
     "closeModal": "Close modal",
     "openMenu": "Open menu",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "searchAndCommands": "Search and commands",
+    "syncContacts": "Sync contacts from messages",
+    "closePanel": "Close panel",
+    "searchContacts": "Search contacts",
+    "filterContacts": "Filter contacts by category",
+    "loadingContacts": "Loading contacts",
+    "contactsGrouped": "Contacts grouped by category",
+    "multiplePlatforms": "Available on multiple platforms",
+    "priorityPulse": "Priority pulse",
+    "threadConnection": "Thread connection",
+    "ambientMode": "Ambient mode",
+    "smartReply": "Smart reply",
+    "workspaceFlow": "Workspace flow",
+    "serverOwner": "Server Owner",
+    "highPriority": "High Priority"
+  },
+  "placeholders": {
+    "searchGifs": "Search GIFs...",
+    "searchEmojis": "Search emojis...",
+    "searchMessages": "Search messages...",
+    "searchContacts": "Search contacts...",
+    "deleteAccount": "DELETE MY ACCOUNT",
+    "labelName": "Label name",
+    "aiPrompt": "AI prompt: e.g., 'Apply to emails about invoices'",
+    "emailSignature": "Your signature for auto-drafted emails...",
+    "eventTitle": "Event title",
+    "addLocation": "Add location",
+    "addEmail": "Add email address",
+    "addDescription": "Add description or notes",
+    "enterPassphrase": "Enter a strong passphrase",
+    "confirmPassphrase": "Confirm your passphrase",
+    "enterRecoveryKey": "Enter your recovery key or passphrase",
+    "status": "Status",
+    "action": "Action"
+  },
+  "tooltips": {
+    "sendTestWebhook": "Send test webhook",
+    "openGoogleCalendar": "Open Google Calendar",
+    "showSystemContacts": "Show system contacts (bots, short codes)",
+    "composeEmail": "Compose new email",
+    "attachFile": "Attach file",
+    "aiAssist": "AI assist",
+    "recordVoice": "Record voice message"
+  },
+  "insights": {
+    "summary": "Summary",
+    "keyPoints": "Key Points",
+    "actionItems": "Action Items",
+    "signals": "Signals",
+    "suggestedActions": "Suggested Actions",
+    "extracted": "Extracted",
+    "decisionsMade": "Decisions Made",
+    "topics": "Topics"
+  },
+  "searchResults": {
+    "messages": "Messages",
+    "conversations": "Conversations",
+    "contacts": "Contacts"
   },
   "time": {
     "now": "Now",
@@ -473,6 +535,8 @@
   },
   "agent": {
     "title": "AI Agent",
+    "idle": "Idle",
+    "active": "Active",
     "processing": "Processing...",
     "actionReady": "action ready",
     "actionsReady": "actions ready",

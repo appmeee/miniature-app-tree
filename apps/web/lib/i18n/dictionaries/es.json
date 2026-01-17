@@ -49,7 +49,10 @@
     "retry": "Reintentar",
     "download": "Descargar",
     "uploading": "Subiendo...",
-    "processing": "Procesando..."
+    "processing": "Procesando...",
+    "notifications": "Notificaciones",
+    "toggleTheme": "Cambiar tema",
+    "commandPalette": "Paleta de comandos"
   },
   "navigation": {
     "home": "Inicio",
@@ -64,7 +67,8 @@
     "privacy": "Privacidad",
     "terms": "Términos",
     "github": "GitHub",
-    "backToApp": "Volver a AppMeee"
+    "backToApp": "Volver a AppMeee",
+    "mobile": "Móvil"
   },
   "landing": {
     "hero": {
@@ -460,7 +464,65 @@
     "mainContent": "Contenido principal",
     "closeModal": "Cerrar modal",
     "openMenu": "Abrir menú",
-    "toggleTheme": "Cambiar tema"
+    "toggleTheme": "Cambiar tema",
+    "searchAndCommands": "Búsqueda y comandos",
+    "syncContacts": "Sincronizar contactos desde mensajes",
+    "closePanel": "Cerrar panel",
+    "searchContacts": "Buscar contactos",
+    "filterContacts": "Filtrar contactos por categoría",
+    "loadingContacts": "Cargando contactos",
+    "contactsGrouped": "Contactos agrupados por categoría",
+    "multiplePlatforms": "Disponible en múltiples plataformas",
+    "priorityPulse": "Pulso de prioridad",
+    "threadConnection": "Conexión de hilo",
+    "ambientMode": "Modo ambiente",
+    "smartReply": "Respuesta inteligente",
+    "workspaceFlow": "Flujo de trabajo",
+    "serverOwner": "Propietario del servidor",
+    "highPriority": "Alta prioridad"
+  },
+  "placeholders": {
+    "searchGifs": "Buscar GIFs...",
+    "searchEmojis": "Buscar emojis...",
+    "searchMessages": "Buscar mensajes...",
+    "searchContacts": "Buscar contactos...",
+    "deleteAccount": "ELIMINAR MI CUENTA",
+    "labelName": "Nombre de etiqueta",
+    "aiPrompt": "Prompt de IA: ej., 'Aplicar a correos sobre facturas'",
+    "emailSignature": "Tu firma para correos redactados automáticamente...",
+    "eventTitle": "Título del evento",
+    "addLocation": "Añadir ubicación",
+    "addEmail": "Añadir dirección de correo",
+    "addDescription": "Añadir descripción o notas",
+    "enterPassphrase": "Ingresa una contraseña segura",
+    "confirmPassphrase": "Confirma tu contraseña",
+    "enterRecoveryKey": "Ingresa tu clave de recuperación o contraseña",
+    "status": "Estado",
+    "action": "Acción"
+  },
+  "tooltips": {
+    "sendTestWebhook": "Enviar webhook de prueba",
+    "openGoogleCalendar": "Abrir Google Calendar",
+    "showSystemContacts": "Mostrar contactos del sistema (bots, códigos cortos)",
+    "composeEmail": "Redactar nuevo correo",
+    "attachFile": "Adjuntar archivo",
+    "aiAssist": "Asistencia IA",
+    "recordVoice": "Grabar mensaje de voz"
+  },
+  "insights": {
+    "summary": "Resumen",
+    "keyPoints": "Puntos clave",
+    "actionItems": "Elementos de acción",
+    "signals": "Señales",
+    "suggestedActions": "Acciones sugeridas",
+    "extracted": "Extraído",
+    "decisionsMade": "Decisiones tomadas",
+    "topics": "Temas"
+  },
+  "searchResults": {
+    "messages": "Mensajes",
+    "conversations": "Conversaciones",
+    "contacts": "Contactos"
   },
   "time": {
     "now": "Ahora",
@@ -473,6 +535,8 @@
   },
   "agent": {
     "title": "Agente IA",
+    "idle": "Inactivo",
+    "active": "Activo",
     "processing": "Procesando...",
     "actionReady": "acción lista",
     "actionsReady": "acciones listas",
