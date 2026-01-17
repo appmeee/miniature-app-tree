@@ -92,12 +92,16 @@ export class VoiceBridge extends EventEmitter {
     const channelKey = this.getChannelKey(guildId, channelId);
 
     // Check if user already has a session for this channel
+    // If so, destroy the stale session and create a new one
+    // (This handles cases where the browser closed without calling leave)
     const existingSessions = this.channelSessions.get(channelKey);
     if (existingSessions) {
       for (const sessionId of existingSessions) {
         const session = this.sessions.get(sessionId);
         if (session && session.userId === userId) {
-          throw new Error('User already has an active session for this channel');
+          console.log(`[Bridge] Cleaning up stale session ${sessionId} for user ${userId}`);
+          await this.destroySession(sessionId);
+          break; // Only one session per user per channel
         }
       }
     }
