@@ -25,7 +25,8 @@ import {
 import type { IconComponent } from '@/components/icons/types'
 import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+// Matrix disabled until bridge issues are resolved
+// import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
 import { useInboxStore } from '@/stores/inbox-store'
 import { formatDistanceToNow } from 'date-fns'
@@ -105,28 +106,31 @@ export function OmniSearch({
 }: OmniSearchProps) {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 200)
-  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [selectedIndex, setSelectedIndex] = useState(-1) // -1 = nothing selected until user navigates
   const [isProcessing, setIsProcessing] = useState(false)
   const [mode, setMode] = useState<'search' | 'commands' | 'ai'>('search')
   const inputRef = React.useRef<HTMLInputElement>(null)
   const selectedRef = React.useRef<HTMLButtonElement>(null)
 
   const { cmd, alt } = useModifierSymbol()
-  const { rooms, isConnected: matrixConnected } = useMatrixCore()
+  // Matrix disabled until bridge issues are resolved
+  // const { rooms, isConnected: matrixConnected } = useMatrixCore()
   const inboxMessages = useInboxStore((state) => state.messages)
 
   // ============================================
   // Detect mode from input
   // ============================================
   useEffect(() => {
-    if (search.startsWith('/')) {
-      setMode('ai')
-    } else if (search.startsWith('>')) {
-      setMode('commands')
-    } else {
-      setMode('search')
-    }
-    setSelectedIndex(0)
+    const newMode = search.startsWith('/') ? 'ai'
+      : search.startsWith('>') ? 'commands'
+      : 'search'
+
+    // Always reset selection when mode changes or search changes
+    setMode(newMode)
+    setSelectedIndex(-1)
+
+    // Return focus to input when search changes
+    inputRef.current?.focus()
   }, [search])
 
   // ============================================
@@ -308,27 +312,27 @@ export function OmniSearch({
 
     results.push(...messageResults)
 
-    // Search Matrix rooms
-    if (matrixConnected && rooms?.length > 0) {
-      const roomResults = rooms
-        .filter(room => {
-          const name = room.name?.toLowerCase() || ''
-          const roomId = room.roomId?.toLowerCase() || ''
-          return name.includes(query) || roomId.includes(query)
-        })
-        .slice(0, 3)
-        .map(room => ({
-          id: `room-${room.roomId}`,
-          type: 'conversation' as const,
-          title: room.name || 'Matrix Room',
-          subtitle: `${room.getJoinedMembers?.()?.length || 0} members`,
-          icon: CuteHashIcon,
-          platform: 'matrix',
-          conversationId: `matrix:${room.roomId}`,
-        }))
-
-      results.push(...roomResults)
-    }
+    // Matrix search disabled until bridge issues are resolved
+    // TODO: Re-enable when Matrix Gmail bridge is working properly
+    // if (matrixConnected && rooms?.length > 0) {
+    //   const roomResults = rooms
+    //     .filter(room => {
+    //       const name = room.name?.toLowerCase() || ''
+    //       const roomId = room.roomId?.toLowerCase() || ''
+    //       return name.includes(query) || roomId.includes(query)
+    //     })
+    //     .slice(0, 3)
+    //     .map(room => ({
+    //       id: `room-${room.roomId}`,
+    //       type: 'conversation' as const,
+    //       title: room.name || 'Matrix Room',
+    //       subtitle: `${room.getJoinedMembers?.()?.length || 0} members`,
+    //       icon: CuteHashIcon,
+    //       platform: 'matrix',
+    //       conversationId: `matrix:${room.roomId}`,
+    //     }))
+    //   results.push(...roomResults)
+    // }
 
     // Sort by timestamp (most recent first)
     return results.sort((a, b) => {
@@ -337,7 +341,7 @@ export function OmniSearch({
       }
       return 0
     })
-  }, [mode, debouncedSearch, inboxMessages, matrixConnected, rooms])
+  }, [mode, debouncedSearch, inboxMessages]) // Matrix deps removed: matrixConnected, rooms
 
   // ============================================
   // Filtered Commands
@@ -369,9 +373,16 @@ export function OmniSearch({
   // All Items (for keyboard navigation)
   // ============================================
   const allItems = useMemo((): (SearchResult | CommandItem)[] => {
-    if (mode === 'search') return searchResults as (SearchResult | CommandItem)[]
+    if (mode === 'search') {
+      // If there's a search query, use search results
+      if (debouncedSearch.trim()) {
+        return searchResults as (SearchResult | CommandItem)[]
+      }
+      // Empty state: Quick Actions use normal tab/click, no arrow key navigation
+      return []
+    }
     return filteredCommands as (SearchResult | CommandItem)[]
-  }, [mode, searchResults, filteredCommands])
+  }, [mode, debouncedSearch, searchResults, filteredCommands])
 
   // ============================================
   // Keyboard Navigation
@@ -383,16 +394,24 @@ export function OmniSearch({
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault()
-          setSelectedIndex(prev => Math.min(prev + 1, allItems.length - 1))
+          // If nothing selected yet, start at 0; otherwise move down
+          setSelectedIndex(prev => prev < 0 ? 0 : Math.min(prev + 1, allItems.length - 1))
           break
         case 'ArrowUp':
           e.preventDefault()
-          setSelectedIndex(prev => Math.max(prev - 1, 0))
+          // If nothing selected yet, start at last item; otherwise move up
+          setSelectedIndex(prev => prev < 0 ? allItems.length - 1 : Math.max(prev - 1, 0))
           break
         case 'Enter':
+          // If allItems is empty (Quick Actions mode), let native button behavior handle Enter
+          if (allItems.length === 0) {
+            return // Don't prevent default - let focused button handle Enter naturally
+          }
           e.preventDefault()
-          if (allItems[selectedIndex]) {
-            const item = allItems[selectedIndex]
+          // Use selectedIndex if set, otherwise default to first item
+          const targetIndex = selectedIndex >= 0 ? selectedIndex : 0
+          if (allItems[targetIndex]) {
+            const item = allItems[targetIndex]
             if ('action' in item && item.action) {
               item.action()
             } else if ('conversationId' in item && item.conversationId) {
@@ -431,7 +450,7 @@ export function OmniSearch({
   useEffect(() => {
     if (open) {
       setSearch('')
-      setSelectedIndex(0)
+      setSelectedIndex(-1) // No selection until user navigates
       setMode('search')
       setTimeout(() => inputRef.current?.focus(), 50)
     }
@@ -463,6 +482,7 @@ export function OmniSearch({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onFocus={() => setSelectedIndex(-1)}
             placeholder="Search everything... (/ for AI, > for commands)"
             className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
           />
@@ -510,7 +530,7 @@ export function OmniSearch({
                           key={cmd.id}
                           type="button"
                           onClick={() => cmd.action()}
-                          className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-accent text-left transition-colors"
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all hover:bg-muted/80 focus:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98]"
                         >
                           <CmdIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="text-sm">{cmd.title}</span>
@@ -529,7 +549,7 @@ export function OmniSearch({
                         key={cmd.command}
                         type="button"
                         onClick={() => setSearch(`/${cmd.command}`)}
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary transition-all"
+                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-primary/60 hover:text-primary transition-all focus:outline-none focus:border-primary/60 focus:text-primary"
                       >
                         <CuteBotIcon className="h-3.5 w-3.5" />
                         /{cmd.command}

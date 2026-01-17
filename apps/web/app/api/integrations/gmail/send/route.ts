@@ -6,6 +6,8 @@ import { z } from 'zod';
 // Schema for new email
 const sendEmailSchema = z.object({
   to: z.string().email(),
+  cc: z.string().email().optional(),
+  bcc: z.string().email().optional(),
   subject: z.string().min(1),
   body: z.string().min(1),
 });
@@ -60,7 +62,8 @@ export async function POST(request: NextRequest) {
       const messageId = await gmailClient.sendMessage(
         parsed.data.to,
         parsed.data.subject,
-        parsed.data.body
+        parsed.data.body,
+        { cc: parsed.data.cc, bcc: parsed.data.bcc }
       );
 
       return NextResponse.json({
