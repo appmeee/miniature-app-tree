@@ -476,12 +476,65 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
         return;
       }
 
+      // Discord: trigger full sync (auto-bridge guilds + sync messages)
+      if (platform.id === 'discord') {
+        toast.info('Syncing Discord servers...', { id: 'discord-sync' });
+        try {
+          const syncRes = await fetch('/api/integrations/discord/sync', { method: 'POST' });
+          if (syncRes.ok) {
+            const result = await syncRes.json();
+            const parts: string[] = [];
+            if (result.bridged > 0) parts.push(`${result.bridged} new server${result.bridged > 1 ? 's' : ''} joined`);
+            if (result.synced > 0) parts.push(`${result.synced} message${result.synced > 1 ? 's' : ''} synced`);
+            if (result.channels > 0) parts.push(`${result.channels} channel${result.channels > 1 ? 's' : ''}`);
+
+            const message = parts.length > 0 ? parts.join(', ') : 'Already up to date';
+            const limitNote = result.guildLimit !== 'unlimited' && result.skippedBridging > 0
+              ? ` (${result.skippedBridging} skipped - upgrade for more)`
+              : '';
+
+            toast.success(message + limitNote, { id: 'discord-sync' });
+          } else {
+            const errorData = await syncRes.json();
+            toast.error(errorData.error || 'Sync failed', { id: 'discord-sync' });
+          }
+        } catch (syncErr) {
+          console.error('Discord sync error:', syncErr);
+          toast.error('Sync failed', { id: 'discord-sync' });
+        }
+        if (platform.bridgeType) {
+          await refreshBridgeStatus(platform.bridgeType);
+        }
+        return;
+      }
+
+      // Slack: trigger full sync (similar to Discord)
+      if (platform.id === 'slack') {
+        toast.info('Syncing Slack...', { id: 'slack-sync' });
+        try {
+          const syncRes = await fetch('/api/integrations/slack/sync', { method: 'POST' });
+          if (syncRes.ok) {
+            const result = await syncRes.json();
+            toast.success(`Synced ${result.synced || 0} messages from ${result.channels || 0} channels`, { id: 'slack-sync' });
+          } else {
+            const errorData = await syncRes.json();
+            toast.error(errorData.error || 'Sync failed', { id: 'slack-sync' });
+          }
+        } catch (syncErr) {
+          console.error('Slack sync error:', syncErr);
+          toast.error('Sync failed', { id: 'slack-sync' });
+        }
+        if (platform.bridgeType) {
+          await refreshBridgeStatus(platform.bridgeType);
+        }
+        return;
+      }
+
+      // Other platforms with Matrix bridges - just refresh status
       if (!platform.bridgeType) return;
 
       await refreshBridgeStatus(platform.bridgeType);
-      toast.info('Checking status...', {
-        description: 'Pinging bridge bot',
-      });
+      toast.info('Status refreshed');
     } catch (err) {
       console.error('Refresh error:', err);
     }

@@ -1,6 +1,6 @@
 import { DiscordClient, DiscordMessageData, DiscordChannelData } from './client';
 import { prisma } from '@/lib/db/prisma';
-import { MessageDirection, ChannelType } from '@prisma/client';
+import { MessageDirection, ChannelType, Prisma } from '@prisma/client';
 
 interface SyncResult {
   synced: number;
@@ -25,6 +25,12 @@ const DEFAULT_SYNC_DAYS = 30; // Only sync messages from last 30 days by default
 const MAX_MESSAGES_PER_CHANNEL = 50; // Limit messages per channel per sync
 // Note: SKIP_BUSY_CHANNEL_THRESHOLD could be used for future busy channel detection
 
+interface BridgeResult {
+  bridged: number;
+  skipped: number;
+  errors: number;
+}
+
 export class DiscordSyncService {
   private client: DiscordClient;
   private userId: string;
@@ -32,6 +38,92 @@ export class DiscordSyncService {
   constructor(userId: string) {
     this.userId = userId;
     this.client = new DiscordClient(userId);
+  }
+
+  /**
+   * Auto-bridge guilds that aren't bridged yet, up to the user's plan limit.
+   * @param guildLimit Maximum number of guilds allowed (-1 for unlimited)
+   */
+  async autoBridgeGuilds(guildLimit: number): Promise<BridgeResult> {
+    const result: BridgeResult = { bridged: 0, skipped: 0, errors: 0 };
+
+    try {
+      await this.client.initialize();
+
+      // Get all guilds the bot has access to
+      const botGuilds = await this.client.getGuilds();
+      console.log(`[Discord Sync] Bot has access to ${botGuilds.length} guilds`);
+
+      // Get existing guild preferences (which guilds are already tracked)
+      const existingGuildPrefs = await prisma.discordGuild.findMany({
+        where: { userId: this.userId },
+      });
+      const existingGuildIds = new Set(existingGuildPrefs.map(g => g.guildId));
+
+      // Count currently enabled guilds
+      const enabledGuildCount = existingGuildPrefs.filter(g => g.syncEnabled).length;
+
+      // Calculate how many more guilds we can bridge
+      const canBridgeMore = guildLimit === -1
+        ? botGuilds.length
+        : Math.max(0, guildLimit - enabledGuildCount);
+
+      console.log(`[Discord Sync] Enabled: ${enabledGuildCount}, Limit: ${guildLimit === -1 ? 'unlimited' : guildLimit}, Can bridge: ${canBridgeMore}`);
+
+      let bridgedThisRun = 0;
+
+      for (const guild of botGuilds) {
+        // Check if we've hit the limit
+        if (guildLimit !== -1 && bridgedThisRun >= canBridgeMore) {
+          result.skipped++;
+          console.log(`[Discord Sync] Skipping guild ${guild.name} - reached plan limit`);
+          continue;
+        }
+
+        // Check if already tracked
+        if (existingGuildIds.has(guild.id)) {
+          // Already exists, ensure it's enabled
+          const existingPref = existingGuildPrefs.find(g => g.guildId === guild.id);
+          if (existingPref && !existingPref.syncEnabled) {
+            // Re-enable if disabled
+            await prisma.discordGuild.update({
+              where: { id: existingPref.id },
+              data: { syncEnabled: true },
+            });
+            result.bridged++;
+            bridgedThisRun++;
+            console.log(`[Discord Sync] Re-enabled guild: ${guild.name}`);
+          }
+          continue;
+        }
+
+        try {
+          // Create new guild preference entry
+          await prisma.discordGuild.create({
+            data: {
+              userId: this.userId,
+              guildId: guild.id,
+              name: guild.name,
+              syncEnabled: true,
+              channelFilter: Prisma.JsonNull,
+            },
+          });
+          result.bridged++;
+          bridgedThisRun++;
+          console.log(`[Discord Sync] Bridged new guild: ${guild.name}`);
+        } catch (err) {
+          console.error(`[Discord Sync] Error bridging guild ${guild.name}:`, err);
+          result.errors++;
+        }
+      }
+
+      console.log(`[Discord Sync] Auto-bridge complete: ${result.bridged} bridged, ${result.skipped} skipped, ${result.errors} errors`);
+    } catch (err) {
+      console.error('[Discord Sync] Auto-bridge failed:', err);
+      result.errors++;
+    }
+
+    return result;
   }
 
   async syncChannels(): Promise<{ synced: number; skipped: number }> {
