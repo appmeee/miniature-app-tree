@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import type { DiscordVoiceClient } from './discord-voice.js';
 import type { LiveKitService } from './livekit.js';
 import type { VoiceSession, VoiceParticipant } from './types.js';
+import { AudioForwarder } from './audio/audio-forwarder.js';
 
 export interface BridgeEvents {
   sessionCreated: (session: VoiceSession) => void;
@@ -20,6 +21,8 @@ export class VoiceBridge extends EventEmitter {
   private livekit: LiveKitService;
   private sessions: Map<string, VoiceSession> = new Map();
   private channelSessions: Map<string, Set<string>> = new Map(); // channelKey -> sessionIds
+  private audioForwarders: Map<string, AudioForwarder> = new Map(); // channelKey -> AudioForwarder
+  private speakingUsers: Map<string, Set<string>> = new Map(); // channelKey -> userId set
 
   constructor(discordVoice: DiscordVoiceClient, livekit: LiveKitService) {
     super();
@@ -40,11 +43,40 @@ export class VoiceBridge extends EventEmitter {
       }
     });
 
-    // Handle Discord speaking events
+    // Handle Discord speaking events and trigger audio forwarding
     this.discordVoice.on('speaking', (guildId, channelId, userId, speaking) => {
-      // In a full implementation, this would trigger audio streaming
-      // For now, we just emit the event
       console.log(`[Bridge] User ${userId} speaking: ${speaking}`);
+
+      const channelKey = this.getChannelKey(guildId, channelId);
+      const forwarder = this.audioForwarders.get(channelKey);
+
+      if (!forwarder) {
+        return; // No active sessions for this channel
+      }
+
+      // Track speaking users
+      if (!this.speakingUsers.has(channelKey)) {
+        this.speakingUsers.set(channelKey, new Set());
+      }
+      const channelSpeakers = this.speakingUsers.get(channelKey)!;
+
+      if (speaking) {
+        if (!channelSpeakers.has(userId)) {
+          channelSpeakers.add(userId);
+          // Start forwarding this user's audio to LiveKit
+          forwarder.startForwardingFromDiscord(userId).catch((err) => {
+            console.error(`[Bridge] Failed to start forwarding for ${userId}:`, err);
+          });
+        }
+      } else {
+        if (channelSpeakers.has(userId)) {
+          channelSpeakers.delete(userId);
+          // Stop forwarding this user's audio
+          forwarder.stopForwardingFromDiscord(userId).catch((err) => {
+            console.error(`[Bridge] Failed to stop forwarding for ${userId}:`, err);
+          });
+        }
+      }
     });
 
     // Handle bot connection/disconnection
@@ -115,6 +147,37 @@ export class VoiceBridge extends EventEmitter {
     // Create or get the LiveKit room
     const roomName = await this.livekit.getOrCreateRoom(guildId, channelId);
 
+    // Create AudioForwarder for this channel if it doesn't exist
+    if (!this.audioForwarders.has(channelKey)) {
+      console.log(`[Bridge] Creating AudioForwarder for ${channelKey}`);
+      try {
+        const bridgeToken = await this.livekit.generateBridgeToken(roomName);
+        const forwarder = new AudioForwarder(
+          {
+            roomName,
+            livekitUrl: this.livekit.getServerUrl(),
+            livekitToken: bridgeToken,
+          },
+          this.discordVoice,
+          guildId,
+          channelId
+        );
+
+        await forwarder.connect();
+        this.audioForwarders.set(channelKey, forwarder);
+
+        // Handle forwarder events
+        forwarder.on('error', (error) => {
+          console.error(`[Bridge] AudioForwarder error for ${channelKey}:`, error);
+        });
+
+        console.log(`[Bridge] AudioForwarder connected for ${channelKey}`);
+      } catch (error) {
+        console.error(`[Bridge] Failed to create AudioForwarder for ${channelKey}:`, error);
+        // Continue without audio forwarding - session can still work for presence
+      }
+    }
+
     // Generate session
     const sessionId = this.generateSessionId();
     const session: VoiceSession = {
@@ -172,9 +235,22 @@ export class VoiceBridge extends EventEmitter {
     if (channelSessions) {
       channelSessions.delete(sessionId);
 
-      // If no more sessions for this channel, disconnect the bot
+      // If no more sessions for this channel, disconnect everything
       if (channelSessions.size === 0) {
         this.channelSessions.delete(channelKey);
+
+        // Disconnect and cleanup AudioForwarder
+        const forwarder = this.audioForwarders.get(channelKey);
+        if (forwarder) {
+          console.log(`[Bridge] Disconnecting AudioForwarder for ${channelKey}`);
+          await forwarder.disconnect();
+          this.audioForwarders.delete(channelKey);
+        }
+
+        // Clean up speaking users tracking
+        this.speakingUsers.delete(channelKey);
+
+        // Disconnect from Discord and delete LiveKit room
         this.discordVoice.leaveChannel(session.guildId, session.channelId);
         await this.livekit.deleteRoom(session.guildId, session.channelId);
       }
@@ -271,10 +347,19 @@ export class VoiceBridge extends EventEmitter {
   getStats(): {
     activeSessions: number;
     activeChannels: number;
+    audioForwarders: number;
+    speakingUsers: number;
   } {
+    let totalSpeakingUsers = 0;
+    for (const speakers of this.speakingUsers.values()) {
+      totalSpeakingUsers += speakers.size;
+    }
+
     return {
       activeSessions: this.sessions.size,
       activeChannels: this.channelSessions.size,
+      audioForwarders: this.audioForwarders.size,
+      speakingUsers: totalSpeakingUsers,
     };
   }
 
@@ -284,12 +369,20 @@ export class VoiceBridge extends EventEmitter {
   async cleanup(): Promise<void> {
     console.log('[Bridge] Cleaning up all sessions...');
 
-    // Destroy all sessions
+    // Destroy all sessions (this will also cleanup audio forwarders)
     for (const sessionId of this.sessions.keys()) {
       await this.destroySession(sessionId);
     }
 
+    // Ensure all audio forwarders are cleaned up
+    for (const [channelKey, forwarder] of this.audioForwarders) {
+      console.log(`[Bridge] Force cleanup AudioForwarder for ${channelKey}`);
+      await forwarder.disconnect();
+    }
+
     this.sessions.clear();
     this.channelSessions.clear();
+    this.audioForwarders.clear();
+    this.speakingUsers.clear();
   }
 }

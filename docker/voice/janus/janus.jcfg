@@ -1,0 +1,88 @@
+# Janus Gateway Core Configuration for AppMeee
+# This configures the main Janus server settings
+
+general: {
+  # Interface configuration
+  interface = "eth0"
+
+  # Logging
+  debug_level = 4  # 0=disable, 7=verbose
+  debug_timestamps = true
+  debug_colors = true
+
+  # Enable admin API
+  admin_secret = "appmeee_admin_secret"
+
+  # Token auth disabled for development
+  token_auth = false
+
+  # Session timeout in seconds
+  session_timeout = 60
+
+  # Reclaim session timeout
+  reclaim_session_timeout = 0
+
+  # Candidates timeout
+  candidates_timeout = 45
+}
+
+# Server information
+server_name = "AppMeee Janus Gateway"
+
+# API secret for protecting API requests
+api_secret = "appmeee_janus_secret"
+
+# Certificate paths (if using DTLS)
+certificates: {
+  # cert_pem = "/etc/ssl/certs/janus.pem"
+  # cert_key = "/etc/ssl/private/janus.key"
+  # cert_pwd = ""
+  # dtls_accept_selfsigned = true
+}
+
+# NAT/ICE settings
+nat: {
+  # STUN/TURN servers for NAT traversal
+  stun_server = "stun.l.google.com"
+  stun_port = 19302
+
+  # Enabled interfaces (empty = all)
+  # nice_debug = false
+
+  # Force TURN relay
+  # ice_enforce_list = "eth0"
+
+  # Keep alive interval
+  ice_keepalive_conncheck = true
+
+  # Full trickle enabled
+  full_trickle = true
+
+  # ICE lite mode disabled
+  ice_lite = false
+
+  # Ignore MDNS candidates
+  ignore_mdns = true
+}
+
+# Media settings
+media: {
+  # IPv6 support
+  ipv6 = false
+
+  # Minimum and maximum ports for RTP
+  min_port = 10000
+  max_port = 10100
+
+  # DSCP for QoS
+  dscp = 46
+
+  # No multicast
+  no_multicast = true
+}
+
+# Plugin paths
+plugins_folder = "/opt/janus/lib/janus/plugins"
+transports_folder = "/opt/janus/lib/janus/transports"
+events_folder = "/opt/janus/lib/janus/events"
+loggers_folder = "/opt/janus/lib/janus/loggers"

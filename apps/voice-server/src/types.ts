@@ -103,8 +103,10 @@ export interface ServerConfig {
   livekitApiKey: string;
   /** LiveKit API secret */
   livekitApiSecret: string;
-  /** LiveKit server URL */
+  /** LiveKit server URL (internal, for server-to-server communication) */
   livekitServerUrl: string;
+  /** LiveKit public URL (for browser clients). Falls back to livekitServerUrl if not set */
+  livekitPublicUrl: string;
   /** Allowed origins for CORS */
   allowedOrigins: string[];
 }

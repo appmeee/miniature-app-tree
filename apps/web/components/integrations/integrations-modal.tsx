@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -915,6 +916,9 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
           <DialogTitle className="text-center">
             {selectedPlatform ? 'Add an account' : 'Connect Your Accounts'}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {selectedPlatform ? 'Follow the steps to connect your account.' : 'Choose a platform to connect.'}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="mt-2">

@@ -18,7 +18,11 @@ import {
   DiscordIcon,
   WhatsAppIcon,
   AppMeeeIcon,
-  IMessageIcon
+  IMessageIcon,
+  OutlookIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
 } from '@/components/icons/channel-icons'
 import {
   PriorityPulseIcon,
@@ -69,6 +73,15 @@ const channels: ChannelConfig[] = [
     description: 'Personal and work emails'
   },
   {
+    id: 'outlook',
+    name: 'Outlook',
+    icon: OutlookIcon,
+    count: 0,
+    bridgeType: undefined,
+    requiresAuth: true,
+    description: 'Microsoft Outlook emails'
+  },
+  {
     id: 'slack',
     name: 'Slack',
     icon: SlackIcon,
@@ -90,7 +103,7 @@ const channels: ChannelConfig[] = [
     icon: WhatsAppIcon,
     count: 0,
     bridgeType: 'whatsapp',
-    description: 'Whatsapp integration'
+    description: 'WhatsApp integration'
   },
   {
     id: 'imessage',
@@ -99,7 +112,31 @@ const channels: ChannelConfig[] = [
     count: 14,
     bridgeType: 'imessage',
     description: 'iMessage integration'
-  }
+  },
+  {
+    id: 'googlemessages',
+    name: 'Messages',
+    icon: GoogleMessagesIcon,
+    count: 0,
+    bridgeType: 'googlemessages',
+    description: 'Google Messages (RCS/SMS)'
+  },
+  {
+    id: 'googlevoice',
+    name: 'Voice',
+    icon: GoogleVoiceIcon,
+    count: 0,
+    bridgeType: 'googlevoice',
+    description: 'Google Voice calls & texts'
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    icon: LinkedInIcon,
+    count: 0,
+    bridgeType: 'linkedin',
+    description: 'LinkedIn messages'
+  },
 ]
 
 interface SidebarProps {
@@ -140,13 +177,22 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
 
   // Gmail status (non-Matrix integration)
   const [gmailConnected, setGmailConnected] = React.useState(false)
+  // Outlook status (non-Matrix integration)
+  const [outlookConnected, setOutlookConnected] = React.useState(false)
 
-  // Fetch Gmail status on mount
+  // Fetch Gmail and Outlook status on mount
   React.useEffect(() => {
     fetch('/api/integrations/gmail/status')
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data) setGmailConnected(data.connected)
+      })
+      .catch(() => {})
+
+    fetch('/api/integrations/outlook/status')
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data) setOutlookConnected(data.connected)
       })
       .catch(() => {})
   }, [])
@@ -408,12 +454,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
 
               const Icon = channel.icon
               const isSelected = selectedChannel === channel.id
-              // Get connection status from Matrix bridge or Gmail status
+              // Get connection status from Matrix bridge or OAuth status
               const bridgeType = channel.bridgeType
               const bridgeStatus = bridgeType ? bridgeStatuses[bridgeType] : null
-              // Gmail uses separate status check (non-Matrix integration)
+              // Gmail/Outlook use separate status check (non-Matrix integrations)
               const isChannelConnected = channel.id === 'gmail'
                 ? gmailConnected
+                : channel.id === 'outlook'
+                ? outlookConnected
                 : (bridgeStatus?.connected ?? false)
               const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
               // Check if channel needs connection (bridge or OAuth)

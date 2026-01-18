@@ -12,6 +12,9 @@ import {
   OutlookIcon,
   SignalIcon,
   IMessageIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
 } from '@/components/icons/channel-icons'
 import { CuteMessageIcon } from '@/components/icons/cute-icons'
 import type { ChannelConfig } from './types'
@@ -84,6 +87,27 @@ export const availableChannels: ChannelConfig[] = [
     icon: OutlookIcon,
     bridgeType: 'outlook',
     description: 'Microsoft email',
+  },
+  {
+    id: 'googlemessages',
+    name: 'Google Messages',
+    icon: GoogleMessagesIcon,
+    bridgeType: 'googlemessages',
+    description: 'Connect via QR code',
+  },
+  {
+    id: 'googlevoice',
+    name: 'Google Voice',
+    icon: GoogleVoiceIcon,
+    bridgeType: 'googlevoice',
+    description: 'Google Voice calls & texts',
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    icon: LinkedInIcon,
+    bridgeType: 'linkedin',
+    description: 'LinkedIn messages',
   },
   {
     id: 'matrix',

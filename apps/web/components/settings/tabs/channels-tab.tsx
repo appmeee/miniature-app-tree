@@ -83,7 +83,7 @@ export function ChannelsTab() {
             const isGmail = channel.id === 'gmail'
             const isOutlook = channel.id === 'outlook'
             // Check bridgeStatuses for all supported bridge types
-            const supportedBridges = ['whatsapp', 'discord', 'slack', 'signal', 'imessage'] as const
+            const supportedBridges = ['whatsapp', 'discord', 'slack', 'signal', 'imessage', 'googlemessages', 'googlevoice', 'linkedin'] as const
             const isSupportedBridge =
               channel.bridgeType &&
               supportedBridges.includes(channel.bridgeType as (typeof supportedBridges)[number])

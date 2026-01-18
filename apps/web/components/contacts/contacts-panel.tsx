@@ -202,6 +202,7 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [hasAttemptedAutoSync, setHasAttemptedAutoSync] = useState(false)
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<'name' | 'recent'>('name')
   const [collapsedCategories, setCollapsedCategories] = useState<Set<CategoryKey>>(new Set())
@@ -286,6 +287,34 @@ export function ContactsPanel({ isOpen, onClose, onSelectContact, className }: C
       fetchContacts()
     }
   }, [isOpen, fetchContacts])
+
+  // Auto-sync contacts if panel opens with 0 contacts (first time only)
+  useEffect(() => {
+    if (isOpen && !loading && !syncing && contacts.length === 0 && !hasAttemptedAutoSync && !search) {
+      setHasAttemptedAutoSync(true)
+      // Automatically trigger sync when no contacts found
+      const autoSync = async () => {
+        setSyncing(true)
+        try {
+          const response = await fetch('/api/contacts/sync', { method: 'POST' })
+          if (response.ok) {
+            const data = await response.json()
+            if (data.stats.created > 0) {
+              toast.success(`Found ${data.stats.created} contacts`, {
+                description: 'Contacts synced from your messages',
+              })
+            }
+            fetchContacts()
+          }
+        } catch {
+          // Silent fail for auto-sync
+        } finally {
+          setSyncing(false)
+        }
+      }
+      autoSync()
+    }
+  }, [isOpen, loading, contacts.length, hasAttemptedAutoSync, search, syncing, fetchContacts])
 
   // Debounced search
   useEffect(() => {

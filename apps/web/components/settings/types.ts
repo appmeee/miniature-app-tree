@@ -26,7 +26,7 @@ export interface ChannelConfig {
   id: string
   name: string
   icon: React.ComponentType<{ className?: string }>
-  bridgeType: 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'signal' | 'gmail' | 'outlook' | null
+  bridgeType: 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'signal' | 'gmail' | 'outlook' | 'googlemessages' | 'googlevoice' | 'linkedin' | null
   description: string
 }
 

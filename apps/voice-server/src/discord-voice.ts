@@ -10,11 +10,15 @@ import {
   VoiceConnectionStatus,
   entersState,
   createAudioPlayer,
+  createAudioResource,
   VoiceConnection,
   AudioReceiveStream,
   EndBehaviorType,
+  StreamType,
+  type AudioPlayer,
   type DiscordGatewayAdapterCreator,
 } from '@discordjs/voice';
+import { Readable } from 'stream';
 import { EventEmitter } from 'events';
 import type { VoiceParticipant, VoiceChannelState } from './types.js';
 
@@ -243,6 +247,68 @@ export class DiscordVoiceClient extends EventEmitter {
     } catch (error) {
       console.error(`[Discord] Failed to subscribe to user ${userId}:`, error);
       return null;
+    }
+  }
+
+  /**
+   * Get the audio player for a channel
+   */
+  getAudioPlayer(guildId: string, channelId: string): AudioPlayer | null {
+    const key = this.getConnectionKey(guildId, channelId);
+    return this.audioPlayers.get(key) ?? null;
+  }
+
+  /**
+   * Play an Opus audio stream to a Discord voice channel
+   * @param guildId Guild ID
+   * @param channelId Channel ID
+   * @param opusStream Readable stream of Opus-encoded audio
+   */
+  playOpusStream(guildId: string, channelId: string, opusStream: Readable): void {
+    const key = this.getConnectionKey(guildId, channelId);
+    const player = this.audioPlayers.get(key);
+
+    if (!player) {
+      console.warn(`[Discord] No audio player for ${key}`);
+      return;
+    }
+
+    try {
+      const resource = createAudioResource(opusStream, {
+        inputType: StreamType.Opus,
+      });
+      player.play(resource);
+      console.log(`[Discord] Playing audio to ${channelId}`);
+    } catch (error) {
+      console.error(`[Discord] Failed to play audio:`, error);
+    }
+  }
+
+  /**
+   * Play raw PCM audio to a Discord voice channel
+   * The PCM data will be encoded to Opus before sending
+   * @param guildId Guild ID
+   * @param channelId Channel ID
+   * @param pcmStream Readable stream of signed 16-bit little-endian PCM audio at 48kHz stereo
+   */
+  playPcmStream(guildId: string, channelId: string, pcmStream: Readable): void {
+    const key = this.getConnectionKey(guildId, channelId);
+    const player = this.audioPlayers.get(key);
+
+    if (!player) {
+      console.warn(`[Discord] No audio player for ${key}`);
+      return;
+    }
+
+    try {
+      const resource = createAudioResource(pcmStream, {
+        inputType: StreamType.Raw,
+        inlineVolume: false,
+      });
+      player.play(resource);
+      console.log(`[Discord] Playing PCM audio to ${channelId}`);
+    } catch (error) {
+      console.error(`[Discord] Failed to play PCM audio:`, error);
     }
   }
 

@@ -10,7 +10,6 @@ import {
   CuteSparklesIcon,
   CuteArrowRightIcon,
   CuteChevronDownIcon,
-  CuteClockIcon
 } from '@/components/icons/cute-icons';
 import { AppLogo } from '@/components/icons/app-logo';
 import {
@@ -21,6 +20,7 @@ import {
   CuteShieldIcon,
   CuteAIIcon,
   CuteUsersIcon,
+  CuteClockIcon,  // Animated version with rotating hands
 } from '@/components/icons/pricing-icons';
 import { PLANS, Plan, calculateYearlySavings } from '@/lib/billing/plans';
 
@@ -80,7 +80,7 @@ const featureCategories = [
     features: [
       { name: 'AI analyses per day', free: '50', pro: '500', business: '2,000', enterprise: '10,000+' },
       { name: 'Smart replies per day', free: '10', pro: '100', business: '500', enterprise: 'Unlimited' },
-      { name: 'Auto-reply', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Auto-reply', free: false, pro: true, business: true, enterprise: true },
       { name: 'Conversation summaries', free: false, pro: true, business: true, enterprise: true },
       { name: 'Custom rules & filters', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
     ]
@@ -96,8 +96,8 @@ const featureCategories = [
     name: 'Team & Integrations',
     features: [
       { name: 'Team members', free: '1', pro: '1', business: '5', enterprise: 'Unlimited', comingSoon: true },
-      { name: 'Webhooks (n8n, Zapier)', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
-      { name: 'API access', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
+      { name: 'Webhooks (n8n, Zapier)', free: false, pro: false, business: true, enterprise: true },
+      { name: 'API access', free: false, pro: false, business: true, enterprise: true },
       { name: 'SSO/SAML', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
       { name: 'On-premise deployment', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
     ]
@@ -105,8 +105,8 @@ const featureCategories = [
   {
     name: 'Desktop App',
     features: [
-      { name: 'Premium themes', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Custom accent colors', free: false, pro: true, business: true, enterprise: true },
+      { name: 'Premium themes', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
+      { name: 'Custom accent colors', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
       { name: 'Focus mode', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
       { name: 'Message scheduling', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
       { name: 'Message templates', free: '3', pro: '20', business: '100', enterprise: 'Unlimited', comingSoon: true },

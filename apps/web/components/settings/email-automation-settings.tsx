@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -688,6 +689,9 @@ export function EmailAutomationSettings({
             <CuteSettingsIcon className="h-5 w-5 text-teal-500" />
             Email Automation
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Configure automatic email labeling, draft writing style, and custom label rules.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-1 min-h-0">

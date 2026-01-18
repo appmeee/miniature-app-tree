@@ -7,18 +7,19 @@ RUN apt-get update && apt-get install -y \
     make \
     g++ \
     ffmpeg \
+    wget \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json pnpm-lock.yaml* ./
-
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
+# Copy package files first (for layer caching)
+COPY package.json ./
+
+# Install dependencies (no lockfile in standalone build)
+RUN pnpm install --no-frozen-lockfile
 
 # Copy source code
 COPY . .

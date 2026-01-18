@@ -11,6 +11,8 @@ export interface LiveKitConfig {
   apiKey: string;
   apiSecret: string;
   serverUrl: string;
+  /** Public URL for browser clients (via Cloudflare Tunnel, etc.) */
+  publicUrl?: string;
 }
 
 export interface LiveKitEvents {
@@ -204,10 +206,11 @@ export class LiveKitService extends EventEmitter {
   }
 
   /**
-   * Get the LiveKit server URL for clients
+   * Get the LiveKit server URL for browser clients.
+   * Returns publicUrl if configured, otherwise falls back to serverUrl.
    */
   getServerUrl(): string {
-    return this.config.serverUrl;
+    return this.config.publicUrl || this.config.serverUrl;
   }
 
   /**

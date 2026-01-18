@@ -42,6 +42,7 @@ const livekit = new LiveKitService({
   apiKey: config.livekitApiKey,
   apiSecret: config.livekitApiSecret,
   serverUrl: config.livekitServerUrl,
+  publicUrl: config.livekitPublicUrl,
 });
 const bridge = new VoiceBridge(discordVoice, livekit);
 
@@ -254,9 +255,23 @@ app.post('/api/voice/join', async (req, res) => {
   }
 
   try {
+    // Log join request details for debugging
+    console.log(`[API] Join request:`, {
+      userId: body.userId,
+      guildId: body.guildId,
+      channelId: body.channelId,
+      matrixUserId: body.matrixUserId || '(not provided)',
+      bridgeDbConfigured: isBridgeDbConfigured(),
+    });
+
     // Try user token connection first if Matrix MXID is provided
     if (body.matrixUserId && isBridgeDbConfigured()) {
-      console.log(`[API] Attempting user token connection for ${body.userId}`);
+      console.log(`[API] ========== USER TOKEN JOIN ATTEMPT ==========`);
+      console.log(`[API] User ID: ${body.userId}`);
+      console.log(`[API] Matrix MXID: ${body.matrixUserId}`);
+      console.log(`[API] Guild ID: ${body.guildId}`);
+      console.log(`[API] Channel ID: ${body.channelId}`);
+      console.log(`[API] Bridge DB URL configured: ${isBridgeDbConfigured()}`);
 
       const userResult = await userVoice.joinAsUser(
         body.userId,
@@ -265,8 +280,10 @@ app.post('/api/voice/join', async (req, res) => {
         body.channelId
       );
 
+      console.log(`[API] User token result:`, JSON.stringify(userResult, null, 2));
+
       if (userResult.success) {
-        console.log(`[API] User ${body.userId} connected as themselves`);
+        console.log(`[API] ✅ User ${body.userId} connected as themselves!`);
 
         // For user connections, still create LiveKit session for WebRTC
         // but the Discord connection is direct (not through bot)
@@ -289,11 +306,33 @@ app.post('/api/voice/join', async (req, res) => {
         } satisfies JoinVoiceResponse & { connectionType: string });
       }
 
-      // User token failed, fall through to bot relay
-      console.log(`[API] User token connection failed, falling back to bot relay`);
+      // TESTING: Disable bot fallback to debug user token issues
+      console.log(`[API] ❌ User token connection failed!`);
+      console.log(`[API] Error: ${userResult.error || 'no token available'}`);
+      console.log(`[API] ⚠️ Bot fallback is DISABLED for testing`);
+
+      return res.status(400).json({
+        success: false,
+        error: `User token connection failed: ${userResult.error || 'no token available'}. Bot fallback disabled for testing.`,
+      } satisfies JoinVoiceResponse);
+
+      // Original bot fallback (commented out for testing):
+      // console.log(`[API] User token connection failed (${userResult.error || 'no token'}), falling back to bot relay`);
+    } else {
+      console.log(`[API] ⚠️ Skipping user token attempt:`);
+      console.log(`[API]   - matrixUserId provided: ${!!body.matrixUserId}`);
+      console.log(`[API]   - bridgeDb configured: ${isBridgeDbConfigured()}`);
+      if (!body.matrixUserId) {
+        console.log(`[API]   - No Matrix MXID in request`);
+      }
+      if (!isBridgeDbConfigured()) {
+        console.log(`[API]   - MAUTRIX_DISCORD_DATABASE_URL not set`);
+      }
     }
 
-    // Bot relay fallback
+    // Bot relay fallback (only reached if no matrixUserId or no bridgeDb)
+    console.log(`[API] Using bot relay (no user token path available)`);
+
     if (!discordVoice.ready) {
       return res.status(503).json({
         success: false,
@@ -418,6 +457,42 @@ app.delete('/api/voice/sessions', async (_req, res) => {
   } catch (error) {
     console.error('[API] Error clearing sessions:', error);
     res.status(500).json({ error: 'Failed to clear sessions' });
+  }
+});
+
+// Debug: Test token lookup (admin endpoint)
+app.get('/api/voice/debug/token-lookup/:mxid', async (req, res) => {
+  const { mxid } = req.params;
+  const decodedMxid = decodeURIComponent(mxid);
+
+  console.log(`[Debug] Token lookup for MXID: ${decodedMxid}`);
+
+  if (!isBridgeDbConfigured()) {
+    return res.json({
+      mxid: decodedMxid,
+      bridgeDbConfigured: false,
+      error: 'Bridge DB not configured',
+    });
+  }
+
+  try {
+    const { getDiscordTokenFromBridge, getDiscordUserIdFromBridge } = await import('./bridge-db.js');
+    const token = await getDiscordTokenFromBridge(decodedMxid);
+    const discordId = await getDiscordUserIdFromBridge(decodedMxid);
+
+    return res.json({
+      mxid: decodedMxid,
+      bridgeDbConfigured: true,
+      hasToken: !!token,
+      tokenLength: token?.length || 0,
+      discordId: discordId || null,
+    });
+  } catch (error) {
+    return res.json({
+      mxid: decodedMxid,
+      bridgeDbConfigured: true,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
   }
 });
 
