@@ -1,0 +1,34 @@
+# Janus WebSocket Transport Configuration
+# WebSocket interface for real-time communication
+
+general: {
+  # Enable/disable JSON format
+  json = "indented"
+
+  # Ping interval for keepalive (seconds)
+  pingpong_trigger = 30
+  pingpong_timeout = 10
+
+  # Enable WebSockets
+  ws = true
+  ws_port = 8188
+  ws_interface = "eth0"
+
+  # Enable logging
+  ws_logging = "err,warn"
+
+  # WSS (Secure WebSockets) disabled - use reverse proxy in production
+  wss = false
+  # wss_port = 8989
+  # wss_interface = "eth0"
+
+  # Admin WebSocket
+  admin_ws = false
+  # admin_ws_port = 7188
+}
+
+# Subprotocol (optional)
+# subprotocol = "janus-protocol"
+
+# CORS settings
+cors_allow_origin = "*"

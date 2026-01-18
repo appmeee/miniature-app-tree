@@ -1,0 +1,33 @@
+# Janus HTTP Transport Configuration
+# REST API endpoint for Janus
+
+general: {
+  # Enable/disable JSON interface
+  json = "indented"
+
+  # Base path for requests
+  base_path = "/janus"
+
+  # Enable CORS
+  cors_allow_origin = "*"
+
+  # HTTP interface settings
+  http = true
+  port = 8088
+  interface = "eth0"
+
+  # HTTPS disabled (use reverse proxy in production)
+  https = false
+  # secure_port = 8089
+
+  # Enable admin API
+  admin_http = true
+  admin_port = 7088
+  # admin_https = false
+
+  # Allowed CORS methods
+  # cors_allow_methods = "GET, POST, OPTIONS"
+}
+
+# Authentication (disabled for development)
+# auth_token_handler = ""

@@ -595,9 +595,9 @@ export function DemoInbox() {
                                                             initial={{ opacity: 0, x: -20 }}
                                                             animate={{ opacity: 1, x: 0 }}
                                                             exit={{ opacity: 0, x: -20 }}
-                                                            className="bg-teal-50 dark:bg-teal-900/10 rounded-xl p-4 mb-4 border border-teal-100 dark:border-teal-900/20"
+                                                            className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 mb-4 border border-slate-200 dark:border-slate-700"
                                                         >
-                                                            <div className="flex items-center gap-2 font-semibold text-teal-800 dark:text-teal-400 mb-3">
+                                                            <div className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300 mb-3">
                                                                 <CuteSparklesIcon className="w-4 h-4" />
                                                                 AI Assistant
                                                             </div>

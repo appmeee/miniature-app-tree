@@ -23,17 +23,20 @@ export function useDMRoom(): UseDMRoomReturn {
 
   /**
    * Check if a room is a bridged channel (not a DM with the bot)
+   * Returns true for server channels, false for management/DM rooms
    */
   const isBridgedChannel = useCallback((room: Room): boolean => {
     try {
       const roomName = room.name?.toLowerCase() || '';
 
       // Check room name - bridged Discord channels start with # or have server names
-      if (roomName.startsWith('#') || roomName.includes(' - #')) {
+      // Examples: "#general", "My Server - #general", "#random-channel"
+      if (roomName.startsWith('#') || roomName.includes(' - #') || /#[a-z0-9-]+/.test(roomName)) {
+        console.log(`[Matrix] isBridgedChannel: ${room.roomId} detected as bridged channel by name pattern: "${roomName}"`);
         return true;
       }
 
-      // Admin DM rooms typically have "bridge bot" in the name
+      // Admin DM rooms typically have "bridge bot" in the name or match exact bot names
       const isBotAdminRoom = roomName.includes('bridge bot') ||
                              roomName.includes('bridgebot') ||
                              roomName === 'discord bridge bot' ||
@@ -48,10 +51,10 @@ export function useDMRoom(): UseDMRoomReturn {
                              roomName === 'imessage';
 
       if (isBotAdminRoom) {
-        return false; // This IS the admin room
+        return false; // This IS the admin room, not a bridged channel
       }
 
-      // Check for bridge state events
+      // Check for bridge state events (indicates a bridged channel)
       const timeline = room.getLiveTimeline?.();
       const state = timeline?.getState?.('f');
       if (state) {
@@ -60,13 +63,30 @@ export function useDMRoom(): UseDMRoomReturn {
           ...(state.getStateEvents?.('uk.half-shot.bridge') || []),
         ];
         if (bridgeEvents.length > 0) {
+          console.log(`[Matrix] isBridgedChannel: ${room.roomId} detected as bridged channel by bridge state events`);
           return true;
         }
       }
 
-      // If room has more than 2 members and isn't a bot admin room
+      // If room has more than 2 members and isn't a bot admin room, it's likely a group/server channel
       const memberCount = room.getJoinedMemberCount?.() || 0;
       if (memberCount > 2) {
+        console.log(`[Matrix] isBridgedChannel: ${room.roomId} detected as bridged channel by member count (${memberCount} > 2)`);
+        return true;
+      }
+
+      // Check for Discord server room patterns in member list
+      // Server rooms have puppet users like @discord_123456:appmeee.com
+      const members = room.getJoinedMembers?.() || [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const puppetUserCount = members.filter((m: any) => {
+        const userId = m.userId || '';
+        // Puppet users have format @discord_123456:domain or @whatsapp_123456:domain
+        return /^@(discord|whatsapp|slack|signal|telegram)_\d+:/.test(userId);
+      }).length;
+      // If there are multiple puppet users, it's likely a group/server channel
+      if (puppetUserCount > 1) {
+        console.log(`[Matrix] isBridgedChannel: ${room.roomId} detected as bridged channel by puppet user count (${puppetUserCount})`);
         return true;
       }
     } catch {
@@ -168,10 +188,16 @@ export function useDMRoom(): UseDMRoomReturn {
         }
 
         if (isBridgeBot) {
-          // Management room = bot has sent messages in this room
-          if (isBotManagementRoom(room, targetUserId)) {
-            console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId}`);
-            return roomId;
+          // Management room = bot has sent messages AND it's not a bridged channel (server room)
+          // Bridged server channels may have bot messages (join notifications) but aren't management rooms
+          if (isBotManagementRoom(room, targetUserId) && !isBridgedChannel(room)) {
+            // Additional check: management rooms should have exactly 2 members (user + bot)
+            const memberCount = room.getJoinedMemberCount?.() || 0;
+            if (memberCount <= 2) {
+              console.log(`[Matrix] Found management room via m.direct for ${targetUserId}: ${roomId} (${memberCount} members)`);
+              return roomId;
+            }
+            console.log(`[Matrix] Skipping room ${roomId} - has ${memberCount} members (expected ≤2 for management room)`);
           }
         } else if (!isBridgedChannel(room)) {
           console.log(`[Matrix] Found DM room via m.direct for ${targetUserId}: ${roomId}`);
@@ -213,12 +239,24 @@ export function useDMRoom(): UseDMRoomReturn {
       const isDirect = room.isDmRoom?.() ?? false;
       const memberCount = allMembers.length;
 
-      // For bridge bots, ONLY return a management room (exactly 2 members: me + bot)
-      // Do NOT fall back to other rooms - they are bridged contact rooms, not bot control rooms
+      // For bridge bots, ONLY return a management room:
+      // 1. Bot has sent messages in this room
+      // 2. It's NOT a bridged channel (server room with #name or many members)
+      // 3. Preferably has exactly 2 members (user + bot)
       if (isBridgeBot) {
+        // Skip bridged channels - these are server rooms, not management rooms
+        if (isBridgedChannel(room)) {
+          console.log(`[Matrix] Skipping bridged channel ${room.roomId} for bot management room search`);
+          continue;
+        }
+
         if (isBotManagementRoom(room, targetUserId)) {
-          console.log(`[Matrix] Found bridge management room: ${room.roomId}`);
-          return room.roomId;
+          // Additional check: management rooms typically have exactly 2 members
+          if (memberCount <= 2) {
+            console.log(`[Matrix] Found bridge management room: ${room.roomId} (${memberCount} members)`);
+            return room.roomId;
+          }
+          console.log(`[Matrix] Skipping room ${room.roomId} - has ${memberCount} members (expected ≤2 for management room)`);
         }
         // Skip this room - it's not the bot management room (likely a bridged contact)
         continue;
@@ -329,12 +367,16 @@ export function useDMRoom(): UseDMRoomReturn {
           console.log(`[Matrix] Clearing cached room - user is no longer a member`);
           delete roomCacheRef.current[targetUserId];
         } else if (isBridgeBot) {
-          // Management room = bot has sent messages in this room
-          if (isBotManagementRoom(cachedRoom, targetUserId)) {
-            console.log(`[Matrix] Using cached management room for ${targetUserId}`);
-            return roomCacheRef.current[targetUserId];
+          // Management room = bot has sent messages AND it's not a bridged channel (server room)
+          // AND typically has exactly 2 members (user + bot)
+          if (isBotManagementRoom(cachedRoom, targetUserId) && !isBridgedChannel(cachedRoom)) {
+            const memberCount = cachedRoom.getJoinedMemberCount?.() || 0;
+            if (memberCount <= 2) {
+              console.log(`[Matrix] Using cached management room for ${targetUserId}`);
+              return roomCacheRef.current[targetUserId];
+            }
           }
-          console.log(`[Matrix] Clearing cached room for bridge bot - not a management room`);
+          console.log(`[Matrix] Clearing cached room for bridge bot - not a valid management room`);
           delete roomCacheRef.current[targetUserId];
         } else if (!isBridgedChannel(cachedRoom)) {
           console.log(`[Matrix] Using cached room for ${targetUserId}`);

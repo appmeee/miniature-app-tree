@@ -43,6 +43,33 @@ services:
       - voice-network
     command: ["-c", "/etc/turnserver.conf"]
 
+  # Janus WebRTC Gateway - Conference Mixing Hub
+  # AudioBridge plugin enables multi-party audio mixing for cross-platform calls
+  janus:
+    image: canyan/janus-gateway:latest
+    container_name: appmeee-janus
+    restart: unless-stopped
+    ports:
+      - "8088:8088"   # HTTP API
+      - "8188:8188"   # WebSocket
+      - "7088:7088"   # Admin API
+      - "10000-10100:10000-10100/udp"  # RTP media ports
+    volumes:
+      - ./janus/janus.jcfg:/etc/janus/janus.jcfg:ro
+      - ./janus/janus.plugin.audiobridge.jcfg:/etc/janus/janus.plugin.audiobridge.jcfg:ro
+      - ./janus/janus.transport.http.jcfg:/etc/janus/janus.transport.http.jcfg:ro
+      - ./janus/janus.transport.websockets.jcfg:/etc/janus/janus.transport.websockets.jcfg:ro
+    environment:
+      - JANUS_API_SECRET=${JANUS_API_SECRET:-appmeee_janus_secret}
+    networks:
+      - voice-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/janus/info"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
   # Voice Relay Server (AppMeee)
   voice-relay:
     build:
@@ -58,9 +85,16 @@ services:
       - LIVEKIT_API_KEY=devkey
       - LIVEKIT_API_SECRET=secret
       - LIVEKIT_SERVER_URL=ws://livekit:7880
+      # For local dev, use localhost. In prod, use public URL via Cloudflare Tunnel
+      - LIVEKIT_PUBLIC_URL=${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      - JANUS_API_URL=http://janus:8088/janus
+      - JANUS_WS_URL=ws://janus:8188
+      - JANUS_API_SECRET=${JANUS_API_SECRET:-appmeee_janus_secret}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,https://localhost:3000,https://appmeee.com}
     depends_on:
       livekit:
+        condition: service_healthy
+      janus:
         condition: service_healthy
     networks:
       - voice-network

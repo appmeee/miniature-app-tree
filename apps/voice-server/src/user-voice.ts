@@ -68,18 +68,37 @@ export class UserVoiceManager extends EventEmitter {
     guildId: string,
     channelId: string
   ): Promise<{ success: boolean; connectionType: 'user' | 'bot'; error?: string }> {
+    console.log(`[UserVoice] ========== JOIN AS USER ==========`);
+    console.log(`[UserVoice] App User ID: ${appUserId}`);
+    console.log(`[UserVoice] Matrix MXID: ${matrixUserId}`);
+    console.log(`[UserVoice] Guild: ${guildId}, Channel: ${channelId}`);
+
     // Try to get user's Discord token from bridge
     let token: string | null = null;
     try {
+      console.log(`[UserVoice] Querying bridge DB for token...`);
       token = await getDiscordTokenFromBridge(matrixUserId);
+      console.log(`[UserVoice] Token query result: ${token ? `Found (${token.length} chars)` : 'NOT FOUND'}`);
     } catch (error) {
-      console.log(`[UserVoice] Bridge DB not configured or error:`, error);
+      console.log(`[UserVoice] ❌ Bridge DB error:`, error);
+      return {
+        success: false,
+        connectionType: 'bot',
+        error: `Bridge DB error: ${error instanceof Error ? error.message : String(error)}`,
+      };
     }
 
     if (!token) {
-      console.log(`[UserVoice] No token for ${appUserId}, will use bot relay`);
-      return { success: false, connectionType: 'bot' };
+      console.log(`[UserVoice] ❌ No token for ${appUserId} (MXID: ${matrixUserId})`);
+      console.log(`[UserVoice] This means the user hasn't logged into Discord through the mautrix bridge`);
+      return {
+        success: false,
+        connectionType: 'bot',
+        error: 'No Discord token found for this Matrix user. User must login to Discord through mautrix bridge first.',
+      };
     }
+
+    console.log(`[UserVoice] ✅ Token found, proceeding with selfbot connection...`);
 
     // Check if user already has a connection
     const existing = this.userConnections.get(appUserId);

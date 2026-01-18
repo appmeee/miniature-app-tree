@@ -1,0 +1,61 @@
+# Janus AudioBridge Plugin Configuration
+# This enables multi-party audio mixing for cross-platform conference calls
+
+general: {
+  # Admin key for managing rooms
+  admin_key = "appmeee_audiobridge_admin"
+
+  # Lock all rooms by default (require PIN to join)
+  lock_all_rooms = false
+
+  # Record audio (disabled by default)
+  record = false
+  record_dir = "/tmp/janus-recordings"
+
+  # Events to send
+  events = true
+
+  # Default audio codec
+  default_codec = "opus"
+
+  # Sampling rate (48kHz for Opus)
+  default_sampling_rate = 48000
+
+  # Spatial audio disabled by default
+  default_spatial_audio = false
+
+  # Room destruction delay after last participant leaves (seconds)
+  room_destruction_delay = 10
+
+  # Maximum number of participants per room
+  # 0 = unlimited
+  default_max_participants = 100
+
+  # Forward groups for RTP forwarding
+  # rtp_forward_host = "127.0.0.1"
+}
+
+# Pre-defined rooms (optional)
+# These rooms are created at startup
+room-1234: {
+  description = "AppMeee Test Conference Room"
+  secret = "appmeee_test_room"
+  sampling_rate = 48000
+  audiolevel_ext = true
+  audiolevel_event = true
+  audio_active_packets = 10
+  audio_level_average = 25
+  record = false
+  # pin = ""  # No PIN required
+}
+
+# Room for platform bridge testing
+room-9999: {
+  description = "Platform Bridge Test Room"
+  secret = "platform_bridge_secret"
+  sampling_rate = 48000
+  audiolevel_ext = true
+  audiolevel_event = true
+  audio_active_packets = 10
+  audio_level_average = 25
+}

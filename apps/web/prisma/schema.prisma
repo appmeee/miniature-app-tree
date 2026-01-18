@@ -46,6 +46,7 @@ model User {
   discordGuilds       DiscordGuild[]
   preferences         UserPreferences?
   agentSettings       AgentSettings?
+  voiceCalls          VoiceCall[]
 }
 
 model Account {
@@ -929,4 +930,82 @@ model AgentLearningData {
   @@index([agentSettingsId, action])
   @@index([feedbackType])
   @@index([createdAt])
+}
+
+// Voice Call Tracking
+// Tracks voice calls across platforms (Discord, etc.) for analytics and history
+
+enum VoiceCallStatus {
+  RINGING
+  ACTIVE
+  ENDED
+  MISSED
+  FAILED
+}
+
+enum VoiceCallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum VoicePlatform {
+  DISCORD
+  BROWSER
+  TELEGRAM
+}
+
+model VoiceCall {
+  id              String            @id @default(cuid())
+  sessionId       String            @unique  // Unique session ID from voice server
+  userId          String
+  platform        VoicePlatform
+  platformCallId  String?           // Platform-specific call/channel ID
+  platformRoomId  String?           // e.g., Discord guild:channel
+
+  status          VoiceCallStatus   @default(RINGING)
+  direction       VoiceCallDirection @default(OUTBOUND)
+
+  startedAt       DateTime?
+  endedAt         DateTime?
+  duration        Int?              // Duration in seconds
+
+  // Conference info
+  isConference    Boolean           @default(false)
+  janusRoomId     Int?              // Janus AudioBridge room ID if conferencing
+
+  metadata        Json?             // Platform-specific metadata
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  participants    VoiceCallParticipant[]
+
+  @@index([userId])
+  @@index([platform])
+  @@index([status])
+  @@index([createdAt])
+  @@index([platformRoomId])
+}
+
+model VoiceCallParticipant {
+  id              String          @id @default(cuid())
+  callId          String
+  platform        VoicePlatform
+  identifier      String          // Platform-specific user ID
+  name            String?         // Display name
+
+  joinedAt        DateTime        @default(now())
+  leftAt          DateTime?
+
+  // Voice state at time of leaving
+  wasMuted        Boolean         @default(false)
+  wasDeafened     Boolean         @default(false)
+  wasSpeaking     Boolean         @default(false)
+
+  call            VoiceCall       @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@index([platform])
+  @@index([identifier])
 }

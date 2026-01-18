@@ -396,9 +396,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
           // Check if this is a decryption failure
           if (event.isDecryptionFailure?.()) {
-            messageBody = '** Unable to decrypt: ' + (content?.body || 'Decryption failed') + ' **'
+            // Show a cleaner message for historical encrypted messages
+            messageBody = '[Message unavailable - sent before you joined]'
           } else if (event.isEncrypted?.() && !content?.body) {
-            messageBody = '** Encrypted message **'
+            messageBody = '[Encrypted message]'
           }
 
           // Get sender display name

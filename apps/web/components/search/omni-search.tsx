@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useMemo } from 'react'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -467,6 +467,9 @@ export function OmniSearch({
         hideCloseButton
       >
         <DialogTitle className="sr-only">Search and Commands</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search messages, contacts, and channels. Use arrow keys to navigate, Enter to select.
+        </DialogDescription>
 
         {/* Search Input */}
         <div className="flex items-center px-4 py-3 border-b border-border/50">

@@ -111,6 +111,19 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
       setState((prev) => ({ ...prev, isConnecting: true, error: null }));
 
       try {
+        // First, cleanup any existing sessions for this user (handles stale sessions from page refreshes)
+        console.log('[VoiceConnection] Cleaning up any existing sessions before joining...');
+        try {
+          await fetch('/api/integrations/discord/voice/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ forceCleanup: true }),
+          });
+        } catch {
+          // Ignore cleanup errors - just proceed with join
+        }
+
         // Request voice session through Vercel API (avoids CORS)
         console.log('[VoiceConnection] Joining voice channel:', { guildId, channelId });
 
