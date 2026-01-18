@@ -189,11 +189,13 @@ export class IMessageSyncService {
       },
     });
 
+    const isInbound = !message.isFromMe;
     const messageData = {
       from: message.sender,
       content: message.text,
       direction: message.isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
-      isRead: true, // iMessage doesn't provide read status in the database
+      isRead: !isInbound, // AppMeee read status - INBOUND starts unread, OUTBOUND is read
+      platformIsRead: true, // iMessage doesn't provide read status in the database
       sentAt: message.date,
       metadata: {
         attachments: message.attachments,

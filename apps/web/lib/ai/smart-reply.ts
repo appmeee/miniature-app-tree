@@ -1,23 +1,6 @@
 import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
-
-// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
-let genAIInstance: import('@google/generative-ai').GoogleGenerativeAI | null = null;
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
-
-/**
- * Get the Gemini model instance (lazy initialization)
- * This prevents the heavy SDK from being loaded at import time
- */
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
-  if (modelInstance) return modelInstance;
-
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-  genAIInstance = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAIInstance.getGenerativeModel({ model: 'gemini-2.5-flash' });
-  return modelInstance;
-}
+import { complete } from './provider';
 
 interface SmartReplyOptions {
   tone?: 'professional' | 'friendly' | 'casual' | 'formal';
@@ -35,7 +18,7 @@ export interface GeneratedReply {
 
 export class SmartReplyService {
   constructor() {
-    // Gemini model is lazy-loaded via getModel() to reduce bundle size
+    // AI provider is loaded via provider.ts (Ollama primary, Gemini/OpenAI fallback)
   }
 
   async generateReplies(
@@ -77,20 +60,14 @@ export class SmartReplyService {
         options
       );
 
-      // Generate replies using Gemini
+      // Generate replies using AI provider (Ollama primary, Gemini fallback)
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
-      const model = await getModel();
-
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 2048, // Increased to avoid truncation
-          responseMimeType: 'application/json',
-        },
+      const responseText = await complete(fullPrompt, {
+        temperature: 0.7,
+        maxTokens: 2048,
+        jsonMode: true,
       });
 
-      const responseText = result.response.text();
       const replies: GeneratedReply[] = [];
 
       try {
@@ -119,7 +96,7 @@ export class SmartReplyService {
           });
         }
       } catch (error) {
-        console.error('Error parsing Gemini response:', error);
+        console.error('Error parsing AI response:', error);
         console.error('Raw response:', responseText?.substring(0, 500));
 
         // Fallback: Try to extract any usable reply from the response
@@ -273,20 +250,14 @@ Important guidelines:
       prompt += `- Length: ${options.length || 'medium'}\n`;
       prompt += `- Language: ${options.language || 'English'}\n`;
 
-      // Generate replies using Gemini
+      // Generate replies using AI provider (Ollama primary, Gemini fallback)
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
-      const model = await getModel();
-
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 2048, // Increased to avoid truncation
-          responseMimeType: 'application/json',
-        },
+      const responseText = await complete(fullPrompt, {
+        temperature: 0.7,
+        maxTokens: 2048,
+        jsonMode: true,
       });
 
-      const responseText = result.response.text();
       const replies: GeneratedReply[] = [];
 
       try {
@@ -305,11 +276,11 @@ Important guidelines:
           });
         }
       } catch (error) {
-        console.error('Error parsing Gemini response:', error);
+        console.error('Error parsing AI response:', error);
         console.error('Raw response:', responseText?.substring(0, 500));
 
         // Fallback: Try to extract any usable reply from the response
-        // This handles cases where Gemini returns slightly malformed JSON
+        // This handles cases where the AI returns slightly malformed JSON
         const fallbackReply = this.extractFallbackReply(responseText);
         if (fallbackReply) {
           replies.push(fallbackReply);
@@ -367,7 +338,7 @@ Important guidelines:
   }
 
   /**
-   * Extract a usable reply from malformed Gemini JSON response
+   * Extract a usable reply from malformed AI JSON response
    */
   private extractFallbackReply(responseText: string): GeneratedReply | null {
     if (!responseText) return null;

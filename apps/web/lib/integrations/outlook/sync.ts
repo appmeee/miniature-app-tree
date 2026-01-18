@@ -138,7 +138,8 @@ export class OutlookSyncService {
           htmlContent: outlookMessage.bodyContentType === 'html'
             ? outlookMessage.body
             : undefined,
-          isRead: outlookMessage.isRead,
+          isRead: outlookMessage.isRead, // Sync Outlook read status to AppMeee for email
+          platformIsRead: outlookMessage.isRead, // Store original Outlook status
           metadata: {
             conversationId: outlookMessage.conversationId,
             hasAttachments: outlookMessage.hasAttachments,
@@ -163,7 +164,8 @@ export class OutlookSyncService {
             : undefined,
           attachments: outlookMessage.attachments.map(att => att.name),
           direction: MessageDirection.INBOUND,
-          isRead: outlookMessage.isRead,
+          isRead: outlookMessage.isRead, // Sync Outlook read status to AppMeee for email
+          platformIsRead: outlookMessage.isRead, // Store original Outlook status
           sentAt: outlookMessage.date,
           metadata: {
             to: outlookMessage.to,
