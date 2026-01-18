@@ -15,10 +15,12 @@ WORKDIR /app
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Copy package files first (for layer caching)
+# Copy package files and patches first (for layer caching)
 COPY package.json ./
+COPY patches/ ./patches/
 
 # Install dependencies (pnpm config in package.json allows @discordjs/opus build)
+# Patches are applied automatically via pnpm.patchedDependencies
 RUN pnpm install --no-frozen-lockfile
 
 # Copy source code
