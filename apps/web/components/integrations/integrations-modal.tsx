@@ -246,15 +246,22 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
     }
   }, [open, fetchGmailStatus, fetchOutlookStatus, fetchTeamsStatus]);
 
-  // Refresh only the selected platform's bridge status when modal opens (if connected)
+  // Refresh only the selected platform's bridge status when modal opens (if already connected)
   // Uses ref to avoid infinite loops (refreshBridgeStatus changes identity after each refresh)
+  // IMPORTANT: Only refresh if we think the bridge is already connected - this avoids sending
+  // unnecessary "ping" commands to the bridge bot for new connections
   useEffect(() => {
     if (open && matrixConnected && selectedPlatform?.bridgeType) {
-      refreshBridgeStatusRef.current(selectedPlatform.bridgeType).catch(err => {
-        console.log(`[Integrations] Bridge ${selectedPlatform.bridgeType} status refresh skipped:`, err);
-      });
+      const currentStatus = bridgeStatuses[selectedPlatform.bridgeType];
+      // Only refresh status if we think it's connected (verifies actual status)
+      // For new connections, we don't need to ping - just show the login UI
+      if (currentStatus?.connected) {
+        refreshBridgeStatusRef.current(selectedPlatform.bridgeType).catch(err => {
+          console.log(`[Integrations] Bridge ${selectedPlatform.bridgeType} status refresh skipped:`, err);
+        });
+      }
     }
-  }, [open, matrixConnected, selectedPlatform?.bridgeType]);
+  }, [open, matrixConnected, selectedPlatform?.bridgeType, bridgeStatuses]);
 
   // Handle initial platform selection
   useEffect(() => {

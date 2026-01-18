@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   CuteLoaderIcon,
@@ -99,17 +99,23 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
   // Pending credentials received from extension (via custom event)
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string; cookie: string } | null>(null);
 
-  // SECURITY: Listen for credential-ready signal (nonce included, no credentials)
+  // SECURITY: Listen for credential-ready signal via postMessage (nonce included, no credentials)
   // Then retrieve via secure MessageChannel to content script's isolated world
   useEffect(() => {
     if (typeof window === 'undefined' || isElectron) return;
 
-    const handleCredentialsReady = async (event: CustomEvent<{ platform: string; nonce?: string }>) => {
-      console.log('[SlackLogin] Credentials ready signal received:', event.detail.platform);
-      if (event.detail.platform !== 'slack') return;
+    const handleCredentialsReady = async (event: MessageEvent) => {
+      // Only handle messages from same window
+      if (event.source !== window) return;
+
+      // Check for the correct message type from extension
+      if (event.data?.type !== 'APPMEEE_CREDENTIALS_READY') return;
+
+      console.log('[SlackLogin] Credentials ready signal received:', event.data.platform);
+      if (event.data.platform !== 'slack') return;
 
       // SECURITY: Get nonce from event (sent by content script, not URL)
-      const nonce = event.detail.nonce;
+      const nonce = event.data.nonce;
       if (!nonce) {
         console.error('[SlackLogin] No nonce in credential-ready event');
         return;
@@ -126,8 +132,8 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
       }
     };
 
-    window.addEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
-    return () => window.removeEventListener('appmeee-extension-credentials-ready', handleCredentialsReady as unknown as EventListener);
+    window.addEventListener('message', handleCredentialsReady);
+    return () => window.removeEventListener('message', handleCredentialsReady);
   }, []);
 
   // SECURITY: Check for #connect=slack on page load (redirect flow)
@@ -171,6 +177,17 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
     doRetrieve();
   }, []);
 
+  // Store callback refs to avoid triggering effect on every render
+  // (Same pattern as Discord login)
+  const sendBridgeCommandRef = useRef(sendBridgeCommand);
+  const setBridgeConnectedRef = useRef(setBridgeConnected);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  sendBridgeCommandRef.current = sendBridgeCommand;
+  setBridgeConnectedRef.current = setBridgeConnected;
+  onSuccessRef.current = onSuccess;
+  onErrorRef.current = onError;
+
   // Process pending credentials when Matrix is ready
   useEffect(() => {
     console.log('[SlackLogin] Checking credentials processing:', {
@@ -188,7 +205,7 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
 
     (async () => {
       try {
-        const bridgeResponse = await sendBridgeCommand(
+        const bridgeResponse = await sendBridgeCommandRef.current(
           'slack',
           `login token ${credentials.token} ${credentials.cookie}`
         );
@@ -203,21 +220,21 @@ export function SlackLogin({ onSuccess, onError }: SlackLoginProps) {
           console.log('[SlackLogin] Extracted workspace name:', workspaceName, 'from match:', workspaceMatch);
           setConnectedWorkspace(workspaceName ?? null);
           setStatus('success');
-          setBridgeConnected('slack', true, workspaceName);
-          onSuccess();
+          setBridgeConnectedRef.current('slack', true, workspaceName);
+          onSuccessRef.current();
         } else {
           setStatus('error');
           setError(bridgeResponse || 'Bridge login failed');
-          onError(bridgeResponse || 'Bridge login failed');
+          onErrorRef.current(bridgeResponse || 'Bridge login failed');
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to connect';
         setStatus('error');
         setError(message);
-        onError(message);
+        onErrorRef.current(message);
       }
     })();
-  }, [pendingCredentials, matrixConnected, sendBridgeCommand, setBridgeConnected, onSuccess, onError]);
+  }, [pendingCredentials, matrixConnected]);
 
   // Browser-based login (Electron only)
   const initiateBrowserLogin = useCallback(async () => {

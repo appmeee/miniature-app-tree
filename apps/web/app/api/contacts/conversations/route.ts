@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ conversations: [], contact })
     }
 
-    // Find matching conversations
+    // Find matching conversations (filter by platform post-query for type safety)
     const conversations = await prisma.conversation.findMany({
       where: {
         userId: session.user.id,
@@ -110,36 +110,82 @@ export async function GET(request: NextRequest) {
       take: 10,
     })
 
-    // Filter out system/bot conversations
+    // Helper to get effective platform (bridgeType for Matrix, channel type otherwise)
+    const getEffectivePlatform = (conv: typeof conversations[0]) => {
+      const meta = conv.metadata as Record<string, unknown> | null
+      // For Matrix channels, check bridgeType in metadata
+      if (conv.channel.type === 'MATRIX') {
+        const bridgeType = meta?.bridgeType as string | undefined
+        return bridgeType?.toUpperCase() || 'MATRIX'
+      }
+      return conv.channel.type
+    }
+
+    // Filter out system/bot conversations and prioritize platform matches
     const filteredConversations = conversations.filter(conv => {
       const title = conv.title?.toLowerCase() || ''
       // Skip bridge bot rooms
       if (title.includes('bridge bot') || title.includes('bridgebot')) return false
       // Skip system rooms
       if (title === 'discord' || title === 'direct messages' || title === 'whatsapp') return false
+
+      // If contact has platforms, only include matching conversations
+      if (platforms?.length) {
+        const effectivePlatform = getEffectivePlatform(conv)
+        // Include if platform matches (native or bridged)
+        return platforms.includes(effectivePlatform)
+      }
+
       return true
     })
 
-    // If platforms specified, prioritize matching platform conversations
+    // If platforms specified, prioritize:
+    // 1. Native platform conversations (e.g., DISCORD channel type)
+    // 2. Matrix-bridged conversations with matching bridgeType
+    // 3. Other conversations
     const sortedConversations = filteredConversations.sort((a, b) => {
       if (!platforms?.length) return 0
-      const aMatches = platforms.includes(a.channel.type)
-      const bMatches = platforms.includes(b.channel.type)
+
+      const aPlatform = getEffectivePlatform(a)
+      const bPlatform = getEffectivePlatform(b)
+
+      const aMatches = platforms.includes(aPlatform)
+      const bMatches = platforms.includes(bPlatform)
+
+      // Prioritize native platform over bridged
+      const aIsNative = a.channel.type !== 'MATRIX' && platforms.includes(a.channel.type)
+      const bIsNative = b.channel.type !== 'MATRIX' && platforms.includes(b.channel.type)
+
+      if (aIsNative && !bIsNative) return -1
+      if (!aIsNative && bIsNative) return 1
+
+      // Then by platform match
       if (aMatches && !bMatches) return -1
       if (!aMatches && bMatches) return 1
+
       return 0
     })
 
     return NextResponse.json({
-      conversations: sortedConversations.map(conv => ({
-        id: conv.id,
-        title: conv.title,
-        platform: conv.channel.type,
-        channelName: conv.channel.name,
-        messageCount: conv._count.messages,
-        lastMessageAt: conv.lastMessageAt,
-        metadata: conv.metadata,
-      })),
+      conversations: sortedConversations.map(conv => {
+        const meta = conv.metadata as Record<string, unknown> | null
+        const bridgeType = meta?.bridgeType as string | undefined
+        return {
+          id: conv.id,
+          title: conv.title,
+          platform: conv.channel.type,
+          // For Matrix rooms, include the bridge type (DISCORD, SLACK, etc.)
+          bridgeType: conv.channel.type === 'MATRIX' ? bridgeType : undefined,
+          // Effective platform for display (native or bridged)
+          effectivePlatform: conv.channel.type === 'MATRIX' && bridgeType
+            ? bridgeType.toUpperCase()
+            : conv.channel.type,
+          channelName: conv.channel.name,
+          messageCount: conv._count.messages,
+          lastMessageAt: conv.lastMessageAt,
+          metadata: conv.metadata,
+        }
+      }),
       contact: {
         id: contact.id,
         name: contact.name,
