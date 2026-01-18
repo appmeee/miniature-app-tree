@@ -20,11 +20,12 @@ env:
 
 jobs:
   build-macos:
-    name: Build macOS
+    name: Build macOS & Upload to R2
     runs-on: macos-14
     outputs:
       version: ${{ steps.version.outputs.version }}
       dmg_name: ${{ steps.dmg.outputs.name }}
+      dmg_sha256: ${{ steps.upload.outputs.dmg_sha256 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -333,19 +334,46 @@ jobs:
           echo "path=$DMG_PATH" >> $GITHUB_OUTPUT
           echo "name=$DMG_NAME" >> $GITHUB_OUTPUT
 
-      - name: Upload DMG artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AppMeee-Desktop-macOS
-          path: |
-            apps/desktop/release/**/*.dmg
-            apps/desktop/release/**/*.zip
-          retention-days: 30
+      - name: Install wrangler
+        run: npm install -g wrangler
+
+      - name: Upload DMG to Cloudflare R2
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          DMG_PATH="${{ steps.dmg.outputs.path }}"
+
+          echo "Uploading DMG version $VERSION to R2..."
+
+          # Generate SHA-256 checksum
+          DMG_SHA256=$(shasum -a 256 "$DMG_PATH" | cut -d' ' -f1)
+          echo "DMG SHA-256: $DMG_SHA256"
+          echo "dmg_sha256=$DMG_SHA256" >> $GITHUB_OUTPUT
+
+          # Upload versioned DMG
+          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-${VERSION}.dmg" \
+            --file="$DMG_PATH" \
+            --content-type="application/x-apple-diskimage" \
+            --remote
+
+          # Upload as latest
+          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-latest.dmg" \
+            --file="$DMG_PATH" \
+            --content-type="application/x-apple-diskimage" \
+            --remote
+
+          echo "Desktop upload complete!"
+          echo "URL: https://downloads.appmeee.com/desktop/AppMeee-${VERSION}.dmg"
 
   # Build browser extension
   build-extension:
-    name: Build Browser Extension
+    name: Build Browser Extension & Upload to R2
     runs-on: ubuntu-latest
+    outputs:
+      ext_sha256: ${{ steps.upload.outputs.ext_sha256 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -358,164 +386,122 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Install dependencies
-        run: |
-          cd apps/browser-extension
-          pnpm install
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build extension
         run: |
           cd apps/browser-extension
           pnpm build
 
-      - name: Upload extension artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AppMeee-Browser-Extension
-          path: apps/browser-extension/dist/appmeee-connector-*.zip
-          retention-days: 30
-
-  # Upload to Cloudflare R2 for public download from appmeee.com
-  publish-r2:
-    name: Publish to Cloudflare R2
-    runs-on: ubuntu-latest
-    needs: [build-macos, build-extension]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download macOS artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: AppMeee-Desktop-macOS
-          path: release
-
-      - name: Download extension artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: AppMeee-Browser-Extension
-          path: extension
-
-      - name: Find files
-        id: files
+      - name: Find extension ZIP
+        id: ext
         run: |
-          DMG_PATH=$(find release -name "*.dmg" -type f | head -1)
-          EXT_PATH=$(find extension -name "*.zip" -type f | head -1)
-          echo "dmg_path=$DMG_PATH" >> $GITHUB_OUTPUT
-          echo "ext_path=$EXT_PATH" >> $GITHUB_OUTPUT
-          echo "Found DMG: $DMG_PATH"
-          echo "Found Extension: $EXT_PATH"
+          EXT_PATH=$(find apps/browser-extension/dist -name "*.zip" -type f | head -1)
+          echo "path=$EXT_PATH" >> $GITHUB_OUTPUT
 
       - name: Install wrangler
         run: npm install -g wrangler
 
-      - name: Upload to Cloudflare R2
+      - name: Upload extension to Cloudflare R2
+        id: upload
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          VERSION="${{ needs.build-macos.outputs.version }}"
-          DMG_PATH="${{ steps.files.outputs.dmg_path }}"
-          EXT_PATH="${{ steps.files.outputs.ext_path }}"
+          # Get version from tag
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.version }}" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/}"
+          fi
+          VERSION="${VERSION#v}"
 
-          echo "Uploading version $VERSION to R2..."
+          EXT_PATH="${{ steps.ext.outputs.path }}"
 
-          # Generate SHA-256 checksums for integrity verification
-          DMG_SHA256=$(shasum -a 256 "$DMG_PATH" | cut -d' ' -f1)
-          EXT_SHA256=$(shasum -a 256 "$EXT_PATH" | cut -d' ' -f1)
+          echo "Uploading extension version $VERSION to R2..."
 
-          echo "DMG SHA-256: $DMG_SHA256"
+          # Generate SHA-256 checksum
+          EXT_SHA256=$(sha256sum "$EXT_PATH" | cut -d' ' -f1)
           echo "Extension SHA-256: $EXT_SHA256"
+          echo "ext_sha256=$EXT_SHA256" >> $GITHUB_OUTPUT
 
-          # Upload versioned DMG
-          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-${VERSION}.dmg" \
-            --file="$DMG_PATH" \
-            --content-type="application/x-apple-diskimage" \
-            --remote
-
-          # Upload as latest (for direct download link)
-          wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/AppMeee-latest.dmg" \
-            --file="$DMG_PATH" \
-            --content-type="application/x-apple-diskimage" \
-            --remote
-
-          # Upload browser extension
+          # Upload versioned extension
           wrangler r2 object put "${{ env.R2_BUCKET }}/extension/AppMeee-Extension-${VERSION}.zip" \
             --file="$EXT_PATH" \
             --content-type="application/zip" \
             --remote
 
+          # Upload as latest
           wrangler r2 object put "${{ env.R2_BUCKET }}/extension/AppMeee-Extension-latest.zip" \
             --file="$EXT_PATH" \
             --content-type="application/zip" \
             --remote
 
-          # Create/update version manifest with checksums for integrity verification
-          DMG_SIZE=$(stat -c%s "$DMG_PATH" 2>/dev/null || stat -f%z "$DMG_PATH")
-          EXT_SIZE=$(stat -c%s "$EXT_PATH" 2>/dev/null || stat -f%z "$EXT_PATH")
+          echo "Extension upload complete!"
+          echo "URL: https://downloads.appmeee.com/extension/AppMeee-Extension-${VERSION}.zip"
+
+  # Update version manifest after both builds complete
+  update-manifest:
+    name: Update Version Manifest
+    runs-on: ubuntu-latest
+    needs: [build-macos, build-extension]
+    steps:
+      - name: Install wrangler
+        run: npm install -g wrangler
+
+      - name: Create and upload version manifest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          VERSION="${{ needs.build-macos.outputs.version }}"
+          DMG_SHA256="${{ needs.build-macos.outputs.dmg_sha256 }}"
+          EXT_SHA256="${{ needs.build-extension.outputs.ext_sha256 }}"
           UPDATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-          # Note: Leading spaces on JSON to avoid YAML parsing issues
-          cat > version.json << MANIFEST_EOF
+          cat > version.json << EOF
           {
             "version": "${VERSION}",
             "updated": "${UPDATED}",
             "files": {
               "macos": {
                 "dmg": "AppMeee-${VERSION}.dmg",
-                "size": ${DMG_SIZE},
                 "sha256": "${DMG_SHA256}"
               },
               "extension": {
                 "zip": "AppMeee-Extension-${VERSION}.zip",
-                "size": ${EXT_SIZE},
                 "sha256": "${EXT_SHA256}"
               }
             }
           }
-          MANIFEST_EOF
+          EOF
 
           wrangler r2 object put "${{ env.R2_BUCKET }}/desktop/version.json" \
             --file="version.json" \
             --content-type="application/json" \
             --remote
 
-          echo "Upload complete!"
-          echo "Desktop URL: https://downloads.appmeee.com/desktop/AppMeee-${VERSION}.dmg"
-          echo "Extension URL: https://downloads.appmeee.com/extension/AppMeee-Extension-${VERSION}.zip"
+          echo "Version manifest updated!"
 
-  # Optional: Create internal GitHub release for team reference (not public)
+  # Create GitHub release (no artifacts needed - just links to R2)
   internal-release:
     name: Create Internal Release
     runs-on: ubuntu-latest
-    needs: [build-macos, build-extension, publish-r2]
+    needs: [build-macos, build-extension, update-manifest]
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download macOS artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: AppMeee-Desktop-macOS
-          path: release
-
-      - name: Download extension artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: AppMeee-Browser-Extension
-          path: extension
-
       - name: Create GitHub Release (Internal)
         uses: softprops/action-gh-release@v2
         with:
           name: AppMeee ${{ github.ref_name }}
-          draft: true  # Keep as draft since repo is private
+          draft: true
           prerelease: false
           generate_release_notes: true
-          files: |
-            release/**/*.dmg
-            extension/**/*.zip
           body: |
             ## AppMeee ${{ github.ref_name }}
 
@@ -532,6 +518,10 @@ jobs:
             **Browser Extension:**
             - Latest: https://downloads.appmeee.com/extension/AppMeee-Extension-latest.zip
             - This version: https://downloads.appmeee.com/extension/AppMeee-Extension-${{ needs.build-macos.outputs.version }}.zip
+
+            ### Checksums (SHA-256)
+            - DMG: `${{ needs.build-macos.outputs.dmg_sha256 }}`
+            - Extension: `${{ needs.build-extension.outputs.ext_sha256 }}`
 
             ### Desktop Requirements
 
