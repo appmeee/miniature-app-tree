@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { prisma } from '@/lib/db/prisma'
 import { createTracker, getPerformanceHeaders, saveTrackerMetrics } from '@/lib/performance/tracker'
+import { z } from 'zod'
+
+const updateSchema = z.object({
+  isStarred: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
+  isRead: z.boolean().optional(),
+})
 
 // Get a single conversation by ID - much faster than fetching all
 export async function GET(
@@ -106,6 +113,69 @@ export async function GET(
     )
   } catch (error) {
     console.error('Single conversation API error:', error)
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
+// Update conversation (star, archive, mark read)
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id } = await params
+    const body = await request.json()
+    const result = updateSchema.safeParse(body)
+
+    if (!result.success) {
+      return NextResponse.json({ error: result.error.message }, { status: 400 })
+    }
+
+    const updates = result.data
+
+    // Handle Matrix room IDs (format: "matrix:!roomId:server")
+    let conversationId = id
+    if (id.startsWith('matrix:')) {
+      const matrixRoomId = id.replace('matrix:', '')
+      const roomMapping = await prisma.matrixRoomMapping.findUnique({
+        where: { matrixRoomId },
+        select: { conversationId: true }
+      })
+
+      if (!roomMapping) {
+        // Matrix room not synced to database - can't persist preferences yet
+        // Just return success (UI will show the change until refresh)
+        return NextResponse.json({ success: true, persisted: false })
+      }
+      conversationId = roomMapping.conversationId
+    }
+
+    // Update the conversation
+    const conversation = await prisma.conversation.update({
+      where: {
+        id: conversationId,
+        userId: session.user.id, // Ensure user owns the conversation
+      },
+      data: updates,
+      select: {
+        id: true,
+        isStarred: true,
+        isArchived: true,
+        isRead: true,
+      }
+    })
+
+    return NextResponse.json({ success: true, persisted: true, conversation })
+  } catch (error) {
+    console.error('Update conversation error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

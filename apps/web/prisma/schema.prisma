@@ -169,6 +169,7 @@ model Conversation {
   title           String?
   lastMessageAt   DateTime?
   isArchived      Boolean   @default(false)
+  isStarred       Boolean   @default(false)
   isRead          Boolean   @default(false)
   metadata        Json?     // Platform-specific metadata
   createdAt       DateTime  @default(now())

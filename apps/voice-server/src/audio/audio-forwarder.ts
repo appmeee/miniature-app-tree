@@ -12,6 +12,7 @@ import {
 import { PassThrough } from 'stream';
 import pkg from '@discordjs/opus';
 const { OpusEncoder } = pkg;
+type OpusEncoderType = InstanceType<typeof OpusEncoder>;
 import type { AudioReceiveStream } from '@discordjs/voice';
 import type { DiscordVoiceClient } from '../discord-voice.js';
 import { EventEmitter } from 'events';
@@ -37,7 +38,7 @@ export interface AudioForwarderConfig {
 
 interface DiscordStreamEntry {
   stream: AudioReceiveStream;
-  decoder: OpusEncoder;
+  decoder: OpusEncoderType;
   source: AudioSource;
   track: LocalAudioTrack;
   publicationSid?: string;
@@ -45,7 +46,7 @@ interface DiscordStreamEntry {
 
 interface LiveKitSubscriptionEntry {
   track: RemoteAudioTrack;
-  encoder: OpusEncoder;
+  encoder: OpusEncoderType;
   audioStream: AudioStream;
   pcmPassThrough: PassThrough;
   abortController: AbortController;

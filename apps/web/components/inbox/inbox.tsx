@@ -302,8 +302,8 @@ export const Inbox = React.memo(function Inbox({
           category: categorizeMessage(conv),
           priority: calculatePriority(conv),
           tags: extractTags(conv),
-          isStarred: false,
-          isArchived: false,
+          isStarred: conv.isStarred ?? false,
+          isArchived: conv.isArchived ?? false,
           attachments: conv.attachments || 0,
           metadata: {
             ...conv.metadata,
@@ -863,10 +863,61 @@ export const Inbox = React.memo(function Inbox({
   }, [filteredMessages, selectedChannel, discordFilter])
 
   // Toggle star
-  const toggleStar = useCallback((messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
+  const toggleStar = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
-    updateMessage(messageId, { isStarred: !messages.find(m => m.id === messageId)?.isStarred })
-  }, [messages, updateMessage])
+    const message = messages.find(m => m.id === messageId)
+    const newStarred = !message?.isStarred
+
+    // Optimistic update
+    updateMessage(messageId, { isStarred: newStarred })
+
+    // Persist to database
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(messageId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isStarred: newStarred }),
+      })
+      if (!res.ok) {
+        // Revert on error
+        updateMessage(messageId, { isStarred: !newStarred })
+        toast.error(t('inbox.starError'))
+      }
+    } catch {
+      // Revert on error
+      updateMessage(messageId, { isStarred: !newStarred })
+      toast.error(t('inbox.starError'))
+    }
+  }, [messages, updateMessage, t])
+
+  // Toggle archive
+  const toggleArchive = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation()
+    const message = messages.find(m => m.id === messageId)
+    const newArchived = !message?.isArchived
+
+    // Optimistic update
+    updateMessage(messageId, { isArchived: newArchived })
+    toast.success(newArchived ? t('inbox.archived') : t('inbox.unarchived'))
+
+    // Persist to database
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(messageId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isArchived: newArchived }),
+      })
+      if (!res.ok) {
+        // Revert on error
+        updateMessage(messageId, { isArchived: !newArchived })
+        toast.error(t('inbox.archiveError'))
+      }
+    } catch {
+      // Revert on error
+      updateMessage(messageId, { isArchived: !newArchived })
+      toast.error(t('inbox.archiveError'))
+    }
+  }, [messages, updateMessage, t])
 
   // Mark as read
   const markAsRead = useCallback((messageId: string) => {
@@ -898,11 +949,10 @@ export const Inbox = React.memo(function Inbox({
         break
       case 'a':
         e.preventDefault()
-        updateMessage(message.id, { isArchived: true })
-        toast.success(t('inbox.archived'))
+        toggleArchive(message.id, e)
         break
     }
-  }, [filteredMessages.length, markAsRead, onSelectConversation, toggleStar, updateMessage])
+  }, [filteredMessages.length, markAsRead, onSelectConversation, toggleStar, toggleArchive])
 
   // Focus management
   useEffect(() => {
@@ -1101,6 +1151,7 @@ export const Inbox = React.memo(function Inbox({
                             onSelectConversation?.(message.id)
                           }}
                           onStar={(e) => toggleStar(message.id, e)}
+                          onArchive={(e) => toggleArchive(message.id, e)}
                           onKeyDown={(e) => handleKeyDown(e, globalIndex, message)}
                           t={t}
                         />
@@ -1123,6 +1174,7 @@ export const Inbox = React.memo(function Inbox({
                     onSelectConversation?.(message.id)
                   }}
                   onStar={(e) => toggleStar(message.id, e)}
+                  onArchive={(e) => toggleArchive(message.id, e)}
                   onKeyDown={(e) => handleKeyDown(e, index, message)}
                   t={t}
                 />
@@ -1187,6 +1239,7 @@ interface MessageRowProps {
   isFocused: boolean
   onSelect: () => void
   onStar: (e: React.MouseEvent | React.KeyboardEvent) => void
+  onArchive: (e: React.MouseEvent | React.KeyboardEvent) => void
   onKeyDown: (e: React.KeyboardEvent) => void
   t: TimeTranslator
 }
@@ -1198,6 +1251,7 @@ function MessageRow({
   isFocused,
   onSelect,
   onStar,
+  onArchive,
   onKeyDown,
   t
 }: MessageRowProps) {
@@ -1379,19 +1433,43 @@ function MessageRow({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
-                aria-label={t('inbox.archive')}
+                className={cn(
+                  "h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300",
+                  message.isArchived && "text-teal-500 dark:text-teal-400"
+                )}
+                onClick={onArchive}
+                aria-label={message.isArchived ? t('inbox.unarchive') : t('inbox.archive')}
+                aria-pressed={message.isArchived}
               >
-                <CuteArchiveIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <CuteArchiveIcon className={cn("h-3.5 w-3.5", message.isArchived && "fill-teal-400")} aria-hidden="true" />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
-                aria-label={t('inbox.moreActions')}
-              >
-                <CuteMoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+                    aria-label={t('inbox.moreActions')}
+                  >
+                    <CuteMoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={onStar} className="gap-2">
+                    <CuteStarIcon className={cn("h-4 w-4", message.isStarred && "fill-amber-400 text-amber-400")} />
+                    {message.isStarred ? t('inbox.unstar') : t('inbox.star')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={onArchive} className="gap-2">
+                    <CuteArchiveIcon className="h-4 w-4" />
+                    {message.isArchived ? t('inbox.unarchive') : t('inbox.archive')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="gap-2 text-red-500 dark:text-red-400">
+                    <CuteAlertIcon className="h-4 w-4" />
+                    {t('inbox.markSpam')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
