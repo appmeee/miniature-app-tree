@@ -1053,8 +1053,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           </div>
         </div>
         <div className="flex items-center gap-1">
-          {/* FaceTime Buttons (iMessage only) */}
-          {faceTimeAvailable && conversation?.channel.type === 'IMESSAGE' && (
+          {/* FaceTime Buttons (iMessage only - native or Matrix-bridged) */}
+          {faceTimeAvailable && (
+            conversation?.channel.type === 'IMESSAGE' ||
+            (conversation?.channel.type === 'MATRIX' &&
+             (conversation?.metadata as Record<string, unknown>)?.bridgeType?.toString().toLowerCase() === 'imessage')
+          ) && (
             <>
               <Button
                 variant="ghost"
