@@ -990,7 +990,8 @@ app.whenReady().then(async () => {
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     // Build CSP based on environment
     const localSources = isDev ? 'https://localhost:* http://localhost:* https://127.0.0.1:* http://127.0.0.1:* https://local.appmeee.com:*' : '';
-    const wsSources = isDev ? 'ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* wss://local.appmeee.com:*' : '';
+    // Always include wss://*.appmeee.com for LiveKit, add local WS sources in dev
+    const wsSources = `wss://appmeee.com wss://*.appmeee.com${isDev ? ' ws://localhost:* wss://localhost:* ws://127.0.0.1:* wss://127.0.0.1:* wss://local.appmeee.com:*' : ''}`;
 
     callback({
       responseHeaders: {
