@@ -127,10 +127,8 @@ jobs:
           sed -i '' 's|websocket_proxy: wss://matrix.example.com|websocket_proxy: wss://matrix.appmeee.com|' "$CONFIG_PATH"
           sed -i '' 's|domain: example.com|domain: appmeee.com|' "$CONFIG_PATH"
 
-          # Add sync_proxy_shared_secret after websocket_proxy line
-          sed -i '' "/websocket_proxy: wss:\/\/matrix.appmeee.com/a\\
-    sync_proxy_shared_secret: \"$SYNC_PROXY_SHARED_SECRET\"
-" "$CONFIG_PATH"
+          # Add sync_proxy_shared_secret after websocket_proxy line using awk
+          awk -v secret="$SYNC_PROXY_SHARED_SECRET" '/websocket_proxy: wss:\/\/matrix.appmeee.com/{print; print "    sync_proxy_shared_secret: \"" secret "\""; next}1' "$CONFIG_PATH" > "$CONFIG_PATH.tmp" && mv "$CONFIG_PATH.tmp" "$CONFIG_PATH"
 
           # Replace appservice tokens
           sed -i '' "s|as_token: \"This value is generated when generating the registration\"|as_token: \"$BRIDGE_AS_TOKEN\"|" "$CONFIG_PATH"
