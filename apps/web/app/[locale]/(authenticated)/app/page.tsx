@@ -47,6 +47,7 @@ import {
   useAppActions,
 } from '@/stores/app-store'
 import { FaceTimeProvider } from '@/components/facetime'
+import { useBackgroundSync } from '@/hooks/use-background-sync'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -66,6 +67,11 @@ export default function Home() {
   const params = useParams()
   const searchParams = useSearchParams()
   const locale = (params?.locale as string) || 'en'
+
+  // ============================================
+  // Background sync for Gmail & Contacts (every 60s)
+  // ============================================
+  useBackgroundSync({ interval: 60000, syncOnMount: true })
 
   // ============================================
   // Handle OAuth success - trigger sync after redirect
@@ -885,11 +891,28 @@ export default function Home() {
         }}
         onOpenFullCalendar={() => setCalendarModalOpen(true)}
         onOpenFullContacts={() => setContactsModalOpen(true)}
-        onSelectContact={(contact) => {
-          // Handle contact selection from peek popover
-          const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
-          if (conversationId) {
-            setSelectedConversation(conversationId)
+        onSelectContact={async (contact) => {
+          // Handle contact selection - find and open their conversation
+          const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+          if (existingConvId) {
+            setSelectedConversation(existingConvId)
+            return
+          }
+
+          // Look up conversations for this contact
+          try {
+            const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
+            if (res.ok) {
+              const data = await res.json()
+              if (data.conversations?.length > 0) {
+                // Select the most recent conversation
+                setSelectedConversation(data.conversations[0].id)
+              } else {
+                toast.info(`No conversations found for ${contact.name || 'this contact'}`)
+              }
+            }
+          } catch (err) {
+            console.error('Failed to find contact conversations:', err)
           }
         }}
       >
@@ -1108,12 +1131,29 @@ export default function Home() {
             <ContactsPanel
               isOpen={contactsOpen}
               onClose={() => setContactsOpen(false)}
-              onSelectContact={(contact) => {
-                // Check if a specific conversation was selected
-                const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
-                if (conversationId) {
-                  setSelectedConversation(conversationId)
+              onSelectContact={async (contact) => {
+                // Check if a specific conversation was already selected
+                const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+                if (existingConvId) {
+                  setSelectedConversation(existingConvId)
                   setContactsOpen(false)
+                  return
+                }
+
+                // Look up conversations for this contact
+                try {
+                  const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
+                  if (res.ok) {
+                    const data = await res.json()
+                    if (data.conversations?.length > 0) {
+                      setSelectedConversation(data.conversations[0].id)
+                      setContactsOpen(false)
+                    } else {
+                      toast.info(`No conversations found for ${contact.name || 'this contact'}`)
+                    }
+                  }
+                } catch (err) {
+                  console.error('Failed to find contact conversations:', err)
                 }
               }}
             />
@@ -1187,11 +1227,28 @@ export default function Home() {
           <ContactsModal
             open={contactsModalOpen}
             onOpenChange={setContactsModalOpen}
-            onSelectContact={(contact) => {
-              // Navigate to conversation with this contact if available
-              const conversationId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
-              if (conversationId) {
-                setSelectedConversation(conversationId)
+            onSelectContact={async (contact) => {
+              // Navigate to conversation with this contact
+              const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+              if (existingConvId) {
+                setSelectedConversation(existingConvId)
+                setContactsModalOpen(false)
+                return
+              }
+
+              // Look up conversations for this contact
+              try {
+                const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
+                if (res.ok) {
+                  const data = await res.json()
+                  if (data.conversations?.length > 0) {
+                    setSelectedConversation(data.conversations[0].id)
+                  } else {
+                    toast.info(`No conversations found for ${contact.name || 'this contact'}`)
+                  }
+                }
+              } catch (err) {
+                console.error('Failed to find contact conversations:', err)
               }
               setContactsModalOpen(false)
             }}
