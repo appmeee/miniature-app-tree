@@ -26,10 +26,12 @@ import {
 } from '@discordjs/voice';
 import { EventEmitter } from 'events';
 import { getDiscordTokenFromBridge } from './bridge-db.js';
+import { UserAudioForwarder } from './audio/user-audio-forwarder.js';
 
 interface UserConnection {
   client: Client;
   connection: VoiceConnection | null;
+  audioForwarder: UserAudioForwarder | null;
   guildId: string;
   channelId: string;
   matrixUserId: string;
@@ -59,13 +61,19 @@ export class UserVoiceManager extends EventEmitter {
    * @param matrixUserId - The user's Matrix MXID (for token lookup)
    * @param guildId - Discord guild ID
    * @param channelId - Discord voice channel ID
+   * @param livekitConfig - LiveKit configuration for audio bridging
    * @returns True if successfully connected, false if no token available
    */
   async joinAsUser(
     appUserId: string,
     matrixUserId: string,
     guildId: string,
-    channelId: string
+    channelId: string,
+    livekitConfig?: {
+      roomName: string;
+      livekitUrl: string;
+      livekitToken: string;
+    }
   ): Promise<{ success: boolean; connectionType: 'user' | 'bot'; error?: string }> {
     console.log(`[UserVoice] ========== JOIN AS USER ==========`);
     console.log(`[UserVoice] App User ID: ${appUserId}`);
@@ -177,10 +185,34 @@ export class UserVoiceManager extends EventEmitter {
 
       console.log(`[UserVoice] User ${appUserId} connected to voice as themselves`);
 
+      // Create audio forwarder if LiveKit config is provided
+      let audioForwarder: UserAudioForwarder | null = null;
+      if (livekitConfig) {
+        console.log(`[UserVoice] Setting up audio bridge for ${appUserId}...`);
+        audioForwarder = new UserAudioForwarder(
+          {
+            roomName: livekitConfig.roomName,
+            livekitUrl: livekitConfig.livekitUrl,
+            livekitToken: livekitConfig.livekitToken,
+          },
+          connection,
+          appUserId
+        );
+
+        try {
+          await audioForwarder.connect();
+          console.log(`[UserVoice] Audio bridge connected for ${appUserId}`);
+        } catch (audioError) {
+          console.error(`[UserVoice] Failed to setup audio bridge:`, audioError);
+          // Continue without audio bridge - user can still be in VC
+        }
+      }
+
       // Store connection
       this.userConnections.set(appUserId, {
         client,
         connection,
+        audioForwarder,
         guildId,
         channelId,
         matrixUserId,
@@ -222,11 +254,15 @@ export class UserVoiceManager extends EventEmitter {
     const userConnection = this.userConnections.get(appUserId);
     if (!userConnection) return;
 
-    const { client, connection, guildId, channelId } = userConnection;
+    const { client, connection, audioForwarder, guildId, channelId } = userConnection;
 
     console.log(`[UserVoice] Disconnecting user ${appUserId}`);
 
     try {
+      // Disconnect audio forwarder first
+      if (audioForwarder) {
+        await audioForwarder.disconnect();
+      }
       if (connection) {
         connection.destroy();
       }
@@ -246,12 +282,16 @@ export class UserVoiceManager extends EventEmitter {
     const userConnection = this.userConnections.get(appUserId);
     if (!userConnection) return;
 
-    const { guildId, channelId, client } = userConnection;
+    const { guildId, channelId, client, audioForwarder } = userConnection;
 
     console.log(`[UserVoice] User ${appUserId} disconnected unexpectedly`);
 
     // Cleanup
     try {
+      // Disconnect audio forwarder first (fire and forget)
+      if (audioForwarder) {
+        audioForwarder.disconnect().catch(() => {});
+      }
       client.destroy();
     } catch {
       // Ignore

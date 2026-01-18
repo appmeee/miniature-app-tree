@@ -12,17 +12,18 @@ rtc:
     - stun.l.google.com:19302
     - stun1.l.google.com:19302
 
-# Built-in TURN server with automatic credential rotation
+# Built-in TURN server (DISABLED - using STUN-only mode)
+# Uncomment to re-enable if needed for restrictive networks
 # More secure than external COTURN with static credentials
 # Media is encrypted via DTLS-SRTP regardless of TURN transport
 # NOTE: domain must be direct IP, not Cloudflare-proxied hostname (CF doesn't forward UDP)
-turn:
-  enabled: true
-  domain: 65.21.59.87
-  udp_port: 3478
-  # Use same port range as WebRTC ICE for relay (simplifies firewall)
-  relay_range_start: 50000
-  relay_range_end: 50100
+# turn:
+#   enabled: true
+#   domain: 65.21.59.87
+#   udp_port: 3478
+#   # Use same port range as WebRTC ICE for relay (simplifies firewall)
+#   relay_range_start: 50000
+#   relay_range_end: 50100
 
 # Keys - use strong secrets in production!
 # Format: api_key: api_secret
