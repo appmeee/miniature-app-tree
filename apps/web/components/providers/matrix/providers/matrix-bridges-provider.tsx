@@ -104,6 +104,39 @@ export function MatrixBridgesProvider({
     reconnect,
   });
 
+  const googlemessagesBridge = useBridgeBase({
+    bridge: 'googlemessages',
+    client,
+    bridgeStatuses,
+    getOrCreateDMRoom,
+    ensureRoomCryptoRegistered,
+    loadSdk,
+    setBridgeStatuses,
+    reconnect,
+  });
+
+  const googlevoiceBridge = useBridgeBase({
+    bridge: 'googlevoice',
+    client,
+    bridgeStatuses,
+    getOrCreateDMRoom,
+    ensureRoomCryptoRegistered,
+    loadSdk,
+    setBridgeStatuses,
+    reconnect,
+  });
+
+  const linkedinBridge = useBridgeBase({
+    bridge: 'linkedin',
+    client,
+    bridgeStatuses,
+    getOrCreateDMRoom,
+    ensureRoomCryptoRegistered,
+    loadSdk,
+    setBridgeStatuses,
+    reconnect,
+  });
+
   // Load stored bridge statuses from database
   // Returns the loaded statuses for immediate use (state update is async)
   const loadStoredBridgeStatuses = useCallback(async (): Promise<Record<BridgeType, BridgeStatus | null>> => {
@@ -148,6 +181,9 @@ export function MatrixBridgesProvider({
     slack: slackBridge.refreshStatus,
     signal: signalBridge.refreshStatus,
     imessage: imessageBridge.refreshStatus,
+    googlemessages: googlemessagesBridge.refreshStatus,
+    googlevoice: googlevoiceBridge.refreshStatus,
+    linkedin: linkedinBridge.refreshStatus,
   });
   bridgeRefreshRef.current = {
     whatsapp: whatsappBridge.refreshStatus,
@@ -155,6 +191,9 @@ export function MatrixBridgesProvider({
     slack: slackBridge.refreshStatus,
     signal: signalBridge.refreshStatus,
     imessage: imessageBridge.refreshStatus,
+    googlemessages: googlemessagesBridge.refreshStatus,
+    googlevoice: googlevoiceBridge.refreshStatus,
+    linkedin: linkedinBridge.refreshStatus,
   };
 
   // Clean up orphan rooms for bridges that are not connected
@@ -222,7 +261,7 @@ export function MatrixBridgesProvider({
 
         // Clean up orphan rooms for bridges that are NOT connected
         // This handles the case where rooms exist from previous session but bridge is disconnected
-        const bridgeTypes: BridgeType[] = ['discord', 'slack', 'whatsapp', 'signal', 'imessage'];
+        const bridgeTypes: BridgeType[] = ['discord', 'slack', 'whatsapp', 'signal', 'imessage', 'googlemessages', 'googlevoice', 'linkedin'];
         for (const bridgeType of bridgeTypes) {
           // Use the returned statuses directly (not bridgeStatuses state which may not be updated yet)
           const status = loadedStatuses[bridgeType];
@@ -262,9 +301,12 @@ export function MatrixBridgesProvider({
       case 'slack': return slackBridge.sendCommand(command);
       case 'signal': return signalBridge.sendCommand(command);
       case 'imessage': return imessageBridge.sendCommand(command);
+      case 'googlemessages': return googlemessagesBridge.sendCommand(command);
+      case 'googlevoice': return googlevoiceBridge.sendCommand(command);
+      case 'linkedin': return linkedinBridge.sendCommand(command);
       default: throw new Error(`Unknown bridge type: ${bridge}`);
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   const refreshBridgeStatus = useCallback(async (bridge: BridgeType): Promise<void> => {
     switch (bridge) {
@@ -273,8 +315,11 @@ export function MatrixBridgesProvider({
       case 'slack': return slackBridge.refreshStatus();
       case 'signal': return signalBridge.refreshStatus();
       case 'imessage': return imessageBridge.refreshStatus();
+      case 'googlemessages': return googlemessagesBridge.refreshStatus();
+      case 'googlevoice': return googlevoiceBridge.refreshStatus();
+      case 'linkedin': return linkedinBridge.refreshStatus();
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   const setBridgeConnected = useCallback((bridge: BridgeType, connected: boolean, username?: string): void => {
     switch (bridge) {
@@ -283,8 +328,11 @@ export function MatrixBridgesProvider({
       case 'slack': return slackBridge.setConnected(connected, username);
       case 'signal': return signalBridge.setConnected(connected, username);
       case 'imessage': return imessageBridge.setConnected(connected, username);
+      case 'googlemessages': return googlemessagesBridge.setConnected(connected, username);
+      case 'googlevoice': return googlevoiceBridge.setConnected(connected, username);
+      case 'linkedin': return linkedinBridge.setConnected(connected, username);
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   const disconnectBridge = useCallback(async (bridge: BridgeType): Promise<boolean> => {
     // iMessage uses REST API (client-side integration, not Matrix bridge)
@@ -318,9 +366,12 @@ export function MatrixBridgesProvider({
       case 'discord': return discordBridge.disconnect();
       case 'slack': return slackBridge.disconnect();
       case 'signal': return signalBridge.disconnect();
+      case 'googlemessages': return googlemessagesBridge.disconnect();
+      case 'googlevoice': return googlevoiceBridge.disconnect();
+      case 'linkedin': return linkedinBridge.disconnect();
       default: return false;
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   const createBridgeDM = useCallback(async (bridge: BridgeType): Promise<string> => {
     switch (bridge) {
@@ -329,9 +380,12 @@ export function MatrixBridgesProvider({
       case 'slack': return slackBridge.createDM();
       case 'signal': return signalBridge.createDM();
       case 'imessage': return imessageBridge.createDM();
+      case 'googlemessages': return googlemessagesBridge.createDM();
+      case 'googlevoice': return googlevoiceBridge.createDM();
+      case 'linkedin': return linkedinBridge.createDM();
       default: throw new Error(`Unknown bridge type: ${bridge}`);
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   const recreateBridgeRoom = useCallback(async (bridge: BridgeType): Promise<string> => {
     switch (bridge) {
@@ -340,9 +394,12 @@ export function MatrixBridgesProvider({
       case 'slack': return slackBridge.recreateRoom();
       case 'signal': return signalBridge.recreateRoom();
       case 'imessage': return imessageBridge.recreateRoom();
+      case 'googlemessages': return googlemessagesBridge.recreateRoom();
+      case 'googlevoice': return googlevoiceBridge.recreateRoom();
+      case 'linkedin': return linkedinBridge.recreateRoom();
       default: throw new Error(`Unknown bridge type: ${bridge}`);
     }
-  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge]);
+  }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
 
   // Helper to convert mxc:// URL to authenticated HTTP URL (same pattern as inbox)
   const mxcToHttp = useCallback((mxcUrl: string | undefined): string | undefined => {

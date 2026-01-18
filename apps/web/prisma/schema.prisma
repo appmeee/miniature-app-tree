@@ -566,6 +566,9 @@ enum BridgeType {
   SIGNAL
   GMAIL
   TWITTER
+  GOOGLEMESSAGES
+  GOOGLEVOICE
+  LINKEDIN
 }
 
 // Bridge status enum
