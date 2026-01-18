@@ -37,9 +37,9 @@ app.enableSandbox();
 
 // Configuration
 const isDev = process.env.NODE_ENV !== 'production';
-// Production always connects to appmeee.com - no fallbacks
+// Production connects to www.appmeee.com (Vercel redirects non-www to www)
 // Development connects to local dev server
-const PRODUCTION_URL = 'https://appmeee.com';
+const PRODUCTION_URL = 'https://www.appmeee.com';
 const DEV_URL = 'https://local.appmeee.com:3000';
 let webAppUrl: string = isDev ? DEV_URL : PRODUCTION_URL;
 
