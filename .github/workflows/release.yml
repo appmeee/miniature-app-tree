@@ -87,176 +87,84 @@ jobs:
 
           ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
 
-      - name: Generate bridge config template
+      - name: Verify bridge config and secrets
         env:
-          SYNC_PROXY_SHARED_SECRET: ${{ secrets.SYNC_PROXY_SHARED_SECRET }}
-          BRIDGE_AS_TOKEN: ${{ secrets.BRIDGE_AS_TOKEN }}
-          BRIDGE_HS_TOKEN: ${{ secrets.BRIDGE_HS_TOKEN }}
+          EXPECTED_SYNC_SECRET: ${{ secrets.SYNC_PROXY_SHARED_SECRET }}
+          EXPECTED_AS_TOKEN: ${{ secrets.BRIDGE_AS_TOKEN }}
+          EXPECTED_HS_TOKEN: ${{ secrets.BRIDGE_HS_TOKEN }}
         run: |
-          cat > $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml << 'BRIDGE_CONFIG_EOF'
-          # Homeserver details.
-          homeserver:
-              address: https://matrix.appmeee.com
-              websocket_proxy: wss://matrix.appmeee.com
-              sync_proxy_shared_secret: "${SYNC_PROXY_SHARED_SECRET}"
-              ping_interval_seconds: 30
-              domain: appmeee.com
-              software: standard
-              async_media: false
+          # Use the existing config.yaml from the repo - it already has correct values
+          # This avoids the risk of overwriting with template placeholders
+          CONFIG_PATH="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml"
 
-          appservice:
-              hostname: 127.0.0.1
-              port: 29183
-              tls_key: null
-              tls_cert: null
-              database:
-                  type: sqlite3-fk-wal
-                  uri: file:mautrix-imessage.db?_txlock=immediate
-              id: imessage
-              bot:
-                  username: imessagebot
-                  displayname: iMessage bridge bot
-                  avatar: mxc://maunium.net/tManJEpANASZvDVzvRvhILdX
-              ephemeral_events: true
-              as_token: "${BRIDGE_AS_TOKEN}"
-              hs_token: "${BRIDGE_HS_TOKEN}"
+          if [ ! -f "$CONFIG_PATH" ]; then
+            echo "ERROR: Bridge config not found at $CONFIG_PATH"
+            echo "The config.yaml should exist in the repo with pre-configured values"
+            exit 1
+          fi
 
-          imessage:
-              platform: mac
-              imessage_rest_path: darwin-barcelona-mautrix
-              imessage_rest_args: []
-              contacts_mode: mac
-              log_ipc_payloads: false
-              hacky_set_locale: null
-              environment: []
-              unix_socket: mautrix-imessage.sock
-              ping_interval_seconds: 15
-              delete_media_after_upload: false
-              bluebubbles_url: null
-              bluebubbles_password: null
+          # Verify the config has the required fields (not placeholders)
+          if grep -q '\${' "$CONFIG_PATH"; then
+            echo "ERROR: Config contains unresolved placeholders"
+            grep '\${' "$CONFIG_PATH"
+            exit 1
+          fi
 
-          segment:
-              key: null
-              user_id: null
+          # Extract values from config
+          CONFIG_SYNC_SECRET=$(grep 'sync_proxy_shared_secret:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
+          CONFIG_AS_TOKEN=$(grep 'as_token:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
+          CONFIG_HS_TOKEN=$(grep 'hs_token:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
 
-          hacky_startup_test:
-              identifier: null
-              message: null
-              response_message: null
-              key: null
-              echo_mode: false
-              send_on_startup: false
-              periodic_resolve: -1
+          echo "=== Bridge Config Verification ==="
+          echo "Config file: $CONFIG_PATH"
 
-          bridge:
-              user: "@placeholder:appmeee.com"
-              username_template: imessage_{{.}}
-              displayname_template: "{{.}} (iMessage)"
-              personal_filtering_spaces: false
-              delivery_receipts: true
-              message_status_events: true
-              send_error_notices: true
-              max_handle_seconds: 0
-              device_id: null
-              sync_direct_chat_list: true
-              login_shared_secret: null
-              double_puppet_server_url: null
-              backfill:
-                  enable: true
-                  initial_limit: 500
-                  initial_sync_max_age: -1
-                  unread_hours_threshold: 720
-                  only_backfill: false
-                  immediate:
-                      max_events: 200
-                  deferred:
-                      - start_days_ago: 7
-                        max_batch_events: 100
-                        batch_delay: 3
-                      - start_days_ago: 30
-                        max_batch_events: 200
-                        batch_delay: 5
-                      - start_days_ago: -1
-                        max_batch_events: 500
-                        batch_delay: 10
-              periodic_sync: true
-              find_portals_if_db_empty: true
-              media_viewer:
-                  url: null
-                  homeserver: null
-                  sms_min_size: 409600
-                  imessage_min_size: 52428800
-                  template: "Full size attachment: %s"
-              convert_heif: true
-              convert_tiff: true
-              convert_video:
-                  enabled: false
-                  ffmpeg_args: ["-c:v", "libx264", "-preset", "faster", "-crf", "22", "-c:a", "copy"]
-                  extension: "mp4"
-                  mime_type: "video/mp4"
-              command_prefix: "!im"
-              force_uniform_dm_senders: true
-              disable_sms_portals: false
-              reroute_mms_group_replies: false
-              federate_rooms: false
-              caption_in_message: false
-              private_chat_portal_meta: never
-              encryption:
-                  allow: true
-                  default: true
-                  appservice: true
-                  require: false
-                  allow_key_sharing: true
-                  delete_keys:
-                      delete_outbound_on_ack: false
-                      dont_store_outbound: false
-                      ratchet_on_decrypt: false
-                      delete_fully_used_on_decrypt: false
-                      delete_prev_on_new_session: false
-                      delete_on_device_delete: false
-                      periodically_delete_expired: false
-                  verification_levels:
-                      receive: unverified
-                      send: unverified
-                      share: cross-signed-tofu
-                  rotation:
-                      enable_custom: false
-                      milliseconds: 604800000
-                      messages: 100
-                      disable_device_change_key_rotation: false
-              relay:
-                  enabled: false
-                  whitelist: []
-                  message_formats:
-                      m.text: "{{ .Sender.Displayname }}: {{ .Message }}"
-                      m.notice: "{{ .Sender.Displayname }}: {{ .Message }}"
-                      m.emote: "* {{ .Sender.Displayname }} {{ .Message }}"
-                      m.file: "{{ .Sender.Displayname }} sent a file: {{ .FileName }}"
-                      m.image: "{{ .Sender.Displayname }} sent an image: {{ .FileName }}"
-                      m.audio: "{{ .Sender.Displayname }} sent an audio file: {{ .FileName }}"
-                      m.video: "{{ .Sender.Displayname }} sent a video: {{ .FileName }}"
+          # Verify sync_proxy_shared_secret matches
+          if [ -n "$EXPECTED_SYNC_SECRET" ]; then
+            if [ "$CONFIG_SYNC_SECRET" = "$EXPECTED_SYNC_SECRET" ]; then
+              echo "✅ sync_proxy_shared_secret: MATCHES GitHub secret"
+            else
+              echo "❌ sync_proxy_shared_secret: MISMATCH!"
+              echo "   Config value (first 20 chars): ${CONFIG_SYNC_SECRET:0:20}..."
+              echo "   Expected (first 20 chars): ${EXPECTED_SYNC_SECRET:0:20}..."
+              exit 1
+            fi
+          else
+            echo "⚠️  SYNC_PROXY_SHARED_SECRET secret not set in GitHub - using config value"
+            echo "   Config value (first 20 chars): ${CONFIG_SYNC_SECRET:0:20}..."
+          fi
 
-          logging:
-              min_level: debug
-              writers:
-                  - type: stdout
-                    format: pretty-colored
-                  - type: file
-                    format: json
-                    filename: ./logs/mautrix-imessage.log
-                    max_size: 100
-                    max_backups: 10
-                    compress: true
+          # Verify as_token matches
+          if [ -n "$EXPECTED_AS_TOKEN" ]; then
+            if [ "$CONFIG_AS_TOKEN" = "$EXPECTED_AS_TOKEN" ]; then
+              echo "✅ as_token: MATCHES GitHub secret"
+            else
+              echo "❌ as_token: MISMATCH!"
+              exit 1
+            fi
+          else
+            echo "⚠️  BRIDGE_AS_TOKEN secret not set in GitHub - using config value"
+          fi
 
-          revision: 0
-          BRIDGE_CONFIG_EOF
+          # Verify hs_token matches
+          if [ -n "$EXPECTED_HS_TOKEN" ]; then
+            if [ "$CONFIG_HS_TOKEN" = "$EXPECTED_HS_TOKEN" ]; then
+              echo "✅ hs_token: MATCHES GitHub secret"
+            else
+              echo "❌ hs_token: MISMATCH!"
+              exit 1
+            fi
+          else
+            echo "⚠️  BRIDGE_HS_TOKEN secret not set in GitHub - using config value"
+          fi
 
-          # Replace placeholders with actual secrets
-          sed -i '' "s|\${SYNC_PROXY_SHARED_SECRET}|${SYNC_PROXY_SHARED_SECRET}|g" $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml
-          sed -i '' "s|\${BRIDGE_AS_TOKEN}|${BRIDGE_AS_TOKEN}|g" $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml
-          sed -i '' "s|\${BRIDGE_HS_TOKEN}|${BRIDGE_HS_TOKEN}|g" $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml
+          # Verify secrets are not empty/placeholder-like
+          if [ ${#CONFIG_SYNC_SECRET} -lt 32 ]; then
+            echo "❌ sync_proxy_shared_secret looks too short (${#CONFIG_SYNC_SECRET} chars)"
+            exit 1
+          fi
 
-          echo "Generated bridge config with secrets"
+          echo ""
+          echo "✅ Bridge config verification passed!"
 
       - name: Generate Prisma client
         run: cd apps/web && pnpm db:generate
