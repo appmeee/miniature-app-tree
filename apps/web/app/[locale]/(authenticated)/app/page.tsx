@@ -46,6 +46,7 @@ import {
   useUIState,
   useAppActions,
 } from '@/stores/app-store'
+import { FaceTimeProvider } from '@/components/facetime'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -845,6 +846,7 @@ export default function Home() {
   ])
 
   return (
+    <FaceTimeProvider>
     <TooltipProvider delayDuration={0}>
       <AppShell
         className={cn(
@@ -1241,5 +1243,6 @@ export default function Home() {
         `}</style>
       </AppShell>
     </TooltipProvider>
+    </FaceTimeProvider>
   )
 }

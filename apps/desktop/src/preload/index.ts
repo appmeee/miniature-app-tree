@@ -494,6 +494,84 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // ============================================================
+  // FaceTime API (macOS only)
+  // ============================================================
+  facetime: {
+    // Check if FaceTime is available (macOS only)
+    isAvailable: () => ipcRenderer.invoke('facetime:isAvailable') as Promise<boolean>,
+
+    // Create a FaceTime link
+    createLink: () =>
+      ipcRenderer.invoke('facetime:createLink') as Promise<{ success: boolean; link?: string; error?: string }>,
+
+    // Check permissions (camera, microphone, automation)
+    checkPermissions: () =>
+      ipcRenderer.invoke('facetime:checkPermissions') as Promise<{
+        camera: boolean;
+        microphone: boolean;
+        automation: boolean;
+      }>,
+
+    // Request automation permission
+    requestPermission: () => ipcRenderer.invoke('facetime:requestPermission') as Promise<boolean>,
+
+    // Start a FaceTime call with a recipient
+    startCall: (recipient: string, video = true) =>
+      ipcRenderer.invoke('facetime:startCall', recipient, video) as Promise<{ success: boolean; error?: string }>,
+
+    // Get instructions for setting up permissions
+    getPermissionInstructions: () =>
+      ipcRenderer.invoke('facetime:getPermissionInstructions') as Promise<string[]>,
+
+    // Start monitoring for incoming FaceTime calls
+    startCallMonitoring: () =>
+      ipcRenderer.invoke('facetime:startCallMonitoring') as Promise<{ success: boolean }>,
+
+    // Stop monitoring for incoming FaceTime calls
+    stopCallMonitoring: () =>
+      ipcRenderer.invoke('facetime:stopCallMonitoring') as Promise<{ success: boolean }>,
+
+    // Get currently active calls
+    getActiveCalls: () =>
+      ipcRenderer.invoke('facetime:getActiveCalls') as Promise<
+        Array<{
+          caller: string;
+          callId: string;
+          isVideo: boolean;
+          link?: string;
+          timestamp: number;
+        }>
+      >,
+
+    // Accept an incoming call
+    acceptCall: (callId: string) =>
+      ipcRenderer.invoke('facetime:acceptCall', callId) as Promise<{ success: boolean; error?: string }>,
+
+    // Decline an incoming call
+    declineCall: (callId: string) =>
+      ipcRenderer.invoke('facetime:declineCall', callId) as Promise<{ success: boolean; error?: string }>,
+
+    // Subscribe to call events (incoming, accepted, declined, ended, missed)
+    onCallEvent: (
+      callback: (event: {
+        type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
+        call: {
+          caller: string;
+          callId: string;
+          isVideo: boolean;
+          link?: string;
+          timestamp: number;
+        };
+      }) => void,
+    ) => {
+      ipcRenderer.on('facetime:callEvent', (_, event) => callback(event));
+      return () => {
+        ipcRenderer.removeAllListeners('facetime:callEvent');
+      };
+    },
+  },
+
+  // ============================================================
   // Utilities
   // ============================================================
   removeAllListeners: (channel: string) => {
@@ -657,6 +735,41 @@ export interface ElectronAPI {
     onLoginSuccess: (callback: (data: { token: string; teamId?: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // FaceTime
+  facetime: {
+    isAvailable: () => Promise<boolean>;
+    createLink: () => Promise<{ success: boolean; link?: string; error?: string }>;
+    checkPermissions: () => Promise<{ camera: boolean; microphone: boolean; automation: boolean }>;
+    requestPermission: () => Promise<boolean>;
+    startCall: (recipient: string, video?: boolean) => Promise<{ success: boolean; error?: string }>;
+    getPermissionInstructions: () => Promise<string[]>;
+    startCallMonitoring: () => Promise<{ success: boolean }>;
+    stopCallMonitoring: () => Promise<{ success: boolean }>;
+    getActiveCalls: () => Promise<
+      Array<{
+        caller: string;
+        callId: string;
+        isVideo: boolean;
+        link?: string;
+        timestamp: number;
+      }>
+    >;
+    acceptCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    onCallEvent: (
+      callback: (event: {
+        type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
+        call: {
+          caller: string;
+          callId: string;
+          isVideo: boolean;
+          link?: string;
+          timestamp: number;
+        };
+      }) => void,
+    ) => () => void;
   };
 
   // Utilities

@@ -75,6 +75,58 @@ interface ElectronAPI {
     exportRoomKeys: (password: string) => Promise<string>;
     importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
   };
+
+  // Mautrix iMessage Bridge (native macOS)
+  mautrixImessage: {
+    isAvailable: () => Promise<{
+      available: boolean;
+      hasBinary: boolean;
+      hasFullDiskAccess: boolean;
+      reason?: string;
+    }>;
+    initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
+    getStatus: () => Promise<{
+      running: boolean;
+      connected: boolean;
+      error?: string;
+    }>;
+    start: () => Promise<void>;
+    stop: () => Promise<void>;
+    checkFullDiskAccess: () => Promise<boolean>;
+    getFullDiskAccessInstructions: () => Promise<string[]>;
+    onConnected: (callback: () => void) => () => void;
+    onError: (callback: (data: { error: string }) => void) => () => void;
+  };
+
+  // FaceTime (macOS only)
+  facetime: {
+    isAvailable: () => Promise<boolean>;
+    createLink: () => Promise<{ success: boolean; link?: string; error?: string }>;
+    startCall: (recipient: string, video?: boolean) => Promise<{ success: boolean; error?: string }>;
+    checkPermissions: () => Promise<{ camera: boolean; microphone: boolean; automation: boolean }>;
+    requestPermission: () => Promise<boolean>;
+    getPermissionInstructions: () => Promise<string[]>;
+    startCallMonitoring: () => Promise<{ success: boolean }>;
+    stopCallMonitoring: () => Promise<{ success: boolean }>;
+    getActiveCalls: () => Promise<FaceTimeCallInfo[]>;
+    acceptCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    onCallEvent: (callback: (event: FaceTimeCallEvent) => void) => () => void;
+  };
+}
+
+// FaceTime call types
+interface FaceTimeCallInfo {
+  caller: string;
+  callId: string;
+  isVideo: boolean;
+  link?: string;
+  timestamp: number;
+}
+
+interface FaceTimeCallEvent {
+  type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
+  call: FaceTimeCallInfo;
 }
 
 declare global {
@@ -82,3 +134,5 @@ declare global {
     electronAPI?: ElectronAPI;
   }
 }
+
+export {};

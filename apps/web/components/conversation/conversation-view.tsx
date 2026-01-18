@@ -21,11 +21,14 @@ import {
   CuteSparklesIcon,
   CutePencilIcon,
   CuteTrashIcon,
+  CuteVideoIcon,
+  CuteCallIcon,
 } from '@/components/icons/cute-icons'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { usePerformance } from '@/hooks/use-performance'
+import { useFaceTime } from '@/hooks/use-facetime'
 import type { ReadReceipt } from '@/components/providers/matrix/types'
 import { EmojiPicker } from '@/components/ui/emoji-picker'
 import {
@@ -131,6 +134,13 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     editMessage,
     redactMessage,
   } = useMatrixCore()
+
+  // FaceTime integration (for iMessage conversations)
+  const {
+    isAvailable: faceTimeAvailable,
+    isLoading: faceTimeLoading,
+    startCall: startFaceTimeCall,
+  } = useFaceTime()
 
   // DEBUG: Log matrixClient state
   console.log('[ConversationView] Matrix context:', {
@@ -1043,6 +1053,58 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           </div>
         </div>
         <div className="flex items-center gap-1">
+          {/* FaceTime Buttons (iMessage only) */}
+          {faceTimeAvailable && conversation?.channel.type === 'IMESSAGE' && (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-green-600"
+                onClick={async () => {
+                  // Get recipient from conversation metadata or title
+                  const recipient = conversation?.metadata?.phoneNumber ||
+                                   conversation?.metadata?.email ||
+                                   conversation?.title || '';
+                  if (recipient) {
+                    const success = await startFaceTimeCall(recipient, false);
+                    if (success) {
+                      toast.success('Starting audio call...');
+                    } else {
+                      toast.error('Failed to start audio call');
+                    }
+                  }
+                }}
+                disabled={faceTimeLoading}
+                title="FaceTime Audio"
+              >
+                <CuteCallIcon className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-green-600"
+                onClick={async () => {
+                  // Get recipient from conversation metadata or title
+                  const recipient = conversation?.metadata?.phoneNumber ||
+                                   conversation?.metadata?.email ||
+                                   conversation?.title || '';
+                  if (recipient) {
+                    const success = await startFaceTimeCall(recipient, true);
+                    if (success) {
+                      toast.success('Starting video call...');
+                    } else {
+                      toast.error('Failed to start video call');
+                    }
+                  }
+                }}
+                disabled={faceTimeLoading}
+                title="FaceTime Video"
+              >
+                <CuteVideoIcon className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+
           {/* Disappearing Messages Button */}
           {conversationId?.startsWith('matrix:') && (
             <Popover open={showDisappearingSettings} onOpenChange={setShowDisappearingSettings}>
