@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 
 // Bridge status type
-type BridgeType = 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'telegram' | 'signal';
+type BridgeType = 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'telegram' | 'signal' | 'googlemessages' | 'googlevoice' | 'linkedin';
 
 interface BridgeStatus {
   type: BridgeType;
