@@ -273,33 +273,46 @@ app.post('/api/voice/join', async (req, res) => {
       console.log(`[API] Channel ID: ${body.channelId}`);
       console.log(`[API] Bridge DB URL configured: ${isBridgeDbConfigured()}`);
 
+      // Create LiveKit room FIRST so we can pass config to joinAsUser for audio bridging
+      const roomName = await livekit.getOrCreateRoom(body.guildId, body.channelId);
+
+      // Generate bridge token for server-side audio forwarder
+      // This allows the forwarder to publish Discord audio and subscribe to browser audio
+      const bridgeToken = await livekit.generateBridgeToken(roomName);
+
+      // Generate user token for browser client
+      const userToken = await livekit.generateToken(
+        roomName,
+        body.userId,
+        `User ${body.userId.slice(0, 8)}`
+      );
+
+      console.log(`[API] LiveKit room created: ${roomName}`);
+
       const userResult = await userVoice.joinAsUser(
         body.userId,
         body.matrixUserId,
         body.guildId,
-        body.channelId
+        body.channelId,
+        {
+          // Pass LiveKit config for audio bridging
+          roomName,
+          livekitUrl: livekit.getServerUrl(),
+          livekitToken: bridgeToken,
+        }
       );
 
       console.log(`[API] User token result:`, JSON.stringify(userResult, null, 2));
 
       if (userResult.success) {
-        console.log(`[API] ✅ User ${body.userId} connected as themselves!`);
-
-        // For user connections, still create LiveKit session for WebRTC
-        // but the Discord connection is direct (not through bot)
-        const roomName = await livekit.getOrCreateRoom(body.guildId, body.channelId);
-        const token = await livekit.generateToken(
-          roomName,
-          body.userId,
-          `User ${body.userId.slice(0, 8)}`
-        );
+        console.log(`[API] ✅ User ${body.userId} connected as themselves with audio bridge!`);
 
         return res.json({
           success: true,
           sessionId: `user-${body.userId}-${Date.now()}`,
           livekit: {
             serverUrl: livekit.getServerUrl(),
-            token,
+            token: userToken, // Browser gets user token, not bridge token
             roomName,
           },
           connectionType: 'user',

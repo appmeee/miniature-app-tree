@@ -29,7 +29,7 @@ import {
   type AudioPlayer,
   type AudioReceiveStream,
 } from '@discordjs/voice';
-import { PassThrough, Readable } from 'stream';
+import { PassThrough } from 'stream';
 import pkg from '@discordjs/opus';
 const { OpusEncoder } = pkg;
 type OpusEncoderType = InstanceType<typeof OpusEncoder>;
@@ -366,15 +366,32 @@ export class UserAudioForwarder extends EventEmitter {
   private setupRoomEventHandlers(): void {
     if (!this.room) return;
 
+    // Debug: Log all room events
+    this.room.on(RoomEvent.ParticipantConnected, (participant) => {
+      console.log(`[UserAudioForwarder] Participant connected: ${participant.identity}`);
+    });
+
+    this.room.on(RoomEvent.TrackPublished, (publication, participant) => {
+      console.log(`[UserAudioForwarder] Track published by ${participant.identity}: ${publication.kind} (${publication.source})`);
+    });
+
     this.room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
-      // Don't forward our own tracks back
-      if (participant.identity === this.appUserId) return;
+      console.log(`[UserAudioForwarder] TrackSubscribed event - participant: ${participant.identity}, track kind: ${track.kind}, isRemoteAudio: ${track instanceof RemoteAudioTrack}`);
+
+      // Don't forward tracks we published (Discord audio echoing back)
+      // The bridge publishes as 'discord-bridge', so skip those
+      if (participant.identity === 'discord-bridge') {
+        console.log(`[UserAudioForwarder] Skipping bridge's own track`);
+        return;
+      }
 
       if (track instanceof RemoteAudioTrack) {
         console.log(`[UserAudioForwarder] Subscribed to LiveKit audio from ${participant.identity}`);
         this.startForwardingToDiscord(participant.identity, track).catch((err) => {
           console.error(`[UserAudioForwarder] Failed to start forward for ${participant.identity}:`, err);
         });
+      } else {
+        console.log(`[UserAudioForwarder] Track is not RemoteAudioTrack, type: ${track.constructor.name}`);
       }
     });
 
