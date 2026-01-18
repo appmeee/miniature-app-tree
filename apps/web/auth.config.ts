@@ -114,12 +114,17 @@ export const authConfig: NextAuthConfig = {
       return session;
     },
     redirect({ url, baseUrl }) {
-      // If we have a callback URL, use it
+      // Extract locale from URL (handles both relative and absolute URLs)
+      const localeRegex = /\/(en|es|fr|de|jpn)(?:\/|$)/;
+      const localeMatch = url.match(localeRegex);
+      const locale = localeMatch ? localeMatch[1] : 'en';
+
+      // If relative path with locale, use it directly
       if (url.startsWith("/")) return `${baseUrl}${url}`;
-      // If callback URL is on same origin, use it
-      else if (url.startsWith(baseUrl)) return url;
-      // Default redirect to /app after login
-      return `${baseUrl}/app`;
+      // If absolute URL on same origin, use it
+      if (url.startsWith(baseUrl)) return url;
+      // Default redirect to /{locale}/app after login
+      return `${baseUrl}/${locale}/app`;
     }
   }
 };
