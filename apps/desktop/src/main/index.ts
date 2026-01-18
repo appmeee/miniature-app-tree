@@ -644,6 +644,10 @@ ipcMain.handle('mautrix-imessage:initialize', async (_, config: { homeserverUrl:
     mainWindow?.webContents.send('mautrix-imessage:permission-required', data);
   });
 
+  mautrixImessageService.on('permission:contacts-required', (data) => {
+    mainWindow?.webContents.send('mautrix-imessage:contacts-permission-required', data);
+  });
+
   mautrixImessageService.on('sync:complete', () => {
     mainWindow?.webContents.send('mautrix-imessage:sync-complete');
   });

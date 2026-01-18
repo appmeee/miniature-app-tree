@@ -5,6 +5,7 @@ import fs from 'fs';
 import { app } from 'electron';
 import Store from 'electron-store';
 import yaml from 'yaml';
+import { MacAuthManager } from '../imessage/registration/mac-auth';
 
 export interface MautrixImessageConfig {
   homeserverUrl: string;
@@ -112,6 +113,10 @@ export class MautrixImessageService extends EventEmitter {
       throw new Error(`mautrix-imessage binary not found at ${this.binaryPath}`);
     }
 
+    // Check and request contacts permission (non-blocking)
+    // This triggers the system permission dialog if not granted
+    await this.checkAndRequestContactsPermission();
+
     // Store config for future use (so start() can access it for migrations)
     this.store.set('matrixConfig', config);
 
@@ -122,6 +127,37 @@ export class MautrixImessageService extends EventEmitter {
     await this.start();
 
     console.log('[Mautrix iMessage] Service initialized');
+  }
+
+  /**
+   * Check and request contacts permission
+   * Emits event if permission is denied so UI can show instructions
+   */
+  private async checkAndRequestContactsPermission(): Promise<void> {
+    const authManager = new MacAuthManager();
+    const hasAccess = await authManager.checkContactsAccess();
+
+    if (!hasAccess) {
+      console.log('[Mautrix iMessage] Contacts permission not granted, requesting...');
+
+      // Request permission (triggers system dialog or opens preferences)
+      const granted = await authManager.requestContactsAccess();
+
+      if (!granted) {
+        // Emit event so UI can show instructions
+        this.emit('permission:contacts-required', {
+          message: 'Contacts access is needed to match iMessage contacts with names.',
+          instructions: [
+            '1. Open System Settings',
+            '2. Go to Privacy & Security → Contacts',
+            '3. Enable access for AppMeee',
+            '4. Restart the app',
+          ],
+        });
+      }
+    } else {
+      console.log('[Mautrix iMessage] Contacts permission already granted');
+    }
   }
 
   /**
@@ -229,19 +265,30 @@ export class MautrixImessageService extends EventEmitter {
     const templateHomeserver = templateData?.homeserver as Record<string, unknown> | undefined;
 
     // sync_proxy_shared_secret: Required for MSC2409/MSC3202 to-device messages via websocket
-    // Priority: env var > template (authoritative)
-    // This MUST be synced on every startup to ensure config migrations work
+    // Priority: env var > existing user config > template
+    // IMPORTANT: Don't overwrite a valid existing secret with a potentially bad template value
     const envSecret = process.env.SYNC_PROXY_SHARED_SECRET;
+    const existingSecret = homeserver.sync_proxy_shared_secret as string | undefined;
+    const templateSecret = templateHomeserver?.sync_proxy_shared_secret as string | undefined;
+
+    // Helper to check if a secret looks valid (not a placeholder like "${VAR}")
+    const isValidSecret = (s: string | undefined): s is string =>
+      !!s && s.length > 10 && !s.includes('${') && !s.includes('${{');
+
     if (envSecret) {
       console.log('[Mautrix iMessage] Using sync_proxy_shared_secret from environment');
       homeserver.sync_proxy_shared_secret = envSecret;
-    } else if (templateHomeserver?.sync_proxy_shared_secret) {
+    } else if (isValidSecret(existingSecret)) {
+      // Keep the existing valid secret - don't overwrite with template
+      console.log('[Mautrix iMessage] Keeping existing sync_proxy_shared_secret');
+    } else if (isValidSecret(templateSecret)) {
       console.log('[Mautrix iMessage] Migrating sync_proxy_shared_secret from template');
-      homeserver.sync_proxy_shared_secret = templateHomeserver.sync_proxy_shared_secret;
+      homeserver.sync_proxy_shared_secret = templateSecret;
     } else {
-      console.warn('[Mautrix iMessage] WARNING: No sync_proxy_shared_secret found in template or env!');
-      console.warn('[Mautrix iMessage] Template path:', path.join(path.dirname(this.binaryPath), 'config.yaml'));
-      console.warn('[Mautrix iMessage] Template homeserver:', JSON.stringify(templateHomeserver, null, 2));
+      console.error('[Mautrix iMessage] CRITICAL: No valid sync_proxy_shared_secret found!');
+      console.error('[Mautrix iMessage] Existing:', existingSecret);
+      console.error('[Mautrix iMessage] Template:', templateSecret);
+      console.error('[Mautrix iMessage] Template path:', path.join(path.dirname(this.binaryPath), 'config.yaml'));
     }
 
     // Also sync websocket_proxy from template if not set
