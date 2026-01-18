@@ -412,7 +412,8 @@ export class DiscordSyncService {
       from: `${discordMessage.author.username}#${discordMessage.author.discriminator}`,
       content: processedContent,
       direction: MessageDirection.INBOUND,
-      isRead: true, // Discord doesn't have read/unread for bots
+      isRead: false,
+      platformIsRead: true,
       sentAt: discordMessage.createdAt,
       metadata: {
         authorId: discordMessage.author.id,

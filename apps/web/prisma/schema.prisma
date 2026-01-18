@@ -175,6 +175,10 @@ model Conversation {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  // AI processing tracking (for cost optimization)
+  lastAiSummaryAt     DateTime? // When conversation was last summarized by AI
+  lastAiSummaryMsgId  String?   // Message ID at time of last summary (to detect new messages)
+
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel  Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
   messages Message[]
@@ -197,10 +201,17 @@ model Message {
   htmlContent    String?   @db.Text
   attachments    Json?     // Array of attachment metadata
   direction      MessageDirection @default(INBOUND)
-  isRead         Boolean   @default(false)
+  isRead         Boolean   @default(false)  // AppMeee read status (user read in our app)
+  platformIsRead Boolean?                   // Original platform read status (for reference)
   sentAt         DateTime
   metadata       Json?     // Platform-specific metadata
   createdAt      DateTime  @default(now())
+
+  // AI processing tracking (for cost optimization)
+  aiProcessedAt    DateTime? // When AI last analyzed this message (prevents re-processing)
+  aiPriorityResult String?   // Cached priority result as JSON: {priority, score, reason}
+  aiCategory       String?   // AI-assigned category: important, updates, social, promotions, forums
+  aiTags           Json?     // AI-assigned tags as JSON array: ["urgent", "work", "action-required"]
 
   // Matrix-specific fields
   isEncrypted    Boolean   @default(false) // Whether message uses E2E encryption
@@ -216,6 +227,7 @@ model Message {
   @@index([conversationId, sentAt])
   @@index([conversationId, userId, sentAt])  // Composite for message fetching with user check
   @@index([conversationId, isRead])           // For unread count queries
+  @@index([aiProcessedAt])                    // For finding unprocessed messages
 }
 
 // Contact represents people across all channels

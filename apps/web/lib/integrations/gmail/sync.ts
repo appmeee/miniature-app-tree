@@ -131,6 +131,8 @@ export class GmailSyncService {
       },
     });
 
+    const gmailIsRead = !gmailMessage.labels.includes('UNREAD');
+
     if (existingMessage) {
       // Update existing message
       await prisma.message.update({
@@ -138,7 +140,8 @@ export class GmailSyncService {
         data: {
           content: gmailMessage.body,
           htmlContent: gmailMessage.body, // Gmail body is often HTML
-          isRead: !gmailMessage.labels.includes('UNREAD'),
+          isRead: gmailIsRead, // Sync Gmail read status to AppMeee for email
+          platformIsRead: gmailIsRead, // Store original Gmail status
           metadata: {
             threadId: gmailMessage.threadId,
             labels: gmailMessage.labels,
@@ -159,7 +162,8 @@ export class GmailSyncService {
           htmlContent: gmailMessage.body,
           attachments: gmailMessage.attachments,
           direction: MessageDirection.INBOUND,
-          isRead: !gmailMessage.labels.includes('UNREAD'),
+          isRead: gmailIsRead, // Sync Gmail read status to AppMeee for email
+          platformIsRead: gmailIsRead, // Store original Gmail status
           sentAt: gmailMessage.date,
           metadata: {
             to: gmailMessage.to,

@@ -125,7 +125,8 @@ async function syncMessage(userId: string, data: unknown) {
       content: message.content,
       htmlContent: message.htmlContent,
       direction: message.direction,
-      isRead: message.direction === 'OUTBOUND',
+      isRead: message.direction === 'OUTBOUND', // AppMeee read status - INBOUND starts unread
+      platformIsRead: true, // Matrix/bridged messages don't have platform read status
       sentAt: new Date(message.timestamp),
       isEncrypted: message.isEncrypted,
       metadata: {
@@ -159,6 +160,22 @@ async function syncMessage(userId: string, data: unknown) {
   // Trigger agent orchestrator for INBOUND messages
   console.log('[Matrix Sync] New message synced, direction:', message.direction);
   if (message.direction === 'INBOUND') {
+    // COST OPTIMIZATION: Skip AI processing if message was already processed
+    if (newMessage.aiProcessedAt) {
+      console.log('[Matrix Sync] Message already AI-processed, skipping agent trigger');
+      return NextResponse.json({ synced: true, messageId: newMessage.id, aiSkipped: 'already_processed' });
+    }
+
+    // COST OPTIMIZATION: Skip AI processing for old messages (use plan-based limit)
+    const messageAge = Date.now() - new Date(message.timestamp).getTime();
+    const maxAgeHours = 24; // Default to 24h, can be made plan-based later
+    const maxAgeMs = maxAgeHours * 60 * 60 * 1000;
+
+    if (messageAge > maxAgeMs) {
+      console.log(`[Matrix Sync] Message too old for AI analysis (${Math.round(messageAge / 1000 / 60)} min old, max ${maxAgeHours}h)`);
+      return NextResponse.json({ synced: true, messageId: newMessage.id, aiSkipped: 'too_old' });
+    }
+
     console.log('[Matrix Sync] Triggering agent for INBOUND message...');
     // Fire and forget - don't block the sync response
     triggerAgentForMessage(

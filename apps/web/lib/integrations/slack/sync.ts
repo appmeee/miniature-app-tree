@@ -250,7 +250,8 @@ export class SlackSyncService {
       from: `${slackMessage.userName} (${slackMessage.userId})`,
       content: processedText,
       direction: MessageDirection.INBOUND,
-      isRead: true, // Slack doesn't have read/unread for historical messages
+      isRead: false,
+      platformIsRead: true,
       sentAt: slackMessage.date,
       metadata: {
         userId: slackMessage.userId,
