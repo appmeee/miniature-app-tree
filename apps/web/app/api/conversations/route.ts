@@ -31,6 +31,8 @@ export async function GET(request: NextRequest) {
           externalId: true, // Include for Matrix room ID fallback
           metadata: true,
           createdAt: true,
+          isStarred: true,
+          isArchived: true,
           channel: {
             select: {
               id: true,
@@ -113,6 +115,8 @@ export async function GET(request: NextRequest) {
         timestamp: conv.messages[0]?.sentAt || conv.createdAt,
         unread: conv._count.messages > 0,
         unreadCount: conv._count.messages,
+        isStarred: conv.isStarred,
+        isArchived: conv.isArchived,
         metadata: enrichedMetadata,
         externalId: conv.externalId, // Include for direct access
       }
