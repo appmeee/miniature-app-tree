@@ -1148,8 +1148,11 @@ app.on('web-contents-created', (_, contents) => {
   ];
 
   contents.on('will-navigate', (event, navigationUrl) => {
-    // Allow navigation to our app URL and data URIs
-    if (navigationUrl.startsWith(webAppUrl) || navigationUrl.startsWith('data:')) {
+    // Allow navigation to our app URL (both www and non-www) and data URIs
+    if (navigationUrl.startsWith(webAppUrl) ||
+        navigationUrl.startsWith('https://appmeee.com') ||
+        navigationUrl.startsWith('https://www.appmeee.com') ||
+        navigationUrl.startsWith('data:')) {
       return;
     }
 
@@ -1178,6 +1181,12 @@ app.on('web-contents-created', (_, contents) => {
   });
 
   contents.setWindowOpenHandler(({ url }) => {
+    // Allow our app URLs (both www and non-www)
+    if (url.startsWith('https://appmeee.com') ||
+        url.startsWith('https://www.appmeee.com')) {
+      return { action: 'allow' };
+    }
+
     // Allow OAuth providers to open in popup if needed
     try {
       const urlObj = new URL(url);
