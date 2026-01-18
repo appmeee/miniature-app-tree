@@ -181,6 +181,61 @@ interface ElectronAPI {
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
+  // Mautrix iMessage Bridge (native macOS)
+  mautrixImessage: {
+    isAvailable: () => Promise<{
+      available: boolean;
+      hasBinary: boolean;
+      hasFullDiskAccess: boolean;
+      reason?: string;
+    }>;
+    initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
+    getStatus: () => Promise<{
+      running: boolean;
+      connected: boolean;
+      error?: string;
+    }>;
+    start: () => Promise<void>;
+    stop: () => Promise<void>;
+    checkFullDiskAccess: () => Promise<boolean>;
+    getFullDiskAccessInstructions: () => Promise<string[]>;
+    onConnected: (callback: () => void) => () => void;
+    onError: (callback: (data: { error: string }) => void) => () => void;
+  };
+  // FaceTime (macOS only)
+  facetime: {
+    isAvailable: () => Promise<boolean>;
+    createLink: () => Promise<{ success: boolean; link?: string; error?: string }>;
+    startCall: (recipient: string, video?: boolean) => Promise<{ success: boolean; error?: string }>;
+    checkPermissions: () => Promise<{ camera: boolean; microphone: boolean; automation: boolean }>;
+    requestPermission: () => Promise<boolean>;
+    getPermissionInstructions: () => Promise<string[]>;
+    startCallMonitoring: () => Promise<{ success: boolean }>;
+    stopCallMonitoring: () => Promise<{ success: boolean }>;
+    getActiveCalls: () => Promise<
+      Array<{
+        caller: string;
+        callId: string;
+        isVideo: boolean;
+        link?: string;
+        timestamp: number;
+      }>
+    >;
+    acceptCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    onCallEvent: (
+      callback: (event: {
+        type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
+        call: {
+          caller: string;
+          callId: string;
+          isVideo: boolean;
+          link?: string;
+          timestamp: number;
+        };
+      }) => void,
+    ) => () => void;
+  };
   removeAllListeners: (channel: string) => void;
 }
 

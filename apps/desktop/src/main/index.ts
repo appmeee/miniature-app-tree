@@ -10,6 +10,7 @@ import { getDiscordVoiceService, DiscordVoiceService } from './services/discord-
 import { getSlackLoginService, SlackLoginService } from './services/slack-login';
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
 import { getNotificationService, NotificationService } from './services/notification-service';
+import { getFaceTimeService, FaceTimeService } from './services/facetime-service';
 
 // Increase memory limit for V8
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=4096');
@@ -29,6 +30,7 @@ let discordVoiceService: DiscordVoiceService | null = null;
 let slackLoginService: SlackLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
+let faceTimeService: FaceTimeService | null = null;
 
 // Security: Enable sandbox for all renderers
 app.enableSandbox();
@@ -883,6 +885,92 @@ ipcMain.handle('slack:hasStoredSession', async () => {
     slackLoginService = getSlackLoginService();
   }
   return slackLoginService.hasStoredSession();
+});
+
+// ============================================================
+// IPC Handlers - FaceTime
+// ============================================================
+
+ipcMain.handle('facetime:isAvailable', async () => {
+  return process.platform === 'darwin';
+});
+
+ipcMain.handle('facetime:createLink', async () => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+  return faceTimeService.createLink();
+});
+
+ipcMain.handle('facetime:checkPermissions', async () => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+  return faceTimeService.checkPermissions();
+});
+
+ipcMain.handle('facetime:requestPermission', async () => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+  return faceTimeService.requestAutomationPermission();
+});
+
+ipcMain.handle('facetime:startCall', async (_, recipient: string, video?: boolean) => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+  return faceTimeService.startCall(recipient, video);
+});
+
+ipcMain.handle('facetime:getPermissionInstructions', async () => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+  return faceTimeService.getPermissionInstructions();
+});
+
+ipcMain.handle('facetime:startCallMonitoring', async () => {
+  if (!faceTimeService) {
+    faceTimeService = getFaceTimeService();
+  }
+
+  // Set up event forwarding to renderer
+  faceTimeService.removeAllListeners('call');
+  faceTimeService.on('call', (event) => {
+    mainWindow?.webContents.send('facetime:callEvent', event);
+  });
+
+  faceTimeService.startCallMonitoring();
+  return { success: true };
+});
+
+ipcMain.handle('facetime:stopCallMonitoring', async () => {
+  if (faceTimeService) {
+    faceTimeService.stopCallMonitoring();
+  }
+  return { success: true };
+});
+
+ipcMain.handle('facetime:getActiveCalls', async () => {
+  if (!faceTimeService) {
+    return [];
+  }
+  return faceTimeService.getActiveCalls();
+});
+
+ipcMain.handle('facetime:acceptCall', async (_, callId: string) => {
+  if (!faceTimeService) {
+    return { success: false, error: 'FaceTime service not initialized' };
+  }
+  return faceTimeService.acceptCall(callId);
+});
+
+ipcMain.handle('facetime:declineCall', async (_, callId: string) => {
+  if (!faceTimeService) {
+    return { success: false, error: 'FaceTime service not initialized' };
+  }
+  return faceTimeService.declineCall(callId);
 });
 
 // ============================================================
