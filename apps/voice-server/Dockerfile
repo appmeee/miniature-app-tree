@@ -1,5 +1,5 @@
 # Voice Relay Server Dockerfile
-FROM node:20-slim
+FROM node:24-slim
 
 # Install dependencies for native modules
 RUN apt-get update && apt-get install -y \
@@ -18,7 +18,7 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 # Copy package files first (for layer caching)
 COPY package.json ./
 
-# Install dependencies (v0.10 has prebuilt binaries)
+# Install dependencies (pnpm config in package.json allows @discordjs/opus build)
 RUN pnpm install --no-frozen-lockfile
 
 # Copy source code

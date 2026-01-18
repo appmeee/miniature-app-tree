@@ -8,13 +8,15 @@
  * This provides a better experience since the user appears in Discord
  * as themselves rather than through a bot relay.
  *
- * NOTE: Uses discord.js-selfbot-v13 which supports user tokens, unlike
- * the official discord.js library which only supports bot tokens.
+ * NOTE: Uses patched discord.js with user token support via:
+ * - rest.authPrefix: '' (no "Bot " prefix on Authorization header)
+ * - ws.identifyProperties: custom browser/device to avoid bot detection
  */
 
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-const { Client, Intents } = require('discord-selfbot');
+import {
+  Client,
+  GatewayIntentBits,
+} from 'discord.js';
 import {
   joinVoiceChannel,
   VoiceConnectionStatus,
@@ -25,11 +27,8 @@ import {
 import { EventEmitter } from 'events';
 import { getDiscordTokenFromBridge } from './bridge-db.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SelfbotClient = any;
-
 interface UserConnection {
-  client: SelfbotClient;
+  client: Client;
   connection: VoiceConnection | null;
   guildId: string;
   channelId: string;
@@ -98,7 +97,7 @@ export class UserVoiceManager extends EventEmitter {
       };
     }
 
-    console.log(`[UserVoice] ✅ Token found, proceeding with selfbot connection...`);
+    console.log(`[UserVoice] ✅ Token found, proceeding with user token connection...`);
 
     // Check if user already has a connection
     const existing = this.userConnections.get(appUserId);
@@ -111,13 +110,28 @@ export class UserVoiceManager extends EventEmitter {
       await this.disconnect(appUserId);
     }
 
-    // Create new client for this user (using selfbot v13 API)
-    const client: SelfbotClient = new Client({
+    // Create new client for this user with user token configuration
+    // Uses patched discord.js that:
+    // 1. Allows custom identifyProperties for the gateway IDENTIFY payload
+    // 2. Uses empty authPrefix so Authorization header is just the token (no "Bot " prefix)
+    const client = new Client({
       intents: [
-        Intents.FLAGS.GUILDS,
-        Intents.FLAGS.GUILD_VOICE_STATES,
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildVoiceStates,
       ],
-      checkUpdate: false,
+      // REST options - empty authPrefix for user tokens
+      rest: {
+        authPrefix: '' as 'Bot', // Type cast needed, but value is empty string
+      },
+      // WebSocket options - custom identify properties to look like a real client
+      ws: {
+        // @ts-expect-error - identifyProperties added via patch
+        identifyProperties: {
+          browser: 'Chrome',
+          device: '',
+          os: 'Windows',
+        },
+      },
     });
 
     try {
@@ -143,7 +157,7 @@ export class UserVoiceManager extends EventEmitter {
       const guild = await client.guilds.fetch(guildId);
       const channel = await guild.channels.fetch(channelId);
 
-      if (!channel || !channel.isVoice?.()) {
+      if (!channel || !channel.isVoiceBased()) {
         throw new Error(`Channel ${channelId} is not a voice channel`);
       }
 

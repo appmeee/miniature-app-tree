@@ -1,0 +1,12 @@
+diff --git a/src/client/websocket/WebSocketManager.js b/src/client/websocket/WebSocketManager.js
+index 360715bd36365ab2c8ebaae59cd286f1542b3947..1ee3e91270ccd85dc424aafea6502d2be1ec601b 100644
+--- a/src/client/websocket/WebSocketManager.js
++++ b/src/client/websocket/WebSocketManager.js
+@@ -161,6 +161,7 @@ class WebSocketManager extends EventEmitter {
+       };
+       if (ws.buildIdentifyThrottler) wsOptions.buildIdentifyThrottler = ws.buildIdentifyThrottler;
+       if (ws.buildStrategy) wsOptions.buildStrategy = ws.buildStrategy;
++      if (ws.identifyProperties) wsOptions.identifyProperties = ws.identifyProperties;
+       this._ws = new WSWebSocketManager(wsOptions);
+       this.attachEvents();
+     }
