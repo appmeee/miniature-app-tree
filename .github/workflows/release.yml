@@ -87,84 +87,88 @@ jobs:
 
           ls -la $GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/
 
-      - name: Verify bridge config and secrets
+      - name: Generate bridge config from template
         env:
-          EXPECTED_SYNC_SECRET: ${{ secrets.SYNC_PROXY_SHARED_SECRET }}
-          EXPECTED_AS_TOKEN: ${{ secrets.BRIDGE_AS_TOKEN }}
-          EXPECTED_HS_TOKEN: ${{ secrets.BRIDGE_HS_TOKEN }}
+          SYNC_PROXY_SHARED_SECRET: ${{ secrets.SYNC_PROXY_SHARED_SECRET }}
+          BRIDGE_AS_TOKEN: ${{ secrets.BRIDGE_AS_TOKEN }}
+          BRIDGE_HS_TOKEN: ${{ secrets.BRIDGE_HS_TOKEN }}
         run: |
-          # Use the existing config.yaml from the repo - it already has correct values
-          # This avoids the risk of overwriting with template placeholders
-          CONFIG_PATH="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage/config.yaml"
+          CONFIG_DIR="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage"
+          TEMPLATE_PATH="$CONFIG_DIR/example-config.yaml"
+          CONFIG_PATH="$CONFIG_DIR/config.yaml"
 
-          if [ ! -f "$CONFIG_PATH" ]; then
-            echo "ERROR: Bridge config not found at $CONFIG_PATH"
-            echo "The config.yaml should exist in the repo with pre-configured values"
+          echo "=== Generating Bridge Config ==="
+
+          # Verify template exists
+          if [ ! -f "$TEMPLATE_PATH" ]; then
+            echo "ERROR: Template not found at $TEMPLATE_PATH"
             exit 1
           fi
 
-          # Verify the config has the required fields (not placeholders)
-          if grep -q '\${' "$CONFIG_PATH"; then
-            echo "ERROR: Config contains unresolved placeholders"
-            grep '\${' "$CONFIG_PATH"
+          # Verify required secrets are set
+          if [ -z "$SYNC_PROXY_SHARED_SECRET" ]; then
+            echo "ERROR: SYNC_PROXY_SHARED_SECRET secret not set in GitHub"
+            exit 1
+          fi
+          if [ -z "$BRIDGE_AS_TOKEN" ]; then
+            echo "ERROR: BRIDGE_AS_TOKEN secret not set in GitHub"
+            exit 1
+          fi
+          if [ -z "$BRIDGE_HS_TOKEN" ]; then
+            echo "ERROR: BRIDGE_HS_TOKEN secret not set in GitHub"
             exit 1
           fi
 
-          # Extract values from config
-          CONFIG_SYNC_SECRET=$(grep 'sync_proxy_shared_secret:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
-          CONFIG_AS_TOKEN=$(grep 'as_token:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
-          CONFIG_HS_TOKEN=$(grep 'hs_token:' "$CONFIG_PATH" | head -1 | sed 's/.*: *//' | tr -d '"' | tr -d "'")
+          # Copy template to config
+          cp "$TEMPLATE_PATH" "$CONFIG_PATH"
 
-          echo "=== Bridge Config Verification ==="
-          echo "Config file: $CONFIG_PATH"
+          # Replace homeserver values
+          sed -i '' 's|address: https://matrix.example.com|address: https://matrix.appmeee.com|' "$CONFIG_PATH"
+          sed -i '' 's|websocket_proxy: wss://matrix.example.com|websocket_proxy: wss://matrix.appmeee.com|' "$CONFIG_PATH"
+          sed -i '' 's|domain: example.com|domain: appmeee.com|' "$CONFIG_PATH"
 
-          # Verify sync_proxy_shared_secret matches
-          if [ -n "$EXPECTED_SYNC_SECRET" ]; then
-            if [ "$CONFIG_SYNC_SECRET" = "$EXPECTED_SYNC_SECRET" ]; then
-              echo "✅ sync_proxy_shared_secret: MATCHES GitHub secret"
-            else
-              echo "❌ sync_proxy_shared_secret: MISMATCH!"
-              echo "   Config value (first 20 chars): ${CONFIG_SYNC_SECRET:0:20}..."
-              echo "   Expected (first 20 chars): ${EXPECTED_SYNC_SECRET:0:20}..."
-              exit 1
-            fi
-          else
-            echo "⚠️  SYNC_PROXY_SHARED_SECRET secret not set in GitHub - using config value"
-            echo "   Config value (first 20 chars): ${CONFIG_SYNC_SECRET:0:20}..."
-          fi
+          # Add sync_proxy_shared_secret after websocket_proxy line
+          sed -i '' "/websocket_proxy: wss:\/\/matrix.appmeee.com/a\\
+    sync_proxy_shared_secret: \"$SYNC_PROXY_SHARED_SECRET\"
+" "$CONFIG_PATH"
 
-          # Verify as_token matches
-          if [ -n "$EXPECTED_AS_TOKEN" ]; then
-            if [ "$CONFIG_AS_TOKEN" = "$EXPECTED_AS_TOKEN" ]; then
-              echo "✅ as_token: MATCHES GitHub secret"
-            else
-              echo "❌ as_token: MISMATCH!"
-              exit 1
-            fi
-          else
-            echo "⚠️  BRIDGE_AS_TOKEN secret not set in GitHub - using config value"
-          fi
+          # Replace appservice tokens
+          sed -i '' "s|as_token: \"This value is generated when generating the registration\"|as_token: \"$BRIDGE_AS_TOKEN\"|" "$CONFIG_PATH"
+          sed -i '' "s|hs_token: \"This value is generated when generating the registration\"|hs_token: \"$BRIDGE_HS_TOKEN\"|" "$CONFIG_PATH"
 
-          # Verify hs_token matches
-          if [ -n "$EXPECTED_HS_TOKEN" ]; then
-            if [ "$CONFIG_HS_TOKEN" = "$EXPECTED_HS_TOKEN" ]; then
-              echo "✅ hs_token: MATCHES GitHub secret"
-            else
-              echo "❌ hs_token: MISMATCH!"
-              exit 1
-            fi
-          else
-            echo "⚠️  BRIDGE_HS_TOKEN secret not set in GitHub - using config value"
-          fi
+          echo "✅ Config generated at $CONFIG_PATH"
 
-          # Verify secrets are not empty/placeholder-like
-          if [ ${#CONFIG_SYNC_SECRET} -lt 32 ]; then
-            echo "❌ sync_proxy_shared_secret looks too short (${#CONFIG_SYNC_SECRET} chars)"
+          # Verify the config was properly generated
+          echo ""
+          echo "=== Verifying Generated Config ==="
+
+          # Check key values exist
+          if ! grep -q "address: https://matrix.appmeee.com" "$CONFIG_PATH"; then
+            echo "❌ address not set correctly"
             exit 1
           fi
+          echo "✅ address: https://matrix.appmeee.com"
+
+          if ! grep -q "sync_proxy_shared_secret:" "$CONFIG_PATH"; then
+            echo "❌ sync_proxy_shared_secret not added"
+            exit 1
+          fi
+          echo "✅ sync_proxy_shared_secret: configured (${#SYNC_PROXY_SHARED_SECRET} chars)"
+
+          if ! grep -q "as_token: \"$BRIDGE_AS_TOKEN\"" "$CONFIG_PATH"; then
+            echo "❌ as_token not set correctly"
+            exit 1
+          fi
+          echo "✅ as_token: configured"
+
+          if ! grep -q "hs_token: \"$BRIDGE_HS_TOKEN\"" "$CONFIG_PATH"; then
+            echo "❌ hs_token not set correctly"
+            exit 1
+          fi
+          echo "✅ hs_token: configured"
 
           echo ""
-          echo "✅ Bridge config verification passed!"
+          echo "✅ Bridge config generation complete!"
 
       - name: Generate Prisma client
         run: cd apps/web && pnpm db:generate
