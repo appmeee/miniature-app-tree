@@ -81,9 +81,8 @@ const { auth } = NextAuth(authConfig)
 export default auth(async function middleware(request) {
   const { pathname } = request.nextUrl
 
-  // Skip locale handling for API routes, auth routes, static files, and Vercel system paths
-  // Auth routes must not redirect to avoid CORS preflight failures from desktop app
-  if (pathname.startsWith('/api/') || pathname.startsWith('/auth/') || pathname.startsWith('/_next/') || pathname.startsWith('/_vercel/')) {
+  // Skip locale handling for API routes, static files, and Vercel system paths
+  if (pathname.startsWith('/api/') || pathname.startsWith('/_next/') || pathname.startsWith('/_vercel/')) {
     return applySecurityHeaders(request, NextResponse.next())
   }
 
