@@ -10,11 +10,6 @@ overrides:
   qs: '>=6.14.1'
   hono: '>=4.11.4'
 
-patchedDependencies:
-  discord.js:
-    hash: u4z7gh6spc2bumxxpab5aqffqe
-    path: patches/discord.js.patch
-
 importers:
 
   .:
@@ -149,7 +144,7 @@ importers:
         version: 0.1.9
       discord.js:
         specifier: ^14.16.3
-        version: 14.25.1(patch_hash=u4z7gh6spc2bumxxpab5aqffqe)(bufferutil@4.0.9)(utf-8-validate@6.0.5)
+        version: 14.25.1(bufferutil@4.0.9)(utf-8-validate@6.0.5)
       dotenv:
         specifier: ^16.4.7
         version: 16.6.1
@@ -315,7 +310,7 @@ importers:
         version: 3.6.0
       discord.js:
         specifier: ^14.14.1
-        version: 14.25.1(patch_hash=u4z7gh6spc2bumxxpab5aqffqe)(bufferutil@4.0.9)(utf-8-validate@6.0.5)
+        version: 14.25.1(bufferutil@4.0.9)(utf-8-validate@6.0.5)
       dompurify:
         specifier: ^3.3.1
         version: 3.3.1
@@ -10646,7 +10641,7 @@ snapshots:
 
   discord-api-types@0.38.36: {}
 
-  discord.js@14.25.1(patch_hash=u4z7gh6spc2bumxxpab5aqffqe)(bufferutil@4.0.9)(utf-8-validate@6.0.5):
+  discord.js@14.25.1(bufferutil@4.0.9)(utf-8-validate@6.0.5):
     dependencies:
       '@discordjs/builders': 1.13.1
       '@discordjs/collection': 1.5.3
