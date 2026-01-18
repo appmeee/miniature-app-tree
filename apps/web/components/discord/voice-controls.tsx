@@ -51,7 +51,7 @@ export function VoiceControls({
       animate={{ height: 'auto', opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       className={cn(
-        'bg-emerald-950/50 border-t border-emerald-800/30 px-3 py-2',
+        'bg-background border-t border-border px-3 py-2.5',
         className
       )}
     >
@@ -60,14 +60,14 @@ export function VoiceControls({
         <div
           className={cn(
             'w-2 h-2 rounded-full',
-            isConnecting ? 'bg-yellow-500 animate-pulse' : 'bg-emerald-500'
+            isConnecting ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
           )}
         />
-        <span className="text-xs text-emerald-400 font-medium">
-          {isConnecting ? 'Connecting...' : `Voice Connected`}
+        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+          {isConnecting ? 'Connecting...' : 'Voice Connected'}
         </span>
         {channelName && (
-          <span className="text-xs text-emerald-500/70 truncate ml-auto">
+          <span className="text-xs text-muted-foreground truncate ml-auto">
             {channelName}
           </span>
         )}
@@ -87,16 +87,14 @@ export function VoiceControls({
 
       {/* Controls */}
       {isConnected && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {/* Mute button */}
           <Button
             variant="ghost"
             size="sm"
             className={cn(
-              'h-8 px-3',
-              localMuted
-                ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                : 'text-emerald-400 hover:bg-emerald-500/20'
+              'h-8 px-3 text-muted-foreground hover:text-foreground',
+              localMuted && 'text-red-500 hover:text-red-600'
             )}
             onClick={onToggleMute}
           >
@@ -113,10 +111,8 @@ export function VoiceControls({
             variant="ghost"
             size="sm"
             className={cn(
-              'h-8 px-3',
-              localDeafened
-                ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                : 'text-emerald-400 hover:bg-emerald-500/20'
+              'h-8 px-3 text-muted-foreground hover:text-foreground',
+              localDeafened && 'text-red-500 hover:text-red-600'
             )}
             onClick={onToggleDeafen}
           >
@@ -132,7 +128,7 @@ export function VoiceControls({
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 px-3 ml-auto text-red-400 hover:bg-red-500/20"
+            className="h-8 px-3 ml-auto text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
             onClick={onLeave}
           >
             <CuteCallEndIcon className="h-4 w-4 mr-1.5" />
@@ -149,25 +145,25 @@ function ParticipantBadge({ participant }: { participant: VoiceParticipant }) {
   return (
     <div
       className={cn(
-        'flex items-center gap-1.5 px-2 py-1 rounded-full text-xs',
+        'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border',
         participant.isSpeaking
-          ? 'bg-emerald-500/30 ring-2 ring-emerald-500/50'
-          : 'bg-muted/50'
+          ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800'
+          : 'bg-muted/30 border-border'
       )}
     >
       {/* Speaking indicator */}
       <div
         className={cn(
           'w-1.5 h-1.5 rounded-full',
-          participant.isSpeaking ? 'bg-emerald-400' : 'bg-muted-foreground/50'
+          participant.isSpeaking ? 'bg-emerald-500' : 'bg-muted-foreground/40'
         )}
       />
 
       {/* Name */}
       <span
         className={cn(
-          'truncate max-w-[80px]',
-          participant.isLocal ? 'text-emerald-300' : 'text-foreground'
+          'truncate max-w-[80px] text-foreground',
+          participant.isLocal && 'font-medium'
         )}
       >
         {participant.name}
@@ -176,7 +172,7 @@ function ParticipantBadge({ participant }: { participant: VoiceParticipant }) {
 
       {/* Muted indicator */}
       {participant.isMuted && (
-        <CuteMicOffIcon className="h-3 w-3 text-red-400" />
+        <CuteMicOffIcon className="h-3 w-3 text-red-500" />
       )}
     </div>
   );
