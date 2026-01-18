@@ -18,10 +18,7 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 # Copy package files first (for layer caching)
 COPY package.json ./
 
-# Create .npmrc to allow native module builds
-RUN echo 'enable-pre-post-scripts=true' > .npmrc
-
-# Install dependencies (no lockfile in standalone build)
+# Install dependencies (v0.10 has prebuilt binaries)
 RUN pnpm install --no-frozen-lockfile
 
 # Copy source code
