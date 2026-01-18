@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -197,6 +198,9 @@ export function CreateEventModal({
               </span>
             )}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Create a new calendar event with title, date, time, and optional location.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="px-6 py-4 space-y-4 max-h-[60vh] overflow-y-auto">

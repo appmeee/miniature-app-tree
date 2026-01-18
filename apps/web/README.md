@@ -519,6 +519,57 @@ For authenticated tests, set environment variables:
 TEST_USER_EMAIL=test@example.com TEST_USER_PASSWORD=pass pnpm test:e2e
 ```
 
+## AI Agent System
+
+The agent system in `lib/agent/` provides intelligent message handling.
+
+### Architecture
+
+```
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│  Orchestrator│────▶│   Decision   │────▶│  Capability  │
+│              │     │   Engine     │     │  (Execute)   │
+└──────────────┘     └──────────────┘     └──────────────┘
+       │                    │                    │
+       ▼                    ▼                    ▼
+  Context Mgr          Safety Guard        Matrix Adapter
+```
+
+### Components
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| Orchestrator | `core/orchestrator.ts` | Entry point, coordinates all processing |
+| Decision Engine | `decision/engine.ts` | Determines which capability to use |
+| Context Manager | `context/manager.ts` | Builds context from conversation history |
+| Safety Guard | `safety/guard.ts` | Prevents unwanted auto-actions |
+| Capabilities | `capabilities/` | Specific actions (respond, prioritize, summarize) |
+| Matrix Adapter | `adapters/matrix-adapter.ts` | Sends messages via Matrix |
+
+### Capabilities
+
+| Capability | Action | Description |
+|------------|--------|-------------|
+| Respond | `AUTO_REPLY` | Generates and sends AI responses |
+| Prioritize | `AUTO_PRIORITIZE` | Scores conversation urgency |
+| Summarize | `AUTO_SUMMARIZE` | Creates conversation summaries |
+
+### Usage
+
+The agent is triggered automatically for inbound messages via the Matrix sync route:
+
+```typescript
+// In api/matrix/sync/route.ts
+await orchestrator.process(agentEvent)
+```
+
+### Configuration
+
+Users configure agent behavior in Settings > Agent:
+- Control mode (off/monitor/auto-reply)
+- Per-platform rules
+- Approval requirements
+
 ## Debugging
 
 **Prisma Query Logging**

@@ -3,16 +3,19 @@ import { auth } from '@/auth';
 import { z } from 'zod';
 
 const leaveSchema = z.object({
-  sessionId: z.string().min(1),
+  sessionId: z.string().min(1).optional(),
+  forceCleanup: z.boolean().optional(),
 });
 
 /**
  * POST /api/integrations/discord/voice/leave
  *
  * Leaves a Discord voice channel via the voice relay server.
+ * Supports both bot relay sessions (via sessionId) and user token connections (via userId).
  *
  * Request body:
- * - sessionId: Voice session ID from join response
+ * - sessionId: Voice session ID from join response (optional if using userId)
+ * - forceCleanup: If true, cleanup all sessions for the user (used before joining to clear stale sessions)
  *
  * Returns:
  * - success: boolean
@@ -24,18 +27,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Parse and validate request body
+    // Parse request body - sessionId is optional since we can use userId for user connections
     const body = await request.json();
     const result = leaveSchema.safeParse(body);
 
     if (!result.success) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request: sessionId required' },
+        { success: false, error: 'Invalid request' },
         { status: 400 }
       );
     }
 
-    const { sessionId } = result.data;
+    const { sessionId, forceCleanup } = result.data;
 
     // Get voice server URL from environment
     const voiceServerUrl = process.env.VOICE_SERVER_URL;
@@ -47,13 +50,19 @@ export async function POST(request: Request) {
       );
     }
 
-    // Forward request to voice server
+    // Forward request to voice server with both sessionId and userId
+    // This allows cleanup of both bot relay sessions and user token connections
+    // forceCleanup=true cleans up all sessions for this user (used before joining to clear stale sessions)
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/leave`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify({
+        sessionId,
+        userId: session.user.id,
+        forceCleanup: forceCleanup || false,
+      }),
     });
 
     const voiceData = await voiceResponse.json();

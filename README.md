@@ -1,10 +1,10 @@
 # AppMeee
 
-A unified messaging platform for busy professionals. Aggregates iMessage, Discord, Slack, and Gmail into a single inbox with AI-powered smart replies and end-to-end encryption.
+A unified messaging platform for busy professionals. Aggregates 14+ messaging platforms including iMessage, Discord, Slack, Gmail, WhatsApp, and more into a single inbox with AI-powered auto-replies and end-to-end encryption via Matrix.
 
 ## Overview
 
-AppMeee consolidates your messaging platforms into one interface. Instead of switching between apps, view and respond to all conversations from a single dashboard. The desktop companion app enables iMessage access from any device while keeping messages secure on your Mac.
+AppMeee consolidates your messaging platforms into one interface. Instead of switching between apps, view and respond to all conversations from a single dashboard. The AI agent can auto-reply, prioritize conversations, and summarize threads. The desktop companion app enables iMessage access from any device while keeping messages secure on your Mac.
 
 ## Features
 
@@ -32,10 +32,13 @@ AppMeee consolidates your messaging platforms into one interface. Instead of swi
 - WebRTC relay powered by LiveKit
 - Mute/deafen controls
 
-**Smart Replies**
-- AI-generated reply suggestions
-- Context-aware responses
-- One-click send
+**AI Agent**
+- Auto-reply for important messages with approval queue
+- AI-generated smart reply suggestions
+- Conversation prioritization and scoring
+- Thread summarization with action items extraction
+- Configurable rules per platform
+- Safety guard to prevent unwanted actions
 
 **Internationalization (i18n)**
 - Multi-language support (English, Spanish, French, German, Japanese)
@@ -111,12 +114,18 @@ The setup script will:
 ```
 AppMeee/
 ├── apps/
-│   ├── web/              # Next.js web application
-│   │   └── e2e/          # Playwright E2E tests
-│   └── desktop/          # Electron macOS companion
-├── docker/               # Matrix Synapse configuration
-├── packages/             # Shared packages
-└── scripts/              # Setup and utility scripts
+│   ├── web/                  # Next.js 16 web application
+│   │   ├── lib/agent/        # AI agent system
+│   │   ├── lib/integrations/ # Platform clients (Gmail, Discord, Slack, etc.)
+│   │   └── e2e/              # Playwright E2E tests
+│   ├── desktop/              # Electron macOS companion (iMessage access)
+│   ├── browser-extension/    # Chrome extension for OAuth flows
+│   └── voice-server/         # Discord voice → WebRTC (LiveKit) relay
+├── docker/
+│   ├── synapse/              # Matrix homeserver
+│   └── bridges/              # Mautrix bridges (9 platforms)
+├── packages/                 # Shared packages (eslint-config)
+└── scripts/                  # Setup and utility scripts
 ```
 
 ## Configuration
@@ -134,15 +143,27 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 # OAuth Integrations
-GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_ID=          # Gmail + Calendar
 GOOGLE_CLIENT_SECRET=
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
 SLACK_CLIENT_ID=
 SLACK_CLIENT_SECRET=
+MICROSOFT_CLIENT_ID=       # Outlook + Teams
+MICROSOFT_CLIENT_SECRET=
 
 # AI Features
 OPENAI_API_KEY=
+GOOGLE_GENERATIVE_AI_API_KEY=  # Gemini for summarization
+
+# Matrix (optional - for bridge integrations)
+MATRIX_HOMESERVER_URL=
+MATRIX_ACCESS_TOKEN=
+
+# Voice Server
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+LIVEKIT_SERVER_URL=
 ```
 
 ## Deployment
@@ -198,50 +219,156 @@ The installer will be in `apps/desktop/release/`.
 
 ## Architecture
 
-### Message Flow
+```mermaid
+graph TB
+    subgraph "Client Apps"
+        WEB[Web App<br/>Next.js 16]
+        DESKTOP[Desktop App<br/>Electron]
+        EXT[Browser Extension<br/>Chrome]
+    end
 
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Discord   │────▶│             │────▶│   Web App   │
-│   Slack     │────▶│  Unified    │────▶│             │
-│   Gmail     │────▶│  Message    │────▶│  Desktop    │
-│   iMessage  │────▶│  Store      │────▶│  App        │
-└─────────────┘     └─────────────┘     └─────────────┘
+    subgraph "Backend Services"
+        API[API Routes<br/>Next.js]
+        VOICE[Voice Server<br/>Express + LiveKit]
+        AGENT[AI Agent<br/>Orchestrator]
+    end
+
+    subgraph "Data Layer"
+        DB[(PostgreSQL<br/>Prisma)]
+        SUPABASE[Supabase<br/>Realtime]
+    end
+
+    subgraph "OAuth Integrations"
+        GMAIL[Gmail]
+        DISCORD[Discord]
+        SLACK[Slack]
+        OUTLOOK[Outlook]
+        TEAMS[Teams]
+        GCAL[Google Calendar]
+    end
+
+    subgraph "Matrix Infrastructure"
+        SYNAPSE[Synapse<br/>Homeserver]
+        subgraph "Mautrix Bridges"
+            B_WA[WhatsApp]
+            B_SIG[Signal]
+            B_TG[Telegram]
+            B_IM[iMessage]
+            B_GM[Google Messages]
+            B_GV[Google Voice]
+            B_LI[LinkedIn]
+            B_DC[Discord]
+            B_SL[Slack]
+        end
+    end
+
+    WEB --> API
+    DESKTOP --> API
+    EXT --> WEB
+
+    API --> DB
+    API --> SUPABASE
+    API --> AGENT
+
+    API --> GMAIL
+    API --> DISCORD
+    API --> SLACK
+    API --> OUTLOOK
+    API --> TEAMS
+    API --> GCAL
+
+    API --> SYNAPSE
+    SYNAPSE --> B_WA
+    SYNAPSE --> B_SIG
+    SYNAPSE --> B_TG
+    SYNAPSE --> B_IM
+    SYNAPSE --> B_GM
+    SYNAPSE --> B_GV
+    SYNAPSE --> B_LI
+    SYNAPSE --> B_DC
+    SYNAPSE --> B_SL
+
+    WEB --> VOICE
+    VOICE --> DISCORD
+
+    DESKTOP -.->|iMessage| B_IM
 ```
 
-Each platform connects via its native API (OAuth for cloud services, local access for iMessage). Messages are normalized into a unified format for consistent display and search.
+### Integration Methods
+
+| Type | Platforms | How It Works |
+|------|-----------|--------------|
+| **OAuth** | Gmail, Discord, Slack, Outlook, Teams, Calendar | Direct API access via OAuth tokens |
+| **Matrix Bridge** | WhatsApp, Signal, Telegram, iMessage, Google Messages, Google Voice, LinkedIn | Messages flow through Matrix Synapse via Mautrix bridges |
+| **Native** | iMessage (Desktop) | Direct macOS Messages.app access |
+| **Voice Relay** | Discord | WebRTC via LiveKit, Discord.js voice |
 
 ### Data Model
 
 ```
-User --> Channel --> Conversation --> Message
+User → Channel → Conversation → Message
+         ↓
+     Credentials (encrypted AES-256-GCM)
 ```
 
-- **Channel**: Connected platform (Discord, Slack, Gmail, iMessage)
-- **Conversation**: Unified thread that may span platforms
-- **Message**: Individual message with platform-specific metadata stored in JSON fields
+- **Channel**: Connected platform account with encrypted OAuth tokens
+- **Conversation**: Unified thread (stores Matrix room ID for bridges)
+- **Message**: Individual message with platform-specific metadata in JSON
 
 ## Integrations
 
+### OAuth Integrations (Direct API)
+
+| Platform | Features | Status |
+|----------|----------|--------|
+| Gmail | Email read/send, threads | ✅ Available |
+| Discord | Messages, servers, voice | ✅ Available |
+| Slack | Messages, channels, workspaces | ✅ Available |
+| Outlook | Email read/send | ✅ Available |
+| Microsoft Teams | Messages, channels | ✅ Available |
+| Google Calendar | Events, availability | ✅ Available |
+
+### Matrix Bridge Integrations
+
+| Platform | Bridge | Status |
+|----------|--------|--------|
+| WhatsApp | mautrix-whatsapp | ✅ Available |
+| Signal | mautrix-signal | ✅ Available |
+| iMessage | mautrix-imessage | ✅ Available |
+| Google Messages | mautrix-gmessages | ✅ Available |
+| Google Voice | mautrix-gvoice | ✅ Available |
+| LinkedIn | mautrix-linkedin | ✅ Available |
+| Discord | mautrix-discord | ✅ Available |
+| Slack | mautrix-slack | ✅ Available |
+| Telegram | mautrix-telegram | 📋 Planned |
+
+### Native Integrations
+
 | Platform | Method | Status |
 |----------|--------|--------|
-| iMessage | Native macOS access | ✅ Available |
-| Discord | OAuth + API + Voice | ✅ Available |
-| Slack | OAuth + API | ✅ Available |
-| Gmail | Google OAuth | ✅ Available |
-| Matrix | Native client | ⏸️ Paused |
-| WhatsApp | Matrix bridge | 🚧 In Progress |
-| Telegram | Matrix bridge | 📋 Planned |
-| Signal | Matrix bridge | 📋 Planned |
-
-> **Note:** Matrix integration is temporarily disabled while bridge issues are being resolved. Direct platform integrations (Discord, Slack, Gmail) work independently.
+| iMessage | macOS Desktop App | ✅ Available |
+| Discord Voice | LiveKit WebRTC | ✅ Available |
 
 ## Development
 
+### Tech Stack
+
+| Component | Technology |
+|-----------|------------|
+| Monorepo | Turborepo + pnpm 10.24 |
+| Web | Next.js 16, React 19, Tailwind CSS |
+| Database | PostgreSQL + Prisma ORM 7.1 |
+| Auth | NextAuth.js 5.0 |
+| Desktop | Electron 25, esbuild |
+| Voice | LiveKit, Discord.js 14 |
+| AI | OpenAI GPT-4, Google Gemini 2.5 |
+
 See the individual README files for technical details:
 
-- [Web Application](apps/web/README.md) - Next.js architecture and API patterns
-- [Desktop Application](apps/desktop/README.md) - Electron and native module development
+- [Web Application](apps/web/README.md) - Next.js architecture, API patterns, Agent system
+- [Desktop Application](apps/desktop/README.md) - Electron, native modules, Matrix bridges
+- [Browser Extension](apps/browser-extension/README.md) - Chrome extension for OAuth flows
+- [Voice Server](apps/voice-server/README.md) - Discord voice to WebRTC relay
 
 For code style and conventions, see [CLAUDE.md](CLAUDE.md).
 

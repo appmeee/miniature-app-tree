@@ -58,7 +58,18 @@ export async function GET(request: Request) {
     const data = await response.json();
 
     // Transform voice server response to match expected GuildVoiceState format
-    const voiceStates: GuildVoiceState[] = data.voiceStates.map((guild: {
+    // Deduplicate guilds by guildId to prevent React key collisions
+    const seenGuildIds = new Set<string>();
+    const voiceStates: GuildVoiceState[] = data.voiceStates
+      .filter((guild: { guildId: string }) => {
+        if (seenGuildIds.has(guild.guildId)) {
+          console.warn(`[Discord Voice API] Duplicate guildId: ${guild.guildId}`);
+          return false;
+        }
+        seenGuildIds.add(guild.guildId);
+        return true;
+      })
+      .map((guild: {
       guildId: string;
       guildName: string;
       guildIcon: string | null;
@@ -75,38 +86,51 @@ export async function GET(request: Request) {
           deafened: boolean;
         }>;
       }>;
-    }) => ({
-      guildId: guild.guildId,
-      guildName: guild.guildName,
-      guildIcon: guild.guildIcon,
-      memberCount: 0,
-      channels: guild.channels.map((channel) => ({
-        id: channel.id,
-        name: channel.name,
+    }) => {
+      // Deduplicate channels within the guild
+      const seenChannelIds = new Set<string>();
+      const uniqueChannels = guild.channels.filter((channel) => {
+        if (seenChannelIds.has(channel.id)) {
+          console.warn(`[Discord Voice API] Duplicate channel ${channel.id} in guild ${guild.guildId}`);
+          return false;
+        }
+        seenChannelIds.add(channel.id);
+        return true;
+      });
+
+      return {
         guildId: guild.guildId,
         guildName: guild.guildName,
-        position: 0,
-        parentId: null,
-        parentName: null,
-        userLimit: 0,
-        bitrate: 64000,
-        rtcRegion: null,
-        participants: channel.participants.map((p) => ({
-          userId: p.id,
-          username: p.name,
-          discriminator: '0',
-          avatar: p.avatar,
-          nickname: null,
-          voiceState: {
-            selfMute: p.muted,
-            selfDeaf: p.deafened,
-            streaming: false,
-            video: false,
-          },
-          speaking: p.speaking,
+        guildIcon: guild.guildIcon,
+        memberCount: 0,
+        channels: uniqueChannels.map((channel) => ({
+          id: channel.id,
+          name: channel.name,
+          guildId: guild.guildId,
+          guildName: guild.guildName,
+          position: 0,
+          parentId: null,
+          parentName: null,
+          userLimit: 0,
+          bitrate: 64000,
+          rtcRegion: null,
+          participants: channel.participants.map((p) => ({
+            userId: p.id,
+            username: p.name,
+            discriminator: '0',
+            avatar: p.avatar,
+            nickname: null,
+            voiceState: {
+              selfMute: p.muted,
+              selfDeaf: p.deafened,
+              streaming: false,
+              video: false,
+            },
+            speaking: p.speaking,
+          })),
         })),
-      })),
-    }));
+      };
+    });
 
     return NextResponse.json({
       voiceStates,

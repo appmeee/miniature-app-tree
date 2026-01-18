@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { PendingActionsPanel } from '@/components/agent/approval'
@@ -79,6 +80,52 @@ export function PriorityRadar({
   onPriorityClick,
   onAICommand,
 }: PriorityRadarProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  // Focus trap - keep focus within the panel when open
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      onClose()
+      return
+    }
+
+    if (e.key !== 'Tab') return
+
+    const panel = panelRef.current
+    if (!panel) return
+
+    const focusableElements = panel.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )
+    const focusableArray = Array.from(focusableElements)
+    const firstElement = focusableArray[0]
+    const lastElement = focusableArray[focusableArray.length - 1]
+
+    if (e.shiftKey) {
+      // Shift+Tab: if on first element, go to last
+      if (document.activeElement === firstElement) {
+        e.preventDefault()
+        lastElement?.focus()
+      }
+    } else {
+      // Tab: if on last element, go to first
+      if (document.activeElement === lastElement) {
+        e.preventDefault()
+        firstElement?.focus()
+      }
+    }
+  }, [onClose])
+
+  // Auto-focus first focusable element when panel opens
+  useEffect(() => {
+    if (isOpen && panelRef.current) {
+      const firstFocusable = panelRef.current.querySelector<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+      firstFocusable?.focus()
+    }
+  }, [isOpen])
+
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
@@ -93,6 +140,8 @@ export function PriorityRadar({
             onClick={onClose}
           />
           <motion.div
+            ref={panelRef}
+            onKeyDown={handleKeyDown}
             initial={{ x: -360, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -360, opacity: 0 }}
@@ -103,6 +152,9 @@ export function PriorityRadar({
               "lg:top-14", // Below header on desktop
               !isDark && "border-gray-200 bg-white/95"
             )}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Priority Radar"
           >
           <div className="h-full overflow-y-auto p-6">
             {/* Header */}

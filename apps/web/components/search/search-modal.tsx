@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -329,6 +330,9 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[85vh] p-0 !grid-rows-[auto_1fr_auto] overflow-hidden">
         <DialogTitle className="sr-only">Search Messages</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search through your messages. Use filters to narrow results.
+        </DialogDescription>
 
         {/* Search Header */}
         <div className="p-4 border-b">

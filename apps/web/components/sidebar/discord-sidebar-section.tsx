@@ -211,16 +211,30 @@ export function DiscordSidebarSection({
       const matrixGuilds = getDiscordGuilds();
       console.log('[Discord Sidebar] Matrix guilds:', matrixGuilds);
 
-      // Convert to our guild format with categories
-      const fetchedGuilds: DiscordGuild[] = matrixGuilds.map((g: DiscordGuildInfo) => ({
-        id: g.guildId || g.guildName,
-        name: g.guildName,
-        icon: g.icon || null,
-        channelCount: g.channels.length,
-        bridged: true,
-        categories: g.categories || [],
-        uncategorizedChannels: g.uncategorizedChannels || [],
-      }));
+      // Convert to our guild format with categories, deduplicating by guild ID
+      const seenGuildIds = new Set<string>();
+      const fetchedGuilds: DiscordGuild[] = [];
+
+      for (const g of matrixGuilds as DiscordGuildInfo[]) {
+        const guildId = g.guildId || g.guildName;
+
+        // Skip duplicates - prefer first occurrence
+        if (seenGuildIds.has(guildId)) {
+          console.warn(`[Discord Sidebar] Duplicate guild ID: ${guildId}, skipping`);
+          continue;
+        }
+        seenGuildIds.add(guildId);
+
+        fetchedGuilds.push({
+          id: guildId,
+          name: g.guildName,
+          icon: g.icon || null,
+          channelCount: g.channels.length,
+          bridged: true,
+          categories: g.categories || [],
+          uncategorizedChannels: g.uncategorizedChannels || [],
+        });
+      }
 
       console.log('[Discord Sidebar] Parsed guilds:', fetchedGuilds);
       setGuilds(fetchedGuilds);

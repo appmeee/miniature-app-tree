@@ -168,8 +168,8 @@ export const PLANS: Record<PlanId, Plan> = {
     id: 'pro',
     name: 'Pro',
     description: 'For professionals who need smart automation',
-    priceMonthly: 12,
-    priceYearly: 99, // ~$8.25/mo
+    priceMonthly: 20,
+    priceYearly: 200, // ~$16.67/mo (17% annual discount to attract users)
     limits: {
       aiAnalysesPerHour: 60,
       aiAnalysesPerDay: 500,
@@ -318,8 +318,8 @@ export const PLANS: Record<PlanId, Plan> = {
     id: 'enterprise',
     name: 'Enterprise',
     description: 'Custom solutions for organizations',
-    priceMonthly: 99,
-    priceYearly: 899, // ~$75/mo
+    priceMonthly: -1, // Contact Us pricing
+    priceYearly: -1, // Contact Us pricing
     limits: {
       aiAnalysesPerHour: 1000,
       aiAnalysesPerDay: 10000,
@@ -416,6 +416,7 @@ export function isUnlimited(limit: number): boolean {
  * Format price for display
  */
 export function formatPrice(price: number, period: 'monthly' | 'yearly' = 'monthly'): string {
+  if (price === -1) return 'Contact Us';
   if (price === 0) return 'Free';
   return `$${price}/${period === 'monthly' ? 'mo' : 'yr'}`;
 }
@@ -424,6 +425,10 @@ export function formatPrice(price: number, period: 'monthly' | 'yearly' = 'month
  * Calculate savings for yearly plan
  */
 export function calculateYearlySavings(plan: Plan): { savings: number; percentage: number } {
+  // No savings calculation for Contact Us or Free plans
+  if (plan.priceMonthly <= 0 || plan.priceYearly <= 0) {
+    return { savings: 0, percentage: 0 };
+  }
   const monthlyTotal = plan.priceMonthly * 12;
   const savings = monthlyTotal - plan.priceYearly;
   const percentage = Math.round((savings / monthlyTotal) * 100);
