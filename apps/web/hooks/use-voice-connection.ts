@@ -5,6 +5,10 @@ import {
   Room,
   RoomEvent,
   ConnectionState,
+  Track,
+  RemoteTrack,
+  RemoteTrackPublication,
+  RemoteParticipant,
 } from 'livekit-client';
 
 export interface VoiceParticipant {
@@ -169,8 +173,38 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
 
         room.on(RoomEvent.ParticipantConnected, () => updateParticipants());
         room.on(RoomEvent.ParticipantDisconnected, () => updateParticipants());
-        room.on(RoomEvent.TrackSubscribed, () => updateParticipants());
-        room.on(RoomEvent.TrackUnsubscribed, () => updateParticipants());
+
+        // Handle audio track subscription - MUST attach for playback
+        room.on(RoomEvent.TrackSubscribed, (
+          track: RemoteTrack,
+          publication: RemoteTrackPublication,
+          participant: RemoteParticipant
+        ) => {
+          console.log(`[VoiceConnection] Track subscribed: ${track.kind} from ${participant.identity}`);
+          if (track.kind === Track.Kind.Audio) {
+            // Attach audio track to DOM for playback
+            const audioElement = track.attach();
+            audioElement.id = `audio-${participant.identity}-${track.sid}`;
+            document.body.appendChild(audioElement);
+            console.log(`[VoiceConnection] Audio track attached for ${participant.identity}`);
+          }
+          updateParticipants();
+        });
+
+        // Handle audio track unsubscription - cleanup audio element
+        room.on(RoomEvent.TrackUnsubscribed, (
+          track: RemoteTrack,
+          publication: RemoteTrackPublication,
+          participant: RemoteParticipant
+        ) => {
+          console.log(`[VoiceConnection] Track unsubscribed: ${track.kind} from ${participant.identity}`);
+          if (track.kind === Track.Kind.Audio) {
+            // Detach and remove audio element
+            track.detach().forEach((el) => el.remove());
+            console.log(`[VoiceConnection] Audio track detached for ${participant.identity}`);
+          }
+          updateParticipants();
+        });
         room.on(RoomEvent.ActiveSpeakersChanged, () => updateParticipants());
         room.on(RoomEvent.LocalTrackPublished, () => updateParticipants());
         room.on(RoomEvent.LocalTrackUnpublished, () => updateParticipants());
