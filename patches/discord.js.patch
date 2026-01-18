@@ -10,3 +10,26 @@ index 360715bd36365ab2c8ebaae59cd286f1542b3947..1ee3e91270ccd85dc424aafea6502d2b
        this._ws = new WSWebSocketManager(wsOptions);
        this.attachEvents();
      }
+diff --git a/src/client/websocket/handlers/READY.js b/src/client/websocket/handlers/READY.js
+index 82da01cf7952489962e34984dd0dca137a0e6e6a..78031ef1cacc17f0b092178524d92857c62ec714 100644
+--- a/src/client/websocket/handlers/READY.js
++++ b/src/client/websocket/handlers/READY.js
+@@ -17,10 +17,14 @@ module.exports = (client, { d: data }, shard) => {
+     client.guilds._add(guild);
+   }
+ 
+-  if (client.application) {
+-    client.application._patch(data.application);
+-  } else {
+-    client.application = new ClientApplication(client, data.application);
++  // Only create ClientApplication if data.application exists
++  // User tokens don't have an application object in the READY payload
++  if (data.application) {
++    if (client.application) {
++      client.application._patch(data.application);
++    } else {
++      client.application = new ClientApplication(client, data.application);
++    }
+   }
+ 
+   shard.checkReady();
