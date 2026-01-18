@@ -1,23 +1,25 @@
 /**
  * AI Service - Unified interface for AI operations
- * Supports Gemini Flash (default) and OpenAI as providers
+ *
+ * Provider priority:
+ * 1. Ollama (local) - Primary when available
+ * 2. Gemini Flash - Cloud fallback
+ * 3. OpenAI - Secondary cloud fallback
+ *
+ * Set AI_PROVIDER env var to force a specific provider.
  */
 
 export * from './gemini-service';
 
+// Re-export provider utilities
+export {
+  complete,
+  generateCompletion,
+  getActiveProvider,
+  type AIProviderType,
+  type AICompletionOptions,
+  type AICompletionResult,
+} from './provider';
+
 // Re-export for backward compatibility
 export { SmartReplyService } from './smart-reply';
-
-// AI Provider configuration
-export type AIProvider = 'gemini' | 'openai';
-
-export function getDefaultProvider(): AIProvider {
-  // Prefer Gemini Flash for cost efficiency
-  if (process.env.GOOGLE_AI_API_KEY) {
-    return 'gemini';
-  }
-  if (process.env.OPENAI_API_KEY) {
-    return 'openai';
-  }
-  return 'gemini'; // Default to Gemini
-}

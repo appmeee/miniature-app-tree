@@ -29,6 +29,7 @@ import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
 // Types only - capabilities are loaded dynamically to reduce bundle size
 import type { PrioritizeOutput } from '../capabilities/prioritize';
 import type { SummarizeOutput } from '../capabilities/summarize';
+import { categorizeMessage, type Message as AIMessage } from '@/lib/ai/gemini-service';
 
 import { getUserLimits } from '@/lib/billing/subscription';
 import type { PlanLimits } from '@/lib/billing/plans';
@@ -709,63 +710,123 @@ export class AgentOrchestrator {
     const analysisResults: {
       priority?: PrioritizeOutput;
       summary?: SummarizeOutput;
+      category?: { categories: string[]; tags: string[] };
       analyzedAt: string;
     } = {
       analyzedAt: new Date().toISOString(),
     };
 
-    // Run analysis capabilities in parallel
-    // Note: We bypass canHandle() here because it returns false for 'message' events
-    // to prevent competing with AUTO_REPLY in the decision engine
-    // Capabilities are dynamically imported to reduce initial bundle size
-    const promises: Promise<void>[] = [];
-
-    // Prioritize: needs content of at least 5 chars
     const content = event.payload?.content || '';
     const canPrioritize = prioritizeEnabled && content.trim().length >= 5;
 
     if (canPrioritize) {
-      promises.push(
-        import('../capabilities/prioritize')
-          .then(({ prioritizeCapability }) => prioritizeCapability.execute({ event }, context))
-          .then(result => {
-            analysisResults.priority = result;
-            console.log('[Orchestrator] Priority analysis complete:', result.priority);
-          })
-          .catch(error => {
-            console.error('[Orchestrator] Priority analysis failed:', error);
-          })
-      );
+      try {
+        const { prioritizeCapability } = await import('../capabilities/prioritize');
+        analysisResults.priority = await prioritizeCapability.execute({ event }, context);
+        console.log('[Orchestrator] Priority analysis complete:', analysisResults.priority?.priority);
+      } catch (error) {
+        console.error('[Orchestrator] Priority analysis failed:', error);
+      }
+
+      // Run categorization alongside priority
+      try {
+        const sender = event.payload?.sender;
+        const senderName = typeof sender === 'object' ? sender?.name : String(sender || 'unknown');
+        const aiMessage: AIMessage = {
+          id: event.payload?.messageId || event.id,
+          content: content,
+          sender: senderName,
+          timestamp: new Date(event.payload?.timestamp || Date.now()),
+          channel: event.source?.platform || 'unknown',
+        };
+        analysisResults.category = await categorizeMessage(aiMessage);
+        console.log('[Orchestrator] Categorization complete:', analysisResults.category);
+      } catch (error) {
+        console.error('[Orchestrator] Categorization failed:', error);
+      }
     }
 
-    // Summarize: needs at least 3 messages with 200+ chars total
     const recentMessages = context.conversation.recentMessages || [];
     const totalContent = recentMessages.map(m => m.content).join(' ');
-    const canSummarize = summarizeEnabled &&
-                         recentMessages.length >= 3 &&
-                         totalContent.length >= 200;
+    let shouldSummarize = summarizeEnabled &&
+                          recentMessages.length >= 3 &&
+                          totalContent.length >= 200;
 
-    if (canSummarize) {
-      promises.push(
-        import('../capabilities/summarize')
-          .then(({ summarizeCapability }) => summarizeCapability.execute({ event }, context))
-          .then(result => {
-            analysisResults.summary = result;
-            console.log('[Orchestrator] Summary analysis complete');
-          })
-          .catch(error => {
-            console.error('[Orchestrator] Summary analysis failed:', error);
-          })
-      );
+    // Skip summarization for low priority
+    if (shouldSummarize && analysisResults.priority) {
+      const { priority } = analysisResults.priority;
+      if (priority === 'LOW' || priority === 'DEFER') {
+        console.log(`[Orchestrator] Skipping summarization for ${priority} priority message`);
+        shouldSummarize = false;
+      }
     }
 
-    // Wait for all analysis to complete
-    await Promise.all(promises);
+    // Skip if no new messages since last summary
+    if (shouldSummarize) {
+      const conversationId = event.source?.conversationId;
+      if (conversationId) {
+        const conversation = await prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: { lastAiSummaryAt: true, lastAiSummaryMsgId: true },
+        });
 
-    // Store results in conversation metadata
+        if (conversation?.lastAiSummaryAt) {
+          const hasNewMessages = recentMessages.some(m => {
+            const msgTime = new Date(m.timestamp).getTime();
+            const lastSummaryTime = conversation.lastAiSummaryAt!.getTime();
+            return msgTime > lastSummaryTime;
+          });
+
+          if (!hasNewMessages) {
+            console.log('[Orchestrator] No new messages since last summary, skipping');
+            shouldSummarize = false;
+          }
+        }
+      }
+    }
+
+    if (shouldSummarize) {
+      try {
+        const { summarizeCapability } = await import('../capabilities/summarize');
+        analysisResults.summary = await summarizeCapability.execute({ event }, context);
+        console.log('[Orchestrator] Summary analysis complete');
+      } catch (error) {
+        console.error('[Orchestrator] Summary analysis failed:', error);
+      }
+    }
+
     if (analysisResults.priority || analysisResults.summary) {
       try {
         const conversationId = event.source?.conversationId;
+        const messageId = event.payload?.messageId;
+
+        if (messageId) {
+          const updateData: {
+            aiProcessedAt: Date;
+            aiPriorityResult?: string;
+            aiCategory?: string;
+            aiTags?: string[];
+          } = {
+            aiProcessedAt: new Date(),
+          };
+
+          if (analysisResults.priority) {
+            updateData.aiPriorityResult = JSON.stringify(analysisResults.priority);
+          }
+          if (analysisResults.category?.categories?.[0]) {
+            updateData.aiCategory = analysisResults.category.categories[0];
+          }
+          if (analysisResults.category?.tags?.length) {
+            updateData.aiTags = analysisResults.category.tags;
+          }
+
+          await prisma.message.update({
+            where: { id: messageId },
+            data: updateData,
+          });
+          console.log('[Orchestrator] Message marked as AI-processed:', messageId);
+        }
+
         if (conversationId) {
           // Get existing metadata
           const conversation = await prisma.conversation.findUnique({
@@ -778,7 +839,7 @@ export class AgentOrchestrator {
           // Serialize to plain JSON to satisfy Prisma's JSON type requirements
           const serializedResults = JSON.parse(JSON.stringify(analysisResults));
 
-          // Update metadata with analysis results
+          // Update metadata with analysis results + summary tracking
           await prisma.conversation.update({
             where: { id: conversationId },
             data: {
@@ -786,6 +847,11 @@ export class AgentOrchestrator {
                 ...existingMetadata,
                 agentAnalysis: serializedResults,
               },
+              // Track last summary for deduplication (if summary was generated)
+              ...(analysisResults.summary && {
+                lastAiSummaryAt: new Date(),
+                lastAiSummaryMsgId: messageId,
+              }),
             },
           });
 

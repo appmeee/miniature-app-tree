@@ -25,6 +25,7 @@ import {
   createAudioPlayer,
   createAudioResource,
   AudioPlayerStatus,
+  NoSubscriberBehavior,
   StreamType,
   type AudioPlayer,
   type AudioReceiveStream,
@@ -148,39 +149,48 @@ export class UserAudioForwarder extends EventEmitter {
    * Setup Discord audio player for LiveKit → Discord playback
    */
   private setupDiscordPlayback(): void {
-    this.audioPlayer = createAudioPlayer();
+    this.audioPlayer = createAudioPlayer({
+      behaviors: {
+        // Don't stop when no subscribers
+        noSubscriber: NoSubscriberBehavior.Pause,
+      },
+    });
 
     // Subscribe the connection to the audio player
     this.discordConnection.subscribe(this.audioPlayer);
 
     // Create a mixer stream for combining multiple LiveKit participants
-    this.mixerStream = new PassThrough();
-
-    // Create audio resource from mixer stream
-    const resource = createAudioResource(this.mixerStream, {
-      inputType: StreamType.Raw,
-      inlineVolume: false,
+    this.mixerStream = new PassThrough({
+      // Keep stream alive even when no data
+      emitClose: false,
     });
-
-    // Start playing (will play silence until audio arrives)
-    this.audioPlayer.play(resource);
 
     this.audioPlayer.on('error', (error) => {
-      console.error('[UserAudioForwarder] Audio player error:', error);
-    });
-
-    this.audioPlayer.on(AudioPlayerStatus.Idle, () => {
-      // Recreate resource if needed
-      if (this.mixerStream && !this.mixerStream.destroyed) {
-        const newResource = createAudioResource(this.mixerStream, {
-          inputType: StreamType.Raw,
-          inlineVolume: false,
-        });
-        this.audioPlayer?.play(newResource);
+      // Only log non-premature-close errors (those are expected during cleanup)
+      if (!error.message.includes('Premature close')) {
+        console.error('[UserAudioForwarder] Audio player error:', error);
       }
     });
 
+    // Don't auto-start playing - will start when first audio arrives
+    // This avoids issues with empty streams
     console.log('[UserAudioForwarder] Discord playback setup complete');
+  }
+
+  /**
+   * Ensure audio player is playing (called when we have audio to send)
+   */
+  private ensurePlayback(): void {
+    if (!this.audioPlayer || !this.mixerStream || this.mixerStream.destroyed) return;
+
+    // Only create resource if player is idle
+    if (this.audioPlayer.state.status === AudioPlayerStatus.Idle) {
+      const resource = createAudioResource(this.mixerStream, {
+        inputType: StreamType.Raw,
+        inlineVolume: false,
+      });
+      this.audioPlayer.play(resource);
+    }
   }
 
   /**
@@ -330,6 +340,9 @@ export class UserAudioForwarder extends EventEmitter {
         if (done || signal.aborted) break;
 
         if (frame && this.mixerStream && !this.mixerStream.destroyed) {
+          // Ensure audio player is ready before writing
+          this.ensurePlayback();
+
           // Convert Int16Array to Buffer
           const pcmBuffer = Buffer.from(
             frame.data.buffer,

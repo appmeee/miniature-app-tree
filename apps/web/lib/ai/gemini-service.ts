@@ -1,14 +1,7 @@
-// Lazy-loaded Google AI SDK to reduce bundle size and memory during build
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+import { complete } from './provider';
 
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
-  if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-  const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-  return modelInstance;
-}
+// Re-export provider utilities for consumers
+export { getActiveProvider } from './provider';
 
 /**
  * Strip HTML tags and extract readable text content
@@ -179,9 +172,7 @@ Priority guidelines:
 Return only valid JSON array, no markdown code blocks.`;
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    let response = result.response.text();
+    let response = await complete(prompt);
 
     // Strip markdown code blocks if present
     response = response.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
@@ -286,9 +277,7 @@ Return only valid JSON.`;
   console.log('[AI Summarize] Message type:', messageType);
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await complete(prompt);
 
     console.log('[AI Summarize] Raw AI response:', response);
 
@@ -355,9 +344,7 @@ Respond with JSON array:
 Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await complete(prompt);
 
     const jsonMatch = response.match(/\[[\s\S]*\]/);
     if (!jsonMatch) {
@@ -396,9 +383,7 @@ Urgent indicators: deadlines, emergencies, explicit urgency words, time-sensitiv
 Return only valid JSON.`;
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await complete(prompt);
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -452,9 +437,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await complete(prompt);
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -492,9 +475,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    const model = await getModel();
-    const result = await model.generateContent(prompt);
-    const response = result.response.text();
+    const response = await complete(prompt);
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
