@@ -15,9 +15,10 @@ rtc:
 # Built-in TURN server with automatic credential rotation
 # More secure than external COTURN with static credentials
 # Media is encrypted via DTLS-SRTP regardless of TURN transport
+# NOTE: domain must be direct IP, not Cloudflare-proxied hostname (CF doesn't forward UDP)
 turn:
   enabled: true
-  domain: livekit.appmeee.com
+  domain: 65.21.59.87
   udp_port: 3478
   # Use same port range as WebRTC ICE for relay (simplifies firewall)
   relay_range_start: 50000
