@@ -1,6 +1,6 @@
 {
   "name": "appmeee-web",
-  "version": "0.2.7-alpha",
+  "version": "0.2.8-alpha",
   "type": "module",
   "private": true,
   "scripts": {
