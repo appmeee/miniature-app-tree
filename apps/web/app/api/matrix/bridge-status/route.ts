@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
 
 // Accept lowercase bridge names and transform to uppercase
-const bridgeTypes = ['IMESSAGE', 'WHATSAPP', 'DISCORD', 'SLACK', 'TELEGRAM', 'SIGNAL', 'GMAIL', 'TWITTER'] as const;
+const bridgeTypes = ['IMESSAGE', 'WHATSAPP', 'DISCORD', 'SLACK', 'TELEGRAM', 'SIGNAL', 'GMAIL', 'TWITTER', 'GOOGLEMESSAGES', 'GOOGLEVOICE', 'LINKEDIN'] as const;
 type BridgeType = typeof bridgeTypes[number];
 
 const updateStatusSchema = z.object({
