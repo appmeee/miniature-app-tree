@@ -2,12 +2,18 @@
  * Subscription Service
  *
  * Manages user subscriptions and provides access to plan limits.
+ * Reads planId from User table in database.
  *
- * TODO: Integrate with Stripe for proper subscription management
- * Current implementation uses in-memory storage for testing
+ * TODO: Connect to Stripe payment system:
+ * - Add Stripe customer ID and subscription ID to User model
+ * - Create webhook handler for subscription.created, subscription.updated, subscription.deleted
+ * - Sync planId from Stripe subscription metadata on webhook events
+ * - Add checkout session creation for upgrades
+ * - Add customer portal link for subscription management
  */
 
 import { PlanId, PlanLimits, PLANS, getPlan } from './plans';
+import { prisma } from '@/lib/db/prisma';
 
 export interface UserSubscription {
   userId: string;
@@ -24,35 +30,47 @@ export interface UserSubscription {
 const planLimitsCache = new Map<string, { limits: PlanLimits; expiresAt: number }>();
 const CACHE_TTL_MS = 60000; // 1 minute
 
-// In-memory user plan storage (for testing - will be replaced with DB/Stripe)
-const userPlans = new Map<string, PlanId>();
-
-// Hard-coded enterprise users (temporary until Stripe integration)
-// These users get enterprise tier regardless of payment status
-const ENTERPRISE_USER_IDS: Set<string> = new Set([
-  'cmk4uwmhd000804l50w6csw5r', // Admin/owner account
-]);
+// Cache for user plan IDs (avoids repeated DB lookups)
+const userPlanCache = new Map<string, { planId: PlanId; expiresAt: number }>();
+const PLAN_CACHE_TTL_MS = 60000; // 1 minute
 
 /**
- * Get user's current plan ID
+ * Get user's current plan ID from database
  * Falls back to 'free' if no subscription found
- *
- * TODO: Replace with Stripe subscription lookup
  */
 export async function getUserPlanId(userId: string): Promise<PlanId> {
-  // Check hard-coded enterprise users first
-  if (ENTERPRISE_USER_IDS.has(userId)) {
-    return 'enterprise';
+  // Check cache first
+  const cached = userPlanCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.planId;
   }
 
-  // Check in-memory storage (for testing)
-  const storedPlan = userPlans.get(userId);
-  if (storedPlan && PLANS[storedPlan]) {
-    return storedPlan;
-  }
+  try {
+    // Fetch from database
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { planId: true },
+    });
 
-  // Default to free plan
-  return 'free';
+    const planId = (user?.planId as PlanId) || 'free';
+
+    // Validate it's a known plan
+    if (!PLANS[planId]) {
+      console.warn(`[Subscription] Unknown planId "${planId}" for user ${userId}, defaulting to free`);
+      return 'free';
+    }
+
+    // Cache the result
+    userPlanCache.set(userId, {
+      planId,
+      expiresAt: Date.now() + PLAN_CACHE_TTL_MS,
+    });
+
+    return planId;
+  } catch (error) {
+    console.error(`[Subscription] Error fetching plan for user ${userId}:`, error);
+    return 'free';
+  }
 }
 
 /**
@@ -126,17 +144,27 @@ export function clearUserLimitsCache(userId: string): void {
 }
 
 /**
- * Update user's plan (for testing or admin use)
- * In production, this would be triggered by Stripe webhooks
+ * Update user's plan
+ * Used by admin tools or Stripe webhook handlers
  *
- * TODO: Replace with Stripe webhook handler
+ * TODO: In production, this should primarily be called from Stripe webhook handlers
+ * after processing subscription.created/updated/deleted events
  */
 export async function updateUserPlan(userId: string, planId: PlanId): Promise<void> {
-  // Store in memory (for testing)
-  userPlans.set(userId, planId);
+  // Validate plan ID
+  if (!PLANS[planId]) {
+    throw new Error(`Invalid plan ID: ${planId}`);
+  }
 
-  // Clear cache
+  // Update in database
+  await prisma.user.update({
+    where: { id: userId },
+    data: { planId },
+  });
+
+  // Clear caches
   clearUserLimitsCache(userId);
+  userPlanCache.delete(userId);
 
   console.log(`[Subscription] Updated user ${userId} to plan: ${planId}`);
 }
