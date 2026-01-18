@@ -325,6 +325,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('mautrix-imessage:permission-required', handler);
       return () => ipcRenderer.removeListener('mautrix-imessage:permission-required', handler);
     },
+    onContactsPermissionRequired: (callback: (data: { message: string; instructions: string[] }) => void) => {
+      const handler = (_: unknown, data: { message: string; instructions: string[] }) => callback(data);
+      ipcRenderer.on('mautrix-imessage:contacts-permission-required', handler);
+      return () => ipcRenderer.removeListener('mautrix-imessage:contacts-permission-required', handler);
+    },
     onSyncComplete: (callback: () => void) => {
       const handler = () => callback();
       ipcRenderer.on('mautrix-imessage:sync-complete', handler);
@@ -667,6 +672,7 @@ export interface ElectronAPI {
     onConnected: (callback: () => void) => () => void;
     onError: (callback: (data: { error: string }) => void) => () => void;
     onPermissionRequired: (callback: (data: { type: string; message: string }) => void) => () => void;
+    onContactsPermissionRequired: (callback: (data: { message: string; instructions: string[] }) => void) => () => void;
     onSyncComplete: (callback: () => void) => () => void;
   };
 

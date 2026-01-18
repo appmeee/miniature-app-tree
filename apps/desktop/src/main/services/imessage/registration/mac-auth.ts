@@ -55,7 +55,7 @@ export class MacAuthManager {
   /**
    * Check if app has contacts access
    */
-  private async checkContactsAccess(): Promise<boolean> {
+  async checkContactsAccess(): Promise<boolean> {
     try {
       await execAsync(`osascript -e 'tell application "Contacts" to count of people'`);
       return true;
@@ -94,6 +94,24 @@ export class MacAuthManager {
     await execAsync(
       `open "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"`
     );
+  }
+
+  /**
+   * Request contacts permission by triggering the system dialog
+   */
+  async requestContactsAccess(): Promise<boolean> {
+    try {
+      // This AppleScript triggers the contacts permission dialog
+      // and returns the count if permission is granted
+      await execAsync(`osascript -e 'tell application "Contacts" to count of people'`);
+      return true;
+    } catch {
+      // If denied, open System Preferences to Contacts
+      await execAsync(
+        `open "x-apple.systempreferences:com.apple.preference.security?Privacy_Contacts"`
+      );
+      return false;
+    }
   }
 
   /**
