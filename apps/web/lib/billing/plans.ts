@@ -38,6 +38,11 @@ export interface PlanLimits {
   discordMessagesPerChannel: number; // Max messages per channel per sync
   discordGuildsAllowed: number; // Max Discord servers per account
 
+  // Slack-specific limits
+  slackSyncDays: number; // How far back to sync messages
+  slackMessagesPerChannel: number; // Max messages per channel per sync
+  slackWorkspacesAllowed: number; // Max Slack workspaces per account
+
   // General limits
   totalIntegrationsAllowed: number; // Total number of connected accounts across all platforms
   smartRepliesPerDay: number;
@@ -116,7 +121,12 @@ export const PLANS: Record<PlanId, Plan> = {
       // Limited Discord sync
       discordSyncDays: 7,
       discordMessagesPerChannel: 20,
-      discordGuildsAllowed: 2,
+      discordGuildsAllowed: 3,
+
+      // Limited Slack sync
+      slackSyncDays: 7,
+      slackMessagesPerChannel: 20,
+      slackWorkspacesAllowed: 3,
 
       // General limits
       totalIntegrationsAllowed: 3, // Can only connect 3 platforms total
@@ -186,6 +196,10 @@ export const PLANS: Record<PlanId, Plan> = {
       discordSyncDays: 30,
       discordMessagesPerChannel: 100,
       discordGuildsAllowed: 10,
+
+      slackSyncDays: 30,
+      slackMessagesPerChannel: 100,
+      slackWorkspacesAllowed: 10,
 
       totalIntegrationsAllowed: 15, // Total accounts across all platforms
       smartRepliesPerDay: 100,
@@ -259,6 +273,10 @@ export const PLANS: Record<PlanId, Plan> = {
       discordMessagesPerChannel: 500,
       discordGuildsAllowed: 50,
 
+      slackSyncDays: 90,
+      slackMessagesPerChannel: 500,
+      slackWorkspacesAllowed: 50,
+
       totalIntegrationsAllowed: 50, // Total accounts across all platforms
       smartRepliesPerDay: 500,
       messageHistoryDays: 365,
@@ -328,6 +346,10 @@ export const PLANS: Record<PlanId, Plan> = {
       discordSyncDays: 365,
       discordMessagesPerChannel: 1000,
       discordGuildsAllowed: -1, // Unlimited
+
+      slackSyncDays: 365,
+      slackMessagesPerChannel: 1000,
+      slackWorkspacesAllowed: -1, // Unlimited
 
       totalIntegrationsAllowed: -1, // Unlimited
       smartRepliesPerDay: -1, // Unlimited

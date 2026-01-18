@@ -27,6 +27,12 @@ const CACHE_TTL_MS = 60000; // 1 minute
 // In-memory user plan storage (for testing - will be replaced with DB/Stripe)
 const userPlans = new Map<string, PlanId>();
 
+// Hard-coded enterprise users (temporary until Stripe integration)
+// These users get enterprise tier regardless of payment status
+const ENTERPRISE_USER_IDS: Set<string> = new Set([
+  'cmk4uwmhd000804l50w6csw5r', // Admin/owner account
+]);
+
 /**
  * Get user's current plan ID
  * Falls back to 'free' if no subscription found
@@ -34,7 +40,12 @@ const userPlans = new Map<string, PlanId>();
  * TODO: Replace with Stripe subscription lookup
  */
 export async function getUserPlanId(userId: string): Promise<PlanId> {
-  // Check in-memory storage first (for testing)
+  // Check hard-coded enterprise users first
+  if (ENTERPRISE_USER_IDS.has(userId)) {
+    return 'enterprise';
+  }
+
+  // Check in-memory storage (for testing)
   const storedPlan = userPlans.get(userId);
   if (storedPlan && PLANS[storedPlan]) {
     return storedPlan;
