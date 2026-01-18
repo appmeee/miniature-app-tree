@@ -33,8 +33,7 @@
     },
     "patchedDependencies": {
       "discord.js": "patches/discord.js.patch"
-    },
-    "onlyBuiltDependencies": ["@discordjs/opus"]
+    }
   },
   "dependencies": {
     "@radix-ui/react-select": "^2.2.6",
