@@ -11,20 +11,19 @@ rtc:
   stun_servers:
     - stun.l.google.com:19302
     - stun1.l.google.com:19302
-  # TURN server for NAT traversal
-  turn_servers:
-    - host: 65.21.59.87
-      port: 3478
-      protocol: udp
-      # Set credentials via environment or here
-      # username: appmeee
-      # credential: your-turn-password
+
+# Built-in TURN server with automatic credential rotation
+# More secure than external COTURN with static credentials
+turn:
+  enabled: true
+  domain: livekit.appmeee.com
+  udp_port: 3478
+  tls_port: 5349
 
 # Keys - use strong secrets in production!
 # Format: api_key: api_secret
-# Generate with: openssl rand -hex 32
+# These are set via LIVEKIT_KEYS environment variable
 keys:
-  # This will be overridden by environment variable LIVEKIT_KEYS
   devkey: secret
 
 room:
