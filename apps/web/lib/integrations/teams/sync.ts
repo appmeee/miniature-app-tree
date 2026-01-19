@@ -1,6 +1,7 @@
 import { TeamsClient, TeamsMessage, TeamsChannel, TeamsTeam } from './client';
 import { prisma } from '@/lib/db/prisma';
 import { MessageDirection, ChannelType } from '@prisma/client';
+import { htmlToText } from '@/lib/utils';
 
 interface SyncResult {
   synced: number;
@@ -200,7 +201,7 @@ export class TeamsSyncService {
         conversationId,
         externalId: msg.id,
         from: msg.from,
-        content: this.stripHtml(msg.body),
+        content: htmlToText(msg.body),
         direction: isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
         sentAt: msg.date,
         metadata: {
@@ -216,17 +217,6 @@ export class TeamsSyncService {
     });
   }
 
-  private stripHtml(html: string): string {
-    // Simple HTML strip - for more complex cases, use a proper parser
-    return html
-      .replace(/<[^>]*>/g, '')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .trim();
-  }
 
   async sendMessage(conversationId: string, text: string): Promise<void> {
     await this.client.initialize();

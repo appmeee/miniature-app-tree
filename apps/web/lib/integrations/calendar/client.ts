@@ -218,7 +218,7 @@ export class CalendarClient {
         });
         allEvents.push(...events);
       } catch (error) {
-        console.error(`Error fetching events from calendar ${calendarId}:`, error);
+        console.error('Error fetching events from calendar:', calendarId, error);
       }
     }
 
@@ -245,7 +245,7 @@ export class CalendarClient {
         });
         allEvents.push(...events);
       } catch (error) {
-        console.error(`Error fetching events from calendar ${calendarId}:`, error);
+        console.error('Error fetching events from calendar:', calendarId, error);
       }
     }
 
