@@ -19,6 +19,30 @@ import { EventEmitter } from 'events';
 import { queueManager } from './queue-manager.js';
 import { Song, SearchResult } from './types.js';
 
+/**
+ * Initialize play-dl with YouTube cookies to avoid bot detection.
+ * Call this once at startup.
+ */
+export async function initializePlayDl(): Promise<void> {
+  const cookies = process.env.YOUTUBE_COOKIES;
+  if (cookies) {
+    try {
+      // play-dl expects cookies in Netscape format or as an array
+      // For simplicity, we'll use the authorization token method
+      await play.setToken({
+        youtube: {
+          cookie: cookies,
+        },
+      });
+      console.log('[MusicPlayer] YouTube cookies configured');
+    } catch (error) {
+      console.error('[MusicPlayer] Failed to set YouTube cookies:', error);
+    }
+  } else {
+    console.log('[MusicPlayer] No YOUTUBE_COOKIES env var - YouTube may block requests from datacenters');
+  }
+}
+
 export interface MusicPlayerEvents {
   trackStart: (guildId: string, song: Song) => void;
   trackEnd: (guildId: string, song: Song) => void;

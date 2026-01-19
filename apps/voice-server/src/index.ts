@@ -8,6 +8,7 @@ import { VoiceBridge } from './bridge.js';
 import { UserVoiceManager } from './user-voice.js';
 import { isBridgeDbConfigured, closeBridgePool, getDiscordTokenFromBridge } from './bridge-db.js';
 import { fetchUserVoiceChannels, getGuildIconUrl } from './discord-api.js';
+import { initializePlayDl } from './music/player.js';
 import type {
   JoinVoiceRequest,
   JoinVoiceResponse,
@@ -37,6 +38,9 @@ const config = loadConfig();
 
 // Initialize services
 console.log('[Server] Initializing services...');
+
+// Initialize play-dl for YouTube music playback
+initializePlayDl().catch(err => console.error('[Server] play-dl init error:', err));
 
 const discordVoice = new DiscordVoiceClient(config.discordBotToken);
 const livekit = new LiveKitService({
