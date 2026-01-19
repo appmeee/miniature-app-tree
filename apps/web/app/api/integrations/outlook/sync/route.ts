@@ -14,8 +14,7 @@ export async function POST() {
     // Start sync
     const result = await outlookSync.syncMessages();
 
-    // Start realtime sync in background
-    outlookSync.startRealtimeSync().catch(console.error);
+    // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
 
     return NextResponse.json({
       success: true,

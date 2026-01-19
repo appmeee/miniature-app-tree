@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 
 interface BackgroundSyncOptions {
-  /** Sync interval in milliseconds (default: 60000 = 1 minute) */
+  /** Sync interval in milliseconds (default: 300000 = 5 minutes) */
   interval?: number;
   /** Whether to sync immediately on mount (default: true) */
   syncOnMount?: boolean;
@@ -19,17 +19,17 @@ interface SyncResult {
 
 /**
  * Background sync hook for Gmail and contacts.
- * Runs sync every minute (configurable) in the background.
+ * Runs sync every 5 minutes (configurable) in the background.
  *
  * Usage:
  * ```tsx
  * // In your main app layout or provider
- * useBackgroundSync({ interval: 60000 });
+ * useBackgroundSync({ interval: 300000 });
  * ```
  */
 export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
   const {
-    interval = 60000, // 1 minute default
+    interval = 300000, // 5 minutes default (reduced API usage)
     syncOnMount = true,
     enabled = true,
   } = options;
