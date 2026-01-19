@@ -109,6 +109,7 @@ const nextConfig = {
       },
     ];
   },
+  // Note: Non-www to www redirect is in vercel.json (edge-level, handles CORS preflight)
 };
 
 export default nextConfig;

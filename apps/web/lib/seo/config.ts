@@ -5,9 +5,12 @@
  * Focus on unified messaging, cross-platform, and productivity use cases.
  */
 
+// Base URL from environment
+const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
+
 export const SEO_CONFIG = {
   siteName: 'AppMeee',
-  siteUrl: 'https://appmeee.com',
+  siteUrl: baseUrl,
   defaultLocale: 'en',
 
   // Primary brand keywords (what we ARE)
@@ -67,54 +70,54 @@ export const SEO_CONFIG = {
  */
 export const PAGE_SEO = {
   home: {
-    title: 'AppMeee - The AI Agent for Your Inbox | Gmail, Slack, Discord',
+    title: 'AppMeee - AI That Actually Handles Your Inbox | Gmail, Slack, Discord',
     description:
-      'Turn message chaos into order. An autonomous AI agent that reads, prioritizes, and drafts responses across Gmail, Slack, Discord, and WhatsApp.',
+      'Stop switching tabs. An AI agent that reads Gmail, Slack, Discord, and WhatsApp—then prioritizes, summarizes, and drafts replies so you don\'t have to.',
     keywords: [
-      'ai messaging agent',
-      'unified inbox ai',
+      'ai inbox agent',
       'autonomous email assistant',
-      'gmail slack discord combined',
-      'message aggregator',
-      'cross-platform messaging',
+      'gmail slack discord one app',
+      'ai message prioritization',
+      'auto-draft replies',
+      'cross-platform messaging ai',
     ],
   },
 
   download: {
-    title: 'Download AppMeee - AI Messaging Agent for Mac, Windows, Linux',
+    title: 'Download AppMeee - AI Inbox Agent for Mac, Windows, Linux',
     description:
-      'Get the AI assistant that handles your inbox. Available on macOS, Windows, and Linux. Unified messaging for Gmail, Slack, Discord, and more.',
+      'Get the AI that reads, prioritizes, and drafts responses across all your messaging apps. Free for macOS, Windows, and Linux.',
     keywords: [
-      'download ai messaging app',
-      'messaging agent desktop',
-      'cross-platform inbox app',
-      'free message aggregator',
-      'desktop messaging hub',
+      'download ai inbox agent',
+      'autonomous messaging assistant',
+      'cross-platform ai inbox',
+      'gmail slack discord app',
+      'smart inbox desktop',
     ],
   },
 
   features: {
-    title: 'Features - Autonomous Prioritization & Replies | AppMeee',
+    title: 'Features - AI That Reads, Prioritizes, and Replies | AppMeee',
     description:
-      'From simple summaries to fully autonomous replies. See how AppMeee uses local AI to reclaim hours of your day.',
+      'From smart summaries to fully autonomous replies. AppMeee\'s AI handles your inbox so you can focus on what matters.',
     keywords: [
       'ai message prioritization',
       'autonomous smart replies',
-      'unified contact management',
+      'private ai inbox',
       'cross-platform message sync',
-      'local ai privacy',
+      'ai draft responses',
     ],
   },
 
   pricing: {
-    title: 'Pricing - Free & Pro Plans | AppMeee',
+    title: 'Pricing - Free AI Inbox Agent | AppMeee',
     description:
-      'Start free with up to 3 connected accounts. Upgrade to Pro for unlimited AI autonomy and priority support.',
+      'Free tier: 3 accounts, AI summaries, smart prioritization. Pro: unlimited accounts, autonomous replies, zero message limits.',
     keywords: [
-      'messaging app pricing',
-      'unified inbox free plan',
-      'ai assistant cost',
-      'productivity app pricing',
+      'ai inbox free plan',
+      'autonomous assistant pricing',
+      'messaging agent cost',
+      'productivity ai pricing',
     ],
   },
 } as const
@@ -127,10 +130,10 @@ export function generateOrganizationSchema() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'AppMeee',
-    url: 'https://appmeee.com',
-    logo: 'https://appmeee.com/icon.svg',
+    url: baseUrl,
+    logo: `${baseUrl}/icon.svg`,
     description:
-      'AppMeee is an AI-powered unified messaging platform that combines Gmail, Slack, Discord, WhatsApp, and more into one smart inbox.',
+      'AppMeee builds AI that actually handles your inbox. One agent that reads, prioritizes, and drafts replies across Gmail, Slack, Discord, and WhatsApp.',
     sameAs: [
       'https://twitter.com/appmeee',
       'https://github.com/appmeee',
@@ -152,16 +155,16 @@ export function generateSoftwareApplicationSchema() {
     applicationCategory: 'CommunicationApplication',
     operatingSystem: 'macOS, Windows, Linux, Web',
     description:
-      'Autonomous AI agent that unifies Gmail, Slack, Discord, WhatsApp, iMessage, and Matrix. Features smart prioritization, auto-drafting, and end-to-end encryption.',
-    url: 'https://appmeee.com',
-    downloadUrl: 'https://appmeee.com/download',
-    screenshot: 'https://appmeee.com/og-image.png',
+      'AI inbox agent that reads, prioritizes, and drafts replies across Gmail, Slack, Discord, WhatsApp, and iMessage. Privacy-first design. Works on Mac, Windows, and Linux.',
+    url: baseUrl,
+    downloadUrl: `${baseUrl}/download`,
+    screenshot: `${baseUrl}/og-image.png`,
     softwareVersion: '1.0.0',
     offers: {
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'USD',
-      description: 'Free tier available',
+      description: 'Free tier with 3 accounts',
     },
     aggregateRating: {
       '@type': 'AggregateRating',
@@ -171,16 +174,14 @@ export function generateSoftwareApplicationSchema() {
       worstRating: '1',
     },
     featureList: [
-      'Autonomous AI Agent for blocking/replying',
-      'Unified inbox/search for all platforms',
-      'AI-powered message prioritization',
-      'Smart reply suggestions (Context-aware)',
-      'Cross-platform sync (Mac, Windows, Linux)',
-      'Gmail integration',
-      'Slack integration',
-      'Discord integration',
-      'WhatsApp integration',
-      'Matrix/Element integration',
+      'AI reads and prioritizes all messages',
+      'Auto-drafts context-aware replies',
+      'Blocks low-priority notifications',
+      'Unified search across all platforms',
+      'Privacy-first: no message storage',
+      'Gmail, Slack, Discord, WhatsApp, iMessage',
+      'Cross-platform: Mac, Windows, Linux',
+      'End-to-end encryption',
     ],
   }
 }
@@ -192,42 +193,42 @@ export function generateFAQSchema() {
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'What messaging apps does AppMeee support?',
+        name: 'What does AppMeee actually do?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'AppMeee supports Gmail, Slack, Discord, WhatsApp, iMessage (on Mac), Matrix/Element(soon), and SMS(soon). We are constantly adding new integrations.',
+          text: 'AppMeee is an AI agent that reads your Gmail, Slack, Discord, and WhatsApp messages, then prioritizes what matters and drafts replies for you. It\'s not just an inbox—it\'s an assistant that handles your messages.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Is AppMeee free to use?',
+        name: 'Which messaging apps does AppMeee support?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes! AppMeee offers a free tier with up to 3 connected messaging accounts. Our Pro plan offers unlimited connections and advanced AI features.',
+          text: 'Gmail, Slack, Discord, WhatsApp, and iMessage (on Mac). Matrix/Element and SMS are coming soon. The AI works across all of them.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Does AppMeee work on Windows and Linux?',
+        name: 'Is AppMeee free?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, AppMeee is fully cross-platform. We have native apps for macOS, Windows, and Linux, plus a web version that works in any browser.',
+          text: 'Yes. Free tier includes 3 connected accounts with AI summaries and smart prioritization. Pro unlocks unlimited accounts and fully autonomous replies.',
         },
       },
       {
         '@type': 'Question',
-        name: 'How is AppMeee different from Apple Messages?',
+        name: 'How is AppMeee different from other inbox apps?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Unlike Apple Messages which only works with iMessage and SMS on Apple devices, AppMeee combines ALL your messaging platforms (Gmail, Slack, Discord, WhatsApp, and more) into one unified inbox that works on Mac, Windows, and Linux.',
+          text: 'Most apps just show your messages in one place. AppMeee actually reads them, decides what\'s important, and drafts responses. It\'s an AI that handles your inbox—not just a prettier view of it.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Is my data secure with AppMeee?',
+        name: 'Is my data private?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Absolutely. AppMeee uses end-to-end encryption, OAuth for secure platform connections, and never stores your message content on our servers. Your credentials are encrypted with AES-256.',
+          text: 'Yes. We use OAuth (no passwords stored), AES-256 encryption for credentials, and don\'t store your message content long-term. AI features use secure API calls with your data encrypted in transit.',
         },
       },
     ],
@@ -255,13 +256,13 @@ export function generateWebSiteSchema() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'AppMeee',
-    url: 'https://appmeee.com',
-    description: 'Unified messaging platform for busy professionals',
+    url: baseUrl,
+    description: 'AI inbox agent that handles Gmail, Slack, Discord, and WhatsApp so you don\'t have to',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://appmeee.com/search?q={search_term_string}',
+        urlTemplate: `${baseUrl}/search?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },

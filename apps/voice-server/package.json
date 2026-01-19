@@ -5,6 +5,13 @@
   "private": true,
   "description": "Voice relay server for AppMeee - bridges Discord voice to WebRTC",
   "main": "dist/index.js",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@discordjs/opus",
+      "sodium-native",
+      "esbuild"
+    ]
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",

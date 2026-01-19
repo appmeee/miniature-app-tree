@@ -334,15 +334,15 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         roomId: currentRoom.roomId,
       })
 
-      // Scrollback to load message history if timeline is empty
+      // Always scrollback to fetch fresh messages from the server when opening a room
+      // This ensures we have the latest messages, not just cached timeline data
       try {
         const timeline = currentRoom.getLiveTimeline?.()
         const existingEvents = timeline?.getEvents?.() || []
         console.log('[Matrix Debug] Timeline has', existingEvents.length, 'events before scrollback')
-        if (existingEvents.length < 10) {
-          // Load more history - scrollback fetches older messages
-          await matrixClient.scrollback?.(currentRoom, 50)
-        }
+        // Always fetch messages from server to ensure we have latest
+        // scrollback will get older messages; for fresh sync we rely on the client's sync loop
+        await matrixClient.scrollback?.(currentRoom, 50)
       } catch (scrollErr) {
         console.log('[Matrix] Scrollback error:', scrollErr)
       }
@@ -522,6 +522,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     // Load initially
     loadMatrixMessages()
 
+    // Re-load after a short delay to catch any sync that was in progress
+    // This ensures we get the latest messages when opening a conversation
+    const refreshTimeout = setTimeout(() => {
+      loadMatrixMessages()
+    }, 500)
+
     // Listen for new timeline events at the CLIENT level for this room
     // This is more reliable than room.on() since the room reference can change
     const handleTimeline = (event: any, eventRoom: any) => {
@@ -569,6 +575,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
 
     return () => {
+      // Clear the refresh timeout
+      clearTimeout(refreshTimeout)
+
       if (listenersAttached && offFn) {
         try {
           offFn.call(matrixClient, 'Room.timeline', handleTimeline)

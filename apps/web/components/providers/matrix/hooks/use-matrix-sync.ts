@@ -143,6 +143,53 @@ export function useMatrixSync(): UseMatrixSyncReturn {
   }, []);
 
   /**
+   * Accept pending invites from bridge bots
+   * This runs on startup to ensure we join rooms we were invited to while offline
+   */
+  const acceptPendingBridgeInvites = useCallback(async (client: MatrixClient) => {
+    const bridgeBotPrefixes = [
+      '@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:',
+      '@telegrambot:', '@imessagebot:', '@gmessagesbot:', '@gvoicebot:', '@linkedinbot:'
+    ];
+    const myUserId = client.getUserId();
+
+    console.log('[Matrix] Checking for pending bridge invites...');
+
+    // Get all rooms including those we're invited to
+    const allRooms = client.getRooms();
+    let acceptedCount = 0;
+
+    for (const room of allRooms) {
+      const myMembership = room.getMyMembership();
+
+      if (myMembership === 'invite') {
+        // Check who invited us by looking at the invite event
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const inviteEvent = room.currentState?.getMember?.(myUserId || '')?.events?.member;
+        const inviter = inviteEvent?.getSender?.() || '';
+
+        const isBridgeInvite = bridgeBotPrefixes.some(prefix => inviter.startsWith(prefix));
+
+        if (isBridgeInvite) {
+          console.log(`[Matrix] Accepting bridge invite from ${inviter} for room ${room.roomId}`);
+          try {
+            await client.joinRoom(room.roomId);
+            console.log(`[Matrix] Successfully joined room ${room.roomId}`);
+            acceptedCount++;
+          } catch (err) {
+            console.error(`[Matrix] Failed to join room ${room.roomId}:`, err);
+          }
+        }
+      }
+    }
+
+    if (acceptedCount > 0) {
+      console.log(`[Matrix] Accepted ${acceptedCount} pending bridge invites`);
+    }
+    return acceptedCount;
+  }, []);
+
+  /**
    * Sync existing bridge rooms to database
    */
   const syncBridgeRooms = useCallback(async (client: MatrixClient) => {
@@ -242,11 +289,19 @@ export function useMatrixSync(): UseMatrixSyncReturn {
         onRoomsUpdated(client.getRooms());
         initializeElectronBridges(client);
 
-        // Run room reconciliation and sync once
+        // Run room reconciliation, accept pending invites, and sync once
         if (!roomReconciliationDoneRef.current) {
           roomReconciliationDoneRef.current = true;
           (async () => {
             try {
+              // First accept any pending bridge invites
+              const acceptedInvites = await acceptPendingBridgeInvites(client);
+              if (acceptedInvites > 0) {
+                // Update rooms list after accepting invites
+                onRoomsUpdated(client.getRooms());
+              }
+
+              // Then reconcile existing rooms
               await reconcileRoomMappings(client);
               await syncBridgeRooms(client);
             } catch (err) {
@@ -261,7 +316,7 @@ export function useMatrixSync(): UseMatrixSyncReturn {
     client.on(sdk.ClientEvent.Room, () => {
       onRoomsUpdated([...client.getRooms()]);
     });
-  }, [initializeElectronBridges, reconcileRoomMappings, syncBridgeRooms]);
+  }, [initializeElectronBridges, acceptPendingBridgeInvites, reconcileRoomMappings, syncBridgeRooms]);
 
   return {
     setupSyncHandlers,

@@ -92,8 +92,9 @@ export default auth(async function middleware(request) {
   // If no locale in URL, redirect to locale-prefixed version
   if (!pathnameLocale) {
     const locale = getPreferredLocale(request)
-    const newUrl = new URL(`/${locale}${pathname === '/' ? '' : pathname}`, request.url)
-    newUrl.search = request.nextUrl.search
+    // Use nextUrl to preserve the original host (www vs non-www)
+    const newUrl = request.nextUrl.clone()
+    newUrl.pathname = `/${locale}${pathname === '/' ? '' : pathname}`
     return NextResponse.redirect(newUrl)
   }
 

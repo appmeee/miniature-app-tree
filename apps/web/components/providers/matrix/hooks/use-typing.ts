@@ -51,6 +51,19 @@ export function useTyping({ client }: UseTypingOptions): UseTypingReturn {
       return;
     }
 
+    // Debug: log room membership info
+    const myUserId = client.getUserId?.();
+    const room = client.getRoom?.(roomId);
+    const membership = room?.getMember?.(myUserId || '')?.membership;
+    console.log('[Matrix Typing] Attempting to send typing:', {
+      roomId,
+      isTyping,
+      myUserId,
+      roomName: room?.name,
+      membership,
+      roomMembers: room?.getJoinedMembers?.()?.map((m: { userId: string }) => m.userId)?.slice(0, 5),
+    });
+
     try {
       await client.sendTyping(roomId, isTyping, isTyping ? timeout : 0);
       lastTypingSentRef.current.set(roomId, now);

@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Generate verification link
-    const baseUrl = process.env.NEXTAUTH_URL || 'https://appmeee.com'
+    const baseUrl = process.env.NEXTAUTH_URL || 'https://www.appmeee.com'
     const verifyLink = `${baseUrl}/auth/verify-email?email=${encodeURIComponent(email)}&code=${code}`
 
     // Send verification email
