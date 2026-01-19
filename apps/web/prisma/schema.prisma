@@ -1045,3 +1045,86 @@ model AiUsageRecord {
   @@index([userId, category, date])
   @@index([userId, date])
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STATUS PAGE - Uptime history, incidents, and subscriptions
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Service status history - time-series data for uptime visualization
+model ServiceStatusHistory {
+  id           String   @id @default(cuid())
+  serviceName  String   // e.g., "API Server", "Database", "WhatsApp Bridge"
+  status       ServiceStatusType
+  responseTime Int?     // Response time in milliseconds
+  checkedAt    DateTime @default(now())
+
+  @@index([serviceName, checkedAt])
+  @@index([checkedAt])
+}
+
+enum ServiceStatusType {
+  OPERATIONAL
+  DEGRADED
+  OUTAGE
+}
+
+// Incidents - track service disruptions and maintenance
+model Incident {
+  id          String           @id @default(cuid())
+  title       String
+  description String?          @db.Text
+  severity    IncidentSeverity
+  status      IncidentStatus
+  services    String[]         // Affected service names
+  startedAt   DateTime
+  resolvedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  updates IncidentUpdate[]
+
+  @@index([status])
+  @@index([startedAt])
+  @@index([createdAt])
+}
+
+enum IncidentSeverity {
+  MINOR
+  MAJOR
+  CRITICAL
+}
+
+enum IncidentStatus {
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+}
+
+// Incident updates - timeline of incident progress
+model IncidentUpdate {
+  id         String         @id @default(cuid())
+  incidentId String
+  message    String         @db.Text
+  status     IncidentStatus
+  createdAt  DateTime       @default(now())
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@index([createdAt])
+}
+
+// Status subscriptions - email/webhook notifications for status changes
+model StatusSubscription {
+  id            String    @id @default(cuid())
+  email         String?
+  webhook       String?   // Webhook URL for notifications
+  services      String[]  // Empty array = all services
+  verified      Boolean   @default(false)
+  verifyToken   String?   // Token for email verification
+  createdAt     DateTime  @default(now())
+
+  @@index([email])
+  @@index([verified])
+}
