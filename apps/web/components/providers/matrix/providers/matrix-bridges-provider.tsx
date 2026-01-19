@@ -10,6 +10,9 @@ import {
   SignalBridgeContext,
   IMessageBridgeContext,
 } from '../hooks/bridges';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('MatrixBridges');
 
 // Combined bridges context (for backwards compatibility)
 const MatrixBridgesContext = createContext<MatrixBridgesContextValue | null>(null);
@@ -156,7 +159,7 @@ export function MatrixBridgesProvider({
       if (response.ok) {
         const data = await response.json();
         if (data.bridges) {
-          console.log('[Matrix] Loaded stored bridge statuses:', data.bridges);
+          log.log(' Loaded stored bridge statuses:', data.bridges);
           const newStatuses: Record<BridgeType, BridgeStatus | null> = { ...defaultStatuses };
           for (const [key, status] of Object.entries(data.bridges)) {
             const bridgeKey = key as BridgeType;
@@ -169,7 +172,7 @@ export function MatrixBridgesProvider({
         }
       }
     } catch (err) {
-      console.error('[Matrix] Failed to load stored bridge statuses:', err);
+      log.error(' Failed to load stored bridge statuses:', err);
     }
     return defaultStatuses;
   }, []);
@@ -257,7 +260,7 @@ export function MatrixBridgesProvider({
         // loadStoredBridgeStatuses returns the statuses for immediate use
         // (state update via setBridgeStatuses is async and won't be available yet)
         const loadedStatuses = await loadStoredBridgeStatuses();
-        console.log('[Matrix] Stored bridge statuses loaded:', loadedStatuses);
+        log.log(' Stored bridge statuses loaded:', loadedStatuses);
 
         // Clean up orphan rooms for bridges that are NOT connected
         // This handles the case where rooms exist from previous session but bridge is disconnected
@@ -279,7 +282,7 @@ export function MatrixBridgesProvider({
         // refreshStatus now sends ping commands to the bridge bot, which would
         // interfere with active login flows and cause duplicate QR codes
         // Status is only refreshed when explicitly requested by the user
-        console.log('[Matrix] Using database-stored bridge statuses (no auto-refresh)');
+        log.log(' Using database-stored bridge statuses (no auto-refresh)');
       };
 
       initBridgeStatuses();
@@ -338,7 +341,7 @@ export function MatrixBridgesProvider({
     // iMessage uses REST API (client-side integration, not Matrix bridge)
     if (bridge === 'imessage') {
       try {
-        console.log('[Matrix] Disconnecting iMessage via REST API...');
+        log.log(' Disconnecting iMessage via REST API...');
         const response = await fetch('/api/integrations/imessage/disconnect', {
           method: 'POST',
           credentials: 'include',
@@ -346,15 +349,15 @@ export function MatrixBridgesProvider({
 
         if (!response.ok) {
           const data = await response.json();
-          console.error('[Matrix] iMessage disconnect failed:', data.error);
+          log.error(' iMessage disconnect failed:', data.error);
           // Still update local state even if API fails
         }
 
         imessageBridge.setConnected(false);
-        console.log('[Matrix] iMessage disconnected successfully');
+        log.log(' iMessage disconnected successfully');
         return true;
       } catch (err) {
-        console.error('[Matrix] iMessage disconnect error:', err);
+        log.error(' iMessage disconnect error:', err);
         imessageBridge.setConnected(false);
         return false;
       }
@@ -424,7 +427,7 @@ export function MatrixBridgesProvider({
   // This avoids the need for bridge commands and works with the SDK directly
   const getDiscordGuilds = useCallback((): DiscordGuildInfo[] => {
     if (!client) {
-      console.log('[Matrix] getDiscordGuilds: No client');
+      log.log(' getDiscordGuilds: No client');
       return [];
     }
 
@@ -581,9 +584,9 @@ export function MatrixBridgesProvider({
   // Response format: "* Guild Name (`123456789`) - never bridge messages"
   const fetchAvailableDiscordGuilds = useCallback(async (): Promise<AvailableDiscordGuild[]> => {
     try {
-      console.log('[Matrix] Fetching available Discord guilds via bridge command...');
+      log.log(' Fetching available Discord guilds via bridge command...');
       const response = await discordBridge.sendCommand('guilds status');
-      console.log('[Matrix] Discord guilds status response:', response);
+      log.log(' Discord guilds status response:', response);
 
       const guilds: AvailableDiscordGuild[] = [];
       const lines = response.split('\n');
@@ -606,7 +609,7 @@ export function MatrixBridgesProvider({
       console.log(`[Matrix] Parsed ${guilds.length} available Discord guilds`);
       return guilds;
     } catch (err) {
-      console.error('[Matrix] Failed to fetch available Discord guilds:', err);
+      log.error(' Failed to fetch available Discord guilds:', err);
       throw err;
     }
   }, [discordBridge]);
@@ -624,7 +627,7 @@ export function MatrixBridgesProvider({
   // Similar to getDiscordGuilds but for Slack bridge (mautrix-slack)
   const getSlackWorkspaces = useCallback((): SlackWorkspaceInfo[] => {
     if (!client) {
-      console.log('[Matrix] getSlackWorkspaces: No client');
+      log.log(' getSlackWorkspaces: No client');
       return [];
     }
 

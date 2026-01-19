@@ -4,6 +4,9 @@
  */
 
 import type { MatrixClient } from '../types';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('MatrixCrypto');
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CryptoApi = any;
@@ -21,7 +24,7 @@ export async function verifyAndSignDevice(
     const deviceId = matrixClient.getDeviceId();
 
     if (!deviceId) {
-      console.warn('[Matrix Crypto] Cannot verify device - no device ID');
+      log.warn(' Cannot verify device - no device ID');
       return false;
     }
 
@@ -29,12 +32,12 @@ export async function verifyAndSignDevice(
     const verificationStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
 
     if (verificationStatus?.crossSigningVerified) {
-      console.log('[Matrix Crypto] Device is already cross-signed ✓');
+      log.log(' Device is already cross-signed ✓');
       return true;
     }
 
-    console.log('[Matrix Crypto] Device is NOT cross-signed, attempting to sign...');
-    console.log('[Matrix Crypto] Verification status:', {
+    log.log(' Device is NOT cross-signed, attempting to sign...');
+    log.log(' Verification status:', {
       crossSigningVerified: verificationStatus?.crossSigningVerified,
       signedByOwner: verificationStatus?.signedByOwner,
       locallyVerified: verificationStatus?.locallyVerified,
@@ -43,20 +46,20 @@ export async function verifyAndSignDevice(
     // Check if self-signing key is available (required to sign devices)
     const csStatus = await crypto.getCrossSigningStatus();
     if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
-      console.warn('[Matrix Crypto] Self-signing key not cached - cannot sign device');
-      console.log('[Matrix Crypto] Attempting to load cross-signing keys from secret storage...');
+      log.warn(' Self-signing key not cached - cannot sign device');
+      log.log(' Attempting to load cross-signing keys from secret storage...');
 
       // Try to bootstrap cross-signing to load the keys
       try {
         await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
         const newCsStatus = await crypto.getCrossSigningStatus();
         if (!newCsStatus.privateKeysCachedLocally?.selfSigningKey) {
-          console.warn('[Matrix Crypto] Cross-signing keys still not loaded after bootstrap');
+          log.warn(' Cross-signing keys still not loaded after bootstrap');
           return false;
         }
-        console.log('[Matrix Crypto] Cross-signing keys loaded from secret storage ✓');
+        log.log(' Cross-signing keys loaded from secret storage ✓');
       } catch (bootstrapErr) {
-        console.warn('[Matrix Crypto] Failed to load cross-signing keys:', bootstrapErr);
+        log.warn(' Failed to load cross-signing keys:', bootstrapErr);
         return false;
       }
     }
@@ -64,7 +67,7 @@ export async function verifyAndSignDevice(
     // Try to sign the device with cross-signing keys
     try {
       await crypto.crossSignDevice(deviceId);
-      console.log('[Matrix Crypto] Device signed successfully with cross-signing keys ✓');
+      log.log(' Device signed successfully with cross-signing keys ✓');
 
       // Force refresh device info from server to update local cache
       // Without this, getDeviceVerificationStatus may return stale data
@@ -73,14 +76,14 @@ export async function verifyAndSignDevice(
       // Verify the signing worked
       const newStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
       if (newStatus?.crossSigningVerified) {
-        console.log('[Matrix Crypto] Device cross-signing verified ✓');
+        log.log(' Device cross-signing verified ✓');
         return true;
       } else {
-        console.warn('[Matrix Crypto] Device sign completed but verification still shows not cross-signed');
+        log.warn(' Device sign completed but verification still shows not cross-signed');
         return false;
       }
     } catch (signErr) {
-      console.warn('[Matrix Crypto] Failed to cross-sign device:', signErr);
+      log.warn(' Failed to cross-sign device:', signErr);
       // This can happen if:
       // 1. Self-signing key not available
       // 2. Cross-signing not set up
@@ -88,7 +91,7 @@ export async function verifyAndSignDevice(
       return false;
     }
   } catch (err) {
-    console.error('[Matrix Crypto] Error in verifyAndSignDevice:', err);
+    log.error(' Error in verifyAndSignDevice:', err);
     return false;
   }
 }
@@ -140,7 +143,7 @@ export function createUiaCallback(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const uiaErr = err as any;
       if (uiaErr?.data?.flows && password) {
-        console.log('[Matrix Crypto] UIA required, authenticating with password...');
+        log.log(' UIA required, authenticating with password...');
         const session = uiaErr?.data?.session;
         await makeRequest({
           type: 'm.login.password',
@@ -151,7 +154,7 @@ export function createUiaCallback(
           password,
           session,
         });
-        console.log('[Matrix Crypto] UIA completed successfully');
+        log.log(' UIA completed successfully');
         return;
       }
       throw err;
@@ -169,7 +172,7 @@ export async function trustBridgeBotDevices(
   crypto: CryptoApi,
   bridgeBotUserIds: string[]
 ): Promise<void> {
-  console.log('[Matrix Crypto] Trusting bridge bot devices for:', bridgeBotUserIds);
+  log.log(' Trusting bridge bot devices for:', bridgeBotUserIds);
 
   for (const botUserId of bridgeBotUserIds) {
     try {
