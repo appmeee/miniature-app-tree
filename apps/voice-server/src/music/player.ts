@@ -64,7 +64,7 @@ export class MusicPlayer extends EventEmitter {
         // Return first video from playlist for now
         const playlist = await play.playlist_info(query, { incomplete: true });
         const videos = await playlist.all_videos();
-        return videos.slice(0, limit).map(v => ({
+        return videos.slice(0, limit).map((v: { title?: string; url: string; durationInSec?: number; thumbnails?: { url: string }[] }) => ({
           title: v.title || 'Unknown',
           url: v.url,
           duration: v.durationInSec || 0,
@@ -75,7 +75,7 @@ export class MusicPlayer extends EventEmitter {
 
       // Search YouTube
       const results = await play.search(query, { limit, source: { youtube: 'video' } });
-      return results.map(r => ({
+      return results.map((r: { title?: string; url: string; durationInSec?: number; thumbnails?: { url: string }[] }) => ({
         title: r.title || 'Unknown',
         url: r.url,
         duration: r.durationInSec || 0,
@@ -119,7 +119,7 @@ export class MusicPlayer extends EventEmitter {
     try {
       const playlist = await play.playlist_info(url, { incomplete: true });
       const videos = await playlist.all_videos();
-      return videos.map(v => ({
+      return videos.map((v: { title?: string; url: string; durationInSec?: number; thumbnails?: { url: string }[] }) => ({
         title: v.title || 'Unknown',
         url: v.url,
         duration: v.durationInSec || 0,
