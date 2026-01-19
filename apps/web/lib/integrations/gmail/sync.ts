@@ -91,14 +91,30 @@ export class GmailSyncService {
       // Get user's email from channel for direction detection
       const userEmail = channel.accountId?.toLowerCase() || '';
 
-      // Step 6: Save each new message (pass channel, conversationMap, and userEmail)
+      // Step 6: Save each new message with retry logic for transient DB errors
       for (const gmailMessage of newMessages) {
-        try {
-          await this.saveMessage(gmailMessage, channel, conversationMap, userEmail);
-          result.synced++;
-        } catch (error) {
-          console.error(`Error processing new Gmail message:`, error);
-          result.errors++;
+        let retries = 3;
+        let saved = false;
+
+        while (retries > 0 && !saved) {
+          try {
+            await this.saveMessage(gmailMessage, channel, conversationMap, userEmail);
+            result.synced++;
+            saved = true;
+          } catch (error) {
+            const isTimeout = error instanceof Error &&
+              (error.message.includes('timeout') || error.message.includes('connect'));
+
+            if (isTimeout && retries > 1) {
+              retries--;
+              console.log(`[Gmail] DB timeout, retrying... (${retries} left)`);
+              await new Promise(r => setTimeout(r, 1000 * (3 - retries))); // Exponential backoff
+            } else {
+              console.error(`Error processing Gmail message:`, error);
+              result.errors++;
+              break;
+            }
+          }
         }
       }
 
