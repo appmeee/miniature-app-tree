@@ -108,6 +108,10 @@ export function decodeHtmlEntities(html: string): string {
 export function isHtmlContent(content: string): boolean {
   if (!content || typeof content !== 'string') return false;
 
+  // Server-side: return false to avoid hydration mismatch
+  // (sanitizeHtmlContent returns '' on server, so we need consistency)
+  if (typeof window === 'undefined') return false;
+
   // Trim whitespace for more reliable detection
   const trimmed = content.trim();
   if (!trimmed) return false;
@@ -122,7 +126,6 @@ export function isHtmlContent(content: string): boolean {
   if (contentToCheck.startsWith('<') && contentToCheck.includes('>')) {
     // Verify it's an actual tag, not just random < > characters
     if (/^<[a-z!][^>]*>/i.test(contentToCheck)) {
-      console.log('[isHtmlContent] Detected HTML via startsWith check');
       return true;
     }
   }
@@ -155,14 +158,7 @@ export function isHtmlContent(content: string): boolean {
     /<\/table>/i,
   ];
 
-  const result = htmlPatterns.some(pattern => pattern.test(contentToCheck));
-
-  // Debug logging
-  if (contentToCheck.includes('<div') || contentToCheck.includes('<!DOCTYPE') || contentToCheck.includes('<html')) {
-    console.log('[isHtmlContent] Content has HTML-like tags, result:', result, 'preview:', contentToCheck.substring(0, 100));
-  }
-
-  return result;
+  return htmlPatterns.some(pattern => pattern.test(contentToCheck));
 }
 
 /**
