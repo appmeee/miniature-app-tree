@@ -6,6 +6,34 @@
  */
 
 const DISCORD_API_BASE = 'https://discord.com/api/v10';
+const MAX_RETRIES = 3;
+
+/**
+ * Helper to make rate-limit-aware API calls with retry logic
+ */
+async function discordFetch(
+  url: string,
+  token: string,
+  retries = MAX_RETRIES
+): Promise<Response> {
+  const response = await fetch(url, {
+    headers: {
+      Authorization: token,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  // Handle rate limiting with retry
+  if (response.status === 429 && retries > 0) {
+    const data = await response.json() as { retry_after?: number };
+    const retryAfter = (data.retry_after || 1) * 1000; // Convert to ms
+    console.log(`[DiscordAPI] Rate limited, waiting ${retryAfter}ms before retry...`);
+    await new Promise(resolve => setTimeout(resolve, retryAfter + 100)); // Add buffer
+    return discordFetch(url, token, retries - 1);
+  }
+
+  return response;
+}
 
 export interface DiscordGuild {
   id: string;
@@ -57,12 +85,7 @@ const CHANNEL_TYPE_GUILD_STAGE_VOICE = 13;
  * Fetch user's guilds using their token.
  */
 export async function fetchUserGuilds(token: string): Promise<DiscordGuild[]> {
-  const response = await fetch(`${DISCORD_API_BASE}/users/@me/guilds`, {
-    headers: {
-      Authorization: token,
-      'Content-Type': 'application/json',
-    },
-  });
+  const response = await discordFetch(`${DISCORD_API_BASE}/users/@me/guilds`, token);
 
   if (!response.ok) {
     const error = await response.text();
@@ -79,12 +102,7 @@ export async function fetchGuildChannels(
   token: string,
   guildId: string
 ): Promise<DiscordChannel[]> {
-  const response = await fetch(`${DISCORD_API_BASE}/guilds/${guildId}/channels`, {
-    headers: {
-      Authorization: token,
-      'Content-Type': 'application/json',
-    },
-  });
+  const response = await discordFetch(`${DISCORD_API_BASE}/guilds/${guildId}/channels`, token);
 
   if (!response.ok) {
     // User might not have permission to view channels in this guild
@@ -129,6 +147,9 @@ export async function fetchUserVoiceChannels(token: string): Promise<GuildWithCh
         }))
         .sort((a, b) => a.position - b.position);
 
+      // Debug: log channel counts per guild
+      console.log(`[DiscordAPI] ${guild.name}: ${channels.length} total channels, ${voiceChannels.length} voice channels`);
+
       if (voiceChannels.length > 0) {
         results.push({
           id: guild.id,
@@ -138,8 +159,9 @@ export async function fetchUserVoiceChannels(token: string): Promise<GuildWithCh
         });
       }
 
-      // Small delay to avoid rate limits (50 requests/second is the limit)
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      // Delay between requests to stay well under rate limits
+      // Discord allows ~50 requests/second, but user tokens may have stricter limits
+      await new Promise((resolve) => setTimeout(resolve, 100));
     } catch (error) {
       console.warn(`[DiscordAPI] Failed to fetch channels for guild ${guild.name}:`, error);
       // Continue with other guilds

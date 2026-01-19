@@ -5,6 +5,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn, isHtmlContent, sanitizeHtmlContent } from '@/lib/utils'
+import { createDebugLogger } from '@/lib/debug'
+
+const log = createDebugLogger('Conversation')
 import {
   CuteSendIcon,
   CuteMoreHorizontalIcon,
@@ -169,7 +172,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   } = useFaceTime()
 
   // DEBUG: Log matrixClient state
-  console.log('[ConversationView] Matrix context:', {
+  log.log(' Matrix context:', {
     matrixConnected,
     hasMatrixClient: !!matrixClient,
     clientHasGetRoom: typeof matrixClient?.getRoom,
@@ -307,29 +310,30 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
     // Debug: List all known rooms
     const allRooms = matrixClient.getRooms?.() || []
-    console.log('[Matrix Debug] All rooms known to SDK:', allRooms.length)
-    console.log('[Matrix Debug] Looking for room:', matrixRoomId)
-    console.log('[Matrix Debug] Known room IDs:', allRooms.slice(0, 10).map((r: any) => r.roomId))
+    log.log(' All rooms known to SDK:', allRooms.length)
+    log.log(' Looking for room:', matrixRoomId)
+    log.log(' Known room IDs:', allRooms.slice(0, 10).map((r: any) => r.roomId))
 
     // Get room directly from client to avoid stale references from rooms state
     const room = matrixClient.getRoom?.(matrixRoomId)
 
     if (!room) {
-      console.log('[Matrix Debug] Room NOT found in SDK, cannot load messages')
+      log.log(' Room NOT found in SDK, cannot load messages')
       return
     }
 
-    console.log('[Matrix Debug] Found room:', room.name, room.roomId)
+    log.log('Found room', { name: room.name, roomId: room.roomId })
 
     const loadMatrixMessages = async () => {
       // Re-fetch room to ensure we have latest state
       const currentRoom = matrixClient.getRoom?.(matrixRoomId)
       if (!currentRoom) {
-        console.log('[Matrix Debug] Room not found:', matrixRoomId)
+        log.log(' Room not found:', matrixRoomId)
         return
       }
 
-      console.log('[Matrix Debug] Loading messages for room:', matrixRoomId, {
+      log.log('Loading messages for room', {
+        matrixRoomId,
         roomName: currentRoom.name,
         roomId: currentRoom.roomId,
       })
@@ -339,12 +343,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       try {
         const timeline = currentRoom.getLiveTimeline?.()
         const existingEvents = timeline?.getEvents?.() || []
-        console.log('[Matrix Debug] Timeline has', existingEvents.length, 'events before scrollback')
+        log.log('Timeline events before scrollback', existingEvents.length)
         // Always fetch messages from server to ensure we have latest
         // scrollback will get older messages; for fresh sync we rely on the client's sync loop
         await matrixClient.scrollback?.(currentRoom, 50)
       } catch (scrollErr) {
-        console.log('[Matrix] Scrollback error:', scrollErr)
+        log.log(' Scrollback error:', scrollErr)
       }
 
       const timeline = currentRoom.getLiveTimeline?.()
@@ -352,20 +356,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       const myUserId = matrixClient.getUserId?.()
 
       // Debug: Log all events and their types
-      console.log('[Matrix Debug] Total events in timeline:', events.length)
+      log.log(' Total events in timeline:', events.length)
       const eventTypeCounts: Record<string, number> = {}
       events.forEach((event: any) => {
         const type = event.getType?.() || 'unknown'
         eventTypeCounts[type] = (eventTypeCounts[type] || 0) + 1
       })
-      console.log('[Matrix Debug] Event type breakdown:', eventTypeCounts)
+      log.log(' Event type breakdown:', eventTypeCounts)
 
       // Convert Matrix events to Message format
       const messageEvents = events.filter((event: any) => {
         const eventType = event.getType?.()
         return eventType === 'm.room.message' || eventType === 'm.room.encrypted'
       })
-      console.log('[Matrix Debug] Message/encrypted events found:', messageEvents.length)
+      log.log(' Message/encrypted events found:', messageEvents.length)
 
       const matrixMessages: Message[] = messageEvents
         .map((event: any) => {
@@ -375,7 +379,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           const isEncrypted = event.isEncrypted?.()
           const isDecryptionFailure = event.isDecryptionFailure?.()
 
-          console.log('[Matrix Debug] Processing event:', {
+          log.log(' Processing event:', {
             eventId: event.getId?.(),
             type: eventType,
             sender,
@@ -412,7 +416,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 iv: content.file.iv,
                 hashes: content.file.hashes,
               }
-              console.log('[Matrix Media] Encrypted media detected:', {
+              log.log(' Encrypted media detected:', {
                 url: content.file.url,
                 hasKey: !!content.file.key,
                 hasIv: !!content.file.iv,
@@ -420,7 +424,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             } else if (content?.url) {
               // Unencrypted media
               mediaUrl = content.url
-              console.log('[Matrix Media] Unencrypted media:', content.url)
+              log.log(' Unencrypted media:', content.url)
             }
             mediaMimeType = content?.info?.mimetype
             mediaInfo = content?.info ? {
@@ -498,21 +502,21 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         // Trigger key backup restoration for this room in the background
         const crypto = matrixClient.getCrypto?.()
         if (crypto) {
-          console.log('[Matrix] Decryption failures detected, triggering key backup restore for room:', matrixRoomId)
+          log.log(' Decryption failures detected, triggering key backup restore for room:', matrixRoomId)
           // restoreKeyBackup can optionally take a targetRoomId parameter
           crypto.restoreKeyBackup?.({
             targetRoomId: matrixRoomId
           } as any).catch((err: any) => {
             // Ignore errors - backup might not be available
-            console.log('[Matrix] Key backup restore attempt:', err?.message || 'completed')
+            log.log(' Key backup restore attempt:', err?.message || 'completed')
           })
         }
       }
 
-      console.log('[Matrix Debug] Final message count to display:', matrixMessages.length)
+      log.log(' Final message count to display:', matrixMessages.length)
       if (matrixMessages.length > 0) {
-        console.log('[Matrix Debug] First message:', matrixMessages[0])
-        console.log('[Matrix Debug] Last message:', matrixMessages[matrixMessages.length - 1])
+        log.log(' First message:', matrixMessages[0])
+        log.log(' Last message:', matrixMessages[matrixMessages.length - 1])
       }
 
       setMessages(matrixMessages)
@@ -675,7 +679,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         }
       }
     } catch (error) {
-      console.error('Error fetching conversation details:', error)
+      log.error('Error fetching conversation details', error)
     }
   }
 
@@ -698,7 +702,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       setMessages(data.messages || [])
       perf.printReport()
     } catch (error) {
-      console.error('Error fetching messages:', error)
+      log.error('Error fetching messages', error)
       toast.error('Failed to load messages')
     }
     // Note: loading state is managed by the parent useEffect
@@ -756,7 +760,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         fetchMessages(conversationId)
       }
     } catch (error) {
-      console.error('Error sending message:', error)
+      log.error('Error sending message', error)
       toast.error('Failed to send message')
       setMessage(messageText) // Restore message on error
       setReplyingTo(currentReply) // Restore reply on error
@@ -842,7 +846,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       setSelectedFile(null)
       toast.success('File sent successfully')
     } catch (error) {
-      console.error('Error sending attachment:', error)
+      log.error('Error sending attachment', error)
       toast.error('Failed to send file')
     } finally {
       setIsUploading(false)
@@ -896,7 +900,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       setMessages(prev => [...prev, optimisticMessage])
       toast.success('Voice message sent')
     } catch (error) {
-      console.error('[VoiceMessage] Failed to send:', error)
+      log.error('VoiceMessage failed to send', error)
       toast.error('Failed to send voice message')
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendVoiceMessage])
@@ -989,7 +993,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         await sendReaction(matrixRoomId, messageEventId, emoji)
       }
     } catch (error) {
-      console.error('Error toggling reaction:', error)
+      log.error('Error toggling reaction', error)
       toast.error('Failed to update reaction')
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendReaction, removeReaction])
@@ -1012,7 +1016,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       setEditText('')
       toast.success('Message edited')
     } catch (error) {
-      console.error('Error editing message:', error)
+      log.error('Error editing message', error)
       toast.error('Failed to edit message')
     }
   }, [editingMessage, editText, conversation?.metadata?.matrixRoomId, matrixConnected, editMessage])
@@ -1033,7 +1037,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       await redactMessage(matrixRoomId, msg.matrixEventId)
       toast.success('Message unsent')
     } catch (error) {
-      console.error('Error unsending message:', error)
+      log.error('Error unsending message', error)
       toast.error('Failed to unsend message')
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, redactMessage])

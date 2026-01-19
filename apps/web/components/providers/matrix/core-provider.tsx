@@ -26,6 +26,9 @@ import type {
 } from './types';
 import { verifyAndSignDevice } from './helpers/crypto-helpers';
 import { cacheRecoveryKey } from './utils/storage';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('Matrix');
 
 // Import composed hooks
 import { useMatrixClient } from './hooks/use-matrix-client';
@@ -110,7 +113,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     } catch (err: unknown) {
       const error = err as Error;
       if (!error?.message?.includes('already')) {
-        console.warn(`[Matrix] Failed to register room with crypto:`, err);
+        log.warn('Failed to register room with crypto', err);
       }
     }
   }, [client, loadSdk]);
@@ -134,7 +137,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     isRetry = false
   ) => {
     if (currentDeviceIdRef.current === deviceId && client) {
-      console.log('[Matrix] Already initialized with device', deviceId);
+      log.log(' Already initialized with device', deviceId);
       return;
     }
     currentDeviceIdRef.current = deviceId;
@@ -147,7 +150,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       // Check if crypto store exists
       const hasCryptoStore = await checkCryptoStoreExists(deviceId);
       if (!hasCryptoStore) {
-        console.log(`[Matrix] No crypto store for device ${deviceId}, will create fresh`);
+        log.log('No crypto store for device, will create fresh', deviceId);
       }
 
       // Clear old stores (keep current device)
@@ -233,13 +236,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       // Run in background - don't block initialization
       if (cryptoResult.isCryptoEnabled) {
         trustBridgeBots(matrixClient).catch(err => {
-          console.warn('[Matrix] Failed to trust bridge bots:', err);
+          log.warn(' Failed to trust bridge bots:', err);
         });
       }
 
-      console.log('[Matrix] Client initialized with E2E encryption');
+      log.log(' Client initialized with E2E encryption');
     } catch (err: unknown) {
-      console.error('[Matrix] Failed to initialize client:', err);
+      log.error(' Failed to initialize client:', err);
 
       const error = err as { message?: string; data?: { error?: string }; errcode?: string };
       const errorStr = JSON.stringify(err);
@@ -259,7 +262,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           throw err;
         }
 
-        console.log('[Matrix] Key conflict, creating new device...');
+        log.log(' Key conflict, creating new device...');
         if (tempClient) {
           try {
             tempClient.stopClient();
@@ -312,12 +315,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           );
         }
       } catch (err) {
-        console.error('[Matrix] Failed to connect:', err);
+        log.error(' Failed to connect:', err);
         const errorCode = (err as Error & { code?: string }).code;
 
         // Handle device re-auth failure by requesting new device
         if (errorCode === 'DEVICE_REAUTH_FAILED') {
-          console.log('[Matrix] Device re-auth failed, requesting new device...');
+          log.log(' Device re-auth failed, requesting new device...');
           try {
             const newCreds = await requestNewDevice();
             await initializeClient(
@@ -328,7 +331,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             );
             return; // Success after recovery
           } catch (recoveryErr) {
-            console.error('[Matrix] Failed to recover with new device:', recoveryErr);
+            log.error(' Failed to recover with new device:', recoveryErr);
             setError('Failed to create new device');
             initializingRef.current = false;
             return;
@@ -378,7 +381,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       // Handle device re-auth failure by requesting new device
       if (errorCode === 'DEVICE_REAUTH_FAILED') {
-        console.log('[Matrix] Reconnect: device re-auth failed, requesting new device...');
+        log.log(' Reconnect: device re-auth failed, requesting new device...');
         const newCreds = await requestNewDevice();
         await initializeClient(
           newCreds.accessToken,
@@ -477,7 +480,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
-      console.error('[Matrix Crypto] Failed to create secret storage:', err);
+      log.error(' Failed to create secret storage:', err);
 
       // Check for key conflict error - needs device re-registration
       // Build error string from multiple sources for robust detection
@@ -490,7 +493,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         String(err),
       ].join(' ').toLowerCase();
 
-      console.log('[Matrix Crypto] Error detection string:', errorParts.substring(0, 200));
+      log.log(' Error detection string:', errorParts.substring(0, 200));
 
       const isKeyConflict =
         errorParts.includes('already exists') ||
@@ -501,7 +504,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         (errorParts.includes('400') && errorParts.includes('key'));
 
       if (isKeyConflict) {
-        console.log('[Matrix Crypto] Key conflict detected, attempting automatic recovery...');
+        log.log(' Key conflict detected, attempting automatic recovery...');
         // Show a non-error message while recovering
         setSecuritySetupError(null);
         setSecuritySetupPhase('idle'); // Hide dialog during recovery
@@ -514,7 +517,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // After successful recovery, show the setup dialog again
           setSecuritySetupPhase('choose_method');
         } catch (recoveryErr) {
-          console.error('[Matrix Crypto] Auto-recovery failed:', recoveryErr);
+          log.error(' Auto-recovery failed:', recoveryErr);
           setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
           setSecuritySetupPhase('error');
         }
@@ -581,12 +584,12 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         // Use the recovery key itself as the "passphrase" for server encryption
         // User will need to enter their recovery key on new devices anyway
         await saveRecoveryKeyToServer(recoveryKey.encodedPrivateKey, recoveryKey.encodedPrivateKey, matrixUserId);
-        console.log('[Matrix Crypto] Recovery key saved to server for cross-device access');
+        log.log(' Recovery key saved to server for cross-device access');
       }
 
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
-      console.error('[Matrix Crypto] Failed to create secret storage:', err);
+      log.error(' Failed to create secret storage:', err);
 
       // Check for key conflict error - needs device re-registration
       // Build error string from multiple sources for robust detection
@@ -599,7 +602,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         String(err),
       ].join(' ').toLowerCase();
 
-      console.log('[Matrix Crypto] Error detection string:', errorParts.substring(0, 200));
+      log.log(' Error detection string:', errorParts.substring(0, 200));
 
       const isKeyConflict =
         errorParts.includes('already exists') ||
@@ -610,7 +613,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         (errorParts.includes('400') && errorParts.includes('key'));
 
       if (isKeyConflict) {
-        console.log('[Matrix Crypto] Key conflict detected, attempting automatic recovery...');
+        log.log(' Key conflict detected, attempting automatic recovery...');
         // Show a non-error message while recovering
         setSecuritySetupError(null);
         setSecuritySetupPhase('idle'); // Hide dialog during recovery
@@ -623,7 +626,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // After successful recovery, show the setup dialog again
           setSecuritySetupPhase('choose_method');
         } catch (recoveryErr) {
-          console.error('[Matrix Crypto] Auto-recovery failed:', recoveryErr);
+          log.error(' Auto-recovery failed:', recoveryErr);
           setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
           setSecuritySetupPhase('error');
         }
@@ -684,23 +687,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
       const backupInfo = await crypto.getKeyBackupInfo();
       if (backupInfo) {
-        console.log('[Matrix Crypto] Key backup exists (version:', backupInfo.version, '), restoring...');
+        log.log('Key backup exists, restoring', { version: backupInfo.version });
         await crypto.restoreKeyBackup();
       } else {
         // No key backup exists on server - create one (only if none exists)
-        console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+        log.log(' No key backup exists on server, creating one...');
         try {
           await crypto.resetKeyBackup();
-          console.log('[Matrix Crypto] Key backup created successfully');
+          log.log(' Key backup created successfully');
         } catch (backupErr) {
-          console.warn('[Matrix Crypto] Failed to create key backup:', backupErr);
+          log.warn(' Failed to create key backup:', backupErr);
           // Non-fatal - continue without backup
         }
       }
 
       return true;
     } catch (err) {
-      console.error('[Matrix Crypto] Failed to restore:', err);
+      log.error(' Failed to restore:', err);
       setSecuritySetupError(err instanceof Error ? err.message : 'Invalid recovery key');
       return false;
     }
@@ -774,23 +777,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const backupInfo = await crypto.getKeyBackupInfo();
       if (backupInfo) {
-        console.log('[Matrix Crypto] Key backup exists (version:', backupInfo.version, '), restoring...');
+        log.log('Key backup exists, restoring', { version: backupInfo.version });
         await crypto.restoreKeyBackup();
       } else {
         // No key backup exists on server - create one (only if none exists)
-        console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+        log.log(' No key backup exists on server, creating one...');
         try {
           await crypto.resetKeyBackup();
-          console.log('[Matrix Crypto] Key backup created successfully');
+          log.log(' Key backup created successfully');
         } catch (backupErr) {
-          console.warn('[Matrix Crypto] Failed to create key backup:', backupErr);
+          log.warn(' Failed to create key backup:', backupErr);
           // Non-fatal - continue without backup
         }
       }
 
       return true;
     } catch (err) {
-      console.error('[Matrix Crypto] Failed to restore:', err);
+      log.error(' Failed to restore:', err);
       setSecuritySetupError(err instanceof Error ? err.message : 'Invalid passphrase');
       return false;
     }

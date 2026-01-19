@@ -411,35 +411,45 @@ export class DiscordVoiceClient extends EventEmitter {
    */
   private async handleHelpCommand(interaction: ChatInputCommandInteraction): Promise<void> {
     const embed = new EmbedBuilder()
-      .setTitle('🎙️ AppMeee Voice Bridge Help')
+      .setTitle('🎙️ AppMeee Bot Help')
       .setColor(0x5865F2)
       .setDescription(
-        'AppMeee bridges your Discord voice channels to the AppMeee web app, ' +
-        'letting you join voice calls from any device with a browser.'
+        'AppMeee bridges your Discord voice channels to the web and plays music!'
       )
       .addFields(
         {
-          name: '📋 Commands',
+          name: '🔊 Voice Bridge',
           value: [
-            '`/status` - View active voice bridges',
-            '`/join` - Bridge your current voice channel',
+            '`/join` - Bridge your voice channel to AppMeee',
             '`/leave` - Disconnect the bridge',
+            '`/status` - View active bridges',
             '`/notify on|off` - Toggle join notifications',
-            '`/invite` - Get the AppMeee invite link',
           ].join('\n'),
         },
         {
-          name: '🚀 Getting Started',
+          name: '🎵 Music',
           value: [
-            '1. Join a voice channel in Discord',
-            '2. Use `/join` to start the bridge',
-            '3. Open AppMeee in your browser',
-            '4. Click on the voice channel to connect',
+            '`/play <query>` - Play a song (YouTube URL or search)',
+            '`/pause` / `/resume` - Pause or resume playback',
+            '`/skip` - Skip current song',
+            '`/stop` - Stop and clear queue',
+            '`/queue` - Show the queue',
+            '`/nowplaying` - Show current song',
+            '`/volume <0-100>` - Set volume',
+            '`/shuffle` - Shuffle the queue',
+            '`/loop` - Toggle loop mode',
+          ].join('\n'),
+        },
+        {
+          name: '🚀 Quick Start',
+          value: [
+            '**Voice:** Join a VC → `/join` → Open AppMeee',
+            '**Music:** Join a VC → `/play lofi hip hop`',
           ].join('\n'),
         },
         {
           name: '🔗 Links',
-          value: `[AppMeee Web App](${this.APPMEEE_URL}) • [Get Started](${this.APPMEEE_SIGNUP}) • [Support Server](${this.SUPPORT_DISCORD})`,
+          value: `[AppMeee](${this.APPMEEE_URL}) • [Sign Up](${this.APPMEEE_SIGNUP}) • [Support](${this.SUPPORT_DISCORD})`,
         }
       )
       .setFooter({ text: 'AppMeee - Unified messaging for busy professionals' })

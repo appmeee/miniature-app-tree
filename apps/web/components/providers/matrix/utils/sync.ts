@@ -1,5 +1,8 @@
 import type { SyncMessage, SyncRoom } from '../types';
 import { detectBridgeType } from './bridge-detection';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('MatrixSync');
 
 // Cache of already-synced message IDs to reduce API calls
 const syncedMessages = new Set<string>();
@@ -29,7 +32,7 @@ export async function syncMessageToPrisma(message: SyncMessage, room: SyncRoom):
 
       // If room not mapped, sync the room first
       if (data.error?.includes('Room not mapped')) {
-        console.log('[Matrix] Room not mapped, syncing room first...');
+        log.log(' Room not mapped, syncing room first...');
 
         const bridgeType = detectBridgeType(room.members);
 
@@ -45,11 +48,11 @@ export async function syncMessageToPrisma(message: SyncMessage, room: SyncRoom):
 
         if (!roomSyncResponse.ok) {
           const roomError = await roomSyncResponse.json();
-          console.error('[Matrix] Room sync failed:', roomError);
+          log.error(' Room sync failed:', roomError);
           return;
         }
 
-        console.log('[Matrix] Room synced successfully, retrying message sync...');
+        log.log(' Room synced successfully, retrying message sync...');
 
         // Retry message sync
         const retryResponse = await fetch('/api/matrix/sync', {
@@ -64,11 +67,11 @@ export async function syncMessageToPrisma(message: SyncMessage, room: SyncRoom):
 
         if (!retryResponse.ok) {
           const retryError = await retryResponse.json();
-          console.error('[Matrix] Message sync retry failed:', retryError);
+          log.error(' Message sync retry failed:', retryError);
           return;
         }
       } else {
-        console.error('[Matrix] Message sync failed:', data);
+        log.error(' Message sync failed:', data);
         return;
       }
     }
@@ -76,7 +79,7 @@ export async function syncMessageToPrisma(message: SyncMessage, room: SyncRoom):
     // Add to cache after successful sync
     syncedMessages.add(message.matrixEventId);
   } catch (err) {
-    console.error('[Matrix] Sync error:', err);
+    log.error(' Sync error:', err);
   }
 }
 
@@ -97,13 +100,13 @@ export async function syncRoomToPrisma(room: SyncRoom): Promise<boolean> {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('[Matrix] Room sync failed:', error);
+      log.error(' Room sync failed:', error);
       return false;
     }
 
     return true;
   } catch (err) {
-    console.error('[Matrix] Room sync error:', err);
+    log.error(' Room sync error:', err);
     return false;
   }
 }
@@ -127,11 +130,11 @@ export async function deleteStaleRoomMappings(roomIds: string[]): Promise<number
       console.log(`[Matrix] Cleaned up ${result.deleted} stale room mappings`);
       return result.deleted;
     } else {
-      console.error('[Matrix] Failed to delete stale mappings:', await response.text());
+      log.error(' Failed to delete stale mappings:', await response.text());
       return 0;
     }
   } catch (err) {
-    console.error('[Matrix] Failed to delete stale room mappings:', err);
+    log.error(' Failed to delete stale room mappings:', err);
     return 0;
   }
 }
