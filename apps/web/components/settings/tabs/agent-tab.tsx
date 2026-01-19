@@ -117,6 +117,20 @@ export function AgentTab() {
 
   const [isInitializing, setIsInitializing] = React.useState(false)
 
+  // Local state for sliders to avoid lag from API calls on every change
+  const [localMinConfidence, setLocalMinConfidence] = React.useState<number | null>(null)
+  const [localAutoApproval, setLocalAutoApproval] = React.useState<number | null>(null)
+
+  // Sync local state when settings load
+  React.useEffect(() => {
+    if (settings?.minConfidenceThreshold !== undefined && localMinConfidence === null) {
+      setLocalMinConfidence(settings.minConfidenceThreshold * 100)
+    }
+    if (settings?.autoApprovalThreshold !== undefined && localAutoApproval === null) {
+      setLocalAutoApproval(settings.autoApprovalThreshold * 100)
+    }
+  }, [settings?.minConfidenceThreshold, settings?.autoApprovalThreshold, localMinConfidence, localAutoApproval])
+
   const handleInitialize = async () => {
     setIsInitializing(true)
     try {
@@ -376,17 +390,25 @@ export function AgentTab() {
                 </Tooltip>
               </div>
               <Badge variant="outline">
-                {Math.round((settings.minConfidenceThreshold ?? 0.85) * 100)}%
+                {Math.round(localMinConfidence ?? (settings.minConfidenceThreshold ?? 0.85) * 100)}%
               </Badge>
             </div>
             <input
               type="range"
               min="50"
               max="95"
-              value={(settings.minConfidenceThreshold ?? 0.85) * 100}
-              onChange={(e) =>
-                handleThresholdChange('minConfidenceThreshold', parseInt(e.target.value) / 100)
-              }
+              value={localMinConfidence ?? (settings.minConfidenceThreshold ?? 0.85) * 100}
+              onChange={(e) => setLocalMinConfidence(parseInt(e.target.value))}
+              onPointerUp={() => {
+                if (localMinConfidence !== null) {
+                  handleThresholdChange('minConfidenceThreshold', localMinConfidence / 100)
+                }
+              }}
+              onMouseUp={() => {
+                if (localMinConfidence !== null) {
+                  handleThresholdChange('minConfidenceThreshold', localMinConfidence / 100)
+                }
+              }}
               className="w-full accent-primary"
             />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
@@ -409,17 +431,25 @@ export function AgentTab() {
                 </Tooltip>
               </div>
               <Badge variant="outline">
-                {Math.round((settings.autoApprovalThreshold ?? 0.95) * 100)}%
+                {Math.round(localAutoApproval ?? (settings.autoApprovalThreshold ?? 0.95) * 100)}%
               </Badge>
             </div>
             <input
               type="range"
               min="70"
               max="99"
-              value={(settings.autoApprovalThreshold ?? 0.95) * 100}
-              onChange={(e) =>
-                handleThresholdChange('autoApprovalThreshold', parseInt(e.target.value) / 100)
-              }
+              value={localAutoApproval ?? (settings.autoApprovalThreshold ?? 0.95) * 100}
+              onChange={(e) => setLocalAutoApproval(parseInt(e.target.value))}
+              onPointerUp={() => {
+                if (localAutoApproval !== null) {
+                  handleThresholdChange('autoApprovalThreshold', localAutoApproval / 100)
+                }
+              }}
+              onMouseUp={() => {
+                if (localAutoApproval !== null) {
+                  handleThresholdChange('autoApprovalThreshold', localAutoApproval / 100)
+                }
+              }}
               className="w-full accent-primary"
             />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
