@@ -38,6 +38,17 @@ interface UserConnection {
   createdAt: Date;
 }
 
+// Cache Discord clients for faster reconnects (don't re-login every time)
+interface CachedClient {
+  client: Client;
+  matrixUserId: string;
+  lastUsed: Date;
+  destroyTimeout?: NodeJS.Timeout;
+}
+
+// Keep clients alive for 5 minutes after disconnect
+const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export interface UserVoiceEvents {
   userConnected: (userId: string, guildId: string, channelId: string) => void;
   userDisconnected: (userId: string, guildId: string, channelId: string) => void;
@@ -49,9 +60,103 @@ export interface UserVoiceEvents {
  */
 export class UserVoiceManager extends EventEmitter {
   private userConnections: Map<string, UserConnection> = new Map();
+  private clientCache: Map<string, CachedClient> = new Map();
 
   constructor() {
     super();
+  }
+
+  /**
+   * Get or create a Discord client for a user.
+   * Reuses cached clients for faster reconnects.
+   */
+  private async getOrCreateClient(
+    appUserId: string,
+    matrixUserId: string,
+    token: string
+  ): Promise<Client> {
+    // Check cache first
+    const cached = this.clientCache.get(appUserId);
+    if (cached && cached.client.isReady()) {
+      console.log(`[UserVoice] ⚡ Reusing cached Discord client for ${appUserId}`);
+      // Clear any pending destroy timeout
+      if (cached.destroyTimeout) {
+        clearTimeout(cached.destroyTimeout);
+        cached.destroyTimeout = undefined;
+      }
+      cached.lastUsed = new Date();
+      return cached.client;
+    }
+
+    // Create new client
+    console.log(`[UserVoice] Creating new Discord client for ${appUserId}...`);
+    const client = new Client({
+      intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildVoiceStates,
+      ],
+      rest: {
+        authPrefix: '' as 'Bot',
+      },
+      ws: {
+        // @ts-expect-error - identifyProperties added via patch
+        identifyProperties: {
+          browser: 'Chrome',
+          device: '',
+          os: 'Windows',
+        },
+      },
+    });
+
+    await client.login(token);
+
+    // Wait for ready
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Login timeout')), 15000);
+      client.once('ready', () => {
+        clearTimeout(timeout);
+        resolve();
+      });
+      client.once('error', (err: Error) => {
+        clearTimeout(timeout);
+        reject(err);
+      });
+    });
+
+    console.log(`[UserVoice] Logged in as ${client.user?.tag}`);
+
+    // Cache the client
+    this.clientCache.set(appUserId, {
+      client,
+      matrixUserId,
+      lastUsed: new Date(),
+    });
+
+    return client;
+  }
+
+  /**
+   * Schedule a cached client for destruction after TTL.
+   */
+  private scheduleCacheCleanup(appUserId: string): void {
+    const cached = this.clientCache.get(appUserId);
+    if (!cached) return;
+
+    // Clear existing timeout if any
+    if (cached.destroyTimeout) {
+      clearTimeout(cached.destroyTimeout);
+    }
+
+    // Schedule destruction
+    cached.destroyTimeout = setTimeout(() => {
+      console.log(`[UserVoice] Cache TTL expired, destroying client for ${appUserId}`);
+      try {
+        cached.client.destroy();
+      } catch {
+        // Ignore
+      }
+      this.clientCache.delete(appUserId);
+    }, CLIENT_CACHE_TTL_MS);
   }
 
   /**
@@ -118,48 +223,10 @@ export class UserVoiceManager extends EventEmitter {
       await this.disconnect(appUserId);
     }
 
-    // Create new client for this user with user token configuration
-    // Uses patched discord.js that:
-    // 1. Allows custom identifyProperties for the gateway IDENTIFY payload
-    // 2. Uses empty authPrefix so Authorization header is just the token (no "Bot " prefix)
-    const client = new Client({
-      intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildVoiceStates,
-      ],
-      // REST options - empty authPrefix for user tokens
-      rest: {
-        authPrefix: '' as 'Bot', // Type cast needed, but value is empty string
-      },
-      // WebSocket options - custom identify properties to look like a real client
-      ws: {
-        // @ts-expect-error - identifyProperties added via patch
-        identifyProperties: {
-          browser: 'Chrome',
-          device: '',
-          os: 'Windows',
-        },
-      },
-    });
-
+    // Get or create Discord client (cached for faster reconnects)
+    let client: Client;
     try {
-      console.log(`[UserVoice] Logging in as user for ${appUserId}...`);
-      await client.login(token);
-
-      // Wait for client to be ready
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Login timeout')), 15000);
-        client.once('ready', () => {
-          clearTimeout(timeout);
-          resolve();
-        });
-        client.once('error', (err: Error) => {
-          clearTimeout(timeout);
-          reject(err);
-        });
-      });
-
-      console.log(`[UserVoice] Logged in as ${client.user?.tag}`);
+      client = await this.getOrCreateClient(appUserId, matrixUserId, token);
 
       // Fetch guild and channel
       const guild = await client.guilds.fetch(guildId);
@@ -232,12 +299,8 @@ export class UserVoiceManager extends EventEmitter {
     } catch (error) {
       console.error('[UserVoice] Failed to connect user:', appUserId, error);
 
-      // Cleanup on error
-      try {
-        await client.destroy();
-      } catch {
-        // Ignore cleanup errors
-      }
+      // Schedule cache cleanup on error (don't destroy immediately)
+      this.scheduleCacheCleanup(appUserId);
 
       return {
         success: false,
@@ -249,12 +312,13 @@ export class UserVoiceManager extends EventEmitter {
 
   /**
    * Disconnect a user from voice.
+   * Keeps Discord client cached for faster reconnects.
    */
   async disconnect(appUserId: string): Promise<void> {
     const userConnection = this.userConnections.get(appUserId);
     if (!userConnection) return;
 
-    const { client, connection, audioForwarder, guildId, channelId } = userConnection;
+    const { connection, audioForwarder, guildId, channelId } = userConnection;
 
     console.log('[UserVoice] Disconnecting user:', appUserId);
 
@@ -263,10 +327,12 @@ export class UserVoiceManager extends EventEmitter {
       if (audioForwarder) {
         await audioForwarder.disconnect();
       }
+      // Destroy voice connection but keep client alive
       if (connection) {
         connection.destroy();
       }
-      await client.destroy();
+      // Schedule client cleanup after TTL (not immediate)
+      this.scheduleCacheCleanup(appUserId);
     } catch (error) {
       console.error('[UserVoice] Error disconnecting user:', appUserId, error);
     }
@@ -282,17 +348,18 @@ export class UserVoiceManager extends EventEmitter {
     const userConnection = this.userConnections.get(appUserId);
     if (!userConnection) return;
 
-    const { guildId, channelId, client, audioForwarder } = userConnection;
+    const { guildId, channelId, audioForwarder } = userConnection;
 
     console.log(`[UserVoice] User ${appUserId} disconnected unexpectedly`);
 
-    // Cleanup
+    // Cleanup voice but keep client cached
     try {
       // Disconnect audio forwarder first (fire and forget)
       if (audioForwarder) {
         audioForwarder.disconnect().catch(() => {});
       }
-      client.destroy();
+      // Schedule client cleanup after TTL
+      this.scheduleCacheCleanup(appUserId);
     } catch {
       // Ignore
     }
@@ -326,15 +393,28 @@ export class UserVoiceManager extends EventEmitter {
   }
 
   /**
-   * Cleanup all connections.
+   * Cleanup all connections and cached clients.
    */
   async cleanup(): Promise<void> {
-    console.log(`[UserVoice] Cleaning up ${this.userConnections.size} user connections`);
+    console.log(`[UserVoice] Cleaning up ${this.userConnections.size} user connections and ${this.clientCache.size} cached clients`);
 
     const disconnectPromises = Array.from(this.userConnections.keys()).map((userId) =>
       this.disconnect(userId)
     );
 
     await Promise.all(disconnectPromises);
+
+    // Destroy all cached clients immediately
+    for (const [, cached] of this.clientCache) {
+      if (cached.destroyTimeout) {
+        clearTimeout(cached.destroyTimeout);
+      }
+      try {
+        cached.client.destroy();
+      } catch {
+        // Ignore
+      }
+    }
+    this.clientCache.clear();
   }
 }
