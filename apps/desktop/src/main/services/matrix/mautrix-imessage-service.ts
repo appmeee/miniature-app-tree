@@ -132,31 +132,55 @@ export class MautrixImessageService extends EventEmitter {
   /**
    * Check and request contacts permission
    * Emits event if permission is denied so UI can show instructions
+   * Only prompts once per session to avoid repeatedly opening System Preferences
    */
   private async checkAndRequestContactsPermission(): Promise<void> {
+    // Check if we've already prompted in this session or user acknowledged
+    const alreadyPrompted = this.store.get('contactsPermissionPrompted', false);
+    const userAcknowledged = this.store.get('contactsPermissionAcknowledged', false);
+
+    if (userAcknowledged) {
+      console.log('[Mautrix iMessage] Contacts permission already acknowledged by user');
+      return;
+    }
+
     const authManager = new MacAuthManager();
     const hasAccess = await authManager.checkContactsAccess();
 
-    if (!hasAccess) {
-      console.log('[Mautrix iMessage] Contacts permission not granted, requesting...');
-
-      // Request permission (triggers system dialog or opens preferences)
-      const granted = await authManager.requestContactsAccess();
-
-      if (!granted) {
-        // Emit event so UI can show instructions
-        this.emit('permission:contacts-required', {
-          message: 'Contacts access is needed to match iMessage contacts with names.',
-          instructions: [
-            '1. Open System Settings',
-            '2. Go to Privacy & Security → Contacts',
-            '3. Enable access for AppMeee',
-            '4. Restart the app',
-          ],
-        });
-      }
-    } else {
+    if (hasAccess) {
       console.log('[Mautrix iMessage] Contacts permission already granted');
+      // Mark as acknowledged so we don't check again
+      this.store.set('contactsPermissionAcknowledged', true);
+      return;
+    }
+
+    // Only prompt once per app installation to avoid annoying the user
+    if (alreadyPrompted) {
+      console.log('[Mautrix iMessage] Contacts permission not granted, but already prompted user');
+      return;
+    }
+
+    console.log('[Mautrix iMessage] Contacts permission not granted, requesting...');
+
+    // Mark that we've prompted (so we don't keep opening System Preferences)
+    this.store.set('contactsPermissionPrompted', true);
+
+    // Request permission (triggers system dialog or opens preferences)
+    const granted = await authManager.requestContactsAccess();
+
+    if (granted) {
+      this.store.set('contactsPermissionAcknowledged', true);
+    } else {
+      // Emit event so UI can show instructions
+      this.emit('permission:contacts-required', {
+        message: 'Contacts access is needed to match iMessage contacts with names.',
+        instructions: [
+          '1. Open System Settings',
+          '2. Go to Privacy & Security → Contacts',
+          '3. Enable access for AppMeee',
+          '4. Restart the app',
+        ],
+      });
     }
   }
 
