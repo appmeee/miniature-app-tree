@@ -208,10 +208,12 @@ export class UserAudioForwarder extends EventEmitter {
     const receiver = this.discordConnection.receiver;
 
     // Subscribe to the user's audio stream
+    // Use longer silence duration (5s) to handle music bots and continuous audio
+    // Short durations cause rapid stream reconnections during natural audio gaps
     const stream = receiver.subscribe(userId, {
       end: {
         behavior: 1, // EndBehaviorType.AfterSilence
-        duration: 1000,
+        duration: 5000, // 5 seconds - handles music gaps better
       },
     });
 
