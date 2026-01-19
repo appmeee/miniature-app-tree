@@ -47,6 +47,7 @@ model User {
   preferences         UserPreferences?
   agentSettings       AgentSettings?
   voiceCalls          VoiceCall[]
+  aiUsageRecords      AiUsageRecord[]
 }
 
 model Account {
@@ -1024,4 +1025,23 @@ model VoiceCallParticipant {
   @@index([callId])
   @@index([platform])
   @@index([identifier])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AI USAGE TRACKING - Separate billing for Email vs Messaging AI operations
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AiUsageRecord {
+  id          String   @id @default(cuid())
+  userId      String
+  category    String   // 'email' | 'messaging'
+  operation   String   // 'prioritize' | 'summarize' | 'categorize' | 'smart_reply'
+  tokensUsed  Int?     // Optional token tracking for future cost analysis
+  date        DateTime @db.Date // Date only, for daily aggregation
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, category, date])
+  @@index([userId, date])
 }

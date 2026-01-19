@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import { randomUUID } from 'crypto';
 import type { DiscordVoiceClient } from './discord-voice.js';
 import type { LiveKitService } from './livekit.js';
 import type { VoiceSession, VoiceParticipant } from './types.js';
@@ -95,7 +96,8 @@ export class VoiceBridge extends EventEmitter {
    * Generate a unique session ID
    */
   private generateSessionId(): string {
-    return `vs_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    // Use crypto.randomUUID() for cryptographically secure random IDs
+    return `vs_${Date.now()}_${randomUUID().split('-')[0]}`;
   }
 
   /**

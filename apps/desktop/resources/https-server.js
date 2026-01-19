@@ -21,8 +21,8 @@ const certPath = path.join(certsDir, 'localhost.crt');
 
 // Check if certs exist
 if (!fs.existsSync(keyPath) || !fs.existsSync(certPath)) {
-  console.error('SSL certificates not found at:', certsDir);
-  console.error('Expected:', keyPath, certPath);
+  // Log error without exposing full paths (security best practice)
+  console.error('[HTTPS Server] SSL certificates not found. Ensure certs are bundled in the app.');
   process.exit(1);
 }
 

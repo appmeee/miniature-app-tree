@@ -33,6 +33,11 @@ import { categorizeMessage, type Message as AIMessage } from '@/lib/ai/gemini-se
 
 import { getUserLimits } from '@/lib/billing/subscription';
 import type { PlanLimits } from '@/lib/billing/plans';
+import {
+  checkQuotaByChannel,
+  recordAiUsageByChannel,
+  getAiCategory,
+} from '@/lib/billing/usage';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ANALYSIS THROTTLING & RATE LIMITING
@@ -97,6 +102,14 @@ async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
       aiAnalysesPerHour: DEFAULT_MAX_ANALYSES_PER_HOUR,
       aiAnalysesPerDay: 50,
       conversationThrottleMinutes: 5,
+      // Category-specific AI limits (free tier defaults)
+      emailAiAnalysesPerHour: 5,
+      emailAiAnalysesPerDay: 25,
+      emailSummarizationEnabled: false,
+      messageAiAnalysesPerHour: 20,
+      messageAiAnalysesPerDay: 100,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: false,
       accountsPerIntegration: {
         discord: 1, slack: 1, gmail: 1, outlook: 1, teams: 0,
         googlemessages: 0, googlevoice: 0, linkedin: 0,
@@ -667,24 +680,38 @@ export class AgentOrchestrator {
     }
 
     const conversationId = event.source?.conversationId;
+    const platform = event.source?.platform;
 
     // OPTIMIZATION 1: Check if conversation was recently analyzed (throttle - plan-based)
     if (conversationId && await this.isConversationThrottled(conversationId, event.userId)) {
       return;
     }
 
-    // OPTIMIZATION 2: Check user's hourly rate limit (plan-based)
+    // OPTIMIZATION 2: Check category-specific quota (email vs messaging)
+    if (platform) {
+      const category = getAiCategory(platform);
+      const quotaResult = await checkQuotaByChannel(event.userId, platform);
+
+      if (!quotaResult.allowed) {
+        console.log(`[Orchestrator] ${category} quota exceeded for user ${event.userId}: ${quotaResult.reason}`);
+        return;
+      }
+
+      console.log(`[Orchestrator] ${category} quota check passed: ${quotaResult.used}/${quotaResult.limit} used today`);
+    }
+
+    // OPTIMIZATION 3: Check legacy user's hourly rate limit (plan-based) - fallback
     if (!await this.checkUserAnalysisRateLimit(event.userId)) {
       return;
     }
 
-    // OPTIMIZATION 3: Check if message is relevant enough to analyze
+    // OPTIMIZATION 4: Check if message is relevant enough to analyze
     if (!this.isMessageRelevantForAnalysis(event, context)) {
       console.log('[Orchestrator] Skipping analysis - message not relevant');
       return;
     }
 
-    // OPTIMIZATION 4: Check message age (only analyze recent messages - plan-based)
+    // OPTIMIZATION 5: Check message age (only analyze recent messages - plan-based)
     const messageTimestamp = event.payload?.timestamp;
     if (messageTimestamp) {
       const limits = await getCachedUserLimits(event.userId);
@@ -724,6 +751,11 @@ export class AgentOrchestrator {
         const { prioritizeCapability } = await import('../capabilities/prioritize');
         analysisResults.priority = await prioritizeCapability.execute({ event }, context);
         console.log('[Orchestrator] Priority analysis complete:', analysisResults.priority?.priority);
+
+        // Record usage for priority analysis (category-specific billing)
+        if (platform) {
+          await recordAiUsageByChannel(event.userId, platform, 'prioritize');
+        }
       } catch (error) {
         console.error('[Orchestrator] Priority analysis failed:', error);
       }
@@ -741,6 +773,11 @@ export class AgentOrchestrator {
         };
         analysisResults.category = await categorizeMessage(aiMessage);
         console.log('[Orchestrator] Categorization complete:', analysisResults.category);
+
+        // Record usage for categorization (category-specific billing)
+        if (platform) {
+          await recordAiUsageByChannel(event.userId, platform, 'categorize');
+        }
       } catch (error) {
         console.error('[Orchestrator] Categorization failed:', error);
       }
@@ -790,6 +827,11 @@ export class AgentOrchestrator {
         const { summarizeCapability } = await import('../capabilities/summarize');
         analysisResults.summary = await summarizeCapability.execute({ event }, context);
         console.log('[Orchestrator] Summary analysis complete');
+
+        // Record usage for summarization (category-specific billing)
+        if (platform) {
+          await recordAiUsageByChannel(event.userId, platform, 'summarize');
+        }
       } catch (error) {
         console.error('[Orchestrator] Summary analysis failed:', error);
       }

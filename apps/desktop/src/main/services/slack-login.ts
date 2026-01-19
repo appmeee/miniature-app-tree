@@ -176,11 +176,27 @@ export class SlackLoginService extends EventEmitter {
           }
         });
 
+        // Helper to safely check if a hostname matches an allowed domain
+        const isAllowedHost = (hostname: string, allowedDomain: string): boolean => {
+          return hostname === allowedDomain || hostname.endsWith(`.${allowedDomain}`);
+        };
+
+        // Allowed domains for Slack login flow
+        const allowedDomains = ['slack.com', 'google.com', 'apple.com'];
+        const isAllowedUrl = (urlStr: string): boolean => {
+          try {
+            const parsedUrl = new URL(urlStr);
+            return allowedDomains.some(domain => isAllowedHost(parsedUrl.hostname, domain));
+          } catch {
+            return false;
+          }
+        };
+
         // Handle new window requests - keep them in this window instead of opening Safari
         this.loginWindow.webContents.setWindowOpenHandler(({ url }) => {
-          console.log(`[Slack Login] New window requested: ${url}`);
+          console.log('[Slack Login] New window requested');
           // Load the URL in the same window instead of opening a new one
-          if (url.includes('slack.com')) {
+          if (isAllowedUrl(url)) {
             this.loginWindow?.loadURL(url);
           }
           return { action: 'deny' };
@@ -188,10 +204,10 @@ export class SlackLoginService extends EventEmitter {
 
         // Prevent navigation to external URLs from opening Safari
         this.loginWindow.webContents.on('will-navigate', (event, url) => {
-          console.log(`[Slack Login] Will navigate to: ${url}`);
-          // Allow Slack URLs, block others
-          if (!url.includes('slack.com') && !url.includes('google.com') && !url.includes('apple.com')) {
-            console.log(`[Slack Login] Blocking external navigation to: ${url}`);
+          console.log('[Slack Login] Navigation requested');
+          // Allow Slack and OAuth provider URLs, block others
+          if (!isAllowedUrl(url)) {
+            console.log('[Slack Login] Blocking external navigation');
             event.preventDefault();
           }
         });

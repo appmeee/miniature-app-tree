@@ -7,8 +7,9 @@
   // Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
   const api = typeof browser !== 'undefined' ? browser : chrome;
 
-  // Don't run on non-discord pages
-  if (!window.location.hostname.includes('discord.com')) return;
+  // Don't run on non-Discord pages (proper hostname validation)
+  const hostname = window.location.hostname;
+  if (hostname !== 'discord.com' && !hostname.endsWith('.discord.com')) return;
 
   // Extract token from localStorage (Discord stores it differently)
   function getDiscordToken() {
