@@ -108,24 +108,50 @@ export function decodeHtmlEntities(html: string): string {
 export function isHtmlContent(content: string): boolean {
   if (!content || typeof content !== 'string') return false;
 
+  // Trim whitespace for more reliable detection
+  const trimmed = content.trim();
+  if (!trimmed) return false;
+
   // Check for HTML entities first - if present, content might be HTML-encoded
-  const hasHtmlEntities = /&lt;|&gt;|&amp;|&nbsp;/.test(content);
+  const hasHtmlEntities = /&lt;|&gt;|&amp;|&nbsp;|&quot;/.test(trimmed);
 
   // If content has HTML entities, decode and check
-  const contentToCheck = hasHtmlEntities ? decodeHtmlEntities(content) : content;
+  const contentToCheck = hasHtmlEntities ? decodeHtmlEntities(trimmed) : trimmed;
+
+  // Quick check: if content starts with < and contains >, likely HTML
+  if (contentToCheck.startsWith('<') && contentToCheck.includes('>')) {
+    // Verify it's an actual tag, not just random < > characters
+    if (/^<[a-z!][^>]*>/i.test(contentToCheck)) {
+      return true;
+    }
+  }
 
   // Check for common HTML indicators
   const htmlPatterns = [
-    /<!DOCTYPE\s+html/i,
+    /<!DOCTYPE/i,                    // Any DOCTYPE
     /<html[\s>]/i,
     /<body[\s>]/i,
+    /<head[\s>]/i,
     /<table[\s>]/i,
     /<div[\s>]/i,
+    /<div\s+[^>]*>/i,                // div with attributes like <div dir="auto">
+    /<span[\s>]/i,
     /<p[\s>]/i,
+    /<p\s+[^>]*>/i,                  // p with attributes
     /<br\s*\/?>/i,
     /<img[\s>]/i,
     /<a\s+href/i,
     /<style[\s>]/i,
+    /<blockquote[\s>]/i,
+    /<ul[\s>]/i,
+    /<ol[\s>]/i,
+    /class="[^"]*gmail[^"]*"/i,      // Gmail-specific classes
+    /class='[^']*gmail[^']*'/i,
+    /<\/div>/i,                      // Closing tags indicate HTML
+    /<\/p>/i,
+    /<\/span>/i,
+    /<\/a>/i,
+    /<\/table>/i,
   ];
 
   return htmlPatterns.some(pattern => pattern.test(contentToCheck));
