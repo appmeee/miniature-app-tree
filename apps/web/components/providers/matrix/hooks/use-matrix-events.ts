@@ -23,6 +23,8 @@ export interface MessageNotification {
   roomName?: string;
   bridgeType?: string;
   isEncrypted: boolean;
+  isMention: boolean;
+  isDirectMessage: boolean;
 }
 
 export interface ReactionNotification {
@@ -183,6 +185,32 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const bridgeType = detectBridgeType(members.map((m: any) => ({ userId: m.userId, displayName: m.name })));
 
+        // Detect if current user is mentioned
+        const myUserId = client.getUserId() || '';
+        const myDisplayName = client.getUser(myUserId)?.displayName || '';
+        const messageBody = content.body?.toLowerCase() || '';
+
+        // Check m.mentions standard (MSC3952) - Matrix standard mention format
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mentions = content['m.mentions'] as { user_ids?: string[] } | undefined;
+        const hasMentionsField = mentions?.user_ids?.includes(myUserId);
+
+        // Check text-based mentions:
+        // - Matrix user ID: @user:server.com
+        // - Display name: @displayname (case insensitive)
+        // - Bridge puppet ID pattern: @discord_123:server, @slack_123:server, etc.
+        const myUserIdLower = myUserId.toLowerCase();
+        const myLocalPart = myUserId.split(':')[0]?.toLowerCase() || '';
+        const hasTextMention =
+          messageBody.includes(myUserIdLower) ||
+          messageBody.includes(myLocalPart) ||
+          (myDisplayName && messageBody.includes(`@${myDisplayName.toLowerCase()}`));
+
+        const isMention = hasMentionsField || hasTextMention;
+
+        // Check if this is a direct message (2 members)
+        const isDirectMessage = room?.getJoinedMemberCount?.() === 2;
+
         callbacks.onNewMessage({
           roomId,
           eventId,
@@ -192,6 +220,8 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
           roomName: room?.name,
           bridgeType: bridgeType || undefined,
           isEncrypted: wasEncrypted || event.isEncrypted?.() || false,
+          isMention,
+          isDirectMessage,
         });
       }
 

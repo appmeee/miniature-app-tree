@@ -138,6 +138,8 @@ export interface NewMessageNotification {
   roomName?: string;
   bridgeType?: string;
   isEncrypted: boolean;
+  isMention: boolean;
+  isDirectMessage: boolean;
 }
 
 // Messages context
