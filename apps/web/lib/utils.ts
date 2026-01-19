@@ -7,6 +7,19 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Get the base URL for the application.
+ * Uses NEXTAUTH_URL in production, falls back to local.appmeee.com in development.
+ */
+export function getBaseUrl(): string {
+  // Server-side: use environment variable
+  if (typeof window === 'undefined') {
+    return process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000'
+  }
+  // Client-side: use current origin
+  return window.location.origin
+}
+
+/**
  * Safely convert HTML to plain text for preview display.
  * Uses DOMPurify for safe parsing, avoiding regex-based HTML stripping.
  *

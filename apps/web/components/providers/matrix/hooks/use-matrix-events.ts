@@ -263,7 +263,10 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
     sdk: typeof import('matrix-js-sdk'),
     callbacks: EventCallbacks
   ) => {
-    const bridgeBotPrefixes = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+    const bridgeBotPrefixes = [
+      '@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:',
+      '@telegrambot:', '@imessagebot:', '@gmessagesbot:', '@gvoicebot:', '@linkedinbot:'
+    ];
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     client.on(sdk.RoomMemberEvent.Membership, async (event: any, member: any) => {

@@ -6,6 +6,9 @@ import { Analytics } from "@vercel/analytics/react";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { HomeStructuredData } from "@/components/seo/structured-data";
 
+// Base URL from environment (set at build time)
+const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
+
 // Only load Vercel Analytics in production on Vercel
 const isVercel = process.env.VERCEL === '1';
 
@@ -21,7 +24,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://appmeee.com'),
+  metadataBase: new URL(baseUrl),
   title: {
     default: "AppMeee - All Your Messages in One Unified Inbox | Gmail, Slack, Discord, WhatsApp",
     template: "%s | AppMeee",
@@ -43,7 +46,7 @@ export const metadata: Metadata = {
   ],
 
   // Authors and creator
-  authors: [{ name: 'AppMeee Team', url: 'https://appmeee.com' }],
+  authors: [{ name: 'AppMeee Team', url: baseUrl }],
   creator: 'AppMeee',
   publisher: 'AppMeee',
 
@@ -62,13 +65,13 @@ export const metadata: Metadata = {
 
   // Alternate languages
   alternates: {
-    canonical: 'https://appmeee.com',
+    canonical: baseUrl,
     languages: {
-      'en': 'https://appmeee.com/en',
-      'es': 'https://appmeee.com/es',
-      'fr': 'https://appmeee.com/fr',
-      'de': 'https://appmeee.com/de',
-      'ja': 'https://appmeee.com/ja',
+      'en': `${baseUrl}/en`,
+      'es': `${baseUrl}/es`,
+      'fr': `${baseUrl}/fr`,
+      'de': `${baseUrl}/de`,
+      'ja': `${baseUrl}/ja`,
     },
   },
 
@@ -76,7 +79,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://appmeee.com',
+    url: baseUrl,
     siteName: 'AppMeee',
     title: 'AppMeee - All Your Messages in One Unified Inbox',
     description: 'Combine Gmail, Slack, Discord, WhatsApp & more into one smart inbox. AI-powered prioritization. Free for Mac, Windows & Linux.',
