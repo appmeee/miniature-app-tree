@@ -242,3 +242,58 @@ export async function hasFeatureAccess(
       return false;
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CATEGORY-SPECIFIC AI LIMITS
+// ═══════════════════════════════════════════════════════════════════════════
+
+export type AiCategory = 'email' | 'messaging';
+
+export interface CategoryLimits {
+  hourlyLimit: number;
+  dailyLimit: number;
+  prioritizationEnabled: boolean;
+  summarizationEnabled: boolean;
+}
+
+/**
+ * Get AI limits for a specific category (email or messaging)
+ */
+export async function getCategoryLimits(
+  userId: string,
+  category: AiCategory
+): Promise<CategoryLimits> {
+  const limits = await getUserLimits(userId);
+
+  if (category === 'email') {
+    return {
+      hourlyLimit: limits.emailAiAnalysesPerHour,
+      dailyLimit: limits.emailAiAnalysesPerDay,
+      prioritizationEnabled: true, // Email always has prioritization
+      summarizationEnabled: limits.emailSummarizationEnabled,
+    };
+  }
+
+  // Messaging category
+  return {
+    hourlyLimit: limits.messageAiAnalysesPerHour,
+    dailyLimit: limits.messageAiAnalysesPerDay,
+    prioritizationEnabled: limits.messagePrioritizationEnabled,
+    summarizationEnabled: limits.messageSummarizationEnabled,
+  };
+}
+
+/**
+ * Check if a specific AI feature is enabled for a category
+ */
+export async function isCategoryFeatureEnabled(
+  userId: string,
+  category: AiCategory,
+  feature: 'prioritization' | 'summarization'
+): Promise<boolean> {
+  const categoryLimits = await getCategoryLimits(userId, category);
+
+  return feature === 'prioritization'
+    ? categoryLimits.prioritizationEnabled
+    : categoryLimits.summarizationEnabled;
+}

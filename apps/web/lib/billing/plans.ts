@@ -8,10 +8,21 @@
 export type PlanId = 'free' | 'pro' | 'business' | 'enterprise';
 
 export interface PlanLimits {
-  // AI Analysis limits
+  // Legacy unified AI limits (deprecated - use category-specific limits below)
   aiAnalysesPerHour: number;
   aiAnalysesPerDay: number;
   conversationThrottleMinutes: number; // How often same conversation can be re-analyzed
+
+  // Email AI limits (Gmail, Outlook - longer content, higher cost per analysis)
+  emailAiAnalysesPerHour: number;
+  emailAiAnalysesPerDay: number;
+  emailSummarizationEnabled: boolean;
+
+  // Messaging AI limits (Discord, Slack, iMessage, etc. - shorter content, lower cost)
+  messageAiAnalysesPerHour: number;
+  messageAiAnalysesPerDay: number;
+  messagePrioritizationEnabled: boolean;
+  messageSummarizationEnabled: boolean;
 
   // Per-Integration Account Limits
   // Users can connect multiple accounts per platform based on their plan
@@ -100,6 +111,17 @@ export const PLANS: Record<PlanId, Plan> = {
       aiAnalysesPerDay: 50,
       conversationThrottleMinutes: 30, // Only re-analyze every 30 min
 
+      // Email AI limits (conservative for free tier)
+      emailAiAnalysesPerHour: 5,
+      emailAiAnalysesPerDay: 25,
+      emailSummarizationEnabled: false,
+
+      // Messaging AI limits (more generous - lower cost per analysis)
+      messageAiAnalysesPerHour: 20,
+      messageAiAnalysesPerDay: 100,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: false,
+
       // Per-integration account limits (1 account each for free)
       accountsPerIntegration: {
         discord: 1,
@@ -174,6 +196,17 @@ export const PLANS: Record<PlanId, Plan> = {
       aiAnalysesPerHour: 60,
       aiAnalysesPerDay: 500,
       conversationThrottleMinutes: 5,
+
+      // Email AI limits (generous for professionals)
+      emailAiAnalysesPerHour: 30,
+      emailAiAnalysesPerDay: 250,
+      emailSummarizationEnabled: true,
+
+      // Messaging AI limits (high volume for active users)
+      messageAiAnalysesPerHour: 120,
+      messageAiAnalysesPerDay: 1000,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: true,
 
       // Pro gets 3 accounts per platform
       accountsPerIntegration: {
@@ -251,6 +284,17 @@ export const PLANS: Record<PlanId, Plan> = {
       aiAnalysesPerDay: 2000,
       conversationThrottleMinutes: 2,
 
+      // Email AI limits (high volume for business teams)
+      emailAiAnalysesPerHour: 100,
+      emailAiAnalysesPerDay: 1000,
+      emailSummarizationEnabled: true,
+
+      // Messaging AI limits (very high volume for team communication)
+      messageAiAnalysesPerHour: 400,
+      messageAiAnalysesPerDay: 4000,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: true,
+
       // Business gets 10 accounts per platform
       accountsPerIntegration: {
         discord: 10,
@@ -324,6 +368,17 @@ export const PLANS: Record<PlanId, Plan> = {
       aiAnalysesPerHour: 1000,
       aiAnalysesPerDay: 10000,
       conversationThrottleMinutes: 1,
+
+      // Email AI limits (enterprise scale)
+      emailAiAnalysesPerHour: 500,
+      emailAiAnalysesPerDay: 5000,
+      emailSummarizationEnabled: true,
+
+      // Messaging AI limits (enterprise scale)
+      messageAiAnalysesPerHour: 2000,
+      messageAiAnalysesPerDay: 20000,
+      messagePrioritizationEnabled: true,
+      messageSummarizationEnabled: true,
 
       // Enterprise gets unlimited accounts
       accountsPerIntegration: {

@@ -1152,32 +1152,71 @@ app.on('web-contents-created', (_, contents) => {
     'appleid.apple.com',
   ];
 
+  // Helper to safely check if a hostname matches an allowed domain
+  // Uses exact match or subdomain match (e.g., "sub.discord.com" matches "discord.com")
+  const isAllowedHost = (hostname: string, allowedDomain: string): boolean => {
+    return hostname === allowedDomain || hostname.endsWith(`.${allowedDomain}`);
+  };
+
+  // Helper to check if URL is from our app
+  const isAppUrl = (urlStr: string): boolean => {
+    try {
+      const url = new URL(urlStr);
+      return isAllowedHost(url.hostname, 'appmeee.com') ||
+             url.hostname === 'localhost' ||
+             url.hostname === 'local.appmeee.com';
+    } catch {
+      return false;
+    }
+  };
+
+  // Helper to check if URL is an OAuth provider
+  const isOAuthProvider = (urlStr: string): boolean => {
+    try {
+      const url = new URL(urlStr);
+      return oauthProviders.some(provider => isAllowedHost(url.hostname, provider));
+    } catch {
+      return false;
+    }
+  };
+
   contents.on('will-navigate', (event, navigationUrl) => {
-    // Allow navigation to our app URL (both www and non-www) and data URIs
-    if (navigationUrl.startsWith(webAppUrl) ||
-        navigationUrl.startsWith('https://appmeee.com') ||
-        navigationUrl.startsWith('https://www.appmeee.com') ||
-        navigationUrl.startsWith('data:')) {
+    // Allow data URIs
+    if (navigationUrl.startsWith('data:')) {
+      return;
+    }
+
+    // Allow navigation to our app URLs
+    if (isAppUrl(navigationUrl)) {
+      // In production, only allow HTTPS for appmeee.com
+      try {
+        const url = new URL(navigationUrl);
+        if (!isDev && url.hostname !== 'localhost' && url.hostname !== 'local.appmeee.com' && url.protocol !== 'https:') {
+          event.preventDefault();
+          return;
+        }
+      } catch {
+        event.preventDefault();
+        return;
+      }
       return;
     }
 
     // In development mode only, also allow localhost variants
-    if (isDev && (
-      navigationUrl.startsWith('http://localhost:3000') ||
-      navigationUrl.startsWith('https://localhost:3000') ||
-      navigationUrl.startsWith('http://local.appmeee.com:3000') ||
-      navigationUrl.startsWith('https://local.appmeee.com:3000'))) {
-      return;
+    if (isDev) {
+      try {
+        const url = new URL(navigationUrl);
+        if (url.hostname === 'localhost' || url.hostname === 'local.appmeee.com') {
+          return;
+        }
+      } catch {
+        // Invalid URL
+      }
     }
 
     // Allow OAuth provider URLs to stay in-app for authentication flow
-    try {
-      const url = new URL(navigationUrl);
-      if (oauthProviders.some(provider => url.hostname.includes(provider))) {
-        return; // Allow OAuth navigation within Electron
-      }
-    } catch {
-      // Invalid URL, block it
+    if (isOAuthProvider(navigationUrl)) {
+      return;
     }
 
     // Open other external URLs in default browser
@@ -1187,19 +1226,13 @@ app.on('web-contents-created', (_, contents) => {
 
   contents.setWindowOpenHandler(({ url }) => {
     // Allow our app URLs (both www and non-www)
-    if (url.startsWith('https://appmeee.com') ||
-        url.startsWith('https://www.appmeee.com')) {
+    if (isAppUrl(url)) {
       return { action: 'allow' };
     }
 
     // Allow OAuth providers to open in popup if needed
-    try {
-      const urlObj = new URL(url);
-      if (oauthProviders.some(provider => urlObj.hostname.includes(provider))) {
-        return { action: 'allow' };
-      }
-    } catch {
-      // Invalid URL
+    if (isOAuthProvider(url)) {
+      return { action: 'allow' };
     }
 
     // Open other external links in default browser

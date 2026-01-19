@@ -54,7 +54,7 @@ export interface UserAudioForwarderEvents {
 }
 
 interface DiscordStreamEntry {
-  stream: AudioReceiveStream;
+  stream: AudioReceiveStream | null;
   decoder: OpusEncoderType;
   source: AudioSource;
   track: LocalAudioTrack;
@@ -195,10 +195,14 @@ export class UserAudioForwarder extends EventEmitter {
 
   /**
    * Start forwarding a Discord user's audio to LiveKit
+   * Keeps tracks persistent - only creates/publishes once per user
    */
   private async startForwardingFromDiscord(userId: string): Promise<void> {
-    if (this.discordStreams.has(userId)) {
-      return; // Already forwarding
+    const existingEntry = this.discordStreams.get(userId);
+
+    // If we already have a stream for this user, they're already being forwarded
+    if (existingEntry?.stream) {
+      return;
     }
 
     const receiver = this.discordConnection.receiver;
@@ -211,16 +215,24 @@ export class UserAudioForwarder extends EventEmitter {
       },
     });
 
-    // Create Opus decoder
-    const decoder = new OpusEncoder(SAMPLE_RATE, CHANNELS);
+    // If we already have a track for this user, reuse it
+    if (existingEntry) {
+      console.log(`[UserAudioForwarder] Reusing existing track for Discord user ${userId}`);
+      existingEntry.stream = stream;
 
-    // Create LiveKit audio source and track
+      // Attach stream handlers to existing source
+      this.attachStreamHandlers(stream, existingEntry.decoder, existingEntry.source, userId);
+      return;
+    }
+
+    // Create new track for this user (first time seeing them)
+    const decoder = new OpusEncoder(SAMPLE_RATE, CHANNELS);
     const source = new AudioSource(SAMPLE_RATE, CHANNELS);
     const track = LocalAudioTrack.createAudioTrack(`discord-${userId}`, source);
 
     const entry: DiscordStreamEntry = { stream, decoder, source, track };
 
-    // Publish track to LiveKit
+    // Publish track to LiveKit (only once per user)
     if (this.room?.localParticipant) {
       try {
         const publishOptions = new TrackPublishOptions({
@@ -228,13 +240,29 @@ export class UserAudioForwarder extends EventEmitter {
         });
         const publication = await this.room.localParticipant.publishTrack(track, publishOptions);
         entry.publicationSid = publication.sid;
-        console.log(`[UserAudioForwarder] Published Discord user ${userId} to LiveKit`);
+        console.log(`[UserAudioForwarder] Published Discord user ${userId} to LiveKit (persistent track)`);
       } catch (error) {
         console.error(`[UserAudioForwarder] Failed to publish track for ${userId}:`, error);
         stream.destroy();
         return;
       }
     }
+
+    this.attachStreamHandlers(stream, decoder, source, userId);
+    this.discordStreams.set(userId, entry);
+  }
+
+  /**
+   * Attach event handlers to a Discord audio stream
+   */
+  private attachStreamHandlers(
+    stream: AudioReceiveStream,
+    decoder: OpusEncoderType,
+    source: AudioSource,
+    userId: string
+  ): void {
+    let frameCount = 0;
+    let lastLogTime = Date.now();
 
     // Process incoming Opus packets
     stream.on('data', (chunk: Buffer) => {
@@ -257,6 +285,15 @@ export class UserAudioForwarder extends EventEmitter {
 
           // Forward to LiveKit
           source.captureFrame(frame);
+          frameCount++;
+
+          // Log every 2 seconds
+          const now = Date.now();
+          if (now - lastLogTime > 2000) {
+            console.log(`[UserAudioForwarder] Captured ${frameCount} frames from Discord user ${userId}`);
+            frameCount = 0;
+            lastLogTime = now;
+          }
         }
       } catch (error) {
         // Ignore decode errors (common during silence)
@@ -265,28 +302,34 @@ export class UserAudioForwarder extends EventEmitter {
 
     stream.on('end', () => {
       console.log(`[UserAudioForwarder] Discord stream ended for ${userId}`);
-      this.stopForwardingFromDiscord(userId).catch(console.error);
+      // Just clear the stream reference, keep the track published
+      const entry = this.discordStreams.get(userId);
+      if (entry) {
+        entry.stream = null;
+      }
     });
 
     stream.on('error', (error: Error) => {
       console.error(`[UserAudioForwarder] Discord stream error for ${userId}:`, error);
     });
-
-    this.discordStreams.set(userId, entry);
   }
 
   /**
-   * Stop forwarding a Discord user's audio
+   * Stop forwarding a Discord user's audio (only called on full disconnect)
    */
   private async stopForwardingFromDiscord(userId: string): Promise<void> {
     const entry = this.discordStreams.get(userId);
     if (!entry) return;
 
     try {
+      // Unpublish track from LiveKit
       if (this.room?.localParticipant && entry.publicationSid) {
         await this.room.localParticipant.unpublishTrack(entry.publicationSid);
       }
-      entry.stream.destroy();
+      // Destroy stream if active
+      if (entry.stream) {
+        entry.stream.destroy();
+      }
     } catch (error) {
       console.error(`[UserAudioForwarder] Error stopping forward for ${userId}:`, error);
     }

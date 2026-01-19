@@ -113,23 +113,36 @@ const APPMEEE_URLS = [
   'http://localhost:3000'
 ];
 
+// Helper to check if a URL is from an allowed AppMeee domain
+function isAppMeeeUrl(urlStr) {
+  try {
+    const url = new URL(urlStr);
+    const validHosts = ['appmeee.com', 'www.appmeee.com', 'local.appmeee.com', 'localhost'];
+    return validHosts.some(host => url.hostname === host);
+  } catch {
+    return false;
+  }
+}
+
 // Auto-detect AppMeee URL by finding an open tab
 async function getAppMeeeUrl() {
   // First, check if there's already an open AppMeee tab
   const tabs = await api.tabs.query({});
 
-  for (const url of APPMEEE_URLS) {
-    const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
-    if (found) {
-      // Return the matched URL as-is (preserves local.appmeee.com:3000)
+  for (const tab of tabs) {
+    if (!tab.url || !isAppMeeeUrl(tab.url)) continue;
+
+    try {
+      const tabUrl = new URL(tab.url);
+      // Return the origin (preserves local.appmeee.com:3000)
       // For production domains, normalize to https://appmeee.com
-      if (url.includes('local.appmeee.com')) {
-        return url; // Keep local dev URL with port
+      if (tabUrl.hostname === 'local.appmeee.com' || tabUrl.hostname === 'localhost') {
+        return tabUrl.origin; // Keep local dev URL with port
       }
-      if (url.includes('appmeee.com')) {
-        return 'https://appmeee.com';
-      }
-      return url;
+      // Normalize production to https://appmeee.com
+      return 'https://appmeee.com';
+    } catch {
+      continue;
     }
   }
 
@@ -141,12 +154,8 @@ async function getAppMeeeUrl() {
 async function findAppMeeeTab() {
   const tabs = await api.tabs.query({});
 
-  for (const url of APPMEEE_URLS) {
-    const found = tabs.find(tab => tab.url && tab.url.startsWith(url));
-    if (found) return found;
-  }
-
-  return null;
+  // Find a tab with a valid AppMeee URL using proper URL parsing
+  return tabs.find(tab => tab.url && isAppMeeeUrl(tab.url)) || null;
 }
 
 // Get Slack cookie via api.cookies API
