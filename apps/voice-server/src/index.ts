@@ -6,7 +6,8 @@ import { DiscordVoiceClient } from './discord-voice.js';
 import { LiveKitService } from './livekit.js';
 import { VoiceBridge } from './bridge.js';
 import { UserVoiceManager } from './user-voice.js';
-import { isBridgeDbConfigured, closeBridgePool } from './bridge-db.js';
+import { isBridgeDbConfigured, closeBridgePool, getDiscordTokenFromBridge } from './bridge-db.js';
+import { fetchUserVoiceChannels, getGuildIconUrl } from './discord-api.js';
 import type {
   JoinVoiceRequest,
   JoinVoiceResponse,
@@ -89,7 +90,114 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// Get all voice states across all guilds
+// Get user's Discord guilds and voice channels using their token
+// No bot required - uses the user's own Discord token from mautrix bridge
+app.get('/api/voice/user/guilds', async (req, res) => {
+  const { matrixUserId } = req.query;
+
+  if (!matrixUserId || typeof matrixUserId !== 'string') {
+    return res.status(400).json({ error: 'matrixUserId query parameter required' });
+  }
+
+  if (!isBridgeDbConfigured()) {
+    return res.status(503).json({
+      error: 'Bridge database not configured',
+      message: 'User token lookup is not available',
+    });
+  }
+
+  try {
+    // Get user's Discord token from bridge
+    const token = await getDiscordTokenFromBridge(matrixUserId);
+
+    if (!token) {
+      return res.status(404).json({
+        error: 'No Discord token found',
+        message: 'User must login to Discord through the mautrix bridge first',
+      });
+    }
+
+    // Fetch user's guilds and voice channels
+    console.log(`[API] Fetching voice channels for ${matrixUserId}`);
+    const guilds = await fetchUserVoiceChannels(token);
+
+    // Transform to include icon URLs
+    const result = guilds.map((guild) => ({
+      id: guild.id,
+      name: guild.name,
+      icon: getGuildIconUrl(guild.id, guild.icon),
+      voiceChannels: guild.voiceChannels,
+    }));
+
+    console.log(`[API] Returning ${result.length} guilds for ${matrixUserId}`);
+    return res.json({
+      success: true,
+      guilds: result,
+    });
+  } catch (error) {
+    console.error('[API] Error fetching user guilds:', error);
+    return res.status(500).json({
+      error: 'Failed to fetch guilds',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Get voice states using user's Discord client (real-time participant data)
+// No bot required - uses the user's own Discord connection
+app.get('/api/voice/user/states', async (req, res) => {
+  const { userId, matrixUserId } = req.query;
+
+  if (!userId || typeof userId !== 'string') {
+    return res.status(400).json({ error: 'userId query parameter required' });
+  }
+
+  if (!matrixUserId || typeof matrixUserId !== 'string') {
+    return res.status(400).json({ error: 'matrixUserId query parameter required' });
+  }
+
+  if (!isBridgeDbConfigured()) {
+    return res.status(503).json({
+      success: false,
+      error: 'Bridge database not configured',
+      message: 'User token lookup is not available',
+    });
+  }
+
+  try {
+    // Initialize client if needed (creates Gateway connection to receive voice state events)
+    const initResult = await userVoice.initializeClient(userId, matrixUserId);
+
+    if (!initResult.success) {
+      return res.status(404).json({
+        success: false,
+        error: initResult.error || 'Failed to initialize Discord client',
+        voiceStates: [],
+      });
+    }
+
+    // Get voice states from the user's client
+    const voiceStates = userVoice.getVoiceStates(userId);
+
+    console.log(`[API] Returning ${voiceStates.length} guild voice states for ${userId}`);
+
+    return res.json({
+      success: true,
+      voiceStates,
+      fetchedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('[API] Error getting user voice states:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to fetch voice states',
+      message: error instanceof Error ? error.message : 'Unknown error',
+      voiceStates: [],
+    });
+  }
+});
+
+// Get all voice states across all guilds (bot-based)
 // This endpoint is called by the web app to get voice channel presence
 app.get('/api/voice/states', async (req, res) => {
   const { guildId } = req.query;

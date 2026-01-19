@@ -44,6 +44,38 @@ interface CachedClient {
   matrixUserId: string;
   lastUsed: Date;
   destroyTimeout?: NodeJS.Timeout;
+  voiceStates: Map<string, VoiceParticipant>; // channelId:memberId -> participant
+}
+
+// Voice participant data (tracked via user's client)
+export interface VoiceParticipant {
+  memberId: string;
+  username: string;
+  displayName: string;
+  avatar: string | null;
+  guildId: string;
+  channelId: string;
+  selfMute: boolean;
+  selfDeaf: boolean;
+  serverMute: boolean;
+  serverDeaf: boolean;
+  streaming: boolean;
+  video: boolean;
+}
+
+// Voice state for a channel (with participants)
+export interface ChannelVoiceState {
+  channelId: string;
+  channelName: string;
+  participants: VoiceParticipant[];
+}
+
+// Voice state for a guild (all channels)
+export interface GuildVoiceStateData {
+  guildId: string;
+  guildName: string;
+  guildIcon: string | null;
+  channels: ChannelVoiceState[];
 }
 
 // Keep clients alive for 5 minutes after disconnect
@@ -125,11 +157,74 @@ export class UserVoiceManager extends EventEmitter {
 
     console.log(`[UserVoice] Logged in as ${client.user?.tag}`);
 
+    // Create voice states map
+    const voiceStates = new Map<string, VoiceParticipant>();
+
+    // Initialize voice states from all guilds the client is in
+    for (const [, guild] of client.guilds.cache) {
+      for (const [, voiceState] of guild.voiceStates.cache) {
+        if (voiceState.channelId && voiceState.member) {
+          const key = `${voiceState.channelId}:${voiceState.member.id}`;
+          voiceStates.set(key, {
+            memberId: voiceState.member.id,
+            username: voiceState.member.user.username,
+            displayName: voiceState.member.displayName,
+            avatar: voiceState.member.user.avatarURL(),
+            guildId: guild.id,
+            channelId: voiceState.channelId,
+            selfMute: voiceState.selfMute ?? false,
+            selfDeaf: voiceState.selfDeaf ?? false,
+            serverMute: voiceState.serverMute ?? false,
+            serverDeaf: voiceState.serverDeaf ?? false,
+            streaming: voiceState.streaming ?? false,
+            video: voiceState.selfVideo ?? false,
+          });
+        }
+      }
+    }
+
+    console.log(`[UserVoice] Initialized ${voiceStates.size} voice states for ${appUserId}`);
+
+    // Set up voice state update listener
+    client.on('voiceStateUpdate', (oldState, newState) => {
+      const cached = this.clientCache.get(appUserId);
+      if (!cached) return;
+
+      const member = newState.member;
+      if (!member) return;
+
+      // Remove from old channel
+      if (oldState.channelId) {
+        const oldKey = `${oldState.channelId}:${member.id}`;
+        cached.voiceStates.delete(oldKey);
+      }
+
+      // Add to new channel
+      if (newState.channelId) {
+        const newKey = `${newState.channelId}:${member.id}`;
+        cached.voiceStates.set(newKey, {
+          memberId: member.id,
+          username: member.user.username,
+          displayName: member.displayName,
+          avatar: member.user.avatarURL(),
+          guildId: newState.guild.id,
+          channelId: newState.channelId,
+          selfMute: newState.selfMute ?? false,
+          selfDeaf: newState.selfDeaf ?? false,
+          serverMute: newState.serverMute ?? false,
+          serverDeaf: newState.serverDeaf ?? false,
+          streaming: newState.streaming ?? false,
+          video: newState.selfVideo ?? false,
+        });
+      }
+    });
+
     // Cache the client
     this.clientCache.set(appUserId, {
       client,
       matrixUserId,
       lastUsed: new Date(),
+      voiceStates,
     });
 
     return client;
@@ -390,6 +485,143 @@ export class UserVoiceManager extends EventEmitter {
     return {
       activeUserConnections: this.userConnections.size,
     };
+  }
+
+  /**
+   * Get voice states for a user's cached client.
+   * Returns all voice participants across all guilds the user is in.
+   */
+  getVoiceStates(appUserId: string): GuildVoiceStateData[] {
+    const cached = this.clientCache.get(appUserId);
+    if (!cached || !cached.client.isReady()) {
+      return [];
+    }
+
+    // Group voice states by guild, then by channel
+    const guildMap = new Map<string, {
+      guildId: string;
+      guildName: string;
+      guildIcon: string | null;
+      channels: Map<string, { channelId: string; channelName: string; participants: VoiceParticipant[] }>;
+    }>();
+
+    // Get guild info from client cache
+    for (const [, guild] of cached.client.guilds.cache) {
+      guildMap.set(guild.id, {
+        guildId: guild.id,
+        guildName: guild.name,
+        guildIcon: guild.iconURL(),
+        channels: new Map(),
+      });
+
+      // Initialize voice channels
+      for (const [, channel] of guild.channels.cache) {
+        if (channel.isVoiceBased()) {
+          guildMap.get(guild.id)!.channels.set(channel.id, {
+            channelId: channel.id,
+            channelName: channel.name,
+            participants: [],
+          });
+        }
+      }
+    }
+
+    // Add participants to channels
+    for (const [, participant] of cached.voiceStates) {
+      const guildData = guildMap.get(participant.guildId);
+      if (guildData) {
+        let channelData = guildData.channels.get(participant.channelId);
+        if (!channelData) {
+          // Channel might have been created after we cached - try to get it
+          const guild = cached.client.guilds.cache.get(participant.guildId);
+          const channel = guild?.channels.cache.get(participant.channelId);
+          if (channel && channel.isVoiceBased()) {
+            channelData = {
+              channelId: channel.id,
+              channelName: channel.name,
+              participants: [],
+            };
+            guildData.channels.set(channel.id, channelData);
+          }
+        }
+        if (channelData) {
+          channelData.participants.push(participant);
+        }
+      }
+    }
+
+    // Convert to array format
+    const result: GuildVoiceStateData[] = [];
+    for (const [, guildData] of guildMap) {
+      result.push({
+        guildId: guildData.guildId,
+        guildName: guildData.guildName,
+        guildIcon: guildData.guildIcon,
+        channels: Array.from(guildData.channels.values()),
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * Check if a user has a cached client (for voice state queries).
+   */
+  hasCachedClient(appUserId: string): boolean {
+    const cached = this.clientCache.get(appUserId);
+    return !!(cached && cached.client.isReady());
+  }
+
+  /**
+   * Initialize a client for voice state tracking without joining voice.
+   * This allows fetching real-time participant data.
+   */
+  async initializeClient(
+    appUserId: string,
+    matrixUserId: string
+  ): Promise<{ success: boolean; error?: string }> {
+    // Check if already cached
+    if (this.hasCachedClient(appUserId)) {
+      // Update last used time to keep it alive
+      const cached = this.clientCache.get(appUserId)!;
+      if (cached.destroyTimeout) {
+        clearTimeout(cached.destroyTimeout);
+        cached.destroyTimeout = undefined;
+      }
+      cached.lastUsed = new Date();
+      return { success: true };
+    }
+
+    // Get token
+    let token: string | null = null;
+    try {
+      token = await getDiscordTokenFromBridge(matrixUserId);
+    } catch (error) {
+      return {
+        success: false,
+        error: `Bridge DB error: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+
+    if (!token) {
+      return {
+        success: false,
+        error: 'No Discord token found for this user',
+      };
+    }
+
+    // Create and cache client
+    try {
+      await this.getOrCreateClient(appUserId, matrixUserId, token);
+      // Schedule cleanup after TTL (client not actively in voice)
+      this.scheduleCacheCleanup(appUserId);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to initialize client',
+      };
+    }
   }
 
   /**
