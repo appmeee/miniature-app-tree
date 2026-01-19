@@ -168,6 +168,29 @@ function mxcToHttp(
   return baseUrl
 }
 
+// Replace Matrix puppet user IDs with display names in message content
+// Converts "@discord_123456789:appmeee.com" to "@DisplayName" or "@User"
+function replaceMentionsWithDisplayNames(
+  text: string,
+  room: { getMember?: (userId: string) => { name?: string; rawDisplayName?: string } | null } | null
+): string {
+  if (!text || !room) return text
+
+  // Match Matrix user IDs like @discord_123:server or @slack_456:server
+  const mentionPattern = /@(discord|slack|whatsapp|signal|imessage)_\d+:[a-z0-9.-]+/gi
+
+  return text.replace(mentionPattern, (match) => {
+    const member = room.getMember?.(match)
+    if (member?.name && !member.name.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
+      return `@${member.name}`
+    }
+    if (member?.rawDisplayName && !member.rawDisplayName.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
+      return `@${member.rawDisplayName}`
+    }
+    return '@User'
+  })
+}
+
 // Discord filter for guild-specific filtering
 interface DiscordFilter {
   type: 'all' | 'dms' | 'guild' | 'channel';
@@ -428,9 +451,34 @@ export const Inbox = React.memo(function Inbox({
     if (!matrixConnected || !rooms) return []
 
     return rooms.map((room: any) => {
-      const lastEvent = room.timeline?.[room.timeline.length - 1]
-      const lastMessage = lastEvent?.getContent?.()?.body || 'No messages yet'
-      const timestamp = lastEvent?.getDate?.() || new Date()
+      // Use proper Matrix SDK API to get timeline events
+      const timeline = room.getLiveTimeline?.()
+      const events = timeline?.getEvents?.() || []
+
+      // Filter for actual message events (not state events, reactions, etc.)
+      // Look for m.room.message events from newest to oldest
+      let lastMessageEvent = null
+      for (let i = events.length - 1; i >= 0; i--) {
+        const event = events[i]
+        const eventType = event?.getType?.()
+        // Only consider message events that have a body
+        if (eventType === 'm.room.message' && event?.getContent?.()?.body) {
+          lastMessageEvent = event
+          break
+        }
+        // Also handle decrypted messages (m.room.encrypted that was decrypted)
+        if (eventType === 'm.room.encrypted' && event?.getContent?.()?.body) {
+          lastMessageEvent = event
+          break
+        }
+      }
+
+      // Get message body and replace mentions with display names
+      let lastMessage = lastMessageEvent?.getContent?.()?.body || 'No messages yet'
+      if (lastMessage !== 'No messages yet') {
+        lastMessage = replaceMentionsWithDisplayNames(lastMessage, room)
+      }
+      const timestamp = lastMessageEvent?.getDate?.() || room.timeline?.[room.timeline?.length - 1]?.getDate?.() || new Date()
       const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.()
       const avatarUrl = mxcToHttp(roomAvatarMxc, accessToken)
 
@@ -836,7 +884,8 @@ export const Inbox = React.memo(function Inbox({
   // Toggle star
   const toggleStar = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
-    const message = messages.find(m => m.id === messageId)
+    // Search in allMessages (includes both database and Matrix SDK messages)
+    const message = allMessages.find(m => m.id === messageId)
     const newStarred = !message?.isStarred
 
     // Optimistic update
@@ -853,23 +902,31 @@ export const Inbox = React.memo(function Inbox({
         // Revert on error
         updateMessage(messageId, { isStarred: !newStarred })
         toast.error(t('inbox.starError'))
+        return
+      }
+      const data = await res.json()
+      if (data.persisted === false) {
+        // Matrix room not synced - star won't persist after refresh
+        toast.info(t('inbox.starNotPersisted'))
+      } else {
+        toast.success(newStarred ? t('inbox.starred') : t('inbox.unstarred'))
       }
     } catch {
       // Revert on error
       updateMessage(messageId, { isStarred: !newStarred })
       toast.error(t('inbox.starError'))
     }
-  }, [messages, updateMessage, t])
+  }, [allMessages, updateMessage, t])
 
   // Toggle archive
   const toggleArchive = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
-    const message = messages.find(m => m.id === messageId)
+    // Search in allMessages (includes both database and Matrix SDK messages)
+    const message = allMessages.find(m => m.id === messageId)
     const newArchived = !message?.isArchived
 
     // Optimistic update
     updateMessage(messageId, { isArchived: newArchived })
-    toast.success(newArchived ? t('inbox.archived') : t('inbox.unarchived'))
 
     // Persist to database
     try {
@@ -882,13 +939,21 @@ export const Inbox = React.memo(function Inbox({
         // Revert on error
         updateMessage(messageId, { isArchived: !newArchived })
         toast.error(t('inbox.archiveError'))
+        return
+      }
+      const data = await res.json()
+      if (data.persisted === false) {
+        // Matrix room not synced - archive won't persist after refresh
+        toast.info(newArchived ? t('inbox.archivedNotPersisted') : t('inbox.unarchivedNotPersisted'))
+      } else {
+        toast.success(newArchived ? t('inbox.archived') : t('inbox.unarchived'))
       }
     } catch {
       // Revert on error
       updateMessage(messageId, { isArchived: !newArchived })
       toast.error(t('inbox.archiveError'))
     }
-  }, [messages, updateMessage, t])
+  }, [allMessages, updateMessage, t])
 
   // Mark as read
   const markAsRead = useCallback((messageId: string) => {

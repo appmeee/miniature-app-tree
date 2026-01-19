@@ -53,6 +53,32 @@ interface ReplyInfo {
   body: string
 }
 
+// Helper to replace Matrix puppet user IDs with display names in message content
+// Converts "@discord_123456789:appmeee.com" to "@DisplayName" or just "User" if no display name
+function replaceMentionsWithDisplayNames(
+  text: string,
+  room: { getMember?: (userId: string) => { name?: string; rawDisplayName?: string } | null } | null
+): string {
+  if (!text || !room) return text
+
+  // Match Matrix user IDs like @discord_123:server or @slack_456:server
+  // Pattern: @prefix_numbers:domain.tld
+  const mentionPattern = /@(discord|slack|whatsapp|signal|imessage)_\d+:[a-z0-9.-]+/gi
+
+  return text.replace(mentionPattern, (match) => {
+    // Try to get display name from room membership
+    const member = room.getMember?.(match)
+    if (member?.name && !member.name.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
+      return `@${member.name}`
+    }
+    if (member?.rawDisplayName && !member.rawDisplayName.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
+      return `@${member.rawDisplayName}`
+    }
+    // Fallback: just use a generic label
+    return '@User'
+  })
+}
+
 interface Message {
   id: string
   from: string
@@ -416,6 +442,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           const member = currentRoom.getMember?.(sender)
           const displayName = member?.name || member?.rawDisplayName || sender?.split(':')[0]?.replace('@', '') || 'Unknown'
 
+          // Replace Matrix puppet mentions in message body with display names
+          // Converts "@discord_123:appmeee.com" to "@DisplayName"
+          messageBody = replaceMentionsWithDisplayNames(messageBody, currentRoom)
+
           // Check for reply
           let replyTo: ReplyInfo | undefined
           const relatesTo = content?.['m.relates_to']
@@ -423,10 +453,22 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             const replyEventId = relatesTo['m.in_reply_to'].event_id
             const replyEvent = events.find((e: any) => e.getId?.() === replyEventId)
             if (replyEvent) {
+              // Resolve reply sender to display name (not raw Matrix puppet ID like @discord_123:server)
+              const replySenderId = replyEvent.getSender?.() || ''
+              const replyMember = currentRoom.getMember?.(replySenderId)
+              const replySenderName = replyMember?.name || replyMember?.rawDisplayName ||
+                replySenderId?.split(':')[0]?.replace('@', '').replace(/^(discord|slack|whatsapp|signal)_\d+$/i, 'User') || 'Unknown'
+
+              // Also replace mentions in reply body
+              const replyBody = replaceMentionsWithDisplayNames(
+                replyEvent.getContent?.()?.body || '',
+                currentRoom
+              )
+
               replyTo = {
                 eventId: replyEventId,
-                sender: replyEvent.getSender?.() || '',
-                body: replyEvent.getContent?.()?.body || ''
+                sender: replySenderName,
+                body: replyBody
               }
             }
           }

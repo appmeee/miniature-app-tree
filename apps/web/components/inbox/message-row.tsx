@@ -292,58 +292,49 @@ export function MessageRow({
                 {message.attachments}
               </span>
             )}
-          </div>
-        </div>
 
-        {/* Quick actions */}
-        <div
-          className={cn(
-            "flex items-center gap-1 opacity-0 transition-opacity duration-150",
-            "group-hover:opacity-100 group-focus:opacity-100",
-            "group-focus-within:opacity-100"
-          )}
-          role="group"
-          aria-label={t('accessibility.messageActions')}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-8 w-8 text-slate-400 hover:text-amber-500 dark:text-gray-500 dark:hover:text-amber-400",
-              "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-amber-500/50"
-            )}
-            onClick={onStar}
-            aria-label={message.isStarred ? t('inbox.unstar') : t('inbox.star')}
-            aria-pressed={message.isStarred}
-          >
-            <CuteStarIcon
-              className={cn("h-4 w-4", message.isStarred && "fill-amber-400 text-amber-400")}
-              aria-hidden="true"
-            />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300",
-              "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-slate-400/50"
-            )}
-            onClick={onArchive}
-            aria-label={t('inbox.archive')}
-          >
-            <CuteArchiveIcon className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-8 w-8 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300",
-              "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-slate-400/50"
-            )}
-            aria-label={t('inbox.moreActions')}
-          >
-            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
-          </Button>
+            {/* Quick actions - inline with tags, pushed to right */}
+            <div
+              className={cn(
+                "flex items-center gap-0.5 ml-auto",
+                "opacity-0 transition-opacity duration-150",
+                "group-hover:opacity-100 group-focus-within:opacity-100"
+              )}
+              role="group"
+              aria-label={t('accessibility.messageActions')}
+            >
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-slate-400 hover:text-amber-500 dark:text-gray-500 dark:hover:text-amber-400"
+                onClick={onStar}
+                aria-label={message.isStarred ? t('inbox.unstar') : t('inbox.star')}
+                aria-pressed={message.isStarred}
+              >
+                <CuteStarIcon
+                  className={cn("h-3.5 w-3.5", message.isStarred && "fill-amber-400 text-amber-400")}
+                  aria-hidden="true"
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+                onClick={onArchive}
+                aria-label={t('inbox.archive')}
+              >
+                <CuteArchiveIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300"
+                aria-label={t('inbox.moreActions')}
+              >
+                <CuteMoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </motion.article>

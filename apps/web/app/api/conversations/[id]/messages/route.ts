@@ -3,6 +3,8 @@ import { auth } from '@/auth'
 import { prisma } from '@/lib/db/prisma'
 
 // Get all messages in a conversation (for threaded email view)
+// Note: This endpoint is designed for full email viewing where htmlContent is needed
+// For bandwidth-sensitive use cases, use /api/messages with includeHtml=false
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -14,6 +16,10 @@ export async function GET(
     }
 
     const { id: conversationId } = await params
+    const { searchParams } = new URL(request.url)
+    // Default to true for this endpoint (email reader needs HTML)
+    // Pass includeHtml=false to exclude for bandwidth optimization
+    const includeHtml = searchParams.get('includeHtml') !== 'false'
 
     // First verify the conversation belongs to this user
     const conversation = await prisma.conversation.findFirst({
@@ -50,7 +56,8 @@ export async function GET(
         externalId: true,
         from: true,
         content: true,
-        htmlContent: true,
+        // htmlContent can be 100-500KB per email - only include when needed for rendering
+        htmlContent: includeHtml,
         sentAt: true,
         isRead: true,
         direction: true,
@@ -86,7 +93,8 @@ export async function GET(
         to: metadata?.to as string[] | undefined,
         cc: metadata?.cc as string[] | undefined,
         content: msg.content,
-        htmlContent: msg.htmlContent,
+        // Only include htmlContent if requested (defaults to true for this endpoint)
+        ...(includeHtml && { htmlContent: msg.htmlContent }),
         timestamp: msg.sentAt,
         isRead: msg.isRead,
         direction: msg.direction,

@@ -240,14 +240,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
       >
         {/* Logo and Brand - with macOS traffic light padding in Electron */}
         <div className={cn(
-          "p-4 border-b border-slate-200 dark:border-gray-800",
-          isMacElectron && "pt-8" // Extra top padding for macOS traffic lights
+          "px-4 pb-4 border-b border-slate-200 dark:border-gray-800",
+          isMacElectron ? "pt-14" : "pt-4" // macOS traffic lights need ~56px safe zone (positioned at y:20 + 12px height + 24px buffer)
         )}>
           <div className="flex items-center justify-between">
             <div className={cn(
               "flex items-center gap-3",
               collapsed && "justify-center",
-              isMacElectron && collapsed && "mt-2" // Extra margin when collapsed
+              isMacElectron && collapsed && "mt-4" // Extra margin when collapsed to clear traffic lights
             )}>
               <AppMeeeIcon size={32} className="flex-shrink-0" />
               {!collapsed && (

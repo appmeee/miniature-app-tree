@@ -40,7 +40,10 @@ const writeRateLimiter = new RateLimiter(20, 60000) // 20 requests per minute
 const getMessagesSchema = z.object({
   conversationId: z.string(), // Can be Prisma ID or "matrix:!roomId:server"
   limit: z.number().int().min(1).max(100).default(50),
-  cursor: z.string().optional().nullable()
+  cursor: z.string().optional().nullable(),
+  // includeHtml: opt-in to fetch htmlContent (large, ~100-500KB per email)
+  // Default false to reduce bandwidth. Set true only when rendering email HTML
+  includeHtml: z.boolean().default(false)
 })
 
 // Helper to resolve conversation ID (handles Matrix room IDs)
@@ -104,7 +107,8 @@ export async function GET(request: NextRequest) {
     const params = getMessagesSchema.parse({
       conversationId: searchParams.get('conversationId'),
       limit: searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : undefined,
-      cursor: searchParams.get('cursor') || undefined
+      cursor: searchParams.get('cursor') || undefined,
+      includeHtml: searchParams.get('includeHtml') === 'true'
     })
 
     // 4. Resolve conversation ID (handles Matrix room IDs like "matrix:!roomId:server")
@@ -148,6 +152,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 6. Fetch messages with pagination
+    // Note: htmlContent is excluded by default to reduce bandwidth (can be 100-500KB per email)
+    // Pass includeHtml=true to fetch it (only needed for rendering email HTML)
     const messages = await perf.timeAsync(
       'db.messages.findMany',
       'db',
@@ -166,7 +172,8 @@ export async function GET(request: NextRequest) {
           id: true,
           from: true,
           content: true,
-          htmlContent: true,
+          // Only include htmlContent when explicitly requested (reduces egress significantly)
+          htmlContent: params.includeHtml,
           sentAt: true,
           isRead: true,
           direction: true,
@@ -176,7 +183,7 @@ export async function GET(request: NextRequest) {
           }
         }
       }),
-      { conversationId: resolvedConversationId, limit: params.limit }
+      { conversationId: resolvedConversationId, limit: params.limit, includeHtml: params.includeHtml }
     )
 
     // 6b. Mark fetched messages and conversation as read (async, non-blocking)
