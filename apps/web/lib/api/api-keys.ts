@@ -5,8 +5,15 @@
  * for external integrations (n8n, Zapier, etc.)
  */
 
-import { randomBytes, createHash } from 'crypto';
+import { randomBytes, createHmac } from 'crypto';
 import { prisma } from '@/lib/db/prisma';
+
+/**
+ * Server-side secret for HMAC key hashing.
+ * This adds an additional layer of security (pepper) to API key storage.
+ * Even if the database is compromised, keys cannot be verified without this secret.
+ */
+const API_KEY_SECRET = process.env.API_KEY_HMAC_SECRET || process.env.ENCRYPTION_KEY || 'default-dev-secret';
 
 /**
  * Available API scopes for granular permissions
@@ -65,10 +72,17 @@ export function generateApiKey(): {
 }
 
 /**
- * Hash an API key for storage/comparison
+ * Hash an API key for storage/comparison using HMAC-SHA256.
+ *
+ * Uses HMAC instead of plain SHA256 for additional security:
+ * - Server secret acts as a "pepper" making rainbow table attacks infeasible
+ * - Even with database access, keys cannot be verified without the server secret
+ *
+ * Note: API keys have 256 bits of entropy (randomly generated), so they don't
+ * need bcrypt/argon2 which are designed for low-entropy user passwords.
  */
 export function hashApiKey(rawKey: string): string {
-  return createHash('sha256').update(rawKey).digest('hex');
+  return createHmac('sha256', API_KEY_SECRET).update(rawKey).digest('hex');
 }
 
 /**

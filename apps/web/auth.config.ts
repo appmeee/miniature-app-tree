@@ -4,10 +4,21 @@ import Google from 'next-auth/providers/google';
 import Discord from 'next-auth/providers/discord';
 
 // Check if we're on a production HTTPS deployment (not localhost or local dev)
+// Uses URL parsing for proper hostname validation
+function isLocalDevUrl(urlStr: string | undefined): boolean {
+  if (!urlStr) return false;
+  try {
+    const url = new URL(urlStr);
+    return url.hostname === 'localhost' ||
+           url.hostname === '127.0.0.1' ||
+           url.hostname === 'local.appmeee.com';
+  } catch {
+    return false;
+  }
+}
+
 const isProductionHttps = process.env.NEXTAUTH_URL?.startsWith('https://') &&
-  !process.env.NEXTAUTH_URL?.includes('localhost') &&
-  !process.env.NEXTAUTH_URL?.includes('127.0.0.1') &&
-  !process.env.NEXTAUTH_URL?.includes('local.appmeee.com');
+  !isLocalDevUrl(process.env.NEXTAUTH_URL);
 
 // For localhost (including HTTPS localhost), use simple cookie names without prefixes
 const isSecure = process.env.NEXTAUTH_URL?.startsWith('https://') ?? false;

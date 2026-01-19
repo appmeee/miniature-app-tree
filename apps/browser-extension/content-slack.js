@@ -7,8 +7,9 @@
   // Browser API compatibility - use 'browser' if available (Firefox), else 'chrome'
   const api = typeof browser !== 'undefined' ? browser : chrome;
 
-  // Don't run on non-app pages
-  if (!window.location.hostname.includes('slack.com')) return;
+  // Don't run on non-Slack pages (proper hostname validation)
+  const hostname = window.location.hostname;
+  if (hostname !== 'slack.com' && !hostname.endsWith('.slack.com')) return;
 
   // Get current team ID from URL (format: app.slack.com/client/TEAM_ID/CHANNEL_ID)
   function getCurrentTeamId() {

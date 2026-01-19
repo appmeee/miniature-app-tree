@@ -21,7 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const response = await api.runtime.sendMessage({ type: 'GET_APPMEEE_URL' });
       const url = response?.url || 'https://appmeee.com';
-      const isLocal = url.includes('localhost') || url.includes('local.appmeee.com');
+      // Properly check if URL is local dev environment using URL parsing
+      let isLocal = false;
+      try {
+        const parsedUrl = new URL(url);
+        isLocal = parsedUrl.hostname === 'localhost' || parsedUrl.hostname === 'local.appmeee.com';
+      } catch {
+        isLocal = false;
+      }
 
       // Update server URL display (strip protocol)
       serverUrl.textContent = url.replace('https://', '').replace('http://', '');
