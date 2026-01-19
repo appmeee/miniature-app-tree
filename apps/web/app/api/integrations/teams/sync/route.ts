@@ -14,8 +14,7 @@ export async function POST(request: NextRequest) {
     // Start sync
     const result = await teamsSync.syncMessages();
 
-    // Start realtime sync in background (polling)
-    teamsSync.startRealtimeSync().catch(console.error);
+    // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
 
     return NextResponse.json({
       success: true,

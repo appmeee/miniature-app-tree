@@ -16,8 +16,7 @@ export async function POST(request: NextRequest) {
     // Start sync
     const result = await slackSync.syncMessages();
 
-    // Start realtime sync in background
-    slackSync.startRealtimeSync().catch(console.error);
+    // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
 
     return NextResponse.json({
       success: true,
