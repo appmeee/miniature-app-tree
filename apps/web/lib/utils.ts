@@ -75,11 +75,44 @@ export function htmlToText(html: string, maxLength?: number): string {
 }
 
 /**
+ * Decode HTML entities in a string.
+ * Handles common entities like &lt; &gt; &amp; &quot; &#39; &nbsp;
+ */
+export function decodeHtmlEntities(html: string): string {
+  if (!html) return '';
+
+  // Server-side fallback
+  if (typeof document === 'undefined') {
+    return html
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(parseInt(code, 10)))
+      .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
+  }
+
+  // Client-side: use DOM for proper decoding
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = html;
+  return textarea.value;
+}
+
+/**
  * Detect if content appears to be HTML (email or rich text).
  * Looks for common HTML patterns like DOCTYPE, tags, or entities.
+ * Also detects HTML-encoded content (e.g., &lt;html&gt;).
  */
 export function isHtmlContent(content: string): boolean {
   if (!content || typeof content !== 'string') return false;
+
+  // Check for HTML entities first - if present, content might be HTML-encoded
+  const hasHtmlEntities = /&lt;|&gt;|&amp;|&nbsp;/.test(content);
+
+  // If content has HTML entities, decode and check
+  const contentToCheck = hasHtmlEntities ? decodeHtmlEntities(content) : content;
 
   // Check for common HTML indicators
   const htmlPatterns = [
@@ -93,15 +126,15 @@ export function isHtmlContent(content: string): boolean {
     /<img[\s>]/i,
     /<a\s+href/i,
     /<style[\s>]/i,
-    /&lt;|&gt;|&amp;|&nbsp;/,
   ];
 
-  return htmlPatterns.some(pattern => pattern.test(content));
+  return htmlPatterns.some(pattern => pattern.test(contentToCheck));
 }
 
 /**
  * Sanitize HTML content for safe rendering in the inbox.
  * Extracts body content, allows safe tags, and ensures responsive layout.
+ * Also handles HTML-encoded content (decodes entities first).
  */
 export function sanitizeHtmlContent(html: string): string {
   if (!html) return '';
@@ -113,6 +146,12 @@ export function sanitizeHtmlContent(html: string): string {
   }
 
   let content = html;
+
+  // Decode HTML entities if content appears to be HTML-encoded
+  // This handles cases where HTML was stored with entities like &lt;html&gt;
+  if (/&lt;|&gt;/.test(content)) {
+    content = decodeHtmlEntities(content);
+  }
 
   // Remove DOCTYPE declaration
   content = content.replace(/<!DOCTYPE[^>]*>/gi, '');
