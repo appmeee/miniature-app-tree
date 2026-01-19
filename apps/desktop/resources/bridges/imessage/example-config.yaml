@@ -7,8 +7,10 @@ homeserver:
     #
     # Set to null to disable using the websocket. When not using the websocket, make sure hostname and port are set in the appservice section.
     websocket_proxy: wss://matrix.example.com
+    # Shared secret for the sync proxy. Required for websocket mode.
+    sync_proxy_shared_secret: "SYNC_PROXY_SHARED_SECRET_PLACEHOLDER"
     # How often should the websocket be pinged? Pinging will be disabled if this is zero.
-    ping_interval_seconds: 0
+    ping_interval_seconds: 30
     # The domain of the homeserver (also known as server_name, used for MXIDs, etc).
     domain: example.com
 

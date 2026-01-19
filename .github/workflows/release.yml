@@ -127,8 +127,8 @@ jobs:
           sed -i '' 's|websocket_proxy: wss://matrix.example.com|websocket_proxy: wss://matrix.appmeee.com|' "$CONFIG_PATH"
           sed -i '' 's|domain: example.com|domain: appmeee.com|' "$CONFIG_PATH"
 
-          # Add sync_proxy_shared_secret after websocket_proxy line using awk
-          awk -v secret="$SYNC_PROXY_SHARED_SECRET" '/websocket_proxy: wss:\/\/matrix.appmeee.com/{print; print "    sync_proxy_shared_secret: \"" secret "\""; next}1' "$CONFIG_PATH" > "$CONFIG_PATH.tmp" && mv "$CONFIG_PATH.tmp" "$CONFIG_PATH"
+          # Replace sync_proxy_shared_secret placeholder
+          sed -i '' "s|SYNC_PROXY_SHARED_SECRET_PLACEHOLDER|$SYNC_PROXY_SHARED_SECRET|" "$CONFIG_PATH"
 
           # Replace appservice tokens
           sed -i '' "s|as_token: \"This value is generated when generating the registration\"|as_token: \"$BRIDGE_AS_TOKEN\"|" "$CONFIG_PATH"
@@ -147,8 +147,12 @@ jobs:
           fi
           echo "✅ address: https://matrix.appmeee.com"
 
+          if grep -q "SYNC_PROXY_SHARED_SECRET_PLACEHOLDER" "$CONFIG_PATH"; then
+            echo "❌ sync_proxy_shared_secret placeholder was not replaced"
+            exit 1
+          fi
           if ! grep -q "sync_proxy_shared_secret:" "$CONFIG_PATH"; then
-            echo "❌ sync_proxy_shared_secret not added"
+            echo "❌ sync_proxy_shared_secret not found in config"
             exit 1
           fi
           echo "✅ sync_proxy_shared_secret: configured (${#SYNC_PROXY_SHARED_SECRET} chars)"
@@ -164,6 +168,49 @@ jobs:
             exit 1
           fi
           echo "✅ hs_token: configured"
+
+          # Validate YAML structure - ensure sync_proxy_shared_secret is at correct level
+          echo ""
+          echo "=== Validating YAML Structure ==="
+          python3 << PYEOF
+          import yaml
+          import sys
+
+          with open("${CONFIG_PATH}", "r") as f:
+              config = yaml.safe_load(f)
+
+          errors = []
+
+          # Check homeserver structure
+          hs = config.get("homeserver", {})
+          if not isinstance(hs, dict):
+              errors.append("homeserver section is not a dict")
+          elif "sync_proxy_shared_secret" not in hs:
+              errors.append("sync_proxy_shared_secret is not a direct child of homeserver (likely wrong indentation)")
+          elif not hs["sync_proxy_shared_secret"] or len(str(hs["sync_proxy_shared_secret"])) < 20:
+              errors.append(f"sync_proxy_shared_secret looks invalid (len={len(str(hs.get('sync_proxy_shared_secret', '')))})")
+
+          # Verify websocket_proxy is a string, not a dict (would be wrong if secret is nested)
+          if isinstance(hs.get("websocket_proxy"), dict):
+              errors.append("websocket_proxy is a dict - sync_proxy_shared_secret was incorrectly nested under it")
+
+          # Check appservice tokens
+          appservice = config.get("appservice", {})
+          if not appservice.get("as_token"):
+              errors.append("as_token not found in appservice section")
+          if not appservice.get("hs_token"):
+              errors.append("hs_token not found in appservice section")
+
+          if errors:
+              print("❌ YAML structure validation failed:")
+              for e in errors:
+                  print(f"   - {e}")
+              sys.exit(1)
+          else:
+              print("✅ YAML structure is valid")
+              print(f"   - homeserver.sync_proxy_shared_secret: {len(str(hs['sync_proxy_shared_secret']))} chars")
+              print(f"   - homeserver.websocket_proxy: {hs.get('websocket_proxy', 'NOT SET')}")
+          PYEOF
 
           echo ""
           echo "✅ Bridge config generation complete!"
