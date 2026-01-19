@@ -122,6 +122,7 @@ export function isHtmlContent(content: string): boolean {
   if (contentToCheck.startsWith('<') && contentToCheck.includes('>')) {
     // Verify it's an actual tag, not just random < > characters
     if (/^<[a-z!][^>]*>/i.test(contentToCheck)) {
+      console.log('[isHtmlContent] Detected HTML via startsWith check');
       return true;
     }
   }
@@ -154,7 +155,14 @@ export function isHtmlContent(content: string): boolean {
     /<\/table>/i,
   ];
 
-  return htmlPatterns.some(pattern => pattern.test(contentToCheck));
+  const result = htmlPatterns.some(pattern => pattern.test(contentToCheck));
+
+  // Debug logging
+  if (contentToCheck.includes('<div') || contentToCheck.includes('<!DOCTYPE') || contentToCheck.includes('<html')) {
+    console.log('[isHtmlContent] Content has HTML-like tags, result:', result, 'preview:', contentToCheck.substring(0, 100));
+  }
+
+  return result;
 }
 
 /**
