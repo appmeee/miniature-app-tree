@@ -68,6 +68,26 @@ export function NotificationConnector() {
         return;
       }
 
+      // Check notifyFor preferences
+      // These settings allow users to filter which messages trigger notifications
+      const notifyFor = preferences?.notifyFor;
+      if (notifyFor && !notifyFor.allMessages) {
+        // If allMessages is disabled, check specific conditions
+        const shouldNotify =
+          (notification.isMention && notifyFor.mentions) ||
+          (notification.isDirectMessage && notifyFor.directMessages);
+
+        if (!shouldNotify) {
+          console.log('[Notifications] Filtered by notifyFor settings:', {
+            isMention: notification.isMention,
+            isDirectMessage: notification.isDirectMessage,
+            mentionsEnabled: notifyFor.mentions,
+            directMessagesEnabled: notifyFor.directMessages,
+          });
+          return;
+        }
+      }
+
       // Determine sender name
       const senderName = notification.senderDisplayName || notification.sender.split(':')[0].replace('@', '');
       const displayName = notification.roomName

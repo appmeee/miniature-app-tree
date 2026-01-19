@@ -47,7 +47,9 @@ export async function GET(request: NextRequest) {
               id: true,
               from: true,
               content: true,
-              htmlContent: true,
+              // NOTE: htmlContent intentionally excluded to reduce response size
+              // Email HTML can be 100KB-500KB per message, causing massive egress
+              // Use content (plain text) for previews, fetch htmlContent on demand
               sentAt: true,
               isRead: true,
               direction: true
@@ -111,7 +113,7 @@ export async function GET(request: NextRequest) {
         email: fromEmail,      // Sender email address
         subject: conv.title,
         preview: conv.messages[0]?.content || 'No messages yet',
-        htmlContent: conv.messages[0]?.htmlContent || null,
+        // htmlContent excluded to reduce bandwidth - fetch on demand via /api/messages
         timestamp: conv.messages[0]?.sentAt || conv.createdAt,
         unread: conv._count.messages > 0,
         unreadCount: conv._count.messages,

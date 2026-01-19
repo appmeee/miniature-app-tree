@@ -92,7 +92,8 @@ export function usePendingAgentMessages(enabled: boolean = true) {
     }
   }, [isConnected, client, enabled, sendMessage]);
 
-  // Poll every 2 seconds
+  // Poll every 30 seconds (increased from 2s to reduce API load and egress)
+  // Agent messages are not time-critical - 30s delay is acceptable
   useEffect(() => {
     if (!enabled || !isConnected) {
       if (pollIntervalRef.current) {
@@ -105,8 +106,8 @@ export function usePendingAgentMessages(enabled: boolean = true) {
     // Initial check
     processPendingMessages();
 
-    // Set up polling
-    pollIntervalRef.current = setInterval(processPendingMessages, 2000);
+    // Set up polling (30s interval to reduce bandwidth)
+    pollIntervalRef.current = setInterval(processPendingMessages, 30000);
 
     return () => {
       if (pollIntervalRef.current) {

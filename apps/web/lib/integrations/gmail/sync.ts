@@ -76,13 +76,25 @@ export class GmailSyncService {
         10 // Fetch 10 at a time
       );
 
-      // Step 5: Save each new message
+      // Step 5: Pre-fetch all conversations we might need (bulk query)
+      const threadIds = [...new Set(newMessages.map(m => m.threadId))];
+      const existingConversations = await prisma.conversation.findMany({
+        where: {
+          channelId: channel.id,
+          externalId: { in: threadIds },
+        },
+      });
+      const conversationMap = new Map(
+        existingConversations.map(c => [c.externalId, c])
+      );
+
+      // Step 6: Save each new message (pass channel and conversationMap to avoid redundant queries)
       for (const gmailMessage of newMessages) {
         try {
-          await this.saveMessage(gmailMessage);
+          await this.saveMessage(gmailMessage, channel, conversationMap);
           result.synced++;
         } catch (error) {
-          console.error(`Error saving Gmail message ${gmailMessage.id}:`, error);
+          console.error(`Error processing new Gmail message:`, error);
           result.errors++;
         }
       }
@@ -123,29 +135,17 @@ export class GmailSyncService {
     return result;
   }
 
-  private async saveMessage(gmailMessage: GmailMessage): Promise<void> {
-    // Get or create channel
-    const channel = await prisma.channel.findFirst({
-      where: {
-        userId: this.userId,
-        type: ChannelType.GMAIL,
-      },
-    });
-
-    if (!channel) {
-      throw new Error('Gmail channel not found');
-    }
-
-    // Get or create conversation
-    let conversation = await prisma.conversation.findFirst({
-      where: {
-        channelId: channel.id,
-        externalId: gmailMessage.threadId,
-      },
-    });
+  private async saveMessage(
+    gmailMessage: GmailMessage,
+    channel: { id: string },
+    conversationMap: Map<string, { id: string; externalId: string | null }>
+  ): Promise<void> {
+    // Get or create conversation (use pre-fetched map to avoid per-message queries)
+    let conversation = conversationMap.get(gmailMessage.threadId);
 
     if (!conversation) {
-      conversation = await prisma.conversation.create({
+      // Create new conversation and add to map for future messages in same thread
+      const newConversation = await prisma.conversation.create({
         data: {
           userId: this.userId,
           channelId: channel.id,
@@ -154,37 +154,16 @@ export class GmailSyncService {
           lastMessageAt: gmailMessage.date,
         },
       });
+      conversation = newConversation;
+      conversationMap.set(gmailMessage.threadId, newConversation);
     }
-
-    // Check if message already exists
-    const existingMessage = await prisma.message.findFirst({
-      where: {
-        channelId: channel.id,
-        externalId: gmailMessage.id,
-      },
-    });
 
     const gmailIsRead = !gmailMessage.labels.includes('UNREAD');
 
-    if (existingMessage) {
-      // Update existing message
-      await prisma.message.update({
-        where: { id: existingMessage.id },
-        data: {
-          content: gmailMessage.body,
-          htmlContent: gmailMessage.body, // Gmail body is often HTML
-          isRead: gmailIsRead, // Sync Gmail read status to AppMeee for email
-          platformIsRead: gmailIsRead, // Store original Gmail status
-          metadata: {
-            threadId: gmailMessage.threadId,
-            labels: gmailMessage.labels,
-            attachments: gmailMessage.attachments,
-          },
-        },
-      });
-    } else {
-      // Create new message
-      await prisma.message.create({
+    // Create message and update conversation in a single transaction
+    // (we know message doesn't exist - already filtered in sync)
+    await prisma.$transaction([
+      prisma.message.create({
         data: {
           userId: this.userId,
           channelId: channel.id,
@@ -195,27 +174,25 @@ export class GmailSyncService {
           htmlContent: gmailMessage.body,
           attachments: gmailMessage.attachments,
           direction: MessageDirection.INBOUND,
-          isRead: gmailIsRead, // Sync Gmail read status to AppMeee for email
-          platformIsRead: gmailIsRead, // Store original Gmail status
+          isRead: gmailIsRead,
+          platformIsRead: gmailIsRead,
           sentAt: gmailMessage.date,
           metadata: {
             to: gmailMessage.to,
-            cc: gmailMessage.cc,    // Include CC recipients
+            cc: gmailMessage.cc,
             subject: gmailMessage.subject,
             labels: gmailMessage.labels,
           },
         },
-      });
-
-      // Update conversation last message time
-      await prisma.conversation.update({
+      }),
+      prisma.conversation.update({
         where: { id: conversation.id },
         data: {
           lastMessageAt: gmailMessage.date,
-          isRead: !gmailMessage.labels.includes('UNREAD'),
+          isRead: gmailIsRead,
         },
-      });
-    }
+      }),
+    ]);
   }
 
   /**

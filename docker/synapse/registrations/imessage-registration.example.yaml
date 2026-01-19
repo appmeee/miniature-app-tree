@@ -15,14 +15,14 @@ rate_limited: false
 namespaces:
   users:
     # iMessage ghost users
-    - regex: ^@imessage_.*:appmeee\.local$
+    - regex: ^@imessage_.*:appmeee\.com$
       exclusive: true
     # Bridge bot
-    - regex: ^@imessagebot:appmeee\.local$
+    - regex: ^@imessagebot:appmeee\.com$
       exclusive: true
   aliases:
     # iMessage portal rooms
-    - regex: ^#imessage_.*:appmeee\.local$
+    - regex: ^#imessage_.*:appmeee\.com$
       exclusive: true
   rooms: []
 
