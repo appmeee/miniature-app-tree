@@ -1,27 +1,29 @@
 import type { Metadata } from 'next'
 import { DownloadStructuredData } from '@/components/seo/structured-data'
 
+const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
+
 export const metadata: Metadata = {
-  title: 'Download AppMeee - Unified Messaging for Mac, Windows, Linux',
+  title: 'Download AppMeee - AI Inbox Agent for Mac, Windows, Linux',
   description:
-    'Download AppMeee for free. Available on macOS, Windows, and Linux. Combine Gmail, Slack, Discord, WhatsApp, and more in one beautiful unified inbox with AI-powered prioritization.',
+    'Get the AI assistant that reads, prioritizes, and drafts responses across Gmail, Slack, Discord, and WhatsApp. Free for macOS, Windows, and Linux.',
   keywords: [
-    'download unified messaging app',
-    'messaging app mac windows linux',
-    'cross-platform inbox app',
-    'free message aggregator download',
-    'desktop messaging hub',
-    'gmail slack discord app download',
-    'unified inbox desktop app',
+    'download ai messaging agent',
+    'autonomous inbox assistant desktop',
+    'cross-platform ai email app',
+    'gmail slack discord unified app',
+    'smart inbox mac windows linux',
+    'ai message prioritization app',
+    'auto-draft replies desktop',
   ],
   openGraph: {
-    title: 'Download AppMeee - Free for Mac, Windows & Linux',
+    title: 'Download AppMeee - Your AI Inbox Agent',
     description:
-      'Get the free AppMeee desktop app. Combine all your messages in one inbox.',
-    url: 'https://appmeee.com/download',
+      'Stop managing messages. Let AI handle your inbox across Gmail, Slack, Discord, and more.',
+    url: `${baseUrl}/download`,
   },
   alternates: {
-    canonical: 'https://appmeee.com/download',
+    canonical: `${baseUrl}/download`,
   },
 }
 

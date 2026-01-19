@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 
-const baseUrl = 'https://appmeee.com';
+const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
 const locales = ['en', 'es', 'fr', 'de'];
 
 // Core pages that exist

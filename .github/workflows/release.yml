@@ -92,6 +92,7 @@ jobs:
           SYNC_PROXY_SHARED_SECRET: ${{ secrets.SYNC_PROXY_SHARED_SECRET }}
           BRIDGE_AS_TOKEN: ${{ secrets.BRIDGE_AS_TOKEN }}
           BRIDGE_HS_TOKEN: ${{ secrets.BRIDGE_HS_TOKEN }}
+          LOGIN_SHARED_SECRET: ${{ secrets.LOGIN_SHARED_SECRET }}
         run: |
           CONFIG_DIR="$GITHUB_WORKSPACE/apps/desktop/resources/bridges/imessage"
           TEMPLATE_PATH="$CONFIG_DIR/example-config.yaml"
@@ -118,6 +119,10 @@ jobs:
             echo "ERROR: BRIDGE_HS_TOKEN secret not set in GitHub"
             exit 1
           fi
+          if [ -z "$LOGIN_SHARED_SECRET" ]; then
+            echo "ERROR: LOGIN_SHARED_SECRET secret not set in GitHub"
+            exit 1
+          fi
 
           # Copy template to config
           cp "$TEMPLATE_PATH" "$CONFIG_PATH"
@@ -129,6 +134,9 @@ jobs:
 
           # Replace sync_proxy_shared_secret placeholder
           sed -i '' "s|SYNC_PROXY_SHARED_SECRET_PLACEHOLDER|$SYNC_PROXY_SHARED_SECRET|" "$CONFIG_PATH"
+
+          # Replace login_shared_secret placeholder (for double puppeting)
+          sed -i '' "s|LOGIN_SHARED_SECRET_PLACEHOLDER|$LOGIN_SHARED_SECRET|" "$CONFIG_PATH"
 
           # Replace appservice tokens
           sed -i '' "s|as_token: \"This value is generated when generating the registration\"|as_token: \"$BRIDGE_AS_TOKEN\"|" "$CONFIG_PATH"
@@ -156,6 +164,16 @@ jobs:
             exit 1
           fi
           echo "✅ sync_proxy_shared_secret: configured (${#SYNC_PROXY_SHARED_SECRET} chars)"
+
+          if grep -q "LOGIN_SHARED_SECRET_PLACEHOLDER" "$CONFIG_PATH"; then
+            echo "❌ login_shared_secret placeholder was not replaced"
+            exit 1
+          fi
+          if ! grep -q "login_shared_secret:" "$CONFIG_PATH"; then
+            echo "❌ login_shared_secret not found in config"
+            exit 1
+          fi
+          echo "✅ login_shared_secret: configured (${#LOGIN_SHARED_SECRET} chars)"
 
           if ! grep -q "as_token: \"$BRIDGE_AS_TOKEN\"" "$CONFIG_PATH"; then
             echo "❌ as_token not set correctly"
@@ -202,6 +220,14 @@ jobs:
           if not appservice.get("hs_token"):
               errors.append("hs_token not found in appservice section")
 
+          # Check bridge login_shared_secret for double puppeting
+          bridge = config.get("bridge", {})
+          login_secret = bridge.get("login_shared_secret")
+          if not login_secret or login_secret == "LOGIN_SHARED_SECRET_PLACEHOLDER":
+              errors.append("login_shared_secret not configured in bridge section (required for double puppeting)")
+          elif len(str(login_secret)) < 10:
+              errors.append(f"login_shared_secret looks invalid (len={len(str(login_secret))})")
+
           if errors:
               print("❌ YAML structure validation failed:")
               for e in errors:
@@ -211,6 +237,7 @@ jobs:
               print("✅ YAML structure is valid")
               print(f"   - homeserver.sync_proxy_shared_secret: {len(str(hs['sync_proxy_shared_secret']))} chars")
               print(f"   - homeserver.websocket_proxy: {hs.get('websocket_proxy', 'NOT SET')}")
+              print(f"   - bridge.login_shared_secret: {len(str(login_secret))} chars")
           PYEOF
 
           echo ""

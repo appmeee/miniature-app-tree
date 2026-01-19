@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Generate reset link
-    const baseUrl = process.env.NEXTAUTH_URL || 'https://appmeee.com'
+    const baseUrl = process.env.NEXTAUTH_URL || 'https://www.appmeee.com'
     const resetLink = `${baseUrl}/auth/reset-password?email=${encodeURIComponent(email)}&token=${token}`
 
     // Send reset email

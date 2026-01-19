@@ -4,7 +4,10 @@ import {
   generateFAQSchema,
   generateWebSiteSchema,
   generateBreadcrumbSchema,
+  SEO_CONFIG,
 } from '@/lib/seo/config'
+
+const baseUrl = SEO_CONFIG.siteUrl;
 
 interface StructuredDataProps {
   type: 'organization' | 'software' | 'faq' | 'website' | 'breadcrumb' | 'all'
@@ -68,8 +71,8 @@ export function DownloadStructuredData() {
       <StructuredData
         type="breadcrumb"
         breadcrumbs={[
-          { name: 'Home', url: 'https://appmeee.com' },
-          { name: 'Download', url: 'https://appmeee.com/download' },
+          { name: 'Home', url: baseUrl },
+          { name: 'Download', url: `${baseUrl}/download` },
         ]}
       />
     </>
@@ -87,8 +90,8 @@ export function FeaturesStructuredData() {
       <StructuredData
         type="breadcrumb"
         breadcrumbs={[
-          { name: 'Home', url: 'https://appmeee.com' },
-          { name: 'Features', url: 'https://appmeee.com/features' },
+          { name: 'Home', url: baseUrl },
+          { name: 'Features', url: `${baseUrl}/features` },
         ]}
       />
     </>

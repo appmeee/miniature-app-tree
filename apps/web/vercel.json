@@ -2,6 +2,14 @@
   "installCommand": "cd ../.. && pnpm install",
   "buildCommand": "pnpm db:generate && pnpm build",
   "regions": ["iad1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "appmeee.com" }],
+      "destination": "https://www.appmeee.com/:path*",
+      "permanent": true
+    }
+  ],
   "env": {
     "NEXT_TELEMETRY_DISABLED": "1"
   },

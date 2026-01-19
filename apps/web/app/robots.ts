@@ -1,5 +1,7 @@
 import { MetadataRoute } from 'next';
 
+const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
+
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: [
@@ -16,6 +18,6 @@ export default function robots(): MetadataRoute.Robots {
                 ],
             },
         ],
-        sitemap: 'https://appmeee.com/sitemap.xml',
+        sitemap: `${baseUrl}/sitemap.xml`,
     };
 }
