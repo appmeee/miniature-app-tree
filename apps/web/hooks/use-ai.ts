@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('SmartReply');
 
 interface Message {
   id: string;
@@ -182,9 +185,9 @@ export function useAI() {
       // Build request body - support both messageId and direct content
       const hasDirectContent = options?.messageContent && options.messageContent.trim().length > 0;
 
-      console.log('[Smart Reply Hook] Building request:', {
+      log.sensitive('Building request', {
         hasDirectContent,
-        messageContent: options?.messageContent?.substring(0, 50),
+        contentLength: options?.messageContent?.length,
         senderName: options?.senderName,
       });
 
@@ -199,8 +202,6 @@ export function useAI() {
           messageId: messageIdOrContent,
           options: { tone: options?.tone, length: options?.length },
         };
-
-      console.log('[Smart Reply Hook] Sending:', JSON.stringify(requestBody).substring(0, 200));
 
       const response = await fetch('/api/ai/smart-reply', {
         method: 'POST',

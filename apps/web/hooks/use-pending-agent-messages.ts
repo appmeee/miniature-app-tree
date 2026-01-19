@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+import { createDebugLogger } from '@/lib/debug';
+
+const log = createDebugLogger('AgentMessages');
 
 interface PendingMessage {
   id: string;
@@ -57,10 +60,10 @@ export function usePendingAgentMessages(enabled: boolean = true) {
         processingRef.current.add(message.id);
 
         try {
-          console.log('[AgentMessages] Sending pending message:', {
+          log.sensitive('Sending pending message', {
             messageId: message.id,
             roomId,
-            contentPreview: message.content.substring(0, 50),
+            contentLength: message.content.length,
           });
 
           // Send via Matrix
@@ -73,9 +76,9 @@ export function usePendingAgentMessages(enabled: boolean = true) {
             body: JSON.stringify({ sent: true }),
           });
 
-          console.log('[AgentMessages] Message sent successfully:', message.id);
+          log.log('Message sent successfully', message.id);
         } catch (error) {
-          console.error('[AgentMessages] Failed to send message:', message.id, error);
+          log.error('Failed to send message', { messageId: message.id, error });
 
           // Mark as failed after multiple attempts
           await fetch(`/api/agent/pending-messages/${message.id}`, {
