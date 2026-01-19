@@ -172,6 +172,7 @@ jobs:
           # Validate YAML structure - ensure sync_proxy_shared_secret is at correct level
           echo ""
           echo "=== Validating YAML Structure ==="
+          pip3 install pyyaml --quiet
           python3 << PYEOF
           import yaml
           import sys
