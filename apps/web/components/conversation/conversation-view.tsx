@@ -1358,13 +1358,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           className="prose prose-sm dark:prose-invert max-w-none [&_table]:w-full [&_img]:max-w-full [&_img]:h-auto email-content"
                           dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(msg.content) }}
                         />
-                      ) : (() => {
-                        // Debug: log when HTML detection fails for content that looks like HTML
-                        if (msg.content?.includes('<div') || msg.content?.includes('<!DOCTYPE')) {
-                          console.log('[HTML Debug] Detection FAILED for:', msg.content?.substring(0, 200));
-                        }
-                        return null;
-                      })() || (
+                      ) : (
                         <span className="break-all [word-break:break-all] whitespace-pre-wrap">{msg.content}</span>
                       )}
                     </div>
