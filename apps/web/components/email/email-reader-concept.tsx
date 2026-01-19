@@ -18,7 +18,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { cn, htmlToText } from '@/lib/utils'
+import { cn, htmlToText, isHtmlContent } from '@/lib/utils'
 import { format } from 'date-fns'
 import DOMPurify from 'dompurify'
 import {
@@ -820,6 +820,9 @@ function EmailReader({
               // Render HTML content sanitized with DOMPurify
               // Note: We don't use 'prose' class here as it interferes with email table layouts
               <ScaledEmailHtml htmlContent={email.htmlContent} />
+            ) : email.content && isHtmlContent(email.content) ? (
+              // Content field contains HTML (common with Gmail API)
+              <ScaledEmailHtml htmlContent={email.content} />
             ) : (
               // Render plain text content with prose styling
               <div className="prose prose-lg dark:prose-invert max-w-none">
@@ -1078,6 +1081,8 @@ function ThreadMessage({
               <div className="max-w-none">
                 {message.htmlContent ? (
                   <ScaledEmailHtml htmlContent={message.htmlContent} />
+                ) : message.content && isHtmlContent(message.content) ? (
+                  <ScaledEmailHtml htmlContent={message.content} />
                 ) : (
                   <div
                     className="text-gray-700 dark:text-white/80 leading-relaxed whitespace-pre-wrap"
