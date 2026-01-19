@@ -15,7 +15,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn, htmlToText } from '@/lib/utils'
 import { designSystem as ds } from '@/lib/design-system'
 import { getPlatformConfig } from '@/lib/platforms/config'
 import type { UnifiedMessage } from '@/stores/inbox-store'
@@ -75,24 +75,8 @@ function getContextualTime(date: Date | string, t: TranslationFn): string {
   return format(d, 'MMM d')
 }
 
-// Strip HTML tags for preview
-function stripHtmlForPreview(html: string): string {
-  if (!html) return ''
-  let text = html.replace(/<!DOCTYPE[^>]*>?/gi, '')
-  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-  text = text.replace(/<[^>]*>?/g, ' ')
-  text = text.replace(/<[^>]*$/g, '')
-  text = text.replace(/&nbsp;/gi, ' ')
-  text = text.replace(/&amp;/gi, '&')
-  text = text.replace(/&lt;/gi, '<')
-  text = text.replace(/&gt;/gi, '>')
-  text = text.replace(/&quot;/gi, '"')
-  text = text.replace(/&#39;/gi, "'")
-  text = text.replace(/&#\d+;/gi, '')
-  text = text.replace(/\s+/g, ' ').trim()
-  return text
-}
+// Safe HTML-to-text stripping using DOM-based parsing
+const stripHtmlForPreview = htmlToText
 
 // AI Priority Badge from agent analysis
 interface AgentAnalysis {

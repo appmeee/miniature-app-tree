@@ -90,7 +90,7 @@ export class IMessageSyncService {
 
           result.conversations++;
         } catch (error) {
-          console.error(`Error syncing iMessage conversation ${chat.id}:`, error);
+          console.error('Error syncing iMessage conversation:', chat.id, error);
           result.errors++;
         }
       }
@@ -116,14 +116,14 @@ export class IMessageSyncService {
         try {
           const conversationId = conversationMap.get(message.chatId);
           if (!conversationId) {
-            console.warn(`Conversation not found for message chat ID: ${message.chatId}`);
+            console.warn('Conversation not found for message chat ID:', message.chatId);
             continue;
           }
 
           await this.saveMessage(message, channel.id, conversationId);
           result.synced++;
         } catch (error) {
-          console.error(`Error saving iMessage ${message.id}:`, error);
+          console.error('Error saving iMessage:', message.id, error);
           result.errors++;
         }
       }

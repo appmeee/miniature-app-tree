@@ -1,50 +1,15 @@
 import { complete } from './provider';
+import { htmlToText } from '@/lib/utils';
 
 // Re-export provider utilities for consumers
 export { getActiveProvider } from './provider';
 
 /**
- * Strip HTML tags and extract readable text content
- * Handles common HTML email patterns
+ * Strip HTML tags and extract readable text content for AI processing.
+ * Note: This is for text extraction, not security sanitization.
+ * Output is used as plain text input to AI models, not rendered as HTML.
  */
-function stripHtmlToText(html: string): string {
-  if (!html) return '';
-
-  let text = html;
-
-  // Remove doctype, html, head, style, script tags and their content
-  text = text.replace(/<!DOCTYPE[^>]*>/gi, '');
-  text = text.replace(/<head[\s\S]*?<\/head>/gi, '');
-  text = text.replace(/<style[\s\S]*?<\/style>/gi, '');
-  text = text.replace(/<script[\s\S]*?<\/script>/gi, '');
-
-  // Convert common block elements to newlines
-  text = text.replace(/<\/(p|div|tr|li|h[1-6])>/gi, '\n');
-  text = text.replace(/<br\s*\/?>/gi, '\n');
-  text = text.replace(/<hr\s*\/?>/gi, '\n---\n');
-
-  // Remove all remaining HTML tags
-  text = text.replace(/<[^>]+>/g, ' ');
-
-  // Decode common HTML entities
-  text = text.replace(/&nbsp;/gi, ' ');
-  text = text.replace(/&amp;/gi, '&');
-  text = text.replace(/&lt;/gi, '<');
-  text = text.replace(/&gt;/gi, '>');
-  text = text.replace(/&quot;/gi, '"');
-  text = text.replace(/&#39;/gi, "'");
-  text = text.replace(/&mdash;/gi, '—');
-  text = text.replace(/&ndash;/gi, '–');
-  text = text.replace(/&bull;/gi, '•');
-  text = text.replace(/&#\d+;/g, ''); // Remove numeric entities
-
-  // Clean up whitespace
-  text = text.replace(/\s+/g, ' ');
-  text = text.replace(/\n\s*\n/g, '\n');
-  text = text.trim();
-
-  return text;
-}
+const stripHtmlToText = htmlToText;
 
 /**
  * Smart truncation that doesn't cut mid-word or mid-sentence
