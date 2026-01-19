@@ -22,8 +22,7 @@ export async function POST(request: NextRequest) {
     // Then sync messages from all bridged guilds
     const syncResult = await discordSync.syncMessages();
 
-    // Start realtime sync in background
-    discordSync.startRealtimeSync().catch(console.error);
+    // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
 
     return NextResponse.json({
       success: true,

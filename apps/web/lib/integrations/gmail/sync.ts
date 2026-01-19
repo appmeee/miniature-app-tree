@@ -23,6 +23,19 @@ export class GmailSyncService {
     try {
       await this.client.initialize();
 
+      // Get the channel to find existing messages
+      const channel = await prisma.channel.findFirst({
+        where: {
+          userId: this.userId,
+          type: ChannelType.GMAIL,
+          isActive: true,
+        },
+      });
+
+      if (!channel) {
+        throw new Error('Gmail channel not found');
+      }
+
       // Build query based on since date
       let query = 'in:inbox';
       if (since) {
@@ -30,11 +43,41 @@ export class GmailSyncService {
         query += ` after:${dateString}`;
       }
 
-      // Fetch messages from Gmail
-      const messages = await this.client.listMessages(query, 100);
+      // Step 1: Get message IDs only (1 API call)
+      const messageIds = await this.client.listMessageIds(query, 100);
 
-      // Process each message
-      for (const gmailMessage of messages) {
+      if (messageIds.length === 0) {
+        return result;
+      }
+
+      // Step 2: Check which messages already exist in our database (bulk query)
+      const existingMessages = await prisma.message.findMany({
+        where: {
+          channelId: channel.id,
+          externalId: { in: messageIds.map(m => m.id) },
+        },
+        select: { externalId: true },
+      });
+
+      const existingIds = new Set(existingMessages.map(m => m.externalId));
+
+      // Step 3: Only fetch full content for NEW messages
+      const newMessageIds = messageIds.filter(m => !existingIds.has(m.id));
+
+      console.log(`[Gmail] Found ${messageIds.length} messages, ${newMessageIds.length} are new`);
+
+      if (newMessageIds.length === 0) {
+        return result;
+      }
+
+      // Step 4: Fetch new messages in parallel batches (limited concurrency)
+      const newMessages = await this.client.getMessagesBatch(
+        newMessageIds.map(m => m.id),
+        10 // Fetch 10 at a time
+      );
+
+      // Step 5: Save each new message
+      for (const gmailMessage of newMessages) {
         try {
           await this.saveMessage(gmailMessage);
           result.synced++;
@@ -44,21 +87,11 @@ export class GmailSyncService {
         }
       }
 
-      // Update last sync timestamp - find the channel first since accountId varies
-      const channel = await prisma.channel.findFirst({
-        where: {
-          userId: this.userId,
-          type: ChannelType.GMAIL,
-          isActive: true,
-        },
+      // Update last sync timestamp (reuse channel from earlier)
+      await prisma.channel.update({
+        where: { id: channel.id },
+        data: { lastSyncAt: new Date() },
       });
-
-      if (channel) {
-        await prisma.channel.update({
-          where: { id: channel.id },
-          data: { lastSyncAt: new Date() },
-        });
-      }
 
       // Log successful sync
       await auditLogger.log({
@@ -185,32 +218,17 @@ export class GmailSyncService {
     }
   }
 
+  /**
+   * @deprecated Don't use in serverless - intervals don't work properly
+   * Background sync is handled by frontend polling (useBackgroundSync hook)
+   * For production real-time, use Gmail Push Notifications (Pub/Sub)
+   */
   async startRealtimeSync(): Promise<void> {
-    // Set up periodic sync every 1 minute
-    setInterval(async () => {
-      try {
-        const channel = await prisma.channel.findFirst({
-          where: {
-            userId: this.userId,
-            type: ChannelType.GMAIL,
-          },
-          select: { lastSyncAt: true },
-        });
-
-        await this.syncMessages(channel?.lastSyncAt || undefined);
-      } catch (error) {
-        console.error('Gmail realtime sync error:', error);
-      }
-    }, 60000);
-
-    // Also set up watch for new messages
-    await this.client.watchForNewMessages(async (message) => {
-      try {
-        await this.saveMessage(message);
-      } catch (error) {
-        console.error('Error processing new Gmail message:', error);
-      }
-    });
+    console.warn('[Gmail] startRealtimeSync is deprecated - use frontend polling instead');
+    // Removed: setInterval loops that caused excessive API usage
+    // Background sync is now handled by:
+    // 1. Frontend: useBackgroundSync hook (every 5 minutes)
+    // 2. Production: Gmail Pub/Sub push notifications (recommended)
   }
 
   async markMessageAsRead(messageId: string): Promise<void> {

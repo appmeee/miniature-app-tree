@@ -179,7 +179,11 @@ export class GmailClient {
     return this.gmail;
   }
 
-  async listMessages(query = 'in:inbox', maxResults = 50): Promise<GmailMessage[]> {
+  /**
+   * List message IDs only (no full content fetch)
+   * Use this for efficient sync - check DB first, then fetch only new messages
+   */
+  async listMessageIds(query = 'in:inbox', maxResults = 50): Promise<Array<{ id: string; threadId: string }>> {
     await this.initialize();
     const gmail = this.getGmail();
 
@@ -194,17 +198,48 @@ export class GmailClient {
         return [];
       }
 
-      const messages = await Promise.all(
-        response.data.messages.map((message: any) =>
-          this.getMessage(message.id)
-        )
-      );
-
-      return messages;
+      return response.data.messages.map((m: any) => ({
+        id: m.id,
+        threadId: m.threadId,
+      }));
     } catch (error) {
-      console.error('Error listing Gmail messages:', error);
+      console.error('Error listing Gmail message IDs:', error);
       throw error;
     }
+  }
+
+  /**
+   * Fetch multiple messages by ID in parallel (with concurrency limit)
+   * Only call this for messages that don't exist in your database
+   */
+  async getMessagesBatch(messageIds: string[], concurrency = 10): Promise<GmailMessage[]> {
+    if (messageIds.length === 0) return [];
+
+    const results: GmailMessage[] = [];
+
+    // Process in batches to avoid overwhelming the API
+    for (let i = 0; i < messageIds.length; i += concurrency) {
+      const batch = messageIds.slice(i, i + concurrency);
+      const batchResults = await Promise.all(
+        batch.map(id => this.getMessage(id).catch(err => {
+          console.error(`Error fetching message ${id}:`, err);
+          return null;
+        }))
+      );
+      results.push(...batchResults.filter((m): m is GmailMessage => m !== null));
+    }
+
+    return results;
+  }
+
+  /**
+   * @deprecated Use listMessageIds + getMessagesBatch for efficient sync
+   * This method fetches EVERY message individually (N+1 pattern)
+   */
+  async listMessages(query = 'in:inbox', maxResults = 50): Promise<GmailMessage[]> {
+    console.warn('[Gmail] listMessages is deprecated - use listMessageIds + getMessagesBatch instead');
+    const ids = await this.listMessageIds(query, maxResults);
+    return this.getMessagesBatch(ids.map(m => m.id));
   }
 
   async getMessage(messageId: string): Promise<GmailMessage> {
@@ -445,21 +480,15 @@ export class GmailClient {
     }
   }
 
-  async watchForNewMessages(callback: (message: GmailMessage) => void) {
-    // Note: Gmail API doesn't support real-time push notifications for individual messages
-    // We'll need to implement polling or use Gmail Push Notifications (Pub/Sub)
-    // For now, this is a placeholder for the watch functionality
-
-    // Poll for new messages every 30 seconds
-    setInterval(async () => {
-      try {
-        const messages = await this.listMessages('is:unread', 10);
-        // Process new messages
-        messages.forEach(callback);
-      } catch (error) {
-        console.error('Error watching for Gmail messages:', error);
-      }
-    }, 30000);
+  /**
+   * @deprecated This method starts an infinite polling loop - don't use in serverless
+   * For production, use Gmail Push Notifications (Pub/Sub) instead
+   * Background sync is handled by frontend polling (useBackgroundSync hook)
+   */
+  async watchForNewMessages(_callback: (message: GmailMessage) => void) {
+    console.warn('[Gmail] watchForNewMessages is deprecated - use frontend polling or Pub/Sub');
+    // Removed: setInterval polling loop
+    // Gmail Push Notifications (Pub/Sub) should be used for production real-time updates
   }
 
   async markAsRead(messageId: string): Promise<void> {

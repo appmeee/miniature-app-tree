@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
     // Start sync
     const result = await gmailSync.syncMessages();
 
-    // Start realtime sync in background
-    gmailSync.startRealtimeSync().catch(console.error);
+    // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
+    // Background sync is handled by frontend polling (useBackgroundSync hook)
 
     return NextResponse.json({
       success: true,
