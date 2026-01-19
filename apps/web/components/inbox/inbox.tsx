@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn, htmlToText } from '@/lib/utils'
 import { designSystem as ds } from '@/lib/design-system'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
@@ -126,37 +126,8 @@ const categoryConfig = {
   }
 }
 
-// Strip HTML tags and extract plain text for preview display
-function stripHtmlForPreview(html: string): string {
-  if (!html) return ''
-
-  // Remove DOCTYPE declarations (including truncated ones without closing >)
-  let text = html.replace(/<!DOCTYPE[^>]*>?/gi, '')
-
-  // Remove style and script tags with their content
-  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-
-  // Remove all HTML tags (including truncated/incomplete tags)
-  text = text.replace(/<[^>]*>?/g, ' ')
-
-  // Remove any remaining < that might be start of truncated tag
-  text = text.replace(/<[^>]*$/g, '')
-
-  // Decode common HTML entities
-  text = text.replace(/&nbsp;/gi, ' ')
-  text = text.replace(/&amp;/gi, '&')
-  text = text.replace(/&lt;/gi, '<')
-  text = text.replace(/&gt;/gi, '>')
-  text = text.replace(/&quot;/gi, '"')
-  text = text.replace(/&#39;/gi, "'")
-  text = text.replace(/&#\d+;/gi, '') // Remove numeric entities
-
-  // Collapse multiple whitespace into single space
-  text = text.replace(/\s+/g, ' ').trim()
-
-  return text
-}
+// Alias for backwards compatibility - uses safe DOM-based HTML stripping from utils
+const stripHtmlForPreview = htmlToText
 
 // Contextual time formatting with i18n support
 function getContextualTime(date: Date | string, t: TimeTranslator): string {

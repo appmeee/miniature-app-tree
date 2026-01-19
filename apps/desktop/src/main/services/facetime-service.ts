@@ -494,7 +494,16 @@ export class FaceTimeService extends EventEmitter {
 
   private isFaceTimeLink(text: string): boolean {
     // FaceTime links look like: https://facetime.apple.com/join#v=1&p=xxx
-    return text.includes('facetime.apple.com') || text.includes('facetime://');
+    // Use URL parsing for proper validation
+    if (text.startsWith('facetime://')) {
+      return true;
+    }
+    try {
+      const url = new URL(text);
+      return url.hostname === 'facetime.apple.com';
+    } catch {
+      return false;
+    }
   }
 
   private async extractLinkFromFaceTime(): Promise<string | null> {

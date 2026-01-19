@@ -170,12 +170,12 @@ export class VoiceBridge extends EventEmitter {
 
         // Handle forwarder events
         forwarder.on('error', (error) => {
-          console.error(`[Bridge] AudioForwarder error for ${channelKey}:`, error);
+          console.error('[Bridge] AudioForwarder error for channel:', channelKey, error);
         });
 
-        console.log(`[Bridge] AudioForwarder connected for ${channelKey}`);
+        console.log('[Bridge] AudioForwarder connected for channel:', channelKey);
       } catch (error) {
-        console.error(`[Bridge] Failed to create AudioForwarder for ${channelKey}:`, error);
+        console.error('[Bridge] Failed to create AudioForwarder for channel:', channelKey, error);
         // Continue without audio forwarding - session can still work for presence
       }
     }

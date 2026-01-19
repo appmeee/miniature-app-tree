@@ -18,7 +18,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { cn, htmlToText } from '@/lib/utils'
 import { format } from 'date-fns'
 import DOMPurify from 'dompurify'
 import {
@@ -42,39 +42,8 @@ import { CuteStarIcon } from '@/components/icons/cute-icons-status'
 // EMAIL CONTENT UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 
-/**
- * Strip HTML tags for plain text preview in list view
- */
-function stripHtmlForPreview(html: string): string {
-  if (!html) return ''
-
-  // Remove DOCTYPE declarations (including truncated ones without closing >)
-  let text = html.replace(/<!DOCTYPE[^>]*>?/gi, '')
-
-  // Remove style and script tags with their content
-  text = text.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-  text = text.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-
-  // Remove all HTML tags (including truncated/incomplete tags)
-  text = text.replace(/<[^>]*>?/g, ' ')
-
-  // Remove any remaining < that might be start of truncated tag
-  text = text.replace(/<[^>]*$/g, '')
-
-  // Decode common HTML entities
-  text = text.replace(/&nbsp;/gi, ' ')
-  text = text.replace(/&amp;/gi, '&')
-  text = text.replace(/&lt;/gi, '<')
-  text = text.replace(/&gt;/gi, '>')
-  text = text.replace(/&quot;/gi, '"')
-  text = text.replace(/&#39;/gi, "'")
-  text = text.replace(/&#\d+;/gi, '') // Remove numeric entities
-
-  // Collapse multiple whitespace into single space
-  text = text.replace(/\s+/g, ' ').trim()
-
-  return text
-}
+// Safe HTML-to-text stripping using DOM-based parsing
+const stripHtmlForPreview = htmlToText
 
 /**
  * Clean email body content by stripping raw SMTP headers

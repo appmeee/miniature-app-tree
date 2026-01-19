@@ -230,7 +230,7 @@ export class UserVoiceManager extends EventEmitter {
 
       return { success: true, connectionType: 'user' };
     } catch (error) {
-      console.error(`[UserVoice] Failed to connect user ${appUserId}:`, error);
+      console.error('[UserVoice] Failed to connect user:', appUserId, error);
 
       // Cleanup on error
       try {
@@ -256,7 +256,7 @@ export class UserVoiceManager extends EventEmitter {
 
     const { client, connection, audioForwarder, guildId, channelId } = userConnection;
 
-    console.log(`[UserVoice] Disconnecting user ${appUserId}`);
+    console.log('[UserVoice] Disconnecting user:', appUserId);
 
     try {
       // Disconnect audio forwarder first
@@ -268,7 +268,7 @@ export class UserVoiceManager extends EventEmitter {
       }
       await client.destroy();
     } catch (error) {
-      console.error(`[UserVoice] Error disconnecting user ${appUserId}:`, error);
+      console.error('[UserVoice] Error disconnecting user:', appUserId, error);
     }
 
     this.userConnections.delete(appUserId);
