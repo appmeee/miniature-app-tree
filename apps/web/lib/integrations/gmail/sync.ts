@@ -36,11 +36,11 @@ export class GmailSyncService {
         throw new Error('Gmail channel not found');
       }
 
-      // Build query based on since date
-      let query = 'in:inbox';
+      // Build query to include both inbox AND sent messages
+      let query = 'in:inbox OR in:sent';
       if (since) {
         const dateString = since.toISOString().split('T')[0];
-        query += ` after:${dateString}`;
+        query = `(in:inbox OR in:sent) after:${dateString}`;
       }
 
       // Step 1: Get message IDs only (1 API call)
@@ -88,10 +88,13 @@ export class GmailSyncService {
         existingConversations.map(c => [c.externalId, c])
       );
 
-      // Step 6: Save each new message (pass channel and conversationMap to avoid redundant queries)
+      // Get user's email from channel for direction detection
+      const userEmail = channel.accountId?.toLowerCase() || '';
+
+      // Step 6: Save each new message (pass channel, conversationMap, and userEmail)
       for (const gmailMessage of newMessages) {
         try {
-          await this.saveMessage(gmailMessage, channel, conversationMap);
+          await this.saveMessage(gmailMessage, channel, conversationMap, userEmail);
           result.synced++;
         } catch (error) {
           console.error(`Error processing new Gmail message:`, error);
@@ -138,7 +141,8 @@ export class GmailSyncService {
   private async saveMessage(
     gmailMessage: GmailMessage,
     channel: { id: string },
-    conversationMap: Map<string, { id: string; externalId: string | null }>
+    conversationMap: Map<string, { id: string; externalId: string | null }>,
+    userEmail: string
   ): Promise<void> {
     // Get or create conversation (use pre-fetched map to avoid per-message queries)
     let conversation = conversationMap.get(gmailMessage.threadId);
@@ -160,6 +164,12 @@ export class GmailSyncService {
 
     const gmailIsRead = !gmailMessage.labels.includes('UNREAD');
 
+    // Determine direction: OUTBOUND if the message is from the user, INBOUND otherwise
+    // Check if the 'from' field contains the user's email address
+    const fromLower = gmailMessage.from.toLowerCase();
+    const isOutbound = userEmail && fromLower.includes(userEmail);
+    const direction = isOutbound ? MessageDirection.OUTBOUND : MessageDirection.INBOUND;
+
     // Create message and update conversation in a single transaction
     // (we know message doesn't exist - already filtered in sync)
     await prisma.$transaction([
@@ -173,8 +183,8 @@ export class GmailSyncService {
           content: gmailMessage.body,
           htmlContent: gmailMessage.body,
           attachments: gmailMessage.attachments,
-          direction: MessageDirection.INBOUND,
-          isRead: gmailIsRead,
+          direction,
+          isRead: isOutbound ? true : gmailIsRead, // Sent messages are always "read"
           platformIsRead: gmailIsRead,
           sentAt: gmailMessage.date,
           metadata: {
