@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { cn } from '@/lib/utils'
+import { cn, isHtmlContent, sanitizeHtmlContent } from '@/lib/utils'
 import {
   CuteSendIcon,
   CuteMoreHorizontalIcon,
@@ -1348,8 +1348,14 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           <CuteFileIcon className="h-4 w-4 flex-shrink-0" />
                           <span className="break-all">{msg.content}</span>
                         </div>
+                      ) : isHtmlContent(msg.content) ? (
+                        // Render HTML emails properly (Gmail, etc.)
+                        <div
+                          className="prose prose-sm dark:prose-invert max-w-none [&_table]:w-full [&_img]:max-w-full [&_img]:h-auto"
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(msg.content) }}
+                        />
                       ) : (
-                        <span className="break-all [word-break:break-all]">{msg.content}</span>
+                        <span className="break-all [word-break:break-all] whitespace-pre-wrap">{msg.content}</span>
                       )}
                     </div>
                     <div className={cn(

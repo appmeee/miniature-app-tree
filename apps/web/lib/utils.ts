@@ -73,3 +73,102 @@ export function htmlToText(html: string, maxLength?: number): string {
 
   return text;
 }
+
+/**
+ * Detect if content appears to be HTML (email or rich text).
+ * Looks for common HTML patterns like DOCTYPE, tags, or entities.
+ */
+export function isHtmlContent(content: string): boolean {
+  if (!content || typeof content !== 'string') return false;
+
+  // Check for common HTML indicators
+  const htmlPatterns = [
+    /<!DOCTYPE\s+html/i,
+    /<html[\s>]/i,
+    /<body[\s>]/i,
+    /<table[\s>]/i,
+    /<div[\s>]/i,
+    /<p[\s>]/i,
+    /<br\s*\/?>/i,
+    /<img[\s>]/i,
+    /<a\s+href/i,
+    /<style[\s>]/i,
+    /&lt;|&gt;|&amp;|&nbsp;/,
+  ];
+
+  return htmlPatterns.some(pattern => pattern.test(content));
+}
+
+/**
+ * Sanitize HTML content for safe rendering in the inbox.
+ * Extracts body content, allows safe tags, and ensures responsive layout.
+ */
+export function sanitizeHtmlContent(html: string): string {
+  if (!html) return '';
+
+  // Check if we're in a browser environment
+  if (typeof window === 'undefined') {
+    // Server-side: return empty to avoid hydration mismatch
+    return '';
+  }
+
+  let content = html;
+
+  // Remove DOCTYPE declaration
+  content = content.replace(/<!DOCTYPE[^>]*>/gi, '');
+
+  // Extract body content if present
+  const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  if (bodyMatch) {
+    content = bodyMatch[1];
+  } else {
+    // Remove html/head tags if no body found
+    content = content.replace(/<html[^>]*>/gi, '');
+    content = content.replace(/<\/html>/gi, '');
+    content = content.replace(/<head[^>]*>[\s\S]*?<\/head>/gi, '');
+  }
+
+  const config = {
+    ALLOWED_TAGS: [
+      'a', 'b', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'i', 'img', 'li', 'ol', 'p', 'span', 'strong', 'table', 'tbody',
+      'td', 'th', 'thead', 'tr', 'u', 'ul', 'blockquote', 'pre', 'code',
+      'hr', 'center', 'font'
+    ],
+    ALLOWED_ATTR: [
+      'href', 'src', 'alt', 'title', 'style', 'class', 'target', 'rel',
+      'align', 'valign', 'bgcolor', 'color', 'border',
+      'cellpadding', 'cellspacing'
+    ],
+    ADD_ATTR: ['target'],
+    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'style'],
+    FORBID_ATTR: ['onclick', 'onerror', 'onload', 'onmouseover'],
+  };
+
+  let sanitized = DOMPurify.sanitize(content, config);
+
+  // Strip width-related inline styles for responsive layout
+  sanitized = sanitized.replace(
+    /style="([^"]*)"/gi,
+    (match, styles: string) => {
+      const cleanedStyles = styles
+        .split(';')
+        .filter((s: string) => {
+          const prop = s.trim().toLowerCase();
+          return !prop.startsWith('width') &&
+                 !prop.startsWith('min-width') &&
+                 !prop.startsWith('max-width');
+        })
+        .join(';');
+      return cleanedStyles ? `style="${cleanedStyles}"` : '';
+    }
+  );
+
+  // Open links in new tab
+  sanitized = sanitized.replace(
+    /<a\s+(?![^>]*target=)/gi,
+    '<a target="_blank" rel="noopener noreferrer" '
+  );
+
+  return sanitized;
+}
