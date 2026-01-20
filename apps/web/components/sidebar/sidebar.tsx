@@ -263,6 +263,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 size="icon"
                 onClick={() => setCollapsed(true)}
                 aria-label={t('sidebar.collapseSidebar')}
+                aria-expanded={!collapsed}
                 className="animate-in fade-in duration-300"
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -559,6 +560,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   variant="ghost"
                   onClick={() => setCollapsed(false)}
                   aria-label={t('sidebar.expandSidebar')}
+                  aria-expanded={!collapsed}
                   className="h-10 w-10"
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
