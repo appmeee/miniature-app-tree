@@ -57,6 +57,8 @@ model User {
   conversationComments ConversationComment[]
   sharedDrafts         SharedDraft[]
   draftComments        DraftComment[]
+  mutedSenders         MutedSender[]
+  autoReminders        AutoReminder[]
 }
 
 model Account {
@@ -195,11 +197,17 @@ model Conversation {
   snoozedAt    DateTime? // When the snooze was set (for NO_REPLY comparison)
   reminderType ReminderType? // NO_REPLY = only if no response, REGARDLESS = always
 
+  // Mute
+  mutedUntil DateTime? // null = not muted, future date = muted until, past date = unmuted
+  mutedType  MuteType? // THREAD = just this conversation, SENDER = all from this sender
+  mutedAt    DateTime? // When the mute was set
+
   user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel           Channel               @relation(fields: [channelId], references: [id], onDelete: Cascade)
   messages          Message[]
   contacts          ConversationContact[]
   matrixRoomMapping MatrixRoomMapping?
+  autoReminders     AutoReminder[]
 
   @@unique([channelId, externalId])
   @@index([userId, lastMessageAt])
@@ -1154,6 +1162,12 @@ enum ReminderType {
   REGARDLESS // Always remind at the scheduled time
 }
 
+// Mute type for muted conversations
+enum MuteType {
+  THREAD // Just this conversation
+  SENDER // All from this sender
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // SNIPPETS / TEMPLATES - Reusable message templates with variable substitution
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1394,4 +1408,61 @@ enum DraftStatus {
   REVIEWING
   APPROVED
   SENT
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MUTED SENDERS - Track muted senders for applying to future conversations
+// ═══════════════════════════════════════════════════════════════════════════
+
+model MutedSender {
+  id     String @id @default(cuid())
+  userId String
+
+  // Sender identification (email or platform identifier)
+  senderEmail    String? // Email address for email-based channels
+  senderHandle   String? // Username/handle for messaging platforms
+  senderPlatform String? // Platform type (e.g., 'gmail', 'discord', 'slack')
+
+  // Mute settings
+  mutedUntil DateTime? // null = permanently muted, date = muted until
+  reason     String? // Optional: user's reason for muting
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, senderEmail])
+  @@unique([userId, senderHandle, senderPlatform])
+  @@index([userId])
+  @@index([senderEmail])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTO REMINDERS - Follow-up reminders for sent emails awaiting replies
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AutoReminder {
+  id             String              @id @default(cuid())
+  userId         String
+  conversationId String
+  messageId      String              // The message we're waiting for a reply to
+  remindAt       DateTime
+  status         AutoReminderStatus  @default(PENDING)
+  createdAt      DateTime            @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([remindAt, status])
+  @@index([conversationId])
+  @@index([messageId])
+}
+
+enum AutoReminderStatus {
+  PENDING        // Waiting for reminder time
+  TRIGGERED      // Reminder was triggered (no reply received)
+  CANCELLED      // User cancelled the reminder
+  REPLY_RECEIVED // Reply was received before reminder time
 }
