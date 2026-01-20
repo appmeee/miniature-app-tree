@@ -4,6 +4,7 @@ import React from 'react'
 import { TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { CuteTrashIcon } from '@/components/icons/cute-icons'
+import { CuteRefreshIcon } from '@/components/icons/cute-icons-status'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import type { BridgeType } from '@/lib/matrix/client'
@@ -12,8 +13,9 @@ import { availableChannels } from '../constants'
 
 export function ChannelsTab() {
   const { isConnected: matrixConnected } = useMatrixCore()
-  const { bridgeStatuses, disconnectBridge } = useMatrixBridges()
+  const { bridgeStatuses, disconnectBridge, refreshBridgeStatus } = useMatrixBridges()
   const [disconnectingBridge, setDisconnectingBridge] = React.useState<string | null>(null)
+  const [refreshingBridge, setRefreshingBridge] = React.useState<string | null>(null)
   const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
   const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
 
@@ -160,17 +162,43 @@ export function ChannelsTab() {
                       )}
                     </>
                   ) : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="rounded-xl"
-                      onClick={() => {
-                        setSelectedIntegration(channel.id)
-                        setIntegrationsOpen(true)
-                      }}
-                    >
-                      Connect
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {/* Refresh button for Matrix bridges to sync actual connection status */}
+                      {isSupportedBridge && matrixConnected && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-xl h-9 w-9"
+                          disabled={refreshingBridge === channel.id}
+                          title="Check connection status"
+                          onClick={async () => {
+                            setRefreshingBridge(channel.id)
+                            try {
+                              await refreshBridgeStatus(channel.bridgeType as BridgeType)
+                            } finally {
+                              setRefreshingBridge(null)
+                            }
+                          }}
+                        >
+                          {refreshingBridge === channel.id ? (
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          ) : (
+                            <CuteRefreshIcon className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-xl"
+                        onClick={() => {
+                          setSelectedIntegration(channel.id)
+                          setIntegrationsOpen(true)
+                        }}
+                      >
+                        Connect
+                      </Button>
+                    </div>
                   )}
                 </div>
               </div>

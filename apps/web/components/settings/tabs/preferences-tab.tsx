@@ -20,14 +20,9 @@ import {
 import { useTheme } from 'next-themes';
 import { useAmbientMode, ambientModeConfig, type AmbientMode } from '@/contexts/ambient-mode-context';
 import { useUserPreferences } from '@/contexts/user-preferences-context';
+import { useSubscription } from '@/hooks/use-subscription';
 import { ThemeSelector, AccentColorPicker } from '../appearance';
 import { cn } from '@/lib/utils';
-
-// TODO: Replace with actual subscription check from user context
-const useSubscription = () => {
-  // Mock - in production this would check the user's subscription tier
-  return { isPro: false, isBusiness: false, tier: 'free' as const };
-};
 
 export function PreferencesTab() {
   const { theme, setTheme } = useTheme();
