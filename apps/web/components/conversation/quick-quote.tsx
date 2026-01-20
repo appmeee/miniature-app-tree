@@ -19,7 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { CuteReplyIcon, CuteCopyIcon, CuteXIcon } from '@/components/icons/cute-icons';
+import { CuteReplyIcon, CuteCopyIcon, CuteXIcon, CuteCheckIcon } from '@/components/icons';
 import { useTextSelection, clearSelection } from '@/hooks/use-text-selection';
 import {
   formatQuote,
@@ -269,17 +269,7 @@ export function QuickQuote({
                   onClick={handleCopy}
                 >
                   {copied ? (
-                    <svg
-                      className="h-4 w-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <CuteCheckIcon className="h-4 w-4" />
                   ) : (
                     <CuteCopyIcon className="h-4 w-4" />
                   )}

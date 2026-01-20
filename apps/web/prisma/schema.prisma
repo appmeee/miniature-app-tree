@@ -59,6 +59,12 @@ model User {
   draftComments        DraftComment[]
   mutedSenders         MutedSender[]
   autoReminders        AutoReminder[]
+  autoBccRules         AutoBccRule[]
+  emailTemplates       EmailTemplate[]
+  emailSignatures      EmailSignature[]
+
+  // Labels for conversation organization
+  labels               Label[]
 }
 
 model Account {
@@ -208,6 +214,7 @@ model Conversation {
   contacts          ConversationContact[]
   matrixRoomMapping MatrixRoomMapping?
   autoReminders     AutoReminder[]
+  labels            ConversationLabel[]
 
   @@unique([channelId, externalId])
   @@index([userId, lastMessageAt])
@@ -1439,6 +1446,26 @@ model MutedSender {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// AUTO BCC RULES - Automatic BCC for CRM integration and compliance
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AutoBccRule {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String // Display name for the rule
+  bccAddresses String[] // Email addresses to BCC
+  conditions   Json     // Array of conditions: { type, field, operator, value }
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, enabled])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // AUTO REMINDERS - Follow-up reminders for sent emails awaiting replies
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1465,4 +1492,83 @@ enum AutoReminderStatus {
   TRIGGERED      // Reminder was triggered (no reply received)
   CANCELLED      // User cancelled the reminder
   REPLY_RECEIVED // Reply was received before reminder time
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL TEMPLATES - Reusable email templates with variable placeholders
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String // Template display name
+  subject   String // Email subject with {variable} placeholders
+  body      String   @db.Text // Email body with {variable} placeholders
+  variables String[] // Extracted variable names for UI
+  category  String? // Optional category for organization
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, category])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL SIGNATURES - Reusable email signatures with per-channel support
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmailSignature {
+  id        String   @id @default(cuid())
+  userId    String
+  channelId String?  // Optional: restrict signature to specific channel
+  name      String   // Display name for the signature
+  content   String   @db.Text // HTML content of the signature
+  isDefault Boolean  @default(false) // Whether this is the default signature
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, channelId])
+  @@index([userId, isDefault])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LABELS - User-defined labels for conversation organization
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Label {
+  id     String  @id @default(cuid())
+  userId String
+  name   String // Display name for the label
+  color  String // Hex color code (e.g., "#ef4444")
+  icon   String? // Optional icon identifier
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations ConversationLabel[]
+
+  @@unique([userId, name]) // Label names must be unique per user (case-insensitive enforced in app)
+  @@index([userId])
+}
+
+// Many-to-many relationship between conversations and labels
+model ConversationLabel {
+  conversationId String
+  labelId        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  label        Label        @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, labelId])
+  @@index([labelId])
+  @@index([conversationId])
 }

@@ -6,63 +6,14 @@ import { format, addDays, addWeeks, addMonths } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CuteChevronRightIcon } from '@/components/icons/cute-icons';
-
-// Bell icon for reminder
-function BellIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </svg>
-  );
-}
-
-// Calendar icon
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-// Clock icon
-function ClockIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  );
-}
+import {
+  CuteChevronRightIcon,
+  CuteBellIcon,
+  CuteCalendarIcon,
+  CuteClockIcon,
+  CuteXIcon,
+  CuteInfoIcon,
+} from '@/components/icons';
 
 // Reminder preset type
 interface ReminderPreset {
@@ -87,7 +38,7 @@ function getReminderPresets(): ReminderPreset[] {
         date.setHours(9, 0, 0, 0);
         return date;
       },
-      icon: <ClockIcon className="w-4 h-4" />,
+      icon: <CuteClockIcon className="w-4 h-4" />,
     },
     {
       id: '1w',
@@ -98,7 +49,7 @@ function getReminderPresets(): ReminderPreset[] {
         date.setHours(9, 0, 0, 0);
         return date;
       },
-      icon: <CalendarIcon className="w-4 h-4" />,
+      icon: <CuteCalendarIcon className="w-4 h-4" />,
     },
     {
       id: '2w',
@@ -109,7 +60,7 @@ function getReminderPresets(): ReminderPreset[] {
         date.setHours(9, 0, 0, 0);
         return date;
       },
-      icon: <CalendarIcon className="w-4 h-4" />,
+      icon: <CuteCalendarIcon className="w-4 h-4" />,
     },
     {
       id: '1m',
@@ -120,7 +71,7 @@ function getReminderPresets(): ReminderPreset[] {
         date.setHours(9, 0, 0, 0);
         return date;
       },
-      icon: <CalendarIcon className="w-4 h-4" />,
+      icon: <CuteCalendarIcon className="w-4 h-4" />,
     },
   ];
 }
@@ -199,7 +150,7 @@ export function AutoReminderPicker({
             )}
             disabled={disabled}
           >
-            <BellIcon className="w-4 h-4" />
+            <CuteBellIcon className="w-4 h-4" />
             {hasReminder ? (
               <span className="text-xs">
                 {format(value, 'MMM d')}
@@ -234,7 +185,7 @@ export function AutoReminderPicker({
               <div className="px-4 py-3 border-b border-border/50">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-brand-500/10">
-                    <BellIcon className="w-4 h-4 text-brand-500" />
+                    <CuteBellIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
                     <h4 className="text-sm font-medium">Set Follow-up Reminder</h4>
@@ -298,7 +249,7 @@ export function AutoReminderPicker({
                   )}
                 >
                   <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
-                    <CalendarIcon className="w-4 h-4" />
+                    <CuteCalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium">Pick date & time</div>
@@ -327,18 +278,7 @@ export function AutoReminderPicker({
                       )}
                     >
                       <div className="p-2 rounded-lg bg-destructive/10">
-                        <svg
-                          className="w-4 h-4"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <line x1="18" y1="6" x2="6" y2="18" />
-                          <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
+                        <CuteXIcon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium">Clear reminder</div>
@@ -355,17 +295,7 @@ export function AutoReminderPicker({
               <div className="px-4 py-3 border-t border-border/50 bg-muted/30">
                 <div className="flex items-start gap-2">
                   <div className="p-1 rounded bg-semantic-info/10 mt-0.5">
-                    <svg
-                      className="w-3 h-3 text-semantic-info"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="16" x2="12" y2="12" />
-                      <line x1="12" y1="8" x2="12.01" y2="8" />
-                    </svg>
+                    <CuteInfoIcon className="w-3 h-3 text-semantic-info" />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     You&apos;ll only be reminded if no reply is received by
@@ -456,7 +386,7 @@ export function AutoReminderPicker({
                   disabled={!customDate || !customTime}
                   className="w-full"
                 >
-                  <BellIcon className="w-4 h-4 mr-2" />
+                  <CuteBellIcon className="w-4 h-4 mr-2" />
                   Set Reminder
                 </Button>
               </div>
