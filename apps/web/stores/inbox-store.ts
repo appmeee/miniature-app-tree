@@ -1,6 +1,14 @@
 
 import { create } from 'zustand';
 
+// Label type for rich label display
+export type MessageLabel = {
+    id: string;
+    name: string;
+    color: string;
+    icon?: string | null;
+};
+
 export type UnifiedMessage = {
     id: string;
     conversationId: string;
@@ -20,6 +28,7 @@ export type UnifiedMessage = {
     category: 'important' | 'updates' | 'social' | 'promotions' | 'forums';
     priority: 1 | 2 | 3 | 4 | 5;
     tags?: string[];
+    labels?: MessageLabel[]; // Rich labels with colors (optional, for enhanced display)
     isStarred?: boolean;
     isArchived?: boolean;
     attachments?: number;

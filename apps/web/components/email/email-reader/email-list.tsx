@@ -1,0 +1,187 @@
+"use client"
+
+/**
+ * Email List Components
+ *
+ * Left panel showing the list of emails with selection highlighting.
+ * Follows editorial/magazine aesthetic with clean typography.
+ */
+
+import { motion } from 'framer-motion'
+import { format } from 'date-fns'
+import { cn } from '@/lib/utils'
+import { CutePencilIcon } from '@/components/icons/cute-icons-core'
+import type { EmailThread } from './types'
+import { stripHtmlForPreview } from './utils'
+
+interface EmailListProps {
+  emails: EmailThread[]
+  selectedIndex: number
+  onSelect: (index: number) => void
+  onStar: (id: string) => void
+  isCompact: boolean
+  onCompose?: () => void
+}
+
+export function EmailList({
+  emails,
+  selectedIndex,
+  onSelect,
+  onStar,
+  isCompact,
+  onCompose,
+}: EmailListProps) {
+  return (
+    <div className="h-full flex flex-col bg-gray-50 dark:bg-transparent">
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-gray-200 dark:border-white/5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">Inbox</h1>
+            <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">{emails.filter(e => !e.isRead).length} unread</p>
+          </div>
+          {onCompose && (
+            <button
+              onClick={onCompose}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
+              title="Compose new email (c)"
+            >
+              <CutePencilIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">Compose</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* List */}
+      <div className="flex-1 overflow-y-auto">
+        {emails.map((email, index) => (
+          <EmailRow
+            key={email.id}
+            email={email}
+            index={index}
+            isSelected={index === selectedIndex}
+            isCompact={isCompact}
+            onClick={() => onSelect(index)}
+            onStar={() => onStar(email.id)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface EmailRowProps {
+  email: EmailThread
+  index: number
+  isSelected: boolean
+  isCompact: boolean
+  onClick: () => void
+  onStar: () => void
+}
+
+function EmailRow({
+  email,
+  isSelected,
+  isCompact,
+  onClick,
+}: EmailRowProps) {
+  return (
+    <motion.div
+      layoutId={`email-row-${email.id}`}
+      onClick={onClick}
+      className={cn(
+        "relative cursor-pointer group",
+        "transition-colors duration-150",
+        // Selection indicator - bold left border
+        "border-l-[3px]",
+        isSelected
+          ? "border-l-teal-400 bg-teal-50 dark:bg-teal-500/10"
+          : "border-l-transparent hover:bg-gray-100 dark:hover:bg-white/[0.02]",
+      )}
+    >
+      {/* Selection glow */}
+      {isSelected && (
+        <motion.div
+          layoutId="selection-glow"
+          className="absolute inset-0 bg-gradient-to-r from-teal-500/10 dark:from-teal-500/5 to-transparent pointer-events-none"
+          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        />
+      )}
+
+      <div className={cn(
+        "px-4 py-3",
+        isCompact ? "space-y-1" : "space-y-2"
+      )}>
+        {/* Top row: sender + time */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {/* Avatar */}
+            <div className={cn(
+              "shrink-0 rounded-full flex items-center justify-center font-medium text-xs",
+              isCompact ? "w-6 h-6" : "w-8 h-8",
+              !email.isRead
+                ? "bg-teal-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
+                : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-white/40"
+            )}>
+              {email.from.name.charAt(0).toUpperCase()}
+            </div>
+
+            {/* Sender name */}
+            <span className={cn(
+              "truncate",
+              isCompact ? "text-sm" : "text-[15px]",
+              !email.isRead
+                ? "font-semibold text-gray-900 dark:text-white"
+                : "font-medium text-gray-600 dark:text-white/70"
+            )}>
+              {email.from.name}
+            </span>
+
+            {/* Unread dot */}
+            {!email.isRead && (
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0" />
+            )}
+          </div>
+
+          {/* Timestamp */}
+          <span className="text-xs text-gray-400 dark:text-white/30 shrink-0 font-mono tabular-nums">
+            {format(email.timestamp, 'h:mm a')}
+          </span>
+        </div>
+
+        {/* Subject */}
+        <p className={cn(
+          "truncate",
+          isCompact ? "text-xs" : "text-sm",
+          !email.isRead
+            ? "text-gray-800 dark:text-white/90"
+            : "text-gray-500 dark:text-white/50"
+        )}>
+          {email.subject}
+        </p>
+
+        {/* Preview - hidden in compact mode */}
+        {!isCompact && (
+          <p className="text-sm text-gray-500 dark:text-white/40 line-clamp-2 leading-relaxed">
+            {stripHtmlForPreview(email.preview)}
+          </p>
+        )}
+
+        {/* AI priority indicator */}
+        {email.aiPriority && email.aiPriority !== 'normal' && (
+          <div className="flex items-center gap-1.5">
+            <span className={cn(
+              "text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded",
+              email.aiPriority === 'critical' && "bg-red-500/20 text-red-400",
+              email.aiPriority === 'high' && "bg-amber-500/20 text-amber-400",
+              email.aiPriority === 'low' && "bg-white/5 text-white/30",
+            )}>
+              {email.aiPriority}
+            </span>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  )
+}

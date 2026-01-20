@@ -11,6 +11,7 @@ import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
 import { UserPreferencesProvider } from '@/contexts/user-preferences-context';
 import { PremiumThemeProvider } from '@/contexts/premium-theme-context';
 import { PendingMessageSender } from './agent/pending-message-sender';
+import { KeyboardShortcutsProvider } from './providers/keyboard-shortcuts-provider';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
 if (typeof Promise.withResolvers === 'undefined') {
@@ -62,8 +63,10 @@ export function Providers({ children }: { children: ReactNode }) {
             <AmbientModeProvider>
               <MatrixCoreProvider>
                 <MatrixBridgesWrapper>
-                  <SecuritySetupWrapper />
-                  {children}
+                  <KeyboardShortcutsProvider>
+                    <SecuritySetupWrapper />
+                    {children}
+                  </KeyboardShortcutsProvider>
                 </MatrixBridgesWrapper>
               </MatrixCoreProvider>
             </AmbientModeProvider>

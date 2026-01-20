@@ -20,6 +20,7 @@ import { designSystem as ds } from '@/lib/design-system'
 import { getPlatformConfig } from '@/lib/platforms/config'
 import type { UnifiedMessage } from '@/stores/inbox-store'
 import { isToday, isYesterday, isThisWeek, format, differenceInMinutes } from 'date-fns'
+import { LabelBadgeList } from '@/components/labels/label-badge'
 
 // Translation function type
 type TranslationFn = (key: string, params?: Record<string, string | number>) => string
@@ -272,7 +273,17 @@ export function MessageRow({
 
             <AgentPriorityBadge metadata={message.metadata} />
 
-            {message.tags?.slice(0, 2).map(tag => (
+            {/* Rich labels (when available) */}
+            {message.labels && message.labels.length > 0 && (
+              <LabelBadgeList
+                labels={message.labels}
+                maxVisible={2}
+                size="sm"
+              />
+            )}
+
+            {/* Fallback to simple tags when no rich labels */}
+            {(!message.labels || message.labels.length === 0) && message.tags?.slice(0, 2).map(tag => (
               <span
                 key={tag}
                 className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800
