@@ -14,6 +14,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Check if we should include muted conversations
+    const { searchParams } = new URL(request.url)
+    const includeMuted = searchParams.get('includeMuted') === 'true'
+
+    const now = new Date()
+
     // Time database query
     const conversations = await perf.timeAsync(
       'db.conversations.findMany',
@@ -23,7 +29,14 @@ export async function GET(request: NextRequest) {
           userId: session.user.id,
           channel: {
             isActive: true
-          }
+          },
+          // Exclude muted conversations unless explicitly requested
+          ...(includeMuted ? {} : {
+            OR: [
+              { mutedUntil: null },
+              { mutedUntil: { lte: now } },
+            ],
+          }),
         },
         select: {
           id: true,
@@ -33,6 +46,10 @@ export async function GET(request: NextRequest) {
           createdAt: true,
           isStarred: true,
           isArchived: true,
+          // Mute fields
+          mutedUntil: true,
+          mutedType: true,
+          mutedAt: true,
           channel: {
             select: {
               id: true,
@@ -105,6 +122,13 @@ export async function GET(request: NextRequest) {
       }
       const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw)
 
+      // Calculate mute status
+      const isMuted = conv.mutedUntil && conv.mutedUntil > now
+      const isMutedPermanent = conv.mutedUntil && (
+        conv.mutedUntil.getFullYear() >= 9999 ||
+        conv.mutedUntil > new Date('2099-12-31')
+      )
+
       return {
         id: conv.id,
         channel,
@@ -119,6 +143,11 @@ export async function GET(request: NextRequest) {
         unreadCount: conv._count.messages,
         isStarred: conv.isStarred,
         isArchived: conv.isArchived,
+        // Mute status
+        isMuted: !!isMuted,
+        mutedUntil: isMutedPermanent ? null : conv.mutedUntil,
+        mutedType: conv.mutedType,
+        isMutedPermanent: !!isMutedPermanent,
         metadata: enrichedMetadata,
         externalId: conv.externalId, // Include for direct access
       }
