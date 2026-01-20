@@ -108,6 +108,10 @@ apps/desktop/src/main/services/imessage/native/swift/.build/
 
 # Claude Code local settings
 .claude/settings.local.json
+.claude/plans/
+
+# Reference documentation (screenshots, etc.)
+docs/
 
 # Large binary files (downloaded separately)
 apps/desktop/resources/bridges/*/mautrix-*
