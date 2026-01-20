@@ -503,13 +503,13 @@ export function useBridgeBase({
 
       // For Matrix bridges, send a status command to get the actual login status
       // Different bridges support different commands:
-      // - mautrix-whatsapp: "ping" returns "Logged in as +1234567890" or "You're not logged in"
-      // - mautrix-discord: "ping" works similarly
-      // - mautrix-slack: "ping" works similarly
-      // - mautrix-signal: "ping" works similarly
-      const statusCommand = bridge === 'discord' ? 'ping' :
+      // - mautrix-whatsapp: "list-logins" shows logged in accounts
+      // - mautrix-discord: "ping" returns login status
+      // - mautrix-slack: "ping" returns login status
+      // - mautrix-signal: "ping" returns login status
+      const statusCommand = bridge === 'whatsapp' ? 'list-logins' :
+                           bridge === 'discord' ? 'ping' :
                            bridge === 'slack' ? 'ping' :
-                           bridge === 'whatsapp' ? 'ping' :
                            bridge === 'signal' ? 'ping' : 'ping';
 
       console.log(`[Matrix] Refreshing ${bridge} status by sending ${statusCommand} command...`);
@@ -518,32 +518,53 @@ export function useBridgeBase({
         const response = await sendCommand(statusCommand);
         console.log(`[Matrix] ${bridge} ${statusCommand} response:`, response);
 
-        // Parse the response to determine login status
-        // Common patterns across mautrix bridges:
-        // - "Logged in as +1234567890" / "Logged in as user#1234" / "Logged in as @user"
-        // - "You're not logged in" / "Not logged in"
-        // - Some bridges include additional info like "Pong!" before the status
         const responseLower = response.toLowerCase();
+        let isLoggedIn = false;
+        let isNotLoggedIn = false;
+        let username: string | undefined;
 
-        const isLoggedIn = responseLower.includes('logged in as') ||
-                          responseLower.includes('connected as') ||
-                          (responseLower.includes('logged in') && !responseLower.includes('not logged in') && !responseLower.includes("n't logged in"));
+        if (bridge === 'whatsapp') {
+          // mautrix-whatsapp list-logins response:
+          // - Logged in: "You have 1 login:\n* +1234567890 (...): logged in"
+          // - Not logged in: "You have 0 logins" or "No logins"
+          isLoggedIn = responseLower.includes('logged in') &&
+                       !responseLower.includes('0 logins') &&
+                       !responseLower.includes('no logins');
+          isNotLoggedIn = responseLower.includes('0 logins') ||
+                          responseLower.includes('no logins') ||
+                          (responseLower.includes('you have') && !responseLower.includes('logged in'));
 
-        const isNotLoggedIn = responseLower.includes("not logged in") ||
-                             responseLower.includes("you're not logged") ||
-                             responseLower.includes("not connected") ||
-                             responseLower.includes("aren't logged in");
+          // Extract phone number from response
+          const phoneMatch = response.match(/\+\d[\d\s-]+/);
+          if (phoneMatch) {
+            username = phoneMatch[0].replace(/[\s-]/g, '');
+          }
+        } else {
+          // Parse response for other bridges (ping command)
+          // Common patterns:
+          // - "Logged in as user#1234" / "Logged in as @user"
+          // - "You're not logged in" / "Not logged in"
+          // - "Pong!" prefix before status
+          isLoggedIn = responseLower.includes('logged in as') ||
+                       responseLower.includes('connected as') ||
+                       (responseLower.includes('logged in') &&
+                        !responseLower.includes('not logged in') &&
+                        !responseLower.includes("n't logged in"));
 
-        if (isLoggedIn && !isNotLoggedIn) {
+          isNotLoggedIn = responseLower.includes("not logged in") ||
+                          responseLower.includes("you're not logged") ||
+                          responseLower.includes("not connected") ||
+                          responseLower.includes("aren't logged in");
+
           // Extract username from response
-          // Common patterns: "Logged in as +1234567890", "Logged in as user#1234"
-          let username: string | undefined;
           const usernameMatch = response.match(/logged in (?:as |to )?([^\s,.(]+(?:[#@+][^\s,.]+)?)/i) ||
                                response.match(/connected (?:as |to )?([^\s,.(]+)/i);
           if (usernameMatch) {
             username = usernameMatch[1].trim();
           }
+        }
 
+        if (isLoggedIn && !isNotLoggedIn) {
           console.log(`[Matrix] ${bridge} is connected as: ${username || 'unknown'}`);
           setBridgeStatuses(prev => ({
             ...prev,
