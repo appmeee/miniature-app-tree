@@ -174,11 +174,10 @@ export function MessageRow({
         // Selected state - more prominent styling
         isSelected && [
           "bg-teal-50/80 dark:bg-teal-950/40",
-          "ring-1 ring-inset ring-teal-500/30 dark:ring-teal-400/20",
           "shadow-sm"
         ],
-        // Focused state (keyboard navigation)
-        isFocused && !isSelected && "ring-2 ring-inset ring-teal-500/50",
+        // Focused state (keyboard navigation) - always visible for accessibility
+        isFocused && "ring-2 ring-inset ring-teal-500 dark:ring-teal-400",
         // Unread state (only if not selected)
         !message.isRead && !isSelected && "bg-teal-50/30 dark:bg-teal-950/20"
       )}
@@ -293,10 +292,10 @@ export function MessageRow({
               </span>
             )}
 
-            {/* Quick actions - inline with tags, pushed to right */}
+            {/* Quick actions - inline with tags */}
             <div
               className={cn(
-                "flex items-center gap-0.5 ml-auto",
+                "flex items-center gap-0.5 flex-shrink-0",
                 "opacity-0 transition-opacity duration-150",
                 "group-hover:opacity-100 group-focus-within:opacity-100"
               )}

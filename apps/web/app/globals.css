@@ -20,7 +20,7 @@ html, body {
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
+    --muted-foreground: 0 0% 38%; /* Improved contrast for WCAG AA compliance */
     --accent: 0 0% 96.1%;
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
@@ -116,9 +116,82 @@ html, body {
   }
 }
 
-/* Ambient Mode Styles */
+/* ============================================
+   AMBIENT MODE STYLES
+   Three modes: Focus, Flow, Zen
+   ============================================ */
 @layer utilities {
-  /* Flow mode - relaxed, ambient, smooth */
+
+  /* ----------------------------------------
+     FOCUS MODE - Distraction-free
+     Clean UI, hides sidebars, minimal
+     ---------------------------------------- */
+  .ambient-focus {
+    --ambient-blur: 0;
+    --ambient-glow-opacity: 0;
+  }
+
+  /* Hide sidebars and secondary panels */
+  .ambient-focus [data-sidebar],
+  .ambient-focus [data-nav-rail],
+  .ambient-focus aside:not([data-focus-visible]),
+  .ambient-focus [role="complementary"]:not([data-focus-visible]) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-100%);
+  }
+
+  .ambient-focus [data-sidebar][data-position="right"],
+  .ambient-focus aside[data-position="right"],
+  .ambient-focus [role="complementary"][data-position="right"] {
+    transform: translateX(100%);
+  }
+
+  /* Expand main content area */
+  .ambient-focus [data-main-content],
+  .ambient-focus main {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Subtle vignette for focus */
+  .ambient-focus::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background: radial-gradient(
+      ellipse 100% 100% at 50% 50%,
+      transparent 60%,
+      rgba(0, 0, 0, 0.02) 100%
+    );
+  }
+
+  .dark .ambient-focus::after {
+    background: radial-gradient(
+      ellipse 100% 100% at 50% 50%,
+      transparent 60%,
+      rgba(0, 0, 0, 0.12) 100%
+    );
+  }
+
+  /* Header becomes minimal */
+  .ambient-focus header,
+  .ambient-focus [role="banner"] {
+    opacity: 0.5;
+  }
+
+  .ambient-focus header:hover,
+  .ambient-focus [role="banner"]:hover {
+    opacity: 1;
+  }
+
+  /* ----------------------------------------
+     FLOW MODE - Balanced, ambient (default)
+     Subtle animations and glows
+     ---------------------------------------- */
   .ambient-flow {
     --ambient-blur: 4px;
     --ambient-glow-opacity: 0.15;
@@ -150,11 +223,25 @@ html, body {
     }
   }
 
-  /* Zen mode - calm, muted, tranquil */
+  /* Flow mode card glow */
+  .ambient-flow .card,
+  .ambient-flow [data-card] {
+    box-shadow: 0 0 20px -5px rgba(20, 184, 166, 0.1);
+  }
+
+  .ambient-flow .card:hover,
+  .ambient-flow [data-card]:hover {
+    box-shadow: 0 0 30px -5px rgba(20, 184, 166, 0.15);
+  }
+
+  /* ----------------------------------------
+     ZEN MODE - Calm, muted
+     Reduced saturation, gentle breathing
+     ---------------------------------------- */
   .ambient-zen {
     --ambient-blur: 8px;
     --ambient-glow-opacity: 0.1;
-    filter: saturate(0.85);
+    filter: saturate(0.84);
   }
 
   .ambient-zen::before {
@@ -167,42 +254,123 @@ html, body {
     pointer-events: none;
     z-index: 0;
     background:
-      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(139, 92, 246, 0.05), transparent);
+      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(139, 92, 246, 0.04), transparent);
     animation: ambient-zen-breathe 12s ease-in-out infinite;
   }
 
   @keyframes ambient-zen-breathe {
     0%, 100% {
-      opacity: 0.6;
+      opacity: 0.5;
     }
     50% {
       opacity: 1;
     }
   }
 
-  /* Ambient mode transitions */
-  .ambient-flow,
-  .ambient-zen {
-    transition: filter 0.7s ease-out, background 0.7s ease-out;
-  }
-
-  /* Flow mode subtle card glow */
-  .ambient-flow .card,
-  .ambient-flow [data-card] {
-    box-shadow: 0 0 20px -5px rgba(20, 184, 166, 0.1);
-    transition: box-shadow 0.5s ease-out;
-  }
-
-  .ambient-flow .card:hover,
-  .ambient-flow [data-card]:hover {
-    box-shadow: 0 0 30px -5px rgba(20, 184, 166, 0.15);
-  }
-
   /* Zen mode muted cards */
   .ambient-zen .card,
   .ambient-zen [data-card] {
     opacity: 0.95;
-    transition: opacity 0.5s ease-out;
+  }
+
+  /* Zen mode softer text */
+  .ambient-zen {
+    --foreground: 0 0% 50%;
+  }
+
+  .dark .ambient-zen {
+    --foreground: 0 0% 70%;
+  }
+
+  /* ----------------------------------------
+     SHARED TRANSITIONS
+     Smooth mode switching
+     ---------------------------------------- */
+  .ambient-focus,
+  .ambient-flow,
+  .ambient-zen {
+    transition: filter 0.5s ease-out;
+  }
+
+  [data-sidebar],
+  [data-nav-rail],
+  aside,
+  [role="complementary"],
+  [data-main-content],
+  main,
+  header,
+  [role="banner"],
+  .card,
+  [data-card] {
+    transition:
+      opacity 0.4s ease-out,
+      transform 0.4s ease-out,
+      box-shadow 0.4s ease-out,
+      max-width 0.4s ease-out,
+      margin 0.4s ease-out;
+  }
+
+  /* ============================================
+     HIGH CONTRAST MODE
+     Improved accessibility with stronger contrasts
+     ============================================ */
+
+  .high-contrast {
+    --foreground: 0 0% 0%;
+    --background: 0 0% 100%;
+    --muted-foreground: 0 0% 25%;
+    --border: 0 0% 0%;
+  }
+
+  .dark.high-contrast {
+    --foreground: 0 0% 100%;
+    --background: 0 0% 0%;
+    --muted-foreground: 0 0% 80%;
+    --border: 0 0% 100%;
+  }
+
+  /* Stronger text contrast */
+  .high-contrast body {
+    font-weight: 500;
+  }
+
+  .high-contrast .text-muted-foreground {
+    color: hsl(var(--foreground) / 0.8) !important;
+  }
+
+  /* Stronger borders */
+  .high-contrast [class*="border"] {
+    border-width: 2px;
+  }
+
+  /* Better focus indicators */
+  .high-contrast :focus-visible {
+    outline-width: 3px;
+    outline-offset: 3px;
+  }
+
+  /* Stronger button states */
+  .high-contrast button:hover {
+    filter: brightness(0.85);
+  }
+
+  .dark.high-contrast button:hover {
+    filter: brightness(1.2);
+  }
+
+  /* Remove subtle effects that reduce contrast */
+  .high-contrast .backdrop-blur,
+  .high-contrast .backdrop-blur-sm,
+  .high-contrast .backdrop-blur-md,
+  .high-contrast .backdrop-blur-lg {
+    backdrop-filter: none !important;
+  }
+
+  .high-contrast .opacity-50,
+  .high-contrast .opacity-60,
+  .high-contrast .opacity-70,
+  .high-contrast .opacity-80 {
+    opacity: 1 !important;
   }
 }
 
