@@ -315,14 +315,28 @@ export async function addDraftComment(
 }
 
 /**
- * Delete a comment (author only)
+ * Delete a comment (author or draft owner can delete)
  */
 export async function deleteDraftComment(userId: string, commentId: string) {
+  // Find the comment with its parent draft
   const comment = await prisma.draftComment.findFirst({
-    where: { id: commentId, userId },
+    where: { id: commentId },
+    include: {
+      sharedDraft: {
+        select: { userId: true },
+      },
+    },
   });
 
   if (!comment) return false;
+
+  // Allow deletion if user is comment author OR draft owner
+  const isCommentAuthor = comment.userId === userId;
+  const isDraftOwner = comment.sharedDraft.userId === userId;
+
+  if (!isCommentAuthor && !isDraftOwner) {
+    return false;
+  }
 
   await prisma.draftComment.delete({
     where: { id: commentId },

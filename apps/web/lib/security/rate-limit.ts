@@ -137,6 +137,25 @@ export function getClientIP(request: Request): string {
   return 'unknown';
 }
 
+/**
+ * Check rate limit and return response if exceeded
+ * @returns Response if rate limited, null if allowed
+ */
+export function checkRateLimit(
+  request: Request,
+  limiter: RateLimiter = rateLimiters.api,
+  identifier?: string
+): Response | null {
+  const key = identifier || getClientIP(request);
+  const result = limiter.check(key);
+
+  if (!result.allowed) {
+    return rateLimitResponse(result.resetAt);
+  }
+
+  return null;
+}
+
 // Utility function to create rate limit response
 export function rateLimitResponse(resetAt: number): Response {
   const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);

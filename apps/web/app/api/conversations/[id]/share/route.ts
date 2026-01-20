@@ -12,10 +12,11 @@ const shareSchema = z.object({
 });
 
 /**
- * Generate a short, URL-safe share code
+ * Generate a secure, URL-safe share code
+ * Uses 16 bytes (128 bits) of entropy for strong security
  */
 function generateShareUrl(): string {
-  return randomBytes(8).toString('base64url');
+  return randomBytes(16).toString('base64url');
 }
 
 /**
