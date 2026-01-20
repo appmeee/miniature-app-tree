@@ -8,6 +8,7 @@ import { MatrixBridgesProvider } from './providers/matrix/providers/matrix-bridg
 import { NotificationConnector } from './providers/matrix/notification-connector';
 import { SecuritySetupWrapper } from './security/security-setup-wrapper';
 import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
+import { UserPreferencesProvider } from '@/contexts/user-preferences-context';
 import { PendingMessageSender } from './agent/pending-message-sender';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
@@ -55,14 +56,16 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <SessionProvider>
-        <AmbientModeProvider>
-          <MatrixCoreProvider>
-            <MatrixBridgesWrapper>
-              <SecuritySetupWrapper />
-              {children}
-            </MatrixBridgesWrapper>
-          </MatrixCoreProvider>
-        </AmbientModeProvider>
+        <UserPreferencesProvider>
+          <AmbientModeProvider>
+            <MatrixCoreProvider>
+              <MatrixBridgesWrapper>
+                <SecuritySetupWrapper />
+                {children}
+              </MatrixBridgesWrapper>
+            </MatrixCoreProvider>
+          </AmbientModeProvider>
+        </UserPreferencesProvider>
       </SessionProvider>
     </ThemeProvider>
   );
