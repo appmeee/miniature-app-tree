@@ -17,6 +17,7 @@ import {
   CuteBellIcon,
   CuteShieldIcon,
   CutePaletteIcon,
+  CuteSparklesIcon,
   CuteLinkIcon,
   CuteZapIcon,
   CuteBotIcon,
@@ -28,6 +29,7 @@ import {
   ProfileTab,
   ChannelsTab,
   PreferencesTab,
+  AppearanceTab,
   NotificationsTab,
   SecurityTab,
   AutomationTab,
@@ -91,6 +93,10 @@ export function SettingsModal({
                 <CutePaletteIcon className="h-4 w-4" />
                 Preferences
               </TabsTrigger>
+              <TabsTrigger value="appearance" className="gap-2">
+                <CuteSparklesIcon className="h-4 w-4" />
+                Appearance
+              </TabsTrigger>
               <TabsTrigger value="notifications" className="gap-2">
                 <CuteBellIcon className="h-4 w-4" />
                 {t('settings.notifications')}
@@ -115,6 +121,7 @@ export function SettingsModal({
               <ProfileTab />
               <ChannelsTab />
               <PreferencesTab />
+              <AppearanceTab />
               <NotificationsTab />
               <SecurityTab />
               <AutomationTab />
