@@ -1002,13 +1002,13 @@ export const Inbox = React.memo(function Inbox({
   const unreadCount = filteredMessages.filter(m => !m.isRead).length
 
   return (
-    <div
+    <main
+      id="main-content"
       className={cn(
         "flex flex-col h-full",
         "bg-white dark:bg-gray-950",
         className
       )}
-      role="region"
       aria-label={t('accessibility.messageInbox')}
     >
       {/* Header */}
@@ -1219,7 +1219,7 @@ export const Inbox = React.memo(function Inbox({
           </AnimatePresence>
         </div>
       </ScrollArea>
-    </div>
+    </main>
   )
 })
 
@@ -1322,8 +1322,8 @@ function MessageRow({
         "hover:bg-slate-50 dark:hover:bg-gray-900/50",
         // Selected state
         isSelected && "bg-slate-50 dark:bg-gray-900/50",
-        // Focus state (keyboard)
-        isFocused && "ring-2 ring-inset ring-teal-500/50",
+        // Focus state (keyboard) - full opacity for accessibility
+        isFocused && "ring-2 ring-inset ring-teal-500 dark:ring-teal-400",
         // Unread state - subtle but clear
         !message.isRead && "bg-teal-50/30 dark:bg-teal-950/20"
       )}
@@ -1446,7 +1446,7 @@ function MessageRow({
             {/* Quick actions - inline with tags */}
             <div
               className={cn(
-                "flex items-center gap-0.5 ml-auto",
+                "flex items-center gap-0.5 flex-shrink-0",
                 "opacity-0 transition-opacity duration-150",
                 "group-hover:opacity-100 group-focus-within:opacity-100"
               )}
