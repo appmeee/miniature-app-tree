@@ -13,7 +13,7 @@
   "env": {
     "NEXT_TELEMETRY_DISABLED": "1"
   },
-  "crons": [
+  "_crons_disabled_hobby_plan": [
     {
       "path": "/api/cron/cleanup",
       "schedule": "0 2 * * *"
