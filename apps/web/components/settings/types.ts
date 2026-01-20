@@ -17,7 +17,6 @@ export type SettingsTab =
   | 'profile'
   | 'channels'
   | 'preferences'
-  | 'appearance'
   | 'notifications'
   | 'security'
   | 'automation'

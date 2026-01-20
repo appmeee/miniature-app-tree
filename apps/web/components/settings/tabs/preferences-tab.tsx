@@ -20,6 +20,7 @@ import {
 import { useTheme } from 'next-themes';
 import { useAmbientMode, ambientModeConfig, type AmbientMode } from '@/contexts/ambient-mode-context';
 import { useUserPreferences } from '@/contexts/user-preferences-context';
+import { ThemeSelector, AccentColorPicker } from '../appearance';
 import { cn } from '@/lib/utils';
 
 // TODO: Replace with actual subscription check from user context
@@ -171,24 +172,23 @@ export function PreferencesTab() {
             </p>
           </div>
 
-          {/* Premium Themes Teaser */}
+          {/* Premium Color Theme */}
+          <ThemeSelector />
+
+          {/* Custom Accent Color */}
+          <AccentColorPicker />
+
+          {/* Premium Upgrade Teaser */}
           {!isPro && (
-            <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200/50 dark:border-amber-500/20">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center flex-shrink-0">
-                  <span className="text-lg">✨</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-                    Unlock Premium Themes
-                  </p>
-                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-                    Nord, Dracula, Monokai, Solarized + custom accent colors
-                  </p>
-                  <button className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 underline underline-offset-2">
-                    Upgrade to Pro →
+            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border border-amber-200/50 dark:border-amber-500/20">
+              <div className="flex items-center gap-2">
+                <span className="text-base">✨</span>
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  <button className="font-medium hover:underline underline-offset-2">
+                    Upgrade to Pro
                   </button>
-                </div>
+                  {' '}to unlock all themes and accent colors
+                </p>
               </div>
             </div>
           )}
