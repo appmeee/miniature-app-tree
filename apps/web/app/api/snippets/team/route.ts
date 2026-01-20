@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 
 const createTeamSnippetSchema = z.object({
   name: z.string().min(1).max(100),
@@ -33,6 +34,10 @@ function extractVariables(content: string): string[] {
  * Team snippets are visible to all team members and tracked for analytics.
  */
 export async function POST(request: NextRequest) {
+  // Rate limiting
+  const rateLimitResponse = checkRateLimit(request);
+  if (rateLimitResponse) return rateLimitResponse;
+
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -140,12 +145,37 @@ export async function GET(request: NextRequest) {
     const sortBy = searchParams.get('sortBy') || 'usage';
 
     // Build where clause
+    // SECURITY: Team snippets require membership validation
+    // When Team model is added, verify user belongs to the team
+    // For now, only return snippets the user created OR snippets with no teamId (global team)
     const where: Record<string, unknown> = {
       isTeam: true,
     };
 
     if (teamId) {
+      // Verify user has access to this team's snippets
+      // TODO: Replace with proper Team membership check when Team model is added
+      const userHasTeamAccess = await prisma.snippet.findFirst({
+        where: {
+          teamId,
+          userId: session.user.id,
+          isTeam: true,
+        },
+      });
+
+      if (!userHasTeamAccess) {
+        return NextResponse.json(
+          { error: 'You do not have access to this team\'s snippets' },
+          { status: 403 }
+        );
+      }
       where.teamId = teamId;
+    } else {
+      // Without teamId filter, only show user's team snippets or global team snippets
+      where.OR = [
+        { userId: session.user.id },
+        { teamId: null }, // Global team snippets
+      ];
     }
 
     if (category) {
