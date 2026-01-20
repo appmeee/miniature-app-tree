@@ -26,6 +26,7 @@ import type {
 } from './types';
 import { verifyAndSignDevice } from './helpers/crypto-helpers';
 import { cacheRecoveryKey } from './utils/storage';
+import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
 
 const log = createDebugLogger('Matrix');
@@ -685,7 +686,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
 
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
-      const backupInfo = await crypto.getKeyBackupInfo();
+      const backupInfo = await deduplicatedRequest(
+        'getKeyBackupInfo',
+        () => crypto.getKeyBackupInfo()
+      ) as { version?: string } | null;
       if (backupInfo) {
         log.log('Key backup exists, restoring', { version: backupInfo.version });
         await crypto.restoreKeyBackup();
@@ -775,7 +779,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       await verifyAndSignDevice(client, crypto);
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
 
-      const backupInfo = await crypto.getKeyBackupInfo();
+      const backupInfo = await deduplicatedRequest(
+        'getKeyBackupInfo',
+        () => crypto.getKeyBackupInfo()
+      ) as { version?: string } | null;
       if (backupInfo) {
         log.log('Key backup exists, restoring', { version: backupInfo.version });
         await crypto.restoreKeyBackup();
