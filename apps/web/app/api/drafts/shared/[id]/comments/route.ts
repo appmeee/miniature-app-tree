@@ -7,7 +7,8 @@
 import { auth } from '@/auth';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { addDraftComment } from '@/lib/email/shared-drafts';
+import { addDraftComment, getSharedDraft } from '@/lib/email/shared-drafts';
+import { sendMentionNotifications } from '@/lib/notifications/mention-notification';
 
 // Schema for adding a comment
 const addCommentSchema = z.object({
@@ -55,6 +56,28 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 404 }
       );
     }
+
+    // Send mention notifications (non-blocking)
+    const baseUrl = process.env.NEXTAUTH_URL || 'https://www.appmeee.com';
+    const draftLink = `${baseUrl}/drafts/${id}`;
+
+    // Get draft info for the notification title
+    const draft = await getSharedDraft(session.user.id, id);
+    const draftTitle = draft?.subject || 'Draft Email';
+
+    // Fire and forget - don't block the response
+    sendMentionNotifications(
+      result.data.content,
+      session.user.id,
+      draftTitle,
+      draftLink
+    ).then((notifiedIds) => {
+      if (notifiedIds.length > 0) {
+        console.log('[DraftComments] Mention notifications sent to:', notifiedIds);
+      }
+    }).catch((error) => {
+      console.error('[DraftComments] Failed to send mention notifications:', error);
+    });
 
     return NextResponse.json({
       comment,
