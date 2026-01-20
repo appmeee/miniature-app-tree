@@ -95,6 +95,59 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
 
   // Track if we've initialized
   const initializedRef = useRef(false);
+  // Track if success was already handled (prevent duplicate triggers)
+  const successHandledRef = useRef(false);
+
+  // Listen for incoming Matrix messages from WhatsApp bot during login
+  // This catches async "Successfully logged in" and "State update...CONNECTED" messages
+  useEffect(() => {
+    if (!client || state.status === 'success' || state.status === 'idle') return;
+    if (successHandledRef.current) return;
+
+    const handleTimelineEvent = (
+      event: { getSender?: () => string; getContent?: () => { body?: string } }
+    ) => {
+      if (successHandledRef.current) return;
+
+      const sender = event.getSender?.() || '';
+      const body = event.getContent?.()?.body || '';
+
+      // Only check messages from WhatsApp bot
+      if (!sender.toLowerCase().includes('whatsappbot')) return;
+
+      const lowerBody = body.toLowerCase();
+
+      // Check for login success indicators
+      if (
+        lowerBody.includes('successfully logged in') ||
+        lowerBody.includes('logged in as') ||
+        (lowerBody.includes('state update') && lowerBody.includes('connected'))
+      ) {
+        log.log('Detected login success from bot message');
+        successHandledRef.current = true;
+
+        // Extract phone number
+        const phoneMatch = body.match(/\+\d[\d\s-]+/);
+        setBridgeConnected('whatsapp', true, phoneMatch?.[0]?.replace(/[\s-]/g, ''));
+        setState({ status: 'success', qrData: null, error: null });
+
+        // Clear polling
+        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+        onSuccess();
+      }
+    };
+
+    // Listen for Room.timeline events
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (client as any).on?.('Room.timeline', handleTimelineEvent);
+
+    return () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any).removeListener?.('Room.timeline', handleTimelineEvent);
+    };
+  }, [client, state.status, setBridgeConnected, onSuccess]);
 
   // Check if already connected on mount - only start login if not connected
   useEffect(() => {
@@ -171,6 +224,7 @@ export function WhatsAppLogin({ onSuccess, onError }: WhatsAppLoginProps) {
     if (lowerResponse.includes('successfully logged in') ||
         lowerResponse.includes('logged in as') ||
         lowerResponse.includes('connected to whatsapp') ||
+        (lowerResponse.includes('state update') && lowerResponse.includes('connected')) ||
         (lowerResponse.includes('logged in') && lowerResponse.includes('+'))) {
       // Extract phone number from response
       const phoneMatch = response.match(/\+\d[\d\s-]+/);
