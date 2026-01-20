@@ -2,32 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
+import {
+  extractMentions,
+  extractLegacyMentions,
+  resolveLegacyMentionsToUserIds,
+  sendMentionNotifications,
+} from '@/lib/notifications/mention-notification';
 
 const createCommentSchema = z.object({
   content: z.string().min(1).max(10000),
   parentId: z.string().optional(), // For threaded replies
 });
-
-/**
- * Extract @mentions from comment content.
- * Supports:
- * - @username
- * - @"Full Name"
- * - Direct user IDs in a mentions array
- */
-function extractMentions(content: string): string[] {
-  const mentionRegex = /@([a-zA-Z0-9_]+|"[^"]+")(?:\s|$|[.,!?])/g;
-  const matches = content.matchAll(mentionRegex);
-  const mentions: string[] = [];
-
-  for (const match of matches) {
-    // Remove quotes if present
-    const mention = match[1].replace(/^"|"$/g, '');
-    mentions.push(mention);
-  }
-
-  return mentions;
-}
 
 /**
  * POST /api/shared/[shareUrl]/comments
@@ -103,23 +88,19 @@ export async function POST(
       }
     }
 
-    // Extract @mentions
-    const mentionedNames = extractMentions(content);
+    // Extract @mentions from new format: @[Name](userId)
+    const newFormatMentions = extractMentions(content);
+    const newFormatIds = newFormatMentions.map((m) => m.userId);
 
-    // Resolve mention names to user IDs
-    const mentionedUsers = mentionedNames.length > 0
-      ? await prisma.user.findMany({
-          where: {
-            OR: [
-              { name: { in: mentionedNames } },
-              { id: { in: mentionedNames } },
-            ],
-          },
-          select: { id: true },
-        })
-      : [];
+    // Also extract legacy format mentions: @username or @"Full Name"
+    const legacyMentionNames = extractLegacyMentions(content);
+    const legacyMentionIds = await resolveLegacyMentionsToUserIds(legacyMentionNames);
 
-    const mentionedIds = mentionedUsers.map((u) => u.id);
+    // Combine both formats (avoiding duplicates)
+    const mentionedIds = [
+      ...newFormatIds,
+      ...legacyMentionIds.filter((id) => !newFormatIds.includes(id)),
+    ];
 
     // Create the comment
     const comment = await prisma.conversationComment.create({
@@ -148,8 +129,31 @@ export async function POST(
       mentions: mentionedIds,
     });
 
-    // TODO: Send notifications to mentioned users and share owner
-    // This would integrate with your notification system
+    // Send email notifications to mentioned users (non-blocking)
+    if (mentionedIds.length > 0) {
+      const baseUrl = process.env.NEXTAUTH_URL || 'https://www.appmeee.com';
+      const conversationLink = `${baseUrl}/shared/${shareUrl}`;
+
+      // Get conversation title for the notification
+      const conversation = await prisma.conversation.findUnique({
+        where: { id: share.conversationId },
+        select: { title: true },
+      });
+
+      // Fire and forget - don't block the response
+      sendMentionNotifications(
+        content,
+        session.user.id,
+        conversation?.title || undefined,
+        conversationLink
+      ).then((notifiedIds) => {
+        if (notifiedIds.length > 0) {
+          console.log('[SharedConversation] Mention notifications sent to:', notifiedIds);
+        }
+      }).catch((error) => {
+        console.error('[SharedConversation] Failed to send mention notifications:', error);
+      });
+    }
 
     return NextResponse.json({
       id: comment.id,
