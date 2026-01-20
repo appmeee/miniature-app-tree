@@ -11,6 +11,7 @@
 import { useCallback } from 'react';
 import { verifyAndSignDevice } from '../helpers/crypto-helpers';
 import { getCachedRecoveryKey } from '../utils/storage';
+import { deduplicatedRequest } from '../utils/request-dedup';
 import type { MatrixClient, SecuritySetupPhase } from '../types';
 
 export interface SecretStorageCheckResult {
@@ -68,7 +69,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
         console.log('[Matrix Crypto] Session backup key loaded from secret storage');
 
-        const backupInfo = await crypto.checkKeyBackupAndEnable();
+        const backupInfo = await deduplicatedRequest(
+          'checkKeyBackupAndEnable',
+          () => crypto.checkKeyBackupAndEnable()
+        ) as { trustInfo?: unknown } | null;
         console.log('[Matrix Crypto] Backup trust after loading:', backupInfo?.trustInfo);
       } catch (backupKeyErr) {
         console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
@@ -77,7 +81,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       // Check if ANY backup exists on server (even if we can't decrypt it)
       // Only create a new one if none exists at all - avoid duplicate backups
       try {
-        const existingBackup = await crypto.getKeyBackupInfo();
+        const existingBackup = await deduplicatedRequest(
+          'getKeyBackupInfo',
+          () => crypto.getKeyBackupInfo()
+        ) as { version?: string } | null;
         if (!existingBackup) {
           console.log('[Matrix Crypto] No key backup exists on server, creating one...');
           await crypto.resetKeyBackup();
@@ -172,7 +179,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       return { phase: 'idle', hasExistingBackup: false };
     }
 
-    const currentKeyBackup = await crypto.checkKeyBackupAndEnable();
+    const currentKeyBackup = await deduplicatedRequest(
+      'checkKeyBackupAndEnable',
+      () => crypto.checkKeyBackupAndEnable()
+    ) as { backupInfo?: { version?: string } } | null;
     const activeVersion = await crypto.getActiveSessionBackupVersion();
 
     console.log('[Matrix Crypto] Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
@@ -202,7 +212,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       console.log('[Matrix Crypto] Key backup is trusted and active');
       try {
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
-        const backupInfo = await crypto.getKeyBackupInfo();
+        const backupInfo = await deduplicatedRequest(
+          'getKeyBackupInfo',
+          () => crypto.getKeyBackupInfo()
+        ) as { version?: string } | null;
         if (backupInfo) {
           console.log('[Matrix Crypto] Restoring keys from backup...');
           await crypto.restoreKeyBackup();
