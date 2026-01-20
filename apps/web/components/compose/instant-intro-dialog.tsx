@@ -13,23 +13,20 @@
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Edit3, Mail, Building2, Briefcase } from 'lucide-react';
 import {
-  Users,
-  Sparkles,
-  Send,
-  ArrowRight,
-  Search,
-  X,
-  Check,
-  Copy,
-  Edit3,
-  RefreshCw,
-  Loader2,
-  Mail,
-  Building2,
-  Briefcase,
-  ChevronDown,
-} from 'lucide-react';
+  CuteUsersIcon,
+  CuteSparklesIcon,
+  CuteSendIcon,
+  CuteArrowRightIcon,
+  CuteSearchIcon,
+  CuteXIcon,
+  CuteCheckIcon,
+  CuteCopyIcon,
+  CuteRefreshCwIcon,
+  CuteLoaderIcon,
+  CuteChevronDownIcon,
+} from '@/components/icons';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -318,7 +315,7 @@ export function InstantIntroDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-zinc-100">
             <div className="p-1.5 rounded-lg bg-teal-500/10">
-              <Users className="w-5 h-5 text-teal-500" />
+              <CuteUsersIcon className="w-5 h-5 text-teal-500" />
             </div>
             Make an Introduction
           </DialogTitle>
@@ -358,7 +355,7 @@ export function InstantIntroDialog({
                   {/* Arrow */}
                   <div className="hidden sm:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                     <div className="w-10 h-10 rounded-full bg-teal-500/10 flex items-center justify-center">
-                      <ArrowRight className="w-5 h-5 text-teal-500" />
+                      <CuteArrowRightIcon className="w-5 h-5 text-teal-500" />
                     </div>
                   </div>
 
@@ -388,7 +385,7 @@ export function InstantIntroDialog({
                       {/* Search Input */}
                       <div className="p-2 border-b border-gray-200 dark:border-zinc-700">
                         <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                          <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                           <Input
                             placeholder="Search contacts..."
                             value={searchQuery}
@@ -400,7 +397,7 @@ export function InstantIntroDialog({
                             onClick={() => setSelectingFor(null)}
                             className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-gray-100 dark:hover:bg-zinc-800"
                           >
-                            <X className="w-4 h-4 text-gray-400" />
+                            <CuteXIcon className="w-4 h-4 text-gray-400" />
                           </button>
                         </div>
                       </div>
@@ -409,7 +406,7 @@ export function InstantIntroDialog({
                       <ScrollArea className="h-48">
                         {loadingContacts ? (
                           <div className="flex items-center justify-center py-8">
-                            <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+                            <CuteLoaderIcon className="w-5 h-5 animate-spin text-gray-400" />
                           </div>
                         ) : availableContacts.length === 0 ? (
                           <div className="flex flex-col items-center justify-center py-8 text-gray-500">
@@ -471,7 +468,7 @@ export function InstantIntroDialog({
                     className="gap-2"
                   >
                     Continue
-                    <ArrowRight className="w-4 h-4" />
+                    <CuteArrowRightIcon className="w-4 h-4" />
                   </Button>
                 </div>
               </motion.div>
@@ -490,8 +487,8 @@ export function InstantIntroDialog({
                 <div className="flex items-center justify-center gap-4 p-4 rounded-lg bg-gray-50 dark:bg-zinc-800/50">
                   <ContactBadge contact={contact1!} getInitials={getInitials} />
                   <div className="flex items-center gap-2 text-gray-400">
-                    <ArrowRight className="w-4 h-4" />
-                    <ArrowRight className="w-4 h-4 rotate-180" />
+                    <CuteArrowRightIcon className="w-4 h-4" />
+                    <CuteArrowRightIcon className="w-4 h-4 rotate-180" />
                   </div>
                   <ContactBadge contact={contact2!} getInitials={getInitials} />
                 </div>
@@ -547,12 +544,12 @@ export function InstantIntroDialog({
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <CuteLoaderIcon className="w-4 h-4 animate-spin" />
                         Generating...
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-4 h-4" />
+                        <CuteSparklesIcon className="w-4 h-4" />
                         Generate Introduction
                       </>
                     )}
@@ -649,7 +646,7 @@ export function InstantIntroDialog({
                       disabled={isLoading}
                       className="gap-1.5"
                     >
-                      <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
+                      <CuteRefreshCwIcon className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
                       Regenerate
                     </Button>
                   </div>
@@ -663,12 +660,12 @@ export function InstantIntroDialog({
                     >
                       {copied ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-green-500" />
+                          <CuteCheckIcon className="w-3.5 h-3.5 text-green-500" />
                           Copied
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" />
+                          <CuteCopyIcon className="w-3.5 h-3.5" />
                           Copy
                         </>
                       )}
@@ -689,12 +686,12 @@ export function InstantIntroDialog({
                     >
                       {isSending ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <CuteLoaderIcon className="w-4 h-4 animate-spin" />
                           Sending...
                         </>
                       ) : (
                         <>
-                          <Send className="w-4 h-4" />
+                          <CuteSendIcon className="w-4 h-4" />
                           Send Introduction
                         </>
                       )}
@@ -753,7 +750,7 @@ function ContactSelector({
             onClick={onClear}
             className="p-1 rounded hover:bg-teal-100 dark:hover:bg-teal-500/20 transition-colors"
           >
-            <X className="w-4 h-4 text-gray-400" />
+            <CuteXIcon className="w-4 h-4 text-gray-400" />
           </button>
         </div>
       ) : (
@@ -766,11 +763,11 @@ function ContactSelector({
               : 'border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600'
           )}
         >
-          <Users className="w-5 h-5 text-gray-400" />
+          <CuteUsersIcon className="w-5 h-5 text-gray-400" />
           <span className="text-sm text-gray-500 dark:text-zinc-500">
             Select contact
           </span>
-          <ChevronDown className="w-4 h-4 text-gray-400" />
+          <CuteChevronDownIcon className="w-4 h-4 text-gray-400" />
         </button>
       )}
     </div>

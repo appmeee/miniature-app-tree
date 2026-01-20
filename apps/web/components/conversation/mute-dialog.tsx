@@ -6,7 +6,15 @@ import { format, addHours, addDays, addWeeks, addMonths } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CuteChevronRightIcon } from '@/components/icons/cute-icons';
+import {
+  CuteChevronRightIcon,
+  CuteBellOffIcon,
+  CuteClockIcon,
+  CuteMoonIcon,
+  CuteCalendarIcon,
+  CuteInfinityIcon,
+  CuteUserXIcon,
+} from '@/components/icons';
 
 // Mute preset option
 interface MutePreset {
@@ -15,118 +23,6 @@ interface MutePreset {
   sublabel: string;
   getTime: () => Date | null;
   icon: React.ReactNode;
-}
-
-// Bell off icon for mute
-function BellOffIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
-      <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
-      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      <path d="m2 2 20 20" />
-    </svg>
-  );
-}
-
-// Clock icon for time presets
-function ClockIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  );
-}
-
-// Moon icon for overnight
-function MoonIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  );
-}
-
-// Calendar icon for longer periods
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-// Infinity icon for permanent
-function InfinityIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
-    </svg>
-  );
-}
-
-// User icon for sender mute
-function UserXIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <line x1="17" y1="8" x2="22" y2="13" />
-      <line x1="22" y1="8" x2="17" y2="13" />
-    </svg>
-  );
 }
 
 // Generate mute presets
@@ -139,42 +35,42 @@ function getMutePresets(): MutePreset[] {
       label: 'For 1 hour',
       sublabel: `Until ${format(addHours(now, 1), 'h:mm a')}`,
       getTime: () => addHours(new Date(), 1),
-      icon: <ClockIcon className="w-4 h-4" />,
+      icon: <CuteClockIcon className="w-4 h-4" />,
     },
     {
       id: '8h',
       label: 'For 8 hours',
       sublabel: `Until ${format(addHours(now, 8), 'h:mm a')}`,
       getTime: () => addHours(new Date(), 8),
-      icon: <MoonIcon className="w-4 h-4" />,
+      icon: <CuteMoonIcon className="w-4 h-4" />,
     },
     {
       id: '24h',
       label: 'For 24 hours',
       sublabel: `Until ${format(addDays(now, 1), 'EEE h:mm a')}`,
       getTime: () => addDays(new Date(), 1),
-      icon: <ClockIcon className="w-4 h-4" />,
+      icon: <CuteClockIcon className="w-4 h-4" />,
     },
     {
       id: '1w',
       label: 'For 1 week',
       sublabel: `Until ${format(addWeeks(now, 1), 'EEE, MMM d')}`,
       getTime: () => addWeeks(new Date(), 1),
-      icon: <CalendarIcon className="w-4 h-4" />,
+      icon: <CuteCalendarIcon className="w-4 h-4" />,
     },
     {
       id: '1m',
       label: 'For 1 month',
       sublabel: `Until ${format(addMonths(now, 1), 'MMM d')}`,
       getTime: () => addMonths(new Date(), 1),
-      icon: <CalendarIcon className="w-4 h-4" />,
+      icon: <CuteCalendarIcon className="w-4 h-4" />,
     },
     {
       id: 'forever',
       label: 'Forever',
       sublabel: 'Until you unmute',
       getTime: () => null,
-      icon: <InfinityIcon className="w-4 h-4" />,
+      icon: <CuteInfinityIcon className="w-4 h-4" />,
     },
   ];
 }
@@ -258,7 +154,7 @@ export function MuteDialog({
       <PopoverTrigger asChild>
         {trigger || (
           <Button variant="ghost" size="sm" className="gap-2">
-            <BellOffIcon className="w-4 h-4" />
+            <CuteBellOffIcon className="w-4 h-4" />
             <span>Mute</span>
           </Button>
         )}
@@ -287,7 +183,7 @@ export function MuteDialog({
               <div className="px-4 py-3 border-b border-border/50">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-orange-500/10">
-                    <BellOffIcon className="w-4 h-4 text-orange-500" />
+                    <CuteBellOffIcon className="w-4 h-4 text-orange-500" />
                   </div>
                   <div>
                     <h4 className="text-sm font-medium">Mute</h4>
@@ -314,7 +210,7 @@ export function MuteDialog({
                           : 'bg-muted/50 text-muted-foreground hover:bg-muted'
                       )}
                     >
-                      <BellOffIcon className="w-4 h-4" />
+                      <CuteBellOffIcon className="w-4 h-4" />
                       Thread
                     </button>
                     <button
@@ -327,7 +223,7 @@ export function MuteDialog({
                           : 'bg-muted/50 text-muted-foreground hover:bg-muted'
                       )}
                     >
-                      <UserXIcon className="w-4 h-4" />
+                      <CuteUserXIcon className="w-4 h-4" />
                       Sender
                     </button>
                   </div>
@@ -400,7 +296,7 @@ export function MuteDialog({
                   )}
                 >
                   <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
-                    <CalendarIcon className="w-4 h-4" />
+                    <CuteCalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium">Pick date & time</div>
@@ -498,7 +394,7 @@ export function MuteDialog({
                     />
                   ) : (
                     <>
-                      <BellOffIcon className="w-4 h-4 mr-2" />
+                      <CuteBellOffIcon className="w-4 h-4 mr-2" />
                       Mute {muteType === 'SENDER' ? 'Sender' : 'Thread'}
                     </>
                   )}

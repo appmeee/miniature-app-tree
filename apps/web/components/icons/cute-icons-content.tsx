@@ -847,3 +847,30 @@ export function CuteUsersRoundIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function CuteInfinityIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      <path
+        d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <circle cx="18" cy="10" r="0.8" fill="currentColor" opacity="0.4" />
+    </svg>
+  )
+}
+
+export function CuteUserXIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1" />
+      <path d="M3 21v-2c0-2.21 2.69-4 6-4h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M17 14l4 4m0-4l-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

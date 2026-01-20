@@ -22,121 +22,15 @@ import {
   detectUserTimezone,
   formatTimeSlot,
 } from '@/lib/calendar/availability';
-
-// ═══════════════════════════════════════════════════════════════════════════
-// ICONS
-// ═══════════════════════════════════════════════════════════════════════════
-
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-function ChevronLeftIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="15 18 9 12 15 6" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
-  );
-}
-
-function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-
-function CopyIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-function LinkIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  );
-}
-
-function Spinner({ className }: { className?: string }) {
-  return (
-    <motion.div
-      animate={{ rotate: 360 }}
-      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-      className={cn('border-2 border-current/30 border-t-current rounded-full', className)}
-    />
-  );
-}
+import {
+  CuteCalendarIcon,
+  CuteChevronLeftIcon,
+  CuteChevronRightIcon,
+  CuteCheckIcon,
+  CuteCopyIcon,
+  CuteLinkIcon,
+  CuteLoaderIcon,
+} from '@/components/icons';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -450,7 +344,7 @@ export function ShareAvailability({
       <PopoverTrigger asChild disabled={disabled}>
         {trigger || (
           <Button variant="outline" size="sm" className={cn('gap-2', className)} disabled={disabled}>
-            <CalendarIcon className="w-4 h-4" />
+            <CuteCalendarIcon className="w-4 h-4" />
             <span>Share Availability</span>
           </Button>
         )}
@@ -480,7 +374,7 @@ export function ShareAvailability({
               <div className="px-4 py-3 border-b border-border/50">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-brand-500/10">
-                    <CalendarIcon className="w-4 h-4 text-brand-500" />
+                    <CuteCalendarIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
                     <h4 className="text-sm font-medium">Share Availability</h4>
@@ -501,7 +395,7 @@ export function ShareAvailability({
                     'hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed'
                   )}
                 >
-                  <ChevronLeftIcon className="w-4 h-4" />
+                  <CuteChevronLeftIcon className="w-4 h-4" />
                 </button>
                 <span className="text-sm font-medium">
                   {format(currentWeekStart, 'MMM d')} - {format(addDays(currentWeekStart, 13), 'MMM d, yyyy')}
@@ -510,7 +404,7 @@ export function ShareAvailability({
                   onClick={goToNextWeek}
                   className="p-1.5 rounded-lg hover:bg-accent transition-colors"
                 >
-                  <ChevronRightIcon className="w-4 h-4" />
+                  <CuteChevronRightIcon className="w-4 h-4" />
                 </button>
               </div>
 
@@ -524,7 +418,7 @@ export function ShareAvailability({
               {/* Loading State */}
               {loading && (
                 <div className="flex items-center justify-center py-12">
-                  <Spinner className="w-6 h-6" />
+                  <CuteLoaderIcon className="w-6 h-6" />
                 </div>
               )}
 
@@ -533,7 +427,7 @@ export function ShareAvailability({
                 <div className="max-h-[300px] overflow-y-auto">
                   {daysInView.length === 0 ? (
                     <div className="px-4 py-8 text-center">
-                      <CalendarIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
+                      <CuteCalendarIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
                       <p className="text-sm text-muted-foreground">
                         No availability found for this period
                       </p>
@@ -567,7 +461,7 @@ export function ShareAvailability({
                                   )}
                                 >
                                   {formatTimeSlot(slot, timezone)}
-                                  {selected && <CheckIcon className="w-3 h-3 ml-1 inline" />}
+                                  {selected && <CuteCheckIcon className="w-3 h-3 ml-1 inline" />}
                                 </button>
                               );
                             })}
@@ -603,7 +497,7 @@ export function ShareAvailability({
                   className="w-full"
                 >
                   Continue
-                  <ChevronRightIcon className="w-4 h-4 ml-2" />
+                  <CuteChevronRightIcon className="w-4 h-4 ml-2" />
                 </Button>
               </div>
             </motion.div>
@@ -625,7 +519,7 @@ export function ShareAvailability({
                     onClick={() => setViewMode('calendar')}
                     className="p-1 rounded hover:bg-accent transition-colors"
                   >
-                    <ChevronLeftIcon className="w-4 h-4" />
+                    <CuteChevronLeftIcon className="w-4 h-4" />
                   </button>
                   <h4 className="text-sm font-medium">Configure Availability</h4>
                 </div>
@@ -677,7 +571,7 @@ export function ShareAvailability({
                 {/* Generate Link Toggle */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4 text-muted-foreground" />
+                    <CuteLinkIcon className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm">Generate scheduling link</span>
                   </div>
                   <button
@@ -728,7 +622,7 @@ export function ShareAvailability({
                   onClick={handleCopy}
                   className="flex-1"
                 >
-                  <CopyIcon className="w-4 h-4 mr-2" />
+                  <CuteCopyIcon className="w-4 h-4 mr-2" />
                   Copy Text
                 </Button>
                 <Button
@@ -737,11 +631,11 @@ export function ShareAvailability({
                   className="flex-1"
                 >
                   {loading ? (
-                    <Spinner className="w-4 h-4" />
+                    <CuteLoaderIcon className="w-4 h-4" />
                   ) : (
                     <>
                       Insert
-                      <CheckIcon className="w-4 h-4 ml-2" />
+                      <CuteCheckIcon className="w-4 h-4 ml-2" />
                     </>
                   )}
                 </Button>
