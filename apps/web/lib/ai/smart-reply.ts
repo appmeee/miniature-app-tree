@@ -7,7 +7,122 @@ interface SmartReplyOptions {
   length?: 'short' | 'medium' | 'long';
   includeContext?: boolean;
   language?: string;
+  platform?: string; // Platform type for tone adaptation
 }
+
+// Platform-specific tone and style guidance
+const PLATFORM_VOICE_GUIDE: Record<string, {
+  defaultTone: 'professional' | 'friendly' | 'casual' | 'formal';
+  style: string;
+  emojiUsage: string;
+  lengthPreference: string;
+  examples: string[];
+}> = {
+  GMAIL: {
+    defaultTone: 'professional',
+    style: 'Professional and complete. Use proper salutations and sign-offs. Full sentences with clear structure.',
+    emojiUsage: 'Avoid emojis in professional emails. Only use sparingly in friendly contexts.',
+    lengthPreference: 'Medium to long. Include necessary context and be thorough.',
+    examples: [
+      'Hi [Name], Thank you for your email. I\'ll review this and get back to you by EOD.',
+      'Dear [Name], I appreciate you bringing this to my attention. Let me look into it.',
+    ],
+  },
+  OUTLOOK: {
+    defaultTone: 'professional',
+    style: 'Formal business communication. Structured and clear. Appropriate for corporate settings.',
+    emojiUsage: 'Avoid emojis. Maintain professional demeanor.',
+    lengthPreference: 'Medium. Be concise but thorough.',
+    examples: [
+      'Thank you for the update. I will review and follow up shortly.',
+      'I appreciate the detailed information. Let me coordinate with the team.',
+    ],
+  },
+  SLACK: {
+    defaultTone: 'friendly',
+    style: 'Casual but professional. Brief and conversational. Thread-aware. Can use reactions context.',
+    emojiUsage: 'Emojis are common and encouraged. Use 👍 ✅ 🎉 naturally.',
+    lengthPreference: 'Short to medium. Get to the point quickly.',
+    examples: [
+      'Got it! Will check and loop back 👍',
+      'Makes sense, thanks for the heads up! I\'ll take a look.',
+      'On it! Should have this wrapped up by EOD 🚀',
+    ],
+  },
+  DISCORD: {
+    defaultTone: 'casual',
+    style: 'Very casual and relaxed. Brief messages. Gaming/community culture. Informal language OK.',
+    emojiUsage: 'Emojis are expected. Use liberally. Custom emotes referenced.',
+    lengthPreference: 'Short. Quick responses preferred.',
+    examples: [
+      'sounds good! lmk when you\'re ready',
+      'oh nice, that works for me 👀',
+      'lol yeah I can help with that',
+    ],
+  },
+  TEAMS: {
+    defaultTone: 'professional',
+    style: 'Professional but slightly more relaxed than email. Microsoft Teams culture.',
+    emojiUsage: 'Light emoji usage is acceptable. Keep it professional.',
+    lengthPreference: 'Medium. Clear and organized.',
+    examples: [
+      'Thanks! I\'ll review this and update the team.',
+      'Good point - let me check with the stakeholders.',
+    ],
+  },
+  IMESSAGE: {
+    defaultTone: 'casual',
+    style: 'Personal and conversational. Like texting a friend. Natural and relaxed.',
+    emojiUsage: 'Emojis expected and natural. Reflects personal communication.',
+    lengthPreference: 'Short. Text message style.',
+    examples: [
+      'Sounds good! See you then 😊',
+      'haha yeah that works for me',
+      'Perfect, thanks!',
+    ],
+  },
+  WHATSAPP: {
+    defaultTone: 'casual',
+    style: 'Personal and friendly. Common for both personal and some business contexts.',
+    emojiUsage: 'Emojis are very common. Part of the culture.',
+    lengthPreference: 'Short to medium. Conversational.',
+    examples: [
+      'Thanks! I\'ll check and let you know 👍',
+      'Sure thing! Talk soon',
+      'Great, see you there! 😊',
+    ],
+  },
+  TELEGRAM: {
+    defaultTone: 'casual',
+    style: 'Casual and direct. Tech-savvy audience. Quick exchanges.',
+    emojiUsage: 'Emojis common. Stickers culture.',
+    lengthPreference: 'Short. Direct communication.',
+    examples: [
+      'Got it, thanks!',
+      'Sure, I\'ll send it over',
+    ],
+  },
+  SIGNAL: {
+    defaultTone: 'casual',
+    style: 'Personal and private. Similar to texting. Security-conscious audience.',
+    emojiUsage: 'Moderate emoji usage.',
+    lengthPreference: 'Short. Direct.',
+    examples: [
+      'Sounds good, thanks!',
+      'Will do, talk soon',
+    ],
+  },
+  MATRIX: {
+    defaultTone: 'casual',
+    style: 'Tech-oriented community. Can range from casual to professional depending on room.',
+    emojiUsage: 'Moderate. Tech community norms.',
+    lengthPreference: 'Varies by context.',
+    examples: [
+      'Thanks, that helps!',
+      'Makes sense, I\'ll try that',
+    ],
+  },
+};
 
 export interface GeneratedReply {
   id: string;
@@ -181,8 +296,27 @@ export class SmartReplyService {
       long: 'comprehensive and detailed (4-6 sentences)',
     };
 
-    return `You are an AI assistant helping to generate smart email/message replies. Generate 3 different reply suggestions that are ${toneDescriptions[options.tone || 'professional']
+    // Get platform-specific guidance
+    const platform = options.platform?.toUpperCase() || 'GMAIL';
+    const platformGuide = PLATFORM_VOICE_GUIDE[platform] || PLATFORM_VOICE_GUIDE.GMAIL;
+
+    // Use platform default tone if no tone specified
+    const effectiveTone = options.tone || platformGuide.defaultTone;
+
+    // Build platform-specific prompt section
+    const platformSection = `
+PLATFORM-SPECIFIC GUIDANCE (${platform}):
+- Style: ${platformGuide.style}
+- Emoji usage: ${platformGuide.emojiUsage}
+- Length preference: ${platformGuide.lengthPreference}
+- Example replies for this platform:
+${platformGuide.examples.map(e => `  • "${e}"`).join('\n')}
+`;
+
+    return `You are an AI assistant helping to generate smart replies for the ${platform} platform. Generate 3 different reply suggestions that are ${toneDescriptions[effectiveTone]
       } and ${lengthDescriptions[options.length || 'medium']}.
+
+${platformSection}
 
 Your response must be a JSON object with the following structure:
 {
@@ -207,13 +341,14 @@ Your response must be a JSON object with the following structure:
 
 Important guidelines:
 - Provide 3 distinct reply options with different approaches
-- Match the communication style of the channel (email vs chat vs slack)
+- CRITICAL: Match the ${platform} platform's communication style exactly
+- The replies should feel native to ${platform} - like a real person would write on this platform
 - Be helpful and constructive
 - Don't make commitments or promises on behalf of the user
 - If the message requires specific information you don't have, use placeholders like [DATE], [TIME], [DETAILS]
 - Consider the context of the conversation
 - Be culturally sensitive and inclusive
-- For business communications, maintain appropriate professionalism`;
+- Adapt formality based on platform norms, not just the tone setting`;
   }
 
   /**
