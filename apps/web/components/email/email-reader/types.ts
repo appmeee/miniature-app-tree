@@ -1,0 +1,88 @@
+/**
+ * Email Reader Types
+ *
+ * Shared type definitions for the email reader component system.
+ * Matches EmailThread format for compatibility with existing inbox views.
+ */
+
+// Individual email message within a thread
+export interface EmailMessage {
+  id: string
+  from: {
+    name: string
+    email: string
+    avatar?: string
+  }
+  to?: string[]
+  cc?: string[]
+  htmlContent?: string
+  content?: string
+  timestamp: Date
+  isRead: boolean
+}
+
+export interface EmailThread {
+  id: string
+  conversationId?: string
+  // Platform-specific IDs for API calls
+  threadId?: string      // Gmail thread ID
+  messageId?: string     // Outlook message ID / Gmail message ID
+  externalId?: string    // Generic external platform ID
+  from: {
+    name: string
+    email: string
+    avatar?: string
+  }
+  to?: string[]
+  cc?: string[]
+  subject: string
+  preview: string
+  htmlContent?: string
+  content?: string
+  timestamp: Date
+  isRead: boolean
+  isStarred: boolean
+  labels?: string[]
+  // Extended fields for our concept
+  platform?: 'gmail' | 'outlook' | 'icloud'
+  aiPriority?: 'critical' | 'high' | 'normal' | 'low'
+  aiSummary?: string
+  // Threading support - all messages in this thread
+  messages?: EmailMessage[]
+  messageCount?: number
+}
+
+export interface SendReplyParams {
+  emailId: string
+  threadId?: string
+  messageId?: string
+  platform?: 'gmail' | 'outlook' | 'icloud'
+  body: string
+  mode: 'reply' | 'reply-all' | 'forward'
+  forwardTo?: string
+}
+
+export interface SendNewEmailParams {
+  to: string
+  cc?: string
+  bcc?: string
+  subject: string
+  body: string
+  platform?: 'gmail' | 'outlook' | 'icloud'
+  // Template support
+  templateId?: string
+  // Signature support
+  signatureId?: string
+}
+
+export interface EmailReaderConceptProps {
+  emails: EmailThread[]
+  selectedEmailId?: string
+  onStarEmail: (id: string) => void
+  onArchiveEmail: (id: string) => void
+  onDeleteEmail: (id: string) => void
+  onMarkAsRead?: (id: string) => void
+  onSendReply?: (params: SendReplyParams) => Promise<{ success: boolean; error?: string }>
+  onSendNewEmail?: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
+  className?: string
+}
