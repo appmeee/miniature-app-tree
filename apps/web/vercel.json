@@ -17,6 +17,14 @@
     {
       "path": "/api/cron/cleanup",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/snooze-processor",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/send-scheduled",
+      "schedule": "* * * * *"
     }
   ],
   "headers": [
