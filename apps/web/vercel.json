@@ -13,22 +13,10 @@
   "env": {
     "NEXT_TELEMETRY_DISABLED": "1"
   },
-  "_crons_disabled_hobby_plan": [
-    {
-      "path": "/api/cron/cleanup",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/snooze-processor",
-      "schedule": "*/5 * * * *"
-    },
+  "crons": [
     {
       "path": "/api/cron/send-scheduled",
       "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/auto-reminders",
-      "schedule": "*/5 * * * *"
     }
   ],
   "headers": [
