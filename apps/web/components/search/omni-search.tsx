@@ -21,6 +21,9 @@ import {
   CuteUserIcon,
   CuteMailIcon,
   CuteInboxIcon,
+  CuteFileTextIcon,
+  CuteEyeIcon,
+  CuteActivityIcon,
 } from '@/components/icons/cute-icons'
 import type { IconComponent } from '@/components/icons/types'
 import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
@@ -85,6 +88,10 @@ const AI_COMMANDS = [
   { command: 'actions', description: 'Extract action items from messages', icon: CuteInboxIcon },
   { command: 'reply', description: 'Generate smart reply suggestions', icon: CuteMailIcon },
   { command: 'star', description: 'Auto-star important messages', icon: CuteSparklesIcon },
+  { command: 'dashboard', description: 'Generate AI-powered dashboard from your data', icon: CuteBarChartIcon },
+  { command: 'snippets', description: 'Open snippets panel to insert saved text', icon: CuteFileTextIcon },
+  { command: 'opens', description: 'View recent email opens and tracking data', icon: CuteEyeIcon },
+  { command: 'activity', description: 'View AI agent activity and actions', icon: CuteActivityIcon },
 ]
 
 // ============================================

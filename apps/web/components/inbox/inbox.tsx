@@ -54,6 +54,7 @@ import {
   SignalIcon,
 } from '@/components/icons/channel-icons'
 import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
+import { SplitInboxTabs, useSplitInbox } from '@/components/inbox/split-inbox-tabs'
 
 // Translation function type for time formatting
 type TimeTranslator = (key: string, params?: Record<string, string | number>) => string
@@ -233,6 +234,17 @@ export const Inbox = React.memo(function Inbox({
   const [activeFilter, setActiveFilter] = React.useState<'all' | 'unread' | 'priority' | 'archived'>('all')
   const [hideEmpty, setHideEmpty] = React.useState(true) // Hide conversations with no messages by default
 
+  // Split inbox tabs
+  const {
+    sections: inboxSections,
+    activeSection,
+    setActiveSection,
+    fetchSections,
+    reorderSections,
+    toggleVisibility: toggleSectionVisibility,
+    deleteSection,
+  } = useSplitInbox()
+
   // Track locally marked-as-read conversations (persists until page reload)
   const locallyReadIdsRef = React.useRef<Set<string>>(new Set())
 
@@ -242,6 +254,7 @@ export const Inbox = React.memo(function Inbox({
 
   useEffect(() => {
     fetchMessages()
+    fetchSections()
   }, [])
 
   const fetchMessages = async () => {
@@ -1117,6 +1130,18 @@ export const Inbox = React.memo(function Inbox({
           </div>
         </div>
       </header>
+
+      {/* Split Inbox Tabs */}
+      {inboxSections.length > 0 && (
+        <SplitInboxTabs
+          sections={inboxSections}
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+          onReorder={reorderSections}
+          onToggleVisibility={toggleSectionVisibility}
+          onDeleteSection={deleteSection}
+        />
+      )}
 
       {/* Message List */}
       <ScrollArea className="flex-1">
