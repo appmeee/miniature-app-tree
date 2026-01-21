@@ -7,6 +7,7 @@ import { MobileNav } from './mobile-nav'
 import { Header } from './header'
 import { AgentBar, type PendingAction } from './agent-bar'
 import { useElectron } from '@/hooks/use-electron'
+import { KeyboardShortcutsDialog } from '@/components/ui/keyboard-shortcuts-dialog'
 
 type MobileTab = 'inbox' | 'channels' | 'agent' | 'settings'
 
@@ -142,6 +143,9 @@ export function AppShell({
         onTabChange={onMobileTabChange}
         onChannelSelect={onChannelSelect}
       />
+
+      {/* Keyboard Shortcuts Dialog - opens with ? key */}
+      <KeyboardShortcutsDialog />
     </div>
   )
 }

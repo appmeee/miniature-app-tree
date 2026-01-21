@@ -500,6 +500,10 @@ class ShortcutRegistry {
 
     // Check key(s) - for now just check first key
     const key = shortcut.keys[0]
+    // Guard against undefined event.key (can happen with some special events)
+    if (!event.key || !key) {
+      return false
+    }
     const eventKey = event.key.toLowerCase()
     const shortcutKey = key.toLowerCase()
 

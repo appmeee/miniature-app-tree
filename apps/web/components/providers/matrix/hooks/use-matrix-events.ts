@@ -365,6 +365,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
              !csStatus.privateKeysCachedLocally?.userSigningKey)) {
           console.log('[Matrix Crypto] Loading cross-signing private keys from secret storage...');
           await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: false, // NEVER create new keys - only load existing
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             authUploadDeviceSigningKeys: async (makeRequest: any) => {
               await makeRequest(null);

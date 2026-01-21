@@ -38,6 +38,7 @@ export interface UserPreferences {
   autoDraftsEnabled: boolean
   autoDraftStyle: 'professional' | 'casual' | 'formal'
   autoDraftSignature: string | null
+  signatureStyle: 'minimal' | 'professional' | 'creative'
 }
 
 type PreferencesUpdate = Partial<Omit<UserPreferences, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>

@@ -31,6 +31,25 @@ import { createDebugLogger } from '@/lib/debug';
 
 const log = createDebugLogger('Matrix');
 
+/**
+ * GATEKEEPER: Check if cross-signing keys already exist on the server.
+ * If they exist, we should NEVER create new ones - only restore.
+ * This prevents the bug where multiple cross-signing key sets get created.
+ */
+async function checkCrossSigningKeysExist(crypto: { getCrossSigningKeyId: (type: string) => Promise<string | null> }): Promise<boolean> {
+  try {
+    // Check if master key exists on server - if it does, cross-signing is already set up
+    const masterKeyId = await crypto.getCrossSigningKeyId('master');
+    const exists = !!masterKeyId;
+    log.log(`[Gatekeeper] Cross-signing keys exist on server: ${exists}${masterKeyId ? ` (master: ${masterKeyId})` : ''}`);
+    return exists;
+  } catch (err) {
+    log.warn('[Gatekeeper] Failed to check cross-signing keys:', err);
+    // If we can't check, assume they EXIST to be safe (block creation)
+    return true;
+  }
+}
+
 // Import composed hooks
 import { useMatrixClient } from './hooks/use-matrix-client';
 import { useCryptoInit } from './hooks/use-crypto-init';
@@ -437,6 +456,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         return null;
       }
 
+      // GATEKEEPER: Check if cross-signing keys already exist
+      // If they do, we should NOT create new ones - user must restore with existing key
+      const keysExist = await checkCrossSigningKeysExist(crypto);
+      if (keysExist) {
+        log.warn('[Gatekeeper] BLOCKED: Cross-signing keys already exist on server!');
+        log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
+        setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key or passphrase to restore, or reset all keys if you\'ve lost access.');
+        setSecuritySetupPhase('choose_method');
+        toast.error('Keys already exist', {
+          description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
+          duration: 8000,
+        });
+        return null;
+      }
+
+      log.log('[Gatekeeper] No existing keys found, proceeding with new key creation...');
+
       const recoveryKey = await crypto.createRecoveryKeyFromPassphrase(passphrase);
       pendingRecoveryKeyRef.current = recoveryKey;
 
@@ -540,6 +576,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setSecuritySetupError('Encryption not available');
         return null;
       }
+
+      // GATEKEEPER: Check if cross-signing keys already exist
+      // If they do, we should NOT create new ones - user must restore with existing key
+      const keysExist = await checkCrossSigningKeysExist(crypto);
+      if (keysExist) {
+        log.warn('[Gatekeeper] BLOCKED: Cross-signing keys already exist on server!');
+        log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
+        setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key to restore, or reset all keys if you\'ve lost access.');
+        setSecuritySetupPhase('choose_method');
+        toast.error('Keys already exist', {
+          description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
+          duration: 8000,
+        });
+        return null;
+      }
+
+      log.log('[Gatekeeper] No existing keys found, proceeding with new key generation...');
 
       const recoveryKey = await crypto.createRecoveryKeyFromPassphrase();
       pendingRecoveryKeyRef.current = recoveryKey;
@@ -659,6 +712,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: false, // NEVER create new keys during restore - only load existing
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         authUploadDeviceSigningKeys: async (makeRequest: any) => {
           try {
@@ -757,6 +811,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: false, // NEVER create new keys during restore - only load existing
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         authUploadDeviceSigningKeys: async (makeRequest: any) => {
           try {

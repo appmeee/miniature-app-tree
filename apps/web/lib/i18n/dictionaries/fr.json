@@ -173,6 +173,7 @@
     "compose": "Rédiger",
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
+    "markSpam": "Marquer comme spam",
     "archive": "Archiver",
     "archived": "Archivé",
     "delete": "Supprimer",
