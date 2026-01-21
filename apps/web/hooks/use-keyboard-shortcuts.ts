@@ -134,11 +134,21 @@ export function useKeyboardShortcuts(
     return false
   }, [])
 
-  // Check if a modal/dialog is open
+  // Check if a modal/dialog/popover is open
   const isModalOpen = useCallback((): boolean => {
-    // Check for Radix UI dialogs/popovers with data-state="open"
+    // Check for Radix UI popovers (they use data-radix-popper-content-wrapper)
+    const radixPopovers = document.querySelectorAll('[data-radix-popper-content-wrapper]')
+    if (radixPopovers.length > 0) return true
+
+    // Check for Radix UI dialogs with data-state="open"
     const radixDialogs = document.querySelectorAll('[data-state="open"][role="dialog"]')
     if (radixDialogs.length > 0) return true
+
+    // Check for any Radix popover/menu content that's open
+    const radixOpenContent = document.querySelectorAll(
+      '[data-radix-menu-content], [data-radix-select-content], [data-radix-dropdown-menu-content]'
+    )
+    if (radixOpenContent.length > 0) return true
 
     // Check for any element with role="dialog" that's visible
     const dialogs = document.querySelectorAll('[role="dialog"]')
