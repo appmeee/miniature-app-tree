@@ -706,10 +706,11 @@ model UserPreferences {
   defaultReminderDays  Int     @default(3) // Default days for follow-up reminders
 
   // Auto Drafts
-  autoDraftsEnabled  Boolean @default(false)
-  autoDraftStyle     String  @default("professional") // professional, casual, formal
-  autoDraftSignature String? // Custom signature for auto drafts
-  signatureStyle     String  @default("minimal") // minimal, professional, creative
+  autoDraftsEnabled    Boolean @default(false)
+  autoDraftStyle       String  @default("professional") // professional, casual, formal
+  autoDraftSignature   String? // Deprecated: Custom signature for auto drafts (use autoDraftSignatureId)
+  autoDraftSignatureId String? // Reference to EmailSignature for auto drafts
+  signatureStyle       String  @default("minimal") // minimal, professional, creative
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

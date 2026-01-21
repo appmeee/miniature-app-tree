@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { toast } from 'sonner'
 import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
+import { useSignatures } from '@/hooks/use-signatures'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -572,109 +573,41 @@ function AutoDraftsTab({
   isSaving: boolean
   onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
 }) {
-  // Local state for signature to prevent lag from immediate API calls
-  const [localSignature, setLocalSignature] = useState(preferences?.autoDraftSignature || '')
-  const [signatureStyle, setSignatureStyle] = useState<'minimal' | 'professional' | 'creative'>(
-    (preferences?.signatureStyle as 'minimal' | 'professional' | 'creative') || 'minimal'
+  const { signatures, isLoading: signaturesLoading } = useSignatures()
+  const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(
+    preferences?.autoDraftSignatureId || null
   )
-  const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
 
-  // Sync local state when preferences load
+  // Sync selected signature when preferences load
   useEffect(() => {
-    if (preferences?.autoDraftSignature !== undefined) {
-      setLocalSignature(preferences.autoDraftSignature || '')
+    if (preferences?.autoDraftSignatureId !== undefined) {
+      setSelectedSignatureId(preferences.autoDraftSignatureId || null)
     }
-    if (preferences?.signatureStyle) {
-      setSignatureStyle(preferences.signatureStyle as 'minimal' | 'professional' | 'creative')
-    }
-  }, [preferences?.autoDraftSignature, preferences?.signatureStyle])
+  }, [preferences?.autoDraftSignatureId])
 
-  // Debounced save for signature
-  const handleSignatureChange = (value: string) => {
-    setLocalSignature(value)
-
-    // Clear previous timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current)
-    }
-
-    // Save after 500ms of no typing
-    saveTimeoutRef.current = setTimeout(() => {
-      onUpdate({ autoDraftSignature: value || null })
-    }, 500)
-  }
-
-  // Save signature style immediately (it's a button click, not typing)
-  const handleStyleChange = (style: 'minimal' | 'professional' | 'creative') => {
-    setSignatureStyle(style)
-    onUpdate({ signatureStyle: style })
-  }
-
-  // Cleanup timeout on unmount
+  // Auto-select default signature if none selected and signatures exist
   useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
+    if (!selectedSignatureId && signatures.length > 0) {
+      const defaultSig = signatures.find(s => s.isDefault)
+      if (defaultSig) {
+        setSelectedSignatureId(defaultSig.id)
+        onUpdate({ autoDraftSignatureId: defaultSig.id })
       }
     }
-  }, [])
+  }, [signatures, selectedSignatureId, onUpdate])
+
+  const handleSignatureSelect = (signatureId: string | null) => {
+    setSelectedSignatureId(signatureId)
+    onUpdate({ autoDraftSignatureId: signatureId })
+  }
+
+  const selectedSignature = signatures.find(s => s.id === selectedSignatureId)
 
   const writingStyles = [
     { value: 'professional' as const, label: 'Professional', description: 'Clear and business-appropriate' },
     { value: 'casual' as const, label: 'Casual', description: 'Friendly and conversational' },
     { value: 'formal' as const, label: 'Formal', description: 'Traditional and structured' },
   ]
-
-  const signatureStyles = [
-    { value: 'minimal' as const, label: 'Minimal', description: 'Simple text only' },
-    { value: 'professional' as const, label: 'Professional', description: 'With divider line' },
-    { value: 'creative' as const, label: 'Creative', description: 'With styled border' },
-  ]
-
-  // Render signature preview based on style
-  const renderSignaturePreview = () => {
-    if (!localSignature.trim()) {
-      return (
-        <div className="text-muted-foreground text-sm italic">
-          Enter your signature above to see a preview
-        </div>
-      )
-    }
-
-    const lines = localSignature.split('\n')
-
-    switch (signatureStyle) {
-      case 'professional':
-        return (
-          <div className="border-t-2 border-muted-foreground/30 pt-3 mt-2">
-            {lines.map((line, i) => (
-              <div key={i} className="text-sm text-foreground">
-                {line || <br />}
-              </div>
-            ))}
-          </div>
-        )
-      case 'creative':
-        return (
-          <div className="border-l-4 border-teal-500 pl-4 py-2 bg-teal-500/5 rounded-r-lg">
-            {lines.map((line, i) => (
-              <div key={i} className="text-sm text-foreground">
-                {line || <br />}
-              </div>
-            ))}
-          </div>
-        )
-      case 'minimal':
-      default:
-        return (
-          <div className="text-sm text-foreground">
-            {lines.map((line, i) => (
-              <div key={i}>{line || <br />}</div>
-            ))}
-          </div>
-        )
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -724,59 +657,87 @@ function AutoDraftsTab({
               </div>
             </div>
 
-            {/* Custom Signature */}
+            {/* Signature Selector */}
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                Custom Signature
+              <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
+                Email Signature
               </label>
-              <Textarea
-                placeholder="Best regards,&#10;John Doe&#10;CEO, Company Inc.&#10;john@company.com"
-                value={localSignature}
-                onChange={(e) => handleSignatureChange(e.target.value)}
-                rows={4}
-                className="bg-transparent border-border/30 focus:border-teal-500/50 resize-none font-mono text-sm"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Your signature will be added to auto-drafted emails
-              </p>
-            </div>
 
-            {/* Signature Style */}
-            {localSignature.trim() && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                  Signature Style
-                </label>
-                <div className="flex gap-2 mb-4">
-                  {signatureStyles.map((style) => (
+              {signaturesLoading ? (
+                <div className="flex items-center gap-2 py-3 text-muted-foreground">
+                  <CuteLoaderIcon className="w-4 h-4 animate-spin" />
+                  <span className="text-sm">Loading signatures...</span>
+                </div>
+              ) : signatures.length === 0 ? (
+                <div className="p-4 rounded-lg border border-dashed border-border/50 bg-muted/10">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-muted/30 flex items-center justify-center shrink-0">
+                      <CuteEditIcon className="w-5 h-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">No signatures yet</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Create an email signature in Settings → Email Signatures to use with auto-drafted emails.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {/* Signature dropdown buttons */}
+                  <div className="flex flex-wrap gap-2">
                     <button
-                      key={style.value}
                       type="button"
-                      onClick={() => handleStyleChange(style.value)}
+                      onClick={() => handleSignatureSelect(null)}
                       className={cn(
-                        "flex-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                        signatureStyle === style.value
-                          ? "bg-teal-500/20 border border-teal-500/50 text-teal-400"
-                          : "bg-muted/20 border border-transparent text-muted-foreground hover:bg-muted/30"
+                        "px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                        !selectedSignatureId
+                          ? "bg-foreground text-background"
+                          : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
                       )}
                     >
-                      {style.label}
+                      No signature
                     </button>
-                  ))}
-                </div>
+                    {signatures.map((sig) => (
+                      <button
+                        key={sig.id}
+                        type="button"
+                        onClick={() => handleSignatureSelect(sig.id)}
+                        className={cn(
+                          "px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2",
+                          selectedSignatureId === sig.id
+                            ? "bg-foreground text-background"
+                            : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                        )}
+                      >
+                        {sig.name}
+                        {sig.isDefault && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400">
+                            Default
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
 
-                {/* Signature Preview */}
-                <div className="p-4 rounded-lg bg-muted/20 border border-border/30">
-                  <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                    Preview
-                  </label>
-                  {renderSignaturePreview()}
+                  {/* Selected signature preview */}
+                  {selectedSignature && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-4 rounded-lg bg-muted/20 border border-border/30"
+                    >
+                      <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
+                        Preview
+                      </label>
+                      <div className="text-sm text-foreground whitespace-pre-wrap">
+                        {selectedSignature.content}
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
-              </motion.div>
-            )}
+              )}
+            </div>
 
             <div className="p-4 rounded-lg bg-teal-500/10 border border-teal-500/20">
               <p className="text-sm text-teal-300">

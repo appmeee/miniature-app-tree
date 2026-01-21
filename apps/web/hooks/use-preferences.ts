@@ -38,6 +38,7 @@ export interface UserPreferences {
   autoDraftsEnabled: boolean
   autoDraftStyle: 'professional' | 'casual' | 'formal'
   autoDraftSignature: string | null
+  autoDraftSignatureId: string | null
   signatureStyle: 'minimal' | 'professional' | 'creative'
 }
 
