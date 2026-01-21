@@ -311,7 +311,7 @@ export function InstantIntroDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="sm:max-w-2xl bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-800 max-h-[90vh] overflow-hidden flex flex-col z-[10001]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-zinc-100">
             <div className="p-1.5 rounded-lg bg-teal-500/10">
