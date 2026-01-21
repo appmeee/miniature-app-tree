@@ -56,6 +56,49 @@ export interface UseKeyboardShortcutsReturn {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// MODAL/OVERLAY DETECTION
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Check if any modal, dialog, popover, or menu overlay is currently open.
+ * Use this to disable keyboard shortcuts when overlays are active.
+ */
+export function isOverlayOpen(): boolean {
+  if (typeof window === 'undefined') return false
+
+  // Check for Radix UI popovers (they use data-radix-popper-content-wrapper)
+  const radixPopovers = document.querySelectorAll('[data-radix-popper-content-wrapper]')
+  if (radixPopovers.length > 0) return true
+
+  // Check for Radix UI dialogs with data-state="open"
+  const radixDialogs = document.querySelectorAll('[data-state="open"][role="dialog"]')
+  if (radixDialogs.length > 0) return true
+
+  // Check for any Radix popover/menu content that's open
+  const radixOpenContent = document.querySelectorAll(
+    '[data-radix-menu-content], [data-radix-select-content], [data-radix-dropdown-menu-content]'
+  )
+  if (radixOpenContent.length > 0) return true
+
+  // Check for any element with role="dialog" that's visible
+  const dialogs = document.querySelectorAll('[role="dialog"]')
+  for (const dialog of dialogs) {
+    const style = window.getComputedStyle(dialog)
+    if (style.display !== 'none' && style.visibility !== 'hidden') {
+      return true
+    }
+  }
+
+  // Check for common modal indicators
+  const modals = document.querySelectorAll(
+    '[data-radix-portal], .modal-open, [aria-modal="true"]'
+  )
+  if (modals.length > 0) return true
+
+  return false
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // PLATFORM DETECTION
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -134,38 +177,9 @@ export function useKeyboardShortcuts(
     return false
   }, [])
 
-  // Check if a modal/dialog/popover is open
+  // Check if a modal/dialog/popover is open (use shared utility)
   const isModalOpen = useCallback((): boolean => {
-    // Check for Radix UI popovers (they use data-radix-popper-content-wrapper)
-    const radixPopovers = document.querySelectorAll('[data-radix-popper-content-wrapper]')
-    if (radixPopovers.length > 0) return true
-
-    // Check for Radix UI dialogs with data-state="open"
-    const radixDialogs = document.querySelectorAll('[data-state="open"][role="dialog"]')
-    if (radixDialogs.length > 0) return true
-
-    // Check for any Radix popover/menu content that's open
-    const radixOpenContent = document.querySelectorAll(
-      '[data-radix-menu-content], [data-radix-select-content], [data-radix-dropdown-menu-content]'
-    )
-    if (radixOpenContent.length > 0) return true
-
-    // Check for any element with role="dialog" that's visible
-    const dialogs = document.querySelectorAll('[role="dialog"]')
-    for (const dialog of dialogs) {
-      const style = window.getComputedStyle(dialog)
-      if (style.display !== 'none' && style.visibility !== 'hidden') {
-        return true
-      }
-    }
-
-    // Check for common modal indicators
-    const modals = document.querySelectorAll(
-      '[data-radix-portal], .modal-open, [aria-modal="true"]'
-    )
-    if (modals.length > 0) return true
-
-    return false
+    return isOverlayOpen()
   }, [])
 
   // Main keyboard event handler

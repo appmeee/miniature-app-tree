@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { z } from 'zod';
+import { prisma } from '@/lib/db/prisma';
 import {
-  type SharedAvailability,
   generateShareSlug,
   buildShareUrl,
-  validateBookingRequest,
 } from '@/lib/calendar/availability';
 import { CalendarClient } from '@/lib/integrations/calendar/client';
 
@@ -37,31 +36,6 @@ const bookSlotSchema = z.object({
   email: z.string().email('Valid email is required'),
   notes: z.string().optional(),
 });
-
-// ═══════════════════════════════════════════════════════════════════════════
-// HELPERS
-// ═══════════════════════════════════════════════════════════════════════════
-
-// In-memory store for shared availability (should use database in production)
-// For now, we'll store in a Map until we add proper DB models
-const sharedAvailabilityStore = new Map<string, SharedAvailability>();
-
-function storeSharedAvailability(availability: SharedAvailability): void {
-  sharedAvailabilityStore.set(availability.shareUrl, availability);
-}
-
-function getSharedAvailability(shareUrl: string): SharedAvailability | undefined {
-  return sharedAvailabilityStore.get(shareUrl);
-}
-
-function getSharedAvailabilityById(id: string): SharedAvailability | undefined {
-  for (const availability of sharedAvailabilityStore.values()) {
-    if (availability.id === id) {
-      return availability;
-    }
-  }
-  return undefined;
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // POST - Create shareable availability link
@@ -96,18 +70,24 @@ export async function POST(request: NextRequest) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + input.expiresInDays);
 
-    // Create shared availability record
-    const sharedAvailability: SharedAvailability = {
-      id: crypto.randomUUID(),
-      userId: session.user.id,
-      selection: input.selection,
-      shareUrl: shareSlug,
-      expiresAt,
-      createdAt: new Date(),
-    };
+    // Convert slots to JSON-serializable format
+    const slotsJson = input.selection.slots.map((slot) => ({
+      start: slot.start.toISOString(),
+      end: slot.end.toISOString(),
+    }));
 
-    // Store (in production, save to database)
-    storeSharedAvailability(sharedAvailability);
+    // Store in database
+    const sharedAvailability = await prisma.sharedAvailability.create({
+      data: {
+        userId: session.user.id,
+        shareSlug,
+        slots: slotsJson,
+        timezone: input.selection.timezone,
+        preferredDuration: input.selection.preferredDuration,
+        meetingTitle: input.selection.meetingTitle,
+        expiresAt,
+      },
+    });
 
     return NextResponse.json({
       id: sharedAvailability.id,
@@ -137,7 +117,9 @@ export async function GET(request: NextRequest) {
 
     // If slug provided, this is a public lookup
     if (slug) {
-      const availability = getSharedAvailability(slug);
+      const availability = await prisma.sharedAvailability.findUnique({
+        where: { shareSlug: slug },
+      });
 
       if (!availability) {
         return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
@@ -152,22 +134,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         id: availability.id,
         selection: {
-          slots: availability.selection.slots.map((s) => ({
-            start: s.start.toISOString(),
-            end: s.end.toISOString(),
-          })),
-          timezone: availability.selection.timezone,
-          preferredDuration: availability.selection.preferredDuration,
-          meetingTitle: availability.selection.meetingTitle,
+          slots: availability.slots,
+          timezone: availability.timezone,
+          preferredDuration: availability.preferredDuration,
+          meetingTitle: availability.meetingTitle,
         },
         expiresAt: availability.expiresAt.toISOString(),
-        isBooked: !!availability.bookedAt,
-        bookedSlot: availability.bookedSlot
-          ? {
-              start: availability.bookedSlot.start.toISOString(),
-              end: availability.bookedSlot.end.toISOString(),
-            }
-          : undefined,
+        isBooked: availability.isBooked,
+        bookedSlot: availability.bookedSlot,
       });
     }
 
@@ -178,7 +152,9 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
 
-      const availability = getSharedAvailabilityById(id);
+      const availability = await prisma.sharedAvailability.findUnique({
+        where: { id },
+      });
 
       if (!availability || availability.userId !== session.user.id) {
         return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
@@ -186,25 +162,17 @@ export async function GET(request: NextRequest) {
 
       return NextResponse.json({
         id: availability.id,
-        shareUrl: buildShareUrl(availability.shareUrl),
+        shareUrl: buildShareUrl(availability.shareSlug),
         selection: {
-          slots: availability.selection.slots.map((s) => ({
-            start: s.start.toISOString(),
-            end: s.end.toISOString(),
-          })),
-          timezone: availability.selection.timezone,
-          preferredDuration: availability.selection.preferredDuration,
-          meetingTitle: availability.selection.meetingTitle,
+          slots: availability.slots,
+          timezone: availability.timezone,
+          preferredDuration: availability.preferredDuration,
+          meetingTitle: availability.meetingTitle,
         },
         expiresAt: availability.expiresAt.toISOString(),
-        isBooked: !!availability.bookedAt,
+        isBooked: availability.isBooked,
         bookedAt: availability.bookedAt?.toISOString(),
-        bookedSlot: availability.bookedSlot
-          ? {
-              start: availability.bookedSlot.start.toISOString(),
-              end: availability.bookedSlot.end.toISOString(),
-            }
-          : undefined,
+        bookedSlot: availability.bookedSlot,
         bookerEmail: availability.bookerEmail,
         bookerName: availability.bookerName,
         createdAt: availability.createdAt.toISOString(),
@@ -217,24 +185,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const userAvailabilities: SharedAvailability[] = [];
-    for (const availability of sharedAvailabilityStore.values()) {
-      if (availability.userId === session.user.id) {
-        userAvailabilities.push(availability);
-      }
-    }
-
-    // Sort by creation date, newest first
-    userAvailabilities.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const userAvailabilities = await prisma.sharedAvailability.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: 'desc' },
+    });
 
     return NextResponse.json({
       availabilities: userAvailabilities.map((a) => ({
         id: a.id,
-        shareUrl: buildShareUrl(a.shareUrl),
-        meetingTitle: a.selection.meetingTitle,
-        slotCount: a.selection.slots.length,
+        shareUrl: buildShareUrl(a.shareSlug),
+        meetingTitle: a.meetingTitle,
+        slotCount: Array.isArray(a.slots) ? a.slots.length : 0,
         expiresAt: a.expiresAt.toISOString(),
-        isBooked: !!a.bookedAt,
+        isBooked: a.isBooked,
         bookerName: a.bookerName,
         createdAt: a.createdAt.toISOString(),
       })),
@@ -255,42 +218,59 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const input = bookSlotSchema.parse(body);
 
-    const availability = getSharedAvailabilityById(input.shareId);
+    const availability = await prisma.sharedAvailability.findUnique({
+      where: { id: input.shareId },
+    });
 
     if (!availability) {
       return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
     }
 
-    // Validate booking request
-    const validation = validateBookingRequest(
-      {
-        shareId: input.shareId,
-        slot: input.slot,
-        name: input.name,
-        email: input.email,
-        notes: input.notes,
-      },
-      availability
+    // Check if expired
+    if (new Date() > availability.expiresAt) {
+      return NextResponse.json({ error: 'This availability has expired' }, { status: 410 });
+    }
+
+    // Check if already booked
+    if (availability.isBooked) {
+      return NextResponse.json({ error: 'This availability has already been booked' }, { status: 400 });
+    }
+
+    // Validate the slot is one of the available slots
+    const slots = availability.slots as Array<{ start: string; end: string }>;
+    const isValidSlot = slots.some(
+      (s) =>
+        new Date(s.start).getTime() === input.slot.start.getTime() &&
+        new Date(s.end).getTime() === input.slot.end.getTime()
     );
 
-    if (!validation.valid) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
+    if (!isValidSlot) {
+      return NextResponse.json({ error: 'Invalid time slot selected' }, { status: 400 });
     }
 
     // Update availability with booking
-    availability.bookedAt = new Date();
-    availability.bookedSlot = input.slot;
-    availability.bookerEmail = input.email;
-    availability.bookerName = input.name;
+    const bookedSlotJson = {
+      start: input.slot.start.toISOString(),
+      end: input.slot.end.toISOString(),
+    };
 
-    // Store updated availability
-    storeSharedAvailability(availability);
+    await prisma.sharedAvailability.update({
+      where: { id: input.shareId },
+      data: {
+        isBooked: true,
+        bookedAt: new Date(),
+        bookedSlot: bookedSlotJson,
+        bookerEmail: input.email,
+        bookerName: input.name,
+        bookerNotes: input.notes,
+      },
+    });
 
     // Try to create calendar event for the owner
     try {
       const calendarClient = new CalendarClient(availability.userId);
       await calendarClient.createEvent({
-        title: availability.selection.meetingTitle || `Meeting with ${input.name}`,
+        title: availability.meetingTitle || `Meeting with ${input.name}`,
         description: `Booked via Share Availability\n\nBooked by: ${input.name} (${input.email})${input.notes ? `\n\nNotes: ${input.notes}` : ''}`,
         start: input.slot.start,
         end: input.slot.end,
@@ -304,10 +284,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      bookedSlot: {
-        start: input.slot.start.toISOString(),
-        end: input.slot.end.toISOString(),
-      },
+      bookedSlot: bookedSlotJson,
       message: 'Time slot booked successfully',
     });
   } catch (error) {
@@ -338,7 +315,9 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
-    const availability = getSharedAvailabilityById(id);
+    const availability = await prisma.sharedAvailability.findUnique({
+      where: { id },
+    });
 
     if (!availability) {
       return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
@@ -348,8 +327,10 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    // Remove from store
-    sharedAvailabilityStore.delete(availability.shareUrl);
+    // Delete from database
+    await prisma.sharedAvailability.delete({
+      where: { id },
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

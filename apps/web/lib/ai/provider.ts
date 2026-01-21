@@ -5,6 +5,25 @@
  * 1. Ollama (primary) - Local LLM via OpenAI-compatible API
  * 2. Gemini (fallback) - Google's Gemini Flash
  * 3. OpenAI (fallback) - OpenAI GPT models
+ *
+ * Model Speed Reference:
+ * ┌──────────────────────┬─────────────┬─────────────┐
+ * │ Model                │ Response    │ Quality     │
+ * ├──────────────────────┼─────────────┼─────────────┤
+ * │ qwen3-vl:30b         │ ~60-90s     │ Excellent   │
+ * │ qwen2.5:14b          │ ~20-40s     │ Very Good   │
+ * │ qwen2.5:7b           │ ~10-20s     │ Good        │
+ * │ llama3.2:3b          │ ~5-10s      │ Adequate    │
+ * │ gemini-2.5-flash     │ ~2-4s       │ Very Good   │
+ * │ gpt-4o-mini          │ ~2-4s       │ Very Good   │
+ * └──────────────────────┴─────────────┴─────────────┘
+ *
+ * Configuration:
+ * - AI_PROVIDER: 'ollama' | 'gemini' | 'openai' (forces specific provider)
+ * - OLLAMA_MODEL: Model name for Ollama (default: qwen3-vl:30b)
+ * - OLLAMA_BASE_URL: Ollama API URL (default: http://localhost:11434/v1)
+ *
+ * For faster local dev, set: OLLAMA_MODEL=qwen2.5:7b
  */
 
 import OpenAI from 'openai';
