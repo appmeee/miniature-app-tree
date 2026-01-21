@@ -18,9 +18,12 @@ import {
   CuteSparklesIcon,
   CutePlusIcon,
   CuteXIcon,
+  CutePencilIcon,
 } from '@/components/icons/cute-icons'
 import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
 import { LABEL_COLORS, builtInLabels, draftStyles } from '../constants'
+import { SignatureEditor } from '../signature-editor'
+import { AutoBccRules } from '../auto-bcc-rules'
 
 export function AutomationTab() {
   const { preferences, isLoading, isSaving, updatePreferences } = usePreferences()
@@ -225,6 +228,13 @@ export function AutomationTab() {
             )}
           </AnimatePresence>
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Advanced Auto-BCC Rules */}
+      <div>
+        <AutoBccRules />
       </div>
 
       <Separator />
@@ -467,6 +477,20 @@ export function AutomationTab() {
             )}
           </AnimatePresence>
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Email Signatures */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <CutePencilIcon className="h-5 w-5 text-indigo-400" />
+          <h3 className="text-lg font-medium">Email Signatures</h3>
+        </div>
+        <p className="text-sm text-muted-foreground mb-4">
+          Create and manage signatures for your email accounts. Set defaults per channel.
+        </p>
+        <SignatureEditor />
       </div>
     </TabsContent>
   )

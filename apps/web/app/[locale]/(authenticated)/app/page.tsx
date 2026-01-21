@@ -17,8 +17,10 @@ import { ContactsModal } from '@/components/header/contacts-modal'
 import { OmniSearch } from '@/components/search/omni-search'
 import { SettingsModal } from '@/components/settings/settings-modal'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
+import { SnippetsPanel } from '@/components/snippets/snippets-panel'
+import { RecentOpens } from '@/components/inbox/recent-opens'
+import { AgentActivityFeed } from '@/components/agent/activity/agent-activity-feed'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
-import { APP_SHORTCUTS } from '@/lib/keyboard-shortcuts'
 import { useAI } from '@/hooks/use-ai'
 import { Button } from '@/components/ui/button'
 import { useInboxStore } from '@/stores/inbox-store'
@@ -209,6 +211,9 @@ export default function Home() {
   // Modal states for peek card "View all" actions
   const [calendarModalOpen, setCalendarModalOpen] = React.useState(false)
   const [contactsModalOpen, setContactsModalOpen] = React.useState(false)
+  const [snippetsPanelOpen, setSnippetsPanelOpen] = React.useState(false)
+  const [recentOpensOpen, setRecentOpensOpen] = React.useState(false)
+  const [agentActivityOpen, setAgentActivityOpen] = React.useState(false)
 
   // Thread messages cache for email threading view
   // Maps conversationId -> array of all messages in thread
@@ -816,6 +821,18 @@ export default function Home() {
           }
           break
 
+        case 'snippets':
+          setSnippetsPanelOpen(true)
+          break
+
+        case 'opens':
+          setRecentOpensOpen(true)
+          break
+
+        case 'activity':
+          setAgentActivityOpen(true)
+          break
+
         default:
           toast.error(`Unknown AI command: ${command}`)
       }
@@ -831,22 +848,31 @@ export default function Home() {
     console.log(`Playing sound: ${sound}`)
   }
 
-  // Keyboard shortcuts - using centralized config from lib/keyboard-shortcuts.ts
+  // Keyboard shortcuts
   useKeyboardNavigation([
     {
-      ...APP_SHORTCUTS.commandPalette,
+      key: 'k',
+      cmd: true,
+      description: 'Open command palette',
       action: () => setOmniSearchOpen(true),
     },
     {
-      ...APP_SHORTCUTS.search,
+      key: 'f',
+      cmd: true,
+      description: 'Open search',
       action: () => setOmniSearchOpen(true),
     },
     {
-      ...APP_SHORTCUTS.togglePriorityPanel,
+      key: 'p',
+      cmd: true,
+      description: 'Toggle priority panel',
       action: () => setPriorityPanelOpen(!priorityPanelOpen),
     },
     {
-      ...APP_SHORTCUTS.toggleFocusMode,
+      key: 'f',
+      cmd: true,
+      shift: true,
+      description: 'Toggle focus mode',
       action: () => setViewMode(viewMode === 'focus' ? 'default' : 'focus'),
     }
   ])
@@ -1253,6 +1279,68 @@ export default function Home() {
               setContactsModalOpen(false)
             }}
           />
+
+          {/* Snippets Panel - manage and insert text snippets */}
+          <SnippetsPanel
+            open={snippetsPanelOpen}
+            onOpenChange={setSnippetsPanelOpen}
+          />
+
+          {/* Recent Opens Panel - track email opens */}
+          <AnimatePresence>
+            {recentOpensOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                onClick={() => setRecentOpensOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  className="w-full max-w-md max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <RecentOpens
+                    maxItems={15}
+                    showHeader={true}
+                    onViewConversation={(conversationId) => {
+                      setSelectedConversation(conversationId)
+                      setRecentOpensOpen(false)
+                    }}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Agent Activity Panel - view AI agent actions */}
+          <AnimatePresence>
+            {agentActivityOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                onClick={() => setAgentActivityOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  className="w-full max-w-lg max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <AgentActivityFeed
+                    maxHeight="70vh"
+                    showFilters={true}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </LayoutGroup>
 
         {/* Global Styles */}
