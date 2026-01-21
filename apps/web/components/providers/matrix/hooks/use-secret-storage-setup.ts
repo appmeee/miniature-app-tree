@@ -98,17 +98,29 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
 
       // Bootstrap cross-signing to load private keys from secret storage
       // CRITICAL for device signing and bridge trust
+      // IMPORTANT: We should NEVER create new cross-signing keys here - only load existing ones
       try {
         const csStatus = await crypto.getCrossSigningStatus();
-        const needsNewKeys = csStatus.publicKeysOnDevice && !csStatus.privateKeysInSecretStorage;
 
-        if (needsNewKeys) {
-          console.log('[Matrix Crypto] Cross-signing keys exist on server but NOT in secret storage');
-          console.log('[Matrix Crypto] Creating new cross-signing keys and storing in secret storage...');
+        // Log the status for debugging
+        console.log('[Matrix Crypto] Cross-signing status:', {
+          publicKeysOnDevice: csStatus.publicKeysOnDevice,
+          privateKeysInSecretStorage: csStatus.privateKeysInSecretStorage,
+          privateKeysCachedLocally: csStatus.privateKeysCachedLocally,
+        });
+
+        // FIXED: Never create new keys during auto-bootstrap
+        // If keys exist on server but not locally, we need to RESTORE them, not replace them
+        // The user already entered their recovery key, so bootstrapCrossSigning will load the private keys
+        if (csStatus.publicKeysOnDevice && !csStatus.privateKeysInSecretStorage) {
+          console.log('[Matrix Crypto] Cross-signing keys exist on server but private keys not in secret storage');
+          console.log('[Matrix Crypto] Will attempt to load them (NOT create new ones)');
         }
 
+        // Always use setupNewCrossSigning: false during restore/auto-bootstrap
+        // New keys should ONLY be created through createSecretStorageWithPassphrase/createSecretStorageWithGeneratedKey
         await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: needsNewKeys,
+          setupNewCrossSigning: false, // NEVER create new keys during restore
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           authUploadDeviceSigningKeys: async (makeRequest: any) => {
             try {

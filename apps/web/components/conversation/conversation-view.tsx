@@ -48,6 +48,9 @@ import { TypingIndicator } from '@/components/conversation/typing-indicator'
 import { ReactionBar } from '@/components/conversation/reaction-bar'
 import { ReactionPicker } from '@/components/conversation/reaction-picker'
 import { VoiceRecorder } from '@/components/conversation/voice-recorder'
+import { MuteDialog, useMute, MuteType } from '@/components/conversation/mute-dialog'
+import { QuickQuote, type QuoteContext } from '@/components/conversation/quick-quote'
+import { CuteBellOffIcon } from '@/components/icons/cute-icons'
 import type { AggregatedReaction } from '@/components/providers/matrix/types'
 
 interface ReplyInfo {
@@ -139,6 +142,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const [isSending, setIsSending] = useState(false)
   const [displayLimit, setDisplayLimit] = useState(INITIAL_MESSAGE_LIMIT) // Pagination for messages
   const scrollAreaRef = React.useRef<HTMLDivElement>(null)
+  const messagesContainerRef = React.useRef<HTMLDivElement>(null)
 
   // Performance tracking
   const perf = usePerformance('ConversationView')
@@ -170,6 +174,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     isLoading: faceTimeLoading,
     startCall: startFaceTimeCall,
   } = useFaceTime()
+
+  // Mute conversation hook
+  const { mute: muteConversation } = useMute()
 
   // DEBUG: Log matrixClient state
   log.log(' Matrix context:', {
@@ -1042,6 +1049,35 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, redactMessage])
 
+  // Handle mute conversation
+  const handleMuteConversation = useCallback(async (
+    mutedUntil: Date | null,
+    muteType: MuteType
+  ) => {
+    if (!conversationId) return
+
+    try {
+      await muteConversation(conversationId, mutedUntil, muteType)
+      toast.success(
+        mutedUntil === null
+          ? 'Conversation muted forever'
+          : `Conversation muted until ${format(mutedUntil, 'MMM d, h:mm a')}`
+      )
+    } catch (error) {
+      log.error('Error muting conversation', error)
+      toast.error('Failed to mute conversation')
+    }
+  }, [conversationId, muteConversation])
+
+  // Handle quick quote - insert quoted text into message input
+  const handleQuickQuote = useCallback((context: QuoteContext) => {
+    // Insert the formatted quote into the message input
+    const quoteText = context.formattedQuote.plainText || context.originalText
+    setMessage(prev => (prev ? `${prev}\n\n${quoteText}` : quoteText))
+    messageInputRef.current?.focus()
+    toast.success('Quote added to message')
+  }, [])
+
   // Get typing users for current room
   const matrixRoomId = conversationId?.startsWith('matrix:')
     ? conversationId.replace('matrix:', '')
@@ -1187,6 +1223,25 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             </Popover>
           )}
 
+          {/* Mute Conversation Button */}
+          {conversationId && (
+            <MuteDialog
+              conversationId={conversationId}
+              conversationTitle={conversation?.title}
+              onMute={handleMuteConversation}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:text-orange-500"
+                  title="Mute conversation"
+                >
+                  <CuteBellOffIcon className="h-4 w-4" />
+                </Button>
+              }
+            />
+          )}
+
           <Button variant="ghost" size="icon" className="h-8 w-8">
             <CuteMoreHorizontalIcon className="h-4 w-4" />
           </Button>
@@ -1195,7 +1250,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
       {/* Messages - paginated layout */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
-        <div className="px-6 py-4 space-y-4 overflow-hidden">
+        <div ref={messagesContainerRef} className="px-6 py-4 space-y-4 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
@@ -1462,6 +1517,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           )}
         </div>
       </ScrollArea>
+
+      {/* Quick Quote - appears when user selects text in messages */}
+      {messagesContainerRef.current && (
+        <QuickQuote
+          containerRef={messagesContainerRef as React.RefObject<HTMLElement>}
+          platform={(conversation?.channel?.type?.toLowerCase() || 'email') as 'email' | 'slack' | 'discord' | 'matrix'}
+          onQuote={handleQuickQuote}
+          messageAuthor={messages.length > 0 ? messages[messages.length - 1]?.from : undefined}
+          conversationId={conversationId}
+          originalSubject={conversation?.metadata?.subject}
+          enabled={true}
+          minSelectionLength={5}
+        />
+      )}
 
       {/* Typing Indicator */}
       {typingUsers.length > 0 && (

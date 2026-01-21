@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { applyTemplate } from '@/lib/email/templates';
+import { applyTemplate } from '@/lib/email/templates.shared';
 import {
   CuteSearchIcon,
   CuteFileTextIcon,

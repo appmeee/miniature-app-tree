@@ -709,6 +709,7 @@ model UserPreferences {
   autoDraftsEnabled  Boolean @default(false)
   autoDraftStyle     String  @default("professional") // professional, casual, formal
   autoDraftSignature String? // Custom signature for auto drafts
+  signatureStyle     String  @default("minimal") // minimal, professional, creative
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
