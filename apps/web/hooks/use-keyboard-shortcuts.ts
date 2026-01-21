@@ -134,11 +134,38 @@ export function useKeyboardShortcuts(
     return false
   }, [])
 
+  // Check if a modal/dialog is open
+  const isModalOpen = useCallback((): boolean => {
+    // Check for Radix UI dialogs/popovers with data-state="open"
+    const radixDialogs = document.querySelectorAll('[data-state="open"][role="dialog"]')
+    if (radixDialogs.length > 0) return true
+
+    // Check for any element with role="dialog" that's visible
+    const dialogs = document.querySelectorAll('[role="dialog"]')
+    for (const dialog of dialogs) {
+      const style = window.getComputedStyle(dialog)
+      if (style.display !== 'none' && style.visibility !== 'hidden') {
+        return true
+      }
+    }
+
+    // Check for common modal indicators
+    const modals = document.querySelectorAll(
+      '[data-radix-portal], .modal-open, [aria-modal="true"]'
+    )
+    if (modals.length > 0) return true
+
+    return false
+  }, [])
+
   // Main keyboard event handler
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
       // Skip if disabled
       if (!isEnabled) return
+
+      // Skip if a modal/dialog is open (let the modal handle its own shortcuts)
+      if (isModalOpen()) return
 
       // Check if typing in input
       const inInput = isTypingInInput(event)
@@ -162,7 +189,7 @@ export function useKeyboardShortcuts(
         handler()
       }
     },
-    [isEnabled, allowInInputs, isTypingInInput]
+    [isEnabled, allowInInputs, isTypingInInput, isModalOpen]
   )
 
   // Attach global event listener
