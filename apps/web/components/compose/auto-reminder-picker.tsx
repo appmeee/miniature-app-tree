@@ -166,7 +166,7 @@ export function AutoReminderPicker({
         side={side}
         align={align}
         className={cn(
-          'w-80 p-0 overflow-hidden',
+          'w-80 p-0 overflow-hidden z-[10001]',
           'bg-gradient-to-b from-popover to-popover/95',
           'border-border/50 shadow-xl shadow-black/20',
           'backdrop-blur-xl'

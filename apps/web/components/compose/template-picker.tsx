@@ -314,7 +314,7 @@ export function TemplatePicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0">
+      <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0 z-[10001]">
         <DialogHeader className="px-6 py-4 border-b shrink-0">
           <DialogTitle>Email Templates</DialogTitle>
         </DialogHeader>
