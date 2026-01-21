@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CuteTagIcon, CutePlusIcon, CuteCheckIcon, CuteSearchIcon } from '@/components/icons'
 import { LabelBadge } from './label-badge'
-import { DEFAULT_LABEL_COLORS, type Label } from '@/lib/labels'
+import { DEFAULT_LABEL_COLORS, type Label } from '@/lib/labels/types'
 
 interface LabelPickerProps {
   labels: Label[]

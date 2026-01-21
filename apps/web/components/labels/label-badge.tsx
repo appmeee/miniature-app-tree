@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import { CuteTagIcon } from '@/components/icons'
-import type { Label } from '@/lib/labels'
+import type { Label } from '@/lib/labels/types'
 
 interface LabelBadgeProps {
   label: Pick<Label, 'name' | 'color' | 'icon'>

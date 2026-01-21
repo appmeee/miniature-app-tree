@@ -53,7 +53,7 @@ import { QuickQuote, type QuoteContext } from '@/components/conversation/quick-q
 import { CuteBellOffIcon } from '@/components/icons/cute-icons'
 import type { AggregatedReaction } from '@/components/providers/matrix/types'
 import { LabelPicker } from '@/components/labels/label-picker'
-import type { Label } from '@/lib/labels'
+import type { Label } from '@/lib/labels/types'
 import { MeetingAction } from '@/components/conversation/meeting-action'
 import type { DetectedMeeting } from '@/lib/agent/capabilities/meeting-detector'
 import { ConversationInsights } from '@/components/agent/insights/conversation-insights'
