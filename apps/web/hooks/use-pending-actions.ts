@@ -45,12 +45,12 @@ export function usePendingActions(): UsePendingActionsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchActions = useCallback(async () => {
+  const fetchActions = useCallback(async (signal?: AbortSignal) => {
     try {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch('/api/agent/pending');
+      const response = await fetch('/api/agent/pending', { signal });
       if (!response.ok) {
         throw new Error('Failed to fetch pending actions');
       }
@@ -58,6 +58,8 @@ export function usePendingActions(): UsePendingActionsReturn {
       const data = await response.json();
       setActions(data.actions ?? []);
     } catch (err) {
+      // Ignore abort errors (component unmounted)
+      if (err instanceof Error && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setIsLoading(false);
@@ -65,11 +67,15 @@ export function usePendingActions(): UsePendingActionsReturn {
   }, []);
 
   useEffect(() => {
-    fetchActions();
+    const controller = new AbortController();
+    fetchActions(controller.signal);
 
     // Poll for updates every 30 seconds
-    const interval = setInterval(fetchActions, 30000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => fetchActions(), 30000);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [fetchActions]);
 
   const approve = useCallback(async (id: string, modifiedContent?: string): Promise<boolean> => {

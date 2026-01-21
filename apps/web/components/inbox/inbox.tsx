@@ -10,6 +10,7 @@ import {
   differenceInMinutes
 } from 'date-fns'
 import { usePerformance } from '@/hooks/use-performance'
+import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -977,6 +978,9 @@ export const Inbox = React.memo(function Inbox({
 
   // Keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent, index: number, message: UnifiedMessage) => {
+    // Don't process keyboard shortcuts when a modal/popover/menu is open
+    if (isOverlayOpen()) return
+
     switch (e.key) {
       case 'Enter':
       case ' ':

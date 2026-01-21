@@ -31,8 +31,8 @@ export function useCalendar(options: UseCalendarOptions = {}) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Fetch events for current view
-  const fetchEvents = useCallback(async () => {
+  // Fetch events for current view (with AbortController support)
+  const fetchEvents = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true)
     setError(null)
 
@@ -43,7 +43,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
         calendarId: selectedCalendarId,
       })
 
-      const response = await fetch(`/api/integrations/calendar/events?${params}`)
+      const response = await fetch(`/api/integrations/calendar/events?${params}`, { signal })
       const data = await response.json()
 
       if (!response.ok) {
@@ -59,6 +59,8 @@ export function useCalendar(options: UseCalendarOptions = {}) {
 
       setEvents(parsedEvents)
     } catch (err) {
+      // Ignore abort errors (component unmounted)
+      if (err instanceof Error && err.name === 'AbortError') return
       const message = err instanceof Error ? err.message : 'Failed to fetch events'
       setError(message)
       console.error('Calendar fetch error:', err)
@@ -67,10 +69,10 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     }
   }, [view, currentDate, selectedCalendarId])
 
-  // Fetch user's calendars
-  const fetchCalendars = useCallback(async () => {
+  // Fetch user's calendars (with AbortController support)
+  const fetchCalendars = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await fetch('/api/integrations/calendar/calendars')
+      const response = await fetch('/api/integrations/calendar/calendars', { signal })
       const data = await response.json()
 
       if (!response.ok) {
@@ -90,6 +92,8 @@ export function useCalendar(options: UseCalendarOptions = {}) {
         setSelectedCalendarId(primary.id)
       }
     } catch (err) {
+      // Ignore abort errors (component unmounted)
+      if (err instanceof Error && err.name === 'AbortError') return
       // Network errors or unexpected issues
       const message = err instanceof Error ? err.message : 'Failed to fetch calendars'
       setError(message)
@@ -231,17 +235,20 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     setCurrentDate(date)
   }, [])
 
-  // Auto-fetch on mount and when view/date changes
+  // Auto-fetch calendars on mount with cleanup
   useEffect(() => {
-    if (autoFetch) {
-      fetchCalendars()
-    }
+    if (!autoFetch) return
+    const controller = new AbortController()
+    fetchCalendars(controller.signal)
+    return () => controller.abort()
   }, [autoFetch, fetchCalendars])
 
+  // Auto-fetch events when calendars change with cleanup
   useEffect(() => {
-    if (autoFetch && calendars.length > 0) {
-      fetchEvents()
-    }
+    if (!autoFetch || calendars.length === 0) return
+    const controller = new AbortController()
+    fetchEvents(controller.signal)
+    return () => controller.abort()
   }, [autoFetch, calendars.length, fetchEvents])
 
   return {

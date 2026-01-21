@@ -65,6 +65,9 @@ model User {
 
   // Labels for conversation organization
   labels               Label[]
+
+  // Shared availability links
+  sharedAvailabilities SharedAvailability[]
 }
 
 model Account {
@@ -1573,4 +1576,38 @@ model ConversationLabel {
   @@id([conversationId, labelId])
   @@index([labelId])
   @@index([conversationId])
+}
+
+// Shared availability links for scheduling meetings
+// Users can share their availability from Google Calendar and let others book a time
+model SharedAvailability {
+  id        String   @id @default(cuid())
+  userId    String
+  shareSlug String   @unique // Short unique slug for URL (e.g., "FmeS7zNYjpPg")
+
+  // Availability selection (stored as JSON)
+  slots            Json     // Array of {start: ISO string, end: ISO string}
+  timezone         String
+  preferredDuration Int?    // Duration in minutes
+  meetingTitle     String?
+
+  // Expiration
+  expiresAt DateTime
+
+  // Booking info (when someone books a slot)
+  isBooked     Boolean   @default(false)
+  bookedAt     DateTime?
+  bookedSlot   Json?     // {start: ISO string, end: ISO string}
+  bookerEmail  String?
+  bookerName   String?
+  bookerNotes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([shareSlug])
+  @@index([expiresAt])
 }
