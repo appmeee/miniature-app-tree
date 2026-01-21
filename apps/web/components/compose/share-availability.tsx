@@ -281,7 +281,13 @@ export function ShareAvailability({
         });
 
         if (!response.ok) {
-          throw new Error('Failed to create share link');
+          const errorData = await response.json();
+          const errorMsg = typeof errorData.error === 'string'
+            ? errorData.error
+            : Array.isArray(errorData.error)
+              ? errorData.error.map((e: { message?: string }) => e.message).join(', ')
+              : 'Failed to create share link';
+          throw new Error(errorMsg);
         }
 
         const data = await response.json();
@@ -334,9 +340,11 @@ export function ShareAvailability({
     }
   }, [open]);
 
-  // Group availability by week for display
+  // Group availability by week for display (filter out past days)
+  const today = startOfDay(new Date());
   const daysInView = availability.filter((day) =>
-    isWithinInterval(day.date, { start: currentWeekStart, end: addDays(currentWeekStart, 13) })
+    isWithinInterval(day.date, { start: currentWeekStart, end: addDays(currentWeekStart, 13) }) &&
+    !isBefore(day.date, today)
   );
 
   return (
