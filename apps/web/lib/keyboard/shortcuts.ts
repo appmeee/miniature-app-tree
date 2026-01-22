@@ -339,6 +339,13 @@ export const DEFAULT_SHORTCUTS: Record<string, Shortcut> = {
     description: 'Show keyboard shortcuts',
     category: 'general',
   },
+  'general.shortcuts': {
+    keys: ['l'],
+    action: 'general.shortcuts',
+    description: 'Show keyboard shortcuts',
+    category: 'general',
+    cmd: true,
+  },
   'general.undo': {
     keys: ['z'],
     action: 'general.undo',

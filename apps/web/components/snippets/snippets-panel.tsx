@@ -22,6 +22,7 @@ import {
   CuteTrashIcon,
   CuteCopyIcon,
   CuteChevronRightIcon,
+  CuteSnippetIcon,
 } from '@/components/icons/cute-icons'
 
 // Snippet type
@@ -47,15 +48,6 @@ function LightningIcon({ className }: { className?: string }) {
   )
 }
 
-// Code/template icon
-function TemplateIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="16 18 22 12 16 6" />
-      <polyline points="8 6 2 12 8 18" />
-    </svg>
-  )
-}
 
 // Variable highlight component
 function VariableHighlight({ content }: { content: string }) {
@@ -296,10 +288,10 @@ export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelPro
               className="flex flex-col h-full"
             >
               <DialogHeader className="px-6 py-4 border-b shrink-0">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pr-8">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-brand-500/10">
-                      <TemplateIcon className="w-5 h-5 text-brand-500" />
+                    <div className="p-2 rounded-xl bg-gradient-to-br from-amber-100 to-amber-50 dark:from-amber-500/20 dark:to-amber-500/10 shadow-sm">
+                      <CuteSnippetIcon className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div>
                       <DialogTitle>Snippets</DialogTitle>
@@ -371,7 +363,7 @@ export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelPro
                     </div>
                   ) : filteredSnippets.length === 0 ? (
                     <div className="text-center py-12">
-                      <TemplateIcon className="w-12 h-12 mx-auto text-muted-foreground/30 mb-4" />
+                      <CuteSnippetIcon className="w-12 h-12 mx-auto text-muted-foreground/30 mb-4" />
                       <p className="text-muted-foreground">No snippets found</p>
                       <Button
                         variant="outline"

@@ -93,6 +93,63 @@ export const DEFAULT_CONFIG: Omit<AvailabilityConfig, 'startDate' | 'endDate'> =
   workingDays: [1, 2, 3, 4, 5], // Monday - Friday
 };
 
+// ═══════════════════════════════════════════════════════════════════════════
+// I18N TRANSLATION KEY CONSTANTS
+// These keys map to translations in /lib/i18n/dictionaries/*.json
+// Use these with the translation function on the client side.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Translation keys for availability messages */
+export const AVAILABILITY_I18N_KEYS = {
+  noAvailability: 'availability.noAvailability',
+  forMeeting: 'availability.forMeeting',
+  availableAtTimes: 'availability.availableAtTimes',
+  pickTime: 'availability.pickTime',
+  letMeKnow: 'availability.letMeKnow',
+} as const;
+
+/** Translation keys for validation errors */
+export const AVAILABILITY_VALIDATION_I18N_KEYS = {
+  alreadyBooked: 'availability.validation.alreadyBooked',
+  expired: 'availability.validation.expired',
+  slotUnavailable: 'availability.validation.slotUnavailable',
+  invalidEmail: 'availability.validation.invalidEmail',
+  nameRequired: 'availability.validation.nameRequired',
+} as const;
+
+/** Translation keys for timezone display names */
+export const TIMEZONE_I18N_KEYS: Record<string, string> = {
+  'America/Los_Angeles': 'availability.timezones.pacificTime',
+  'America/Denver': 'availability.timezones.mountainTime',
+  'America/Chicago': 'availability.timezones.centralTime',
+  'America/New_York': 'availability.timezones.easternTime',
+  'Europe/London': 'availability.timezones.gmtBst',
+  'Europe/Paris': 'availability.timezones.centralEuropeanTime',
+  'Asia/Tokyo': 'availability.timezones.japanStandardTime',
+  'Asia/Shanghai': 'availability.timezones.chinaStandardTime',
+  'Australia/Sydney': 'availability.timezones.australianEasternTime',
+};
+
+/** Translation keys for timezone option labels */
+export const TIMEZONE_OPTION_I18N_KEYS: Record<string, string> = {
+  'America/Los_Angeles': 'availability.timezoneOptions.pacificPT',
+  'America/Denver': 'availability.timezoneOptions.mountainMT',
+  'America/Chicago': 'availability.timezoneOptions.centralCT',
+  'America/New_York': 'availability.timezoneOptions.easternET',
+  'Europe/London': 'availability.timezoneOptions.londonGmtBst',
+  'Europe/Paris': 'availability.timezoneOptions.centralEuropeanCET',
+  'Europe/Berlin': 'availability.timezoneOptions.berlinCET',
+  'Asia/Tokyo': 'availability.timezoneOptions.tokyoJST',
+  'Asia/Shanghai': 'availability.timezoneOptions.shanghaiCST',
+  'Asia/Singapore': 'availability.timezoneOptions.singaporeSGT',
+  'Australia/Sydney': 'availability.timezoneOptions.sydneyAEST',
+  'Pacific/Auckland': 'availability.timezoneOptions.aucklandNZST',
+};
+
+/**
+ * Default fallback values for server-side use.
+ * Clients should use the i18n keys above with their translation function.
+ */
 export const TIMEZONE_DISPLAY_MAP: Record<string, string> = {
   'America/Los_Angeles': 'Pacific Time',
   'America/Denver': 'Mountain Time',
@@ -244,13 +301,39 @@ export function formatTimeSlot(slot: TimeSlot, timezone: string): string {
 
 /**
  * Gets a friendly timezone display name
+ * @param timezone - The IANA timezone identifier
+ * @param t - Optional translator function for i18n support
  */
-export function getTimezoneDisplay(timezone: string): string {
+export function getTimezoneDisplay(timezone: string, t?: TranslatorFn): string {
+  if (t && TIMEZONE_I18N_KEYS[timezone]) {
+    return t(TIMEZONE_I18N_KEYS[timezone]);
+  }
   return TIMEZONE_DISPLAY_MAP[timezone] ?? timezone;
 }
 
+/** Translator function type for i18n support */
+export type TranslatorFn = (key: string, params?: Record<string, string>) => string;
+
+/** Default translator that returns English strings (for server-side fallback) */
+const defaultTranslator: TranslatorFn = (key: string, params?: Record<string, string>) => {
+  const defaults: Record<string, string> = {
+    [AVAILABILITY_I18N_KEYS.noAvailability]: "I don't have any availability to share at the moment.",
+    [AVAILABILITY_I18N_KEYS.forMeeting]: `For: ${params?.title ?? ''}`,
+    [AVAILABILITY_I18N_KEYS.availableAtTimes]: `I'm available at the following times (${params?.timezone ?? ''}):`,
+    [AVAILABILITY_I18N_KEYS.pickTime]: 'Pick a time that works',
+    [AVAILABILITY_I18N_KEYS.letMeKnow]: 'Let me know what works best for you!',
+  };
+  return defaults[key] ?? key;
+};
+
 /**
  * Formats availability as shareable text
+ * @param selection - The availability selection to format
+ * @param options - Formatting options
+ * @param options.includeLink - Whether to include the share link
+ * @param options.shareUrl - The share URL to include
+ * @param options.meetingTitle - Optional meeting title
+ * @param options.t - Optional translator function for i18n support
  */
 export function formatAvailabilityText(
   selection: AvailabilitySelection,
@@ -258,13 +341,14 @@ export function formatAvailabilityText(
     includeLink?: boolean;
     shareUrl?: string;
     meetingTitle?: string;
+    t?: TranslatorFn;
   } = {}
 ): string {
   const { slots, timezone, meetingTitle } = selection;
-  const { includeLink = false, shareUrl } = options;
+  const { includeLink = false, shareUrl, t = defaultTranslator } = options;
 
   if (slots.length === 0) {
-    return "I don't have any availability to share at the moment.";
+    return t(AVAILABILITY_I18N_KEYS.noAvailability);
   }
 
   // Group slots by date
@@ -281,11 +365,12 @@ export function formatAvailabilityText(
   const lines: string[] = [];
 
   if (meetingTitle) {
-    lines.push(`For: ${meetingTitle}`);
+    lines.push(t(AVAILABILITY_I18N_KEYS.forMeeting, { title: meetingTitle }));
     lines.push('');
   }
 
-  lines.push(`I'm available at the following times (${getTimezoneDisplay(timezone)}):`);
+  const timezoneDisplay = getTimezoneDisplay(timezone, t);
+  lines.push(t(AVAILABILITY_I18N_KEYS.availableAtTimes, { timezone: timezoneDisplay }));
   lines.push('');
 
   // Sort dates
@@ -307,10 +392,10 @@ export function formatAvailabilityText(
 
   if (includeLink && shareUrl) {
     lines.push('');
-    lines.push(`Pick a time that works: ${shareUrl}`);
+    lines.push(`${t(AVAILABILITY_I18N_KEYS.pickTime)}: ${shareUrl}`);
   } else {
     lines.push('');
-    lines.push('Let me know what works best for you!');
+    lines.push(t(AVAILABILITY_I18N_KEYS.letMeKnow));
   }
 
   return lines.join('\n');
@@ -318,6 +403,12 @@ export function formatAvailabilityText(
 
 /**
  * Formats availability as HTML for rich email clients
+ * @param selection - The availability selection to format
+ * @param options - Formatting options
+ * @param options.includeLink - Whether to include the share link
+ * @param options.shareUrl - The share URL to include
+ * @param options.meetingTitle - Optional meeting title
+ * @param options.t - Optional translator function for i18n support
  */
 export function formatAvailabilityHtml(
   selection: AvailabilitySelection,
@@ -325,13 +416,14 @@ export function formatAvailabilityHtml(
     includeLink?: boolean;
     shareUrl?: string;
     meetingTitle?: string;
+    t?: TranslatorFn;
   } = {}
 ): string {
   const { slots, timezone, meetingTitle } = selection;
-  const { includeLink = false, shareUrl } = options;
+  const { includeLink = false, shareUrl, t = defaultTranslator } = options;
 
   if (slots.length === 0) {
-    return "<p>I don't have any availability to share at the moment.</p>";
+    return `<p>${t(AVAILABILITY_I18N_KEYS.noAvailability)}</p>`;
   }
 
   // Group slots by date
@@ -348,10 +440,13 @@ export function formatAvailabilityHtml(
   const parts: string[] = [];
 
   if (meetingTitle) {
-    parts.push(`<p><strong>For:</strong> ${meetingTitle}</p>`);
+    // Extract the "For:" part from the translation
+    const forText = t(AVAILABILITY_I18N_KEYS.forMeeting, { title: meetingTitle });
+    parts.push(`<p><strong>${forText}</strong></p>`);
   }
 
-  parts.push(`<p>I'm available at the following times (${getTimezoneDisplay(timezone)}):</p>`);
+  const timezoneDisplay = getTimezoneDisplay(timezone, t);
+  parts.push(`<p>${t(AVAILABILITY_I18N_KEYS.availableAtTimes, { timezone: timezoneDisplay })}</p>`);
   parts.push('<ul style="list-style-type: none; padding-left: 0;">');
 
   // Sort dates
@@ -374,9 +469,9 @@ export function formatAvailabilityHtml(
   parts.push('</ul>');
 
   if (includeLink && shareUrl) {
-    parts.push(`<p><a href="${shareUrl}" style="color: #3b82f6; text-decoration: underline;">Pick a time that works</a></p>`);
+    parts.push(`<p><a href="${shareUrl}" style="color: #3b82f6; text-decoration: underline;">${t(AVAILABILITY_I18N_KEYS.pickTime)}</a></p>`);
   } else {
-    parts.push('<p>Let me know what works best for you!</p>');
+    parts.push(`<p>${t(AVAILABILITY_I18N_KEYS.letMeKnow)}</p>`);
   }
 
   return parts.join('\n');
@@ -399,11 +494,11 @@ export function generateShareSlug(): string {
 }
 
 /**
- * Builds the full share URL
+ * Builds the full share URL with locale prefix
  */
-export function buildShareUrl(slug: string, baseUrl?: string): string {
+export function buildShareUrl(slug: string, locale: string = 'en', baseUrl?: string): string {
   const base = baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://appmeee.com';
-  return `${base}/availability/${slug}`;
+  return `${base}/${locale}/availability/${slug}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -429,64 +524,138 @@ export function isSlotValid(slot: TimeSlot, availableSlots: TimeSlot[]): boolean
   );
 }
 
+/** Validation result with optional error key for i18n */
+export interface ValidationResult {
+  valid: boolean;
+  /** Error message (fallback English text) */
+  error?: string;
+  /** i18n key for the error, use with translator function */
+  errorKey?: string;
+}
+
 /**
  * Validates a booking request
+ * @param request - The booking request to validate
+ * @param availability - The shared availability to validate against
+ * @param t - Optional translator function for i18n support
+ * @returns Validation result with error message and/or error key
  */
 export function validateBookingRequest(
   request: BookingRequest,
-  availability: SharedAvailability
-): { valid: boolean; error?: string } {
+  availability: SharedAvailability,
+  t?: TranslatorFn
+): ValidationResult {
+  const translate = t ?? defaultValidationTranslator;
+
   // Check if already booked
   if (availability.bookedAt) {
-    return { valid: false, error: 'This availability has already been booked' };
+    return {
+      valid: false,
+      error: translate(AVAILABILITY_VALIDATION_I18N_KEYS.alreadyBooked),
+      errorKey: AVAILABILITY_VALIDATION_I18N_KEYS.alreadyBooked,
+    };
   }
 
   // Check if expired
   if (new Date() > availability.expiresAt) {
-    return { valid: false, error: 'This availability has expired' };
+    return {
+      valid: false,
+      error: translate(AVAILABILITY_VALIDATION_I18N_KEYS.expired),
+      errorKey: AVAILABILITY_VALIDATION_I18N_KEYS.expired,
+    };
   }
 
   // Check if slot is valid
   if (!isSlotValid(request.slot, availability.selection.slots)) {
-    return { valid: false, error: 'The selected time slot is no longer available' };
+    return {
+      valid: false,
+      error: translate(AVAILABILITY_VALIDATION_I18N_KEYS.slotUnavailable),
+      errorKey: AVAILABILITY_VALIDATION_I18N_KEYS.slotUnavailable,
+    };
   }
 
   // Validate email format
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(request.email)) {
-    return { valid: false, error: 'Please provide a valid email address' };
+    return {
+      valid: false,
+      error: translate(AVAILABILITY_VALIDATION_I18N_KEYS.invalidEmail),
+      errorKey: AVAILABILITY_VALIDATION_I18N_KEYS.invalidEmail,
+    };
   }
 
   // Validate name
   if (!request.name.trim()) {
-    return { valid: false, error: 'Please provide your name' };
+    return {
+      valid: false,
+      error: translate(AVAILABILITY_VALIDATION_I18N_KEYS.nameRequired),
+      errorKey: AVAILABILITY_VALIDATION_I18N_KEYS.nameRequired,
+    };
   }
 
   return { valid: true };
 }
 
+/** Default translator for validation messages (server-side fallback) */
+const defaultValidationTranslator: TranslatorFn = (key: string) => {
+  const defaults: Record<string, string> = {
+    [AVAILABILITY_VALIDATION_I18N_KEYS.alreadyBooked]: 'This availability has already been booked',
+    [AVAILABILITY_VALIDATION_I18N_KEYS.expired]: 'This availability has expired',
+    [AVAILABILITY_VALIDATION_I18N_KEYS.slotUnavailable]: 'The selected time slot is no longer available',
+    [AVAILABILITY_VALIDATION_I18N_KEYS.invalidEmail]: 'Please provide a valid email address',
+    [AVAILABILITY_VALIDATION_I18N_KEYS.nameRequired]: 'Please provide your name',
+  };
+  return defaults[key] ?? key;
+};
+
 // ═══════════════════════════════════════════════════════════════════════════
 // TIMEZONE UTILITIES
 // ═══════════════════════════════════════════════════════════════════════════
 
+/** Default timezone option labels (fallback for server-side) */
+const DEFAULT_TIMEZONE_OPTION_LABELS: Record<string, string> = {
+  'America/Los_Angeles': 'Pacific Time (PT)',
+  'America/Denver': 'Mountain Time (MT)',
+  'America/Chicago': 'Central Time (CT)',
+  'America/New_York': 'Eastern Time (ET)',
+  'Europe/London': 'London (GMT/BST)',
+  'Europe/Paris': 'Central European (CET)',
+  'Europe/Berlin': 'Berlin (CET)',
+  'Asia/Tokyo': 'Tokyo (JST)',
+  'Asia/Shanghai': 'Shanghai (CST)',
+  'Asia/Singapore': 'Singapore (SGT)',
+  'Australia/Sydney': 'Sydney (AEST)',
+  'Pacific/Auckland': 'Auckland (NZST)',
+};
+
+/** List of timezone values in display order */
+export const TIMEZONE_VALUES = [
+  'America/Los_Angeles',
+  'America/Denver',
+  'America/Chicago',
+  'America/New_York',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Asia/Tokyo',
+  'Asia/Shanghai',
+  'Asia/Singapore',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+] as const;
+
 /**
  * Gets common timezone options for selection
+ * @param t - Optional translator function for i18n support
+ * @returns Array of timezone options with value and label
  */
-export function getTimezoneOptions(): Array<{ value: string; label: string }> {
-  return [
-    { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-    { value: 'America/Denver', label: 'Mountain Time (MT)' },
-    { value: 'America/Chicago', label: 'Central Time (CT)' },
-    { value: 'America/New_York', label: 'Eastern Time (ET)' },
-    { value: 'Europe/London', label: 'London (GMT/BST)' },
-    { value: 'Europe/Paris', label: 'Central European (CET)' },
-    { value: 'Europe/Berlin', label: 'Berlin (CET)' },
-    { value: 'Asia/Tokyo', label: 'Tokyo (JST)' },
-    { value: 'Asia/Shanghai', label: 'Shanghai (CST)' },
-    { value: 'Asia/Singapore', label: 'Singapore (SGT)' },
-    { value: 'Australia/Sydney', label: 'Sydney (AEST)' },
-    { value: 'Pacific/Auckland', label: 'Auckland (NZST)' },
-  ];
+export function getTimezoneOptions(t?: TranslatorFn): Array<{ value: string; label: string }> {
+  return TIMEZONE_VALUES.map((value) => ({
+    value,
+    label: t && TIMEZONE_OPTION_I18N_KEYS[value]
+      ? t(TIMEZONE_OPTION_I18N_KEYS[value])
+      : DEFAULT_TIMEZONE_OPTION_LABELS[value],
+  }));
 }
 
 /**

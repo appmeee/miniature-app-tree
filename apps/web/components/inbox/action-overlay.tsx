@@ -1,3 +1,4 @@
+'use client'
 
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -11,6 +12,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { Button } from '@/components/ui/button'
 import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
+import { useTranslation } from '@/lib/i18n'
 
 const PlatformIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     gmail: GmailIcon,
@@ -21,6 +23,7 @@ const PlatformIcons: Record<string, React.ComponentType<{ className?: string }>>
 }
 
 export function ActionOverlay() {
+    const { t } = useTranslation()
     const { isActionMode, actionItems, setActionMode } = useInboxStore()
 
     if (!isActionMode) return null
@@ -40,15 +43,16 @@ export function ActionOverlay() {
                                 <span className="bg-teal-500/20 text-teal-400 p-2 rounded-lg">
                                     <CuteCheckIcon className="h-6 w-6" />
                                 </span>
-                                Action Items
+                                {t('inbox.actionOverlay.title')}
                             </h2>
                             <p className="text-gray-400 max-w-xl">
-                                AI analyzed your conversations and identified {actionItems.length} tasks needing attention.
+                                {t('inbox.actionOverlay.description', { count: actionItems.length })}
                             </p>
                         </div>
                         <Button
                             variant="ghost"
                             onClick={() => setActionMode(false)}
+                            aria-label={t('common.close')}
                             className="text-gray-400 hover:text-white hover:bg-white/10 rounded-full h-12 w-12 p-0"
                         >
                             <CuteXIcon className="h-6 w-6" />
@@ -74,7 +78,7 @@ export function ActionOverlay() {
                                         {item.deadline && (
                                             <span className="text-xs font-medium text-orange-400 bg-orange-400/10 px-2 py-1 rounded-full border border-orange-400/20 flex items-center gap-1">
                                                 <CuteCalendarIcon className="h-3 w-3" />
-                                                Due {item.deadline}
+                                                {t('inbox.actionOverlay.due', { deadline: item.deadline })}
                                             </span>
                                         )}
                                     </div>
@@ -91,7 +95,7 @@ export function ActionOverlay() {
                                     {item.assignee && (
                                         <div className="flex items-center gap-2 text-sm text-gray-400 mb-6 bg-gray-800/50 p-2 rounded-lg">
                                             <CuteUserIcon className="h-4 w-4 text-teal-500" />
-                                            <span>Assignee: <span className="text-gray-300">{item.assignee}</span></span>
+                                            <span>{t('inbox.actionOverlay.assignee', { name: item.assignee })}</span>
                                         </div>
                                     )}
 
@@ -99,13 +103,13 @@ export function ActionOverlay() {
                                         <Button
                                             className="flex-1 bg-teal-600 hover:bg-teal-500 text-white font-medium"
                                         >
-                                            Accept
+                                            {t('inbox.actionOverlay.accept')}
                                         </Button>
                                         <Button
                                             variant="outline"
                                             className="px-3 border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800"
                                         >
-                                            Dismiss
+                                            {t('inbox.actionOverlay.dismiss')}
                                         </Button>
                                     </div>
                                 </motion.div>

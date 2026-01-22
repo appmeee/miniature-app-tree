@@ -15,15 +15,16 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { SmilePlus } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
-// iMessage tapback emojis
-export const IMESSAGE_TAPBACKS = [
-  { emoji: '❤️', label: 'Love' },
-  { emoji: '👍', label: 'Like' },
-  { emoji: '👎', label: 'Dislike' },
-  { emoji: '😂', label: 'Laugh' },
-  { emoji: '‼️', label: 'Emphasis' },
-  { emoji: '❓', label: 'Question' },
+// iMessage tapback emojis - labels will be translated in the component
+export const IMESSAGE_TAPBACK_KEYS = [
+  { emoji: '❤️', labelKey: 'love' },
+  { emoji: '👍', labelKey: 'like' },
+  { emoji: '👎', labelKey: 'dislike' },
+  { emoji: '😂', labelKey: 'laugh' },
+  { emoji: '‼️', labelKey: 'emphasis' },
+  { emoji: '❓', labelKey: 'question' },
 ] as const;
 
 interface ReactionPickerProps {
@@ -45,6 +46,8 @@ export function ReactionPicker({
   align = 'center',
   className,
 }: ReactionPickerProps) {
+  const { t } = useTranslation();
+
   const handleSelect = (emoji: string) => {
     onSelect(emoji);
     onOpenChange?.(false);
@@ -58,7 +61,7 @@ export function ReactionPicker({
             variant="ghost"
             size="icon"
             className="h-7 w-7 hover:bg-muted"
-            title="Add reaction"
+            title={t('conversation.reactionPicker.addReaction')}
           >
             <SmilePlus className="h-4 w-4" />
           </Button>
@@ -74,7 +77,7 @@ export function ReactionPicker({
         sideOffset={5}
       >
         <div className="flex gap-1">
-          {IMESSAGE_TAPBACKS.map(({ emoji, label }) => (
+          {IMESSAGE_TAPBACK_KEYS.map(({ emoji, labelKey }) => (
             <button
               key={emoji}
               onClick={() => handleSelect(emoji)}
@@ -83,7 +86,7 @@ export function ReactionPicker({
                 'hover:bg-muted transition-colors',
                 'text-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
               )}
-              title={label}
+              title={t(`conversation.reactionPicker.${labelKey}`)}
             >
               {emoji}
             </button>
@@ -104,6 +107,8 @@ interface InlineReactionPickerProps {
 }
 
 export function InlineReactionPicker({ onSelect, className }: InlineReactionPickerProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={cn(
@@ -112,7 +117,7 @@ export function InlineReactionPicker({ onSelect, className }: InlineReactionPick
         className
       )}
     >
-      {IMESSAGE_TAPBACKS.map(({ emoji, label }) => (
+      {IMESSAGE_TAPBACK_KEYS.map(({ emoji, labelKey }) => (
         <button
           key={emoji}
           onClick={() => onSelect(emoji)}
@@ -121,7 +126,7 @@ export function InlineReactionPicker({ onSelect, className }: InlineReactionPick
             'hover:bg-muted transition-colors',
             'text-lg focus:outline-none focus:ring-2 focus:ring-ring'
           )}
-          title={label}
+          title={t(`conversation.reactionPicker.${labelKey}`)}
         >
           {emoji}
         </button>

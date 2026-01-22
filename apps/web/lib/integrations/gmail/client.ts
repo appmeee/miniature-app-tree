@@ -509,6 +509,37 @@ export class GmailClient {
     }
   }
 
+  async markAsUnread(messageId: string): Promise<void> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      await gmail.users.messages.modify({
+        userId: 'me',
+        id: messageId,
+        requestBody: {
+          addLabelIds: ['UNREAD'],
+        },
+      });
+    } catch (error) {
+      console.error('Error marking message as unread:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Set read status for a message (toggle between read/unread)
+   * @param messageId Gmail message ID
+   * @param isRead true to mark as read, false to mark as unread
+   */
+  async setReadStatus(messageId: string, isRead: boolean): Promise<void> {
+    if (isRead) {
+      await this.markAsRead(messageId);
+    } else {
+      await this.markAsUnread(messageId);
+    }
+  }
+
   async disconnect(): Promise<void> {
     // Get the channel to retrieve stored tokens
     const channel = await prisma.channel.findFirst({

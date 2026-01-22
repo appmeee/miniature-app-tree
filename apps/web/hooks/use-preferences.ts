@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from 'react'
+import { HOOK_ERROR_CODES } from './error-codes'
 
 export interface CustomLabel {
   name: string
@@ -13,6 +14,10 @@ export interface UserPreferences {
   userId: string
   createdAt: string
   updatedAt: string
+
+  // Timezone (IANA format, e.g., "America/Los_Angeles")
+  // null = use browser detection
+  timezone: string | null
 
   // Auto Bcc
   autoBccEnabled: boolean
@@ -60,14 +65,14 @@ export function usePreferences() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch preferences')
+        throw new Error(data.error || HOOK_ERROR_CODES.PREFERENCES.FETCH_FAILED)
       }
 
       setPreferences(data.preferences)
     } catch (err) {
       // Ignore abort errors (component unmounted)
       if (err instanceof Error && err.name === 'AbortError') return
-      setError(err instanceof Error ? err.message : 'Failed to fetch preferences')
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.PREFERENCES.FETCH_FAILED)
     } finally {
       setIsLoading(false)
     }
@@ -87,13 +92,13 @@ export function usePreferences() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to update preferences')
+        throw new Error(data.error || HOOK_ERROR_CODES.PREFERENCES.UPDATE_FAILED)
       }
 
       setPreferences(data.preferences)
       return data.preferences
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update preferences'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.PREFERENCES.UPDATE_FAILED
       setError(message)
       throw err
     } finally {

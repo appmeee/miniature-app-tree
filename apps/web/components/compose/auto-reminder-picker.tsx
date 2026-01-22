@@ -6,6 +6,7 @@ import { format, addDays, addWeeks, addMonths } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   CuteChevronRightIcon,
   CuteBellIcon,
@@ -24,14 +25,14 @@ interface ReminderPreset {
   icon: React.ReactNode;
 }
 
-// Generate reminder presets
-function getReminderPresets(): ReminderPreset[] {
+// Generate reminder presets with translation function
+function getReminderPresets(t: (key: string) => string): ReminderPreset[] {
   const now = new Date();
 
   return [
     {
       id: '2d',
-      label: 'In 2 days',
+      label: t('compose.reminder.presets.in2Days'),
       sublabel: format(addDays(now, 2), 'EEE, MMM d'),
       getTime: () => {
         const date = addDays(new Date(), 2);
@@ -42,7 +43,7 @@ function getReminderPresets(): ReminderPreset[] {
     },
     {
       id: '1w',
-      label: 'In 1 week',
+      label: t('compose.reminder.presets.in1Week'),
       sublabel: format(addWeeks(now, 1), 'EEE, MMM d'),
       getTime: () => {
         const date = addWeeks(new Date(), 1);
@@ -53,7 +54,7 @@ function getReminderPresets(): ReminderPreset[] {
     },
     {
       id: '2w',
-      label: 'In 2 weeks',
+      label: t('compose.reminder.presets.in2Weeks'),
       sublabel: format(addWeeks(now, 2), 'EEE, MMM d'),
       getTime: () => {
         const date = addWeeks(new Date(), 2);
@@ -64,7 +65,7 @@ function getReminderPresets(): ReminderPreset[] {
     },
     {
       id: '1m',
-      label: 'In 1 month',
+      label: t('compose.reminder.presets.in1Month'),
       sublabel: format(addMonths(now, 1), 'EEE, MMM d'),
       getTime: () => {
         const date = addMonths(new Date(), 1);
@@ -99,12 +100,13 @@ export function AutoReminderPicker({
   align = 'end',
   disabled = false,
 }: AutoReminderPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [customDate, setCustomDate] = React.useState('');
   const [customTime, setCustomTime] = React.useState('09:00');
 
-  const presets = React.useMemo(() => getReminderPresets(), [open]);
+  const presets = React.useMemo(() => getReminderPresets(t), [open, t]);
 
   const handlePresetSelect = (preset: ReminderPreset) => {
     onSelect(preset.getTime());
@@ -156,7 +158,7 @@ export function AutoReminderPicker({
                 {format(value, 'MMM d')}
               </span>
             ) : (
-              <span className="text-xs hidden sm:inline">Remind me</span>
+              <span className="text-xs hidden sm:inline">{t('compose.reminder.remindMe')}</span>
             )}
           </Button>
         )}
@@ -188,9 +190,9 @@ export function AutoReminderPicker({
                     <CuteBellIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">Set Follow-up Reminder</h4>
+                    <h4 className="text-sm font-medium">{t('compose.reminder.title')}</h4>
                     <p className="text-xs text-muted-foreground">
-                      Get reminded if no reply
+                      {t('compose.reminder.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -252,9 +254,9 @@ export function AutoReminderPicker({
                     <CuteCalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">Pick date & time</div>
+                    <div className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</div>
                     <div className="text-xs text-muted-foreground">
-                      Choose a custom time
+                      {t('compose.reminder.chooseCustomTime')}
                     </div>
                   </div>
                   <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -281,9 +283,9 @@ export function AutoReminderPicker({
                         <CuteXIcon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium">Clear reminder</div>
+                        <div className="text-sm font-medium">{t('compose.reminder.clearReminder')}</div>
                         <div className="text-xs opacity-70">
-                          Currently set for {format(value, 'MMM d')}
+                          {t('compose.reminder.currentlySetFor', { date: format(value, 'MMM d') })}
                         </div>
                       </div>
                     </motion.button>
@@ -298,8 +300,7 @@ export function AutoReminderPicker({
                     <CuteInfoIcon className="w-3 h-3 text-semantic-info" />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    You&apos;ll only be reminded if no reply is received by
-                    this date.
+                    {t('compose.reminder.infoText')}
                   </p>
                 </div>
               </div>
@@ -321,7 +322,7 @@ export function AutoReminderPicker({
                   >
                     <CuteChevronRightIcon className="w-4 h-4 rotate-180" />
                   </button>
-                  <h4 className="text-sm font-medium">Pick date & time</h4>
+                  <h4 className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</h4>
                 </div>
               </div>
 
@@ -329,7 +330,7 @@ export function AutoReminderPicker({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Date
+                    {t('compose.reminder.dateLabel')}
                   </label>
                   <input
                     type="date"
@@ -347,7 +348,7 @@ export function AutoReminderPicker({
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Time
+                    {t('compose.reminder.timeLabel')}
                   </label>
                   <input
                     type="time"
@@ -370,7 +371,7 @@ export function AutoReminderPicker({
                     className="p-3 rounded-lg bg-brand-500/5 border border-brand-500/20"
                   >
                     <div className="text-xs text-brand-500 font-medium">
-                      Remind at
+                      {t('compose.reminder.remindAt')}
                     </div>
                     <div className="text-sm font-medium mt-0.5">
                       {format(
@@ -387,7 +388,7 @@ export function AutoReminderPicker({
                   className="w-full"
                 >
                   <CuteBellIcon className="w-4 h-4 mr-2" />
-                  Set Reminder
+                  {t('compose.reminder.setReminder')}
                 </Button>
               </div>
             </motion.div>

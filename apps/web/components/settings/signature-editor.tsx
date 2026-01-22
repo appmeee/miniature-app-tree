@@ -35,6 +35,7 @@ import {
   CuteStarIcon,
 } from '@/components/icons/cute-icons'
 import { useSignatures, type EmailSignature, type CreateSignatureInput } from '@/hooks/use-signatures'
+import { useTranslation } from '@/lib/i18n'
 
 interface Channel {
   id: string
@@ -59,6 +60,7 @@ function sanitizeHtml(html: string): string {
 }
 
 export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
+  const { t } = useTranslation()
   const {
     signatures,
     isLoading,
@@ -111,21 +113,21 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
   // Save signature (create or update)
   const handleSave = async () => {
     if (!formData.name.trim()) {
-      toast.error('Please enter a name for the signature')
+      toast.error(t('settings.signatures.toast.enterName'))
       return
     }
     if (!formData.content.trim()) {
-      toast.error('Please enter content for the signature')
+      toast.error(t('settings.signatures.toast.enterContent'))
       return
     }
 
     try {
       if (editingSignature) {
         await updateSignature(editingSignature.id, formData)
-        toast.success('Signature updated')
+        toast.success(t('settings.signatures.toast.updated'))
       } else {
         await createSignature(formData)
-        toast.success('Signature created')
+        toast.success(t('settings.signatures.toast.created'))
       }
       resetForm()
     } catch {
@@ -137,7 +139,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
   const handleDelete = async (id: string) => {
     try {
       await deleteSignature(id)
-      toast.success('Signature deleted')
+      toast.success(t('settings.signatures.toast.deleted'))
       if (editingSignature?.id === id) {
         resetForm()
       }
@@ -150,7 +152,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
   const handleSetDefault = async (signature: EmailSignature) => {
     try {
       await updateSignature(signature.id, { isDefault: true })
-      toast.success('Default signature updated')
+      toast.success(t('settings.signatures.toast.defaultUpdated'))
     } catch {
       // Error already handled in hook
     }
@@ -172,16 +174,16 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CuteEditIcon className="h-5 w-5 text-emerald-400" />
-          <h3 className="text-lg font-medium">Email Signatures</h3>
+          <h3 className="text-lg font-medium">{t('settings.signatures.title')}</h3>
         </div>
         <Button size="sm" onClick={handleCreate}>
           <CutePlusIcon className="h-4 w-4 mr-1" />
-          New Signature
+          {t('settings.signatures.newSignature')}
         </Button>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Create and manage your email signatures. You can set different signatures for each email account.
+        {t('settings.signatures.description')}
       </p>
 
       {/* Signatures List */}
@@ -193,10 +195,10 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
             className="rounded-lg border border-dashed p-8 text-center"
           >
             <CuteEditIcon className="h-10 w-10 mx-auto text-muted-foreground/50" />
-            <p className="mt-2 text-muted-foreground">No signatures yet</p>
+            <p className="mt-2 text-muted-foreground">{t('settings.signatures.noSignaturesYet')}</p>
             <Button variant="outline" size="sm" className="mt-4" onClick={handleCreate}>
               <CutePlusIcon className="h-4 w-4 mr-1" />
-              Create your first signature
+              {t('settings.signatures.createFirstSignature')}
             </Button>
           </motion.div>
         ) : (
@@ -226,13 +228,13 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                       <p className="font-medium truncate">{signature.name}</p>
                       {signature.isDefault && (
                         <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded">
-                          Default
+                          {t('settings.signatures.default')}
                         </span>
                       )}
                     </div>
                     {signature.channelId && (
                       <p className="text-xs text-muted-foreground">
-                        Channel: {channels.find((c) => c.id === signature.channelId)?.name || signature.channelId}
+                        {t('settings.signatures.channel', { name: channels.find((c) => c.id === signature.channelId)?.name || signature.channelId })}
                       </p>
                     )}
                   </div>
@@ -245,7 +247,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => handleSetDefault(signature)}
-                      title="Set as default"
+                      title={t('settings.signatures.setAsDefault')}
                     >
                       <CuteStarIcon className="h-4 w-4" />
                     </Button>
@@ -278,22 +280,22 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editingSignature ? 'Edit Signature' : 'Create Signature'}
+              {editingSignature ? t('settings.signatures.editSignature') : t('settings.signatures.createSignature')}
             </DialogTitle>
             <DialogDescription>
               {editingSignature
-                ? 'Update your email signature settings.'
-                : 'Create a new email signature that will be appended to your emails.'}
+                ? t('settings.signatures.updateDescription')
+                : t('settings.signatures.createDescription')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             {/* Name */}
             <div className="space-y-2">
-              <Label htmlFor="sig-name">Signature Name</Label>
+              <Label htmlFor="sig-name">{t('settings.signatures.signatureName')}</Label>
               <Input
                 id="sig-name"
-                placeholder="e.g., Work Signature, Personal"
+                placeholder={t('settings.signatures.signatureNamePlaceholder')}
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
@@ -301,7 +303,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
 
             {/* Channel Selector */}
             <div className="space-y-2">
-              <Label>Apply to Channel</Label>
+              <Label>{t('settings.signatures.applyToChannel')}</Label>
               <Select
                 value={formData.channelId || 'all'}
                 onValueChange={(value) =>
@@ -309,10 +311,10 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="All channels" />
+                  <SelectValue placeholder={t('settings.signatures.allChannelsGlobal')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All channels (Global)</SelectItem>
+                  <SelectItem value="all">{t('settings.signatures.allChannelsGlobal')}</SelectItem>
                   {channels.map((channel) => (
                     <SelectItem key={channel.id} value={channel.id}>
                       {channel.name}
@@ -321,26 +323,27 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Channel-specific signatures override the global default.
+                {t('settings.signatures.channelOverrideNote')}
               </p>
             </div>
 
             {/* Content */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="sig-content">Signature Content</Label>
+                <Label htmlFor="sig-content">{t('settings.signatures.signatureContent')}</Label>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowPreview(!showPreview)}
                 >
                   <CuteEyeIcon className="h-4 w-4 mr-1" />
-                  {showPreview ? 'Edit' : 'Preview'}
+                  {showPreview ? t('common.edit') : t('settings.signatures.preview')}
                 </Button>
               </div>
 
               {showPreview ? (
                 <div className="min-h-[150px] p-4 rounded-lg border bg-white dark:bg-zinc-900">
+                  {/* Content is sanitized using DOMPurify before rendering */}
                   <div
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(formData.content) }}
                     className="prose prose-sm dark:prose-invert max-w-none"
@@ -349,7 +352,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
               ) : (
                 <Textarea
                   id="sig-content"
-                  placeholder="Enter your signature (HTML supported)..."
+                  placeholder={t('settings.signatures.enterHtmlPlaceholder')}
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                   rows={6}
@@ -357,7 +360,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 />
               )}
               <p className="text-xs text-muted-foreground">
-                Supports HTML formatting. Use variables like {'{name}'}, {'{title}'}, {'{company}'} for dynamic content.
+                {t('settings.signatures.htmlSupported')}
               </p>
             </div>
 
@@ -366,11 +369,11 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
             {/* Set as Default */}
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="sig-default">Set as Default</Label>
+                <Label htmlFor="sig-default">{t('settings.signatures.setDefault')}</Label>
                 <p className="text-xs text-muted-foreground">
                   {formData.channelId
-                    ? 'This will be the default for the selected channel.'
-                    : 'This will be the default for all channels without a specific signature.'}
+                    ? t('settings.signatures.defaultForChannel')
+                    : t('settings.signatures.defaultForAll')}
                 </p>
               </div>
               <Switch
@@ -383,18 +386,18 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
 
           <DialogFooter>
             <Button variant="outline" onClick={resetForm}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleSave} disabled={isSaving}>
               {isSaving ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Saving...
+                  {t('settings.signatures.saving')}
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
                   <CuteCheckIcon className="h-4 w-4" />
-                  {editingSignature ? 'Update' : 'Create'}
+                  {editingSignature ? t('settings.signatures.update') : t('settings.signatures.create')}
                 </span>
               )}
             </Button>

@@ -28,6 +28,7 @@ import {
 import { toast } from 'sonner'
 import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
 import { useSignatures } from '@/hooks/use-signatures'
+import { useTranslation } from '@/lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -44,11 +45,11 @@ type Tab = 'auto-bcc' | 'auto-labels' | 'auto-reminders' | 'auto-drafts'
 // TABS CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
 
-const TABS = [
-  { id: 'auto-bcc' as const, label: 'Auto Bcc', icon: CuteMailIcon, color: 'text-blue-400' },
-  { id: 'auto-labels' as const, label: 'Auto Labels', icon: CuteTagIcon, color: 'text-purple-400' },
-  { id: 'auto-reminders' as const, label: 'Auto Reminders', icon: CuteBellIcon, color: 'text-amber-400' },
-  { id: 'auto-drafts' as const, label: 'Auto Drafts', icon: CuteEditIcon, color: 'text-teal-400' },
+const TABS_CONFIG = [
+  { id: 'auto-bcc' as const, labelKey: 'autoBcc', icon: CuteMailIcon, color: 'text-blue-400' },
+  { id: 'auto-labels' as const, labelKey: 'autoLabels', icon: CuteTagIcon, color: 'text-purple-400' },
+  { id: 'auto-reminders' as const, labelKey: 'autoReminders', icon: CuteBellIcon, color: 'text-amber-400' },
+  { id: 'auto-drafts' as const, labelKey: 'autoDrafts', icon: CuteEditIcon, color: 'text-teal-400' },
 ]
 
 const LABEL_COLORS = [
@@ -106,6 +107,7 @@ function AutoBccTab({
   isSaving: boolean
   onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const [newDomain, setNewDomain] = useState('')
   const [newEmail, setNewEmail] = useState('')
 
@@ -113,12 +115,12 @@ function AutoBccTab({
     if (!newDomain.trim()) return
     const domain = newDomain.trim().toLowerCase().replace(/^@/, '')
     if (!domain.includes('.')) {
-      toast.error('Please enter a valid domain')
+      toast.error(t('settings.autoBcc.toast.validDomain'))
       return
     }
     const current = preferences?.autoBccExcludeDomains || []
     if (current.includes(domain)) {
-      toast.error('Domain already added')
+      toast.error(t('settings.autoBcc.toast.domainAdded'))
       return
     }
     onUpdate({ autoBccExcludeDomains: [...current, domain] })
@@ -135,7 +137,7 @@ function AutoBccTab({
     const email = newEmail.trim().toLowerCase()
     const current = preferences?.autoBccExcludeEmails || []
     if (current.includes(email)) {
-      toast.error('Email already added')
+      toast.error(t('settings.autoBcc.toast.emailAdded'))
       return
     }
     onUpdate({ autoBccExcludeEmails: [...current, email] })
@@ -151,9 +153,9 @@ function AutoBccTab({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">Enable Auto Bcc</h3>
+          <h3 className="font-medium">{t('settings.autoBcc.enableAutoBcc')}</h3>
           <p className="text-sm text-muted-foreground">
-            Automatically BCC your CRM on outgoing emails
+            {t('settings.autoBcc.fullDescription')}
           </p>
         </div>
         <ToggleSwitch
@@ -174,28 +176,28 @@ function AutoBccTab({
             {/* CRM Email */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                CRM Email Address
+                {t('settings.autoBcc.crmEmailAddress')}
               </label>
               <Input
                 type="email"
-                placeholder="crm@your-company.com"
+                placeholder={t('settings.autoBcc.crmEmailPlaceholder')}
                 value={preferences?.autoBccEmail || ''}
                 onChange={(e) => onUpdate({ autoBccEmail: e.target.value || null })}
                 className="bg-transparent border-border/30 focus:border-teal-500/50"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                All outgoing emails will be BCC'd to this address
+                {t('settings.autoBcc.allOutgoingBcc')}
               </p>
             </div>
 
             {/* Exclude Domains */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                Exclude Domains
+                {t('settings.autoBcc.excludeDomains')}
               </label>
               <div className="flex gap-2">
                 <Input
-                  placeholder="internal-domain.com"
+                  placeholder={t('settings.autoBcc.excludeDomainsPlaceholder')}
                   value={newDomain}
                   onChange={(e) => setNewDomain(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddDomain()}
@@ -234,12 +236,12 @@ function AutoBccTab({
             {/* Exclude Emails */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                Exclude Specific Emails
+                {t('settings.autoBcc.excludeEmails')}
               </label>
               <div className="flex gap-2">
                 <Input
                   type="email"
-                  placeholder="no-reply@example.com"
+                  placeholder={t('settings.autoBcc.excludeEmailsPlaceholder')}
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddEmail()}
@@ -294,6 +296,7 @@ function AutoLabelsTab({
   isSaving: boolean
   onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const [newLabel, setNewLabel] = useState<Partial<CustomLabel>>({
     name: '',
     prompt: '',
@@ -302,15 +305,15 @@ function AutoLabelsTab({
   const [showNewLabel, setShowNewLabel] = useState(false)
 
   const builtInLabels = [
-    { key: 'autoLabelMarketing' as const, name: 'Marketing', description: 'Newsletters, promotions, and marketing emails' },
-    { key: 'autoLabelNews' as const, name: 'News', description: 'News updates, alerts, and digests' },
-    { key: 'autoLabelPitch' as const, name: 'Pitch', description: 'Sales pitches and business proposals' },
-    { key: 'autoLabelSocial' as const, name: 'Social', description: 'Social media notifications' },
+    { key: 'autoLabelMarketing' as const, nameKey: 'marketing', descKey: 'marketingDesc' },
+    { key: 'autoLabelNews' as const, nameKey: 'news', descKey: 'newsDesc' },
+    { key: 'autoLabelPitch' as const, nameKey: 'pitch', descKey: 'pitchDesc' },
+    { key: 'autoLabelSocial' as const, nameKey: 'social', descKey: 'socialDesc' },
   ]
 
   const handleAddCustomLabel = () => {
     if (!newLabel.name?.trim() || !newLabel.prompt?.trim()) {
-      toast.error('Please fill in all fields')
+      toast.error(t('settings.autoLabels.toast.fillAllFields'))
       return
     }
     const current = (preferences?.customLabels as CustomLabel[] | null) || []
@@ -334,9 +337,9 @@ function AutoLabelsTab({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">Enable Auto Labels</h3>
+          <h3 className="font-medium">{t('settings.autoLabels.enableAutoLabels')}</h3>
           <p className="text-sm text-muted-foreground">
-            Automatically categorize incoming emails
+            {t('settings.autoLabels.fullDescription')}
           </p>
         </div>
         <ToggleSwitch
@@ -357,7 +360,7 @@ function AutoLabelsTab({
             {/* Built-in Labels */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-3 block">
-                Built-in Labels
+                {t('settings.autoLabels.builtInLabels')}
               </label>
               <div className="space-y-2">
                 {builtInLabels.map((label) => (
@@ -366,8 +369,8 @@ function AutoLabelsTab({
                     className="flex items-center justify-between p-3 rounded-lg bg-muted/20"
                   >
                     <div>
-                      <span className="font-medium text-sm">{label.name}</span>
-                      <p className="text-xs text-muted-foreground">{label.description}</p>
+                      <span className="font-medium text-sm">{t(`settings.autoLabels.labels.${label.nameKey}`)}</span>
+                      <p className="text-xs text-muted-foreground">{t(`settings.autoLabels.labels.${label.descKey}`)}</p>
                     </div>
                     <ToggleSwitch
                       enabled={preferences?.[label.key] ?? true}
@@ -384,7 +387,7 @@ function AutoLabelsTab({
               <div className="flex items-center justify-between mb-3">
                 <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1">
                   <CuteSparklesIcon className="h-3 w-3" />
-                  Custom AI Labels
+                  {t('settings.autoLabels.customAiLabels')}
                 </label>
                 <Button
                   variant="ghost"
@@ -393,7 +396,7 @@ function AutoLabelsTab({
                   className="text-xs"
                 >
                   <CutePlusIcon className="h-3 w-3 mr-1" />
-                  Add Label
+                  {t('settings.autoLabels.addLabel')}
                 </Button>
               </div>
 
@@ -435,7 +438,7 @@ function AutoLabelsTab({
                     <div className="flex gap-3">
                       <div className="flex-1">
                         <Input
-                          placeholder="Label name"
+                          placeholder={t('settings.autoLabels.labelNamePlaceholder')}
                           value={newLabel.name}
                           onChange={(e) => setNewLabel({ ...newLabel, name: e.target.value })}
                           className="bg-transparent border-border/30"
@@ -457,7 +460,7 @@ function AutoLabelsTab({
                       </div>
                     </div>
                     <Textarea
-                      placeholder="AI prompt: e.g., 'Apply this label to emails about invoices or billing'"
+                      placeholder={t('settings.autoLabels.aiPromptPlaceholder')}
                       value={newLabel.prompt}
                       onChange={(e) => setNewLabel({ ...newLabel, prompt: e.target.value })}
                       rows={2}
@@ -469,14 +472,14 @@ function AutoLabelsTab({
                         size="sm"
                         onClick={() => setShowNewLabel(false)}
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </Button>
                       <Button
                         size="sm"
                         onClick={handleAddCustomLabel}
                         className="bg-teal-500 hover:bg-teal-600"
                       >
-                        Add Label
+                        {t('settings.autoLabels.addLabel')}
                       </Button>
                     </div>
                   </motion.div>
@@ -503,13 +506,14 @@ function AutoRemindersTab({
   isSaving: boolean
   onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
 }) {
+  const { t } = useTranslation()
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">Enable Auto Reminders</h3>
+          <h3 className="font-medium">{t('settings.autoReminders.enableAutoReminders')}</h3>
           <p className="text-sm text-muted-foreground">
-            Get reminded to follow up on sent emails
+            {t('settings.autoReminders.fullDescription')}
           </p>
         </div>
         <ToggleSwitch
@@ -529,7 +533,7 @@ function AutoRemindersTab({
           >
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                Default Reminder Time
+                {t('settings.autoReminders.defaultReminderTime')}
               </label>
               <div className="flex items-center gap-3">
                 <Input
@@ -540,17 +544,16 @@ function AutoRemindersTab({
                   onChange={(e) => onUpdate({ defaultReminderDays: parseInt(e.target.value) || 3 })}
                   className="w-20 bg-transparent border-border/30 focus:border-teal-500/50"
                 />
-                <span className="text-sm text-muted-foreground">days after sending</span>
+                <span className="text-sm text-muted-foreground">{t('settings.autoReminders.daysAfterSending')}</span>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                If you don't receive a reply within this time, you'll get a reminder to follow up
+                {t('settings.autoReminders.reminderExplanation')}
               </p>
             </div>
 
             <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
               <p className="text-sm text-amber-200">
-                <strong>Pro tip:</strong> You can override this for individual emails by using the
-                "Remind me" option when composing.
+                <strong>{t('settings.autoReminders.proTip')}</strong> {t('settings.autoReminders.proTipText')}
               </p>
             </div>
           </motion.div>
@@ -573,6 +576,7 @@ function AutoDraftsTab({
   isSaving: boolean
   onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
 }) {
+  const { t } = useTranslation()
   const { signatures, isLoading: signaturesLoading } = useSignatures()
   const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(
     preferences?.autoDraftSignatureId || null
@@ -604,18 +608,18 @@ function AutoDraftsTab({
   const selectedSignature = signatures.find(s => s.id === selectedSignatureId)
 
   const writingStyles = [
-    { value: 'professional' as const, label: 'Professional', description: 'Clear and business-appropriate' },
-    { value: 'casual' as const, label: 'Casual', description: 'Friendly and conversational' },
-    { value: 'formal' as const, label: 'Formal', description: 'Traditional and structured' },
+    { value: 'professional' as const, labelKey: 'professional' },
+    { value: 'casual' as const, labelKey: 'casual' },
+    { value: 'formal' as const, labelKey: 'formal' },
   ]
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">Enable Auto Drafts</h3>
+          <h3 className="font-medium">{t('settings.autoDrafts.enableAutoDrafts')}</h3>
           <p className="text-sm text-muted-foreground">
-            AI-generated follow-up drafts
+            {t('settings.autoDrafts.description')}
           </p>
         </div>
         <ToggleSwitch
@@ -636,7 +640,7 @@ function AutoDraftsTab({
             {/* Writing Style */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-3 block">
-                Writing Style
+                {t('settings.autoDrafts.writingStyle')}
               </label>
               <div className="flex gap-2">
                 {writingStyles.map((style) => (
@@ -651,7 +655,7 @@ function AutoDraftsTab({
                         : "bg-muted/30 text-foreground hover:bg-muted/50"
                     )}
                   >
-                    {style.label}
+                    {t(`settings.autoDrafts.styles.${style.labelKey}`)}
                   </button>
                 ))}
               </div>
@@ -660,13 +664,13 @@ function AutoDraftsTab({
             {/* Signature Selector */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                Email Signature
+                {t('settings.autoDrafts.emailSignature')}
               </label>
 
               {signaturesLoading ? (
                 <div className="flex items-center gap-2 py-3 text-muted-foreground">
                   <CuteLoaderIcon className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Loading signatures...</span>
+                  <span className="text-sm">{t('settings.autoDrafts.loadingSignatures')}</span>
                 </div>
               ) : signatures.length === 0 ? (
                 <div className="p-4 rounded-lg border border-dashed border-border/50 bg-muted/10">
@@ -675,9 +679,9 @@ function AutoDraftsTab({
                       <CuteEditIcon className="w-5 h-5 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground">No signatures yet</p>
+                      <p className="text-sm font-medium text-foreground">{t('settings.autoDrafts.noSignaturesYet')}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Create an email signature in Settings → Email Signatures to use with auto-drafted emails.
+                        {t('settings.autoDrafts.noSignaturesDescription')}
                       </p>
                     </div>
                   </div>
@@ -696,7 +700,7 @@ function AutoDraftsTab({
                           : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
                       )}
                     >
-                      No signature
+                      {t('settings.autoDrafts.noSignature')}
                     </button>
                     {signatures.map((sig) => (
                       <button
@@ -713,7 +717,7 @@ function AutoDraftsTab({
                         {sig.name}
                         {sig.isDefault && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400">
-                            Default
+                            {t('settings.signatures.default')}
                           </span>
                         )}
                       </button>
@@ -728,7 +732,7 @@ function AutoDraftsTab({
                       className="p-4 rounded-lg bg-muted/20 border border-border/30"
                     >
                       <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                        Preview
+                        {t('settings.signatures.preview')}
                       </label>
                       <div className="text-sm text-foreground whitespace-pre-wrap">
                         {selectedSignature.content}
@@ -741,8 +745,7 @@ function AutoDraftsTab({
 
             <div className="p-4 rounded-lg bg-teal-500/10 border border-teal-500/20">
               <p className="text-sm text-teal-300">
-                <strong>How it works:</strong> AI will draft follow-up emails for
-                conversations without replies. You'll always review before sending.
+                <strong>{t('settings.autoDrafts.howItWorks')}</strong> {t('settings.autoDrafts.howItWorksText')}
               </p>
             </div>
           </motion.div>
@@ -760,15 +763,16 @@ export function EmailAutomationSettings({
   isOpen,
   onClose,
 }: EmailAutomationSettingsProps) {
+  const { t } = useTranslation()
   const { preferences, isLoading, isSaving, updatePreferences } = usePreferences()
   const [activeTab, setActiveTab] = useState<Tab>('auto-bcc')
 
   const handleUpdate = async (updates: Parameters<typeof updatePreferences>[0]) => {
     try {
       await updatePreferences(updates)
-      toast.success('Settings saved')
+      toast.success(t('settings.toast.settingsSaved'))
     } catch {
-      toast.error('Failed to save settings')
+      toast.error(t('settings.toast.failedToSave'))
     }
   }
 
@@ -778,17 +782,17 @@ export function EmailAutomationSettings({
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <CuteSettingsIcon className="h-5 w-5 text-teal-500" />
-            Email Automation
+            {t('settings.emailAutomation.title')}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Configure automatic email labeling, draft writing style, and custom label rules.
+            {t('settings.emailAutomation.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-1 min-h-0">
           {/* Sidebar */}
           <div className="w-48 border-r border-border/30 p-2 space-y-1">
-            {TABS.map((tab) => (
+            {TABS_CONFIG.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -800,7 +804,7 @@ export function EmailAutomationSettings({
                 )}
               >
                 <tab.icon className={cn("h-4 w-4", tab.color)} />
-                {tab.label}
+                {t(`settings.emailAutomation.tabs.${tab.labelKey}`)}
               </button>
             ))}
           </div>

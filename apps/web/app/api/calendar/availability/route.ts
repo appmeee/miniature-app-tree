@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
 
     // Generate unique share slug
     const shareSlug = generateShareSlug();
-    const shareUrl = buildShareUrl(shareSlug);
+    const locale = request.headers.get('X-Locale') || 'en';
+    const shareUrl = buildShareUrl(shareSlug, locale);
 
     // Calculate expiration
     const expiresAt = new Date();
@@ -160,9 +161,10 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
       }
 
+      const locale = request.headers.get('X-Locale') || 'en';
       return NextResponse.json({
         id: availability.id,
-        shareUrl: buildShareUrl(availability.shareSlug),
+        shareUrl: buildShareUrl(availability.shareSlug, locale),
         selection: {
           slots: availability.slots,
           timezone: availability.timezone,
@@ -190,10 +192,11 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     });
 
+    const locale = request.headers.get('X-Locale') || 'en';
     return NextResponse.json({
       availabilities: userAvailabilities.map((a) => ({
         id: a.id,
-        shareUrl: buildShareUrl(a.shareSlug),
+        shareUrl: buildShareUrl(a.shareSlug, locale),
         meetingTitle: a.meetingTitle,
         slotCount: Array.isArray(a.slots) ? a.slots.length : 0,
         expiresAt: a.expiresAt.toISOString(),
