@@ -7,6 +7,7 @@
  * Follows editorial/magazine aesthetic with clean typography.
  */
 
+import { useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
@@ -31,6 +32,20 @@ export function EmailList({
   isCompact,
   onCompose,
 }: EmailListProps) {
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Scroll selected email into view when navigating with keyboard
+  useEffect(() => {
+    if (listRef.current) {
+      const selectedElement = listRef.current.querySelector(
+        `[data-email-index="${selectedIndex}"]`
+      ) as HTMLElement
+      if (selectedElement) {
+        selectedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }
+    }
+  }, [selectedIndex])
+
   return (
     <div className="h-full flex flex-col bg-gray-50 dark:bg-transparent">
       {/* Header */}
@@ -54,7 +69,7 @@ export function EmailList({
       </div>
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto">
+      <div ref={listRef} className="flex-1 overflow-y-auto">
         {emails.map((email, index) => (
           <EmailRow
             key={email.id}
@@ -82,6 +97,7 @@ interface EmailRowProps {
 
 function EmailRow({
   email,
+  index,
   isSelected,
   isCompact,
   onClick,
@@ -89,6 +105,7 @@ function EmailRow({
   return (
     <motion.div
       layoutId={`email-row-${email.id}`}
+      data-email-index={index}
       onClick={onClick}
       className={cn(
         "relative cursor-pointer group",

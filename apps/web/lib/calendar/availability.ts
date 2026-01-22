@@ -399,11 +399,11 @@ export function generateShareSlug(): string {
 }
 
 /**
- * Builds the full share URL
+ * Builds the full share URL with locale prefix
  */
-export function buildShareUrl(slug: string, baseUrl?: string): string {
+export function buildShareUrl(slug: string, locale: string = 'en', baseUrl?: string): string {
   const base = baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://appmeee.com';
-  return `${base}/availability/${slug}`;
+  return `${base}/${locale}/availability/${slug}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

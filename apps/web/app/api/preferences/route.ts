@@ -14,6 +14,9 @@ const customLabelSchema = z.object({
 })
 
 const updatePreferencesSchema = z.object({
+  // Timezone (IANA format, e.g., "America/Los_Angeles")
+  timezone: z.string().nullable().optional(),
+
   // Auto Bcc
   autoBccEnabled: z.boolean().optional(),
   autoBccEmail: z.string().email().nullable().optional(),
