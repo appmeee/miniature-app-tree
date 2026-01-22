@@ -21,6 +21,14 @@ export interface EmailMessage {
   isRead: boolean
 }
 
+// Label attached to an email/conversation
+export interface EmailLabel {
+  id: string
+  name: string
+  color: string | null
+  icon?: string | null
+}
+
 export interface EmailThread {
   id: string
   conversationId?: string
@@ -42,7 +50,7 @@ export interface EmailThread {
   timestamp: Date
   isRead: boolean
   isStarred: boolean
-  labels?: string[]
+  labels?: EmailLabel[]
   // Extended fields for our concept
   platform?: 'gmail' | 'outlook' | 'icloud'
   aiPriority?: 'critical' | 'high' | 'normal' | 'low'
@@ -82,6 +90,7 @@ export interface EmailReaderConceptProps {
   onArchiveEmail: (id: string) => void
   onDeleteEmail: (id: string) => void
   onMarkAsRead?: (id: string) => void
+  onMarkUnread?: (id: string) => Promise<void>
   onSendReply?: (params: SendReplyParams) => Promise<{ success: boolean; error?: string }>
   onSendNewEmail?: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
   className?: string

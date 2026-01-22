@@ -165,7 +165,7 @@ export function EmailReader({
       <div className="flex-1 overflow-y-auto pb-8">
         <article className="max-w-4xl mx-auto px-6 py-10">
           {/* Subject + Thread count */}
-          <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="flex items-start justify-between gap-4 mb-4">
             <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight leading-tight">
               {email.subject}
             </h1>
@@ -175,6 +175,26 @@ export function EmailReader({
               </span>
             )}
           </div>
+
+          {/* Labels */}
+          {email.labels && email.labels.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-6">
+              {email.labels.map((label) => (
+                <span
+                  key={label.id}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium"
+                  style={{
+                    backgroundColor: label.color ? `${label.color}15` : '#6b728015',
+                    color: label.color || '#6b7280',
+                    border: `1px solid ${label.color ? `${label.color}30` : '#6b728030'}`,
+                  }}
+                >
+                  {label.icon && <span>{label.icon}</span>}
+                  {label.name}
+                </span>
+              ))}
+            </div>
+          )}
 
           {/* AI Summary */}
           {email.aiSummary && (
