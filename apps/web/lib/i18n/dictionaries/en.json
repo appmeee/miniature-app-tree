@@ -71,6 +71,14 @@
     "mobile": "Mobile"
   },
   "landing": {
+    "nav": {
+      "pricing": "Pricing",
+      "status": "Status",
+      "github": "GitHub",
+      "signIn": "Sign In",
+      "download": "Download",
+      "downloadApp": "Download App"
+    },
     "hero": {
       "title": "One inbox for all your chats",
       "subtitle": "Connect Discord, Slack, Gmail, iMessage, and more. Stop switching apps. Start living.",
@@ -103,10 +111,27 @@
       "oneInboxDesc": "AppMeee brings all your conversations together, so you never miss what matters.",
       "platforms": "Connect your favorite platforms"
     },
+    "demo": {
+      "badge": "See it yourself",
+      "title": "Watch the AI in",
+      "titleHighlight": "action",
+      "description": "See how AppMeee unifies your messages and suggests smart replies automatically."
+    },
+    "desktop": {
+      "welcome": "Welcome to AppMeee",
+      "tagline": "Your unified messaging command center. Connect all your conversations in one beautiful, powerful inbox.",
+      "createAccount": "Create Account"
+    },
     "cta": {
       "availableOn": "Available on macOS",
       "downloadFor": "Download for {{platform}}",
       "tryWeb": "Try Web Version"
+    },
+    "footer": {
+      "copyright": "{{year}} AppMeee Inc.",
+      "copyrightDesktop": "{{year}} AppMeee Desktop",
+      "privacy": "Privacy",
+      "terms": "Terms"
     }
   },
   "auth": {
@@ -114,31 +139,39 @@
     "welcomeSubtitle": "Sign in to access your unified messaging platform",
     "signIn": {
       "title": "Welcome Back",
-      "subtitle": "Sign in to your account",
+      "subtitle": "Your AI assistant is ready to handle your messages",
       "email": "Email",
       "password": "Password",
       "emailPlaceholder": "you@example.com",
       "passwordPlaceholder": "••••••••",
       "forgotPassword": "Forgot password?",
       "noAccount": "Don't have an account?",
-      "continueWith": "Or continue with",
+      "continueWith": "Continue with {{provider}}",
       "button": "Sign in",
+      "buttonLoading": "Signing in...",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "newToAppMeee": "New to AppMeee?",
+      "createAccount": "Create an account"
     },
     "signUp": {
-      "title": "Create Account",
-      "subtitle": "Get started with AppMeee",
+      "title": "Get Your AI Assistant",
+      "subtitle": "Delegate your inbox. Take back your time.",
       "newUser": "New to AppMeee? Create an account",
       "name": "Full Name",
+      "namePlaceholder": "John Doe",
       "email": "Email",
+      "emailPlaceholder": "you@example.com",
       "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "passwordHint": "Must be at least 8 characters long",
       "confirmPassword": "Confirm Password",
       "hasAccount": "Already have an account?",
-      "terms": "By signing up, you agree to our",
+      "termsPrefix": "By creating an account, you agree to our",
       "termsLink": "Terms of Service",
       "privacyLink": "Privacy Policy",
-      "button": "Create account"
+      "button": "Create Account",
+      "buttonLoading": "Creating account..."
     },
     "oauth": {
       "google": "Continue with Google",
@@ -153,15 +186,21 @@
       "passwordMismatch": "Passwords do not match.",
       "passwordTooShort": "Password must be at least 8 characters long.",
       "invalidEmail": "Please enter a valid email address.",
-      "generic": "An error occurred. Please try again."
+      "generic": "An error occurred. Please try again.",
+      "failedToCreate": "Failed to create account",
+      "signInError": "An error occurred during sign in. Please try again."
     },
     "security": {
       "zeroTrust": "Zero Trust Security",
-      "zeroTrustDesc": "All sessions are continuously verified. Your data is encrypted end-to-end."
+      "zeroTrustDesc": "All sessions are continuously verified for your security."
     },
     "tabs": {
       "email": "Email",
       "oauth": "OAuth"
+    },
+    "footer": {
+      "signingInAgree": "By signing in, you agree to our",
+      "and": "and"
     }
   },
   "inbox": {
@@ -354,6 +393,42 @@
       "title": "System Requirements",
       "macos": "macOS 12+",
       "chip": "Apple Silicon or Intel"
+    },
+    "page": {
+      "title": "AppMeee Desktop",
+      "subtitle": "Your AI communication assistant. Let it handle your messages while you focus on what matters.",
+      "backToApp": "Back to AppMeee",
+      "comingSoon": "Coming Soon",
+      "earlyAccess": {
+        "title": "Get Early Access",
+        "description": "Be first to delegate your inbox to AI. Early access for waitlist members.",
+        "emailPlaceholder": "your@email.com",
+        "namePlaceholder": "Your name (optional)",
+        "joinButton": "Join Waitlist",
+        "joiningButton": "Joining...",
+        "privacyNote": "We'll only email you about AppMeee updates. No spam, ever."
+      },
+      "success": {
+        "title": "You're on the list!",
+        "description": "Thanks for your interest in AppMeee. We'll notify you as soon as we're ready to launch.",
+        "position": "#{{position}} on the waitlist"
+      },
+      "platforms": {
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux"
+      },
+      "whatsComingTitle": "What's coming",
+      "whatsComingFeatures": {
+        "aiHandles": "AI handles routine messages for you",
+        "smartPrioritization": "Smart prioritization learns what matters",
+        "unifiedPlatforms": "iMessage, Discord, Slack, Gmail unified",
+        "encryption": "End-to-end encryption via Matrix",
+        "styleMatched": "Style-matched replies that sound like you",
+        "fullControl": "Full control: observe, suggest, or delegate"
+      },
+      "cantWait": "Can't wait?",
+      "tryWebVersion": "Try the Web Version"
     }
   },
   "status": {
@@ -464,7 +539,14 @@
     "sessionExpired": "Session expired. Please refresh the page and sign in again.",
     "permissionDenied": "Permission denied.",
     "serverError": "Server error. Please try again later.",
-    "timeout": "Request timed out. Please try again."
+    "timeout": "Request timed out. Please try again.",
+    "page": {
+      "title": "Something went wrong",
+      "description": "We're sorry, but something unexpected happened. Please try again.",
+      "errorId": "Error ID: {{digest}}",
+      "tryAgain": "Try again",
+      "goHome": "Go home"
+    }
   },
   "accessibility": {
     "messageInbox": "Message inbox",
@@ -562,5 +644,143 @@
   "footer": {
     "copyright": "© {{year}} AppMeee. All rights reserved.",
     "madeWith": "Made with ❤️"
+  },
+  "pricing": {
+    "hero": {
+      "badge": "Email + Messaging, unified",
+      "title": "One inbox for",
+      "titleHighlight": " all your communications",
+      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—all in one place. AI-powered prioritization and smart replies included in every plan."
+    },
+    "billing": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "discount": "-30%",
+      "saveYearly": "Save {{percentage}}% yearly",
+      "billedYearly": "Billed ${{amount}}/year",
+      "perMonth": "/mo"
+    },
+    "plans": {
+      "free": "Free",
+      "custom": "Custom",
+      "contactSales": "Contact Sales",
+      "getStartedFree": "Get Started Free",
+      "comingSoon": "Coming Soon",
+      "releaseDate": "Release set for March(?)"
+    },
+    "trustBadges": {
+      "encrypted": {
+        "label": "E2E Encrypted",
+        "desc": "Your data stays private"
+      },
+      "realtime": {
+        "label": "Real Time",
+        "desc": "Instant message sync"
+      },
+      "ai": {
+        "label": "AI Native",
+        "desc": "Smart automation built-in"
+      },
+      "zdr": {
+        "label": "ZDR Policy",
+        "desc": "Zero data retention"
+      }
+    },
+    "comparison": {
+      "title": "Compare all features",
+      "subtitle": "Everything you get with each plan",
+      "features": "Features",
+      "soon": "Soon",
+      "unlimited": "Unlimited"
+    },
+    "categories": {
+      "platformConnections": "Platform Connections",
+      "messaging": "Messaging",
+      "calendarScheduling": "Calendar & Scheduling",
+      "email": "Email (Gmail & Outlook)",
+      "aiFeatures": "AI Features",
+      "dataHistory": "Data & History",
+      "teamIntegrations": "Team & Integrations",
+      "desktopApp": "Desktop App",
+      "support": "Support"
+    },
+    "features": {
+      "totalConnections": "Total connections",
+      "accountsPerPlatform": "Accounts per platform",
+      "discordServers": "Discord servers",
+      "discordAccounts": "Discord accounts",
+      "whatsappAccounts": "WhatsApp accounts",
+      "signalAccounts": "Signal accounts",
+      "imessage": "iMessage (macOS only)",
+      "slackWorkspaces": "Slack workspaces",
+      "teamsAccounts": "Teams accounts",
+      "googleMessages": "Google Messages",
+      "googleVoice": "Google Voice",
+      "linkedinMessaging": "LinkedIn messaging",
+      "googleCalendar": "Google Calendar",
+      "calcom": "Cal.com",
+      "meetingScheduling": "Meeting scheduling from inbox",
+      "calendarAvailability": "Calendar availability in replies",
+      "unifiedEmailInbox": "Unified email inbox",
+      "unifiedSearch": "Unified search across accounts",
+      "autoLabels": "Auto-labels & smart categorization",
+      "autoArchive": "Auto-archive & auto-reminders",
+      "splitInbox": "Split inbox views",
+      "snooze": "Snooze & follow-up reminders",
+      "sendLater": "Send later / scheduling",
+      "emailTemplates": "Email templates & snippets",
+      "readReceipts": "Read receipts & open tracking",
+      "oneClickUnsubscribe": "One-click unsubscribe",
+      "threadSummarization": "Thread summarization (AI)",
+      "smartBcc": "Smart BCC tracking",
+      "aiAnalysesPerDay": "AI analyses per day",
+      "smartRepliesPerDay": "Smart replies per day",
+      "autoReply": "Auto-reply",
+      "conversationSummaries": "Conversation summaries",
+      "customRulesFilters": "Custom rules & filters",
+      "messageHistory": "Message history",
+      "discordSyncHistory": "Discord sync history",
+      "teamMembers": "Team members",
+      "webhooks": "Webhooks (n8n, Zapier)",
+      "apiAccess": "API access",
+      "ssoSaml": "SSO/SAML",
+      "onPremise": "On-premise deployment",
+      "premiumThemes": "Premium themes",
+      "customAccentColors": "Custom accent colors",
+      "focusMode": "Focus mode",
+      "messageScheduling": "Message scheduling",
+      "messageTemplates": "Message templates",
+      "quickComposeHotkey": "Quick compose hotkey",
+      "multiWindowMode": "Multi-window mode",
+      "prioritySync": "Priority sync",
+      "communitySupport": "Community support",
+      "emailSupport": "Email support",
+      "prioritySupport": "Priority support",
+      "dedicatedAccountManager": "Dedicated account manager",
+      "customSlas": "Custom SLAs",
+      "featurePrioritization": "Feature prioritization"
+    },
+    "timeValues": {
+      "30days": "30 days",
+      "90days": "90 days",
+      "1year": "1 year",
+      "7days": "7 days"
+    },
+    "cta": {
+      "title": "Ready to centralize your communications?",
+      "subtitle": "Stop switching between Gmail, Outlook, Slack, and messaging apps. One intelligent inbox for everything.",
+      "startFreeTrial": "Start Free Trial",
+      "talkToSales": "Talk to Sales",
+      "disclaimer": "No credit card required • 14-day free trial • Cancel anytime"
+    },
+    "nav": {
+      "signIn": "Sign In",
+      "getStarted": "Get Started"
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "home": "Home"
+    }
   }
 }

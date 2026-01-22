@@ -14,6 +14,7 @@ import {
   WhatsAppIcon,
   SignalIcon,
 } from '@/components/icons/channel-icons';
+import { useTranslation } from '@/lib/i18n';
 
 // New Starlight Components
 import { StarLightHero } from '@/components/landing/hero-section';
@@ -33,6 +34,7 @@ const platforms = [
 
 function WebLandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-teal-500/30 transition-colors duration-300">
@@ -56,24 +58,24 @@ function WebLandingPage() {
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-8">
               <Link href="/pricing" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-                Pricing
+                {t('landing.nav.pricing')}
               </Link>
               <Link href="/status" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-                Status
+                {t('landing.nav.status')}
               </Link>
               <Link href="https://github.com/appmeee" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-                GitHub
+                {t('landing.nav.github')}
               </Link>
               <div className="h-4 w-px bg-slate-200 dark:bg-white/10" />
               <Link href="/auth/signin">
                 <Button variant="ghost" className="text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white">
-                  Sign In
+                  {t('landing.nav.signIn')}
                 </Button>
               </Link>
               <Link href="/download">
                 <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-slate-200 font-semibold border-0">
                   <CuteDownloadIcon className="w-4 h-4 mr-2" />
-                  Download
+                  {t('landing.nav.download')}
                 </Button>
               </Link>
             </div>
@@ -100,12 +102,12 @@ function WebLandingPage() {
               className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 overflow-hidden"
             >
               <div className="px-4 py-6 space-y-4">
-                <Link href="/pricing" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Pricing</Link>
-                <Link href="/status" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Status</Link>
-                <Link href="/auth/signin" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">Sign In</Link>
+                <Link href="/pricing" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.pricing')}</Link>
+                <Link href="/status" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.status')}</Link>
+                <Link href="/auth/signin" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.signIn')}</Link>
                 <Link href="/download">
                   <Button className="w-full bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 hover:bg-teal-500 dark:hover:bg-teal-400 mt-4">
-                    Download App
+                    {t('landing.nav.downloadApp')}
                   </Button>
                 </Link>
               </div>
@@ -126,13 +128,13 @@ function WebLandingPage() {
           <div className="max-w-6xl mx-auto relative z-10">
             <div className="text-center mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6 shadow-sm">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">See it yourself</span>
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">{t('landing.demo.badge')}</span>
               </div>
               <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4">
-                Watch the AI in <span className="text-teal-600 dark:text-teal-400">action</span>
+                {t('landing.demo.title')} <span className="text-teal-600 dark:text-teal-400">{t('landing.demo.titleHighlight')}</span>
               </h2>
               <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-                See how AppMeee unifies your messages and suggests smart replies automatically.
+                {t('landing.demo.description')}
               </p>
             </div>
             <AnimatedInboxDemo />
@@ -147,15 +149,15 @@ function WebLandingPage() {
           <div className="flex items-center gap-2">
             <AppMeeeIcon size="sm" className="text-slate-600" />
             <span className="text-sm text-slate-500">
-              &copy; {new Date().getFullYear()} AppMeee Inc.
+              &copy; {t('landing.footer.copyright', { year: new Date().getFullYear() })}
             </span>
           </div>
 
           <div className="flex gap-4 text-sm text-slate-500">
-            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Privacy</Link>
-            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">Terms</Link>
+            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">{t('landing.footer.privacy')}</Link>
+            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">{t('landing.footer.terms')}</Link>
             <a href="https://github.com/appmeee" className="min-h-[44px] px-2 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors">
-              GitHub <CuteExternalLinkIcon className="w-3 h-3" />
+              {t('landing.nav.github')} <CuteExternalLinkIcon className="w-3 h-3" />
             </a>
           </div>
         </div>
@@ -170,6 +172,7 @@ function WebLandingPage() {
 
 function DesktopLandingPage() {
   const [hoveredPlatform, setHoveredPlatform] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-teal-950 text-white flex flex-col overflow-hidden">
@@ -205,7 +208,7 @@ function DesktopLandingPage() {
           transition={{ delay: 0.5 }}
         >
           <Link href="/status" className="text-sm text-gray-400 hover:text-teal-400 transition-colors">
-            Status
+            {t('landing.nav.status')}
           </Link>
         </motion.div>
       </header>
@@ -234,7 +237,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            Welcome to AppMeee
+            {t('landing.desktop.welcome')}
           </motion.h1>
 
           <motion.p
@@ -243,7 +246,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
           >
-            Your unified messaging command center. Connect all your conversations in one beautiful, powerful inbox.
+            {t('landing.desktop.tagline')}
           </motion.p>
 
           {/* Action buttons */}
@@ -258,7 +261,7 @@ function DesktopLandingPage() {
                 size="lg"
                 className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 text-lg py-6 shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/30"
               >
-                Sign In
+                {t('landing.nav.signIn')}
               </Button>
             </Link>
             <Link href="/auth/signup" className="block">
@@ -267,7 +270,7 @@ function DesktopLandingPage() {
                 variant="outline"
                 className="w-full border-2 border-teal-400/50 bg-teal-500/10 hover:bg-teal-500/20 hover:border-teal-400/70 text-teal-100 text-lg py-6 backdrop-blur-sm"
               >
-                Create Account
+                {t('landing.desktop.createAccount')}
               </Button>
             </Link>
           </motion.div>
@@ -279,7 +282,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9 }}
           >
-            <p className="text-sm text-gray-500 mb-6 uppercase tracking-wider">Connect your favorite platforms</p>
+            <p className="text-sm text-gray-500 mb-6 uppercase tracking-wider">{t('landing.sections.platforms')}</p>
             <div className="flex items-center justify-center gap-6">
               {platforms.map((platform, index) => (
                 <motion.div
@@ -321,7 +324,7 @@ function DesktopLandingPage() {
         transition={{ delay: 1.5 }}
       >
         <p className="text-sm text-gray-600">
-          &copy; {new Date().getFullYear()} AppMeee Desktop
+          &copy; {t('landing.footer.copyrightDesktop', { year: new Date().getFullYear() })}
         </p>
       </motion.footer>
     </div>

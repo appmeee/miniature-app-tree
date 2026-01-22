@@ -71,6 +71,14 @@
     "mobile": "Mobil"
   },
   "landing": {
+    "nav": {
+      "pricing": "Preise",
+      "status": "Status",
+      "github": "GitHub",
+      "signIn": "Anmelden",
+      "download": "Herunterladen",
+      "downloadApp": "App herunterladen"
+    },
     "hero": {
       "title": "Ein Posteingang für alle Ihre Chats",
       "subtitle": "Verbinden Sie Discord, Slack, Gmail, iMessage und mehr. Schluss mit App-Wechsel. Fangen Sie an zu leben.",
@@ -103,10 +111,27 @@
       "oneInboxDesc": "AppMeee bringt alle Ihre Gespräche zusammen, damit Sie nie verpassen, was wichtig ist.",
       "platforms": "Verbinden Sie Ihre Lieblingsplattformen"
     },
+    "demo": {
+      "badge": "Uberzeugen Sie sich selbst",
+      "title": "Sehen Sie die KI in",
+      "titleHighlight": "Aktion",
+      "description": "Sehen Sie, wie AppMeee Ihre Nachrichten vereint und automatisch intelligente Antworten vorschlagt."
+    },
+    "desktop": {
+      "welcome": "Willkommen bei AppMeee",
+      "tagline": "Ihre einheitliche Messaging-Kommandozentrale. Verbinden Sie alle Ihre Gesprache in einem eleganten, leistungsstarken Posteingang.",
+      "createAccount": "Konto erstellen"
+    },
     "cta": {
-      "availableOn": "Verfügbar auf macOS",
-      "downloadFor": "Für {{platform}} herunterladen",
+      "availableOn": "Verfugbar auf macOS",
+      "downloadFor": "Fur {{platform}} herunterladen",
       "tryWeb": "Web-Version testen"
+    },
+    "footer": {
+      "copyright": "{{year}} AppMeee Inc.",
+      "copyrightDesktop": "{{year}} AppMeee Desktop",
+      "privacy": "Datenschutz",
+      "terms": "Nutzungsbedingungen"
     }
   },
   "auth": {
@@ -562,5 +587,143 @@
   "footer": {
     "copyright": "© {{year}} AppMeee. Alle Rechte vorbehalten.",
     "madeWith": "Mit ❤️ gemacht"
+  },
+  "pricing": {
+    "hero": {
+      "badge": "E-Mail + Messaging, vereint",
+      "title": "Ein Posteingang für",
+      "titleHighlight": " all Ihre Kommunikation",
+      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—alles an einem Ort. KI-gestützte Priorisierung und intelligente Antworten in jedem Plan enthalten."
+    },
+    "billing": {
+      "monthly": "Monatlich",
+      "yearly": "Jährlich",
+      "discount": "-30%",
+      "saveYearly": "Sparen Sie {{percentage}}% jährlich",
+      "billedYearly": "Abgerechnet ${{amount}}/Jahr",
+      "perMonth": "/Monat"
+    },
+    "plans": {
+      "free": "Kostenlos",
+      "custom": "Individuell",
+      "contactSales": "Vertrieb kontaktieren",
+      "getStartedFree": "Kostenlos starten",
+      "comingSoon": "Demnächst",
+      "releaseDate": "Veröffentlichung geplant für März(?)"
+    },
+    "trustBadges": {
+      "encrypted": {
+        "label": "E2E-verschlüsselt",
+        "desc": "Ihre Daten bleiben privat"
+      },
+      "realtime": {
+        "label": "Echtzeit",
+        "desc": "Sofortige Nachrichtensynchronisierung"
+      },
+      "ai": {
+        "label": "KI-nativ",
+        "desc": "Intelligente Automatisierung integriert"
+      },
+      "zdr": {
+        "label": "ZDR-Richtlinie",
+        "desc": "Keine Datenaufbewahrung"
+      }
+    },
+    "comparison": {
+      "title": "Alle Funktionen vergleichen",
+      "subtitle": "Alles, was Sie mit jedem Plan erhalten",
+      "features": "Funktionen",
+      "soon": "Bald",
+      "unlimited": "Unbegrenzt"
+    },
+    "categories": {
+      "platformConnections": "Plattformverbindungen",
+      "messaging": "Messaging",
+      "calendarScheduling": "Kalender & Terminplanung",
+      "email": "E-Mail (Gmail & Outlook)",
+      "aiFeatures": "KI-Funktionen",
+      "dataHistory": "Daten & Verlauf",
+      "teamIntegrations": "Team & Integrationen",
+      "desktopApp": "Desktop-App",
+      "support": "Support"
+    },
+    "features": {
+      "totalConnections": "Gesamte Verbindungen",
+      "accountsPerPlatform": "Konten pro Plattform",
+      "discordServers": "Discord-Server",
+      "discordAccounts": "Discord-Konten",
+      "whatsappAccounts": "WhatsApp-Konten",
+      "signalAccounts": "Signal-Konten",
+      "imessage": "iMessage (nur macOS)",
+      "slackWorkspaces": "Slack-Arbeitsbereiche",
+      "teamsAccounts": "Teams-Konten",
+      "googleMessages": "Google Messages",
+      "googleVoice": "Google Voice",
+      "linkedinMessaging": "LinkedIn-Nachrichten",
+      "googleCalendar": "Google Calendar",
+      "calcom": "Cal.com",
+      "meetingScheduling": "Terminplanung aus dem Posteingang",
+      "calendarAvailability": "Kalenderverfügbarkeit in Antworten",
+      "unifiedEmailInbox": "Vereinheitlichter E-Mail-Posteingang",
+      "unifiedSearch": "Vereinheitlichte Suche über Konten",
+      "autoLabels": "Auto-Labels & intelligente Kategorisierung",
+      "autoArchive": "Auto-Archiv & Auto-Erinnerungen",
+      "splitInbox": "Geteilte Posteingangsansichten",
+      "snooze": "Schlummern & Folge-Erinnerungen",
+      "sendLater": "Später senden / Planung",
+      "emailTemplates": "E-Mail-Vorlagen & Snippets",
+      "readReceipts": "Lesebestätigungen & Öffnungsverfolgung",
+      "oneClickUnsubscribe": "Ein-Klick-Abmeldung",
+      "threadSummarization": "Thread-Zusammenfassung (KI)",
+      "smartBcc": "Intelligentes BCC-Tracking",
+      "aiAnalysesPerDay": "KI-Analysen pro Tag",
+      "smartRepliesPerDay": "Intelligente Antworten pro Tag",
+      "autoReply": "Automatische Antwort",
+      "conversationSummaries": "Gesprächszusammenfassungen",
+      "customRulesFilters": "Benutzerdefinierte Regeln & Filter",
+      "messageHistory": "Nachrichtenverlauf",
+      "discordSyncHistory": "Discord-Sync-Verlauf",
+      "teamMembers": "Teammitglieder",
+      "webhooks": "Webhooks (n8n, Zapier)",
+      "apiAccess": "API-Zugang",
+      "ssoSaml": "SSO/SAML",
+      "onPremise": "On-Premise-Bereitstellung",
+      "premiumThemes": "Premium-Themes",
+      "customAccentColors": "Benutzerdefinierte Akzentfarben",
+      "focusMode": "Fokusmodus",
+      "messageScheduling": "Nachrichtenplanung",
+      "messageTemplates": "Nachrichtenvorlagen",
+      "quickComposeHotkey": "Schnellschreiben-Hotkey",
+      "multiWindowMode": "Multi-Fenster-Modus",
+      "prioritySync": "Prioritätssynchronisierung",
+      "communitySupport": "Community-Support",
+      "emailSupport": "E-Mail-Support",
+      "prioritySupport": "Prioritätssupport",
+      "dedicatedAccountManager": "Dedizierter Account Manager",
+      "customSlas": "Benutzerdefinierte SLAs",
+      "featurePrioritization": "Funktionspriorisierung"
+    },
+    "timeValues": {
+      "30days": "30 Tage",
+      "90days": "90 Tage",
+      "1year": "1 Jahr",
+      "7days": "7 Tage"
+    },
+    "cta": {
+      "title": "Bereit, Ihre Kommunikation zu zentralisieren?",
+      "subtitle": "Hören Sie auf, zwischen Gmail, Outlook, Slack und Messaging-Apps zu wechseln. Ein intelligenter Posteingang für alles.",
+      "startFreeTrial": "Kostenlose Testversion starten",
+      "talkToSales": "Mit Vertrieb sprechen",
+      "disclaimer": "Keine Kreditkarte erforderlich • 14 Tage kostenlose Testversion • Jederzeit kündbar"
+    },
+    "nav": {
+      "signIn": "Anmelden",
+      "getStarted": "Loslegen"
+    },
+    "footer": {
+      "privacy": "Datenschutz",
+      "terms": "Nutzungsbedingungen",
+      "home": "Startseite"
+    }
   }
 }
