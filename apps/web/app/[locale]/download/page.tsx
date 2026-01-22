@@ -13,17 +13,21 @@ import {
 } from '@/components/icons/cute-icons';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n';
 
-const features = [
-  'AI handles routine messages for you',
-  'Smart prioritization learns what matters',
-  'iMessage, Discord, Slack, Gmail unified',
-  'End-to-end encryption via Matrix',
-  'Style-matched replies that sound like you',
-  'Full control: observe, suggest, or delegate'
+type FeatureKey = 'aiHandles' | 'smartPrioritization' | 'unifiedPlatforms' | 'encryption' | 'styleMatched' | 'fullControl';
+
+const featureKeys: FeatureKey[] = [
+  'aiHandles',
+  'smartPrioritization',
+  'unifiedPlatforms',
+  'encryption',
+  'styleMatched',
+  'fullControl'
 ];
 
 export default function DownloadPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,10 +53,10 @@ export default function DownloadPage() {
         setIsSubmitted(true);
         setPosition(data.position || null);
       } else {
-        setError(data.error || 'Something went wrong. Please try again.');
+        setError(data.error || t('errors.generic'));
       }
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('errors.generic'));
     } finally {
       setIsSubmitting(false);
     }
@@ -65,7 +69,7 @@ export default function DownloadPage() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
             <CuteArrowLeftIcon className="h-4 w-4" />
-            <span className="text-sm">Back to AppMeee</span>
+            <span className="text-sm">{t('download.page.backToApp')}</span>
           </Link>
         </div>
       </header>
@@ -79,21 +83,21 @@ export default function DownloadPage() {
           {/* Logo */}
           <img
             src="/apple-icon.png"
-            alt="AppMeee"
+            alt={t('common.appName')}
             className="w-24 h-24 mx-auto mb-8 rounded-3xl shadow-2xl shadow-teal-500/20"
           />
 
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
-            AppMeee Desktop
+            {t('download.page.title')}
           </h1>
           <p className="text-xl text-slate-600 dark:text-gray-400 mb-4 max-w-xl mx-auto">
-            Your AI communication assistant. Let it handle your messages while you focus on what matters.
+            {t('download.page.subtitle')}
           </p>
 
           {/* Coming Soon Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-sm font-medium mb-12">
             <CuteSparklesIcon className="h-4 w-4" />
-            Coming Soon
+            {t('download.page.comingSoon')}
           </div>
 
           {/* Waitlist Form */}
@@ -101,10 +105,10 @@ export default function DownloadPage() {
             {!isSubmitted ? (
               <div className="p-8 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-lg">
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
-                  Get Early Access
+                  {t('download.page.earlyAccess.title')}
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-gray-500 mb-6">
-                  Be first to delegate your inbox to AI. Early access for waitlist members.
+                  {t('download.page.earlyAccess.description')}
                 </p>
 
                 <form onSubmit={handleWaitlistSubmit} className="space-y-4">
@@ -112,7 +116,7 @@ export default function DownloadPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
+                    placeholder={t('download.page.earlyAccess.emailPlaceholder')}
                     required
                     className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                   />
@@ -120,7 +124,7 @@ export default function DownloadPage() {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name (optional)"
+                    placeholder={t('download.page.earlyAccess.namePlaceholder')}
                     className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                   />
                   {error && (
@@ -134,19 +138,19 @@ export default function DownloadPage() {
                     {isSubmitting ? (
                       <>
                         <CuteLoaderIcon className="h-4 w-4 animate-spin mr-2" />
-                        Joining...
+                        {t('download.page.earlyAccess.joiningButton')}
                       </>
                     ) : (
                       <>
                         <CuteMailIcon className="h-4 w-4 mr-2" />
-                        Join Waitlist
+                        {t('download.page.earlyAccess.joinButton')}
                       </>
                     )}
                   </Button>
                 </form>
 
                 <p className="mt-4 text-xs text-slate-400 dark:text-gray-600">
-                  We&apos;ll only email you about AppMeee updates. No spam, ever.
+                  {t('download.page.earlyAccess.privacyNote')}
                 </p>
               </div>
             ) : (
@@ -159,15 +163,15 @@ export default function DownloadPage() {
                   <CuteCheckCircleIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <h2 className="text-xl font-semibold mb-2 text-slate-800 dark:text-gray-200">
-                  You&apos;re on the list!
+                  {t('download.page.success.title')}
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-gray-500 mb-4">
-                  Thanks for your interest in AppMeee. We&apos;ll notify you as soon as we&apos;re ready to launch.
+                  {t('download.page.success.description')}
                 </p>
                 {position && (
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 text-sm font-medium">
                     <CuteUsersIcon className="h-4 w-4" />
-                    #{position} on the waitlist
+                    {t('download.page.success.position', { position })}
                   </div>
                 )}
               </motion.div>
@@ -178,28 +182,28 @@ export default function DownloadPage() {
           <div className="flex items-center justify-center gap-4 text-sm text-slate-500 dark:text-gray-500 mb-12">
             <span className="flex items-center gap-2">
               <CuteAppleIcon className="h-5 w-5" />
-              macOS
+              {t('download.page.platforms.macos')}
             </span>
             <span>•</span>
-            <span>Windows</span>
+            <span>{t('download.page.platforms.windows')}</span>
             <span>•</span>
-            <span>Linux</span>
+            <span>{t('download.page.platforms.linux')}</span>
           </div>
 
           {/* Features */}
           <div className="max-w-md mx-auto">
-            <h2 className="text-lg font-semibold mb-6 text-slate-700 dark:text-gray-300">What&apos;s coming</h2>
+            <h2 className="text-lg font-semibold mb-6 text-slate-700 dark:text-gray-300">{t('download.page.whatsComingTitle')}</h2>
             <div className="grid gap-3 text-left">
-              {features.map((feature, i) => (
+              {featureKeys.map((featureKey, i) => (
                 <motion.div
-                  key={feature}
+                  key={featureKey}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 + i * 0.05 }}
                   className="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-transparent"
                 >
                   <CuteCheckCircleIcon className="h-5 w-5 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
-                  <span className="text-slate-700 dark:text-gray-300">{feature}</span>
+                  <span className="text-slate-700 dark:text-gray-300">{t(`download.page.whatsComingFeatures.${featureKey}`)}</span>
                 </motion.div>
               ))}
             </div>
@@ -207,10 +211,10 @@ export default function DownloadPage() {
 
           {/* Web Version CTA */}
           <div className="mt-16 pt-8 border-t border-slate-200 dark:border-white/10">
-            <p className="text-slate-500 dark:text-gray-500 mb-4">Can&apos;t wait?</p>
+            <p className="text-slate-500 dark:text-gray-500 mb-4">{t('download.page.cantWait')}</p>
             <Link href="/auth/signup">
               <Button className="bg-white dark:bg-gray-800 border border-teal-500/50 text-teal-600 dark:text-teal-400 hover:bg-slate-50 dark:hover:bg-gray-700 hover:text-teal-700 dark:hover:text-teal-300 gap-2">
-                Try the Web Version
+                {t('download.page.tryWebVersion')}
               </Button>
             </Link>
           </div>
@@ -220,7 +224,7 @@ export default function DownloadPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
         <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
-          <p>&copy; {new Date().getFullYear()} AppMeee. All rights reserved.</p>
+          <p>{t('footer.copyright', { year: new Date().getFullYear() })}</p>
         </div>
       </footer>
     </div>

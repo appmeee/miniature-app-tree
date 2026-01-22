@@ -43,7 +43,7 @@ export interface AICompletionResult {
 }
 
 // Lazy-loaded clients to reduce bundle size
-let ollamaClient: OpenAI | null = null;
+// Note: Ollama uses native fetch API in generateWithOllama, not OpenAI SDK
 let openaiClient: OpenAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 
@@ -77,21 +77,6 @@ async function isOllamaAvailable(): Promise<boolean> {
     ollamaAvailabilityCache = { available: false, timestamp: Date.now() };
     return false;
   }
-}
-
-/**
- * Get Ollama client (uses OpenAI SDK with custom base URL)
- */
-function getOllamaClient(): OpenAI {
-  if (ollamaClient) return ollamaClient;
-
-  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
-  ollamaClient = new OpenAI({
-    baseURL: baseUrl,
-    apiKey: 'ollama', // Ollama doesn't require a real API key
-  });
-
-  return ollamaClient;
 }
 
 /**
@@ -134,7 +119,8 @@ async function generateWithOllama(
   prompt: string,
   options: AICompletionOptions = {}
 ): Promise<string> {
-  const client = getOllamaClient();
+  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
+  const ollamaUrl = baseUrl.replace('/v1', '');
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
   // Create abort controller for timeout

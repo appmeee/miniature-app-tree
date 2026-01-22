@@ -124,11 +124,12 @@ export function SettingsModal({
           </ScrollArea>
         </Tabs>
 
-        <DialogFooter className="p-6 border-t shrink-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="p-6 border-t shrink-0 flex-row gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} tabIndex={0}>
             Close
           </Button>
           <Button
+            tabIndex={0}
             onClick={() => {
               // Save preferences to localStorage
               localStorage.setItem('userPreferences', JSON.stringify(preferences))

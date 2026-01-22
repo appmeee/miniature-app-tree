@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   Dialog,
   DialogContent,
@@ -132,11 +133,12 @@ function PreviewPanel({
   variableValues,
   onVariableChange,
   onApply,
-}: PreviewPanelProps) {
+  t,
+}: PreviewPanelProps & { t: (key: string, params?: Record<string, string | number>) => string }) {
   if (!template) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-        Select a template to preview
+        {t('compose.templatePicker.selectToPreview')}
       </div>
     );
   }
@@ -151,7 +153,7 @@ function PreviewPanel({
       {/* Variable inputs */}
       {template.variables.length > 0 && (
         <div className="p-4 border-b space-y-3">
-          <h4 className="text-sm font-medium">Variables</h4>
+          <h4 className="text-sm font-medium">{t('compose.templatePicker.variables')}</h4>
           <div className="grid gap-2">
             {template.variables.map((variable) => (
               <div key={variable} className="flex items-center gap-2">
@@ -176,17 +178,17 @@ function PreviewPanel({
 
       {/* Preview */}
       <div className="flex-1 p-4 overflow-auto">
-        <h4 className="text-sm font-medium mb-2">Preview</h4>
+        <h4 className="text-sm font-medium mb-2">{t('compose.templatePicker.preview')}</h4>
         {preview.subject && (
           <div className="mb-3">
-            <div className="text-xs text-muted-foreground mb-1">Subject</div>
+            <div className="text-xs text-muted-foreground mb-1">{t('compose.templatePicker.subjectLabel')}</div>
             <div className="text-sm p-2 bg-muted/50 rounded">
               <VariableHighlight content={preview.subject} />
             </div>
           </div>
         )}
         <div>
-          <div className="text-xs text-muted-foreground mb-1">Body</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('compose.templatePicker.bodyLabel')}</div>
           <div className="text-sm p-2 bg-muted/50 rounded whitespace-pre-wrap max-h-[200px] overflow-auto">
             <VariableHighlight content={preview.body} />
           </div>
@@ -201,8 +203,10 @@ function PreviewPanel({
           disabled={missingVars.length > 0}
         >
           {missingVars.length > 0
-            ? `Fill in ${missingVars.length} variable${missingVars.length > 1 ? 's' : ''}`
-            : 'Use Template'}
+            ? missingVars.length > 1
+              ? t('compose.templatePicker.fillVariablesPlural', { count: missingVars.length })
+              : t('compose.templatePicker.fillVariables', { count: missingVars.length })
+            : t('compose.templatePicker.useTemplate')}
         </Button>
       </div>
     </div>
@@ -219,6 +223,7 @@ export function TemplatePicker({
   onSelect,
   defaultVariables = {},
 }: TemplatePickerProps) {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -249,7 +254,7 @@ export function TemplatePicker({
       setCategories(data.categories);
     } catch (err) {
       console.error('Failed to fetch templates:', err);
-      setError('Failed to load templates');
+      setError(t('compose.templatePicker.errors.failedToLoad'));
     } finally {
       setIsLoading(false);
     }
@@ -316,7 +321,7 @@ export function TemplatePicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0 z-[10001]">
         <DialogHeader className="px-6 py-4 border-b shrink-0">
-          <DialogTitle>Email Templates</DialogTitle>
+          <DialogTitle>{t('compose.templatePicker.title')}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-1 overflow-hidden">
@@ -327,7 +332,7 @@ export function TemplatePicker({
               <div className="relative">
                 <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search templates..."
+                  placeholder={t('compose.templatePicker.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9 h-9"
@@ -343,7 +348,7 @@ export function TemplatePicker({
             >
               <TabsList className="mx-3 mt-2 shrink-0 justify-start w-auto h-auto p-1 overflow-x-auto">
                 <TabsTrigger value="all" className="text-xs px-2 py-1">
-                  All
+                  {t('compose.templatePicker.all')}
                 </TabsTrigger>
                 {categories.map((cat) => (
                   <TabsTrigger
@@ -369,7 +374,7 @@ export function TemplatePicker({
                       </div>
                     ) : filteredTemplates.length === 0 ? (
                       <div className="text-center py-8 text-sm text-muted-foreground">
-                        {search ? 'No templates match your search' : 'No templates yet'}
+                        {search ? t('compose.templatePicker.noTemplatesMatch') : t('compose.templatePicker.noTemplatesYet')}
                       </div>
                     ) : (
                       filteredTemplates.map((template) => (
@@ -395,6 +400,7 @@ export function TemplatePicker({
               variableValues={variableValues}
               onVariableChange={handleVariableChange}
               onApply={handleApply}
+              t={t}
             />
           </div>
         </div>
@@ -418,6 +424,7 @@ export function TemplatePickerButton({
   defaultVariables,
   className,
 }: TemplatePickerButtonProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
@@ -430,7 +437,7 @@ export function TemplatePickerButton({
         className={cn('gap-2', className)}
       >
         <CuteFileTextIcon className="w-4 h-4" />
-        <span className="hidden sm:inline">Templates</span>
+        <span className="hidden sm:inline">{t('compose.templates')}</span>
       </Button>
       <TemplatePicker
         open={open}

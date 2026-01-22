@@ -7,7 +7,7 @@ import { AvailabilityBookingPage } from './availability-booking-page';
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface PageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ locale: string; slug: string }>;
 }
 
 interface AvailabilityData {

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
 import { CuteMoreHorizontalIcon, CutePlusIcon, CuteCopyIcon, CuteChevronUpIcon } from '@/components/icons/cute-icons'
 import { useState, useRef, useEffect } from 'react'
+import { cn } from '@/lib/utils'
 
 // Simple Kanban Props
 export interface KanbanData {
@@ -46,18 +47,18 @@ function ColumnMenu({ isOpen, onClose, onCollapse, onCopyIds, columnTitle }: Col
             initial={{ opacity: 0, scale: 0.95, y: -5 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -5 }}
-            className="absolute right-0 top-full mt-1 z-50 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-1 min-w-[160px]"
+            className="absolute right-0 top-full mt-1 z-50 bg-popover border border-border rounded-lg shadow-xl py-1 min-w-[160px]"
         >
             <button
                 onClick={onCollapse}
-                className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-sm text-popover-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-2 transition-colors"
             >
                 <CuteChevronUpIcon className="h-4 w-4" />
                 Collapse Column
             </button>
             <button
                 onClick={onCopyIds}
-                className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
+                className="w-full px-3 py-2 text-left text-sm text-popover-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-2 transition-colors"
             >
                 <CuteCopyIcon className="h-4 w-4" />
                 Copy Message IDs
@@ -108,7 +109,7 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
-                        className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-gray-800 text-gray-200 px-4 py-2 rounded-lg shadow-lg border border-gray-700 text-sm"
+                        className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-popover text-popover-foreground px-4 py-2 rounded-lg shadow-lg border border-border text-sm"
                     >
                         {toast}
                     </motion.div>
@@ -121,33 +122,35 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                 return (
                     <div
                         key={col.id}
-                        className={`flex flex-col bg-gray-900/50 rounded-xl border border-gray-800 h-full transition-all ${isCollapsed ? 'min-w-[60px] w-[60px]' : 'min-w-[300px]'
-                            }`}
+                        className={cn(
+                            'flex flex-col bg-card/50 rounded-xl border border-border h-full transition-all',
+                            isCollapsed ? 'min-w-[60px] w-[60px]' : 'min-w-[300px]'
+                        )}
                     >
-                        <div className="p-4 border-b border-gray-800 flex items-center justify-between relative">
+                        <div className="p-4 border-b border-border flex items-center justify-between relative">
                             {isCollapsed ? (
                                 <button
                                     onClick={() => toggleCollapse(col.id)}
-                                    className="w-full flex flex-col items-center gap-2 text-gray-400 hover:text-white"
+                                    className="w-full flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <span className="text-xs font-medium writing-mode-vertical rotate-180" style={{ writingMode: 'vertical-rl' }}>
                                         {col.title}
                                     </span>
-                                    <span className="text-xs bg-gray-800 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-xs bg-muted px-1.5 py-0.5 rounded-full">
                                         {col.messageIds.length}
                                     </span>
                                 </button>
                             ) : (
                                 <>
                                     <div className="flex items-center gap-2">
-                                        <h3 className="font-semibold text-gray-200">{col.title}</h3>
-                                        <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">
+                                        <h3 className="font-semibold text-foreground">{col.title}</h3>
+                                        <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                                             {col.messageIds.length}
                                         </span>
                                     </div>
                                     <button
                                         onClick={() => setOpenMenu(openMenu === col.id ? null : col.id)}
-                                        className="text-gray-500 hover:text-white"
+                                        className="text-muted-foreground hover:text-foreground transition-colors"
                                     >
                                         <CuteMoreHorizontalIcon className="h-4 w-4" />
                                     </button>
@@ -176,22 +179,22 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             transition={{ delay: index * 0.05 + colIndex * 0.1 }}
-                                            className="bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-700 hover:border-gray-500 cursor-grab"
+                                            className="bg-card rounded-lg p-3 shadow-sm border border-border hover:border-primary/50 cursor-grab transition-colors"
                                         >
-                                            <div className="text-sm font-medium text-gray-200 mb-1 leading-snug">
+                                            <div className="text-sm font-medium text-card-foreground mb-1 leading-snug">
                                                 {msg.subject || msg.content.substring(0, 50)}
                                             </div>
                                             <div className="flex items-center justify-between mt-2">
                                                 <div className="flex items-center gap-1">
-                                                    <div className="w-5 h-5 rounded-full bg-teal-900/50 flex items-center justify-center text-[10px] text-teal-400 font-medium">
+                                                    <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] text-primary font-medium">
                                                         {msg.from.name.charAt(0)}
                                                     </div>
-                                                    <span className="text-xs text-gray-500 truncate max-w-[100px]">
+                                                    <span className="text-xs text-muted-foreground truncate max-w-[100px]">
                                                         {msg.from.name}
                                                     </span>
                                                 </div>
                                                 {msg.priority <= 2 && (
-                                                    <div className="w-2 h-2 rounded-full bg-red-500" title="High Priority" />
+                                                    <div className="w-2 h-2 rounded-full bg-destructive" title="High Priority" />
                                                 )}
                                             </div>
                                         </motion.div>
@@ -199,7 +202,7 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                                 })}
                                 <button
                                     onClick={handleAddItem}
-                                    className="w-full py-2 flex items-center justify-center text-sm text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 rounded-lg border border-dashed border-gray-800 hover:border-gray-700 transition-all"
+                                    className="w-full py-2 flex items-center justify-center text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-lg border border-dashed border-border hover:border-primary/30 transition-all"
                                 >
                                     <CutePlusIcon className="h-4 w-4 mr-1" />
                                     Add Item

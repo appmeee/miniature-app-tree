@@ -29,6 +29,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
+import { useTranslation } from '@/lib/i18n'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { usePerformance } from '@/hooks/use-performance'
 import { useFaceTime } from '@/hooks/use-facetime'
@@ -142,6 +143,7 @@ interface ConversationViewProps {
 const INITIAL_MESSAGE_LIMIT = 25 // Show last 25 messages initially
 
 export function ConversationView({ conversationId, className, smartReplies = [], smartRepliesLoading = false, onSmartReplyUsed }: ConversationViewProps) {
+  const { t } = useTranslation()
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [conversation, setConversation] = useState<ConversationDetails | null>(null)
@@ -732,7 +734,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       perf.printReport()
     } catch (error) {
       log.error('Error fetching messages', error)
-      toast.error('Failed to load messages')
+      toast.error(t('conversation.failedToLoad'))
     }
     // Note: loading state is managed by the parent useEffect
   }
@@ -790,7 +792,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
     } catch (error) {
       log.error('Error sending message', error)
-      toast.error('Failed to send message')
+      toast.error(t('conversation.failedToSend'))
       setMessage(messageText) // Restore message on error
       setReplyingTo(currentReply) // Restore reply on error
     } finally {
@@ -809,7 +811,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     if (file) {
       // Check file size (25MB limit for Matrix)
       if (file.size > 25 * 1024 * 1024) {
-        toast.error('File too large. Maximum size is 25MB.')
+        toast.error(t('conversation.attachments.fileTooLarge', { size: '25' }))
         return
       }
       setSelectedFile(file)
@@ -829,9 +831,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
       // If there's a text message, inform them to try again
       if (message.trim()) {
-        toast.info('Attachments not supported here. Click send again to send your message.')
+        toast.info(t('conversation.attachments.notSupportedRetry'))
       } else {
-        toast.error('Cannot send attachments in this conversation')
+        toast.error(t('conversation.attachments.cannotSend'))
       }
       return
     }
@@ -873,10 +875,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
       setMessages(prev => [...prev, optimisticMessage])
       setSelectedFile(null)
-      toast.success('File sent successfully')
+      toast.success(t('conversation.attachments.sentSuccess'))
     } catch (error) {
       log.error('Error sending attachment', error)
-      toast.error('Failed to send file')
+      toast.error(t('conversation.attachments.failedToSend'))
     } finally {
       setIsUploading(false)
       setUploadProgress(0)
@@ -907,7 +909,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const handleSendVoiceMessage = useCallback(async (audioBlob: Blob, duration: number) => {
     const matrixRoomId = conversation?.metadata?.matrixRoomId
     if (!matrixRoomId || !matrixConnected || !sendVoiceMessage) {
-      toast.error('Cannot send voice message in this conversation')
+      toast.error(t('conversation.voice.cannotSend'))
       return
     }
 
@@ -927,10 +929,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         direction: 'OUTBOUND',
       }
       setMessages(prev => [...prev, optimisticMessage])
-      toast.success('Voice message sent')
+      toast.success(t('conversation.voice.sent'))
     } catch (error) {
       log.error('VoiceMessage failed to send', error)
-      toast.error('Failed to send voice message')
+      toast.error(t('conversation.voice.failedToSend'))
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendVoiceMessage])
 
@@ -973,9 +975,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
       if (isValid) {
         setSelectedFile(file)
-        toast.info(`Ready to send: ${file.name}`)
+        toast.info(t('conversation.readyToSend', { filename: file.name }))
       } else {
-        toast.error('Unsupported file type')
+        toast.error(t('conversation.unsupportedFileType'))
       }
     }
   }, [])
@@ -1023,7 +1025,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
     } catch (error) {
       log.error('Error toggling reaction', error)
-      toast.error('Failed to update reaction')
+      toast.error(t('conversation.reaction.failed'))
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendReaction, removeReaction])
 
@@ -1043,10 +1045,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       await editMessage(matrixRoomId, editingMessage.matrixEventId, editText.trim())
       setEditingMessage(null)
       setEditText('')
-      toast.success('Message edited')
+      toast.success(t('conversation.edit.success'))
     } catch (error) {
       log.error('Error editing message', error)
-      toast.error('Failed to edit message')
+      toast.error(t('conversation.edit.failed'))
     }
   }, [editingMessage, editText, conversation?.metadata?.matrixRoomId, matrixConnected, editMessage])
 
@@ -1064,10 +1066,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
     try {
       await redactMessage(matrixRoomId, msg.matrixEventId)
-      toast.success('Message unsent')
+      toast.success(t('conversation.unsend.success'))
     } catch (error) {
       log.error('Error unsending message', error)
-      toast.error('Failed to unsend message')
+      toast.error(t('conversation.unsend.failed'))
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, redactMessage])
 
@@ -1082,12 +1084,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       await muteConversation(conversationId, mutedUntil, muteType)
       toast.success(
         mutedUntil === null
-          ? 'Conversation muted forever'
-          : `Conversation muted until ${format(mutedUntil, 'MMM d, h:mm a')}`
+          ? t('conversation.mute.successForever')
+          : t('conversation.mute.success', { time: format(mutedUntil, 'MMM d, h:mm a') })
       )
     } catch (error) {
       log.error('Error muting conversation', error)
-      toast.error('Failed to mute conversation')
+      toast.error(t('conversation.mute.failed'))
     }
   }, [conversationId, muteConversation])
 
@@ -1097,7 +1099,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     const quoteText = context.formattedQuote.plainText || context.originalText
     setMessage(prev => (prev ? `${prev}\n\n${quoteText}` : quoteText))
     messageInputRef.current?.focus()
-    toast.success('Quote added to message')
+    toast.success(t('conversation.quote.added'))
   }, [])
 
   // Load labels for the conversation
@@ -1149,7 +1151,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
     } catch (error) {
       log.error('Error updating labels', error)
-      toast.error('Failed to update labels')
+      toast.error(t('conversation.labels.updateFailed'))
       // Revert on error
       const convLabelsRes = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/labels`)
       if (convLabelsRes.ok) {
@@ -1174,7 +1176,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
     const newLabel = await response.json()
     setUserLabels(prev => [...prev, newLabel])
-    toast.success(`Label "${name}" created`)
+    toast.success(t('conversation.labels.created', { name }))
     return newLabel
   }, [])
 
@@ -1308,7 +1310,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
     } catch (error) {
       log.error('Error fetching insights', error)
-      toast.error('Failed to analyze conversation')
+      toast.error(t('conversation.insights.analyzeFailed'))
     } finally {
       setInsightsLoading(false)
     }
@@ -1330,8 +1332,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         className
       )}>
         <div className="text-center space-y-2">
-          <p className="text-slate-500 dark:text-gray-400">Select a conversation</p>
-          <p className="text-sm text-slate-400 dark:text-gray-500">Choose from your inbox to start messaging</p>
+          <p className="text-slate-500 dark:text-gray-400">{t('conversation.selectConversation')}</p>
+          <p className="text-sm text-slate-400 dark:text-gray-500">{t('conversation.selectConversationDesc')}</p>
         </div>
       </div>
     )
@@ -1358,8 +1360,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </div>
-            <p className="text-lg font-medium text-teal-600 dark:text-teal-400">Drop file to attach</p>
-            <p className="text-sm text-teal-500/70">Images, videos, audio, PDFs</p>
+            <p className="text-lg font-medium text-teal-600 dark:text-teal-400">{t('conversation.dropFileToAttach')}</p>
+            <p className="text-sm text-teal-500/70">{t('conversation.supportedFileTypes')}</p>
           </div>
         </div>
       )}
@@ -1399,9 +1401,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   if (recipient) {
                     const success = await startFaceTimeCall(recipient, false);
                     if (success) {
-                      toast.success('Starting audio call...');
+                      toast.success(t('conversation.facetime.audioStarting'));
                     } else {
-                      toast.error('Failed to start audio call');
+                      toast.error(t('conversation.facetime.audioFailed'));
                     }
                   }
                 }}
@@ -1422,9 +1424,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   if (recipient) {
                     const success = await startFaceTimeCall(recipient, true);
                     if (success) {
-                      toast.success('Starting video call...');
+                      toast.success(t('conversation.facetime.videoStarting'));
                     } else {
-                      toast.error('Failed to start video call');
+                      toast.error(t('conversation.facetime.videoFailed'));
                     }
                   }
                 }}
@@ -1541,7 +1543,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             </div>
           ) : messages.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-muted-foreground text-sm">No messages yet</p>
+              <p className="text-muted-foreground text-sm">{t('conversation.noMessages')}</p>
             </div>
           ) : (
             <>
@@ -1554,9 +1556,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                     onClick={() => setDisplayLimit(prev => prev + INITIAL_MESSAGE_LIMIT)}
                     className="text-xs text-muted-foreground hover:text-foreground"
                   >
-                    Load {Math.min(INITIAL_MESSAGE_LIMIT, messages.length - displayLimit)} older messages
+                    {t('conversation.loadOlderMessages', { count: Math.min(INITIAL_MESSAGE_LIMIT, messages.length - displayLimit) })}
                     <span className="ml-1 text-muted-foreground/60">
-                      ({messages.length - displayLimit} remaining)
+                      {t('conversation.remainingMessages', { count: messages.length - displayLimit })}
                     </span>
                   </Button>
                 </div>
@@ -1835,7 +1837,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         <div className="border-t border-slate-200 dark:border-gray-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
           <div className="flex items-center gap-2 mb-2">
             <CutePencilIcon className="h-4 w-4 text-amber-600" />
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Editing message</span>
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t('conversation.editingMessage')}</span>
           </div>
           <div className="flex gap-2">
             <input
@@ -1863,7 +1865,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             <div className="flex items-center gap-2 mb-2">
               <CuteSparklesIcon className="h-4 w-4 text-teal-500" />
               <span className="text-xs font-medium text-muted-foreground">
-                {smartRepliesLoading ? 'Generating replies...' : 'Smart Replies'}
+                {smartRepliesLoading ? t('conversation.generatingReplies') : t('conversation.smartReplies')}
               </span>
             </div>
             {smartRepliesLoading ? (
@@ -1959,7 +1961,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   />
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 text-center">
-                  Uploading... {uploadProgress}%
+                  {t('conversation.uploadingProgress', { progress: uploadProgress })}
                 </p>
               </div>
             )}
@@ -2031,7 +2033,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   setMessage(e.target.value)
                   handleTyping()
                 }}
-                placeholder="Type a message..."
+                placeholder={t('conversation.typeMessage')}
                 className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {

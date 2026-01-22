@@ -13,6 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   type TimeSlot,
   type DayAvailability,
@@ -67,6 +68,7 @@ export function ShareAvailability({
   disabled = false,
   className,
 }: ShareAvailabilityProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const [viewMode, setViewMode] = React.useState<ViewMode>('calendar');
   const [loading, setLoading] = React.useState(false);
@@ -152,7 +154,7 @@ export function ShareAvailability({
         setAvailability(days);
       } catch (err) {
         console.error('Error fetching availability:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load calendar');
+        setError(err instanceof Error ? err.message : t('compose.shareAvailability.errors.failedToLoad'));
       } finally {
         setLoading(false);
       }
@@ -309,7 +311,7 @@ export function ShareAvailability({
       setMeetingTitle('');
       setViewMode('calendar');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate availability');
+      setError(err instanceof Error ? err.message : t('compose.shareAvailability.errors.failedToGenerate'));
     } finally {
       setLoading(false);
     }
@@ -353,7 +355,7 @@ export function ShareAvailability({
         {trigger || (
           <Button variant="outline" size="sm" className={cn('gap-2', className)} disabled={disabled}>
             <CuteCalendarIcon className="w-4 h-4" />
-            <span>Share Availability</span>
+            <span>{t('compose.shareAvailability.title')}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -385,9 +387,9 @@ export function ShareAvailability({
                     <CuteCalendarIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">Share Availability</h4>
+                    <h4 className="text-sm font-medium">{t('compose.shareAvailability.title')}</h4>
                     <p className="text-xs text-muted-foreground">
-                      Select times you&apos;re free
+                      {t('compose.shareAvailability.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -437,10 +439,10 @@ export function ShareAvailability({
                     <div className="px-4 py-8 text-center">
                       <CuteCalendarIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
                       <p className="text-sm text-muted-foreground">
-                        No availability found for this period
+                        {t('compose.shareAvailability.noAvailability')}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Connect your calendar or check a different week
+                        {t('compose.shareAvailability.connectCalendar')}
                       </p>
                     </div>
                   ) : (
@@ -486,14 +488,16 @@ export function ShareAvailability({
                 {/* Selected Count */}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>
-                    {selectedSlots.length} slot{selectedSlots.length !== 1 ? 's' : ''} selected
+                    {selectedSlots.length === 1
+                      ? t('compose.shareAvailability.slotsSelected', { count: selectedSlots.length })
+                      : t('compose.shareAvailability.slotsSelectedPlural', { count: selectedSlots.length })}
                   </span>
                   {selectedSlots.length > 0 && (
                     <button
                       onClick={() => setSelectedSlots([])}
                       className="text-brand-500 hover:underline"
                     >
-                      Clear all
+                      {t('compose.shareAvailability.clearAll')}
                     </button>
                   )}
                 </div>
@@ -504,7 +508,7 @@ export function ShareAvailability({
                   disabled={selectedSlots.length === 0}
                   className="w-full"
                 >
-                  Continue
+                  {t('compose.shareAvailability.continue')}
                   <CuteChevronRightIcon className="w-4 h-4 ml-2" />
                 </Button>
               </div>
@@ -529,7 +533,7 @@ export function ShareAvailability({
                   >
                     <CuteChevronLeftIcon className="w-4 h-4" />
                   </button>
-                  <h4 className="text-sm font-medium">Configure Availability</h4>
+                  <h4 className="text-sm font-medium">{t('compose.shareAvailability.configureAvailability')}</h4>
                 </div>
               </div>
 
@@ -537,13 +541,13 @@ export function ShareAvailability({
                 {/* Meeting Title (Optional) */}
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Meeting Purpose (Optional)
+                    {t('compose.shareAvailability.meetingPurpose')}
                   </label>
                   <input
                     type="text"
                     value={meetingTitle}
                     onChange={(e) => setMeetingTitle(e.target.value)}
-                    placeholder="e.g., Quick sync, Project discussion"
+                    placeholder={t('compose.shareAvailability.meetingPurposePlaceholder')}
                     className={cn(
                       'mt-1.5 w-full px-3 py-2 rounded-lg',
                       'bg-muted/50 border border-border/50',
@@ -556,7 +560,7 @@ export function ShareAvailability({
                 {/* Timezone Selector */}
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Timezone
+                    {t('compose.shareAvailability.timezone')}
                   </label>
                   <select
                     value={timezone}
@@ -580,7 +584,7 @@ export function ShareAvailability({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CuteLinkIcon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">Generate scheduling link</span>
+                    <span className="text-sm">{t('compose.shareAvailability.generateLink')}</span>
                   </div>
                   <button
                     onClick={() => setGenerateLink(!generateLink)}
@@ -599,14 +603,14 @@ export function ShareAvailability({
 
                 {generateLink && (
                   <p className="text-xs text-muted-foreground pl-6">
-                    Recipients can pick a time directly from the link
+                    {t('compose.shareAvailability.linkDescription')}
                   </p>
                 )}
 
                 {/* Selected Slots Summary */}
                 <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
                   <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                    Selected Times
+                    {t('compose.shareAvailability.selectedTimes')}
                   </div>
                   <div className="space-y-1 max-h-[100px] overflow-y-auto">
                     {selectedSlots
@@ -631,7 +635,7 @@ export function ShareAvailability({
                   className="flex-1"
                 >
                   <CuteCopyIcon className="w-4 h-4 mr-2" />
-                  Copy Text
+                  {t('compose.shareAvailability.copyText')}
                 </Button>
                 <Button
                   onClick={handleInsert}
@@ -642,7 +646,7 @@ export function ShareAvailability({
                     <CuteLoaderIcon className="w-4 h-4" />
                   ) : (
                     <>
-                      Insert
+                      {t('compose.shareAvailability.insert')}
                       <CuteCheckIcon className="w-4 h-4 ml-2" />
                     </>
                   )}

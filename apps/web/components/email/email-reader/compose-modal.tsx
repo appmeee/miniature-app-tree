@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import DOMPurify from 'dompurify'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import {
   CuteFileTextIcon,
   CuteChevronLeftIcon,
@@ -71,6 +72,7 @@ interface SignatureSelectorProps {
 }
 
 function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
+  const { t } = useTranslation()
   const [signatures, setSignatures] = useState<Signature[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -115,7 +117,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
       >
         <CutePencilIcon className="w-4 h-4" />
-        <span>{selectedSignature ? selectedSignature.name : 'Signature'}</span>
+        <span>{selectedSignature ? selectedSignature.name : t('email.signature.title')}</span>
         <svg className={cn("w-3 h-3 transition-transform", isOpen && "rotate-180")} fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
@@ -138,7 +140,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
                 !selectedId && "bg-gray-50 dark:bg-white/5"
               )}
             >
-              No signature
+              {t('email.signature.noSignature')}
             </button>
             {signatures.map(sig => (
               <button
@@ -155,7 +157,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
                 <span>{sig.name}</span>
                 {sig.isDefault && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-500">
-                    Default
+                    {t('email.signature.default')}
                   </span>
                 )}
               </button>
@@ -177,6 +179,7 @@ interface InlineTemplatePickerProps {
 }
 
 function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) {
+  const { t } = useTranslation()
   const [templates, setTemplates] = useState<EmailTemplate[]>([])
   const [categories, setCategories] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -202,7 +205,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
         setCategories(data.categories || [])
       } catch (err) {
         console.error('Failed to fetch templates:', err)
-        setError('Failed to load templates')
+        setError(t('email.templates.failedToLoad'))
       } finally {
         setIsLoading(false)
       }
@@ -240,7 +243,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
     <div className="h-full flex flex-col bg-gray-50 dark:bg-[#141415] border-r border-gray-200 dark:border-white/10">
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
-        <h3 className="font-medium text-sm text-gray-900 dark:text-white">Templates</h3>
+        <h3 className="font-medium text-sm text-gray-900 dark:text-white">{t('email.templates.title')}</h3>
         <button
           onClick={onClose}
           className="p-1 rounded hover:bg-gray-200 dark:hover:bg-white/10 text-gray-500 dark:text-white/50"
@@ -253,7 +256,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
       <div className="p-3 border-b border-gray-200 dark:border-white/10">
         <input
           type="text"
-          placeholder="Search templates..."
+          placeholder={t('email.templates.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500"
@@ -271,7 +274,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
               : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10"
           )}
         >
-          All
+          {t('email.templates.all')}
         </button>
         {categories.map(cat => (
           <button
@@ -299,7 +302,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
           <div className="text-center py-8 text-sm text-red-500">{error}</div>
         ) : filteredTemplates.length === 0 ? (
           <div className="text-center py-8 text-sm text-gray-500 dark:text-white/40">
-            {search ? 'No templates match your search' : 'No templates yet'}
+            {search ? t('email.templates.noTemplatesMatch') : t('email.templates.noTemplatesYet')}
           </div>
         ) : (
           <div className="p-2 space-y-1">
@@ -331,7 +334,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
       {/* Variable inputs (when template selected) */}
       {selectedTemplate && selectedTemplate.variables.length > 0 && (
         <div className="border-t border-gray-200 dark:border-white/10 p-3 space-y-2 max-h-40 overflow-y-auto">
-          <div className="text-xs font-medium text-gray-500 dark:text-white/40">Fill in variables:</div>
+          <div className="text-xs font-medium text-gray-500 dark:text-white/40">{t('email.templates.fillInVariables')}</div>
           {selectedTemplate.variables.map(variable => (
             <div key={variable} className="flex items-center gap-2">
               <span className="text-xs text-gray-500 dark:text-white/40 w-20 truncate">{`{${variable}}`}</span>
@@ -354,7 +357,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
             onClick={handleApply}
             className="w-full py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-white text-sm font-medium transition-colors"
           >
-            Use Template
+            {t('email.templates.useTemplate')}
           </button>
         </div>
       )}
@@ -386,6 +389,7 @@ function SanitizedHtml({ html, className }: { html: string; className?: string }
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
+  const { t } = useTranslation()
   const [to, setTo] = useState('')
   const [cc, setCc] = useState('')
   const [bcc, setBcc] = useState('')
@@ -460,10 +464,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
       if (result.success) {
         onClose()
       } else {
-        setError(result.error || 'Failed to send email')
+        setError(result.error || t('email.compose.failedToSend'))
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send email')
+      setError(err instanceof Error ? err.message : t('email.compose.failedToSend'))
     } finally {
       setIsSending(false)
     }
@@ -492,14 +496,14 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.error || 'Failed to schedule message')
+        throw new Error(data.error || t('email.compose.failedToSchedule'))
       }
 
       setScheduledAt(scheduledTime)
       setShowSendLater(false)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to schedule message')
+      setError(err instanceof Error ? err.message : t('email.compose.failedToSchedule'))
     } finally {
       setIsScheduling(false)
     }
@@ -577,7 +581,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
             <div className="flex-1 flex flex-col min-w-0">
               {/* Header */}
               <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">New Message</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t('email.compose.newMessage')}</h2>
                 <button
                   onClick={onClose}
                   className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-white/40 transition-colors"
@@ -594,7 +598,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider">
-                      To
+                      {t('email.compose.to')}
                     </label>
                     {!showCcBcc && (
                       <button
@@ -602,7 +606,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                         onClick={() => setShowCcBcc(true)}
                         className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
                       >
-                        Cc/Bcc
+                        {t('email.compose.ccBcc')}
                       </button>
                     )}
                   </div>
@@ -611,7 +615,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                     type="email"
                     value={to}
                     onChange={(e) => setTo(e.target.value)}
-                    placeholder="recipient@example.com"
+                    placeholder={t('email.compose.recipientPlaceholder')}
                     className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                   />
                 </div>
@@ -621,25 +625,25 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                        Cc
+                        {t('email.compose.cc')}
                       </label>
                       <input
                         type="email"
                         value={cc}
                         onChange={(e) => setCc(e.target.value)}
-                        placeholder="cc@example.com"
+                        placeholder={t('email.compose.ccPlaceholder')}
                         className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                        Bcc
+                        {t('email.compose.bcc')}
                       </label>
                       <input
                         type="email"
                         value={bcc}
                         onChange={(e) => setBcc(e.target.value)}
-                        placeholder="bcc@example.com"
+                        placeholder={t('email.compose.bccPlaceholder')}
                         className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                       />
                     </div>
@@ -649,13 +653,13 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                 {/* Subject field */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                    Subject
+                    {t('email.compose.subject')}
                   </label>
                   <input
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="What's this about?"
+                    placeholder={t('email.compose.whatsThisAbout')}
                     className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                   />
                 </div>
@@ -663,12 +667,12 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                 {/* Body field */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                    Message
+                    {t('email.compose.message')}
                   </label>
                   <textarea
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder="Write your message..."
+                    placeholder={t('email.compose.writeYourMessage')}
                     rows={8}
                     className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
                     style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
@@ -679,7 +683,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                 {selectedSignature && (
                   <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-gray-200 dark:border-white/10">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-gray-400 dark:text-white/30 mb-2">
-                      Signature Preview
+                      {t('email.signature.preview')}
                     </div>
                     <SanitizedHtml
                       html={selectedSignature.content}
@@ -720,10 +724,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                         ? "bg-teal-500/10 text-teal-600 dark:text-teal-400"
                         : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
                     )}
-                    title="Use template"
+                    title={t('email.compose.useTemplate')}
                   >
                     <CuteFileTextIcon className="w-3.5 h-3.5" />
-                    <span>Templates</span>
+                    <span>{t('email.compose.templates')}</span>
                   </button>
 
                   {/* Signature selector */}
@@ -751,7 +755,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                         title="Set follow-up reminder"
                       >
                         <CuteBellIcon className="w-3.5 h-3.5" />
-                        <span>{reminderAt ? format(reminderAt, 'MMM d') : 'Remind'}</span>
+                        <span>{reminderAt ? format(reminderAt, 'MMM d') : t('email.compose.remind')}</span>
                       </button>
                     }
                   />
@@ -766,7 +770,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                         title="Share calendar availability"
                       >
                         <CuteCalendarIcon className="w-3.5 h-3.5" />
-                        <span>Availability</span>
+                        <span>{t('email.compose.availability')}</span>
                       </button>
                     }
                   />
@@ -779,7 +783,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                     title="Make an introduction"
                   >
                     <CuteUsersIcon className="w-3.5 h-3.5" />
-                    <span>Intro</span>
+                    <span>{t('email.compose.intro')}</span>
                   </button>
                 </div>
 
@@ -789,7 +793,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                     <kbd className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-white/40 font-mono">
                       ⌘ Enter
                     </kbd>
-                    <span>to send</span>
+                    <span>{t('email.compose.toSend')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -797,7 +801,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                       disabled={isSending || isScheduling}
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/50 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
                     >
-                      Discard
+                      {t('email.compose.discard')}
                     </button>
 
                     {/* Send Later Popover */}
@@ -814,7 +818,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                           )}
                         >
                           <CuteClockIcon className="w-3.5 h-3.5" />
-                          <span>Later</span>
+                          <span>{t('email.compose.later')}</span>
                         </button>
                       </PopoverTrigger>
                       <PopoverContent align="end" className="w-80 p-0">
@@ -845,10 +849,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                           </svg>
-                          Sending...
+                          {t('email.compose.sending')}
                         </span>
                       ) : (
-                        'Send'
+                        t('email.compose.send')
                       )}
                     </button>
                   </div>

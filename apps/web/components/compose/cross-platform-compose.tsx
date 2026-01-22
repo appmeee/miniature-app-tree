@@ -4,6 +4,7 @@ import * as React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 
 // Platform icon component
 function PlatformIcon({ platform, className }: { platform: string; className?: string }) {
@@ -206,6 +207,7 @@ export function CrossPlatformCompose({
   onSend,
   className,
 }: CrossPlatformComposeProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = React.useState(initialQuery);
   const [loading, setLoading] = React.useState(false);
   const [result, setResult] = React.useState<BridgeResult | null>(null);
@@ -322,8 +324,8 @@ export function CrossPlatformCompose({
             <SparklesIcon className="w-4 h-4 text-brand-500" />
           </div>
           <div>
-            <h3 className="text-sm font-medium">Cross-Platform Action</h3>
-            <p className="text-xs text-muted-foreground">Tell me what you want to do</p>
+            <h3 className="text-sm font-medium">{t('compose.crossPlatform.title')}</h3>
+            <p className="text-xs text-muted-foreground">{t('compose.crossPlatform.subtitle')}</p>
           </div>
         </div>
         {onClose && (
@@ -344,7 +346,7 @@ export function CrossPlatformCompose({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g., Reply to John's email about the proposal..."
+            placeholder={t('compose.crossPlatform.placeholder')}
             className={cn(
               'flex-1 px-4 py-2.5 rounded-lg',
               'bg-muted/50 border border-border/50',
@@ -355,16 +357,16 @@ export function CrossPlatformCompose({
             disabled={loading}
           />
           <Button type="submit" disabled={!query.trim() || loading} className="px-4">
-            {loading ? <Spinner className="w-4 h-4" /> : 'Go'}
+            {loading ? <Spinner className="w-4 h-4" /> : t('compose.crossPlatform.go')}
           </Button>
         </div>
 
         {/* Example queries */}
         <div className="mt-2 flex flex-wrap gap-1.5">
           {[
-            "Reply to John's email",
-            'Summarize Slack thread',
-            'Forward to Sarah',
+            t('compose.crossPlatform.examples.replyToJohn'),
+            t('compose.crossPlatform.examples.summarizeSlack'),
+            t('compose.crossPlatform.examples.forwardToSarah'),
           ].map((example) => (
             <button
               key={example}
@@ -390,7 +392,7 @@ export function CrossPlatformCompose({
               className="flex flex-col items-center justify-center py-12 text-muted-foreground"
             >
               <Spinner className="w-8 h-8 mb-3" />
-              <p className="text-sm">Analyzing your request...</p>
+              <p className="text-sm">{t('compose.crossPlatform.analyzing')}</p>
             </motion.div>
           )}
 
@@ -403,7 +405,7 @@ export function CrossPlatformCompose({
               className="p-4"
             >
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive">
-                <p className="text-sm font-medium">Error</p>
+                <p className="text-sm font-medium">{t('compose.crossPlatform.error')}</p>
                 <p className="text-sm mt-1">{error}</p>
               </div>
             </motion.div>
@@ -424,7 +426,7 @@ export function CrossPlatformCompose({
                   <span className="text-sm font-medium capitalize">{result.intent.actionType}</span>
                   {result.intent.sourcePlatform && (
                     <>
-                      <span className="text-muted-foreground">from</span>
+                      <span className="text-muted-foreground">{t('compose.crossPlatform.from')}</span>
                       <div className="flex items-center gap-1">
                         <PlatformIcon platform={result.intent.sourcePlatform} className="w-4 h-4" />
                         <span className="text-sm capitalize">{result.intent.sourcePlatform}</span>
@@ -433,9 +435,9 @@ export function CrossPlatformCompose({
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span>Confidence: {Math.round(result.confidence * 100)}%</span>
+                  <span>{t('compose.crossPlatform.confidence', { percentage: Math.round(result.confidence * 100) })}</span>
                   {result.intent.referencedPeople.length > 0 && (
-                    <span>People: {result.intent.referencedPeople.join(', ')}</span>
+                    <span>{t('compose.crossPlatform.people', { names: result.intent.referencedPeople.join(', ') })}</span>
                   )}
                 </div>
               </div>
@@ -452,7 +454,7 @@ export function CrossPlatformCompose({
               {/* Summary (for summarize action) */}
               {result.summary && (
                 <div className="p-4 rounded-lg bg-muted/50 border border-border/50">
-                  <h4 className="text-sm font-medium mb-2">Summary</h4>
+                  <h4 className="text-sm font-medium mb-2">{t('compose.crossPlatform.summary')}</h4>
                   <p className="text-sm text-muted-foreground">{result.summary}</p>
                 </div>
               )}
@@ -480,7 +482,7 @@ export function CrossPlatformCompose({
               {result.composeData && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                    <span>Compose on</span>
+                    <span>{t('compose.crossPlatform.composeOn')}</span>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted">
                       <PlatformIcon platform={result.composeData.targetPlatform} className="w-3 h-3" />
                       <span className="capitalize">{result.composeData.targetPlatform}</span>
@@ -490,7 +492,7 @@ export function CrossPlatformCompose({
                   {/* To Field */}
                   <div>
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      To
+                      {t('compose.crossPlatform.toLabel')}
                     </label>
                     <input
                       type="text"
@@ -509,7 +511,7 @@ export function CrossPlatformCompose({
                   {(result.composeData.targetPlatform === 'gmail' || result.composeData.targetPlatform === 'outlook') && (
                     <div>
                       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        Subject
+                        {t('compose.crossPlatform.subjectLabel')}
                       </label>
                       <input
                         type="text"
@@ -527,7 +529,7 @@ export function CrossPlatformCompose({
                   {/* Body Field */}
                   <div>
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Message
+                      {t('compose.crossPlatform.messageLabel')}
                     </label>
                     <textarea
                       value={body}
@@ -545,7 +547,7 @@ export function CrossPlatformCompose({
                   {result.composeData.attachments && result.composeData.attachments.length > 0 && (
                     <div>
                       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        Attachments
+                        {t('compose.crossPlatform.attachmentsLabel')}
                       </label>
                       <div className="mt-1 flex flex-wrap gap-2">
                         {result.composeData.attachments.map((att) => (
@@ -569,7 +571,7 @@ export function CrossPlatformCompose({
               {result.suggestedActions.length > 0 && !result.composeData && (
                 <div>
                   <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                    Actions
+                    {t('compose.crossPlatform.actionsLabel')}
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {result.suggestedActions.map((action, i) => (
@@ -601,7 +603,7 @@ export function CrossPlatformCompose({
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <PlatformIcon platform={result.composeData.targetPlatform} className="w-4 h-4" />
               <span>
-                Sending via <span className="capitalize">{result.composeData.targetPlatform}</span>
+                {t('compose.crossPlatform.sendingVia', { platform: result.composeData.targetPlatform })}
               </span>
             </div>
             <Button onClick={handleSend} disabled={sending || to.length === 0}>
@@ -610,7 +612,7 @@ export function CrossPlatformCompose({
               ) : (
                 <>
                   <SendIcon className="w-4 h-4 mr-2" />
-                  Send
+                  {t('compose.crossPlatform.send')}
                 </>
               )}
             </Button>

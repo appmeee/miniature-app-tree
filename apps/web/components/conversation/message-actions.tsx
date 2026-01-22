@@ -12,6 +12,7 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import {
   Tooltip,
   TooltipContent,
@@ -51,6 +52,8 @@ export function MessageActions({
   className,
   position = 'right',
 }: MessageActionsProps) {
+  const { t } = useTranslation();
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -76,7 +79,7 @@ export function MessageActions({
               <Reply className="h-4 w-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="top">Reply</TooltipContent>
+          <TooltipContent side="top">{t('conversation.messageActions.reply')}</TooltipContent>
         </Tooltip>
 
         {/* React */}
@@ -89,7 +92,7 @@ export function MessageActions({
                   <SmilePlus className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="top">Add reaction</TooltipContent>
+              <TooltipContent side="top">{t('conversation.messageActions.addReaction')}</TooltipContent>
             </Tooltip>
           }
         />
@@ -107,7 +110,7 @@ export function MessageActions({
                 <Pencil className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="top">Edit</TooltipContent>
+            <TooltipContent side="top">{t('conversation.messageActions.edit')}</TooltipContent>
           </Tooltip>
         )}
 
@@ -126,22 +129,22 @@ export function MessageActions({
                   </Button>
                 </AlertDialogTrigger>
               </TooltipTrigger>
-              <TooltipContent side="top">Unsend</TooltipContent>
+              <TooltipContent side="top">{t('conversation.messageActions.unsend')}</TooltipContent>
             </Tooltip>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Unsend this message?</AlertDialogTitle>
+                <AlertDialogTitle>{t('conversation.messageActions.unsendTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This message will be removed from the conversation. The recipient may have already seen it.
+                  {t('conversation.messageActions.unsendDescription')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={onUnsend}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  Unsend
+                  {t('conversation.messageActions.unsend')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -172,6 +175,8 @@ export function CompactMessageActions({
   onUnsend,
   className,
 }: CompactMessageActionsProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={cn(
@@ -184,7 +189,7 @@ export function CompactMessageActions({
         className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted"
       >
         <Reply className="h-5 w-5" />
-        <span className="text-xs text-muted-foreground">Reply</span>
+        <span className="text-xs text-muted-foreground">{t('conversation.messageActions.reply')}</span>
       </button>
 
       <ReactionPicker
@@ -193,7 +198,7 @@ export function CompactMessageActions({
         trigger={
           <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted">
             <SmilePlus className="h-5 w-5" />
-            <span className="text-xs text-muted-foreground">React</span>
+            <span className="text-xs text-muted-foreground">{t('conversation.messageActions.react')}</span>
           </button>
         }
       />
@@ -204,7 +209,7 @@ export function CompactMessageActions({
           className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted"
         >
           <Pencil className="h-5 w-5" />
-          <span className="text-xs text-muted-foreground">Edit</span>
+          <span className="text-xs text-muted-foreground">{t('conversation.messageActions.edit')}</span>
         </button>
       )}
 
@@ -213,23 +218,23 @@ export function CompactMessageActions({
           <AlertDialogTrigger asChild>
             <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted text-destructive">
               <Trash2 className="h-5 w-5" />
-              <span className="text-xs">Unsend</span>
+              <span className="text-xs">{t('conversation.messageActions.unsend')}</span>
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Unsend this message?</AlertDialogTitle>
+              <AlertDialogTitle>{t('conversation.messageActions.unsendTitle')}</AlertDialogTitle>
               <AlertDialogDescription>
-                This message will be removed from the conversation.
+                {t('conversation.messageActions.unsendDescriptionShort')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={onUnsend}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                Unsend
+                {t('conversation.messageActions.unsend')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
