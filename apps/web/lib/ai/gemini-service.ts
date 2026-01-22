@@ -137,7 +137,8 @@ Priority guidelines:
 Return only valid JSON array, no markdown code blocks.`;
 
   try {
-    let response = await complete(prompt);
+    // Use higher maxTokens - with 30 messages, JSON can be 4000+ tokens
+    let response = await complete(prompt, { maxTokens: 4096 });
 
     // Strip markdown code blocks if present
     response = response.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
@@ -153,7 +154,18 @@ Return only valid JSON array, no markdown code blocks.`;
       }));
     }
 
-    const priorities = JSON.parse(jsonMatch[0]);
+    // Validate JSON is complete (not truncated)
+    let priorities;
+    try {
+      priorities = JSON.parse(jsonMatch[0]);
+    } catch {
+      console.error('Priority JSON was truncated - response cut off');
+      return limitedMessages.map(m => ({
+        messageId: m.id,
+        priority: 'normal' as const,
+        reason: 'Response truncated',
+      }));
+    }
     return priorities
       .filter((p: { index: number }) => {
         const idx = p.index - 1;
@@ -242,7 +254,8 @@ Return only valid JSON.`;
   console.log('[AI Summarize] Message type:', messageType);
 
   try {
-    const response = await complete(prompt);
+    // Use higher maxTokens for detailed summaries
+    const response = await complete(prompt, { maxTokens: 4096 });
 
     console.log('[AI Summarize] Raw AI response:', response);
 
@@ -402,7 +415,7 @@ Respond with JSON:
 Return only valid JSON.`;
 
   try {
-    const response = await complete(prompt);
+    const response = await complete(prompt, { maxTokens: 4096 });
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {

@@ -173,6 +173,7 @@
         "compose": "作成",
         "markRead": "既読にする",
         "markUnread": "未読にする",
+        "markSpam": "迷惑メールとしてマーク",
         "archive": "アーカイブ",
         "archived": "アーカイブ済み",
         "delete": "削除",

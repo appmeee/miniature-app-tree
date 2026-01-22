@@ -14,6 +14,10 @@ export interface UserPreferences {
   createdAt: string
   updatedAt: string
 
+  // Timezone (IANA format, e.g., "America/Los_Angeles")
+  // null = use browser detection
+  timezone: string | null
+
   // Auto Bcc
   autoBccEnabled: boolean
   autoBccEmail: string | null
@@ -38,6 +42,8 @@ export interface UserPreferences {
   autoDraftsEnabled: boolean
   autoDraftStyle: 'professional' | 'casual' | 'formal'
   autoDraftSignature: string | null
+  autoDraftSignatureId: string | null
+  signatureStyle: 'minimal' | 'professional' | 'creative'
 }
 
 type PreferencesUpdate = Partial<Omit<UserPreferences, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>
@@ -48,13 +54,13 @@ export function usePreferences() {
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Fetch preferences
-  const fetchPreferences = useCallback(async () => {
+  // Fetch preferences with AbortController for cleanup
+  const fetchPreferences = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true)
     setError(null)
 
     try {
-      const response = await fetch('/api/preferences')
+      const response = await fetch('/api/preferences', { signal })
       const data = await response.json()
 
       if (!response.ok) {
@@ -63,6 +69,8 @@ export function usePreferences() {
 
       setPreferences(data.preferences)
     } catch (err) {
+      // Ignore abort errors (component unmounted)
+      if (err instanceof Error && err.name === 'AbortError') return
       setError(err instanceof Error ? err.message : 'Failed to fetch preferences')
     } finally {
       setIsLoading(false)
@@ -97,9 +105,11 @@ export function usePreferences() {
     }
   }, [])
 
-  // Load preferences on mount
+  // Load preferences on mount with cleanup
   useEffect(() => {
-    fetchPreferences()
+    const controller = new AbortController()
+    fetchPreferences(controller.signal)
+    return () => controller.abort()
   }, [fetchPreferences])
 
   return {

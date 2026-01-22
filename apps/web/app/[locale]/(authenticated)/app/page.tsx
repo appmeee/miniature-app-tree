@@ -17,8 +17,10 @@ import { ContactsModal } from '@/components/header/contacts-modal'
 import { OmniSearch } from '@/components/search/omni-search'
 import { SettingsModal } from '@/components/settings/settings-modal'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
+import { SnippetsPanel } from '@/components/snippets/snippets-panel'
+import { RecentOpens } from '@/components/inbox/recent-opens'
+import { AgentActivityFeed } from '@/components/agent/activity/agent-activity-feed'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
-import { APP_SHORTCUTS } from '@/lib/keyboard-shortcuts'
 import { useAI } from '@/hooks/use-ai'
 import { Button } from '@/components/ui/button'
 import { useInboxStore } from '@/stores/inbox-store'
@@ -36,7 +38,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import { cn, htmlToText } from '@/lib/utils'
 import { useTheme } from 'next-themes'
 import { useAmbientMode, ambientModeStyles } from '@/contexts/ambient-mode-context'
 import { usePendingActions } from '@/hooks/use-pending-actions'
@@ -209,6 +211,9 @@ export default function Home() {
   // Modal states for peek card "View all" actions
   const [calendarModalOpen, setCalendarModalOpen] = React.useState(false)
   const [contactsModalOpen, setContactsModalOpen] = React.useState(false)
+  const [snippetsPanelOpen, setSnippetsPanelOpen] = React.useState(false)
+  const [recentOpensOpen, setRecentOpensOpen] = React.useState(false)
+  const [agentActivityOpen, setAgentActivityOpen] = React.useState(false)
 
   // Thread messages cache for email threading view
   // Maps conversationId -> array of all messages in thread
@@ -221,6 +226,15 @@ export default function Home() {
     content?: string
     timestamp: Date
     isRead: boolean
+  }[]>>({})
+
+  // Labels cache for displaying conversation labels
+  // Maps conversationId -> array of labels
+  const [labelsCache, setLabelsCache] = React.useState<Record<string, {
+    id: string
+    name: string
+    color: string | null
+    icon?: string | null
   }[]>>({})
 
   // Mobile detection for responsive layout
@@ -275,6 +289,9 @@ export default function Home() {
       const convId = latestMessage.conversationId
       const cachedMessages = convId ? threadMessagesCache[convId] : null
 
+      // Get cached labels for this conversation
+      const cachedLabels = convId ? labelsCache[convId] : null
+
       return {
         id: convId || latestMessage.id,
         conversationId: convId,
@@ -284,14 +301,14 @@ export default function Home() {
         to: latestMessage.to,
         cc: latestMessage.cc,
         subject: firstMessage.subject || 'No Subject',
-        preview: latestMessage.content.substring(0, 100),
+        preview: htmlToText(latestMessage.content).substring(0, 150),
         content: latestMessage.content,
         htmlContent: latestMessage.htmlContent,
         timestamp: new Date(latestMessage.timestamp),
         isRead: !sortedMessages.some(m => !m.isRead),
         isStarred: sortedMessages.some(m => m.isStarred),
         isReminder: false,
-        labels: [],
+        labels: cachedLabels || [],
         platform: 'gmail' as const,
         category: (latestMessage.priority <= 2 ? 'important' : 'other') as 'important' | 'other',
         // Use cached full thread messages if available, otherwise use inbox messages
@@ -304,30 +321,53 @@ export default function Home() {
         messageCount: cachedMessages?.length || sortedMessages.length,
       }
     }).sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
-  }, [inboxMessages, threadMessagesCache])
+  }, [inboxMessages, threadMessagesCache, labelsCache])
 
-  // Fetch full thread messages when viewing a Gmail email
+  // Fetch full thread messages and labels when viewing a Gmail email
   React.useEffect(() => {
     if (selectedChannel !== 'gmail' || !selectedConversation) return
     const thread = gmailEmailThreads.find(t => t.conversationId === selectedConversation || t.id === selectedConversation)
-    if (!thread?.conversationId || threadMessagesCache[thread.conversationId]) return
+    if (!thread?.conversationId) return
 
-    fetch(`/api/conversations/${thread.conversationId}/messages`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data?.messages?.length > 0) {
-          setThreadMessagesCache(prev => ({
-            ...prev,
-            [thread.conversationId!]: data.messages.map((m: any) => ({
-              id: m.id, from: { name: m.from.name, email: m.from.email, avatar: undefined },
-              to: m.to, cc: m.cc, htmlContent: m.htmlContent || undefined, content: m.content || undefined,
-              timestamp: new Date(m.timestamp), isRead: m.isRead,
+    // Fetch thread messages if not cached
+    if (!threadMessagesCache[thread.conversationId]) {
+      fetch(`/api/conversations/${thread.conversationId}/messages`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data?.messages?.length > 0) {
+            setThreadMessagesCache(prev => ({
+              ...prev,
+              [thread.conversationId!]: data.messages.map((m: any) => ({
+                id: m.id, from: { name: m.from.name, email: m.from.email, avatar: undefined },
+                to: m.to, cc: m.cc, htmlContent: m.htmlContent || undefined, content: m.content || undefined,
+                timestamp: new Date(m.timestamp), isRead: m.isRead,
+              }))
             }))
-          }))
-        }
-      })
-      .catch(err => console.error('Error fetching thread:', err))
-  }, [selectedChannel, selectedConversation, gmailEmailThreads, threadMessagesCache])
+          }
+        })
+        .catch(err => console.error('Error fetching thread:', err))
+    }
+
+    // Fetch labels if not cached
+    if (!labelsCache[thread.conversationId]) {
+      fetch(`/api/conversations/${thread.conversationId}/labels`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data?.labels) {
+            setLabelsCache(prev => ({
+              ...prev,
+              [thread.conversationId!]: data.labels.map((l: any) => ({
+                id: l.id,
+                name: l.name,
+                color: l.color,
+                icon: l.icon || null,
+              }))
+            }))
+          }
+        })
+        .catch(err => console.error('Error fetching labels:', err))
+    }
+  }, [selectedChannel, selectedConversation, gmailEmailThreads, threadMessagesCache, labelsCache])
 
   // Handlers for EmailInboxView actions
   const handleStarEmail = React.useCallback((id: string) => {
@@ -354,6 +394,45 @@ export default function Home() {
       // Mark as deleted (archived + hidden) - actual deletion would require Gmail API call
       store.updateMessage(msg.id, { isArchived: true, isRead: true })
       toast.success('Email moved to trash')
+    }
+  }, [inboxMessages])
+
+  // Handler for marking email as unread (syncs with Gmail)
+  const handleMarkUnread = React.useCallback(async (id: string) => {
+    const store = useInboxStore.getState()
+    const msg = inboxMessages.find(m => m.conversationId === id || m.id === id)
+    if (!msg) return
+
+    // Optimistic UI update
+    store.updateMessage(msg.id, { isRead: false })
+
+    try {
+      // Call API to update database and sync with Gmail
+      const response = await fetch(`/api/messages/${encodeURIComponent(msg.id)}/read`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isRead: false }),
+      })
+
+      if (!response.ok) {
+        // Revert on error
+        store.updateMessage(msg.id, { isRead: true })
+        const data = await response.json()
+        toast.error(data.error || 'Failed to mark as unread')
+        return
+      }
+
+      const data = await response.json()
+      if (data.gmailSynced) {
+        toast.success('Marked as unread')
+      } else {
+        toast.success('Marked as unread locally')
+      }
+    } catch (error) {
+      // Revert on error
+      store.updateMessage(msg.id, { isRead: true })
+      toast.error('Failed to mark as unread')
+      console.error('Mark unread error:', error)
     }
   }, [inboxMessages])
 
@@ -816,6 +895,18 @@ export default function Home() {
           }
           break
 
+        case 'snippets':
+          setSnippetsPanelOpen(true)
+          break
+
+        case 'opens':
+          setRecentOpensOpen(true)
+          break
+
+        case 'activity':
+          setAgentActivityOpen(true)
+          break
+
         default:
           toast.error(`Unknown AI command: ${command}`)
       }
@@ -831,22 +922,31 @@ export default function Home() {
     console.log(`Playing sound: ${sound}`)
   }
 
-  // Keyboard shortcuts - using centralized config from lib/keyboard-shortcuts.ts
+  // Keyboard shortcuts
   useKeyboardNavigation([
     {
-      ...APP_SHORTCUTS.commandPalette,
+      key: 'k',
+      cmd: true,
+      description: 'Open command palette',
       action: () => setOmniSearchOpen(true),
     },
     {
-      ...APP_SHORTCUTS.search,
+      key: 'f',
+      cmd: true,
+      description: 'Open search',
       action: () => setOmniSearchOpen(true),
     },
     {
-      ...APP_SHORTCUTS.togglePriorityPanel,
+      key: 'p',
+      cmd: true,
+      description: 'Toggle priority panel',
       action: () => setPriorityPanelOpen(!priorityPanelOpen),
     },
     {
-      ...APP_SHORTCUTS.toggleFocusMode,
+      key: 'f',
+      cmd: true,
+      shift: true,
+      description: 'Toggle focus mode',
       action: () => setViewMode(viewMode === 'focus' ? 'default' : 'focus'),
     }
   ])
@@ -949,6 +1049,7 @@ export default function Home() {
                   onStarEmail={handleStarEmail}
                   onArchiveEmail={handleArchiveEmail}
                   onDeleteEmail={handleDeleteEmail}
+                  onMarkUnread={handleMarkUnread}
                   onSendReply={handleSendReply}
                   onSendNewEmail={handleSendNewEmail}
                 />
@@ -1186,6 +1287,81 @@ export default function Home() {
             onOpenSettings={handleOpenSettings}
             onNavigate={(path) => router.push(path)}
             locale={locale}
+            // Email-specific props (only when Gmail channel and email selected)
+            selectedEmail={
+              selectedChannel === 'gmail' && selectedConversation
+                ? (() => {
+                    const thread = gmailEmailThreads.find(
+                      t => t.conversationId === selectedConversation || t.id === selectedConversation
+                    )
+                    return thread
+                      ? {
+                          id: thread.id,
+                          conversationId: thread.conversationId,
+                          subject: thread.subject,
+                        }
+                      : undefined
+                  })()
+                : undefined
+            }
+            onReply={() => {
+              // For now, just log - in future this could open a reply composer
+              const thread = gmailEmailThreads.find(
+                t => t.conversationId === selectedConversation || t.id === selectedConversation
+              )
+              if (thread) {
+                console.log('Reply to:', thread.subject)
+                toast.info('Reply functionality coming soon')
+              }
+            }}
+            onReplyAll={() => {
+              const thread = gmailEmailThreads.find(
+                t => t.conversationId === selectedConversation || t.id === selectedConversation
+              )
+              if (thread) {
+                console.log('Reply all to:', thread.subject)
+                toast.info('Reply All functionality coming soon')
+              }
+            }}
+            onForward={() => {
+              const thread = gmailEmailThreads.find(
+                t => t.conversationId === selectedConversation || t.id === selectedConversation
+              )
+              if (thread) {
+                console.log('Forward:', thread.subject)
+                toast.info('Forward functionality coming soon')
+              }
+            }}
+            onArchive={() => {
+              if (selectedConversation) {
+                handleArchiveEmail(selectedConversation)
+              }
+            }}
+            onStar={() => {
+              if (selectedConversation) {
+                handleStarEmail(selectedConversation)
+              }
+            }}
+            onDelete={() => {
+              if (selectedConversation) {
+                handleDeleteEmail(selectedConversation)
+              }
+            }}
+            onMarkUnread={() => {
+              if (selectedConversation) {
+                handleMarkUnread(selectedConversation)
+              }
+            }}
+            onAddLabel={() => {
+              // Label functionality requires modal - for now just log
+              const thread = gmailEmailThreads.find(
+                t => t.conversationId === selectedConversation || t.id === selectedConversation
+              )
+              if (thread) {
+                console.log('Add label to:', thread.subject)
+                toast.info('Label functionality coming soon')
+              }
+            }}
           />
 
           {/* Settings Modal */}
@@ -1253,6 +1429,68 @@ export default function Home() {
               setContactsModalOpen(false)
             }}
           />
+
+          {/* Snippets Panel - manage and insert text snippets */}
+          <SnippetsPanel
+            open={snippetsPanelOpen}
+            onOpenChange={setSnippetsPanelOpen}
+          />
+
+          {/* Recent Opens Panel - track email opens */}
+          <AnimatePresence>
+            {recentOpensOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                onClick={() => setRecentOpensOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  className="w-full max-w-md max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <RecentOpens
+                    maxItems={15}
+                    showHeader={true}
+                    onViewConversation={(conversationId) => {
+                      setSelectedConversation(conversationId)
+                      setRecentOpensOpen(false)
+                    }}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Agent Activity Panel - view AI agent actions */}
+          <AnimatePresence>
+            {agentActivityOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                onClick={() => setAgentActivityOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.95, opacity: 0 }}
+                  className="w-full max-w-lg max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <AgentActivityFeed
+                    maxHeight="70vh"
+                    showFilters={true}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </LayoutGroup>
 
         {/* Global Styles */}

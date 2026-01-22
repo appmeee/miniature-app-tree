@@ -77,33 +77,34 @@ export function SettingsModal({
           onValueChange={(v) => setActiveTab(v as SettingsTab)}
           className="flex-1 flex flex-col min-h-0"
         >
-          <div className="px-6 shrink-0">
-            <TabsList className="w-full justify-start">
-              <TabsTrigger value="profile" className="gap-2">
+          {/* Scrollable tabs container for dynamic tab count */}
+          <div className="px-6 shrink-0 overflow-x-auto scrollbar-none">
+            <TabsList className="inline-flex w-max min-w-full justify-start gap-1">
+              <TabsTrigger value="profile" className="gap-2 whitespace-nowrap">
                 <CuteUserIcon className="h-4 w-4" />
                 {t('common.profile')}
               </TabsTrigger>
-              <TabsTrigger value="channels" className="gap-2">
+              <TabsTrigger value="channels" className="gap-2 whitespace-nowrap">
                 <CuteLinkIcon className="h-4 w-4" />
                 Channels
               </TabsTrigger>
-              <TabsTrigger value="preferences" className="gap-2">
+              <TabsTrigger value="preferences" className="gap-2 whitespace-nowrap">
                 <CutePaletteIcon className="h-4 w-4" />
                 Preferences
               </TabsTrigger>
-              <TabsTrigger value="notifications" className="gap-2">
+              <TabsTrigger value="notifications" className="gap-2 whitespace-nowrap">
                 <CuteBellIcon className="h-4 w-4" />
                 {t('settings.notifications')}
               </TabsTrigger>
-              <TabsTrigger value="security" className="gap-2">
+              <TabsTrigger value="security" className="gap-2 whitespace-nowrap">
                 <CuteShieldIcon className="h-4 w-4" />
                 Security
               </TabsTrigger>
-              <TabsTrigger value="automation" className="gap-2">
+              <TabsTrigger value="automation" className="gap-2 whitespace-nowrap">
                 <CuteZapIcon className="h-4 w-4" />
                 Automation
               </TabsTrigger>
-              <TabsTrigger value="agent" className="gap-2">
+              <TabsTrigger value="agent" className="gap-2 whitespace-nowrap">
                 <CuteBotIcon className="h-4 w-4" />
                 Agent
               </TabsTrigger>
@@ -123,11 +124,12 @@ export function SettingsModal({
           </ScrollArea>
         </Tabs>
 
-        <DialogFooter className="p-6 border-t shrink-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="p-6 border-t shrink-0 flex-row gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} tabIndex={0}>
             Close
           </Button>
           <Button
+            tabIndex={0}
             onClick={() => {
               // Save preferences to localStorage
               localStorage.setItem('userPreferences', JSON.stringify(preferences))

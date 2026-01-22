@@ -12,6 +12,7 @@ import {
   CuteMoreHorizontalIcon,
   CutePaperclipIcon,
   CuteAlertIcon,
+  CuteClockIcon,
 } from '@/components/icons/cute-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,9 @@ import { designSystem as ds } from '@/lib/design-system'
 import { getPlatformConfig } from '@/lib/platforms/config'
 import type { UnifiedMessage } from '@/stores/inbox-store'
 import { isToday, isYesterday, isThisWeek, format, differenceInMinutes } from 'date-fns'
+import { LabelBadgeList } from '@/components/labels/label-badge'
+import { SnoozePopover } from './snooze-popover'
+import { TrackingBadge } from './tracking-indicator'
 
 // Translation function type
 type TranslationFn = (key: string, params?: Record<string, string | number>) => string
@@ -130,8 +134,11 @@ export interface MessageRowProps {
   onSelect: () => void
   onStar: (e: React.MouseEvent | React.KeyboardEvent) => void
   onArchive?: (e: React.MouseEvent) => void
+  onSnooze?: (snoozedUntil: Date, reminderType: 'NO_REPLY' | 'REGARDLESS') => Promise<void>
   onKeyDown: (e: React.KeyboardEvent) => void
   t: TranslationFn
+  /** Tracking stats for outbound messages */
+  trackingStats?: { openCount: number; lastOpenAt?: string | null }
 }
 
 export function MessageRow({
@@ -142,8 +149,10 @@ export function MessageRow({
   onSelect,
   onStar,
   onArchive,
+  onSnooze,
   onKeyDown,
-  t
+  t,
+  trackingStats
 }: MessageRowProps) {
   const platform = getPlatformConfig(message.platform)
   const PlatformIcon = platform.icon
@@ -272,7 +281,17 @@ export function MessageRow({
 
             <AgentPriorityBadge metadata={message.metadata} />
 
-            {message.tags?.slice(0, 2).map(tag => (
+            {/* Rich labels (when available) */}
+            {message.labels && message.labels.length > 0 && (
+              <LabelBadgeList
+                labels={message.labels}
+                maxVisible={2}
+                size="sm"
+              />
+            )}
+
+            {/* Fallback to simple tags when no rich labels */}
+            {(!message.labels || message.labels.length === 0) && message.tags?.slice(0, 2).map(tag => (
               <span
                 key={tag}
                 className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-gray-800
@@ -290,6 +309,14 @@ export function MessageRow({
                 <CutePaperclipIcon className="h-3 w-3" aria-hidden="true" />
                 {message.attachments}
               </span>
+            )}
+
+            {/* Read tracking badge for outbound messages */}
+            {trackingStats && trackingStats.openCount > 0 && (
+              <TrackingBadge
+                openCount={trackingStats.openCount}
+                lastOpenAt={trackingStats.lastOpenAt ?? undefined}
+              />
             )}
 
             {/* Quick actions - inline with tags */}
@@ -324,6 +351,22 @@ export function MessageRow({
               >
                 <CuteArchiveIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
+              {onSnooze && (
+                <SnoozePopover
+                  conversationId={message.conversationId}
+                  onSnooze={onSnooze}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-slate-400 hover:text-teal-500 dark:text-gray-500 dark:hover:text-teal-400"
+                      aria-label={t('inbox.snooze')}
+                    >
+                      <CuteClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  }
+                />
+              )}
               <Button
                 variant="ghost"
                 size="icon"

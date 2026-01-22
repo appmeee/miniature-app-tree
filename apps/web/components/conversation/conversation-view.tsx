@@ -48,7 +48,17 @@ import { TypingIndicator } from '@/components/conversation/typing-indicator'
 import { ReactionBar } from '@/components/conversation/reaction-bar'
 import { ReactionPicker } from '@/components/conversation/reaction-picker'
 import { VoiceRecorder } from '@/components/conversation/voice-recorder'
+import { MuteDialog, useMute, MuteType } from '@/components/conversation/mute-dialog'
+import { QuickQuote, type QuoteContext } from '@/components/conversation/quick-quote'
+import { CuteBellOffIcon } from '@/components/icons/cute-icons'
 import type { AggregatedReaction } from '@/components/providers/matrix/types'
+import { LabelPicker } from '@/components/labels/label-picker'
+import type { Label } from '@/lib/labels/types'
+import { MeetingAction } from '@/components/conversation/meeting-action'
+import type { DetectedMeeting } from '@/lib/agent/capabilities/meeting-detector'
+import { ConversationInsights } from '@/components/agent/insights/conversation-insights'
+import type { PrioritizeOutput } from '@/lib/agent/capabilities/prioritize'
+import type { SummarizeOutput } from '@/lib/agent/capabilities/summarize'
 
 interface ReplyInfo {
   eventId: string
@@ -139,6 +149,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const [isSending, setIsSending] = useState(false)
   const [displayLimit, setDisplayLimit] = useState(INITIAL_MESSAGE_LIMIT) // Pagination for messages
   const scrollAreaRef = React.useRef<HTMLDivElement>(null)
+  const messagesContainerRef = React.useRef<HTMLDivElement>(null)
 
   // Performance tracking
   const perf = usePerformance('ConversationView')
@@ -170,6 +181,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     isLoading: faceTimeLoading,
     startCall: startFaceTimeCall,
   } = useFaceTime()
+
+  // Mute conversation hook
+  const { mute: muteConversation } = useMute()
 
   // DEBUG: Log matrixClient state
   log.log(' Matrix context:', {
@@ -209,6 +223,21 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
   // Disappearing messages popover state
   const [showDisappearingSettings, setShowDisappearingSettings] = useState(false)
+
+  // Labels state
+  const [userLabels, setUserLabels] = useState<Label[]>([])
+  const [conversationLabelIds, setConversationLabelIds] = useState<string[]>([])
+  const [labelsLoading, setLabelsLoading] = useState(false)
+
+  // Meeting detection state
+  const [detectedMeetings, setDetectedMeetings] = useState<Record<string, DetectedMeeting>>({})
+  const [dismissedMeetings, setDismissedMeetings] = useState<Set<string>>(new Set())
+
+  // Conversation insights state
+  const [insightsPriority, setInsightsPriority] = useState<PrioritizeOutput | undefined>()
+  const [insightsSummary, setInsightsSummary] = useState<SummarizeOutput | undefined>()
+  const [insightsLoading, setInsightsLoading] = useState(false)
+  const [showInsights, setShowInsights] = useState(false)
 
   // Typing debounce ref
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -1042,6 +1071,249 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     }
   }, [conversation?.metadata?.matrixRoomId, matrixConnected, redactMessage])
 
+  // Handle mute conversation
+  const handleMuteConversation = useCallback(async (
+    mutedUntil: Date | null,
+    muteType: MuteType
+  ) => {
+    if (!conversationId) return
+
+    try {
+      await muteConversation(conversationId, mutedUntil, muteType)
+      toast.success(
+        mutedUntil === null
+          ? 'Conversation muted forever'
+          : `Conversation muted until ${format(mutedUntil, 'MMM d, h:mm a')}`
+      )
+    } catch (error) {
+      log.error('Error muting conversation', error)
+      toast.error('Failed to mute conversation')
+    }
+  }, [conversationId, muteConversation])
+
+  // Handle quick quote - insert quoted text into message input
+  const handleQuickQuote = useCallback((context: QuoteContext) => {
+    // Insert the formatted quote into the message input
+    const quoteText = context.formattedQuote.plainText || context.originalText
+    setMessage(prev => (prev ? `${prev}\n\n${quoteText}` : quoteText))
+    messageInputRef.current?.focus()
+    toast.success('Quote added to message')
+  }, [])
+
+  // Load labels for the conversation
+  useEffect(() => {
+    const loadLabels = async () => {
+      setLabelsLoading(true)
+      try {
+        // Fetch user's labels
+        const labelsRes = await fetch('/api/labels')
+        if (labelsRes.ok) {
+          const labelsData = await labelsRes.json()
+          setUserLabels(labelsData.labels || [])
+        }
+
+        // Fetch conversation's labels if we have a conversation
+        if (conversationId) {
+          const convLabelsRes = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/labels`)
+          if (convLabelsRes.ok) {
+            const convLabelsData = await convLabelsRes.json()
+            setConversationLabelIds(convLabelsData.labelIds || [])
+          }
+        }
+      } catch (error) {
+        log.error('Error loading labels', error)
+      } finally {
+        setLabelsLoading(false)
+      }
+    }
+
+    loadLabels()
+  }, [conversationId])
+
+  // Handle labels selection change
+  const handleLabelsChange = useCallback(async (labelIds: string[]) => {
+    if (!conversationId) return
+
+    // Optimistic update
+    setConversationLabelIds(labelIds)
+
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/labels`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ labelIds })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update labels')
+      }
+    } catch (error) {
+      log.error('Error updating labels', error)
+      toast.error('Failed to update labels')
+      // Revert on error
+      const convLabelsRes = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/labels`)
+      if (convLabelsRes.ok) {
+        const convLabelsData = await convLabelsRes.json()
+        setConversationLabelIds(convLabelsData.labelIds || [])
+      }
+    }
+  }, [conversationId])
+
+  // Handle create new label
+  const handleCreateLabel = useCallback(async (name: string, color: string): Promise<Label> => {
+    const response = await fetch('/api/labels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, color })
+    })
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error || 'Failed to create label')
+    }
+
+    const newLabel = await response.json()
+    setUserLabels(prev => [...prev, newLabel])
+    toast.success(`Label "${name}" created`)
+    return newLabel
+  }, [])
+
+  // Simple pattern-based meeting detection for inbound messages
+  // This checks for common meeting-related phrases and extracts time references
+  const detectMeetingInMessage = useCallback((msg: Message): DetectedMeeting | null => {
+    // Only check inbound messages
+    if (msg.direction !== 'INBOUND') return null
+
+    // Meeting-related keywords (case-insensitive flags handle lowercase check)
+    const meetingPatterns = [
+      /\b(let'?s|shall we|can we|could we|want to|wanna)\s+(meet|call|chat|talk|hop on|sync|catch up)/i,
+      /\b(schedule|setup|set up|arrange)\s+(a\s+)?(meeting|call|chat|video)/i,
+      /\b(meeting|call|appointment|zoom|google meet|teams call)\s+(at|on|for|tomorrow|today|next)/i,
+      /\b(available|free)\s+(at|on|for|tomorrow|today|next|this)/i,
+      /\b(coffee|lunch|dinner|breakfast)\s+(meeting|tomorrow|today|next|this|at)/i,
+    ]
+
+    const hasMeetingIntent = meetingPatterns.some(pattern => pattern.test(msg.content))
+    if (!hasMeetingIntent) return null
+
+    // Try to extract time references
+    const timePatterns = [
+      /\b(at|around)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i,
+      /\b(tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i,
+      /\b(next\s+week|this\s+week|next\s+month)/i,
+      /\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/i,
+    ]
+
+    let proposedTime: string | undefined
+    for (const pattern of timePatterns) {
+      const match = msg.content.match(pattern)
+      if (match) {
+        proposedTime = match[0]
+        break
+      }
+    }
+
+    return {
+      isMeetingRequest: true,
+      confidence: hasMeetingIntent ? 0.75 : 0.5,
+      title: `Meeting from ${msg.from}`,
+      proposedDateTime: proposedTime ? {
+        type: 'relative',
+        value: proposedTime,
+      } : undefined,
+      attendees: [],
+      platform: conversation?.channel?.type || 'unknown',
+      messageId: msg.id,
+      conversationId: conversationId || '',
+      originalMessage: msg.content,
+      senderName: msg.from,
+    }
+  }, [conversationId, conversation])
+
+  // Detect meetings in new messages
+  useEffect(() => {
+    if (!messages.length) return
+
+    const newMeetings: Record<string, DetectedMeeting> = {}
+
+    // Check recent inbound messages for meeting intent
+    messages.slice(-10).forEach(msg => {
+      if (dismissedMeetings.has(msg.id)) return
+      if (detectedMeetings[msg.id]) return
+
+      const detected = detectMeetingInMessage(msg)
+      if (detected) {
+        newMeetings[msg.id] = detected
+      }
+    })
+
+    if (Object.keys(newMeetings).length > 0) {
+      setDetectedMeetings(prev => ({ ...prev, ...newMeetings }))
+    }
+  }, [messages, detectMeetingInMessage, dismissedMeetings, detectedMeetings])
+
+  // Handle dismissing a meeting detection
+  const handleDismissMeeting = useCallback((messageId: string) => {
+    setDismissedMeetings(prev => new Set([...prev, messageId]))
+    setDetectedMeetings(prev => {
+      const updated = { ...prev }
+      delete updated[messageId]
+      return updated
+    })
+  }, [])
+
+  // Fetch AI insights for the conversation
+  const fetchConversationInsights = useCallback(async () => {
+    if (!conversationId || insightsLoading) return
+
+    setInsightsLoading(true)
+    setShowInsights(true)
+
+    try {
+      // Get message content for analysis
+      const messageContent = messages.slice(-20).map(m => ({
+        from: m.from,
+        content: m.content,
+        direction: m.direction,
+      }))
+
+      // Fetch priority and summary in parallel
+      const [priorityRes, summaryRes] = await Promise.allSettled([
+        fetch('/api/ai/prioritize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversationId,
+            messages: messageContent,
+          }),
+        }),
+        fetch('/api/ai/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            conversationId,
+            messages: messageContent,
+          }),
+        }),
+      ])
+
+      if (priorityRes.status === 'fulfilled' && priorityRes.value.ok) {
+        const priorityData = await priorityRes.value.json()
+        setInsightsPriority(priorityData)
+      }
+
+      if (summaryRes.status === 'fulfilled' && summaryRes.value.ok) {
+        const summaryData = await summaryRes.value.json()
+        setInsightsSummary(summaryData)
+      }
+    } catch (error) {
+      log.error('Error fetching insights', error)
+      toast.error('Failed to analyze conversation')
+    } finally {
+      setInsightsLoading(false)
+    }
+  }, [conversationId, messages, insightsLoading])
+
   // Get typing users for current room
   const matrixRoomId = conversationId?.startsWith('matrix:')
     ? conversationId.replace('matrix:', '')
@@ -1187,15 +1459,82 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             </Popover>
           )}
 
+          {/* Mute Conversation Button */}
+          {conversationId && (
+            <MuteDialog
+              conversationId={conversationId}
+              conversationTitle={conversation?.title}
+              onMute={handleMuteConversation}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:text-orange-500"
+                  title="Mute conversation"
+                >
+                  <CuteBellOffIcon className="h-4 w-4" />
+                </Button>
+              }
+            />
+          )}
+
+          {/* AI Insights Button */}
+          {conversationId && messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-8 w-8 text-muted-foreground hover:text-purple-500",
+                showInsights && "bg-purple-500/10 text-purple-500"
+              )}
+              onClick={() => {
+                if (!showInsights) {
+                  fetchConversationInsights()
+                } else {
+                  setShowInsights(false)
+                }
+              }}
+              disabled={insightsLoading}
+              title="AI Insights"
+            >
+              <CuteSparklesIcon className={cn("h-4 w-4", insightsLoading && "animate-pulse")} />
+            </Button>
+          )}
+
+          {/* Labels Picker */}
+          {conversationId && (
+            <LabelPicker
+              labels={userLabels}
+              selectedLabelIds={conversationLabelIds}
+              onSelectionChange={handleLabelsChange}
+              onCreateLabel={handleCreateLabel}
+              loading={labelsLoading}
+              triggerClassName="text-muted-foreground hover:text-primary"
+              align="end"
+            />
+          )}
+
           <Button variant="ghost" size="icon" className="h-8 w-8">
             <CuteMoreHorizontalIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
+      {/* AI Insights Panel */}
+      {showInsights && (
+        <div className="flex-shrink-0 border-b border-border/50 p-3 bg-muted/20">
+          <ConversationInsights
+            priority={insightsPriority}
+            summary={insightsSummary}
+            isLoading={insightsLoading}
+            compact={true}
+          />
+        </div>
+      )}
+
       {/* Messages - paginated layout */}
       <ScrollArea ref={scrollAreaRef} className="flex-1">
-        <div className="px-6 py-4 space-y-4 overflow-hidden">
+        <div ref={messagesContainerRef} className="px-6 py-4 space-y-4 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
@@ -1409,6 +1748,15 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         className={isOutbound ? 'justify-end' : 'justify-start'}
                       />
                     )}
+
+                    {/* Meeting Detection Banner - shows for inbound messages with detected meetings */}
+                    {!isOutbound && detectedMeetings[msg.id] && !dismissedMeetings.has(msg.id) && (
+                      <MeetingAction
+                        meeting={detectedMeetings[msg.id]}
+                        onDismiss={() => handleDismissMeeting(msg.id)}
+                        className="mt-2"
+                      />
+                    )}
                   </div>
 
                   {/* Action buttons for outbound messages (right side) */}
@@ -1462,6 +1810,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           )}
         </div>
       </ScrollArea>
+
+      {/* Quick Quote - appears when user selects text in messages */}
+      {messagesContainerRef.current && (
+        <QuickQuote
+          containerRef={messagesContainerRef as React.RefObject<HTMLElement>}
+          platform={(conversation?.channel?.type?.toLowerCase() || 'email') as 'email' | 'slack' | 'discord' | 'matrix'}
+          onQuote={handleQuickQuote}
+          messageAuthor={messages.length > 0 ? messages[messages.length - 1]?.from : undefined}
+          conversationId={conversationId}
+          originalSubject={conversation?.metadata?.subject}
+          enabled={true}
+          minSelectionLength={5}
+        />
+      )}
 
       {/* Typing Indicator */}
       {typingUsers.length > 0 && (

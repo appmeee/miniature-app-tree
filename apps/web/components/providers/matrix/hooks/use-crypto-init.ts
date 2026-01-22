@@ -101,15 +101,36 @@ export function useCryptoInit(): UseCryptoInitReturn {
       const crossSigningStatus = await crypto.getCrossSigningStatus();
       console.log('[Matrix Crypto] Cross-signing status:', crossSigningStatus);
 
-      const needsBootstrap = !crossSigningStatus.privateKeysInSecretStorage &&
-                              !crossSigningStatus.privateKeysCachedLocally;
+      // Check if public keys already exist on server
+      const publicKeysExist = crossSigningStatus.publicKeysOnDevice;
+      const havePrivateKeys = crossSigningStatus.privateKeysInSecretStorage ||
+                              crossSigningStatus.privateKeysCachedLocally;
+
+      if (publicKeysExist && !havePrivateKeys) {
+        // Keys exist on server but we don't have private keys
+        // User needs to enter recovery key - DON'T try to create new keys
+        console.log('[Matrix Crypto] Cross-signing keys exist on server but we lack private keys');
+        console.log('[Matrix Crypto] User must enter recovery key to restore - skipping bootstrap');
+        return false;
+      }
+
+      const needsBootstrap = !havePrivateKeys && !publicKeysExist;
 
       if (needsBootstrap) {
-        console.log('[Matrix Crypto] Bootstrapping cross-signing (first time setup)...');
+        console.log('[Matrix Crypto] No cross-signing keys exist anywhere - first time setup');
+        console.log('[Matrix Crypto] Will wait for user to set up encryption via security dialog');
+        // Don't auto-bootstrap here - let the security dialog handle it
+        // This ensures the user gets a recovery key they can save
+        return false;
+      }
+
+      if (havePrivateKeys) {
+        console.log('[Matrix Crypto] Have private keys, bootstrapping to load them...');
         await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: false, // NEVER create new keys here - only load existing
           authUploadDeviceSigningKeys: createUiaHandler(matrixUserId, password),
         });
-        console.log('[Matrix Crypto] Cross-signing bootstrapped successfully');
+        console.log('[Matrix Crypto] Cross-signing keys loaded successfully');
 
         // Verify device is cross-signed after initial bootstrap
         const deviceVerified = await verifyAndSignDevice(client, crypto);

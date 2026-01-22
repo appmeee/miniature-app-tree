@@ -179,26 +179,12 @@ export function AgentTab() {
 
   // Check if a feature is enabled
   const isFeatureEnabled = (action: AgentAction): boolean => {
-    // AUTO_REPLY is controlled by control mode, not feature settings
-    if (action === 'AUTO_REPLY') {
-      return settings?.controlMode !== 'MANUAL'
-    }
     const featureSetting = settings?.featureSettings?.find((f) => f.action === action)
     return featureSetting?.enabled ?? false
   }
 
   // Toggle a feature on/off
   const handleFeatureToggle = async (action: AgentAction, enabled: boolean) => {
-    // AUTO_REPLY is controlled by control mode
-    if (action === 'AUTO_REPLY') {
-      if (enabled) {
-        await setControlMode('SEMI_AUTO')
-      } else {
-        await setControlMode('MANUAL')
-      }
-      return
-    }
-
     try {
       await updateFeature({ action, enabled })
       const feature = agentFeatures.find((f) => f.action === action)

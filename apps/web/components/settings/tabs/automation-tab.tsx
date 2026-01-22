@@ -18,9 +18,12 @@ import {
   CuteSparklesIcon,
   CutePlusIcon,
   CuteXIcon,
+  CutePencilIcon,
 } from '@/components/icons/cute-icons'
 import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
 import { LABEL_COLORS, builtInLabels, draftStyles } from '../constants'
+import { SignatureEditor } from '../signature-editor'
+import { AutoBccRules } from '../auto-bcc-rules'
 
 export function AutomationTab() {
   const { preferences, isLoading, isSaving, updatePreferences } = usePreferences()
@@ -127,8 +130,9 @@ export function AutomationTab() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-4 overflow-hidden"
+                className="overflow-hidden"
               >
+                <div className="space-y-4 p-1 -m-1">
                 <div>
                   <p className="text-sm font-medium mb-1">CRM Email Address</p>
                   <Input
@@ -221,10 +225,18 @@ export function AutomationTab() {
                     </div>
                   )}
                 </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Advanced Auto-BCC Rules */}
+      <div>
+        <AutoBccRules />
       </div>
 
       <Separator />
@@ -254,8 +266,9 @@ export function AutomationTab() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-3 overflow-hidden"
+                className="overflow-hidden"
               >
+                <div className="space-y-3 p-1 -m-1">
                 <p className="text-sm font-medium">Built-in Labels</p>
                 <div className="grid grid-cols-2 gap-2">
                   {builtInLabels.map((label) => (
@@ -353,6 +366,7 @@ export function AutomationTab() {
                     </div>
                   </div>
                 )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
@@ -386,21 +400,23 @@ export function AutomationTab() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-2 overflow-hidden"
+                className="overflow-hidden"
               >
-                <div className="flex items-center gap-2">
-                  <p className="text-sm">Remind after</p>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={preferences?.defaultReminderDays ?? 3}
-                    onChange={(e) =>
-                      handleUpdate({ defaultReminderDays: parseInt(e.target.value) || 3 })
-                    }
-                    className="w-16"
-                  />
-                  <p className="text-sm text-muted-foreground">days without reply</p>
+                <div className="space-y-2 p-1 -m-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm">Remind after</p>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={preferences?.defaultReminderDays ?? 3}
+                      onChange={(e) =>
+                        handleUpdate({ defaultReminderDays: parseInt(e.target.value) || 3 })
+                      }
+                      className="w-16"
+                    />
+                    <p className="text-sm text-muted-foreground">days without reply</p>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -435,38 +451,55 @@ export function AutomationTab() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="space-y-3 overflow-hidden"
+                className="overflow-hidden"
               >
-                <div>
-                  <p className="text-sm font-medium mb-2">Writing Style</p>
-                  <div className="flex gap-2">
-                    {draftStyles.map((style) => (
-                      <Button
-                        key={style.value}
-                        variant={preferences?.autoDraftStyle === style.value ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => handleUpdate({ autoDraftStyle: style.value })}
-                      >
-                        {style.label}
-                      </Button>
-                    ))}
+                <div className="space-y-3 p-1 -m-1">
+                  <div>
+                    <p className="text-sm font-medium mb-2">Writing Style</p>
+                    <div className="flex gap-2">
+                      {draftStyles.map((style) => (
+                        <Button
+                          key={style.value}
+                          variant={preferences?.autoDraftStyle === style.value ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => handleUpdate({ autoDraftStyle: style.value })}
+                        >
+                          {style.label}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <p className="text-sm font-medium mb-1">Custom Signature</p>
-                  <Textarea
-                    placeholder="Your signature for auto-drafted emails..."
-                    value={preferences?.autoDraftSignature || ''}
-                    onChange={(e) => handleUpdate({ autoDraftSignature: e.target.value || null })}
-                    rows={2}
-                    className="max-w-sm"
-                  />
+                  <div>
+                    <p className="text-sm font-medium mb-1">Custom Signature</p>
+                    <Textarea
+                      placeholder="Your signature for auto-drafted emails..."
+                      value={preferences?.autoDraftSignature || ''}
+                      onChange={(e) => handleUpdate({ autoDraftSignature: e.target.value || null })}
+                      rows={2}
+                      spellCheck={false}
+                      className="max-w-sm resize-none min-h-0 py-2 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    />
+                  </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
+      </div>
+
+      <Separator />
+
+      {/* Email Signatures */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <CutePencilIcon className="h-5 w-5 text-indigo-400" />
+          <h3 className="text-lg font-medium">Email Signatures</h3>
+        </div>
+        <p className="text-sm text-muted-foreground mb-4">
+          Create and manage signatures for your email accounts. Set defaults per channel.
+        </p>
+        <SignatureEditor />
       </div>
     </TabsContent>
   )

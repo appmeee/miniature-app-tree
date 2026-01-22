@@ -85,7 +85,9 @@ export function useDeviceVerification(
         console.log('[Matrix Verification] No other devices to verify with')
         // If no other devices, we can use bootstrapCrossSigning to self-verify
         try {
-          await crypto.bootstrapCrossSigning({})
+          await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: false, // NEVER create new keys - only load existing
+          })
           await crypto.crossSignDevice(deviceId || '')
           console.log('[Matrix Verification] Device self-signed via bootstrap')
 

@@ -112,6 +112,24 @@ export const rateLimiters = {
     maxRequests: 100,    // 100 requests
     windowMs: 60 * 1000, // per minute
   }),
+
+  // Read operations - lenient (fetching messages, conversations)
+  apiRead: new RateLimiter('api-read', {
+    maxRequests: 100,    // 100 reads
+    windowMs: 60 * 1000, // per minute
+  }),
+
+  // Write operations - stricter (sending messages, updates)
+  apiWrite: new RateLimiter('api-write', {
+    maxRequests: 20,     // 20 writes
+    windowMs: 60 * 1000, // per minute
+  }),
+
+  // AI operations - strict due to compute cost
+  ai: new RateLimiter('ai', {
+    maxRequests: 10,     // 10 AI requests
+    windowMs: 60 * 1000, // per minute
+  }),
 };
 
 // Helper to get client IP from request
@@ -135,6 +153,25 @@ export function getClientIP(request: Request): string {
 
   // Fallback
   return 'unknown';
+}
+
+/**
+ * Check rate limit and return response if exceeded
+ * @returns Response if rate limited, null if allowed
+ */
+export function checkRateLimit(
+  request: Request,
+  limiter: RateLimiter = rateLimiters.api,
+  identifier?: string
+): Response | null {
+  const key = identifier || getClientIP(request);
+  const result = limiter.check(key);
+
+  if (!result.allowed) {
+    return rateLimitResponse(result.resetAt);
+  }
+
+  return null;
 }
 
 // Utility function to create rate limit response

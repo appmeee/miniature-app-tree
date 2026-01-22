@@ -10,6 +10,7 @@ import {
   differenceInMinutes
 } from 'date-fns'
 import { usePerformance } from '@/hooks/use-performance'
+import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -54,6 +55,7 @@ import {
   SignalIcon,
 } from '@/components/icons/channel-icons'
 import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
+import { SplitInboxTabs, useSplitInbox } from '@/components/inbox/split-inbox-tabs'
 
 // Translation function type for time formatting
 type TimeTranslator = (key: string, params?: Record<string, string | number>) => string
@@ -233,6 +235,17 @@ export const Inbox = React.memo(function Inbox({
   const [activeFilter, setActiveFilter] = React.useState<'all' | 'unread' | 'priority' | 'archived'>('all')
   const [hideEmpty, setHideEmpty] = React.useState(true) // Hide conversations with no messages by default
 
+  // Split inbox tabs
+  const {
+    sections: inboxSections,
+    activeSection,
+    setActiveSection,
+    fetchSections,
+    reorderSections,
+    toggleVisibility: toggleSectionVisibility,
+    deleteSection,
+  } = useSplitInbox()
+
   // Track locally marked-as-read conversations (persists until page reload)
   const locallyReadIdsRef = React.useRef<Set<string>>(new Set())
 
@@ -242,6 +255,7 @@ export const Inbox = React.memo(function Inbox({
 
   useEffect(() => {
     fetchMessages()
+    fetchSections()
   }, [])
 
   const fetchMessages = async () => {
@@ -964,6 +978,9 @@ export const Inbox = React.memo(function Inbox({
 
   // Keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent, index: number, message: UnifiedMessage) => {
+    // Don't process keyboard shortcuts when a modal/popover/menu is open
+    if (isOverlayOpen()) return
+
     switch (e.key) {
       case 'Enter':
       case ' ':
@@ -990,11 +1007,19 @@ export const Inbox = React.memo(function Inbox({
     }
   }, [filteredMessages.length, markAsRead, onSelectConversation, toggleStar, toggleArchive])
 
-  // Focus management
+  // Focus management with scroll into view
   useEffect(() => {
     if (focusedIndex >= 0) {
       const element = document.querySelector(`[data-message-index="${focusedIndex}"]`) as HTMLElement
-      element?.focus()
+      if (element) {
+        element.focus()
+        // Scroll the focused item into view smoothly
+        element.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'nearest',
+        })
+      }
     }
   }, [focusedIndex])
 
@@ -1117,6 +1142,18 @@ export const Inbox = React.memo(function Inbox({
           </div>
         </div>
       </header>
+
+      {/* Split Inbox Tabs */}
+      {inboxSections.length > 0 && (
+        <SplitInboxTabs
+          sections={inboxSections}
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+          onReorder={reorderSections}
+          onToggleVisibility={toggleSectionVisibility}
+          onDeleteSection={deleteSection}
+        />
+      )}
 
       {/* Message List */}
       <ScrollArea className="flex-1">

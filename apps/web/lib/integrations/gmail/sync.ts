@@ -2,6 +2,8 @@ import { GmailClient, GmailMessage } from './client';
 import { prisma } from '@/lib/db/prisma';
 import { MessageDirection, ChannelType } from '@prisma/client';
 import { auditLogger } from '@/lib/monitoring/audit-logger';
+import { classifyEmail, isConfidentClassification, type EmailCategory } from '@/lib/ai/email-classifier';
+import { addLabelToConversation, getUserLabels, createLabel } from '@/lib/labels';
 
 interface SyncResult {
   synced: number;
@@ -101,6 +103,11 @@ export class GmailSyncService {
             await this.saveMessage(gmailMessage, channel, conversationMap, userEmail);
             result.synced++;
             saved = true;
+
+            // Apply AI auto-labeling if enabled
+            await this.applyAutoLabels(gmailMessage, channel, this.userId).catch(err => {
+              console.error('[Gmail] Auto-labeling failed:', err);
+            });
           } catch (error) {
             const isTimeout = error instanceof Error &&
               (error.message.includes('timeout') || error.message.includes('connect'));
@@ -219,6 +226,110 @@ export class GmailSyncService {
         },
       }),
     ]);
+  }
+
+  /**
+   * Apply AI auto-labeling to a Gmail message if enabled in user preferences
+   */
+  private async applyAutoLabels(
+    gmailMessage: GmailMessage,
+    channel: { id: string },
+    userId: string
+  ): Promise<void> {
+    // Check user preferences for auto-labeling
+    const preferences = await prisma.userPreferences.findUnique({
+      where: { userId },
+    });
+
+    // Skip if auto-labels are disabled
+    if (!preferences?.autoLabelsEnabled) {
+      return;
+    }
+
+    // Get enabled categories from preferences
+    const enabledCategories: Record<EmailCategory, boolean> = {
+      Marketing: preferences.autoLabelMarketing,
+      News: preferences.autoLabelNews,
+      Pitch: preferences.autoLabelPitch,
+      Social: preferences.autoLabelSocial,
+    };
+
+    // Skip if no categories are enabled
+    if (!Object.values(enabledCategories).some(Boolean)) {
+      return;
+    }
+
+    // Classify the email using AI
+    const classification = await classifyEmail({
+      subject: gmailMessage.subject,
+      body: gmailMessage.body || gmailMessage.snippet,
+      sender: gmailMessage.from,
+    });
+
+    // Skip if not a confident classification or category is null
+    if (!isConfidentClassification(classification) || !classification.category) {
+      return;
+    }
+
+    // Skip if this category is not enabled
+    if (!enabledCategories[classification.category]) {
+      return;
+    }
+
+    // Find or create the label for this category
+    const labelName = classification.category;
+    const labelColors: Record<EmailCategory, string> = {
+      Marketing: '#f59e0b', // amber
+      News: '#3b82f6', // blue
+      Pitch: '#8b5cf6', // violet
+      Social: '#10b981', // emerald
+    };
+
+    let label = (await getUserLabels(userId)).find(
+      l => l.name.toLowerCase() === labelName.toLowerCase()
+    );
+
+    if (!label) {
+      // Create the label if it doesn't exist
+      label = await createLabel(userId, {
+        name: labelName,
+        color: labelColors[classification.category],
+      });
+    }
+
+    // Find the conversation for this message
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        channelId: channel.id,
+        externalId: gmailMessage.threadId,
+      },
+      select: { id: true },
+    });
+
+    if (!conversation) {
+      console.warn('[Gmail] Conversation not found for auto-labeling:', gmailMessage.threadId);
+      return;
+    }
+
+    // Apply the label to the conversation
+    await addLabelToConversation(conversation.id, label.id, userId);
+
+    // Update the message with AI processing metadata
+    await prisma.message.updateMany({
+      where: {
+        channelId: channel.id,
+        externalId: gmailMessage.id,
+      },
+      data: {
+        aiProcessedAt: new Date(),
+        aiCategory: classification.category,
+      },
+    });
+
+    console.log(
+      `[Gmail] Auto-labeled message "${gmailMessage.subject}" as ${classification.category} ` +
+      `(confidence: ${(classification.confidence * 100).toFixed(0)}%)`
+    );
   }
 
   /**

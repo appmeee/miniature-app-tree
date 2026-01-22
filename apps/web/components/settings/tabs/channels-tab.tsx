@@ -9,6 +9,8 @@ import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import type { BridgeType } from '@/lib/matrix/client'
 import { IntegrationsModal } from '@/components/integrations/integrations-modal'
+import { ContactSyncStatus } from '@/components/contacts/contact-sync-status'
+import { Separator } from '@/components/ui/separator'
 import { availableChannels } from '../constants'
 
 export function ChannelsTab() {
@@ -205,6 +207,17 @@ export function ChannelsTab() {
             )
           })}
         </div>
+      </div>
+
+      <Separator className="my-6" />
+
+      {/* Contact Sync Section */}
+      <div>
+        <h3 className="text-lg font-medium mb-4">Contact Sync</h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          Keep your contacts synchronized across all connected platforms.
+        </p>
+        <ContactSyncStatus />
       </div>
 
       {/* Integrations Modal for connecting channels */}

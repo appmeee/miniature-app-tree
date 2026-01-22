@@ -5,6 +5,25 @@
  * 1. Ollama (primary) - Local LLM via OpenAI-compatible API
  * 2. Gemini (fallback) - Google's Gemini Flash
  * 3. OpenAI (fallback) - OpenAI GPT models
+ *
+ * Model Speed Reference:
+ * ┌──────────────────────┬─────────────┬─────────────┐
+ * │ Model                │ Response    │ Quality     │
+ * ├──────────────────────┼─────────────┼─────────────┤
+ * │ qwen3-vl:30b         │ ~60-90s     │ Excellent   │
+ * │ qwen2.5:14b          │ ~20-40s     │ Very Good   │
+ * │ qwen2.5:7b           │ ~10-20s     │ Good        │
+ * │ llama3.2:3b          │ ~5-10s      │ Adequate    │
+ * │ gemini-2.5-flash     │ ~2-4s       │ Very Good   │
+ * │ gpt-4o-mini          │ ~2-4s       │ Very Good   │
+ * └──────────────────────┴─────────────┴─────────────┘
+ *
+ * Configuration:
+ * - AI_PROVIDER: 'ollama' | 'gemini' | 'openai' (forces specific provider)
+ * - OLLAMA_MODEL: Model name for Ollama (default: qwen3-vl:30b)
+ * - OLLAMA_BASE_URL: Ollama API URL (default: http://localhost:11434/v1)
+ *
+ * For faster local dev, set: OLLAMA_MODEL=qwen2.5:7b
  */
 
 import OpenAI from 'openai';
@@ -24,7 +43,7 @@ export interface AICompletionResult {
 }
 
 // Lazy-loaded clients to reduce bundle size
-let ollamaClient: OpenAI | null = null;
+// Note: Ollama uses native fetch API in generateWithOllama, not OpenAI SDK
 let openaiClient: OpenAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 
@@ -42,21 +61,6 @@ async function isOllamaAvailable(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/**
- * Get Ollama client (uses OpenAI SDK with custom base URL)
- */
-function getOllamaClient(): OpenAI {
-  if (ollamaClient) return ollamaClient;
-
-  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
-  ollamaClient = new OpenAI({
-    baseURL: baseUrl,
-    apiKey: 'ollama', // Ollama doesn't require a real API key
-  });
-
-  return ollamaClient;
 }
 
 /**
@@ -90,23 +94,51 @@ async function getGeminiModel(): Promise<import('@google/generative-ai').Generat
 
 /**
  * Generate completion using Ollama
+ *
+ * Uses native Ollama API to handle models with "thinking" mode (qwen3-vl)
+ * that put their response in a separate field.
  */
 async function generateWithOllama(
   prompt: string,
   options: AICompletionOptions = {}
 ): Promise<string> {
-  const client = getOllamaClient();
+  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
+  const ollamaUrl = baseUrl.replace('/v1', '');
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 2048,
-    ...(options.jsonMode && { response_format: { type: 'json_object' } }),
+  // Use native Ollama API to access thinking field for reasoning models
+  const response = await fetch(`${ollamaUrl}/api/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      prompt,
+      stream: false,
+      options: {
+        temperature: options.temperature ?? 0.7,
+        num_predict: options.maxTokens ?? 2048,
+      },
+      ...(options.jsonMode && { format: 'json' }),
+    }),
   });
 
-  return response.choices[0]?.message?.content || '';
+  if (!response.ok) {
+    throw new Error(`Ollama request failed: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+
+  // qwen3-vl and other thinking models put response in "thinking" field
+  // Check both fields to handle different model behaviors
+  const content = data.response || data.thinking || '';
+
+  console.log(`[AI Provider] Ollama response (model: ${model}):`, {
+    hasResponse: !!data.response,
+    hasThinking: !!data.thinking,
+    contentLength: content.length,
+  });
+
+  return content;
 }
 
 /**
