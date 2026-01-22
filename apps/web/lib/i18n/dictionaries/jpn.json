@@ -71,6 +71,14 @@
         "mobile": "モバイル"
     },
     "landing": {
+        "nav": {
+            "pricing": "料金",
+            "status": "ステータス",
+            "github": "GitHub",
+            "signIn": "ログイン",
+            "download": "ダウンロード",
+            "downloadApp": "アプリをダウンロード"
+        },
         "hero": {
             "title": "すべてのメッセージを一つの受信トレイで",
             "subtitle": "Discord、Slack、Gmail、iMessageなどを接続。アプリの切り替えをやめて、生活を楽しもう。",
@@ -103,10 +111,27 @@
             "oneInboxDesc": "AppMeeeがすべての会話を一か所に集約。大切なことを見逃しません。",
             "platforms": "お気に入りのプラットフォームを接続"
         },
+        "demo": {
+            "badge": "実際にご覧ください",
+            "title": "AIの動作を",
+            "titleHighlight": "ご覧ください",
+            "description": "AppMeeeがメッセージを統合し、スマート返信を自動的に提案する様子をご覧ください。"
+        },
+        "desktop": {
+            "welcome": "AppMeeeへようこそ",
+            "tagline": "統合メッセージングコマンドセンター。すべての会話を美しく強力な受信トレイに接続します。",
+            "createAccount": "アカウントを作成"
+        },
         "cta": {
             "availableOn": "macOSで利用可能",
             "downloadFor": "{{platform}}版をダウンロード",
             "tryWeb": "Web版を試す"
+        },
+        "footer": {
+            "copyright": "{{year}} AppMeee Inc.",
+            "copyrightDesktop": "{{year}} AppMeee Desktop",
+            "privacy": "プライバシー",
+            "terms": "利用規約"
         }
     },
     "auth": {
@@ -562,5 +587,143 @@
     "footer": {
         "copyright": "© {{year}} AppMeee. All rights reserved.",
         "madeWith": "Made with ❤️"
+    },
+    "pricing": {
+        "hero": {
+            "badge": "メール + メッセージング、統合",
+            "title": "すべてのコミュニケーションを",
+            "titleHighlight": "一つの受信箱で",
+            "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp—すべてを一箇所で。AI優先順位付けとスマート返信をすべてのプランに含む。"
+        },
+        "billing": {
+            "monthly": "月額",
+            "yearly": "年額",
+            "discount": "-30%",
+            "saveYearly": "年間{{percentage}}%節約",
+            "billedYearly": "年額${{amount}}請求",
+            "perMonth": "/月"
+        },
+        "plans": {
+            "free": "無料",
+            "custom": "カスタム",
+            "contactSales": "営業に問い合わせ",
+            "getStartedFree": "無料で始める",
+            "comingSoon": "近日公開",
+            "releaseDate": "3月頃リリース予定(?)"
+        },
+        "trustBadges": {
+            "encrypted": {
+                "label": "E2E暗号化",
+                "desc": "データはプライベートに保護"
+            },
+            "realtime": {
+                "label": "リアルタイム",
+                "desc": "即座のメッセージ同期"
+            },
+            "ai": {
+                "label": "AIネイティブ",
+                "desc": "スマート自動化を内蔵"
+            },
+            "zdr": {
+                "label": "ZDRポリシー",
+                "desc": "データ保持ゼロ"
+            }
+        },
+        "comparison": {
+            "title": "すべての機能を比較",
+            "subtitle": "各プランに含まれるもの",
+            "features": "機能",
+            "soon": "近日",
+            "unlimited": "無制限"
+        },
+        "categories": {
+            "platformConnections": "プラットフォーム接続",
+            "messaging": "メッセージング",
+            "calendarScheduling": "カレンダーとスケジュール",
+            "email": "メール (Gmail と Outlook)",
+            "aiFeatures": "AI機能",
+            "dataHistory": "データと履歴",
+            "teamIntegrations": "チームと統合",
+            "desktopApp": "デスクトップアプリ",
+            "support": "サポート"
+        },
+        "features": {
+            "totalConnections": "合計接続数",
+            "accountsPerPlatform": "プラットフォームごとのアカウント",
+            "discordServers": "Discordサーバー",
+            "discordAccounts": "Discordアカウント",
+            "whatsappAccounts": "WhatsAppアカウント",
+            "signalAccounts": "Signalアカウント",
+            "imessage": "iMessage (macOSのみ)",
+            "slackWorkspaces": "Slackワークスペース",
+            "teamsAccounts": "Teamsアカウント",
+            "googleMessages": "Googleメッセージ",
+            "googleVoice": "Google Voice",
+            "linkedinMessaging": "LinkedInメッセージ",
+            "googleCalendar": "Googleカレンダー",
+            "calcom": "Cal.com",
+            "meetingScheduling": "受信箱から会議をスケジュール",
+            "calendarAvailability": "返信にカレンダー空き状況",
+            "unifiedEmailInbox": "統合メール受信箱",
+            "unifiedSearch": "アカウント横断統合検索",
+            "autoLabels": "自動ラベルとスマート分類",
+            "autoArchive": "自動アーカイブとリマインダー",
+            "splitInbox": "分割受信箱ビュー",
+            "snooze": "スヌーズとフォローアップリマインダー",
+            "sendLater": "後で送信 / スケジュール",
+            "emailTemplates": "メールテンプレートとスニペット",
+            "readReceipts": "開封確認と開封追跡",
+            "oneClickUnsubscribe": "ワンクリック購読解除",
+            "threadSummarization": "スレッド要約 (AI)",
+            "smartBcc": "スマートBCC追跡",
+            "aiAnalysesPerDay": "1日あたりのAI分析",
+            "smartRepliesPerDay": "1日あたりのスマート返信",
+            "autoReply": "自動返信",
+            "conversationSummaries": "会話の要約",
+            "customRulesFilters": "カスタムルールとフィルター",
+            "messageHistory": "メッセージ履歴",
+            "discordSyncHistory": "Discord同期履歴",
+            "teamMembers": "チームメンバー",
+            "webhooks": "Webhook (n8n, Zapier)",
+            "apiAccess": "APIアクセス",
+            "ssoSaml": "SSO/SAML",
+            "onPremise": "オンプレミス展開",
+            "premiumThemes": "プレミアムテーマ",
+            "customAccentColors": "カスタムアクセントカラー",
+            "focusMode": "フォーカスモード",
+            "messageScheduling": "メッセージスケジュール",
+            "messageTemplates": "メッセージテンプレート",
+            "quickComposeHotkey": "クイック作成ホットキー",
+            "multiWindowMode": "マルチウィンドウモード",
+            "prioritySync": "優先同期",
+            "communitySupport": "コミュニティサポート",
+            "emailSupport": "メールサポート",
+            "prioritySupport": "優先サポート",
+            "dedicatedAccountManager": "専任アカウントマネージャー",
+            "customSlas": "カスタムSLA",
+            "featurePrioritization": "機能優先化"
+        },
+        "timeValues": {
+            "30days": "30日間",
+            "90days": "90日間",
+            "1year": "1年間",
+            "7days": "7日間"
+        },
+        "cta": {
+            "title": "コミュニケーションを一元化する準備はできましたか？",
+            "subtitle": "Gmail、Outlook、Slack、メッセージアプリの切り替えをやめましょう。すべてを一つのインテリジェントな受信箱で。",
+            "startFreeTrial": "無料トライアルを開始",
+            "talkToSales": "営業担当に相談",
+            "disclaimer": "クレジットカード不要 • 14日間無料トライアル • いつでもキャンセル可能"
+        },
+        "nav": {
+            "signIn": "ログイン",
+            "getStarted": "始める"
+        },
+        "footer": {
+            "privacy": "プライバシー",
+            "terms": "利用規約",
+            "home": "ホーム"
+        }
     }
 }
