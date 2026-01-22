@@ -348,6 +348,9 @@ export function useKeyboardShortcutsDialog(): {
   // Register the ? shortcut to open the dialog
   useShortcut('general.help', () => setIsOpen(true))
 
+  // Register Cmd+L shortcut to open the dialog
+  useShortcut('general.shortcuts', () => setIsOpen(true))
+
   return {
     isOpen,
     open: () => setIsOpen(true),

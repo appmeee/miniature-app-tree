@@ -1007,11 +1007,19 @@ export const Inbox = React.memo(function Inbox({
     }
   }, [filteredMessages.length, markAsRead, onSelectConversation, toggleStar, toggleArchive])
 
-  // Focus management
+  // Focus management with scroll into view
   useEffect(() => {
     if (focusedIndex >= 0) {
       const element = document.querySelector(`[data-message-index="${focusedIndex}"]`) as HTMLElement
-      element?.focus()
+      if (element) {
+        element.focus()
+        // Scroll the focused item into view smoothly
+        element.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'nearest',
+        })
+      }
     }
   }, [focusedIndex])
 
