@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface FaceTimePermissions {
   camera: boolean;
@@ -60,7 +61,7 @@ export function useFaceTime() {
   const createLink = useCallback(async (): Promise<string | null> => {
     const api = window.electronAPI?.facetime;
     if (!api) {
-      setError('FaceTime not available');
+      setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
       return null;
     }
 
@@ -72,11 +73,11 @@ export function useFaceTime() {
       if (result.success && result.link) {
         return result.link;
       } else {
-        setError(result.error || 'Failed to create FaceTime link');
+        setError(result.error || HOOK_ERROR_CODES.FACETIME.CREATE_LINK_FAILED);
         return null;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return null;
     } finally {
@@ -88,7 +89,7 @@ export function useFaceTime() {
   const startCall = useCallback(async (recipient: string, video = true): Promise<boolean> => {
     const api = window.electronAPI?.facetime;
     if (!api) {
-      setError('FaceTime not available');
+      setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
       return false;
     }
 
@@ -98,12 +99,12 @@ export function useFaceTime() {
     try {
       const result = await api.startCall(recipient, video);
       if (!result.success) {
-        setError(result.error || 'Failed to start FaceTime call');
+        setError(result.error || HOOK_ERROR_CODES.FACETIME.START_CALL_FAILED);
         return false;
       }
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return false;
     } finally {
@@ -197,7 +198,7 @@ export function useFaceTime() {
   const acceptCall = useCallback(async (callId: string): Promise<boolean> => {
     const api = window.electronAPI?.facetime;
     if (!api) {
-      setError('FaceTime not available');
+      setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
       return false;
     }
 
@@ -207,13 +208,13 @@ export function useFaceTime() {
     try {
       const result = await api.acceptCall(callId);
       if (!result.success) {
-        setError(result.error || 'Failed to accept call');
+        setError(result.error || HOOK_ERROR_CODES.FACETIME.ACCEPT_CALL_FAILED);
         return false;
       }
       setIncomingCall(null);
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return false;
     } finally {
@@ -225,7 +226,7 @@ export function useFaceTime() {
   const declineCall = useCallback(async (callId: string): Promise<boolean> => {
     const api = window.electronAPI?.facetime;
     if (!api) {
-      setError('FaceTime not available');
+      setError(HOOK_ERROR_CODES.FACETIME.NOT_AVAILABLE);
       return false;
     }
 
@@ -235,13 +236,13 @@ export function useFaceTime() {
     try {
       const result = await api.declineCall(callId);
       if (!result.success) {
-        setError(result.error || 'Failed to decline call');
+        setError(result.error || HOOK_ERROR_CODES.FACETIME.DECLINE_CALL_FAILED);
         return false;
       }
       setIncomingCall(null);
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       return false;
     } finally {

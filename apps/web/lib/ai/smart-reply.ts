@@ -179,7 +179,7 @@ export class SmartReplyService {
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
       const responseText = await complete(fullPrompt, {
         temperature: 0.7,
-        maxTokens: 2048,
+        maxTokens: 768,
         jsonMode: true,
       });
 
@@ -189,26 +189,35 @@ export class SmartReplyService {
         const parsed = JSON.parse(responseText);
         const suggestionsArray = parsed.replies || [parsed];
 
-        for (let i = 0; i < suggestionsArray.length; i++) {
-          const suggestion = suggestionsArray[i];
-          if (!suggestion.reply) continue;
+        // Filter valid suggestions first
+        const validSuggestions = suggestionsArray.filter(
+          (s: { reply?: string; confidence?: number; reasoning?: string }) => s.reply
+        );
 
-          // Save to database
-          const smartReply = await prisma.smartReply.create({
-            data: {
-              userId,
-              messageId,
-              suggestion: suggestion.reply,
-              confidence: suggestion.confidence || 0.8,
-            },
+        if (validSuggestions.length > 0) {
+          // Batch insert all replies in a single database operation
+          const createdReplies = await prisma.smartReply.createManyAndReturn({
+            data: validSuggestions.map(
+              (s: { reply: string; confidence?: number }) => ({
+                userId,
+                messageId,
+                suggestion: s.reply,
+                confidence: s.confidence || 0.8,
+              })
+            ),
           });
 
-          replies.push({
-            id: smartReply.id,
-            suggestion: suggestion.reply,
-            confidence: suggestion.confidence || 0.8,
-            reasoning: suggestion.reasoning,
-          });
+          // Map created replies back with reasoning from original suggestions
+          for (let i = 0; i < createdReplies.length; i++) {
+            const createdReply = createdReplies[i];
+            const originalSuggestion = validSuggestions[i];
+            replies.push({
+              id: createdReply.id,
+              suggestion: createdReply.suggestion,
+              confidence: createdReply.confidence,
+              reasoning: originalSuggestion.reasoning,
+            });
+          }
         }
       } catch (error) {
         console.error('Error parsing AI response:', error);
@@ -389,7 +398,7 @@ Important guidelines:
       const fullPrompt = `${this.getSystemPrompt(options)}\n\n${prompt}`;
       const responseText = await complete(fullPrompt, {
         temperature: 0.7,
-        maxTokens: 2048,
+        maxTokens: 768,
         jsonMode: true,
       });
 

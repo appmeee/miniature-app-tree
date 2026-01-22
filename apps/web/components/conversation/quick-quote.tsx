@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import {
   Tooltip,
   TooltipContent,
@@ -113,6 +114,7 @@ export function QuickQuote({
   minSelectionLength = 5,
   className,
 }: QuickQuoteProps) {
+  const { t } = useTranslation();
   const [isMounted, setIsMounted] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
   const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
@@ -245,11 +247,11 @@ export function QuickQuote({
                   onClick={handleQuote}
                 >
                   <CuteReplyIcon className="h-4 w-4" />
-                  Quote
+                  {t('conversation.quickQuote.quote')}
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                Quote selection and reply
+                {t('conversation.quickQuote.quoteAndReply')}
                 <kbd className="ml-2 px-1.5 py-0.5 rounded bg-muted text-[10px]">
                   {navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Shift+Q
                 </kbd>
@@ -276,7 +278,7 @@ export function QuickQuote({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                {copied ? 'Copied!' : 'Copy text'}
+                {copied ? t('conversation.quickQuote.copied') : t('conversation.quickQuote.copyText')}
               </TooltipContent>
             </Tooltip>
 
@@ -293,7 +295,7 @@ export function QuickQuote({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                Dismiss
+                {t('conversation.quickQuote.dismiss')}
                 <kbd className="ml-2 px-1.5 py-0.5 rounded bg-muted text-[10px]">
                   Esc
                 </kbd>

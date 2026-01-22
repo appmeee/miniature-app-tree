@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { CuteArrowLeftIcon } from '@/components/icons/cute-icons';
 import { AppLogo } from '@/components/icons/app-logo';
+import { useTranslation } from '@/lib/i18n';
 
 export default function PrivacyPage() {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a1a1a] dark:via-[#0d1515] dark:to-[#0a1212] text-slate-900 dark:text-white">
       {/* Header */}
@@ -12,15 +15,15 @@ export default function PrivacyPage() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white transition-colors">
             <CuteArrowLeftIcon className="h-4 w-4" />
-            <span className="text-sm">Back to AppMeee</span>
+            <span className="text-sm">{t('legal.backToApp')}</span>
           </Link>
           <AppLogo size="sm" />
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-16">
-        <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-slate-500 dark:text-gray-400 mb-12">Last updated: December 2025</p>
+        <h1 className="text-4xl font-bold mb-2">{t('legal.privacy.title')}</h1>
+        <p className="text-slate-500 dark:text-gray-400 mb-12">{t('legal.privacy.lastUpdated', { date: 'December 2025' })}</p>
 
         <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
           <section>

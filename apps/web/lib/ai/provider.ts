@@ -47,18 +47,34 @@ export interface AICompletionResult {
 let openaiClient: OpenAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 
+// Ollama availability cache (30-second TTL)
+let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null = null;
+const OLLAMA_CACHE_TTL_MS = 30000;
+
 /**
  * Check if Ollama is available by testing the connection
+ * Results are cached for 30 seconds to avoid repeated network requests
  */
 async function isOllamaAvailable(): Promise<boolean> {
+  // Return cached result if still valid
+  if (
+    ollamaAvailabilityCache &&
+    Date.now() - ollamaAvailabilityCache.timestamp < OLLAMA_CACHE_TTL_MS
+  ) {
+    return ollamaAvailabilityCache.available;
+  }
+
   const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
   try {
     const response = await fetch(baseUrl.replace('/v1', '/api/tags'), {
       method: 'GET',
       signal: AbortSignal.timeout(2000), // 2 second timeout
     });
-    return response.ok;
+    const available = response.ok;
+    ollamaAvailabilityCache = { available, timestamp: Date.now() };
+    return available;
   } catch {
+    ollamaAvailabilityCache = { available: false, timestamp: Date.now() };
     return false;
   }
 }
@@ -92,11 +108,12 @@ async function getGeminiModel(): Promise<import('@google/generative-ai').Generat
   return geminiModel;
 }
 
+// Ollama generation timeout (120 seconds)
+const OLLAMA_GENERATION_TIMEOUT_MS = 120000;
+
 /**
  * Generate completion using Ollama
- *
- * Uses native Ollama API to handle models with "thinking" mode (qwen3-vl)
- * that put their response in a separate field.
+ * Includes 120-second timeout to prevent indefinite hangs
  */
 async function generateWithOllama(
   prompt: string,
@@ -106,39 +123,33 @@ async function generateWithOllama(
   const ollamaUrl = baseUrl.replace('/v1', '');
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
-  // Use native Ollama API to access thinking field for reasoning models
-  const response = await fetch(`${ollamaUrl}/api/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      prompt,
-      stream: false,
-      options: {
+  // Create abort controller for timeout
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, OLLAMA_GENERATION_TIMEOUT_MS);
+
+  try {
+    const response = await client.chat.completions.create(
+      {
+        model,
+        messages: [{ role: 'user', content: prompt }],
         temperature: options.temperature ?? 0.7,
-        num_predict: options.maxTokens ?? 2048,
+        max_tokens: options.maxTokens ?? 2048,
+        ...(options.jsonMode && { response_format: { type: 'json_object' } }),
       },
-      ...(options.jsonMode && { format: 'json' }),
-    }),
-  });
+      { signal: abortController.signal }
+    );
 
-  if (!response.ok) {
-    throw new Error(`Ollama request failed: ${response.statusText}`);
+    return response.choices[0]?.message?.content || '';
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(`Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data = await response.json();
-
-  // qwen3-vl and other thinking models put response in "thinking" field
-  // Check both fields to handle different model behaviors
-  const content = data.response || data.thinking || '';
-
-  console.log(`[AI Provider] Ollama response (model: ${model}):`, {
-    hasResponse: !!data.response,
-    hasThinking: !!data.thinking,
-    contentLength: content.length,
-  });
-
-  return content;
 }
 
 /**

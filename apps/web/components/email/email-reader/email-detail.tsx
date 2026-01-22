@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import DOMPurify from 'dompurify'
 import { cn, isHtmlContent } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
 import {
   CuteReplyIcon,
@@ -46,6 +47,7 @@ export function EmailReader({
   onDelete,
   onSendReply,
 }: EmailReaderProps) {
+  const { t } = useTranslation()
   const [isReplying, setIsReplying] = useState(false)
   const [replyMode, setReplyMode] = useState<'reply' | 'reply-all' | 'forward'>('reply')
   const [replyText, setReplyText] = useState('')
@@ -61,7 +63,7 @@ export function EmailReader({
     setSendError(null)
 
     if (!onSendReply) {
-      setSendError('Send functionality not configured')
+      setSendError(t('email.reader.sendFunctionalityNotConfigured'))
       return
     }
 
@@ -82,10 +84,10 @@ export function EmailReader({
         setReplyText('')
         setIsReplying(false)
       } else {
-        setSendError(result.error || 'Failed to send message')
+        setSendError(result.error || t('email.reader.failedToSendMessage'))
       }
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Failed to send message')
+      setSendError(err instanceof Error ? err.message : t('email.reader.failedToSendMessage'))
     } finally {
       setIsSending(false)
     }
@@ -124,17 +126,17 @@ export function EmailReader({
   const getReplyRecipientLabel = () => {
     switch (replyMode) {
       case 'reply':
-        return `Reply to ${email.from.name}`
+        return t('email.reader.replyTo', { name: email.from.name })
       case 'reply-all': {
         const recipients = [email.from.name]
         if (email.to) recipients.push(...email.to.slice(0, 2))
         if (email.cc) recipients.push(...email.cc.slice(0, 1))
         const displayRecipients = recipients.slice(0, 3).join(', ')
         const hasMore = recipients.length > 3
-        return `Reply all to ${displayRecipients}${hasMore ? '...' : ''}`
+        return t('email.reader.replyAllTo', { names: `${displayRecipients}${hasMore ? '...' : ''}` })
       }
       case 'forward':
-        return 'Forward to...'
+        return t('email.reader.forwardTo')
       default:
         return ''
     }
@@ -149,18 +151,18 @@ export function EmailReader({
           className="flex items-center gap-2 text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white transition-colors text-sm font-mono"
         >
           <CuteArrowLeftIcon className="w-4 h-4" />
-          Back
+          {t('email.reader.back')}
         </button>
 
         <div className="flex items-center gap-1">
           <ActionButton
             icon={<CuteStarIcon className={cn("w-5 h-5", email.isStarred && "fill-amber-400 text-amber-400")} />}
-            label="Star"
+            label={t('email.reader.star')}
             shortcut="s"
             onClick={onStar}
           />
-          <ActionButton icon={<CuteArchiveIcon className="w-5 h-5" />} label="Archive" shortcut="e" onClick={onArchive} />
-          <ActionButton icon={<CuteTrashIcon className="w-5 h-5" />} label="Delete" shortcut="#" onClick={onDelete} />
+          <ActionButton icon={<CuteArchiveIcon className="w-5 h-5" />} label={t('email.reader.archive')} shortcut="e" onClick={onArchive} />
+          <ActionButton icon={<CuteTrashIcon className="w-5 h-5" />} label={t('email.reader.delete')} shortcut="#" onClick={onDelete} />
         </div>
       </div>
 
@@ -174,7 +176,7 @@ export function EmailReader({
             </h1>
             {email.messages && email.messages.length > 1 && (
               <span className="shrink-0 px-2 py-1 rounded-full bg-teal-500/10 text-teal-500 dark:text-teal-400 text-xs font-mono">
-                {email.messages.length} messages
+                {t('email.reader.messages', { count: email.messages.length })}
               </span>
             )}
           </div>
@@ -204,7 +206,7 @@ export function EmailReader({
             <div className="mb-8 p-4 rounded-lg bg-teal-500/5 border border-teal-500/10">
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-xs font-mono uppercase tracking-wider text-teal-400/70">
-                  AI Summary
+                  {t('email.reader.aiSummary')}
                 </span>
               </div>
               <p className="text-sm text-white/60 leading-relaxed">
@@ -280,7 +282,7 @@ export function EmailReader({
           <div className="flex items-center gap-1 mb-4">
             <ReplyModeButton
               icon={<CuteReplyIcon className="w-4 h-4" />}
-              label="Reply"
+              label={t('email.reader.reply')}
               shortcut="r"
               isActive={replyMode === 'reply'}
               onClick={() => {
@@ -291,7 +293,7 @@ export function EmailReader({
             />
             <ReplyModeButton
               icon={<CuteReplyAllIcon className="w-4 h-4" />}
-              label="Reply All"
+              label={t('email.reader.replyAll')}
               shortcut="a"
               isActive={replyMode === 'reply-all'}
               onClick={() => {
@@ -302,7 +304,7 @@ export function EmailReader({
             />
             <ReplyModeButton
               icon={<CuteForwardIcon className="w-4 h-4" />}
-              label="Forward"
+              label={t('email.reader.forward')}
               shortcut="f"
               isActive={replyMode === 'forward'}
               onClick={() => {
@@ -336,7 +338,7 @@ export function EmailReader({
                     ref={replyInputRef}
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Write your reply..."
+                    placeholder={t('email.reader.writeYourReply')}
                     className="w-full bg-transparent text-gray-900 dark:text-white/90 placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none resize-none text-sm leading-relaxed min-h-[100px]"
                     style={{
                       fontFamily: "'IBM Plex Serif', Georgia, serif",
@@ -356,10 +358,10 @@ export function EmailReader({
                   )}
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200 dark:border-white/5">
                     <div className="flex items-center gap-1">
-                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/70 transition-colors" title="Attach file">
+                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/70 transition-colors" title={t('email.actions.attachFile')}>
                         <CutePaperclipIcon className="w-4 h-4" />
                       </button>
-                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-teal-500 dark:hover:text-teal-400 transition-colors" title="AI assist">
+                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-teal-500 dark:hover:text-teal-400 transition-colors" title={t('email.actions.aiAssist')}>
                         <CuteSparklesIcon className="w-4 h-4" />
                       </button>
                     </div>
@@ -372,7 +374,7 @@ export function EmailReader({
                         disabled={isSending}
                         className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </button>
                       <button
                         onClick={handleSend}
@@ -390,10 +392,10 @@ export function EmailReader({
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                             </svg>
-                            Sending...
+                            {t('email.compose.sending')}
                           </span>
                         ) : (
-                          'Send'
+                          t('common.send')
                         )}
                       </button>
                     </div>
@@ -407,7 +409,7 @@ export function EmailReader({
                   }}
                   className="w-full text-left px-4 py-3 text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/60 transition-colors text-sm"
                 >
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-white/10 text-gray-700 dark:text-white/50 font-mono text-[10px] mx-1">r</kbd> to reply...
+                  {t('email.reader.pressRToReply')}
                 </button>
               )}
             </div>

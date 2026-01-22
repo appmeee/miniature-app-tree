@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface RecoveryKeyStatus {
   exists: boolean;
@@ -43,7 +44,7 @@ export function useRecoveryKeySync(): UseRecoveryKeySyncReturn {
           // Not logged in - silently return null
           return null;
         }
-        throw new Error('Failed to check recovery key status');
+        throw new Error(HOOK_ERROR_CODES.RECOVERY_KEY.CHECK_FAILED);
       }
 
       const data = await response.json();
@@ -55,7 +56,7 @@ export function useRecoveryKeySync(): UseRecoveryKeySyncReturn {
         createdAt: data.createdAt,
       };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       console.error('[RecoveryKeySync] Check failed:', message);
       return null;
@@ -86,14 +87,14 @@ export function useRecoveryKeySync(): UseRecoveryKeySyncReturn {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to save recovery key');
+        throw new Error(data.error || HOOK_ERROR_CODES.RECOVERY_KEY.SAVE_FAILED);
       }
 
       setServerKeyExists(true);
       console.log('[RecoveryKeySync] Recovery key saved to server');
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       console.error('[RecoveryKeySync] Save failed:', message);
       return false;
@@ -118,20 +119,20 @@ export function useRecoveryKeySync(): UseRecoveryKeySyncReturn {
 
       if (!response.ok) {
         if (response.status === 401) {
-          throw new Error('Invalid passphrase');
+          throw new Error(HOOK_ERROR_CODES.RECOVERY_KEY.INVALID_PASSPHRASE);
         }
         if (response.status === 404) {
-          throw new Error('No recovery key found on server');
+          throw new Error(HOOK_ERROR_CODES.RECOVERY_KEY.NOT_FOUND);
         }
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to retrieve recovery key');
+        throw new Error(data.error || HOOK_ERROR_CODES.RECOVERY_KEY.RETRIEVE_FAILED);
       }
 
       const data = await response.json();
       console.log('[RecoveryKeySync] Recovery key retrieved from server');
       return data.recoveryKey;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       console.error('[RecoveryKeySync] Retrieve failed:', message);
       return null;
@@ -151,14 +152,14 @@ export function useRecoveryKeySync(): UseRecoveryKeySyncReturn {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete recovery key');
+        throw new Error(HOOK_ERROR_CODES.RECOVERY_KEY.DELETE_FAILED);
       }
 
       setServerKeyExists(false);
       console.log('[RecoveryKeySync] Recovery key deleted from server');
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN;
       setError(message);
       console.error('[RecoveryKeySync] Delete failed:', message);
       return false;
