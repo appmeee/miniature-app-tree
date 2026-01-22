@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface BackgroundSyncOptions {
   /** Sync interval in milliseconds (default: 300000 = 5 minutes) */
@@ -56,7 +57,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
       if (!syncRes.ok) {
         const error = await syncRes.json();
         console.warn('[BackgroundSync] Gmail sync failed:', error);
-        return { success: false, error: error.error || 'Sync failed' };
+        return { success: false, error: error.error || HOOK_ERROR_CODES.SYNC.FAILED };
       }
 
       const data = await syncRes.json();
@@ -76,7 +77,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
       if (!res.ok) {
         const error = await res.json();
         console.warn('[BackgroundSync] Contacts sync failed:', error);
-        return { success: false, error: error.error || 'Sync failed' };
+        return { success: false, error: error.error || HOOK_ERROR_CODES.SYNC.FAILED };
       }
 
       const data = await res.json();

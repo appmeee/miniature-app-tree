@@ -20,8 +20,10 @@ import {
 } from '@/components/icons/cute-icons'
 import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
+import { useTranslation } from '@/lib/i18n'
 
 function SignInForm() {
+  const { t } = useTranslation()
   const searchParams = useSearchParams()
   const router = useRouter()
   const callbackUrl = searchParams.get('callbackUrl') || '/app'
@@ -39,13 +41,11 @@ function SignInForm() {
       id: 'google',
       name: 'Google',
       icon: GmailIcon,
-      description: 'Sign in with your Google account'
     },
     {
       id: 'discord',
       name: 'Discord',
       icon: DiscordIcon,
-      description: 'Sign in with your Discord account'
     }
   ]
 
@@ -68,13 +68,13 @@ function SignInForm() {
       })
 
       if (result?.error) {
-        setAuthError('Invalid email or password. Please try again.')
+        setAuthError(t('auth.errors.invalidCredentials'))
         setIsLoading(false)
       } else if (result?.ok) {
         router.push(callbackUrl)
       }
-    } catch (error) {
-      setAuthError('An error occurred. Please try again.')
+    } catch {
+      setAuthError(t('auth.errors.generic'))
       setIsLoading(false)
     }
   }
@@ -116,10 +116,10 @@ function SignInForm() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
-                Welcome Back
+                {t('auth.signIn.title')}
               </h1>
               <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
-                Your AI assistant is ready to handle your messages
+                {t('auth.signIn.subtitle')}
               </p>
             </div>
           </div>
@@ -132,8 +132,8 @@ function SignInForm() {
                 <CuteAlertIcon className="h-4 w-4" />
                 <AlertDescription>
                   {authError || (error === 'SessionExpired'
-                    ? 'Your session has expired. Please sign in again.'
-                    : 'An error occurred during sign in. Please try again.')}
+                    ? t('auth.errors.sessionExpired')
+                    : t('auth.errors.signInError'))}
                 </AlertDescription>
               </Alert>
             )}
@@ -142,10 +142,10 @@ function SignInForm() {
             <Alert className="bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800">
               <CuteLockIcon className="h-4 w-4 text-teal-600 dark:text-teal-400" />
               <AlertDescription className="text-sm text-teal-800 dark:text-teal-200">
-                <strong>Zero Trust Security</strong>
+                <strong>{t('auth.security.zeroTrust')}</strong>
                 <br />
                 <span className="text-teal-600 dark:text-teal-400">
-                  All sessions are continuously verified for your security.
+                  {t('auth.security.zeroTrustDesc')}
                 </span>
               </AlertDescription>
             </Alert>
@@ -156,13 +156,13 @@ function SignInForm() {
                   value="email"
                   className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
                 >
-                  Email
+                  {t('auth.tabs.email')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="oauth"
                   className="rounded-lg data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:shadow-sm"
                 >
-                  OAuth
+                  {t('auth.tabs.oauth')}
                 </TabsTrigger>
               </TabsList>
 
@@ -170,13 +170,15 @@ function SignInForm() {
               <TabsContent value="email" className="space-y-4 mt-6">
                 <form onSubmit={handleEmailSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
+                    <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">
+                      {t('auth.signIn.email')}
+                    </Label>
                     <div className="relative">
                       <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                       <Input
                         id="email"
                         type="email"
-                        placeholder="you@example.com"
+                        placeholder={t('auth.signIn.emailPlaceholder')}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -189,12 +191,14 @@ function SignInForm() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
+                      <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">
+                        {t('auth.signIn.password')}
+                      </Label>
                       <Link
                         href="/auth/reset-password"
                         className="text-xs text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1"
                       >
-                        Forgot password?
+                        {t('auth.signIn.forgotPassword')}
                       </Link>
                     </div>
                     <div className="relative">
@@ -202,7 +206,7 @@ function SignInForm() {
                       <Input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="••••••••"
+                        placeholder={t('auth.signIn.passwordPlaceholder')}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -216,7 +220,7 @@ function SignInForm() {
                         size="sm"
                         className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-label={showPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
                         disabled={isLoading}
                       >
                         {showPassword ? (
@@ -233,13 +237,13 @@ function SignInForm() {
                     className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 transition-all"
                     disabled={isLoading}
                   >
-                    {isLoading ? 'Signing in...' : 'Sign in'}
+                    {isLoading ? t('auth.signIn.buttonLoading') : t('auth.signIn.button')}
                   </Button>
 
                   <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                    <span className="text-slate-500 dark:text-gray-400">Don't have an account?</span>
+                    <span className="text-slate-500 dark:text-gray-400">{t('auth.signIn.noAccount')}</span>
                     <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
-                      Sign up
+                      {t('common.signUp')}
                     </Link>
                   </div>
                 </form>
@@ -259,7 +263,7 @@ function SignInForm() {
                     >
                       <Icon size={20} />
                       <span className="flex-1 text-left text-slate-700 dark:text-gray-200">
-                        Continue with {provider.name}
+                        {t('auth.signIn.continueWith', { provider: provider.name })}
                       </span>
                     </Button>
                   )
@@ -271,15 +275,15 @@ function SignInForm() {
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
-                      Or
+                      {t('common.or')}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                  <span className="text-slate-500 dark:text-gray-400">New to AppMeee?</span>
+                  <span className="text-slate-500 dark:text-gray-400">{t('auth.signIn.newToAppMeee')}</span>
                   <Link href="/auth/signup" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
-                    Create an account
+                    {t('auth.signIn.createAccount')}
                   </Link>
                 </div>
               </TabsContent>
@@ -289,13 +293,13 @@ function SignInForm() {
           {/* Footer */}
           <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
             <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
-              <span>By signing in, you agree to our</span>
+              <span>{t('auth.footer.signingInAgree')}</span>
               <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                Terms of Service
+                {t('auth.signUp.termsLink')}
               </Link>
-              <span>and</span>
+              <span>{t('auth.footer.and')}</span>
               <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                Privacy Policy
+                {t('auth.signUp.privacyLink')}
               </Link>
             </p>
           </div>

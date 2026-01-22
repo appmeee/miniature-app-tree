@@ -7,6 +7,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CuteChevronRightIcon } from '@/components/icons/cute-icons'
+import { useTranslation } from '@/lib/i18n'
+
+// Translation function type
+type TranslationFn = (key: string, params?: Record<string, string | number>) => string
 
 // Snooze preset option
 interface SnoozePreset {
@@ -59,7 +63,7 @@ function BellIcon({ className }: { className?: string }) {
 }
 
 // Generate snooze presets
-function getSnoozePresets(): SnoozePreset[] {
+function getSnoozePresets(t: TranslationFn): SnoozePreset[] {
   const now = new Date()
   const tomorrow9am = setMinutes(setHours(addDays(now, 1), 9), 0)
   const nextMon9am = setMinutes(setHours(nextMonday(now), 9), 0)
@@ -67,38 +71,38 @@ function getSnoozePresets(): SnoozePreset[] {
   return [
     {
       id: '1h',
-      label: 'In 1 hour',
+      label: t('inbox.snoozePopover.in1Hour'),
       sublabel: format(addHours(now, 1), 'h:mm a'),
       getTime: () => addHours(new Date(), 1),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: '3h',
-      label: 'In 3 hours',
+      label: t('inbox.snoozePopover.in3Hours'),
       sublabel: format(addHours(now, 3), 'h:mm a'),
       getTime: () => addHours(new Date(), 3),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: 'tomorrow',
-      label: 'Tomorrow morning',
+      label: t('inbox.snoozePopover.tomorrowMorning'),
       sublabel: format(tomorrow9am, 'EEE, MMM d · h:mm a'),
       getTime: () => {
-        const t = new Date()
-        t.setDate(t.getDate() + 1)
-        t.setHours(9, 0, 0, 0)
-        return t
+        const d = new Date()
+        d.setDate(d.getDate() + 1)
+        d.setHours(9, 0, 0, 0)
+        return d
       },
       icon: <MoonIcon className="w-4 h-4" />,
     },
     {
       id: 'next_week',
-      label: 'Next week',
+      label: t('inbox.snoozePopover.nextWeek'),
       sublabel: format(nextMon9am, 'EEE, MMM d · h:mm a'),
       getTime: () => {
-        const t = nextMonday(new Date())
-        t.setHours(9, 0, 0, 0)
-        return t
+        const d = nextMonday(new Date())
+        d.setHours(9, 0, 0, 0)
+        return d
       },
       icon: <CalendarIcon className="w-4 h-4" />,
     },
@@ -122,6 +126,7 @@ export function SnoozePopover({
   side = 'bottom',
   align = 'end',
 }: SnoozePopoverProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = React.useState(false)
   const [showCustom, setShowCustom] = React.useState(false)
   const [loading, setLoading] = React.useState<string | null>(null)
@@ -129,7 +134,7 @@ export function SnoozePopover({
   const [customTime, setCustomTime] = React.useState('09:00')
   const [reminderType, setReminderType] = React.useState<'NO_REPLY' | 'REGARDLESS'>('REGARDLESS')
 
-  const presets = React.useMemo(() => getSnoozePresets(), [open])
+  const presets = React.useMemo(() => getSnoozePresets(t), [open, t])
 
   const handleSnooze = async (preset: SnoozePreset) => {
     setLoading(preset.id)
@@ -174,8 +179,8 @@ export function SnoozePopover({
       <PopoverTrigger asChild>
         {trigger || (
           <Button variant="ghost" size="sm" className="gap-2">
-            <BellIcon className="w-4 h-4" />
-            <span>Snooze</span>
+            <BellIcon className="w-4 h-4" aria-hidden="true" />
+            <span>{t('inbox.snoozePopover.title')}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -203,10 +208,10 @@ export function SnoozePopover({
               <div className="px-4 py-3 border-b border-border/50">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-brand-500/10">
-                    <BellIcon className="w-4 h-4 text-brand-500" />
+                    <BellIcon className="w-4 h-4 text-brand-500" aria-hidden="true" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">Snooze</h4>
+                    <h4 className="text-sm font-medium">{t('inbox.snoozePopover.title')}</h4>
                     {conversationTitle && (
                       <p className="text-xs text-muted-foreground truncate max-w-[200px]">
                         {conversationTitle}
@@ -274,13 +279,13 @@ export function SnoozePopover({
                   )}
                 >
                   <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
-                    <CalendarIcon className="w-4 h-4" />
+                    <CalendarIcon className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">Pick date & time</div>
-                    <div className="text-xs text-muted-foreground">Choose a custom time</div>
+                    <div className="text-sm font-medium">{t('inbox.snoozePopover.pickDateTime')}</div>
+                    <div className="text-xs text-muted-foreground">{t('inbox.snoozePopover.chooseCustomTime')}</div>
                   </div>
-                  <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
                 </motion.button>
               </div>
 
@@ -288,7 +293,7 @@ export function SnoozePopover({
               <div className="px-4 py-3 border-t border-border/50 bg-muted/30">
                 <div className="flex items-center justify-between">
                   <div className="text-xs text-muted-foreground">
-                    Only remind if no reply
+                    {t('inbox.snoozePopover.onlyRemindIfNoReply')}
                   </div>
                   <button
                     onClick={() => setReminderType(t => t === 'NO_REPLY' ? 'REGARDLESS' : 'NO_REPLY')}
@@ -321,11 +326,12 @@ export function SnoozePopover({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setShowCustom(false)}
+                    aria-label={t('common.back')}
                     className="p-1 rounded hover:bg-accent transition-colors"
                   >
-                    <CuteChevronRightIcon className="w-4 h-4 rotate-180" />
+                    <CuteChevronRightIcon className="w-4 h-4 rotate-180" aria-hidden="true" />
                   </button>
-                  <h4 className="text-sm font-medium">Pick date & time</h4>
+                  <h4 className="text-sm font-medium">{t('inbox.snoozePopover.pickDateTime')}</h4>
                 </div>
               </div>
 
@@ -333,7 +339,7 @@ export function SnoozePopover({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Date
+                    {t('inbox.snoozePopover.date')}
                   </label>
                   <input
                     type="date"
@@ -351,7 +357,7 @@ export function SnoozePopover({
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Time
+                    {t('inbox.snoozePopover.time')}
                   </label>
                   <input
                     type="time"
@@ -373,7 +379,7 @@ export function SnoozePopover({
                     animate={{ opacity: 1, height: 'auto' }}
                     className="p-3 rounded-lg bg-brand-500/5 border border-brand-500/20"
                   >
-                    <div className="text-xs text-brand-500 font-medium">Remind at</div>
+                    <div className="text-xs text-brand-500 font-medium">{t('inbox.snoozePopover.remindAt')}</div>
                     <div className="text-sm font-medium mt-0.5">
                       {format(new Date(`${customDate}T${customTime}`), 'EEEE, MMMM d · h:mm a')}
                     </div>
@@ -393,8 +399,8 @@ export function SnoozePopover({
                     />
                   ) : (
                     <>
-                      <BellIcon className="w-4 h-4 mr-2" />
-                      Set Reminder
+                      <BellIcon className="w-4 h-4 mr-2" aria-hidden="true" />
+                      {t('inbox.snoozePopover.setReminder')}
                     </>
                   )}
                 </Button>

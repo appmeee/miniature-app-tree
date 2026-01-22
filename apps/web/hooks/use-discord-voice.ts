@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { GuildVoiceState, VoiceChannel, VoiceParticipant } from '@/lib/integrations/discord/voice';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface UseDiscordVoiceOptions {
   /** Guild ID to filter to (optional) */
@@ -117,7 +118,7 @@ export function useDiscordVoice(options: UseDiscordVoiceOptions = {}): UseDiscor
       const guildsData: UserGuildsResponse = await guildsResponse.json();
 
       if (!guildsResponse.ok || !guildsData.success) {
-        throw new Error(guildsData.error || guildsData.message || 'Failed to fetch voice channels');
+        throw new Error(guildsData.error || guildsData.message || HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_CHANNELS_FAILED);
       }
 
       // Build base voice states from REST API data
@@ -162,7 +163,7 @@ export function useDiscordVoice(options: UseDiscordVoiceOptions = {}): UseDiscor
       setVoiceStates(result);
       setLastFetchedAt(new Date());
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to fetch voice state';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_STATE_FAILED;
       setError(message);
       console.error('[useDiscordVoice] Error:', err);
     } finally {

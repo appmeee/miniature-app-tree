@@ -8,6 +8,7 @@ import type {
   UpdateFeatureSettingsRequest,
 } from '@/types/agent';
 import { ControlMode } from '@prisma/client';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface UseAgentSettingsReturn {
   settings: AgentSettingsWithRelations | null;
@@ -40,14 +41,14 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
       const response = await fetch('/api/agent');
       if (!response.ok) {
-        throw new Error('Failed to fetch agent settings');
+        throw new Error(HOOK_ERROR_CODES.AGENT.FETCH_SETTINGS_FAILED);
       }
 
       const data = await response.json();
       setSettings(data.settings);
       setStatus(data.status);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
     } finally {
       setIsLoading(false);
     }
@@ -69,13 +70,13 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update settings');
+          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_SETTINGS_FAILED);
         }
 
         const result = await response.json();
         setSettings(result.settings);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
         throw err;
       }
     },
@@ -94,13 +95,13 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to update feature');
+          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.UPDATE_FEATURE_FAILED);
         }
 
         // Refresh full settings to get updated feature settings
         await fetchSettings();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
         throw err;
       }
     },
@@ -128,12 +129,12 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to pause agent');
+          throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.PAUSE_FAILED);
         }
 
         await fetchSettings();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
         throw err;
       }
     },
@@ -149,12 +150,12 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to resume agent');
+        throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.RESUME_FAILED);
       }
 
       await fetchSettings();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       throw err;
     }
   }, [fetchSettings]);
@@ -172,14 +173,14 @@ export function useAgentSettings(): UseAgentSettingsReturn {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to initialize agent settings');
+        throw new Error(errorData.error || HOOK_ERROR_CODES.AGENT.INITIALIZE_FAILED);
       }
 
       const result = await response.json();
       setSettings(result.settings);
       setStatus(result.status);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       throw err;
     } finally {
       setIsLoading(false);

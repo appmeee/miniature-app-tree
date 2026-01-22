@@ -17,8 +17,10 @@ import {
 } from '@/components/icons/cute-icons'
 import Link from 'next/link'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
+import { useTranslation } from '@/lib/i18n'
 
 function SignUpForm() {
+  const { t } = useTranslation()
   const router = useRouter()
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
@@ -36,14 +38,14 @@ function SignUpForm() {
 
     // Validate passwords match
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError(t('auth.errors.passwordMismatch'))
       setIsLoading(false)
       return
     }
 
     // Validate password strength
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long')
+      setError(t('auth.errors.passwordTooShort'))
       setIsLoading(false)
       return
     }
@@ -58,13 +60,13 @@ function SignUpForm() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create account')
+        throw new Error(data.error || t('auth.errors.failedToCreate'))
       }
 
       // Redirect to sign in page with success message
       router.push('/auth/signin?registered=true')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      setError(err instanceof Error ? err.message : t('auth.errors.generic'))
       setIsLoading(false)
     }
   }
@@ -106,10 +108,10 @@ function SignUpForm() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">
-                Get Your AI Assistant
+                {t('auth.signUp.title')}
               </h1>
               <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">
-                Delegate your inbox. Take back your time.
+                {t('auth.signUp.subtitle')}
               </p>
             </div>
           </div>
@@ -125,13 +127,15 @@ function SignUpForm() {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-slate-700 dark:text-gray-300">Full Name</Label>
+                <Label htmlFor="name" className="text-slate-700 dark:text-gray-300">
+                  {t('auth.signUp.name')}
+                </Label>
                 <div className="relative">
                   <CuteUserIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="name"
                     type="text"
-                    placeholder="John Doe"
+                    placeholder={t('auth.signUp.namePlaceholder')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -142,13 +146,15 @@ function SignUpForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">Email</Label>
+                <Label htmlFor="email" className="text-slate-700 dark:text-gray-300">
+                  {t('auth.signUp.email')}
+                </Label>
                 <div className="relative">
                   <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder={t('auth.signUp.emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -159,13 +165,15 @@ function SignUpForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">Password</Label>
+                <Label htmlFor="password" className="text-slate-700 dark:text-gray-300">
+                  {t('auth.signUp.password')}
+                </Label>
                 <div className="relative">
                   <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder={t('auth.signUp.passwordPlaceholder')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -178,25 +186,27 @@ function SignUpForm() {
                     size="sm"
                     className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
                     disabled={isLoading}
                   >
                     {showPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
                   </Button>
                 </div>
                 <p className="text-xs text-slate-400 dark:text-gray-500">
-                  Must be at least 8 characters long
+                  {t('auth.signUp.passwordHint')}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-slate-700 dark:text-gray-300">Confirm Password</Label>
+                <Label htmlFor="confirmPassword" className="text-slate-700 dark:text-gray-300">
+                  {t('auth.signUp.confirmPassword')}
+                </Label>
                 <div className="relative">
                   <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder={t('auth.signUp.passwordPlaceholder')}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="pl-10 pr-10 bg-white dark:bg-gray-800 border-slate-200 dark:border-gray-700 focus:border-teal-500 dark:focus:border-teal-500 focus:ring-teal-500/20"
@@ -209,7 +219,7 @@ function SignUpForm() {
                     size="sm"
                     className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-slate-400 dark:text-gray-500"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showConfirmPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
                     disabled={isLoading}
                   >
                     {showConfirmPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
@@ -222,13 +232,13 @@ function SignUpForm() {
                 className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-teal-500/25 hover:shadow-xl hover:shadow-teal-500/30 transition-all"
                 disabled={isLoading}
               >
-                {isLoading ? 'Creating account...' : 'Create Account'}
+                {isLoading ? t('auth.signUp.buttonLoading') : t('auth.signUp.button')}
               </Button>
 
               <div className="text-center text-sm min-h-[44px] flex items-center justify-center gap-1">
-                <span className="text-slate-500 dark:text-gray-400">Already have an account?</span>
+                <span className="text-slate-500 dark:text-gray-400">{t('auth.signUp.hasAccount')}</span>
                 <Link href="/auth/signin" className="text-teal-600 dark:text-teal-400 hover:underline font-medium min-h-[44px] flex items-center px-1">
-                  Sign in
+                  {t('common.signIn')}
                 </Link>
               </div>
             </form>
@@ -237,13 +247,13 @@ function SignUpForm() {
           {/* Footer */}
           <div className="px-8 pb-8 pt-4 border-t border-slate-200 dark:border-gray-800">
             <p className="text-center text-xs text-slate-500 dark:text-gray-500 flex flex-wrap items-center justify-center gap-1">
-              <span>By creating an account, you agree to our</span>
+              <span>{t('auth.signUp.termsPrefix')}</span>
               <Link href="/terms" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                Terms of Service
+                {t('auth.signUp.termsLink')}
               </Link>
-              <span>and</span>
+              <span>{t('auth.footer.and')}</span>
               <Link href="/privacy" className="font-medium text-teal-600 dark:text-teal-400 hover:underline min-h-[44px] flex items-center px-1">
-                Privacy Policy
+                {t('auth.signUp.privacyLink')}
               </Link>
             </p>
           </div>

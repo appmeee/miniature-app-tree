@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import type { AgentAction, ApprovalStatus, ChannelType } from '@prisma/client';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 export interface AgentActivityItem {
   id: string;
@@ -61,7 +62,7 @@ export function useAgentActivity(
 
         const response = await fetch(`/api/agent/history?${params}`);
         if (!response.ok) {
-          throw new Error('Failed to fetch agent activity');
+          throw new Error(HOOK_ERROR_CODES.AGENT.FETCH_ACTIVITY_FAILED);
         }
 
         const data = await response.json();
@@ -77,7 +78,7 @@ export function useAgentActivity(
 
         setHasMore(newItems.length === limit);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       } finally {
         setIsLoading(false);
       }
