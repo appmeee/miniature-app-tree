@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect, useMemo } from 'react'
 import { TabsContent } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -13,9 +14,71 @@ import {
 import { CuteGlobeIcon } from '@/components/icons/cute-icons'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 import { useSession } from 'next-auth/react'
+import { getTimezoneOptions, detectUserTimezone } from '@/lib/calendar/availability'
+import { usePreferences } from '@/hooks/use-preferences'
 
-export function ProfileTab() {
+interface ProfileTabProps {
+  onTimezoneChange?: (timezone: string) => void
+}
+
+/**
+ * Gets the current UTC offset for a timezone in format "UTC-8" or "UTC+5:30"
+ */
+function getTimezoneOffset(timezone: string): string {
+  try {
+    const now = new Date()
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      timeZoneName: 'shortOffset',
+    })
+    const parts = formatter.formatToParts(now)
+    const offsetPart = parts.find(p => p.type === 'timeZoneName')
+    if (offsetPart?.value) {
+      // Convert "GMT-8" to "UTC-8"
+      return offsetPart.value.replace('GMT', 'UTC')
+    }
+    return 'UTC'
+  } catch {
+    return 'UTC'
+  }
+}
+
+export function ProfileTab({ onTimezoneChange }: ProfileTabProps) {
   const { data: session } = useSession()
+  const { preferences, updatePreferences, isLoading } = usePreferences()
+  const [selectedTimezone, setSelectedTimezone] = useState<string>('')
+
+  // Initialize timezone from preferences or auto-detect
+  useEffect(() => {
+    if (preferences?.timezone) {
+      // Use saved preference
+      setSelectedTimezone(preferences.timezone)
+    } else if (!isLoading) {
+      // No saved preference, auto-detect
+      const detected = detectUserTimezone()
+      setSelectedTimezone(detected)
+    }
+  }, [preferences?.timezone, isLoading])
+
+  const timezoneOptions = useMemo(() => getTimezoneOptions(), [])
+
+  // Get display label with dynamic offset
+  const getTimezoneDisplayLabel = (timezone: string): string => {
+    const option = timezoneOptions.find(opt => opt.value === timezone)
+    const offset = getTimezoneOffset(timezone)
+    if (option) {
+      return `${option.label} - ${offset}`
+    }
+    // Fallback for timezones not in our predefined list
+    return `${timezone} - ${offset}`
+  }
+
+  const handleTimezoneChange = async (value: string) => {
+    setSelectedTimezone(value)
+    onTimezoneChange?.(value)
+    // Persist to user preferences
+    await updatePreferences({ timezone: value })
+  }
 
   const userData = {
     name: session?.user?.name || '',
@@ -68,15 +131,18 @@ export function ProfileTab() {
               <p className="font-medium">Timezone</p>
               <p className="text-sm text-muted-foreground">Set your local timezone</p>
             </div>
-            <Select value="utc-8">
-              <SelectTrigger className="w-40">
-                <SelectValue />
+            <Select value={selectedTimezone} onValueChange={handleTimezoneChange}>
+              <SelectTrigger className="w-64">
+                <SelectValue placeholder="Select timezone">
+                  {selectedTimezone && getTimezoneDisplayLabel(selectedTimezone)}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="utc-8">PST (UTC-8)</SelectItem>
-                <SelectItem value="utc-5">EST (UTC-5)</SelectItem>
-                <SelectItem value="utc">UTC</SelectItem>
-                <SelectItem value="utc+1">CET (UTC+1)</SelectItem>
+                {timezoneOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label} - {getTimezoneOffset(option.value)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

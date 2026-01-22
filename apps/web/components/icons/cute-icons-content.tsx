@@ -442,6 +442,26 @@ export function CuteFileTextIcon({ className }: IconProps) {
   )
 }
 
+export function CuteSnippetIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      {/* Cute notepad with sparkle */}
+      <rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1" />
+      {/* Spiral binding dots */}
+      <circle cx="5" cy="7" r="1" fill="currentColor" opacity="0.6" />
+      <circle cx="5" cy="11" r="1" fill="currentColor" opacity="0.6" />
+      <circle cx="5" cy="15" r="1" fill="currentColor" opacity="0.6" />
+      {/* Text lines */}
+      <path d="M9 8h7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
+      <path d="M9 12h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+      <path d="M9 16h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      {/* Magic sparkle */}
+      <circle cx="17" cy="5" r="1.5" fill="currentColor" />
+      <path d="M17 2v1.5M17 6.5V8M14.5 5h1.5M18.5 5H20" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+    </svg>
+  )
+}
+
 export function CuteFolderIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
@@ -844,6 +864,33 @@ export function CuteUsersRoundIcon({ className }: IconProps) {
       <path d="M2 21v-2c0-2.21 2.69-4 6-4h2c3.31 0 6 1.79 6 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="currentColor" fillOpacity="0.05" />
       <circle cx="17" cy="8" r="3" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1" />
       <path d="M17 14c2.21 0 4 1.34 4 3v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function CuteInfinityIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      <path
+        d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="currentColor"
+        fillOpacity="0.1"
+      />
+      <circle cx="18" cy="10" r="0.8" fill="currentColor" opacity="0.4" />
+    </svg>
+  )
+}
+
+export function CuteUserXIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1" />
+      <path d="M3 21v-2c0-2.21 2.69-4 6-4h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M17 14l4 4m0-4l-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

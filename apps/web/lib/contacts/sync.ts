@@ -1,0 +1,757 @@
+/**
+ * Contact Sync Module
+ *
+ * Provides unified contact synchronization across all connected platforms.
+ * Handles deduplication, merging, and enrichment of contact data.
+ */
+
+import { prisma } from '@/lib/db/prisma'
+import { ChannelType } from '@prisma/client'
+import { SlackClient } from '@/lib/integrations/slack/client'
+import { z } from 'zod'
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TYPES & SCHEMAS
+// ═══════════════════════════════════════════════════════════════════════════
+
+export const ContactSourceSchema = z.object({
+  platform: z.nativeEnum(ChannelType),
+  email: z.string().email().nullable(),
+  name: z.string().min(1),
+  avatar: z.string().url().nullable(),
+  lastInteraction: z.date().nullable(),
+})
+
+export type ContactSource = z.infer<typeof ContactSourceSchema>
+
+export interface ContactSyncResult {
+  created: number
+  updated: number
+  skipped: number
+  errors: number
+  total: number
+}
+
+export interface ContactSyncStatus {
+  platform: ChannelType
+  lastSyncAt: Date | null
+  contactCount: number
+  isConnected: boolean
+  isSyncing: boolean
+}
+
+export interface MergedContact {
+  name: string
+  email: string | null
+  phone: string | null
+  avatar: string | null
+  platforms: Set<ChannelType>
+  lastInteraction: Date | null
+  metadata: Record<string, unknown>
+}
+
+// In-memory sync state tracking
+const syncingPlatforms = new Map<string, Set<ChannelType>>()
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CORE SYNC FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Sync contacts from a specific connected platform
+ */
+export async function syncContactsFromPlatform(
+  userId: string,
+  platform: ChannelType
+): Promise<ContactSyncResult> {
+  const result: ContactSyncResult = {
+    created: 0,
+    updated: 0,
+    skipped: 0,
+    errors: 0,
+    total: 0,
+  }
+
+  // Track syncing state
+  if (!syncingPlatforms.has(userId)) {
+    syncingPlatforms.set(userId, new Set())
+  }
+  syncingPlatforms.get(userId)!.add(platform)
+
+  try {
+    // Get contacts based on platform type
+    let contacts: ContactSource[] = []
+
+    switch (platform) {
+      case ChannelType.SLACK:
+        contacts = await extractSlackContacts(userId)
+        break
+      case ChannelType.DISCORD:
+        contacts = await extractDiscordContacts(userId)
+        break
+      case ChannelType.GMAIL:
+        contacts = await extractGmailContacts(userId)
+        break
+      case ChannelType.IMESSAGE:
+        contacts = await extractIMessageContacts(userId)
+        break
+      case ChannelType.MATRIX:
+        contacts = await extractMatrixContacts(userId)
+        break
+      default:
+        // Generic extraction from conversations and messages
+        contacts = await extractGenericContacts(userId, platform)
+    }
+
+    result.total = contacts.length
+
+    // Merge and deduplicate
+    const merged = mergeContacts(contacts)
+
+    // Save to database
+    for (const contact of merged) {
+      try {
+        const saveResult = await saveContact(userId, contact)
+        if (saveResult === 'created') result.created++
+        else if (saveResult === 'updated') result.updated++
+        else result.skipped++
+      } catch (error) {
+        console.error(`Failed to save contact:`, error)
+        result.errors++
+      }
+    }
+
+    // Update channel last sync timestamp
+    await prisma.channel.updateMany({
+      where: {
+        userId,
+        type: platform,
+        isActive: true,
+      },
+      data: {
+        lastSyncAt: new Date(),
+      },
+    })
+
+    return result
+  } finally {
+    // Clear syncing state
+    syncingPlatforms.get(userId)?.delete(platform)
+  }
+}
+
+/**
+ * Sync contacts from all connected platforms
+ */
+export async function syncAllPlatforms(userId: string): Promise<Record<ChannelType, ContactSyncResult>> {
+  const results: Partial<Record<ChannelType, ContactSyncResult>> = {}
+
+  // Get all active channels
+  const channels = await prisma.channel.findMany({
+    where: {
+      userId,
+      isActive: true,
+    },
+    select: {
+      type: true,
+    },
+    distinct: ['type'],
+  })
+
+  // Sync each platform in parallel
+  const syncPromises = channels.map(async (channel) => {
+    try {
+      results[channel.type] = await syncContactsFromPlatform(userId, channel.type)
+    } catch (error) {
+      console.error(`Failed to sync ${channel.type}:`, error)
+      results[channel.type] = {
+        created: 0,
+        updated: 0,
+        skipped: 0,
+        errors: 1,
+        total: 0,
+      }
+    }
+  })
+
+  await Promise.all(syncPromises)
+  return results as Record<ChannelType, ContactSyncResult>
+}
+
+/**
+ * Merge contacts by email or name to remove duplicates
+ */
+export function mergeContacts(contacts: ContactSource[]): MergedContact[] {
+  const contactMap = new Map<string, MergedContact>()
+
+  for (const contact of contacts) {
+    // Create a unique key - prefer email, fallback to normalized name
+    const key = contact.email?.toLowerCase() || contact.name.toLowerCase().trim()
+
+    if (contactMap.has(key)) {
+      // Merge with existing contact
+      const existing = contactMap.get(key)!
+      existing.platforms.add(contact.platform)
+
+      // Update fields if better data available
+      if (contact.name.length > (existing.name?.length || 0)) {
+        existing.name = contact.name
+      }
+      if (contact.email && !existing.email) {
+        existing.email = contact.email
+      }
+      if (contact.avatar && !existing.avatar) {
+        existing.avatar = contact.avatar
+      }
+      if (
+        contact.lastInteraction &&
+        (!existing.lastInteraction || contact.lastInteraction > existing.lastInteraction)
+      ) {
+        existing.lastInteraction = contact.lastInteraction
+      }
+    } else {
+      // Create new merged contact
+      contactMap.set(key, {
+        name: contact.name,
+        email: contact.email,
+        phone: null,
+        avatar: contact.avatar,
+        platforms: new Set([contact.platform]),
+        lastInteraction: contact.lastInteraction,
+        metadata: {},
+      })
+    }
+  }
+
+  return Array.from(contactMap.values())
+}
+
+/**
+ * Enrich contact with metadata from interactions
+ */
+export async function enrichContact(
+  userId: string,
+  contactId: string
+): Promise<{
+  messageCount: number
+  conversationCount: number
+  lastMessageAt: Date | null
+  frequentTopics: string[]
+  responseRate: number
+}> {
+  // Get contact
+  const contact = await prisma.contact.findFirst({
+    where: { id: contactId, userId },
+    include: {
+      conversations: {
+        include: {
+          conversation: {
+            include: {
+              messages: {
+                orderBy: { sentAt: 'desc' },
+                take: 100,
+              },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  if (!contact) {
+    throw new Error('Contact not found')
+  }
+
+  let messageCount = 0
+  let lastMessageAt: Date | null = null
+  let inboundCount = 0
+  let outboundCount = 0
+
+  for (const cc of contact.conversations) {
+    const conv = cc.conversation
+    messageCount += conv.messages.length
+
+    for (const msg of conv.messages) {
+      if (!lastMessageAt || msg.sentAt > lastMessageAt) {
+        lastMessageAt = msg.sentAt
+      }
+      if (msg.direction === 'INBOUND') {
+        inboundCount++
+      } else {
+        outboundCount++
+      }
+    }
+  }
+
+  // Calculate response rate (how often we respond to their messages)
+  const responseRate = inboundCount > 0 ? Math.round((outboundCount / inboundCount) * 100) : 0
+
+  // Update contact metadata with enrichment data
+  await prisma.contact.update({
+    where: { id: contactId },
+    data: {
+      metadata: {
+        ...(contact.metadata as Record<string, unknown> || {}),
+        messageCount,
+        conversationCount: contact.conversations.length,
+        lastMessageAt: lastMessageAt?.toISOString(),
+        responseRate,
+        enrichedAt: new Date().toISOString(),
+      },
+    },
+  })
+
+  return {
+    messageCount,
+    conversationCount: contact.conversations.length,
+    lastMessageAt,
+    frequentTopics: [], // TODO: Extract topics using AI
+    responseRate,
+  }
+}
+
+/**
+ * Get sync status for all platforms
+ */
+export async function getSyncStatus(userId: string): Promise<ContactSyncStatus[]> {
+  // Get all channel types with their last sync info
+  const channels = await prisma.channel.findMany({
+    where: { userId },
+    select: {
+      type: true,
+      lastSyncAt: true,
+      isActive: true,
+    },
+  })
+
+  // Get contact counts per platform
+  const contacts = await prisma.contact.findMany({
+    where: { userId },
+    select: {
+      metadata: true,
+    },
+  })
+
+  // Count contacts per platform
+  const platformCounts = new Map<ChannelType, number>()
+  for (const contact of contacts) {
+    const metadata = contact.metadata as Record<string, unknown> | null
+    const platforms = (metadata?.platforms as string[]) || []
+    for (const platform of platforms) {
+      const count = platformCounts.get(platform as ChannelType) || 0
+      platformCounts.set(platform as ChannelType, count + 1)
+    }
+  }
+
+  // Build status array
+  const syncingSet = syncingPlatforms.get(userId) || new Set()
+
+  return channels.map((channel) => ({
+    platform: channel.type,
+    lastSyncAt: channel.lastSyncAt,
+    contactCount: platformCounts.get(channel.type) || 0,
+    isConnected: channel.isActive,
+    isSyncing: syncingSet.has(channel.type),
+  }))
+}
+
+/**
+ * Check if a specific platform is currently syncing
+ */
+export function isPlatformSyncing(userId: string, platform: ChannelType): boolean {
+  return syncingPlatforms.get(userId)?.has(platform) || false
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PLATFORM-SPECIFIC EXTRACTION
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function extractSlackContacts(userId: string): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    const slackChannel = await prisma.channel.findFirst({
+      where: {
+        userId,
+        type: ChannelType.SLACK,
+        isActive: true,
+      },
+    })
+
+    if (!slackChannel) return contacts
+
+    const client = new SlackClient(userId)
+    await client.initialize()
+
+    // Get DM channels (these represent actual contacts)
+    const channels = await client.listChannels()
+    const dmChannels = channels.filter((c) => c.is_im)
+
+    // Get user info for DM contacts
+    const userIds = dmChannels
+      .map((c) => (c as unknown as { user?: string }).user)
+      .filter(Boolean) as string[]
+
+    if (userIds.length > 0) {
+      const userInfo = await client.getUsersInfo(userIds)
+
+      for (const [, user] of Object.entries(userInfo)) {
+        if (!user || user.is_bot) continue
+
+        const name = user.real_name || user.name || user.profile?.real_name
+        if (!name) continue
+
+        contacts.push({
+          platform: ChannelType.SLACK,
+          email: user.profile?.email || null,
+          name,
+          avatar: user.profile?.image_72 || user.profile?.image_48 || null,
+          lastInteraction: null, // Could be enriched from message history
+        })
+      }
+    }
+  } catch (error) {
+    console.error('Failed to extract Slack contacts:', error)
+  }
+
+  return contacts
+}
+
+async function extractDiscordContacts(userId: string): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    // Extract from Discord conversations (DMs)
+    const conversations = await prisma.conversation.findMany({
+      where: {
+        userId,
+        channel: {
+          type: ChannelType.DISCORD,
+          isActive: true,
+        },
+      },
+      select: {
+        title: true,
+        metadata: true,
+        lastMessageAt: true,
+      },
+    })
+
+    for (const conv of conversations) {
+      // Skip guild channels (not contacts)
+      const metadata = conv.metadata as Record<string, unknown> | null
+      if (metadata?.type === 'guild' || metadata?.type === 'text') continue
+
+      if (conv.title && !conv.title.startsWith('#')) {
+        contacts.push({
+          platform: ChannelType.DISCORD,
+          email: null,
+          name: conv.title,
+          avatar: (metadata?.avatarUrl as string) || null,
+          lastInteraction: conv.lastMessageAt,
+        })
+      }
+    }
+  } catch (error) {
+    console.error('Failed to extract Discord contacts:', error)
+  }
+
+  return contacts
+}
+
+async function extractGmailContacts(userId: string): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    // Extract unique senders from Gmail messages
+    const messages = await prisma.message.findMany({
+      where: {
+        userId,
+        direction: 'INBOUND',
+        channel: {
+          type: ChannelType.GMAIL,
+          isActive: true,
+        },
+      },
+      select: {
+        from: true,
+        sentAt: true,
+      },
+      distinct: ['from'],
+      orderBy: {
+        sentAt: 'desc',
+      },
+      take: 500, // Limit to recent senders
+    })
+
+    // Parse email addresses and names
+    for (const msg of messages) {
+      const { name, email } = parseEmailAddress(msg.from)
+
+      // Skip newsletters, automated emails, etc.
+      if (isAutomatedEmail(email, name)) continue
+
+      contacts.push({
+        platform: ChannelType.GMAIL,
+        email,
+        name: name || email.split('@')[0],
+        avatar: null,
+        lastInteraction: msg.sentAt,
+      })
+    }
+  } catch (error) {
+    console.error('Failed to extract Gmail contacts:', error)
+  }
+
+  return contacts
+}
+
+async function extractIMessageContacts(userId: string): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    const conversations = await prisma.conversation.findMany({
+      where: {
+        userId,
+        channel: {
+          type: ChannelType.IMESSAGE,
+          isActive: true,
+        },
+      },
+      select: {
+        title: true,
+        metadata: true,
+        lastMessageAt: true,
+      },
+    })
+
+    for (const conv of conversations) {
+      if (!conv.title) continue
+
+      const metadata = conv.metadata as Record<string, unknown> | null
+
+      contacts.push({
+        platform: ChannelType.IMESSAGE,
+        email: null,
+        name: conv.title.replace(/\s*\([^)]+\)\s*$/, '').trim(),
+        avatar: (metadata?.avatarUrl as string) || null,
+        lastInteraction: conv.lastMessageAt,
+      })
+    }
+  } catch (error) {
+    console.error('Failed to extract iMessage contacts:', error)
+  }
+
+  return contacts
+}
+
+async function extractMatrixContacts(userId: string): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    const conversations = await prisma.conversation.findMany({
+      where: {
+        userId,
+        channel: {
+          type: ChannelType.MATRIX,
+          isActive: true,
+        },
+      },
+      select: {
+        title: true,
+        metadata: true,
+        lastMessageAt: true,
+      },
+    })
+
+    for (const conv of conversations) {
+      if (!conv.title) continue
+
+      // Skip Matrix rooms (groups)
+      const metadata = conv.metadata as Record<string, unknown> | null
+      if (metadata?.isDirect === false) continue
+
+      contacts.push({
+        platform: ChannelType.MATRIX,
+        email: null,
+        name: conv.title,
+        avatar: (metadata?.avatarUrl as string) || null,
+        lastInteraction: conv.lastMessageAt,
+      })
+    }
+  } catch (error) {
+    console.error('Failed to extract Matrix contacts:', error)
+  }
+
+  return contacts
+}
+
+async function extractGenericContacts(
+  userId: string,
+  platform: ChannelType
+): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = []
+
+  try {
+    // Extract from conversations
+    const conversations = await prisma.conversation.findMany({
+      where: {
+        userId,
+        channel: {
+          type: platform,
+          isActive: true,
+        },
+      },
+      select: {
+        title: true,
+        metadata: true,
+        lastMessageAt: true,
+      },
+    })
+
+    for (const conv of conversations) {
+      if (!conv.title || conv.title.startsWith('#')) continue
+
+      const metadata = conv.metadata as Record<string, unknown> | null
+
+      contacts.push({
+        platform,
+        email: null,
+        name: conv.title,
+        avatar: (metadata?.avatarUrl as string) || null,
+        lastInteraction: conv.lastMessageAt,
+      })
+    }
+  } catch (error) {
+    console.error(`Failed to extract ${platform} contacts:`, error)
+  }
+
+  return contacts
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPER FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function saveContact(
+  userId: string,
+  contact: MergedContact
+): Promise<'created' | 'updated' | 'skipped'> {
+  // Skip if no valid name
+  if (!contact.name || contact.name.length < 2) {
+    return 'skipped'
+  }
+
+  const metadata = {
+    platforms: Array.from(contact.platforms),
+    phone: contact.phone,
+    lastInteraction: contact.lastInteraction?.toISOString(),
+    autoCreated: true,
+    syncedAt: new Date().toISOString(),
+  }
+
+  // Try to find existing contact by email or name
+  let existing = null
+
+  if (contact.email) {
+    existing = await prisma.contact.findUnique({
+      where: {
+        userId_email: {
+          userId,
+          email: contact.email,
+        },
+      },
+    })
+  }
+
+  if (!existing) {
+    existing = await prisma.contact.findFirst({
+      where: {
+        userId,
+        name: { equals: contact.name, mode: 'insensitive' },
+      },
+    })
+  }
+
+  if (existing) {
+    // Merge platforms and update
+    const existingMeta = (existing.metadata as Record<string, unknown>) || {}
+    const existingPlatforms = new Set<string>((existingMeta.platforms as string[]) || [])
+    contact.platforms.forEach((p) => existingPlatforms.add(p))
+
+    await prisma.contact.update({
+      where: { id: existing.id },
+      data: {
+        name: contact.name.length > (existing.name?.length || 0) ? contact.name : existing.name,
+        avatarUrl: contact.avatar || existing.avatarUrl,
+        metadata: {
+          ...existingMeta,
+          platforms: Array.from(existingPlatforms),
+          lastSyncedAt: new Date().toISOString(),
+        },
+      },
+    })
+    return 'updated'
+  }
+
+  // Create new contact
+  await prisma.contact.create({
+    data: {
+      userId,
+      name: contact.name,
+      email: contact.email,
+      avatarUrl: contact.avatar,
+      metadata,
+    },
+  })
+  return 'created'
+}
+
+function parseEmailAddress(from: string): { name: string | null; email: string } {
+  // Parse "Name <email@example.com>" format
+  const match = from.match(/^(.+?)\s*<(.+?)>$/)
+  if (match) {
+    return {
+      name: match[1].replace(/^["']|["']$/g, '').trim(),
+      email: match[2].toLowerCase(),
+    }
+  }
+
+  // Plain email address
+  return {
+    name: null,
+    email: from.toLowerCase().trim(),
+  }
+}
+
+function isAutomatedEmail(email: string, name: string | null): boolean {
+  const automatedPatterns = [
+    /noreply/i,
+    /no-reply/i,
+    /donotreply/i,
+    /newsletter/i,
+    /notifications?@/i,
+    /updates?@/i,
+    /digest@/i,
+    /marketing@/i,
+    /promo(tions?)?@/i,
+    /support@/i,
+    /info@/i,
+    /hello@/i,
+    /team@/i,
+  ]
+
+  const namePatterns = [/newsletter/i, /digest/i, /update/i, /notification/i, /team$/i]
+
+  for (const pattern of automatedPatterns) {
+    if (pattern.test(email)) return true
+  }
+
+  if (name) {
+    for (const pattern of namePatterns) {
+      if (pattern.test(name)) return true
+    }
+  }
+
+  return false
+}

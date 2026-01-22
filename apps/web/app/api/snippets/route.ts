@@ -1,0 +1,176 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+
+const createSnippetSchema = z.object({
+  name: z.string().min(1).max(100),
+  content: z.string().min(1).max(10000),
+  shortcut: z
+    .string()
+    .max(20)
+    .regex(/^[a-z0-9_-]+$/i, 'Shortcut must be alphanumeric with _ or -')
+    .optional()
+    .nullable(),
+  category: z.string().max(50).optional().nullable(),
+  isTeam: z.boolean().default(false),
+  teamId: z.string().optional().nullable(),
+});
+
+/**
+ * POST /api/snippets
+ *
+ * Create a new snippet (text template with optional variables).
+ *
+ * Variables use {variableName} syntax:
+ * "Hi {name}, Thanks for your message about {topic}..."
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const result = createSnippetSchema.safeParse(body);
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
+      );
+    }
+
+    const { name, content, shortcut, category, isTeam, teamId } = result.data;
+
+    // Check for duplicate shortcut
+    if (shortcut) {
+      const existing = await prisma.snippet.findUnique({
+        where: {
+          userId_shortcut: {
+            userId: session.user.id,
+            shortcut,
+          },
+        },
+      });
+
+      if (existing) {
+        return NextResponse.json(
+          { error: `Shortcut "${shortcut}" is already in use` },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Extract variable names from content
+    const variables = extractVariables(content);
+
+    const snippet = await prisma.snippet.create({
+      data: {
+        userId: session.user.id,
+        name,
+        content,
+        shortcut: shortcut || null,
+        category: category || null,
+        isTeam,
+        teamId: isTeam ? teamId : null,
+      },
+    });
+
+    return NextResponse.json({
+      snippet: {
+        ...snippet,
+        variables,
+      },
+    });
+  } catch (error) {
+    console.error('[Snippets] Create error:', error);
+    return NextResponse.json(
+      { error: 'Failed to create snippet' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * GET /api/snippets
+ *
+ * List all snippets for the current user.
+ * Query params:
+ * - category: Filter by category
+ * - search: Search in name and content
+ * - includeTeam: Include team snippets (default: true)
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const category = searchParams.get('category');
+    const search = searchParams.get('search');
+    const includeTeam = searchParams.get('includeTeam') !== 'false';
+
+    // Build ownership filter
+    const ownershipFilter = includeTeam
+      ? { OR: [{ userId: session.user.id }, { isTeam: true }] }
+      : { userId: session.user.id };
+
+    // Build search filter
+    const searchFilter = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { content: { contains: search, mode: 'insensitive' as const } },
+            { shortcut: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+
+    const snippets = await prisma.snippet.findMany({
+      where: {
+        ...ownershipFilter,
+        ...searchFilter,
+        ...(category && { category }),
+      },
+      orderBy: [{ usageCount: 'desc' }, { updatedAt: 'desc' }],
+    });
+
+    // Extract variables for each snippet
+    const snippetsWithVars = snippets.map((snippet) => ({
+      ...snippet,
+      variables: extractVariables(snippet.content),
+    }));
+
+    // Group by category for UI
+    const categories = [...new Set(snippets.map((s) => s.category).filter(Boolean))];
+
+    return NextResponse.json({
+      snippets: snippetsWithVars,
+      categories,
+      total: snippets.length,
+    });
+  } catch (error) {
+    console.error('[Snippets] List error:', error);
+    return NextResponse.json(
+      { error: 'Failed to list snippets' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Extract variable names from snippet content.
+ * Variables use {variableName} syntax.
+ */
+function extractVariables(content: string): string[] {
+  const matches = content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g);
+  if (!matches) return [];
+
+  // Extract unique variable names
+  const variables = new Set(matches.map((m) => m.slice(1, -1)));
+  return [...variables];
+}

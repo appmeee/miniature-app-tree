@@ -7,7 +7,6 @@ import { CuteXIcon, CuteLayoutDashboardIcon, CuteSparklesIcon } from '@/componen
 import { Button } from '@/components/ui/button'
 import { KanbanBoard } from './widgets/kanban-board'
 import { MetricGrid } from './widgets/metric-grid'
-import { cn } from '@/lib/utils'
 
 export function GenerativeDashboard() {
     const { isDashboardOpen, dashboardConfig, setDashboardOpen } = useInboxStore()
@@ -28,7 +27,7 @@ export function GenerativeDashboard() {
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
-                    className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-gray-800 text-gray-200 px-4 py-2 rounded-lg shadow-lg border border-gray-700 text-sm"
+                    className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-popover text-popover-foreground px-4 py-2 rounded-lg shadow-lg border border-border text-sm"
                 >
                     {toast}
                 </motion.div>
@@ -37,41 +36,37 @@ export function GenerativeDashboard() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className={cn(
-                    "fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex flex-col overflow-hidden",
-                    // Future proofing: Add conditional classes here based on config
-                    dashboardConfig.type === 'metrics' && "bg-gray-950/95"
-                )}
+                className="fixed inset-0 z-50 bg-background/95 backdrop-blur-xl flex flex-col overflow-hidden"
             >
                 {/* Header */}
-                <div className="flex-shrink-0 h-16 border-b border-gray-800 flex items-center justify-between px-6 bg-gray-950/50">
+                <div className="flex-shrink-0 h-16 border-b border-border flex items-center justify-between px-6 bg-muted/30">
                     <div className="flex items-center gap-3">
-                        <div className="bg-purple-500/20 p-2 rounded-lg">
-                            <CuteSparklesIcon className="h-5 w-5 text-purple-400" />
+                        <div className="bg-primary/10 p-2 rounded-lg">
+                            <CuteSparklesIcon className="h-5 w-5 text-primary" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                                 {dashboardConfig.title}
-                                <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded border border-gray-700 font-mono uppercase">
+                                <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded border border-border font-mono uppercase">
                                     GENERATED
                                 </span>
                             </h2>
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-muted-foreground">
                                 {dashboardConfig.description}
                             </p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Button variant="ghost" className="text-gray-400 hover:text-white" onClick={handleEditLayout}>
+                        <Button variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={handleEditLayout}>
                             <CuteLayoutDashboardIcon className="h-4 w-4 mr-2" />
                             Edit Layout
                         </Button>
-                        <div className="h-4 w-px bg-gray-800 mx-2" />
+                        <div className="h-4 w-px bg-border mx-2" />
                         <Button
                             variant="ghost"
                             onClick={() => setDashboardOpen(false)}
-                            className="text-gray-400 hover:text-white"
+                            className="text-muted-foreground hover:text-foreground"
                         >
                             <CuteXIcon className="h-5 w-5" />
                         </Button>
@@ -79,7 +74,7 @@ export function GenerativeDashboard() {
                 </div>
 
                 {/* Content */}
-                <div className="flex-1 overflow-hidden p-6 bg-gradient-to-br from-gray-950 to-gray-900">
+                <div className="flex-1 overflow-hidden p-6 bg-gradient-to-br from-background to-muted/20">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -90,7 +85,7 @@ export function GenerativeDashboard() {
                         {dashboardConfig.type === 'metrics' && <MetricGrid data={dashboardConfig.data} />}
 
                         {!['kanban', 'metrics'].includes(dashboardConfig.type) && (
-                            <div className="h-full flex items-center justify-center text-gray-500">
+                            <div className="h-full flex items-center justify-center text-muted-foreground">
                                 Unknown Widget Type: {dashboardConfig.type}
                             </div>
                         )}

@@ -14,40 +14,60 @@ model User {
   id            String    @id @default(cuid())
   email         String?   @unique
   name          String?
-  password      String?   // Hashed password for email/password auth
+  password      String? // Hashed password for email/password auth
   image         String?
   emailVerified DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   // Subscription/billing (free, pro, business, enterprise)
-  planId        String    @default("free")
+  planId String @default("free")
 
   // Account deletion (GDPR Right to Erasure with grace period)
   deletionRequestedAt DateTime? // When user requested deletion
   deletionScheduledAt DateTime? // When deletion will occur (15 days after request)
 
-  accounts            Account[]
-  sessions            Session[]
-  apiKeys             ApiKey[]
+  accounts             Account[]
+  sessions             Session[]
+  apiKeys              ApiKey[]
   webhookSubscriptions WebhookSubscription[]
-  channels            Channel[]
-  messages            Message[]
-  contacts            Contact[]
-  conversations       Conversation[]
-  smartReplies        SmartReply[]
-  auditLogs           AuditLog[]
-  matrixBridges       MatrixBridge[]
+  channels             Channel[]
+  messages             Message[]
+  contacts             Contact[]
+  conversations        Conversation[]
+  smartReplies         SmartReply[]
+  auditLogs            AuditLog[]
+  matrixBridges        MatrixBridge[]
   matrixEncryptionKeys MatrixEncryptionKey[]
-  recoveryKey         UserRecoveryKey?
-  devices             UserDevice[]
-  gmailState          GmailState?
-  gmailThreads        GmailThread[]
-  discordGuilds       DiscordGuild[]
-  preferences         UserPreferences?
-  agentSettings       AgentSettings?
-  voiceCalls          VoiceCall[]
-  aiUsageRecords      AiUsageRecord[]
+  recoveryKey          UserRecoveryKey?
+  devices              UserDevice[]
+  gmailState           GmailState?
+  gmailThreads         GmailThread[]
+  discordGuilds        DiscordGuild[]
+  preferences          UserPreferences?
+  agentSettings        AgentSettings?
+  voiceCalls           VoiceCall[]
+  aiUsageRecords       AiUsageRecord[]
+
+  // Email Productivity Features
+  snippets             Snippet[]
+  splitInboxSections   SplitInboxSection[]
+  scheduledMessages    ScheduledMessage[]
+  sharedConversations  SharedConversation[]
+  conversationComments ConversationComment[]
+  sharedDrafts         SharedDraft[]
+  draftComments        DraftComment[]
+  mutedSenders         MutedSender[]
+  autoReminders        AutoReminder[]
+  autoBccRules         AutoBccRule[]
+  emailTemplates       EmailTemplate[]
+  emailSignatures      EmailSignature[]
+
+  // Labels for conversation organization
+  labels               Label[]
+
+  // Shared availability links
+  sharedAvailabilities SharedAvailability[]
 }
 
 model Account {
@@ -79,17 +99,17 @@ model Session {
 
 // API Keys for external integrations (n8n, Zapier, etc.)
 model ApiKey {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String    // "n8n Production", "Zapier", etc.
-  keyHash     String    @unique // SHA-256 hash of the key
-  keyPrefix   String    // First 8 chars for identification (e.g., "apk_abc1...")
-  scopes      String[]  // ["messages:read", "messages:write", "agent:approve"]
-  lastUsedAt  DateTime?
-  expiresAt   DateTime?
-  createdAt   DateTime  @default(now())
-  revokedAt   DateTime?
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String // "n8n Production", "Zapier", etc.
+  keyHash    String    @unique // SHA-256 hash of the key
+  keyPrefix  String // First 8 chars for identification (e.g., "apk_abc1...")
+  scopes     String[] // ["messages:read", "messages:write", "agent:approve"]
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
 
   @@index([userId])
   @@index([keyHash])
@@ -97,19 +117,19 @@ model ApiKey {
 
 // Webhook subscriptions for outbound event notifications (n8n, Zapier, etc.)
 model WebhookSubscription {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String   // "n8n Notifications", "Zapier Trigger", etc.
-  url         String   // Webhook endpoint URL
-  secret      String   // HMAC signing secret (encrypted)
-  events      String[] // ["message.received", "agent.action_pending", etc.]
-  isActive    Boolean  @default(true)
-  lastError   String?  @db.Text
-  failCount   Int      @default(0)
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String // "n8n Notifications", "Zapier Trigger", etc.
+  url             String // Webhook endpoint URL
+  secret          String // HMAC signing secret (encrypted)
+  events          String[] // ["message.received", "agent.action_pending", etc.]
+  isActive        Boolean   @default(true)
+  lastError       String?   @db.Text
+  failCount       Int       @default(0)
   lastTriggeredAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([userId])
   @@index([isActive])
@@ -117,12 +137,12 @@ model WebhookSubscription {
 
 // Verification tokens for email verification and password reset
 model VerificationToken {
-  id         String   @id @default(cuid())
-  email      String
-  token      String   @unique
-  type       TokenType
-  expires    DateTime
-  createdAt  DateTime @default(now())
+  id        String    @id @default(cuid())
+  email     String
+  token     String    @unique
+  type      TokenType
+  expires   DateTime
+  createdAt DateTime  @default(now())
 
   @@unique([email, token])
   @@index([email])
@@ -136,55 +156,68 @@ enum TokenType {
 
 // Channel represents a connected messaging channel (Gmail, Slack, Discord, etc.)
 model Channel {
-  id             String    @id @default(cuid())
-  userId         String
-  type           ChannelType
-  name           String
-  accountId      String?   // External account ID (e.g., Gmail address, Slack workspace ID)
-  credentials    Json?     // Encrypted credentials/tokens
-  isActive       Boolean   @default(true)
-  lastSyncAt     DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id          String      @id @default(cuid())
+  userId      String
+  type        ChannelType
+  name        String
+  accountId   String? // External account ID (e.g., Gmail address, Slack workspace ID)
+  credentials Json? // Encrypted credentials/tokens
+  isActive    Boolean     @default(true)
+  lastSyncAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   // Matrix-specific fields
-  matrixHomeserver String?   // Matrix homeserver URL
-  matrixUserId     String?   // Matrix user ID (@user:homeserver)
-  matrixDeviceId   String?   // Matrix device ID for E2E encryption
-  matrixAccessToken String?  @db.Text // Encrypted Matrix access token
+  matrixHomeserver  String? // Matrix homeserver URL
+  matrixUserId      String? // Matrix user ID (@user:homeserver)
+  matrixDeviceId    String? // Matrix device ID for E2E encryption
+  matrixAccessToken String? @db.Text // Encrypted Matrix access token
 
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  conversations Conversation[]
-  messages      Message[]
-  matrixBridges MatrixBridge[]
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations     Conversation[]
+  messages          Message[]
+  matrixBridges     MatrixBridge[]
+  scheduledMessages ScheduledMessage[]
 
   @@unique([userId, type, accountId])
 }
 
 // Conversation represents a thread/channel/DM across platforms
 model Conversation {
-  id              String    @id @default(cuid())
-  userId          String
-  channelId       String
-  externalId      String    // ID in the external system (e.g., Gmail thread ID, Slack channel ID)
-  title           String?
-  lastMessageAt   DateTime?
-  isArchived      Boolean   @default(false)
-  isStarred       Boolean   @default(false)
-  isRead          Boolean   @default(false)
-  metadata        Json?     // Platform-specific metadata
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  userId        String
+  channelId     String
+  externalId    String // ID in the external system (e.g., Gmail thread ID, Slack channel ID)
+  title         String?
+  lastMessageAt DateTime?
+  isArchived    Boolean   @default(false)
+  isStarred     Boolean   @default(false)
+  isRead        Boolean   @default(false)
+  metadata      Json? // Platform-specific metadata
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   // AI processing tracking (for cost optimization)
-  lastAiSummaryAt     DateTime? // When conversation was last summarized by AI
-  lastAiSummaryMsgId  String?   // Message ID at time of last summary (to detect new messages)
+  lastAiSummaryAt    DateTime? // When conversation was last summarized by AI
+  lastAiSummaryMsgId String? // Message ID at time of last summary (to detect new messages)
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  channel  Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  messages Message[]
-  contacts ConversationContact[]
+  // Snooze / Remind Me
+  snoozedUntil DateTime? // When to resurface this conversation
+  snoozedAt    DateTime? // When the snooze was set (for NO_REPLY comparison)
+  reminderType ReminderType? // NO_REPLY = only if no response, REGARDLESS = always
+
+  // Mute
+  mutedUntil DateTime? // null = not muted, future date = muted until, past date = unmuted
+  mutedType  MuteType? // THREAD = just this conversation, SENDER = all from this sender
+  mutedAt    DateTime? // When the mute was set
+
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel           Channel               @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  messages          Message[]
+  contacts          ConversationContact[]
   matrixRoomMapping MatrixRoomMapping?
+  autoReminders     AutoReminder[]
+  labels            ConversationLabel[]
 
   @@unique([channelId, externalId])
   @@index([userId, lastMessageAt])
@@ -192,58 +225,58 @@ model Conversation {
 
 // Message represents individual messages
 model Message {
-  id             String    @id @default(cuid())
+  id             String           @id @default(cuid())
   userId         String
   channelId      String
   conversationId String
-  externalId     String    // ID in the external system
-  from           String    // Email/username of sender
-  content        String    @db.Text
-  htmlContent    String?   @db.Text
-  attachments    Json?     // Array of attachment metadata
+  externalId     String // ID in the external system
+  from           String // Email/username of sender
+  content        String           @db.Text
+  htmlContent    String?          @db.Text
+  attachments    Json? // Array of attachment metadata
   direction      MessageDirection @default(INBOUND)
-  isRead         Boolean   @default(false)  // AppMeee read status (user read in our app)
-  platformIsRead Boolean?                   // Original platform read status (for reference)
+  isRead         Boolean          @default(false) // AppMeee read status (user read in our app)
+  platformIsRead Boolean? // Original platform read status (for reference)
   sentAt         DateTime
-  metadata       Json?     // Platform-specific metadata
-  createdAt      DateTime  @default(now())
+  metadata       Json? // Platform-specific metadata
+  createdAt      DateTime         @default(now())
 
   // AI processing tracking (for cost optimization)
   aiProcessedAt    DateTime? // When AI last analyzed this message (prevents re-processing)
-  aiPriorityResult String?   // Cached priority result as JSON: {priority, score, reason}
-  aiCategory       String?   // AI-assigned category: important, updates, social, promotions, forums
-  aiTags           Json?     // AI-assigned tags as JSON array: ["urgent", "work", "action-required"]
+  aiPriorityResult String? // Cached priority result as JSON: {priority, score, reason}
+  aiCategory       String? // AI-assigned category: important, updates, social, promotions, forums
+  aiTags           Json? // AI-assigned tags as JSON array: ["urgent", "work", "action-required"]
 
   // Matrix-specific fields
-  isEncrypted    Boolean   @default(false) // Whether message uses E2E encryption
+  isEncrypted Boolean @default(false) // Whether message uses E2E encryption
 
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  channel      Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  smartReplies SmartReply[]
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel         Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  smartReplies    SmartReply[]
   matrixEventSync MatrixEventSync?
 
   @@unique([channelId, externalId])
   @@index([userId, sentAt])
   @@index([conversationId, sentAt])
-  @@index([conversationId, userId, sentAt])  // Composite for message fetching with user check
-  @@index([conversationId, isRead])           // For unread count queries
-  @@index([aiProcessedAt])                    // For finding unprocessed messages
+  @@index([conversationId, userId, sentAt]) // Composite for message fetching with user check
+  @@index([conversationId, isRead]) // For unread count queries
+  @@index([aiProcessedAt]) // For finding unprocessed messages
 }
 
 // Contact represents people across all channels
 model Contact {
-  id          String    @id @default(cuid())
-  userId      String
-  email       String?
-  name        String?
-  avatarUrl   String?
-  metadata    Json?     // Platform-specific contact info
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String   @id @default(cuid())
+  userId    String
+  email     String?
+  name      String?
+  avatarUrl String?
+  metadata  Json? // Platform-specific contact info
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  conversations    ConversationContact[]
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations     ConversationContact[]
   agentContactRules AgentContactRule[]
 
   @@unique([userId, email])
@@ -264,14 +297,14 @@ model ConversationContact {
 
 // Smart reply suggestions
 model SmartReply {
-  id          String    @id @default(cuid())
-  userId      String
-  messageId   String
-  suggestion  String    @db.Text
-  confidence  Float
-  isUsed      Boolean   @default(false)
-  usedAt      DateTime?
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(cuid())
+  userId     String
+  messageId  String
+  suggestion String    @db.Text
+  confidence Float
+  isUsed     Boolean   @default(false)
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
@@ -280,57 +313,57 @@ model SmartReply {
 // Audit logs - comprehensive for fraud detection & bug tracking
 // Privacy: No raw IP addresses stored - only rough geography derived from IP
 model AuditLog {
-  id            String         @id @default(cuid())
-  timestamp     DateTime       @default(now())
-  userId        String?
-  action        AuditLogAction
-  level         AuditLogLevel
+  id        String         @id @default(cuid())
+  timestamp DateTime       @default(now())
+  userId    String?
+  action    AuditLogAction
+  level     AuditLogLevel
 
   // Rough geography (derived from IP, IP not stored)
-  country       String?        // ISO country code, e.g., "US"
-  region        String?        // State/province, e.g., "California"
-  timezone      String?        // e.g., "America/Los_Angeles"
+  country  String? // ISO country code, e.g., "US"
+  region   String? // State/province, e.g., "California"
+  timezone String? // e.g., "America/Los_Angeles"
 
   // Device info (privacy-first)
-  userAgent     String?
-  deviceType    String?        // desktop, mobile, tablet
-  browserName   String?        // Chrome, Safari, Firefox, Electron
-  browserVersion String?
-  osName        String?        // macOS, Windows, iOS, Android
-  osVersion     String?
-  isElectron    Boolean        @default(false)
-  screenResolution String?     // e.g., "1920x1080"
+  userAgent        String?
+  deviceType       String? // desktop, mobile, tablet
+  browserName      String? // Chrome, Safari, Firefox, Electron
+  browserVersion   String?
+  osName           String? // macOS, Windows, iOS, Android
+  osVersion        String?
+  isElectron       Boolean @default(false)
+  screenResolution String? // e.g., "1920x1080"
 
   // Session & correlation (for bug tracking)
-  sessionId     String?        // Link related events in a session
-  correlationId String?        // Trace requests across services
-  requestId     String?        // Unique per request
+  sessionId     String? // Link related events in a session
+  correlationId String? // Trace requests across services
+  requestId     String? // Unique per request
 
   // Resource tracking
-  resource      String?
-  resourceId    String?
+  resource   String?
+  resourceId String?
 
   // Request/Response details (sanitized - no secrets)
-  method        String?
-  path          String?
-  queryParams   Json?
-  requestBody   Json?
-  responseBody  Json?
-  statusCode    Int?
-  duration      Int?           // milliseconds
+  method       String?
+  path         String?
+  queryParams  Json?
+  requestBody  Json?
+  responseBody Json?
+  statusCode   Int?
+  duration     Int? // milliseconds
 
   // Error tracking
-  errorCode     String?
-  errorMessage  String?
-  stackTrace    String?        @db.Text
+  errorCode    String?
+  errorMessage String?
+  stackTrace   String? @db.Text
 
   // Context
-  message       String
-  metadata      Json?          // Additional structured data
+  message  String
+  metadata Json? // Additional structured data
 
   // Fraud detection
-  riskScore     Int?           // 0-100, calculated risk level
-  riskFactors   Json?          // Array of detected risk indicators
+  riskScore   Int? // 0-100, calculated risk level
+  riskFactors Json? // Array of detected risk indicators
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -364,12 +397,12 @@ model PerformanceMetric {
 
 // Matrix Room Mapping - links conversations to Matrix rooms
 model MatrixRoomMapping {
-  id              String   @id @default(cuid())
-  conversationId  String   @unique
-  matrixRoomId    String   @unique // !room:homeserver format
-  bridgeType      BridgeType
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             String     @id @default(cuid())
+  conversationId String     @unique
+  matrixRoomId   String     @unique // !room:homeserver format
+  bridgeType     BridgeType
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -394,17 +427,17 @@ model MatrixEventSync {
 
 // Matrix Bridge - tracks bridge configurations and status per user
 model MatrixBridge {
-  id          String      @id @default(cuid())
+  id          String       @id @default(cuid())
   userId      String
   channelId   String?
   bridgeType  BridgeType
   status      BridgeStatus @default(DISCONNECTED)
-  config      Json?       // Bridge-specific configuration
-  credentials Json?       // Encrypted bridge credentials
-  lastError   String?     @db.Text
+  config      Json? // Bridge-specific configuration
+  credentials Json? // Encrypted bridge credentials
+  lastError   String?      @db.Text
   lastSyncAt  DateTime?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
@@ -416,15 +449,15 @@ model MatrixBridge {
 
 // Matrix Encryption Keys - stores E2E encryption keys
 model MatrixEncryptionKey {
-  id            String   @id @default(cuid())
-  userId        String
-  deviceId      String
-  keyType       String   // "megolm_v1" or "olm_v1"
-  sessionId     String
-  encryptedKey  String   @db.Text // Encrypted with user's master key
-  roomId        String?  // For room-specific keys
-  createdAt     DateTime @default(now())
-  expiresAt     DateTime?
+  id           String    @id @default(cuid())
+  userId       String
+  deviceId     String
+  keyType      String // "megolm_v1" or "olm_v1"
+  sessionId    String
+  encryptedKey String    @db.Text // Encrypted with user's master key
+  roomId       String? // For room-specific keys
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -435,14 +468,14 @@ model MatrixEncryptionKey {
 // User Recovery Key - stores encrypted master recovery key for cross-platform access
 // The recovery key is encrypted with the user's passphrase before storage
 model UserRecoveryKey {
-  id                    String   @id @default(cuid())
-  userId                String   @unique
-  matrixUserId          String   // Matrix user ID (@user:server)
-  encryptedRecoveryKey  String   @db.Text // Recovery key encrypted with passphrase (AES-256-GCM)
-  keyDerivationSalt     String   // Salt used for PBKDF2/scrypt key derivation
-  keyDerivationIterations Int    @default(100000) // Iterations for key derivation
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  matrixUserId            String // Matrix user ID (@user:server)
+  encryptedRecoveryKey    String   @db.Text // Recovery key encrypted with passphrase (AES-256-GCM)
+  keyDerivationSalt       String // Salt used for PBKDF2/scrypt key derivation
+  keyDerivationIterations Int      @default(100000) // Iterations for key derivation
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -452,21 +485,21 @@ model UserRecoveryKey {
 // User Matrix Device - tracks all Matrix devices per user
 // Each user can have one device per client type (DESKTOP, WEB, MOBILE)
 model UserDevice {
-  id            String     @id @default(cuid())
-  userId        String
-  deviceId      String     // Matrix device ID (e.g., WEB_A1B2C3D4)
-  clientType    ClientType // DESKTOP, WEB, or MOBILE
-  matrixUserId  String     // Matrix user ID (@user:server)
-  displayName   String?    // Device display name shown in Matrix
-  lastSeenAt    DateTime   @default(now()) // Last activity timestamp
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  isActive      Boolean    @default(true) // Soft delete flag
+  id           String     @id @default(cuid())
+  userId       String
+  deviceId     String // Matrix device ID (e.g., WEB_A1B2C3D4)
+  clientType   ClientType // DESKTOP, WEB, or MOBILE
+  matrixUserId String // Matrix user ID (@user:server)
+  displayName  String? // Device display name shown in Matrix
+  lastSeenAt   DateTime   @default(now()) // Last activity timestamp
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  isActive     Boolean    @default(true) // Soft delete flag
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, clientType]) // One device per client type per user
-  @@unique([deviceId])           // Device IDs are globally unique
+  @@unique([deviceId]) // Device IDs are globally unique
   @@index([matrixUserId])
   @@index([userId, isActive])
 }
@@ -475,7 +508,7 @@ model UserDevice {
 // Client types with browser-specific variants for web
 enum ClientType {
   DESKTOP
-  WEB           // Fallback for unknown browsers
+  WEB // Fallback for unknown browsers
   WEB_CHROME
   WEB_FIREFOX
   WEB_SAFARI
@@ -483,7 +516,7 @@ enum ClientType {
   WEB_OPERA
   WEB_BRAVE
   WEB_ARC
-  WEB_OTHER     // Unknown browser but definitely web
+  WEB_OTHER // Unknown browser but definitely web
   MOBILE
   MOBILE_IOS
   MOBILE_ANDROID
@@ -597,10 +630,10 @@ enum BridgeStatus {
 model GmailState {
   id              String    @id @default(cuid())
   userId          String    @unique
-  historyId       String?   // Last synced history ID from Gmail
+  historyId       String? // Last synced history ID from Gmail
   lastSyncAt      DateTime  @default(now())
   watchExpiration DateTime? // When the push notification watch expires
-  resourceId      String?   // Watch resource ID
+  resourceId      String? // Watch resource ID
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -611,7 +644,7 @@ model GmailThread {
   id            String    @id @default(cuid())
   userId        String
   gmailThreadId String
-  matrixRoomId  String    // The Matrix room ID this thread maps to
+  matrixRoomId  String // The Matrix room ID this thread maps to
   subject       String?
   lastMessageAt DateTime?
   createdAt     DateTime  @default(now())
@@ -628,16 +661,16 @@ model GmailThread {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model DiscordGuild {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
-  guildId       String   // Discord guild/server ID
-  name          String   // Guild name (for display)
-  icon          String?  // Guild icon hash
-  syncEnabled   Boolean  @default(true)  // Whether to sync this guild's messages
-  channelFilter Json?    // Optional: { include: string[], exclude: string[] } for channel filtering
+  guildId       String // Discord guild/server ID
+  name          String // Guild name (for display)
+  icon          String? // Guild icon hash
+  syncEnabled   Boolean   @default(true) // Whether to sync this guild's messages
+  channelFilter Json? // Optional: { include: string[], exclude: string[] } for channel filtering
   lastSyncAt    DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -655,18 +688,22 @@ model UserPreferences {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // User timezone (IANA format, e.g., "America/Los_Angeles")
+  // null = use browser detection
+  timezone String?
+
   // Auto Bcc - CRM integration
-  autoBccEnabled      Boolean  @default(false)
-  autoBccEmail        String?  // CRM email address to BCC
+  autoBccEnabled        Boolean  @default(false)
+  autoBccEmail          String? // CRM email address to BCC
   autoBccExcludeDomains String[] // Domains to exclude from BCC (e.g., internal domains)
   autoBccExcludeEmails  String[] // Specific emails to exclude
 
   // Auto Labels - Built-in labels
-  autoLabelsEnabled     Boolean @default(true)
-  autoLabelMarketing    Boolean @default(true)
-  autoLabelNews         Boolean @default(true)
-  autoLabelPitch        Boolean @default(true)
-  autoLabelSocial       Boolean @default(true)
+  autoLabelsEnabled  Boolean @default(true)
+  autoLabelMarketing Boolean @default(true)
+  autoLabelNews      Boolean @default(true)
+  autoLabelPitch     Boolean @default(true)
+  autoLabelSocial    Boolean @default(true)
 
   // Auto Labels - Custom labels with AI
   customLabels Json? // Array of { name: string, prompt: string, color: string }
@@ -676,9 +713,11 @@ model UserPreferences {
   defaultReminderDays  Int     @default(3) // Default days for follow-up reminders
 
   // Auto Drafts
-  autoDraftsEnabled   Boolean @default(false)
-  autoDraftStyle      String  @default("professional") // professional, casual, formal
-  autoDraftSignature  String? // Custom signature for auto drafts
+  autoDraftsEnabled    Boolean @default(false)
+  autoDraftStyle       String  @default("professional") // professional, casual, formal
+  autoDraftSignature   String? // Deprecated: Custom signature for auto drafts (use autoDraftSignatureId)
+  autoDraftSignatureId String? // Reference to EmailSignature for auto drafts
+  signatureStyle       String  @default("minimal") // minimal, professional, creative
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -690,15 +729,15 @@ model UserPreferences {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model Waitlist {
-  id        String   @id @default(cuid())
-  email     String   @unique
+  id        String         @id @default(cuid())
+  email     String         @unique
   name      String?
-  source    String?  @default("download_page") // Where they signed up from
+  source    String?        @default("download_page") // Where they signed up from
   status    WaitlistStatus @default(PENDING)
-  notes     String?  // Internal notes
+  notes     String? // Internal notes
   invitedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@index([status])
   @@index([createdAt])
@@ -716,103 +755,103 @@ enum WaitlistStatus {
 
 // Control mode determines how autonomous the agent is
 enum ControlMode {
-  MANUAL      // User triggers AI with /ai commands only
-  SEMI_AUTO   // User selects which features run autonomously
-  FULL_AUTO   // 24/7 autonomous operation with boundaries
+  MANUAL // User triggers AI with /ai commands only
+  SEMI_AUTO // User selects which features run autonomously
+  FULL_AUTO // 24/7 autonomous operation with boundaries
 }
 
 // Actions the agent can perform
 enum AgentAction {
-  AUTO_REPLY      // Generate and send replies
+  AUTO_REPLY // Generate and send replies
   AUTO_PRIORITIZE // Prioritize messages by importance
-  AUTO_SUMMARIZE  // Summarize conversations
-  AUTO_CALENDAR   // Create/update calendar events
-  AUTO_REMINDER   // Set follow-up reminders
-  AUTO_LABEL      // Apply labels/categories
-  AUTO_ARCHIVE    // Archive old/low-priority messages
-  AUTO_DRAFT      // Create draft responses for review
+  AUTO_SUMMARIZE // Summarize conversations
+  AUTO_CALENDAR // Create/update calendar events
+  AUTO_REMINDER // Set follow-up reminders
+  AUTO_LABEL // Apply labels/categories
+  AUTO_ARCHIVE // Archive old/low-priority messages
+  AUTO_DRAFT // Create draft responses for review
 }
 
 // Status for pending actions and history
 enum ApprovalStatus {
-  PENDING     // Awaiting user decision
-  APPROVED    // User approved the action
-  REJECTED    // User rejected the action
-  EXPIRED     // Action expired without decision
-  AUTO        // Automatically approved (high confidence)
+  PENDING // Awaiting user decision
+  APPROVED // User approved the action
+  REJECTED // User rejected the action
+  EXPIRED // Action expired without decision
+  AUTO // Automatically approved (high confidence)
 }
 
 // Contact rule types
 enum ContactRuleType {
-  VIP             // Always notify, never auto-reply
-  BLOCKED         // Never auto-reply, optionally hide
-  ALWAYS_MANUAL   // Require manual handling
-  TRUSTED         // Allow full automation
-  WORK            // Work contact - different rules
-  PERSONAL        // Personal contact - different rules
+  VIP // Always notify, never auto-reply
+  BLOCKED // Never auto-reply, optionally hide
+  ALWAYS_MANUAL // Require manual handling
+  TRUSTED // Allow full automation
+  WORK // Work contact - different rules
+  PERSONAL // Personal contact - different rules
 }
 
 // Feedback types for learning
 enum FeedbackType {
-  USED            // User used the suggestion as-is
-  EDITED          // User edited before using
-  REJECTED        // User rejected the suggestion
-  UNDO            // User undid an auto-action
-  RATED           // User gave a rating
+  USED // User used the suggestion as-is
+  EDITED // User edited before using
+  REJECTED // User rejected the suggestion
+  UNDO // User undid an auto-action
+  RATED // User gave a rating
 }
 
 // Main agent settings per user
 model AgentSettings {
-  id                    String       @id @default(cuid())
-  userId                String       @unique
-  controlMode           ControlMode  @default(MANUAL)
+  id          String      @id @default(cuid())
+  userId      String      @unique
+  controlMode ControlMode @default(MANUAL)
 
   // Thresholds
-  minConfidenceThreshold Float       @default(0.85)
-  autoApprovalThreshold  Float       @default(0.95)
-  maxActionsPerHour      Int         @default(20)
-  maxActionsPerDay       Int         @default(100)
+  minConfidenceThreshold Float @default(0.85)
+  autoApprovalThreshold  Float @default(0.95)
+  maxActionsPerHour      Int   @default(20)
+  maxActionsPerDay       Int   @default(100)
 
   // Kill Switch
-  isPaused              Boolean      @default(false)
-  pausedAt              DateTime?
-  pauseReason           String?
+  isPaused    Boolean   @default(false)
+  pausedAt    DateTime?
+  pauseReason String?
 
   // Operating Hours (optional - null means always active)
-  operatingStartHour    Int?         // 0-23
-  operatingEndHour      Int?         // 0-23
-  operatingTimezone     String?      // e.g., "America/Los_Angeles"
-  operatingDays         Int[]        // 0=Sunday, 6=Saturday
+  operatingStartHour Int? // 0-23
+  operatingEndHour   Int? // 0-23
+  operatingTimezone  String? // e.g., "America/Los_Angeles"
+  operatingDays      Int[] // 0=Sunday, 6=Saturday
 
   // Matrix device (for Agent Server)
-  matrixDeviceId        String?
+  matrixDeviceId String?
 
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  featureSettings       AgentFeatureSettings[]
-  platformSettings      AgentPlatformSettings[]
-  contactRules          AgentContactRule[]
-  pendingActions        AgentPendingAction[]
-  actionHistory         AgentActionHistory[]
-  learningData          AgentLearningData[]
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  featureSettings  AgentFeatureSettings[]
+  platformSettings AgentPlatformSettings[]
+  contactRules     AgentContactRule[]
+  pendingActions   AgentPendingAction[]
+  actionHistory    AgentActionHistory[]
+  learningData     AgentLearningData[]
 
   @@index([userId])
 }
 
 // Per-feature toggles - granular control over each agent capability
 model AgentFeatureSettings {
-  id                String        @id @default(cuid())
-  agentSettingsId   String
-  action            AgentAction
-  enabled           Boolean       @default(false)
-  requiresApproval  Boolean       @default(true)  // If false, auto-execute above threshold
-  config            Json?         // Feature-specific configuration
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id               String      @id @default(cuid())
+  agentSettingsId  String
+  action           AgentAction
+  enabled          Boolean     @default(false)
+  requiresApproval Boolean     @default(true) // If false, auto-execute above threshold
+  config           Json? // Feature-specific configuration
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
 
-  agentSettings     AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
 
   @@unique([agentSettingsId, action])
   @@index([agentSettingsId])
@@ -820,16 +859,16 @@ model AgentFeatureSettings {
 
 // Per-platform settings - different rules per messaging platform
 model AgentPlatformSettings {
-  id                  String        @id @default(cuid())
+  id                  String       @id @default(cuid())
   agentSettingsId     String
   platform            ChannelType
-  enabled             Boolean       @default(true)
-  controlModeOverride ControlMode?  // Override global mode for this platform
-  config              Json?         // Platform-specific configuration
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  enabled             Boolean      @default(true)
+  controlModeOverride ControlMode? // Override global mode for this platform
+  config              Json? // Platform-specific configuration
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
-  agentSettings       AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
 
   @@unique([agentSettingsId, platform])
   @@index([agentSettingsId])
@@ -839,18 +878,18 @@ model AgentPlatformSettings {
 model AgentContactRule {
   id                String          @id @default(cuid())
   agentSettingsId   String
-  contactId         String?         // Link to existing contact (optional)
-  emailPattern      String?         // For pattern matching (e.g., "*@company.com")
+  contactId         String? // Link to existing contact (optional)
+  emailPattern      String? // For pattern matching (e.g., "*@company.com")
   ruleType          ContactRuleType
   allowAutoReply    Boolean         @default(false)
   allowAutoCalendar Boolean         @default(false)
   requireApproval   Boolean         @default(true)
-  contextNotes      String?         @db.Text  // User notes about this contact
+  contextNotes      String?         @db.Text // User notes about this contact
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
-  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
-  contact           Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  contact       Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
 
   @@index([agentSettingsId])
   @@index([contactId])
@@ -859,31 +898,31 @@ model AgentContactRule {
 
 // Pending actions queue - actions awaiting user approval
 model AgentPendingAction {
-  id                String          @id @default(cuid())
-  agentSettingsId   String
-  action            AgentAction
-  status            ApprovalStatus  @default(PENDING)
+  id              String         @id @default(cuid())
+  agentSettingsId String
+  action          AgentAction
+  status          ApprovalStatus @default(PENDING)
 
   // Content
-  proposedContent   String?         @db.Text
-  reasoning         String          @db.Text  // Why the agent proposed this
+  proposedContent String? @db.Text
+  reasoning       String  @db.Text // Why the agent proposed this
 
   // Confidence and timing
-  confidence        Float
-  expiresAt         DateTime        // Auto-expire pending actions
-  createdAt         DateTime        @default(now())
-  processedAt       DateTime?       // When user acted on it
+  confidence  Float
+  expiresAt   DateTime // Auto-expire pending actions
+  createdAt   DateTime  @default(now())
+  processedAt DateTime? // When user acted on it
 
   // Context - link to what triggered the action
-  messageId         String?         // Message that triggered this
-  conversationId    String?         // Conversation context
-  channelId         String?         // Platform context
-  platform          ChannelType?
+  messageId      String? // Message that triggered this
+  conversationId String? // Conversation context
+  channelId      String? // Platform context
+  platform       ChannelType?
 
   // For calendar actions
-  calendarEventData Json?           // Proposed event details
+  calendarEventData Json? // Proposed event details
 
-  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
 
   @@index([agentSettingsId, status])
   @@index([expiresAt])
@@ -892,32 +931,32 @@ model AgentPendingAction {
 
 // Action history - audit trail of all agent actions
 model AgentActionHistory {
-  id                String          @id @default(cuid())
-  agentSettingsId   String
-  action            AgentAction
-  status            ApprovalStatus
+  id              String         @id @default(cuid())
+  agentSettingsId String
+  action          AgentAction
+  status          ApprovalStatus
 
   // Content
-  proposedContent   String?         @db.Text
-  executedContent   String?         @db.Text  // May differ if user edited
-  reasoning         String          @db.Text
+  proposedContent String? @db.Text
+  executedContent String? @db.Text // May differ if user edited
+  reasoning       String  @db.Text
 
   // Tracking
-  confidence        Float
-  wasModified       Boolean         @default(false)  // User edited before approving
-  undoneAt          DateTime?       // If user undid the action
+  confidence  Float
+  wasModified Boolean   @default(false) // User edited before approving
+  undoneAt    DateTime? // If user undid the action
 
   // Timing
-  proposedAt        DateTime        @default(now())
-  executedAt        DateTime?
+  proposedAt DateTime  @default(now())
+  executedAt DateTime?
 
   // Context
-  messageId         String?
-  conversationId    String?
-  channelId         String?
-  platform          ChannelType?
+  messageId      String?
+  conversationId String?
+  channelId      String?
+  platform       ChannelType?
 
-  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
 
   @@index([agentSettingsId, proposedAt])
   @@index([action])
@@ -926,23 +965,23 @@ model AgentActionHistory {
 
 // Learning data - capture feedback to improve over time
 model AgentLearningData {
-  id                String          @id @default(cuid())
-  agentSettingsId   String
-  action            AgentAction
-  feedbackType      FeedbackType
+  id              String       @id @default(cuid())
+  agentSettingsId String
+  action          AgentAction
+  feedbackType    FeedbackType
 
   // Content comparison
-  proposedContent   String?         @db.Text
-  finalContent      String?         @db.Text  // What was actually sent/used
+  proposedContent String? @db.Text
+  finalContent    String? @db.Text // What was actually sent/used
 
   // Metrics
-  confidence        Float           // Original confidence
-  userRating        Int?            // 1-5 rating if provided
-  metadata          Json?           // Additional context
+  confidence Float // Original confidence
+  userRating Int? // 1-5 rating if provided
+  metadata   Json? // Additional context
 
-  createdAt         DateTime        @default(now())
+  createdAt DateTime @default(now())
 
-  agentSettings     AgentSettings   @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
+  agentSettings AgentSettings @relation(fields: [agentSettingsId], references: [id], onDelete: Cascade)
 
   @@index([agentSettingsId, action])
   @@index([feedbackType])
@@ -972,31 +1011,31 @@ enum VoicePlatform {
 }
 
 model VoiceCall {
-  id              String            @id @default(cuid())
-  sessionId       String            @unique  // Unique session ID from voice server
-  userId          String
-  platform        VoicePlatform
-  platformCallId  String?           // Platform-specific call/channel ID
-  platformRoomId  String?           // e.g., Discord guild:channel
+  id             String        @id @default(cuid())
+  sessionId      String        @unique // Unique session ID from voice server
+  userId         String
+  platform       VoicePlatform
+  platformCallId String? // Platform-specific call/channel ID
+  platformRoomId String? // e.g., Discord guild:channel
 
-  status          VoiceCallStatus   @default(RINGING)
-  direction       VoiceCallDirection @default(OUTBOUND)
+  status    VoiceCallStatus    @default(RINGING)
+  direction VoiceCallDirection @default(OUTBOUND)
 
-  startedAt       DateTime?
-  endedAt         DateTime?
-  duration        Int?              // Duration in seconds
+  startedAt DateTime?
+  endedAt   DateTime?
+  duration  Int? // Duration in seconds
 
   // Conference info
-  isConference    Boolean           @default(false)
-  janusRoomId     Int?              // Janus AudioBridge room ID if conferencing
+  isConference Boolean @default(false)
+  janusRoomId  Int? // Janus AudioBridge room ID if conferencing
 
-  metadata        Json?             // Platform-specific metadata
+  metadata Json? // Platform-specific metadata
 
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  participants    VoiceCallParticipant[]
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  participants VoiceCallParticipant[]
 
   @@index([userId])
   @@index([platform])
@@ -1006,21 +1045,21 @@ model VoiceCall {
 }
 
 model VoiceCallParticipant {
-  id              String          @id @default(cuid())
-  callId          String
-  platform        VoicePlatform
-  identifier      String          // Platform-specific user ID
-  name            String?         // Display name
+  id         String        @id @default(cuid())
+  callId     String
+  platform   VoicePlatform
+  identifier String // Platform-specific user ID
+  name       String? // Display name
 
-  joinedAt        DateTime        @default(now())
-  leftAt          DateTime?
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
 
   // Voice state at time of leaving
-  wasMuted        Boolean         @default(false)
-  wasDeafened     Boolean         @default(false)
-  wasSpeaking     Boolean         @default(false)
+  wasMuted    Boolean @default(false)
+  wasDeafened Boolean @default(false)
+  wasSpeaking Boolean @default(false)
 
-  call            VoiceCall       @relation(fields: [callId], references: [id], onDelete: Cascade)
+  call VoiceCall @relation(fields: [callId], references: [id], onDelete: Cascade)
 
   @@index([callId])
   @@index([platform])
@@ -1032,13 +1071,13 @@ model VoiceCallParticipant {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model AiUsageRecord {
-  id          String   @id @default(cuid())
-  userId      String
-  category    String   // 'email' | 'messaging'
-  operation   String   // 'prioritize' | 'summarize' | 'categorize' | 'smart_reply'
-  tokensUsed  Int?     // Optional token tracking for future cost analysis
-  date        DateTime @db.Date // Date only, for daily aggregation
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  category   String // 'email' | 'messaging'
+  operation  String // 'prioritize' | 'summarize' | 'categorize' | 'smart_reply'
+  tokensUsed Int? // Optional token tracking for future cost analysis
+  date       DateTime @db.Date // Date only, for daily aggregation
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1052,11 +1091,11 @@ model AiUsageRecord {
 
 // Service status history - time-series data for uptime visualization
 model ServiceStatusHistory {
-  id           String   @id @default(cuid())
-  serviceName  String   // e.g., "API Server", "Database", "WhatsApp Bridge"
+  id           String            @id @default(cuid())
+  serviceName  String // e.g., "API Server", "Database", "WhatsApp Bridge"
   status       ServiceStatusType
-  responseTime Int?     // Response time in milliseconds
-  checkedAt    DateTime @default(now())
+  responseTime Int? // Response time in milliseconds
+  checkedAt    DateTime          @default(now())
 
   @@index([serviceName, checkedAt])
   @@index([checkedAt])
@@ -1075,7 +1114,7 @@ model Incident {
   description String?          @db.Text
   severity    IncidentSeverity
   status      IncidentStatus
-  services    String[]         // Affected service names
+  services    String[] // Affected service names
   startedAt   DateTime
   resolvedAt  DateTime?
   createdAt   DateTime         @default(now())
@@ -1117,14 +1156,462 @@ model IncidentUpdate {
 
 // Status subscriptions - email/webhook notifications for status changes
 model StatusSubscription {
-  id            String    @id @default(cuid())
-  email         String?
-  webhook       String?   // Webhook URL for notifications
-  services      String[]  // Empty array = all services
-  verified      Boolean   @default(false)
-  verifyToken   String?   // Token for email verification
-  createdAt     DateTime  @default(now())
+  id          String   @id @default(cuid())
+  email       String?
+  webhook     String? // Webhook URL for notifications
+  services    String[] // Empty array = all services
+  verified    Boolean  @default(false)
+  verifyToken String? // Token for email verification
+  createdAt   DateTime @default(now())
 
   @@index([email])
   @@index([verified])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL PRODUCTIVITY FEATURES
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Reminder type for snoozed conversations
+enum ReminderType {
+  NO_REPLY // Only remind if no response received
+  REGARDLESS // Always remind at the scheduled time
+}
+
+// Mute type for muted conversations
+enum MuteType {
+  THREAD // Just this conversation
+  SENDER // All from this sender
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SNIPPETS / TEMPLATES - Reusable message templates with variable substitution
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Snippet {
+  id       String  @id @default(cuid())
+  userId   String
+  teamId   String? // null = personal, set = team snippet
+  name     String // Display name
+  content  String  @db.Text // Template with {variable} placeholders
+  shortcut String? // Quick insert shortcut (e.g., "followup" → type ";followup")
+  category String? // Optional category for organization
+  isTeam   Boolean @default(false)
+
+  // Analytics (for team snippets)
+  usageCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, shortcut]) // Shortcuts must be unique per user
+  @@index([userId])
+  @@index([teamId])
+  @@index([isTeam])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SPLIT INBOX - Organize unified inbox into sections
+// ═══════════════════════════════════════════════════════════════════════════
+
+model SplitInboxSection {
+  id        String  @id @default(cuid())
+  userId    String
+  name      String // Section display name (e.g., "Important", "Teams", "Social")
+  icon      String? // Icon identifier
+  color     String? // Hex color for the section
+  rules     Json // Array of filter rules: { field, operator, value }[]
+  order     Int // Display order (lower = first)
+  isDefault Boolean @default(false) // System-created section
+  isVisible Boolean @default(true) // Can be hidden by user
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, order])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SCHEDULED MESSAGES - Send Later functionality
+// ═══════════════════════════════════════════════════════════════════════════
+
+model ScheduledMessage {
+  id        String @id @default(cuid())
+  userId    String
+  channelId String // Gmail, Outlook, or other channel
+
+  // Recipients
+  to  String[]
+  cc  String[]
+  bcc String[]
+
+  // Content
+  subject     String?
+  body        String  @db.Text
+  htmlBody    String? @db.Text
+  attachments Json? // Array of attachment metadata
+
+  // Scheduling
+  scheduledAt DateTime
+  timezone    String? // User's timezone for display
+  status      ScheduleStatus @default(PENDING)
+
+  // Tracking
+  sentAt        DateTime?
+  sentMessageId String? // External message ID after sending
+  errorMessage  String? // If sending failed
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([scheduledAt, status])
+  @@index([channelId])
+}
+
+enum ScheduleStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL READ TRACKING - Track when recipients open emails
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmailOpen {
+  id         String @id @default(cuid())
+  messageId  String // Our internal message ID
+  trackingId String @unique // Unique tracking pixel ID
+
+  // Open event details
+  openedAt  DateTime @default(now())
+  device    String? // mobile, desktop, tablet (from User-Agent)
+  userAgent String?
+  ipHash    String? // Hashed IP for privacy (not raw IP)
+
+  // Derived location (privacy-first, no raw IP stored)
+  country String?
+  region  String?
+
+  @@index([messageId])
+  @@index([openedAt])
+}
+
+// Tracking configuration per message
+model EmailTracking {
+  id         String  @id @default(cuid())
+  messageId  String  @unique // Our internal message ID
+  trackingId String  @unique // Unique ID for tracking pixel URL
+  isEnabled  Boolean @default(true)
+
+  // Stats (denormalized for quick access)
+  openCount   Int       @default(0)
+  firstOpenAt DateTime?
+  lastOpenAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([trackingId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TEAM COLLABORATION - Shared conversations, comments, drafts
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Shared conversation for team collaboration
+model SharedConversation {
+  id             String  @id @default(cuid())
+  conversationId String
+  sharedById     String // User who shared it
+  shareUrl       String  @unique // Short URL for sharing (e.g., "abc123xyz")
+  teamId         String? // Optional: limit to team members only
+
+  // Permissions
+  allowComments Boolean @default(true)
+  allowEdits    Boolean @default(false) // Can team members edit/respond?
+
+  expiresAt DateTime? // Optional expiration
+  createdAt DateTime  @default(now())
+
+  sharedBy User                  @relation(fields: [sharedById], references: [id], onDelete: Cascade)
+  comments ConversationComment[]
+
+  @@index([conversationId])
+  @@index([sharedById])
+  @@index([teamId])
+}
+
+// Internal comments on shared conversations
+model ConversationComment {
+  id                   String   @id @default(cuid())
+  sharedConversationId String
+  userId               String
+  content              String   @db.Text
+  mentions             String[] // @mentioned user IDs
+
+  // Threading
+  parentId String? // For threaded replies
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sharedConversation SharedConversation    @relation(fields: [sharedConversationId], references: [id], onDelete: Cascade)
+  author             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent             ConversationComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies            ConversationComment[] @relation("CommentReplies")
+
+  @@index([sharedConversationId])
+  @@index([userId])
+  @@index([parentId])
+}
+
+// Shared drafts for team review
+model SharedDraft {
+  id        String @id @default(cuid())
+  userId    String // Author
+  channelId String
+
+  // Recipients
+  to String[]
+  cc String[]
+
+  // Content
+  subject String?
+  body    String  @db.Text
+
+  // Review
+  reviewers String[] // User IDs who can review
+  status    DraftStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments DraftComment[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+// Comments on shared drafts
+model DraftComment {
+  id            String @id @default(cuid())
+  sharedDraftId String
+  userId        String
+  content       String @db.Text
+  lineNumber    Int? // Optional: comment on specific line
+
+  createdAt DateTime @default(now())
+
+  sharedDraft SharedDraft @relation(fields: [sharedDraftId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sharedDraftId])
+  @@index([userId])
+}
+
+enum DraftStatus {
+  DRAFT
+  REVIEWING
+  APPROVED
+  SENT
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MUTED SENDERS - Track muted senders for applying to future conversations
+// ═══════════════════════════════════════════════════════════════════════════
+
+model MutedSender {
+  id     String @id @default(cuid())
+  userId String
+
+  // Sender identification (email or platform identifier)
+  senderEmail    String? // Email address for email-based channels
+  senderHandle   String? // Username/handle for messaging platforms
+  senderPlatform String? // Platform type (e.g., 'gmail', 'discord', 'slack')
+
+  // Mute settings
+  mutedUntil DateTime? // null = permanently muted, date = muted until
+  reason     String? // Optional: user's reason for muting
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, senderEmail])
+  @@unique([userId, senderHandle, senderPlatform])
+  @@index([userId])
+  @@index([senderEmail])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTO BCC RULES - Automatic BCC for CRM integration and compliance
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AutoBccRule {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String // Display name for the rule
+  bccAddresses String[] // Email addresses to BCC
+  conditions   Json     // Array of conditions: { type, field, operator, value }
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, enabled])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTO REMINDERS - Follow-up reminders for sent emails awaiting replies
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AutoReminder {
+  id             String              @id @default(cuid())
+  userId         String
+  conversationId String
+  messageId      String              // The message we're waiting for a reply to
+  remindAt       DateTime
+  status         AutoReminderStatus  @default(PENDING)
+  createdAt      DateTime            @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([remindAt, status])
+  @@index([conversationId])
+  @@index([messageId])
+}
+
+enum AutoReminderStatus {
+  PENDING        // Waiting for reminder time
+  TRIGGERED      // Reminder was triggered (no reply received)
+  CANCELLED      // User cancelled the reminder
+  REPLY_RECEIVED // Reply was received before reminder time
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL TEMPLATES - Reusable email templates with variable placeholders
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String // Template display name
+  subject   String // Email subject with {variable} placeholders
+  body      String   @db.Text // Email body with {variable} placeholders
+  variables String[] // Extracted variable names for UI
+  category  String? // Optional category for organization
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, category])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMAIL SIGNATURES - Reusable email signatures with per-channel support
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmailSignature {
+  id        String   @id @default(cuid())
+  userId    String
+  channelId String?  // Optional: restrict signature to specific channel
+  name      String   // Display name for the signature
+  content   String   @db.Text // HTML content of the signature
+  isDefault Boolean  @default(false) // Whether this is the default signature
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, channelId])
+  @@index([userId, isDefault])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LABELS - User-defined labels for conversation organization
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Label {
+  id     String  @id @default(cuid())
+  userId String
+  name   String // Display name for the label
+  color  String // Hex color code (e.g., "#ef4444")
+  icon   String? // Optional icon identifier
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations ConversationLabel[]
+
+  @@unique([userId, name]) // Label names must be unique per user (case-insensitive enforced in app)
+  @@index([userId])
+}
+
+// Many-to-many relationship between conversations and labels
+model ConversationLabel {
+  conversationId String
+  labelId        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  label        Label        @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, labelId])
+  @@index([labelId])
+  @@index([conversationId])
+}
+
+// Shared availability links for scheduling meetings
+// Users can share their availability from Google Calendar and let others book a time
+model SharedAvailability {
+  id        String   @id @default(cuid())
+  userId    String
+  shareSlug String   @unique // Short unique slug for URL (e.g., "FmeS7zNYjpPg")
+
+  // Availability selection (stored as JSON)
+  slots            Json     // Array of {start: ISO string, end: ISO string}
+  timezone         String
+  preferredDuration Int?    // Duration in minutes
+  meetingTitle     String?
+
+  // Expiration
+  expiresAt DateTime
+
+  // Booking info (when someone books a slot)
+  isBooked     Boolean   @default(false)
+  bookedAt     DateTime?
+  bookedSlot   Json?     // {start: ISO string, end: ISO string}
+  bookerEmail  String?
+  bookerName   String?
+  bookerNotes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([shareSlug])
+  @@index([expiresAt])
 }

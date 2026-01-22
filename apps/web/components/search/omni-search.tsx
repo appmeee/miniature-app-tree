@@ -21,7 +21,20 @@ import {
   CuteUserIcon,
   CuteMailIcon,
   CuteInboxIcon,
+  CuteFileTextIcon,
+  CuteEyeIcon,
+  CuteActivityIcon,
+  CuteTrashIcon,
 } from '@/components/icons/cute-icons'
+import {
+  CuteReplyIcon,
+  CuteReplyAllIcon,
+  CuteForwardIcon,
+  CuteArchiveIcon,
+  CuteMailOpenIcon,
+  CuteTagIcon,
+} from '@/components/icons/cute-icons-content'
+import { CuteStarIcon } from '@/components/icons/cute-icons-status'
 import type { IconComponent } from '@/components/icons/types'
 import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon } from '@/components/icons/channel-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -36,6 +49,12 @@ import { useDebounce } from '@/hooks/use-debounce'
 // Types
 // ============================================
 
+interface SelectedEmail {
+  id: string
+  conversationId?: string
+  subject?: string
+}
+
 interface OmniSearchProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -48,6 +67,16 @@ interface OmniSearchProps {
   onOpenSettings?: (tab?: string) => void
   onNavigate?: (path: string) => void
   locale?: string
+  // Email-specific props (only shown when email is selected)
+  selectedEmail?: SelectedEmail
+  onReply?: () => void
+  onReplyAll?: () => void
+  onForward?: () => void
+  onArchive?: () => void
+  onStar?: () => void
+  onDelete?: () => void
+  onMarkUnread?: () => void
+  onAddLabel?: () => void
 }
 
 interface CommandItem {
@@ -85,7 +114,23 @@ const AI_COMMANDS = [
   { command: 'actions', description: 'Extract action items from messages', icon: CuteInboxIcon },
   { command: 'reply', description: 'Generate smart reply suggestions', icon: CuteMailIcon },
   { command: 'star', description: 'Auto-star important messages', icon: CuteSparklesIcon },
+  { command: 'dashboard', description: 'Generate AI-powered dashboard from your data', icon: CuteBarChartIcon },
+  { command: 'snippets', description: 'Open snippets panel to insert saved text', icon: CuteFileTextIcon },
+  { command: 'opens', description: 'View recent email opens and tracking data', icon: CuteEyeIcon },
+  { command: 'activity', description: 'View AI agent activity and actions', icon: CuteActivityIcon },
 ]
+
+// Email Actions - shown when an email is selected
+const EMAIL_ACTIONS = [
+  { key: 'r', command: 'reply', label: 'Reply', icon: CuteReplyIcon },
+  { key: 'a', command: 'reply-all', label: 'Reply All', icon: CuteReplyAllIcon },
+  { key: 'f', command: 'forward', label: 'Forward', icon: CuteForwardIcon },
+  { key: 'e', command: 'archive', label: 'Archive', icon: CuteArchiveIcon },
+  { key: 's', command: 'star', label: 'Star', icon: CuteStarIcon },
+  { key: 'd', command: 'delete', label: 'Delete', icon: CuteTrashIcon },
+  { key: 'm', command: 'mark-unread', label: 'Mark unread', icon: CuteMailOpenIcon },
+  { key: 'l', command: 'label', label: 'Add label', icon: CuteTagIcon },
+] as const
 
 // ============================================
 // Component
@@ -103,12 +148,22 @@ export function OmniSearch({
   onOpenSettings,
   onNavigate,
   locale = 'en',
+  // Email-specific props
+  selectedEmail,
+  onReply,
+  onReplyAll,
+  onForward,
+  onArchive,
+  onStar,
+  onDelete,
+  onMarkUnread,
+  onAddLabel,
 }: OmniSearchProps) {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 200)
   const [selectedIndex, setSelectedIndex] = useState(-1) // -1 = nothing selected until user navigates
   const [isProcessing, setIsProcessing] = useState(false)
-  const [mode, setMode] = useState<'search' | 'commands' | 'ai'>('search')
+  const [mode, setMode] = useState<'search' | 'commands' | 'ai' | 'email'>('search')
   const inputRef = React.useRef<HTMLInputElement>(null)
   const selectedRef = React.useRef<HTMLButtonElement>(null)
 
@@ -123,6 +178,7 @@ export function OmniSearch({
   useEffect(() => {
     const newMode = search.startsWith('/') ? 'ai'
       : search.startsWith('>') ? 'commands'
+      : (search.startsWith('@') && selectedEmail) ? 'email'
       : 'search'
 
     // Always reset selection when mode changes or search changes
@@ -131,7 +187,7 @@ export function OmniSearch({
 
     // Return focus to input when search changes
     inputRef.current?.focus()
-  }, [search])
+  }, [search, selectedEmail])
 
   // ============================================
   // Navigation Commands
@@ -258,6 +314,49 @@ export function OmniSearch({
   }, [onAICommand, onOpenChange])
 
   // ============================================
+  // Email Action Handlers
+  // ============================================
+  const emailActionHandlers = useMemo(() => ({
+    'reply': onReply,
+    'reply-all': onReplyAll,
+    'forward': onForward,
+    'archive': onArchive,
+    'star': onStar,
+    'delete': onDelete,
+    'mark-unread': onMarkUnread,
+    'label': onAddLabel,
+  }), [onReply, onReplyAll, onForward, onArchive, onStar, onDelete, onMarkUnread, onAddLabel])
+
+  // Execute email action and close palette
+  const executeEmailAction = React.useCallback((command: string) => {
+    const handler = emailActionHandlers[command as keyof typeof emailActionHandlers]
+    if (handler) {
+      handler()
+      onOpenChange(false)
+    }
+  }, [emailActionHandlers, onOpenChange])
+
+  // ============================================
+  // Email Action Command Items
+  // ============================================
+  const emailActionItems = useMemo((): CommandItem[] => {
+    if (!selectedEmail) return []
+
+    return EMAIL_ACTIONS
+      .filter(action => emailActionHandlers[action.command as keyof typeof emailActionHandlers])
+      .map(action => ({
+        id: `email-${action.command}`,
+        title: action.label,
+        description: `${action.label} this email`,
+        icon: action.icon,
+        action: () => executeEmailAction(action.command),
+        category: 'channels' as const, // Using 'channels' as a generic category
+        keywords: [action.command, action.label.toLowerCase(), action.key],
+        shortcut: action.key,
+      }))
+  }, [selectedEmail, emailActionHandlers, executeEmailAction])
+
+  // ============================================
   // Search Results
   // ============================================
   const searchResults = useMemo((): SearchResult[] => {
@@ -366,8 +465,17 @@ export function OmniSearch({
       )
     }
 
+    if (mode === 'email') {
+      const query = search.slice(1).toLowerCase() // Remove leading @
+      if (!query) return emailActionItems
+      return emailActionItems.filter(cmd =>
+        cmd.title.toLowerCase().includes(query) ||
+        cmd.keywords.some(k => k.includes(query))
+      )
+    }
+
     return []
-  }, [mode, search, aiCommandItems, navigationCommands])
+  }, [mode, search, aiCommandItems, navigationCommands, emailActionItems])
 
   // ============================================
   // All Items (for keyboard navigation)
@@ -477,6 +585,8 @@ export function OmniSearch({
             <CuteBotIcon className="mr-3 h-5 w-5 text-primary flex-shrink-0" />
           ) : mode === 'commands' ? (
             <CuteChevronRightIcon className="mr-3 h-5 w-5 text-amber-500 flex-shrink-0" />
+          ) : mode === 'email' ? (
+            <CuteMailIcon className="mr-3 h-5 w-5 text-red-500 flex-shrink-0" />
           ) : (
             <CuteSearchIcon className="mr-3 h-5 w-5 text-muted-foreground flex-shrink-0" />
           )}
@@ -486,7 +596,7 @@ export function OmniSearch({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onFocus={() => setSelectedIndex(-1)}
-            placeholder="Search everything... (/ for AI, > for commands)"
+            placeholder={selectedEmail ? "Search... (/ for AI, > for commands, @ for email)" : "Search everything... (/ for AI, > for commands)"}
             className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
           />
           {isProcessing && (
@@ -506,6 +616,16 @@ export function OmniSearch({
                 <span>AI Commands</span>
                 <span className="text-muted-foreground/60">— Type command name or press Enter</span>
               </span>
+            ) : mode === 'email' ? (
+              <span className="flex items-center gap-2">
+                <CuteMailIcon className="h-3.5 w-3.5 text-red-500" />
+                <span>Email Actions</span>
+                {selectedEmail?.subject && (
+                  <span className="text-muted-foreground/60 truncate max-w-[200px]">
+                    — {selectedEmail.subject}
+                  </span>
+                )}
+              </span>
             ) : (
               <span className="flex items-center gap-2">
                 <CuteChevronRightIcon className="h-3.5 w-3.5 text-amber-500" />
@@ -522,6 +642,42 @@ export function OmniSearch({
             {/* Empty State */}
             {!search && mode === 'search' && (
               <div className="p-4 space-y-4">
+                {/* Email Actions - only shown when email is selected */}
+                {selectedEmail && (
+                  <div>
+                    <div className="text-xs font-medium text-muted-foreground mb-2 px-2 flex items-center gap-2">
+                      <CuteMailIcon className="h-3.5 w-3.5" />
+                      <span>Email Actions</span>
+                      {selectedEmail.subject && (
+                        <span className="text-muted-foreground/60 truncate max-w-[200px]">
+                          — {selectedEmail.subject}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2 px-2">
+                      {EMAIL_ACTIONS.map((action) => {
+                        const ActionIcon = action.icon
+                        const handler = emailActionHandlers[action.command as keyof typeof emailActionHandlers]
+                        if (!handler) return null
+                        return (
+                          <button
+                            key={action.command}
+                            type="button"
+                            onClick={() => executeEmailAction(action.command)}
+                            className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-background border border-border/60 rounded-lg hover:border-red-500/60 hover:text-red-500 transition-all focus:outline-none focus:border-red-500/60 focus:text-red-500"
+                          >
+                            <ActionIcon className="h-3.5 w-3.5" />
+                            {action.label}
+                            <kbd className="ml-1 px-1 py-0.5 rounded bg-muted/80 text-muted-foreground font-mono text-[10px]">
+                              {action.key}
+                            </kbd>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Quick Actions */}
                 <div>
                   <div className="text-xs font-medium text-muted-foreground mb-2 px-2">Quick Actions</div>
@@ -565,6 +721,9 @@ export function OmniSearch({
                 <div className="px-2 pt-2 text-xs text-muted-foreground space-y-1">
                   <p>Type <code className="px-1 py-0.5 bg-muted rounded">/</code> for AI commands</p>
                   <p>Type <code className="px-1 py-0.5 bg-muted rounded">&gt;</code> for navigation</p>
+                  {selectedEmail && (
+                    <p>Type <code className="px-1 py-0.5 bg-muted rounded">@</code> for email actions</p>
+                  )}
                   <p>Or just search for messages, emails, contacts...</p>
                 </div>
               </div>
@@ -606,7 +765,7 @@ export function OmniSearch({
             )}
 
             {/* Commands */}
-            {(mode === 'ai' || mode === 'commands') && (
+            {(mode === 'ai' || mode === 'commands' || mode === 'email') && (
               <div className="space-y-1">
                 {filteredCommands.map((cmd, index) => (
                   <CommandResultItem
@@ -621,9 +780,9 @@ export function OmniSearch({
             )}
 
             {/* No Commands */}
-            {(mode === 'ai' || mode === 'commands') && filteredCommands.length === 0 && (
+            {(mode === 'ai' || mode === 'commands' || mode === 'email') && filteredCommands.length === 0 && (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                No matching commands
+                {mode === 'email' ? 'No matching email actions' : 'No matching commands'}
               </div>
             )}
           </div>
@@ -792,7 +951,10 @@ function CommandResultItem({ command, isSelected, onClick, innerRef }: CommandRe
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium">{command.title}</div>
         {command.description && (
-          <p className="text-xs text-muted-foreground">{command.description}</p>
+          <p className={cn(
+            "text-xs",
+            isSelected ? "text-accent-foreground/70" : "text-muted-foreground"
+          )}>{command.description}</p>
         )}
       </div>
       {command.shortcut && (

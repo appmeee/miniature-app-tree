@@ -15,6 +15,7 @@ import {
   getThemeById,
   type PremiumTheme,
 } from '@/lib/themes/premium-themes';
+import { useSubscription } from '@/hooks/use-subscription';
 
 interface PremiumThemeContextValue {
   // Premium color themes
@@ -40,17 +41,19 @@ const STORAGE_KEYS = {
 
 interface PremiumThemeProviderProps {
   children: ReactNode;
-  isPremium?: boolean;
 }
 
 export function PremiumThemeProvider({
   children,
-  isPremium = false,
 }: PremiumThemeProviderProps) {
   const { resolvedTheme } = useTheme();
+  const { isPro } = useSubscription();
   const [currentTheme, setCurrentTheme] = useState<PremiumTheme>(defaultTheme);
   const [accentColor, setAccentColorState] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+
+  // Premium access: Pro, Business, or Enterprise users can access premium themes
+  const isPremium = isPro;
 
   // Load persisted values on mount
   useEffect(() => {

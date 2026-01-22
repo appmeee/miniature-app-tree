@@ -4,37 +4,7 @@ import { prisma } from '@/lib/db/prisma'
 import { z } from 'zod'
 import { auditLogger } from '@/lib/monitoring/audit-logger'
 import { createTracker, getPerformanceHeaders, saveTrackerMetrics } from '@/lib/performance/tracker'
-
-// Simple rate limiter implementation
-class RateLimiter {
-  private limits = new Map<string, { count: number; resetTime: number }>();
-
-  constructor(private maxRequests: number, private windowMs: number) {}
-
-  async checkLimit(key: string): Promise<{ allowed: boolean; retryAfter?: number }> {
-    const now = Date.now();
-    const limit = this.limits.get(key);
-
-    if (!limit || limit.resetTime <= now) {
-      this.limits.set(key, { count: 1, resetTime: now + this.windowMs });
-      return { allowed: true };
-    }
-
-    if (limit.count >= this.maxRequests) {
-      return {
-        allowed: false,
-        retryAfter: Math.ceil((limit.resetTime - now) / 1000)
-      };
-    }
-
-    limit.count++;
-    return { allowed: true };
-  }
-}
-
-// Rate limiter instances
-const readRateLimiter = new RateLimiter(100, 60000) // 100 requests per minute
-const writeRateLimiter = new RateLimiter(20, 60000) // 20 requests per minute
+import { rateLimiters } from '@/lib/security/rate-limit'
 
 // Input validation schemas
 const getMessagesSchema = z.object({
@@ -82,11 +52,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // 2. Rate limiting
-    const rateLimitKey = `read:${session.user.id}`
-    const { allowed, retryAfter } = await readRateLimiter.checkLimit(rateLimitKey)
+    // 2. Rate limiting (using shared limiter)
+    const rateLimitResult = rateLimiters.apiRead.check(session.user.id)
 
-    if (!allowed) {
+    if (!rateLimitResult.allowed) {
+      const retryAfter = Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)
       await auditLogger.logRateLimitExceeded(
         request.url,
         session.user.id,
@@ -97,7 +67,7 @@ export async function GET(request: NextRequest) {
         { error: 'Too many requests', retryAfter },
         {
           status: 429,
-          headers: { 'Retry-After': String(retryAfter) }
+          headers: rateLimiters.apiRead.getHeaders(rateLimitResult)
         }
       )
     }
@@ -270,16 +240,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Rate limiting for writes (more restrictive)
-    const rateLimitKey = `write:${session.user.id}`
-    const { allowed, retryAfter } = await writeRateLimiter.checkLimit(rateLimitKey)
+    // Rate limiting for writes (more restrictive, using shared limiter)
+    const rateLimitResult = rateLimiters.apiWrite.check(session.user.id)
 
-    if (!allowed) {
+    if (!rateLimitResult.allowed) {
+      const retryAfter = Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)
       return NextResponse.json(
         { error: 'Too many requests', retryAfter },
         {
           status: 429,
-          headers: { 'Retry-After': String(retryAfter) }
+          headers: rateLimiters.apiWrite.getHeaders(rateLimitResult)
         }
       )
     }
