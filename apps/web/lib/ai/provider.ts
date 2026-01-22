@@ -113,7 +113,10 @@ const OLLAMA_GENERATION_TIMEOUT_MS = 120000;
 
 /**
  * Generate completion using Ollama
- * Includes 120-second timeout to prevent indefinite hangs
+ *
+ * Uses native Ollama API to handle models with "thinking" mode (qwen3-vl)
+ * that put their response in a separate field.
+ * Includes 120-second timeout to prevent indefinite hangs.
  */
 async function generateWithOllama(
   prompt: string,
@@ -130,18 +133,40 @@ async function generateWithOllama(
   }, OLLAMA_GENERATION_TIMEOUT_MS);
 
   try {
-    const response = await client.chat.completions.create(
-      {
+    // Use native Ollama API to access thinking field for reasoning models
+    const response = await fetch(`${ollamaUrl}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         model,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: options.temperature ?? 0.7,
-        max_tokens: options.maxTokens ?? 2048,
-        ...(options.jsonMode && { response_format: { type: 'json_object' } }),
-      },
-      { signal: abortController.signal }
-    );
+        prompt,
+        stream: false,
+        options: {
+          temperature: options.temperature ?? 0.7,
+          num_predict: options.maxTokens ?? 2048,
+        },
+        ...(options.jsonMode && { format: 'json' }),
+      }),
+      signal: abortController.signal,
+    });
 
-    return response.choices[0]?.message?.content || '';
+    if (!response.ok) {
+      throw new Error(`Ollama request failed: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // qwen3-vl and other thinking models put response in "thinking" field
+    // Check both fields to handle different model behaviors
+    const content = data.response || data.thinking || '';
+
+    console.log(`[AI Provider] Ollama response (model: ${model}):`, {
+      hasResponse: !!data.response,
+      hasThinking: !!data.thinking,
+      contentLength: content.length,
+    });
+
+    return content;
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error(`Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`);

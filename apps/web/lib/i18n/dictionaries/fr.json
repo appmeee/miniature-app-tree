@@ -149,7 +149,10 @@
       "continueWith": "Ou continuez avec",
       "button": "Se connecter",
       "showPassword": "Afficher le mot de passe",
-      "hidePassword": "Masquer le mot de passe"
+      "hidePassword": "Masquer le mot de passe",
+      "buttonLoading": "Signing in...",
+      "newToAppMeee": "New to AppMeee?",
+      "createAccount": "Create an account"
     },
     "signUp": {
       "title": "Créer un compte",
@@ -163,7 +166,13 @@
       "terms": "En vous inscrivant, vous acceptez nos",
       "termsLink": "Conditions d'utilisation",
       "privacyLink": "Politique de confidentialité",
-      "button": "Créer un compte"
+      "button": "Créer un compte",
+      "namePlaceholder": "John Doe",
+      "emailPlaceholder": "you@example.com",
+      "passwordPlaceholder": "••••••••",
+      "passwordHint": "Must be at least 8 characters long",
+      "termsPrefix": "By creating an account, you agree to our",
+      "buttonLoading": "Creating account..."
     },
     "oauth": {
       "google": "Continuer avec Google",
@@ -178,7 +187,9 @@
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
       "invalidEmail": "Veuillez entrer une adresse email valide.",
-      "generic": "Une erreur s'est produite. Veuillez réessayer."
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "failedToCreate": "Failed to create account",
+      "signInError": "An error occurred during sign in. Please try again."
     },
     "security": {
       "zeroTrust": "Sécurité Zero Trust",
@@ -187,6 +198,10 @@
     "tabs": {
       "email": "E-mail",
       "oauth": "OAuth"
+    },
+    "footer": {
+      "signingInAgree": "By signing in, you agree to our",
+      "and": "and"
     }
   },
   "inbox": {
@@ -239,6 +254,57 @@
       "priority": "Priorité",
       "archived": "Archivés",
       "hideEmpty": "Masquer vides"
+    },
+    "snooze": "Snooze",
+    "actionOverlay": {
+      "title": "Action Items",
+      "description": "AI analyzed your conversations and identified {{count}} tasks needing attention.",
+      "due": "Due {{deadline}}",
+      "assignee": "Assignee: {{name}}",
+      "accept": "Accept",
+      "dismiss": "Dismiss"
+    },
+    "recentOpens": {
+      "title": "Recent Opens",
+      "enableNotifications": "Enable notifications",
+      "disableNotifications": "Disable notifications",
+      "refresh": "Refresh",
+      "noSubject": "No Subject",
+      "never": "Never",
+      "viewConversation": "View conversation",
+      "emptyTitle": "No opens yet",
+      "emptyDescription": "When recipients open your tracked emails, they'll appear here"
+    },
+    "snoozePopover": {
+      "title": "Snooze",
+      "in1Hour": "In 1 hour",
+      "in3Hours": "In 3 hours",
+      "tomorrowMorning": "Tomorrow morning",
+      "nextWeek": "Next week",
+      "pickDateTime": "Pick date & time",
+      "chooseCustomTime": "Choose a custom time",
+      "onlyRemindIfNoReply": "Only remind if no reply",
+      "date": "Date",
+      "time": "Time",
+      "remindAt": "Remind at",
+      "setReminder": "Set Reminder"
+    },
+    "sections": {
+      "all": "All",
+      "addSection": "Add section",
+      "editSection": "Edit section",
+      "showSection": "Show section",
+      "hideSection": "Hide section",
+      "deleteSection": "Delete section"
+    },
+    "tracking": {
+      "openedTimes": "Opened {{count}} time",
+      "openedTimesPlural": "Opened {{count}} times",
+      "notOpenedYet": "Not opened yet",
+      "uniqueOpens": "{{count}} unique open",
+      "uniqueOpensPlural": "{{count}} unique opens",
+      "firstOpened": "First opened:",
+      "lastOpened": "Last opened:"
     }
   },
   "conversation": {
@@ -260,7 +326,175 @@
       "fileTooLarge": "Fichier trop volumineux. Taille maximale : {{size}} Mo.",
       "cannotSend": "Impossible d'envoyer des pièces jointes dans cette conversation",
       "sentSuccess": "Fichier envoyé avec succès",
-      "uploading": "Envoi du fichier..."
+      "uploading": "Envoi du fichier...",
+      "notSupportedRetry": "Attachments not supported here. Click send again to send your message.",
+      "failedToSend": "Failed to send file"
+    },
+    "smartReplies": "Smart Replies",
+    "generatingReplies": "Generating replies...",
+    "dropFileToAttach": "Drop file to attach",
+    "supportedFileTypes": "Images, videos, audio, PDFs",
+    "editingMessage": "Editing message",
+    "loadOlderMessages": "Load {{count}} older messages",
+    "remainingMessages": "({{count}} remaining)",
+    "unsupportedFileType": "Unsupported file type",
+    "readyToSend": "Ready to send: {{filename}}",
+    "uploadingProgress": "Uploading... {{progress}}%",
+    "voice": {
+      "sent": "Voice message sent",
+      "failedToSend": "Failed to send voice message",
+      "cannotSend": "Cannot send voice message in this conversation",
+      "sending": "Sending...",
+      "recordTitle": "Record voice message",
+      "cancelTitle": "Cancel recording",
+      "sendTitle": "Send voice message",
+      "microphoneDenied": "Microphone access denied. Please allow microphone access.",
+      "microphoneFailed": "Failed to access microphone"
+    },
+    "edit": {
+      "success": "Message edited",
+      "failed": "Failed to edit message"
+    },
+    "unsend": {
+      "success": "Message unsent",
+      "failed": "Failed to unsend message"
+    },
+    "reaction": {
+      "failed": "Failed to update reaction"
+    },
+    "mute": {
+      "success": "Conversation muted until {{time}}",
+      "successForever": "Conversation muted forever",
+      "failed": "Failed to mute conversation"
+    },
+    "quote": {
+      "added": "Quote added to message"
+    },
+    "labels": {
+      "updateFailed": "Failed to update labels",
+      "created": "Label \"{{name}}\" created"
+    },
+    "insights": {
+      "analyzeFailed": "Failed to analyze conversation"
+    },
+    "facetime": {
+      "audioStarting": "Starting audio call...",
+      "audioFailed": "Failed to start audio call",
+      "videoStarting": "Starting video call...",
+      "videoFailed": "Failed to start video call"
+    },
+    "calendar": {
+      "notConnected": "Calendar not connected",
+      "connectDescription": "Connect Gmail to use calendar features.",
+      "connect": "Connect",
+      "eventCreated": "Event created\\!",
+      "eventAddedToCalendar": "{{title}} added to your calendar",
+      "view": "View",
+      "createFailed": "Failed to create event",
+      "noDateTime": "No date/time detected. Please edit the meeting details."
+    },
+    "meeting": {
+      "detected": "Meeting Detected",
+      "confidence": "{{percent}}% confidence",
+      "eventCreated": "Calendar event created",
+      "addToCalendar": "Add to Calendar",
+      "creating": "Creating...",
+      "edit": "Edit",
+      "editTitle": "Edit Meeting Details",
+      "editDescription": "Adjust the meeting details before adding to your calendar.",
+      "title": "Title",
+      "titlePlaceholder": "Meeting title",
+      "dateTime": "Date & Time",
+      "duration": "Duration (minutes)",
+      "location": "Location (optional)",
+      "locationPlaceholder": "Office, coffee shop, etc.",
+      "addGoogleMeet": "Add Google Meet link",
+      "addGoogleMeetDescription": "Automatically create a video conference link",
+      "attendees": "Attendees",
+      "attendee": "{{count}} attendee",
+      "attendeesPlural": "{{count}} attendees",
+      "createEvent": "Create Event",
+      "timeNotDetected": "Time not detected"
+    },
+    "typing": {
+      "isTyping": "{{name}} is typing",
+      "twoTyping": "{{name1}} and {{name2}} are typing",
+      "manyTyping": "{{name1}}, {{name2}} and {{count}} others are typing"
+    },
+    "quickQuote": {
+      "quote": "Quote",
+      "quoteAndReply": "Quote selection and reply",
+      "copyText": "Copy text",
+      "copied": "Copied\\!",
+      "dismiss": "Dismiss"
+    },
+    "encryptedMedia": {
+      "decrypting": "Decrypting...",
+      "decryptFailed": "Failed to decrypt image",
+      "encryptedImage": "Encrypted image",
+      "invalidUrl": "Invalid media URL"
+    },
+    "disappearingMessages": {
+      "title": "Disappearing messages",
+      "description": "Messages will be deleted for everyone after the set time",
+      "notAvailable": "Not available for bridged conversations",
+      "notConnected": "Not connected to Matrix",
+      "off": "Off",
+      "24hours": "24 hours",
+      "7days": "7 days",
+      "90days": "90 days",
+      "descriptionOff": "Messages won't disappear",
+      "description24hours": "Messages disappear after 1 day",
+      "description7days": "Messages disappear after a week",
+      "description90days": "Messages disappear after 3 months",
+      "footer": "When enabled, new messages sent in this chat will disappear after the selected time. This setting applies to all participants.",
+      "notSupported": "Not supported for this chat",
+      "na": "N/A",
+      "timerLabel": "Disappearing messages timer"
+    },
+    "muteDialog": {
+      "mute": "Mute",
+      "thread": "Thread",
+      "sender": "Sender",
+      "muteAllFrom": "Mute all conversations from {{name}}",
+      "for1Hour": "For 1 hour",
+      "until1Hour": "Until {{time}}",
+      "for8Hours": "For 8 hours",
+      "until8Hours": "Until {{time}}",
+      "for24Hours": "For 24 hours",
+      "until24Hours": "Until {{time}}",
+      "for1Week": "For 1 week",
+      "until1Week": "Until {{date}}",
+      "for1Month": "For 1 month",
+      "until1Month": "Until {{date}}",
+      "forever": "Forever",
+      "untilUnmute": "Until you unmute",
+      "pickDateTime": "Pick date & time",
+      "chooseCustomTime": "Choose a custom time",
+      "date": "Date",
+      "time": "Time",
+      "muteUntil": "Mute until",
+      "muteSender": "Mute Sender",
+      "muteThread": "Mute Thread"
+    },
+    "messageActions": {
+      "reply": "Reply",
+      "addReaction": "Add reaction",
+      "edit": "Edit",
+      "unsend": "Unsend",
+      "unsendTitle": "Unsend this message?",
+      "unsendDescription": "This message will be removed from the conversation. The recipient may have already seen it.",
+      "unsendDescriptionShort": "This message will be removed from the conversation.",
+      "react": "React"
+    },
+    "reactionPicker": {
+      "addReaction": "Add reaction",
+      "love": "Love",
+      "like": "Like",
+      "dislike": "Dislike",
+      "laugh": "Laugh",
+      "emphasis": "Emphasis",
+      "question": "Question"
     }
   },
   "integrations": {
@@ -358,7 +592,370 @@
       "dark": "Sombre",
       "system": "Système"
     },
-    "channels": "Canaux"
+    "channels": "Canaux",
+    "description": "Manage your account settings, connected channels, and preferences.",
+    "preferences": "Preferences",
+    "security": "Security",
+    "automation": "Automation",
+    "agent": "Agent",
+    "savePreferences": "Save Preferences",
+    "profile": {
+      "title": "Profile Information",
+      "accountSettings": "Account Settings",
+      "language": "Language",
+      "languageDescription": "Select your preferred language",
+      "timezone": "Timezone",
+      "timezoneDescription": "Set your local timezone",
+      "user": "User"
+    },
+    "apiKeys": {
+      "title": "API Keys",
+      "description": "API keys allow external services like n8n and Zapier to access your account.",
+      "createKey": "Create Key",
+      "noKeysYet": "No API keys yet",
+      "createToEnable": "Create one to enable external integrations",
+      "scopes": "{{count}} scopes",
+      "lastUsed": "Last used {{date}}",
+      "neverUsed": "Never used",
+      "expires": "Expires {{date}}",
+      "never": "Never",
+      "keyCreated": "API Key Created",
+      "createApiKey": "Create API Key",
+      "copyKeyNow": "Copy your key now. You won't be able to see it again.",
+      "createDescription": "Create a new API key for external integrations.",
+      "saveThisKey": "Save this key",
+      "saveKeyWarning": "This is the only time you'll see this key. Store it securely.",
+      "yourApiKey": "Your API Key",
+      "keyName": "Key Name",
+      "keyNamePlaceholder": "e.g., n8n Production",
+      "expiration": "Expiration",
+      "neverExpires": "Never expires",
+      "permissions": "Permissions",
+      "creating": "Creating...",
+      "done": "Done",
+      "toast": {
+        "created": "API key created",
+        "revoked": "API key revoked",
+        "copied": "Copied to clipboard",
+        "enterName": "Please enter a name for the key",
+        "selectScope": "Please select at least one scope",
+        "failedCreate": "Failed to create API key",
+        "failedRevoke": "Failed to revoke API key"
+      },
+      "scopeGroups": {
+        "messages": "Messages",
+        "conversations": "Conversations",
+        "contacts": "Contacts",
+        "agent": "Agent",
+        "system": "System"
+      },
+      "scopeLabels": {
+        "messagesRead": "Read messages",
+        "messagesWrite": "Send messages",
+        "messagesDelete": "Delete messages",
+        "conversationsRead": "List conversations",
+        "conversationsWrite": "Create conversations",
+        "contactsRead": "Read contacts",
+        "contactsWrite": "Create/update contacts",
+        "agentRead": "View pending actions",
+        "agentApprove": "Approve actions",
+        "agentReject": "Reject actions",
+        "agentSettings": "Modify settings",
+        "syncTrigger": "Trigger sync",
+        "webhooksManage": "Manage webhooks"
+      },
+      "expirations": {
+        "never": "Never expires",
+        "30d": "30 days",
+        "90d": "90 days",
+        "1y": "1 year"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "description": "Webhooks notify external services when events occur in your account.",
+      "addWebhook": "Add Webhook",
+      "noWebhooksConfigured": "No webhooks configured",
+      "addToReceive": "Add a webhook to receive real-time notifications",
+      "events": "{{count}} events",
+      "lastTriggered": "Last triggered {{date}}",
+      "neverTriggered": "Never triggered",
+      "lastError": "Last error: {{error}}",
+      "failures": "{{count}} failures",
+      "active": "Active",
+      "disabled": "Disabled",
+      "webhookCreated": "Webhook Created",
+      "copySecretNow": "Copy the signing secret now. You won't be able to see it again.",
+      "configureEndpoint": "Configure a webhook endpoint to receive event notifications.",
+      "saveThisSecret": "Save this secret",
+      "verifySecretWarning": "Use this secret to verify webhook signatures. It won't be shown again.",
+      "signingSecret": "Signing Secret",
+      "verifyingSignatures": "Verifying signatures",
+      "verifyInstructions": "Compute HMAC-SHA256 of the raw request body using this secret. Compare with the X-Webhook-Signature header.",
+      "webhookName": "Webhook Name",
+      "webhookNamePlaceholder": "e.g., n8n Workflow",
+      "endpointUrl": "Endpoint URL",
+      "endpointUrlPlaceholder": "https://your-n8n.example.com/webhook/...",
+      "eventsLabel": "Events",
+      "creating": "Creating...",
+      "createWebhook": "Create Webhook",
+      "toast": {
+        "created": "Webhook created",
+        "deleted": "Webhook deleted",
+        "enabled": "Webhook enabled",
+        "disabled": "Webhook disabled",
+        "testSent": "Test webhook sent successfully",
+        "testFailed": "Test webhook failed",
+        "copied": "Copied to clipboard",
+        "enterName": "Please enter a name for the webhook",
+        "enterUrl": "Please enter a webhook URL",
+        "selectEvent": "Please select at least one event",
+        "invalidUrl": "Please enter a valid URL",
+        "failedCreate": "Failed to create webhook",
+        "failedDelete": "Failed to delete webhook",
+        "failedUpdate": "Failed to update webhook",
+        "failedTest": "Failed to send test webhook"
+      },
+      "eventGroups": {
+        "messages": "Messages",
+        "agent": "Agent",
+        "conversations": "Conversations",
+        "contacts": "Contacts",
+        "sync": "Sync"
+      },
+      "eventLabels": {
+        "messageReceived": "Message received",
+        "messageReceivedDesc": "New inbound message",
+        "messageSent": "Message sent",
+        "messageSentDesc": "Outbound message delivered",
+        "actionPending": "Action pending",
+        "actionPendingDesc": "New action awaiting approval",
+        "actionApproved": "Action approved",
+        "actionApprovedDesc": "Action was approved",
+        "actionRejected": "Action rejected",
+        "actionRejectedDesc": "Action was rejected",
+        "actionExecuted": "Action executed",
+        "actionExecutedDesc": "Action was executed",
+        "actionExpired": "Action expired",
+        "actionExpiredDesc": "Action expired without decision",
+        "conversationCreated": "Conversation created",
+        "conversationCreatedDesc": "New conversation started",
+        "conversationUpdated": "Conversation updated",
+        "conversationUpdatedDesc": "Conversation was updated",
+        "contactCreated": "Contact created",
+        "contactCreatedDesc": "New contact added",
+        "contactUpdated": "Contact updated",
+        "contactUpdatedDesc": "Contact was updated",
+        "syncCompleted": "Sync completed",
+        "syncCompletedDesc": "Platform sync completed",
+        "syncFailed": "Sync failed",
+        "syncFailedDesc": "Platform sync failed"
+      }
+    },
+    "signatures": {
+      "title": "Email Signatures",
+      "description": "Create and manage your email signatures. You can set different signatures for each email account.",
+      "manageDescription": "Create and manage signatures for your email accounts. Set defaults per channel.",
+      "newSignature": "New Signature",
+      "noSignaturesYet": "No signatures yet",
+      "createFirstSignature": "Create your first signature",
+      "default": "Default",
+      "channel": "Channel: {{name}}",
+      "setAsDefault": "Set as default",
+      "editSignature": "Edit Signature",
+      "createSignature": "Create Signature",
+      "updateDescription": "Update your email signature settings.",
+      "createDescription": "Create a new email signature that will be appended to your emails.",
+      "signatureName": "Signature Name",
+      "signatureNamePlaceholder": "e.g., Work Signature, Personal",
+      "applyToChannel": "Apply to Channel",
+      "allChannelsGlobal": "All channels (Global)",
+      "channelOverrideNote": "Channel-specific signatures override the global default.",
+      "signatureContent": "Signature Content",
+      "preview": "Preview",
+      "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "setDefault": "Set as Default",
+      "defaultForChannel": "This will be the default for the selected channel.",
+      "defaultForAll": "This will be the default for all channels without a specific signature.",
+      "saving": "Saving...",
+      "update": "Update",
+      "create": "Create",
+      "enterHtmlPlaceholder": "Enter your signature (HTML supported)...",
+      "toast": {
+        "created": "Signature created",
+        "updated": "Signature updated",
+        "deleted": "Signature deleted",
+        "defaultUpdated": "Default signature updated",
+        "enterName": "Please enter a name for the signature",
+        "enterContent": "Please enter content for the signature"
+      }
+    },
+    "autoBcc": {
+      "title": "Auto Bcc",
+      "enableAutoBcc": "Enable Auto Bcc",
+      "description": "BCC your CRM on outgoing emails",
+      "fullDescription": "Automatically BCC your CRM on outgoing emails",
+      "crmEmailAddress": "CRM Email Address",
+      "crmEmailPlaceholder": "crm@your-company.com",
+      "allOutgoingBcc": "All outgoing emails will be BCC'd to this address",
+      "excludeDomains": "Exclude Domains",
+      "excludeDomainsPlaceholder": "internal-domain.com",
+      "excludeEmails": "Exclude Specific Emails",
+      "excludeEmailsPlaceholder": "no-reply@example.com",
+      "toast": {
+        "validDomain": "Please enter a valid domain",
+        "domainAdded": "Domain already added",
+        "emailAdded": "Email already added"
+      }
+    },
+    "autoBccRules": {
+      "title": "Auto-BCC Rules",
+      "description": "Automatically BCC outgoing emails to CRM, compliance, or team members",
+      "addRule": "Add Rule",
+      "noRules": "No Auto-BCC Rules",
+      "noRulesDescription": "Create rules to automatically BCC outgoing emails based on recipient domain, subject keywords, or contact labels.",
+      "createFirstRule": "Create Your First Rule",
+      "bccTo": "BCC to: {{emails}}",
+      "conditions": "Conditions:",
+      "appliesToAll": "Applies to all outgoing emails",
+      "editRule": "Edit Rule",
+      "createRule": "Create Auto-BCC Rule",
+      "updateRuleDescription": "Update the rule settings below.",
+      "createRuleDescription": "Create a rule to automatically BCC emails based on conditions.",
+      "ruleName": "Rule Name",
+      "ruleNamePlaceholder": "e.g., CRM Integration",
+      "bccAddresses": "BCC Addresses",
+      "bccEmailPlaceholder": "email@example.com",
+      "conditionsOptional": "Conditions (Optional)",
+      "addCondition": "Add Condition",
+      "noConditionsNote": "No conditions means this rule will apply to all outgoing emails.",
+      "allConditionsMatch": "All conditions must match (AND logic)",
+      "enableRule": "Enable Rule",
+      "disabledRulesNote": "Disabled rules will not be applied to outgoing emails",
+      "updateRule": "Update Rule",
+      "deleteRule": "Delete Rule",
+      "deleteRuleConfirm": "Are you sure you want to delete this rule? This action cannot be undone.",
+      "deleting": "Deleting...",
+      "toast": {
+        "created": "Rule created",
+        "updated": "Rule updated",
+        "deleted": "Rule deleted",
+        "enabled": "Rule enabled",
+        "disabled": "Rule disabled",
+        "failedLoad": "Failed to load rules",
+        "failedSave": "Failed to save rule",
+        "failedUpdate": "Failed to update rule",
+        "failedDelete": "Failed to delete rule",
+        "enterRuleName": "Please enter a rule name",
+        "addBccEmail": "Please add at least one BCC email address",
+        "fillConditions": "Please fill in all condition values",
+        "validEmail": "Please enter a valid email address",
+        "emailAdded": "Email already added"
+      },
+      "conditionTypes": {
+        "domain": "Domain Match",
+        "domainDesc": "Match recipient email domain",
+        "keyword": "Keyword",
+        "keywordDesc": "Match text in subject or addresses",
+        "label": "Contact Label",
+        "labelDesc": "Match contacts with specific label"
+      },
+      "conditionFields": {
+        "to": "To",
+        "cc": "CC",
+        "subject": "Subject",
+        "from": "From"
+      },
+      "conditionOperators": {
+        "contains": "Contains",
+        "equals": "Equals",
+        "startsWith": "Starts with",
+        "endsWith": "Ends with",
+        "matches": "Matches (regex)",
+        "notContains": "Does not contain"
+      },
+      "conditionPlaceholders": {
+        "domain": "e.g., example.com",
+        "keyword": "e.g., proposal, contract",
+        "label": "e.g., VIP, Client"
+      }
+    },
+    "autoLabels": {
+      "title": "Auto Labels",
+      "enableAutoLabels": "Enable Auto Labels",
+      "description": "Automatically categorize emails",
+      "fullDescription": "Automatically categorize incoming emails",
+      "builtInLabels": "Built-in Labels",
+      "customAiLabels": "Custom AI Labels",
+      "addLabel": "Add Label",
+      "add": "Add",
+      "labelNamePlaceholder": "Label name",
+      "aiPromptPlaceholder": "AI prompt: e.g., 'Apply to emails about invoices'",
+      "toast": {
+        "fillAllFields": "Please fill in all fields"
+      },
+      "labels": {
+        "marketing": "Marketing",
+        "marketingDesc": "Newsletters, promotions, and marketing emails",
+        "news": "News",
+        "newsDesc": "News updates, alerts, and digests",
+        "pitch": "Pitch",
+        "pitchDesc": "Sales pitches and business proposals",
+        "social": "Social",
+        "socialDesc": "Social media notifications"
+      }
+    },
+    "autoReminders": {
+      "title": "Auto Reminders",
+      "enableAutoReminders": "Enable Auto Reminders",
+      "description": "Get reminded to follow up",
+      "fullDescription": "Get reminded to follow up on sent emails",
+      "defaultReminderTime": "Default Reminder Time",
+      "remindAfter": "Remind after",
+      "daysAfterSending": "days after sending",
+      "daysWithoutReply": "days without reply",
+      "reminderExplanation": "If you don't receive a reply within this time, you'll get a reminder to follow up",
+      "proTip": "Pro tip:",
+      "proTipText": "You can override this for individual emails by using the \"Remind me\" option when composing."
+    },
+    "autoDrafts": {
+      "title": "Auto Drafts",
+      "enableAutoDrafts": "Enable Auto Drafts",
+      "description": "AI-generated follow-up drafts",
+      "writingStyle": "Writing Style",
+      "emailSignature": "Email Signature",
+      "loadingSignatures": "Loading signatures...",
+      "noSignaturesYet": "No signatures yet",
+      "noSignaturesDescription": "Create an email signature in Settings - Email Signatures to use with auto-drafted emails.",
+      "noSignature": "No signature",
+      "selectSignaturePreview": "Preview",
+      "customSignature": "Custom Signature",
+      "customSignaturePlaceholder": "Your signature for auto-drafted emails...",
+      "howItWorks": "How it works:",
+      "howItWorksText": "AI will draft follow-up emails for conversations without replies. You'll always review before sending.",
+      "styles": {
+        "professional": "Professional",
+        "professionalDesc": "Clear and business-appropriate",
+        "casual": "Casual",
+        "casualDesc": "Friendly and conversational",
+        "formal": "Formal",
+        "formalDesc": "Traditional and structured"
+      }
+    },
+    "emailAutomation": {
+      "title": "Email Automation",
+      "description": "Configure automatic email labeling, draft writing style, and custom label rules.",
+      "tabs": {
+        "autoBcc": "Auto Bcc",
+        "autoLabels": "Auto Labels",
+        "autoReminders": "Auto Reminders",
+        "autoDrafts": "Auto Drafts"
+      }
+    },
+    "toast": {
+      "settingsSaved": "Settings saved",
+      "failedToSave": "Failed to save settings"
+    }
   },
   "sidebar": {
     "unifiedMessaging": "Messagerie unifiée",
@@ -379,6 +976,42 @@
       "title": "Configuration requise",
       "macos": "macOS 12+",
       "chip": "Apple Silicon ou Intel"
+    },
+    "page": {
+      "title": "AppMeee Desktop",
+      "subtitle": "Your AI communication assistant. Let it handle your messages while you focus on what matters.",
+      "backToApp": "Back to AppMeee",
+      "comingSoon": "Coming Soon",
+      "earlyAccess": {
+        "title": "Get Early Access",
+        "description": "Be first to delegate your inbox to AI. Early access for waitlist members.",
+        "emailPlaceholder": "your@email.com",
+        "namePlaceholder": "Your name (optional)",
+        "joinButton": "Join Waitlist",
+        "joiningButton": "Joining...",
+        "privacyNote": "We'll only email you about AppMeee updates. No spam, ever."
+      },
+      "success": {
+        "title": "You're on the list!",
+        "description": "Thanks for your interest in AppMeee. We'll notify you as soon as we're ready to launch.",
+        "position": "#{{position}} on the waitlist"
+      },
+      "platforms": {
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux"
+      },
+      "whatsComingTitle": "What's coming",
+      "whatsComingFeatures": {
+        "aiHandles": "AI handles routine messages for you",
+        "smartPrioritization": "Smart prioritization learns what matters",
+        "unifiedPlatforms": "iMessage, Discord, Slack, Gmail unified",
+        "encryption": "End-to-end encryption via Matrix",
+        "styleMatched": "Style-matched replies that sound like you",
+        "fullControl": "Full control: observe, suggest, or delegate"
+      },
+      "cantWait": "Can't wait?",
+      "tryWebVersion": "Try the Web Version"
     }
   },
   "status": {
@@ -477,7 +1110,70 @@
       "all": "Tout",
       "messages": "Messages",
       "files": "Fichiers",
-      "contacts": "Contacts"
+      "contacts": "Contacts",
+      "conversations": "Conversations"
+    },
+    "placeholderFull": "Search messages, people, phone numbers...",
+    "placeholderEverything": "Search everything... (/ for AI, > for commands)",
+    "placeholderPeople": "Search people...",
+    "noResultsFor": "No results for \"{{query}}\"",
+    "noMessagesFor": "No messages found for \"{{query}}\"",
+    "noConversationsFor": "No conversations found for \"{{query}}\"",
+    "noContactsFor": "No contacts found for \"{{query}}\"",
+    "noMatchingCommands": "No matching commands",
+    "noMatches": "No matches",
+    "noMatchesFor": "No matches found",
+    "noMatchesTip": "Try a different search term",
+    "noContactsYet": "No contacts yet",
+    "noContactsTip": "Start messaging to add contacts",
+    "tryAI": "Try {{command}} to use AI",
+    "searchContacts": "Search contacts...",
+    "channels": {
+      "all": "All Channels",
+      "gmail": "Gmail",
+      "slack": "Slack",
+      "discord": "Discord",
+      "imessage": "iMessage",
+      "whatsapp": "WhatsApp",
+      "matrix": "Matrix"
+    },
+    "dateRange": {
+      "anyTime": "Any Time",
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month"
+    },
+    "hasAttachments": "Has attachments",
+    "attachment": "Attachment",
+    "results": "{{count}} results",
+    "viewAllMessages": "View all {{count}} messages",
+    "viewAllConversations": "View all {{count}} conversations",
+    "viewAllContacts": "View all {{count}} contacts",
+    "recentSearches": "Recent Searches",
+    "clearAll": "Clear all",
+    "searchTips": "Search Tips",
+    "tips": {
+      "phone": "Search by phone number for iMessage contacts",
+      "people": "Search for people by name or email",
+      "conversations": "Search conversation names",
+      "dateFilter": "Use filters to search by date",
+      "aiCommands": "Type / for AI commands",
+      "navigation": "Type > for navigation",
+      "general": "Or just search for messages, emails, contacts..."
+    },
+    "modes": {
+      "aiCommands": "AI Commands",
+      "aiCommandsHint": "Type command name or press Enter",
+      "navigationCommands": "Navigation Commands",
+      "navigationHint": "Type to filter"
+    },
+    "quickActions": "Quick Actions",
+    "keyboard": {
+      "navigate": "Navigate",
+      "select": "Select",
+      "open": "Open",
+      "close": "Close",
+      "searchAnytime": "Press {{key}} to search anytime"
     }
   },
   "errors": {
@@ -489,7 +1185,110 @@
     "sessionExpired": "Session expirée. Veuillez rafraîchir la page et vous reconnecter.",
     "permissionDenied": "Permission refusée.",
     "serverError": "Erreur serveur. Veuillez réessayer plus tard.",
-    "timeout": "Délai d'attente dépassé. Veuillez réessayer."
+    "timeout": "Délai d'attente dépassé. Veuillez réessayer.",
+    "unknown": "Unknown error",
+    "page": {
+      "title": "Something went wrong",
+      "description": "We're sorry, but something unexpected happened. Please try again.",
+      "errorId": "Error ID: {{digest}}",
+      "tryAgain": "Try again",
+      "goHome": "Go home"
+    },
+    "hooks": {
+      "preferences": {
+        "fetchFailed": "Failed to fetch preferences",
+        "updateFailed": "Failed to update preferences"
+      },
+      "signatures": {
+        "fetchFailed": "Failed to fetch signatures",
+        "createFailed": "Failed to create signature",
+        "updateFailed": "Failed to update signature",
+        "deleteFailed": "Failed to delete signature"
+      },
+      "ai": {
+        "prioritizeFailed": "Failed to prioritize messages",
+        "prioritizationFailed": "Prioritization failed",
+        "summarizeFailed": "Failed to summarize conversation",
+        "summarizationFailed": "Summarization failed",
+        "extractFailed": "Failed to extract action items",
+        "extractionFailed": "Extraction failed",
+        "replyFailed": "Failed to generate replies",
+        "replyGenerationFailed": "Reply generation failed",
+        "dashboardFailed": "Failed to generate dashboard",
+        "dashboardGenerationFailed": "Dashboard generation failed"
+      },
+      "sync": {
+        "failed": "Sync failed",
+        "gmailFailed": "Gmail sync failed",
+        "contactsFailed": "Contacts sync failed"
+      },
+      "meeting": {
+        "detectionFailed": "Detection failed"
+      },
+      "agent": {
+        "fetchSettingsFailed": "Failed to fetch agent settings",
+        "updateSettingsFailed": "Failed to update settings",
+        "updateFeatureFailed": "Failed to update feature",
+        "pauseFailed": "Failed to pause agent",
+        "resumeFailed": "Failed to resume agent",
+        "initializeFailed": "Failed to initialize agent settings",
+        "fetchActivityFailed": "Failed to fetch agent activity",
+        "fetchPendingFailed": "Failed to fetch pending actions",
+        "approveFailed": "Failed to approve action",
+        "rejectFailed": "Failed to reject action",
+        "batchApproveFailed": "Failed to batch approve",
+        "batchRejectFailed": "Failed to batch reject"
+      },
+      "recoveryKey": {
+        "checkFailed": "Failed to check recovery key status",
+        "saveFailed": "Failed to save recovery key",
+        "retrieveFailed": "Failed to retrieve recovery key",
+        "deleteFailed": "Failed to delete recovery key",
+        "invalidPassphrase": "Invalid passphrase",
+        "notFound": "No recovery key found on server"
+      },
+      "calendar": {
+        "fetchEventsFailed": "Failed to fetch events",
+        "fetchCalendarsFailed": "Failed to fetch calendars",
+        "createEventFailed": "Failed to create event",
+        "updateEventFailed": "Failed to update event",
+        "deleteEventFailed": "Failed to delete event"
+      },
+      "facetime": {
+        "notAvailable": "FaceTime not available",
+        "createLinkFailed": "Failed to create FaceTime link",
+        "startCallFailed": "Failed to start FaceTime call",
+        "acceptCallFailed": "Failed to accept call",
+        "declineCallFailed": "Failed to decline call"
+      },
+      "discord": {
+        "fetchVoiceChannelsFailed": "Failed to fetch voice channels",
+        "fetchVoiceStateFailed": "Failed to fetch voice state",
+        "joinVoiceFailed": "Failed to join voice channel"
+      },
+      "voice": {
+        "joinFailed": "Failed to join voice"
+      },
+      "mentions": {
+        "fetchFailed": "Failed to fetch team members",
+        "fetchMembersFailed": "Failed to fetch"
+      },
+      "snippets": {
+        "fetchFailed": "Failed to fetch snippets"
+      },
+      "subscription": {
+        "fetchFailed": "Failed to fetch subscription"
+      },
+      "matrix": {
+        "clientNotInitialized": "Matrix client not initialized"
+      },
+      "electron": {
+        "matrixApiNotAvailable": "Matrix API not available",
+        "bridgesApiNotAvailable": "Bridges API not available",
+        "qrLoginApiNotAvailable": "QR Login API not available",
+        "logoutApiNotAvailable": "Logout API not available"
+      }
+    }
   },
   "accessibility": {
     "messageInbox": "Boîte de réception des messages",
