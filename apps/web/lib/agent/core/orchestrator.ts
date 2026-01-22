@@ -77,6 +77,24 @@ const userLimitsCache = new LRUCache<string, { limits: PlanLimits; expiresAt: nu
   ttl: LIMITS_CACHE_TTL,
 });
 
+// Track background analysis failures for retry logic and metrics
+const analysisFailureTracker = new LRUCache<string, { count: number; lastAttempt: number }>({
+  max: LRU_MAX_SIZE,
+  ttl: 30 * 60 * 1000, // 30 minute TTL
+});
+
+// Metrics for monitoring
+let backgroundAnalysisMetrics = {
+  totalAttempts: 0,
+  successCount: 0,
+  failureCount: 0,
+  retriedCount: 0,
+  lastResetAt: Date.now(),
+};
+
+const MAX_BACKGROUND_RETRIES = 2;
+const BACKGROUND_RETRY_DELAY_MS = 2000;
+
 /**
  * Get user's plan limits (with caching)
  */
@@ -155,7 +173,7 @@ interface OrchestratorOptions {
 }
 
 interface OrchestratorEvent {
-  type: 'processing' | 'decision' | 'safety_blocked' | 'queued' | 'executed' | 'error';
+  type: 'processing' | 'decision' | 'safety_blocked' | 'queued' | 'executed' | 'error' | 'backgroundAnalysisFailed';
   timestamp: Date;
   data: Record<string, unknown>;
 }
@@ -224,12 +242,10 @@ export class AgentOrchestrator {
         recentMessagesCount: context.conversation.recentMessages.length
       });
 
-      // Step 2.5: Run background analysis for message events (fire-and-forget)
+      // Step 2.5: Run background analysis for message events (fire-and-forget with retry)
       // This runs prioritize/summarize in parallel with the main decision
       if (event.type === 'message') {
-        this.runBackgroundAnalysis(event, context, settings).catch(error => {
-          console.error('[Orchestrator] Background analysis error:', error);
-        });
+        this.runBackgroundAnalysisWithRetry(event, context, settings);
       }
 
       // Step 3: Make decision
@@ -648,6 +664,98 @@ export class AgentOrchestrator {
     }
 
     return false;
+  }
+
+  /**
+   * Run background analysis with retry logic and failure tracking
+   * This is the entry point for fire-and-forget background analysis
+   */
+  private runBackgroundAnalysisWithRetry(
+    event: AgentEvent,
+    context: AgentContext,
+    settings: AgentSettingsWithRelations
+  ): void {
+    const analysisKey = `${event.userId}:${event.source?.conversationId || event.id}`;
+
+    // Track metrics
+    backgroundAnalysisMetrics.totalAttempts++;
+
+    const attemptAnalysis = async (attempt: number = 0): Promise<void> => {
+      try {
+        await this.runBackgroundAnalysis(event, context, settings);
+
+        // Success - update metrics and clear failure tracker
+        backgroundAnalysisMetrics.successCount++;
+        analysisFailureTracker.delete(analysisKey);
+
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        const isTransient = errorMessage.toLowerCase().includes('timeout') ||
+                           errorMessage.toLowerCase().includes('rate limit') ||
+                           errorMessage.toLowerCase().includes('network') ||
+                           errorMessage.toLowerCase().includes('503') ||
+                           errorMessage.toLowerCase().includes('429');
+
+        // Track failure
+        const failures = analysisFailureTracker.get(analysisKey) || { count: 0, lastAttempt: 0 };
+        failures.count++;
+        failures.lastAttempt = Date.now();
+        analysisFailureTracker.set(analysisKey, failures);
+
+        // Retry if transient error and under retry limit
+        if (isTransient && attempt < MAX_BACKGROUND_RETRIES) {
+          backgroundAnalysisMetrics.retriedCount++;
+          console.log(`[Orchestrator] Background analysis transient error, retrying (${attempt + 1}/${MAX_BACKGROUND_RETRIES}):`, errorMessage);
+
+          // Exponential backoff
+          await new Promise(resolve => setTimeout(resolve, BACKGROUND_RETRY_DELAY_MS * Math.pow(2, attempt)));
+          return attemptAnalysis(attempt + 1);
+        }
+
+        // Final failure
+        backgroundAnalysisMetrics.failureCount++;
+        console.error(`[Orchestrator] Background analysis failed after ${attempt + 1} attempts:`, errorMessage);
+
+        // Emit failure event for monitoring
+        this.emit('backgroundAnalysisFailed', {
+          eventId: event.id,
+          userId: event.userId,
+          conversationId: event.source?.conversationId,
+          error: errorMessage,
+          attempts: attempt + 1,
+          totalFailures: failures.count,
+        });
+      }
+    };
+
+    // Start analysis (fire-and-forget)
+    attemptAnalysis().catch(() => {
+      // Catch any unhandled promise rejection (should not happen)
+    });
+  }
+
+  /**
+   * Get background analysis metrics (for monitoring endpoints)
+   */
+  static getMetrics() {
+    return {
+      ...backgroundAnalysisMetrics,
+      // Reset metrics hourly
+      shouldReset: Date.now() - backgroundAnalysisMetrics.lastResetAt > 60 * 60 * 1000,
+    };
+  }
+
+  /**
+   * Reset background analysis metrics
+   */
+  static resetMetrics() {
+    backgroundAnalysisMetrics = {
+      totalAttempts: 0,
+      successCount: 0,
+      failureCount: 0,
+      retriedCount: 0,
+      lastResetAt: Date.now(),
+    };
   }
 
   /**
