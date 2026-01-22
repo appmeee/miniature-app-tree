@@ -20,6 +20,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
 
 // Import modular components
 import type { EmailReaderConceptProps } from './types'
@@ -100,6 +101,8 @@ export function EmailReaderConcept({
       // Skip if typing in an input field or modal is open
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (showLabelSelector) return
+      // Skip if any overlay (dialog, popover, menu) is open
+      if (isOverlayOpen()) return
 
       switch (e.key) {
         case 'j':

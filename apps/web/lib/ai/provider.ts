@@ -109,23 +109,51 @@ async function getGeminiModel(): Promise<import('@google/generative-ai').Generat
 
 /**
  * Generate completion using Ollama
+ *
+ * Uses native Ollama API to handle models with "thinking" mode (qwen3-vl)
+ * that put their response in a separate field.
  */
 async function generateWithOllama(
   prompt: string,
   options: AICompletionOptions = {}
 ): Promise<string> {
-  const client = getOllamaClient();
+  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
+  const ollamaUrl = baseUrl.replace('/v1', '');
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 2048,
-    ...(options.jsonMode && { response_format: { type: 'json_object' } }),
+  // Use native Ollama API to access thinking field for reasoning models
+  const response = await fetch(`${ollamaUrl}/api/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      prompt,
+      stream: false,
+      options: {
+        temperature: options.temperature ?? 0.7,
+        num_predict: options.maxTokens ?? 2048,
+      },
+      ...(options.jsonMode && { format: 'json' }),
+    }),
   });
 
-  return response.choices[0]?.message?.content || '';
+  if (!response.ok) {
+    throw new Error(`Ollama request failed: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+
+  // qwen3-vl and other thinking models put response in "thinking" field
+  // Check both fields to handle different model behaviors
+  const content = data.response || data.thinking || '';
+
+  console.log(`[AI Provider] Ollama response (model: ${model}):`, {
+    hasResponse: !!data.response,
+    hasThinking: !!data.thinking,
+    contentLength: content.length,
+  });
+
+  return content;
 }
 
 /**

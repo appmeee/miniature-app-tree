@@ -330,7 +330,10 @@ export function KeyboardShortcutsDialog({
                 <DialogDescription className="text-sm text-muted-foreground">
                   Press{' '}
                   <ShortcutKey className="mx-1">?</ShortcutKey>
-                  to open this dialog anytime
+                  or{' '}
+                  <ShortcutKey className="mx-0.5">{isMac ? '\u2318' : 'Ctrl'}</ShortcutKey>
+                  <ShortcutKey className="mx-0.5">L</ShortcutKey>
+                  {' '}to open this anytime
                 </DialogDescription>
               </div>
             </div>

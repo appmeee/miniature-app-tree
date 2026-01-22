@@ -1,0 +1,241 @@
+/**
+ * Classify Existing Inbox Emails
+ *
+ * Runs AI classification on unprocessed emails that were synced
+ * before auto-labeling was enabled.
+ */
+
+import { auth } from '@/auth'
+import { prisma } from '@/lib/db/prisma'
+import { NextResponse } from 'next/server'
+import { classifyEmail, isConfidentClassification, type EmailCategory } from '@/lib/ai/email-classifier'
+import { getUserLabels, createLabel } from '@/lib/labels'
+import { ChannelType, MessageDirection } from '@prisma/client'
+
+const BATCH_SIZE = 10 // Process 10 emails at a time
+
+export async function POST(request: Request) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const userId = session.user.id
+
+  try {
+    // Check user preferences
+    const preferences = await prisma.userPreferences.findUnique({
+      where: { userId },
+    })
+
+    if (!preferences?.autoLabelsEnabled) {
+      return NextResponse.json({
+        error: 'Auto-labeling is not enabled',
+        hint: 'Enable auto-labeling in Settings → Automation'
+      }, { status: 400 })
+    }
+
+    // Get enabled categories
+    const enabledCategories: Record<EmailCategory, boolean> = {
+      Marketing: preferences.autoLabelMarketing,
+      News: preferences.autoLabelNews,
+      Pitch: preferences.autoLabelPitch,
+      Social: preferences.autoLabelSocial,
+    }
+
+    if (!Object.values(enabledCategories).some(Boolean)) {
+      return NextResponse.json({
+        error: 'No label categories enabled',
+        hint: 'Enable at least one category (Marketing, News, Pitch, Social)'
+      }, { status: 400 })
+    }
+
+    // Find unprocessed inbound messages
+    const unprocessedMessages = await prisma.message.findMany({
+      where: {
+        userId,
+        aiProcessedAt: null,
+        direction: MessageDirection.INBOUND,
+        channel: {
+          type: ChannelType.GMAIL,
+          isActive: true,
+        },
+      },
+      include: {
+        channel: true,
+        conversation: true,
+      },
+      orderBy: { sentAt: 'desc' },
+      take: BATCH_SIZE,
+    })
+
+    if (unprocessedMessages.length === 0) {
+      return NextResponse.json({
+        message: 'All emails have been processed',
+        classified: 0,
+        remaining: 0,
+      })
+    }
+
+    // Get total unprocessed count
+    const totalUnprocessed = await prisma.message.count({
+      where: {
+        userId,
+        aiProcessedAt: null,
+        direction: MessageDirection.INBOUND,
+        channel: {
+          type: ChannelType.GMAIL,
+          isActive: true,
+        },
+      },
+    })
+
+    // Prepare labels
+    const labelColors: Record<EmailCategory, string> = {
+      Marketing: '#f59e0b',
+      News: '#3b82f6',
+      Pitch: '#8b5cf6',
+      Social: '#10b981',
+    }
+
+    const userLabels = await getUserLabels(userId)
+    const labelCache: Record<string, { id: string }> = {}
+
+    for (const [category, color] of Object.entries(labelColors)) {
+      let label = userLabels.find(l => l.name.toLowerCase() === category.toLowerCase())
+      if (!label && enabledCategories[category as EmailCategory]) {
+        label = await createLabel(userId, { name: category, color })
+      }
+      if (label) {
+        labelCache[category] = label
+      }
+    }
+
+    // Collect classification results first (AI calls cannot be batched)
+    const results: Array<{ subject: string; category: string | null; confidence: number }> = []
+    const messageUpdates: Array<{ id: string; aiCategory: string | null }> = []
+    const labelAssignments: Array<{ conversationId: string; labelId: string }> = []
+    const processedAt = new Date()
+
+    for (const message of unprocessedMessages) {
+      const metadata = message.metadata as { subject?: string } | null
+      const subject = metadata?.subject || '(no subject)'
+
+      try {
+        console.log(`[AI Classify] Processing: "${subject}"`)
+
+        const classification = await classifyEmail({
+          subject,
+          body: message.content || '',
+          sender: message.from || 'unknown',
+        })
+
+        console.log(`[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`)
+
+        // Collect update data
+        messageUpdates.push({
+          id: message.id,
+          aiCategory: classification.category,
+        })
+
+        // Collect label assignment if confident and category is enabled
+        if (
+          isConfidentClassification(classification) &&
+          classification.category &&
+          enabledCategories[classification.category] &&
+          labelCache[classification.category] &&
+          message.conversationId
+        ) {
+          labelAssignments.push({
+            conversationId: message.conversationId,
+            labelId: labelCache[classification.category].id,
+          })
+        }
+
+        results.push({
+          subject,
+          category: classification.category,
+          confidence: classification.confidence,
+        })
+      } catch (error) {
+        console.error(`[AI Classify] Error classifying "${subject}":`, error)
+
+        // Collect failed message update (still mark as processed)
+        messageUpdates.push({
+          id: message.id,
+          aiCategory: null,
+        })
+
+        results.push({
+          subject,
+          category: null,
+          confidence: 0,
+        })
+      }
+    }
+
+    // Batch all database operations in a single transaction
+    await prisma.$transaction(async (tx) => {
+      // Batch update all messages
+      await Promise.all(
+        messageUpdates.map((update) =>
+          tx.message.update({
+            where: { id: update.id },
+            data: {
+              aiProcessedAt: processedAt,
+              aiCategory: update.aiCategory,
+            },
+          })
+        )
+      )
+
+      // Batch create label assignments (skip duplicates)
+      if (labelAssignments.length > 0) {
+        await tx.conversationLabel.createMany({
+          data: labelAssignments,
+          skipDuplicates: true,
+        })
+      }
+    })
+
+    const classified = labelAssignments.length
+
+    const remaining = totalUnprocessed - unprocessedMessages.length
+
+    return NextResponse.json({
+      message: `Classified ${classified} of ${unprocessedMessages.length} emails`,
+      classified,
+      processed: unprocessedMessages.length,
+      remaining,
+      results,
+    })
+  } catch (error) {
+    console.error('Failed to classify inbox:', error)
+    return NextResponse.json(
+      { error: 'Failed to classify inbox' },
+      { status: 500 }
+    )
+  }
+}
+
+// GET: Check how many unprocessed emails remain
+export async function GET() {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const count = await prisma.message.count({
+    where: {
+      userId: session.user.id,
+      aiProcessedAt: null,
+      direction: MessageDirection.INBOUND,
+      channel: {
+        type: ChannelType.GMAIL,
+        isActive: true,
+      },
+    },
+  })
+
+  return NextResponse.json({ unprocessedCount: count })
+}
