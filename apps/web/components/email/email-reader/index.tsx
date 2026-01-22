@@ -26,12 +26,14 @@ import type { EmailReaderConceptProps } from './types'
 import { tokens } from './tokens'
 import { EmailList } from './email-list'
 import { EmailReader } from './email-detail'
+import { EmailReaderEmptyState } from './empty-state'
 import { KeyboardHints } from './keyboard-hints'
 import { CommandPalette } from './command-palette'
 import { ComposeEmailModal } from './compose-modal'
+import { LabelSelectorModal } from './label-selector-modal'
 
 // Re-export types for consumers
-export type { EmailThread, EmailMessage, SendReplyParams, SendNewEmailParams, EmailReaderConceptProps } from './types'
+export type { EmailThread, EmailMessage, EmailLabel, SendReplyParams, SendNewEmailParams, EmailReaderConceptProps } from './types'
 export { demoEmails } from './demo-data'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -46,6 +48,7 @@ export function EmailReaderConcept({
   onDeleteEmail,
   onSendNewEmail,
   onMarkAsRead,
+  onMarkUnread,
   onSendReply,
   className,
 }: EmailReaderConceptProps) {
@@ -53,9 +56,14 @@ export function EmailReaderConcept({
   const [isReading, setIsReading] = useState(true)
   const [showCommands, setShowCommands] = useState(false)
   const [isComposing, setIsComposing] = useState(false)
+  const [showLabelSelector, setShowLabelSelector] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   const selectedEmail = emails[selectedIndex]
+
+  // Calculate inbox statistics for empty state
+  const unreadCount = emails.filter(e => !e.isRead).length
+  const starredCount = emails.filter(e => e.isStarred).length
 
   // Handle external selection via selectedEmailId prop
   useEffect(() => {
@@ -89,8 +97,9 @@ export function EmailReaderConcept({
   // Keyboard navigation - Superhuman style
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Skip if typing in an input field
+      // Skip if typing in an input field or modal is open
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (showLabelSelector) return
 
       switch (e.key) {
         case 'j':
@@ -159,12 +168,26 @@ export function EmailReaderConcept({
             if (isReading) setIsReading(false)
           }
           break
+        case 'm':
+          // Mark unread - works in both list and detail view
+          if (!e.metaKey && !e.ctrlKey && selectedEmail && onMarkUnread) {
+            e.preventDefault()
+            onMarkUnread(selectedEmail.id)
+          }
+          break
+        case 'l':
+          // Add label - works when email is selected
+          if (!e.metaKey && !e.ctrlKey && selectedEmail?.conversationId) {
+            e.preventDefault()
+            setShowLabelSelector(true)
+          }
+          break
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [emails.length, selectedEmail, isReading, showCommands, onArchiveEmail, onStarEmail, onDeleteEmail, onSendNewEmail])
+  }, [emails.length, selectedEmail, isReading, showCommands, showLabelSelector, onArchiveEmail, onStarEmail, onDeleteEmail, onSendNewEmail, onMarkUnread])
 
   return (
     <div
@@ -176,7 +199,7 @@ export function EmailReaderConcept({
         className
       )}
     >
-      {/* Ambient gradient background - only in dark mode */}
+      {/* Ambient gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-teal-100/30 via-transparent to-purple-100/20 dark:from-teal-950/20 dark:via-transparent dark:to-purple-950/10 pointer-events-none" />
 
       {/* Main content area */}
@@ -204,7 +227,7 @@ export function EmailReaderConcept({
 
         {/* Reading Pane */}
         <AnimatePresence mode="wait">
-          {isReading && selectedEmail && (
+          {isReading && selectedEmail ? (
             <motion.div
               key={selectedEmail.id}
               initial={{ opacity: 0, x: 20 }}
@@ -228,10 +251,30 @@ export function EmailReaderConcept({
                 onSendReply={onSendReply}
               />
             </motion.div>
-          )}
+          ) : emails.length > 0 ? (
+            /* Priority briefing when emails exist but none selected */
+            <motion.div
+              key="empty-state"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: tokens.timing.fast }}
+              className="flex-1 h-full overflow-hidden"
+            >
+              <EmailReaderEmptyState
+                unreadCount={unreadCount}
+                starredCount={starredCount}
+                emails={emails}
+                onSelectEmail={(index) => {
+                  setSelectedIndex(index)
+                  setIsReading(true)
+                }}
+              />
+            </motion.div>
+          ) : null}
         </AnimatePresence>
 
-        {/* No emails state */}
+        {/* No emails state - inbox is completely empty */}
         {emails.length === 0 && (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center space-y-4">
@@ -250,7 +293,41 @@ export function EmailReaderConcept({
       {/* Command palette */}
       <AnimatePresence>
         {showCommands && (
-          <CommandPalette onClose={() => setShowCommands(false)} />
+          <CommandPalette
+            onClose={() => setShowCommands(false)}
+            onReply={() => {
+              // Reply functionality - could open reply composer
+              // For now, this is a placeholder that can be connected to reply modal
+              console.log('Reply to:', selectedEmail?.subject)
+            }}
+            onReplyAll={() => {
+              // Reply all functionality
+              console.log('Reply all to:', selectedEmail?.subject)
+            }}
+            onForward={() => {
+              // Forward functionality
+              console.log('Forward:', selectedEmail?.subject)
+            }}
+            onArchive={selectedEmail ? () => {
+              onArchiveEmail(selectedEmail.id)
+              setIsReading(false)
+            } : undefined}
+            onStar={selectedEmail ? () => {
+              onStarEmail(selectedEmail.id)
+            } : undefined}
+            onDelete={selectedEmail ? () => {
+              onDeleteEmail(selectedEmail.id)
+              setIsReading(false)
+            } : undefined}
+            onMarkUnread={selectedEmail && onMarkUnread ? () => {
+              onMarkUnread(selectedEmail.id)
+              setShowCommands(false)
+            } : undefined}
+            onAddLabel={selectedEmail?.conversationId ? () => {
+              setShowCommands(false)
+              setShowLabelSelector(true)
+            } : undefined}
+          />
         )}
       </AnimatePresence>
 
@@ -260,6 +337,16 @@ export function EmailReaderConcept({
           <ComposeEmailModal
             onClose={() => setIsComposing(false)}
             onSend={onSendNewEmail}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Label selector modal */}
+      <AnimatePresence>
+        {showLabelSelector && selectedEmail?.conversationId && (
+          <LabelSelectorModal
+            conversationId={selectedEmail.conversationId}
+            onClose={() => setShowLabelSelector(false)}
           />
         )}
       </AnimatePresence>

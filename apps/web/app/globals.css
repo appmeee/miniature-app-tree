@@ -398,9 +398,9 @@ html, body {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
-/* Reduce header visual weight */
-.dark header,
-.dark [role="banner"] {
+/* Reduce header visual weight - excludes content headers */
+.dark header:not(.header-content),
+.dark [role="banner"]:not(.header-content) {
   background: rgba(10, 26, 26, 0.85) !important;
   border-bottom-color: rgba(255, 255, 255, 0.04) !important;
 }

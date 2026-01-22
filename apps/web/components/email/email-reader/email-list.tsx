@@ -150,16 +150,41 @@ function EmailRow({
           </span>
         </div>
 
-        {/* Subject */}
-        <p className={cn(
-          "truncate",
-          isCompact ? "text-xs" : "text-sm",
-          !email.isRead
-            ? "text-gray-800 dark:text-white/90"
-            : "text-gray-500 dark:text-white/50"
-        )}>
-          {email.subject}
-        </p>
+        {/* Subject + Labels */}
+        <div className="flex items-center gap-2 min-w-0">
+          <p className={cn(
+            "truncate",
+            isCompact ? "text-xs" : "text-sm",
+            !email.isRead
+              ? "text-gray-800 dark:text-white/90"
+              : "text-gray-500 dark:text-white/50"
+          )}>
+            {email.subject}
+          </p>
+          {/* Label chips */}
+          {email.labels && email.labels.length > 0 && (
+            <div className="flex items-center gap-1 shrink-0">
+              {email.labels.slice(0, 2).map((label) => (
+                <span
+                  key={label.id}
+                  className="px-1.5 py-0.5 rounded text-[9px] font-medium truncate max-w-[60px]"
+                  style={{
+                    backgroundColor: label.color ? `${label.color}20` : '#6b728020',
+                    color: label.color || '#6b7280',
+                  }}
+                  title={label.name}
+                >
+                  {label.name}
+                </span>
+              ))}
+              {email.labels.length > 2 && (
+                <span className="text-[9px] text-gray-400 dark:text-white/30">
+                  +{email.labels.length - 2}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Preview - hidden in compact mode */}
         {!isCompact && (
