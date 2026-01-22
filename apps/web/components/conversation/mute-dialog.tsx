@@ -6,6 +6,7 @@ import { format, addHours, addDays, addWeeks, addMonths } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   CuteChevronRightIcon,
   CuteBellOffIcon,
@@ -23,56 +24,6 @@ interface MutePreset {
   sublabel: string;
   getTime: () => Date | null;
   icon: React.ReactNode;
-}
-
-// Generate mute presets
-function getMutePresets(): MutePreset[] {
-  const now = new Date();
-
-  return [
-    {
-      id: '1h',
-      label: 'For 1 hour',
-      sublabel: `Until ${format(addHours(now, 1), 'h:mm a')}`,
-      getTime: () => addHours(new Date(), 1),
-      icon: <CuteClockIcon className="w-4 h-4" />,
-    },
-    {
-      id: '8h',
-      label: 'For 8 hours',
-      sublabel: `Until ${format(addHours(now, 8), 'h:mm a')}`,
-      getTime: () => addHours(new Date(), 8),
-      icon: <CuteMoonIcon className="w-4 h-4" />,
-    },
-    {
-      id: '24h',
-      label: 'For 24 hours',
-      sublabel: `Until ${format(addDays(now, 1), 'EEE h:mm a')}`,
-      getTime: () => addDays(new Date(), 1),
-      icon: <CuteClockIcon className="w-4 h-4" />,
-    },
-    {
-      id: '1w',
-      label: 'For 1 week',
-      sublabel: `Until ${format(addWeeks(now, 1), 'EEE, MMM d')}`,
-      getTime: () => addWeeks(new Date(), 1),
-      icon: <CuteCalendarIcon className="w-4 h-4" />,
-    },
-    {
-      id: '1m',
-      label: 'For 1 month',
-      sublabel: `Until ${format(addMonths(now, 1), 'MMM d')}`,
-      getTime: () => addMonths(new Date(), 1),
-      icon: <CuteCalendarIcon className="w-4 h-4" />,
-    },
-    {
-      id: 'forever',
-      label: 'Forever',
-      sublabel: 'Until you unmute',
-      getTime: () => null,
-      icon: <CuteInfinityIcon className="w-4 h-4" />,
-    },
-  ];
 }
 
 export type MuteType = 'THREAD' | 'SENDER';
@@ -101,6 +52,7 @@ export function MuteDialog({
   side = 'bottom',
   align = 'end',
 }: MuteDialogProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [loading, setLoading] = React.useState<string | null>(null);
@@ -108,7 +60,54 @@ export function MuteDialog({
   const [customTime, setCustomTime] = React.useState('09:00');
   const [muteType, setMuteType] = React.useState<MuteType>('THREAD');
 
-  const presets = React.useMemo(() => getMutePresets(), [open]);
+  // Generate mute presets with translations
+  const presets = React.useMemo(() => {
+    const now = new Date();
+    return [
+      {
+        id: '1h',
+        label: t('conversation.muteDialog.for1Hour'),
+        sublabel: t('conversation.muteDialog.until1Hour', { time: format(addHours(now, 1), 'h:mm a') }),
+        getTime: () => addHours(new Date(), 1),
+        icon: <CuteClockIcon className="w-4 h-4" />,
+      },
+      {
+        id: '8h',
+        label: t('conversation.muteDialog.for8Hours'),
+        sublabel: t('conversation.muteDialog.until8Hours', { time: format(addHours(now, 8), 'h:mm a') }),
+        getTime: () => addHours(new Date(), 8),
+        icon: <CuteMoonIcon className="w-4 h-4" />,
+      },
+      {
+        id: '24h',
+        label: t('conversation.muteDialog.for24Hours'),
+        sublabel: t('conversation.muteDialog.until24Hours', { time: format(addDays(now, 1), 'EEE h:mm a') }),
+        getTime: () => addDays(new Date(), 1),
+        icon: <CuteClockIcon className="w-4 h-4" />,
+      },
+      {
+        id: '1w',
+        label: t('conversation.muteDialog.for1Week'),
+        sublabel: t('conversation.muteDialog.until1Week', { date: format(addWeeks(now, 1), 'EEE, MMM d') }),
+        getTime: () => addWeeks(new Date(), 1),
+        icon: <CuteCalendarIcon className="w-4 h-4" />,
+      },
+      {
+        id: '1m',
+        label: t('conversation.muteDialog.for1Month'),
+        sublabel: t('conversation.muteDialog.until1Month', { date: format(addMonths(now, 1), 'MMM d') }),
+        getTime: () => addMonths(new Date(), 1),
+        icon: <CuteCalendarIcon className="w-4 h-4" />,
+      },
+      {
+        id: 'forever',
+        label: t('conversation.muteDialog.forever'),
+        sublabel: t('conversation.muteDialog.untilUnmute'),
+        getTime: () => null,
+        icon: <CuteInfinityIcon className="w-4 h-4" />,
+      },
+    ];
+  }, [open, t]);
 
   const handleMute = async (preset: MutePreset) => {
     setLoading(preset.id);
@@ -155,7 +154,7 @@ export function MuteDialog({
         {trigger || (
           <Button variant="ghost" size="sm" className="gap-2">
             <CuteBellOffIcon className="w-4 h-4" />
-            <span>Mute</span>
+            <span>{t('conversation.muteDialog.mute')}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -186,7 +185,7 @@ export function MuteDialog({
                     <CuteBellOffIcon className="w-4 h-4 text-orange-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">Mute</h4>
+                    <h4 className="text-sm font-medium">{t('conversation.muteDialog.mute')}</h4>
                     {conversationTitle && (
                       <p className="text-xs text-muted-foreground truncate max-w-[200px]">
                         {conversationTitle}
@@ -211,7 +210,7 @@ export function MuteDialog({
                       )}
                     >
                       <CuteBellOffIcon className="w-4 h-4" />
-                      Thread
+                      {t('conversation.muteDialog.thread')}
                     </button>
                     <button
                       onClick={() => setMuteType('SENDER')}
@@ -224,13 +223,12 @@ export function MuteDialog({
                       )}
                     >
                       <CuteUserXIcon className="w-4 h-4" />
-                      Sender
+                      {t('conversation.muteDialog.sender')}
                     </button>
                   </div>
                   {muteType === 'SENDER' && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Mute all conversations from{' '}
-                      <span className="font-medium">{senderName || senderEmail}</span>
+                      {t('conversation.muteDialog.muteAllFrom', { name: senderName || senderEmail || '' })}
                     </p>
                   )}
                 </div>
@@ -299,8 +297,8 @@ export function MuteDialog({
                     <CuteCalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">Pick date & time</div>
-                    <div className="text-xs text-muted-foreground">Choose a custom time</div>
+                    <div className="text-sm font-medium">{t('conversation.muteDialog.pickDateTime')}</div>
+                    <div className="text-xs text-muted-foreground">{t('conversation.muteDialog.chooseCustomTime')}</div>
                   </div>
                   <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </motion.button>
@@ -323,7 +321,7 @@ export function MuteDialog({
                   >
                     <CuteChevronRightIcon className="w-4 h-4 rotate-180" />
                   </button>
-                  <h4 className="text-sm font-medium">Pick date & time</h4>
+                  <h4 className="text-sm font-medium">{t('conversation.muteDialog.pickDateTime')}</h4>
                 </div>
               </div>
 
@@ -331,7 +329,7 @@ export function MuteDialog({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Date
+                    {t('conversation.muteDialog.date')}
                   </label>
                   <input
                     type="date"
@@ -349,7 +347,7 @@ export function MuteDialog({
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Time
+                    {t('conversation.muteDialog.time')}
                   </label>
                   <input
                     type="time"
@@ -371,7 +369,7 @@ export function MuteDialog({
                     animate={{ opacity: 1, height: 'auto' }}
                     className="p-3 rounded-lg bg-orange-500/5 border border-orange-500/20"
                   >
-                    <div className="text-xs text-orange-500 font-medium">Mute until</div>
+                    <div className="text-xs text-orange-500 font-medium">{t('conversation.muteDialog.muteUntil')}</div>
                     <div className="text-sm font-medium mt-0.5">
                       {format(
                         new Date(`${customDate}T${customTime}`),
@@ -395,7 +393,7 @@ export function MuteDialog({
                   ) : (
                     <>
                       <CuteBellOffIcon className="w-4 h-4 mr-2" />
-                      Mute {muteType === 'SENDER' ? 'Sender' : 'Thread'}
+                      {muteType === 'SENDER' ? t('conversation.muteDialog.muteSender') : t('conversation.muteDialog.muteThread')}
                     </>
                   )}
                 </Button>

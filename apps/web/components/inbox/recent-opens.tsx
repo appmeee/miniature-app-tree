@@ -21,6 +21,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useTranslation } from '@/lib/i18n';
 
 interface EmailOpen {
   id: string;
@@ -60,6 +61,7 @@ export function RecentOpens({
   autoRefresh = true,
   refreshInterval = 30000,
 }: RecentOpensProps) {
+  const { t } = useTranslation();
   const [tracking, setTracking] = useState<TrackingRecord[]>([]);
   const [recentOpens, setRecentOpens] = useState<EmailOpen[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -122,7 +124,7 @@ export function RecentOpens({
   if (isLoading) {
     return (
       <div className={cn('flex flex-col', className)}>
-        {showHeader && <RecentOpensHeader />}
+        {showHeader && <RecentOpensHeader t={t} />}
         <div className="flex-1 flex items-center justify-center py-12">
           <motion.div
             className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
@@ -139,6 +141,7 @@ export function RecentOpens({
       <div className={cn('flex flex-col', className)}>
         {showHeader && (
           <RecentOpensHeader
+            t={t}
             onRefresh={() => fetchOpens(true)}
             isRefreshing={isRefreshing}
             notificationsEnabled={notificationsEnabled}
@@ -148,7 +151,7 @@ export function RecentOpens({
 
         <div className="flex-1 overflow-y-auto">
           {tracking.length === 0 ? (
-            <EmptyState />
+            <EmptyState t={t} />
           ) : (
             <div className="divide-y divide-zinc-800/50">
               <AnimatePresence mode="popLayout">
@@ -162,6 +165,7 @@ export function RecentOpens({
                     isNew={newOpenIds.has(record.id)}
                     onViewConversation={onViewConversation}
                     getDeviceIcon={getDeviceIcon}
+                    t={t}
                   />
                 ))}
               </AnimatePresence>
@@ -173,12 +177,17 @@ export function RecentOpens({
   );
 }
 
+// Translation function type
+type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
+
 function RecentOpensHeader({
+  t,
   onRefresh,
   isRefreshing,
   notificationsEnabled,
   onToggleNotifications,
 }: {
+  t: TranslationFn;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   notificationsEnabled?: boolean;
@@ -188,14 +197,14 @@ function RecentOpensHeader({
     <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/60">
       <div className="flex items-center gap-2">
         <div className="relative">
-          <Eye className="w-4 h-4 text-brand-400" />
+          <Eye className="w-4 h-4 text-brand-400" aria-hidden="true" />
           <motion.div
             className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-brand-500 rounded-full"
             animate={{ scale: [1, 1.2, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
           />
         </div>
-        <h3 className="text-sm font-semibold text-zinc-200">Recent Opens</h3>
+        <h3 className="text-sm font-semibold text-zinc-200">{t('inbox.recentOpens.title')}</h3>
       </div>
 
       <div className="flex items-center gap-1">
@@ -204,6 +213,7 @@ function RecentOpensHeader({
             <TooltipTrigger asChild>
               <button
                 onClick={onToggleNotifications}
+                aria-label={notificationsEnabled ? t('inbox.recentOpens.disableNotifications') : t('inbox.recentOpens.enableNotifications')}
                 className={cn(
                   'p-1.5 rounded-md transition-colors',
                   notificationsEnabled
@@ -212,14 +222,14 @@ function RecentOpensHeader({
                 )}
               >
                 {notificationsEnabled ? (
-                  <Bell className="w-4 h-4" />
+                  <Bell className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <BellOff className="w-4 h-4" />
+                  <BellOff className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </TooltipTrigger>
             <TooltipContent>
-              {notificationsEnabled ? 'Disable notifications' : 'Enable notifications'}
+              {notificationsEnabled ? t('inbox.recentOpens.disableNotifications') : t('inbox.recentOpens.enableNotifications')}
             </TooltipContent>
           </Tooltip>
         )}
@@ -230,6 +240,7 @@ function RecentOpensHeader({
               <button
                 onClick={onRefresh}
                 disabled={isRefreshing}
+                aria-label={t('inbox.recentOpens.refresh')}
                 className={cn(
                   'p-1.5 rounded-md transition-colors',
                   'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50',
@@ -238,10 +249,11 @@ function RecentOpensHeader({
               >
                 <RefreshCw
                   className={cn('w-4 h-4', isRefreshing && 'animate-spin')}
+                  aria-hidden="true"
                 />
               </button>
             </TooltipTrigger>
-            <TooltipContent>Refresh</TooltipContent>
+            <TooltipContent>{t('inbox.recentOpens.refresh')}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -255,6 +267,7 @@ interface OpenItemProps {
   isNew: boolean;
   onViewConversation?: (conversationId: string) => void;
   getDeviceIcon: (device: string | null) => React.ComponentType<{ className?: string }>;
+  t: TranslationFn;
 }
 
 function OpenItem({
@@ -262,6 +275,7 @@ function OpenItem({
   isNew,
   onViewConversation,
   getDeviceIcon,
+  t,
 }: OpenItemProps) {
   const DeviceIcon = getDeviceIcon(null);
 
@@ -323,7 +337,7 @@ function OpenItem({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-zinc-200 truncate">
-            {record.subject || 'No Subject'}
+            {record.subject || t('inbox.recentOpens.noSubject')}
           </p>
           <p className="text-xs text-zinc-500 truncate mt-0.5">
             {record.preview}
@@ -332,17 +346,17 @@ function OpenItem({
           <div className="flex items-center gap-3 mt-2">
             {/* Last opened time */}
             <div className="flex items-center gap-1 text-xs text-zinc-500">
-              <Clock className="w-3 h-3" />
+              <Clock className="w-3 h-3" aria-hidden="true" />
               <span>
                 {record.lastOpenAt
                   ? formatDistanceToNow(new Date(record.lastOpenAt), { addSuffix: true })
-                  : 'Never'}
+                  : t('inbox.recentOpens.never')}
               </span>
             </div>
 
             {/* Device */}
             <div className="flex items-center gap-1 text-xs text-zinc-500">
-              <DeviceIcon className="w-3 h-3" />
+              <DeviceIcon className="w-3 h-3" aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -352,16 +366,17 @@ function OpenItem({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
+                aria-label={t('inbox.recentOpens.viewConversation')}
                 className={cn(
                   'opacity-0 group-hover:opacity-100 p-1.5 rounded-md',
                   'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50',
                   'transition-all'
                 )}
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>View conversation</TooltipContent>
+            <TooltipContent>{t('inbox.recentOpens.viewConversation')}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -369,7 +384,7 @@ function OpenItem({
   );
 }
 
-function EmptyState() {
+function EmptyState({ t }: { t: TranslationFn }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
       <div
@@ -378,13 +393,13 @@ function EmptyState() {
           'bg-zinc-800/50 border border-zinc-700/50'
         )}
       >
-        <Eye className="w-7 h-7 text-zinc-600" />
+        <Eye className="w-7 h-7 text-zinc-600" aria-hidden="true" />
       </div>
       <h4 className="text-sm font-medium text-zinc-400 mb-1">
-        No opens yet
+        {t('inbox.recentOpens.emptyTitle')}
       </h4>
       <p className="text-xs text-zinc-600 max-w-[200px]">
-        When recipients open your tracked emails, they&apos;ll appear here
+        {t('inbox.recentOpens.emptyDescription')}
       </p>
     </div>
   );

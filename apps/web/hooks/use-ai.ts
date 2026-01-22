@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { createDebugLogger } from '@/lib/debug';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 const log = createDebugLogger('SmartReply');
 
@@ -79,13 +80,13 @@ export function useAI() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to prioritize messages');
+        throw new Error(data.error || HOOK_ERROR_CODES.AI.PRIORITIZE_FAILED);
       }
 
       const data = await response.json();
       return data.priorities;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Prioritization failed';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.AI.PRIORITIZATION_FAILED;
       setError(message);
       throw err;
     } finally {
@@ -114,13 +115,13 @@ export function useAI() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to summarize conversation');
+        throw new Error(data.error || HOOK_ERROR_CODES.AI.SUMMARIZE_FAILED);
       }
 
       const data = await response.json();
       return data.summary;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Summarization failed';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.AI.SUMMARIZATION_FAILED;
       setError(message);
       throw err;
     } finally {
@@ -149,13 +150,13 @@ export function useAI() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to extract action items');
+        throw new Error(data.error || HOOK_ERROR_CODES.AI.EXTRACT_FAILED);
       }
 
       const data = await response.json();
       return data.actionItems;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Extraction failed';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.AI.EXTRACTION_FAILED;
       setError(message);
       throw err;
     } finally {
@@ -211,7 +212,7 @@ export function useAI() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to generate replies');
+        throw new Error(data.error || HOOK_ERROR_CODES.AI.REPLY_FAILED);
       }
 
       const data = await response.json();
@@ -221,7 +222,7 @@ export function useAI() {
         confidence: r.confidence,
       }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Reply generation failed';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.AI.REPLY_GENERATION_FAILED;
       setError(message);
       throw err;
     } finally {
@@ -251,13 +252,13 @@ export function useAI() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to generate dashboard');
+        throw new Error(data.error || HOOK_ERROR_CODES.AI.DASHBOARD_FAILED);
       }
 
       const data = await response.json();
       return data.config;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Dashboard generation failed';
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.AI.DASHBOARD_GENERATION_FAILED;
       setError(message);
       throw err;
     } finally {

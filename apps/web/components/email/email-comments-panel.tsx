@@ -15,6 +15,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   MessageSquare,
   Send,
@@ -77,6 +78,7 @@ export function EmailCommentsPanel({
   teamMembers,
   className,
 }: EmailCommentsPanelProps) {
+  const { t } = useTranslation();
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [newComment, setNewComment] = useState('');
@@ -344,7 +346,7 @@ export function EmailCommentsPanel({
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-teal-500" />
               <h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-200">
-                Team Discussion
+                {t('email.comments.teamDiscussion')}
               </h3>
               <span className="text-xs text-gray-500 dark:text-zinc-500 bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded-full">
                 {comments.length}
@@ -369,9 +371,9 @@ export function EmailCommentsPanel({
                 <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center mb-3">
                   <MessageSquare className="w-6 h-6 text-gray-400 dark:text-zinc-600" />
                 </div>
-                <p className="text-sm text-gray-500 dark:text-zinc-500">No comments yet</p>
+                <p className="text-sm text-gray-500 dark:text-zinc-500">{t('email.comments.noCommentsYet')}</p>
                 <p className="text-xs text-gray-400 dark:text-zinc-600 mt-1">
-                  Be the first to start the discussion
+                  {t('email.comments.beFirstToDiscuss')}
                 </p>
               </div>
             ) : (
@@ -411,13 +413,13 @@ export function EmailCommentsPanel({
               <div className="flex items-center justify-between">
                 <span className="text-xs text-teal-600 dark:text-teal-400 flex items-center gap-1">
                   <Reply className="w-3 h-3" />
-                  Replying to comment
+                  {t('email.comments.replyingToComment')}
                 </span>
                 <button
                   onClick={() => setReplyingTo(null)}
                   className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>
@@ -472,7 +474,7 @@ export function EmailCommentsPanel({
                   value={newComment}
                   onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Add a comment... (@ to mention)"
+                  placeholder={t('email.comments.addComment')}
                   rows={2}
                   className={cn(
                     'w-full px-3 py-2 rounded-lg resize-none',
@@ -497,7 +499,7 @@ export function EmailCommentsPanel({
                       }, 0);
                     }}
                     className="p-1 rounded text-gray-400 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 transition-colors"
-                    title="Mention someone"
+                    title={t('email.comments.mentionSomeone')}
                   >
                     <AtSign className="w-4 h-4" />
                   </button>
@@ -526,7 +528,7 @@ export function EmailCommentsPanel({
               <kbd className="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 font-mono">
                 Cmd+Enter
               </kbd>{' '}
-              to send
+              {t('email.comments.toSend')}
             </p>
           </div>
         </motion.div>
@@ -564,6 +566,7 @@ function CommentItem({
   renderContent,
   isReply = false,
 }: CommentItemProps) {
+  const { t } = useTranslation();
   const [showReplies, setShowReplies] = useState(true);
   const isAuthor = comment.author.id === currentUserId;
   const isEditing = editingId === comment.id;
@@ -592,7 +595,7 @@ function CommentItem({
               {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
             </span>
             {comment.updatedAt && (
-              <span className="text-[10px] text-gray-400 dark:text-zinc-600">(edited)</span>
+              <span className="text-[10px] text-gray-400 dark:text-zinc-600">{t('email.comments.edited')}</span>
             )}
           </div>
 
@@ -615,13 +618,13 @@ function CommentItem({
                   onClick={() => onSaveEdit(comment.id)}
                   className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
                 >
-                  Save
+                  {t('email.comments.save')}
                 </button>
                 <button
                   onClick={onCancelEdit}
                   className="text-xs text-gray-500 dark:text-zinc-500 hover:text-gray-700 dark:hover:text-zinc-300"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>
@@ -640,7 +643,7 @@ function CommentItem({
                   className="text-[11px] text-gray-500 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 flex items-center gap-0.5"
                 >
                   <Reply className="w-3 h-3" />
-                  Reply
+                  {t('email.comments.reply')}
                 </button>
               )}
 
@@ -657,14 +660,14 @@ function CommentItem({
                       className="text-xs"
                     >
                       <Pencil className="w-3 h-3 mr-1.5" />
-                      Edit
+                      {t('email.comments.edit')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => onDelete(comment.id)}
                       className="text-xs text-red-600 dark:text-red-400 focus:text-red-600"
                     >
                       <Trash2 className="w-3 h-3 mr-1.5" />
-                      Delete
+                      {t('common.delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -686,7 +689,9 @@ function CommentItem({
             ) : (
               <ChevronDown className="w-3 h-3" />
             )}
-            {comment.replies.length} {comment.replies.length === 1 ? 'reply' : 'replies'}
+            {comment.replies.length === 1
+              ? t('email.comments.replySingular')
+              : t('email.comments.replies', { count: comment.replies.length })}
           </button>
 
           <AnimatePresence>

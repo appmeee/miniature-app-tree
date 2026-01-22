@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   CuteSparklesIcon,
   CuteClockIcon,
@@ -41,6 +42,7 @@ export function SmartSendSuggestion({
   className,
   compact = false,
 }: SmartSendSuggestionProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);
   const [scheduling, setScheduling] = React.useState(false);
   const [suggestion, setSuggestion] = React.useState<SuggestionData | null>(null);
@@ -127,7 +129,7 @@ export function SmartSendSuggestion({
           className="w-4 h-4 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
         />
         <span className="text-sm text-muted-foreground">
-          Analyzing best send time...
+          {t('compose.smartSend.analyzing')}
         </span>
       </motion.div>
     );
@@ -182,7 +184,7 @@ export function SmartSendSuggestion({
             ) : (
               <>
                 <CuteClockIcon className="w-3 h-3 mr-1" />
-                Schedule
+                {t('compose.smartSend.schedule')}
               </>
             )}
           </Button>
@@ -220,10 +222,10 @@ export function SmartSendSuggestion({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold">Best time to send</h4>
+                  <h4 className="text-sm font-semibold">{t('compose.smartSend.bestTimeToSend')}</h4>
                   {openRatePercent && (
                     <span className="text-xs px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-600 dark:text-green-400">
-                      {openRatePercent}% open rate
+                      {t('compose.smartSend.openRate', { percentage: openRatePercent })}
                     </span>
                   )}
                 </div>
@@ -252,14 +254,14 @@ export function SmartSendSuggestion({
                 ) : (
                   <>
                     <CuteCheckIcon className="w-4 h-4" />
-                    Schedule
+                    {t('compose.smartSend.schedule')}
                   </>
                 )}
               </Button>
               <button
                 onClick={handleDismiss}
                 className="p-1.5 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors"
-                title="Dismiss"
+                title={t('compose.smartSend.dismiss')}
               >
                 <CuteXIcon className="w-4 h-4" />
               </button>
@@ -284,7 +286,7 @@ export function SmartSendSuggestion({
               />
             </div>
             <span className="text-xs text-muted-foreground">
-              {confidencePercent}% confidence
+              {t('compose.smartSend.confidence', { percentage: confidencePercent })}
             </span>
           </div>
 
@@ -293,7 +295,7 @@ export function SmartSendSuggestion({
             onClick={() => setShowDetails(!showDetails)}
             className="mt-3 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
           >
-            {showDetails ? 'Hide details' : 'Show details'}
+            {showDetails ? t('compose.smartSend.hideDetails') : t('compose.smartSend.showDetails')}
             <CuteChevronDownIcon
               className={cn(
                 'w-3 h-3 transition-transform',
@@ -317,7 +319,7 @@ export function SmartSendSuggestion({
                 {/* Reasoning */}
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">
-                    Why this time?
+                    {t('compose.smartSend.whyThisTime')}
                   </p>
                   <p className="text-sm">{suggestion.reasoning}</p>
                 </div>
@@ -327,7 +329,7 @@ export function SmartSendSuggestion({
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-2 rounded-lg bg-muted/30">
                       <p className="text-xs text-muted-foreground">
-                        Expected open rate
+                        {t('compose.smartSend.expectedOpenRate')}
                       </p>
                       <p className="text-sm font-medium">
                         {Math.round(suggestion.metrics.predictedOpenRate * 100)}%
@@ -335,7 +337,7 @@ export function SmartSendSuggestion({
                     </div>
                     <div className="p-2 rounded-lg bg-muted/30">
                       <p className="text-xs text-muted-foreground">
-                        Expected response
+                        {t('compose.smartSend.expectedResponse')}
                       </p>
                       <p className="text-sm font-medium">
                         {Math.round(suggestion.metrics.predictedResponseRate * 100)}%
@@ -348,7 +350,7 @@ export function SmartSendSuggestion({
                 {suggestion.metrics?.recipientActiveHours && (
                   <div>
                     <p className="text-xs font-medium text-muted-foreground mb-1">
-                      Recipient active hours
+                      {t('compose.smartSend.recipientActiveHours')}
                     </p>
                     <p className="text-sm">{suggestion.metrics.recipientActiveHours}</p>
                   </div>
@@ -359,7 +361,7 @@ export function SmartSendSuggestion({
                   suggestion.alternativeTimes.length > 0 && (
                     <div>
                       <p className="text-xs font-medium text-muted-foreground mb-2">
-                        Alternative times
+                        {t('compose.smartSend.alternativeTimes')}
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {suggestion.alternativeTimes.slice(0, 3).map((time, i) => {

@@ -5,14 +5,18 @@ import { Button } from '@/components/ui/button';
 import { CuteClockIcon, CuteCheckIcon, CuteChevronRightIcon } from '@/components/icons/cute-icons';
 import { cn } from '@/lib/utils';
 import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+import { useTranslation } from '@/lib/i18n';
 
 // Predefined timer durations (in milliseconds)
-export const DISAPPEARING_TIMERS = [
-  { label: 'Off', value: null, description: 'Messages won\'t disappear' },
-  { label: '24 hours', value: 24 * 60 * 60 * 1000, description: 'Messages disappear after 1 day' },
-  { label: '7 days', value: 7 * 24 * 60 * 60 * 1000, description: 'Messages disappear after a week' },
-  { label: '90 days', value: 90 * 24 * 60 * 60 * 1000, description: 'Messages disappear after 3 months' },
-] as const;
+// Labels and descriptions will be translated in the component
+export const DISAPPEARING_TIMER_VALUES = {
+  off: null,
+  '24hours': 24 * 60 * 60 * 1000,
+  '7days': 7 * 24 * 60 * 60 * 1000,
+  '90days': 90 * 24 * 60 * 60 * 1000,
+} as const;
+
+export type DisappearingTimerKey = keyof typeof DISAPPEARING_TIMER_VALUES;
 
 // Helper to format duration for display
 export function formatDisappearingTimer(durationMs: number | null): string {
@@ -39,6 +43,7 @@ export function DisappearingMessagesSettings({
   onClose,
   compact = false,
 }: DisappearingMessagesSettingsProps) {
+  const { t } = useTranslation();
   const { getDisappearingTimer, setDisappearingTimer, isConnected, isDisappearingSupported, getUnsupportedReason } = useMatrixCore();
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,9 +52,17 @@ export function DisappearingMessagesSettings({
   const isSupported = isDisappearingSupported(roomId);
   const unsupportedReason = getUnsupportedReason(roomId);
 
+  // Build timer options with translations
+  const DISAPPEARING_TIMERS = [
+    { key: 'off' as const, label: t('conversation.disappearingMessages.off'), value: null, description: t('conversation.disappearingMessages.descriptionOff') },
+    { key: '24hours' as const, label: t('conversation.disappearingMessages.24hours'), value: 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description24hours') },
+    { key: '7days' as const, label: t('conversation.disappearingMessages.7days'), value: 7 * 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description7days') },
+    { key: '90days' as const, label: t('conversation.disappearingMessages.90days'), value: 90 * 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description90days') },
+  ];
+
   const handleSelectTimer = useCallback(async (value: number | null) => {
     if (!isConnected) {
-      setError('Not connected to Matrix');
+      setError(t('conversation.disappearingMessages.notConnected'));
       return;
     }
 
@@ -72,16 +85,16 @@ export function DisappearingMessagesSettings({
     } finally {
       setIsUpdating(false);
     }
-  }, [roomId, currentTimer, setDisappearingTimer, isConnected, onClose]);
+  }, [roomId, currentTimer, setDisappearingTimer, isConnected, onClose, t]);
 
   if (compact) {
     // Compact inline selector for conversation header
     // Show disabled state for bridged rooms
     if (!isSupported) {
       return (
-        <div className="flex items-center gap-2 opacity-50" title={unsupportedReason || 'Not supported for this chat'}>
+        <div className="flex items-center gap-2 opacity-50" title={unsupportedReason || t('conversation.disappearingMessages.notSupported')}>
           <CuteClockIcon className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">N/A</span>
+          <span className="text-sm text-muted-foreground">{t('conversation.disappearingMessages.na')}</span>
         </div>
       );
     }
@@ -96,7 +109,7 @@ export function DisappearingMessagesSettings({
             handleSelectTimer(val);
           }}
           disabled={isUpdating || !isConnected}
-          aria-label="Disappearing messages timer"
+          aria-label={t('conversation.disappearingMessages.timerLabel')}
           className={cn(
             "text-sm bg-transparent border-none outline-none cursor-pointer",
             "text-muted-foreground hover:text-foreground",
@@ -124,11 +137,11 @@ export function DisappearingMessagesSettings({
           <CuteClockIcon className={cn("h-5 w-5", isSupported ? "text-primary" : "text-muted-foreground")} />
         </div>
         <div>
-          <h3 className="font-semibold">Disappearing messages</h3>
+          <h3 className="font-semibold">{t('conversation.disappearingMessages.title')}</h3>
           <p className="text-sm text-muted-foreground">
             {isSupported
-              ? 'Messages will be deleted for everyone after the set time'
-              : 'Not available for bridged conversations'}
+              ? t('conversation.disappearingMessages.description')
+              : t('conversation.disappearingMessages.notAvailable')}
           </p>
         </div>
       </div>
@@ -184,8 +197,7 @@ export function DisappearingMessagesSettings({
 
       <div className="pt-2 border-t border-border">
         <p className="text-xs text-muted-foreground">
-          When enabled, new messages sent in this chat will disappear after the selected time.
-          This setting applies to all participants.
+          {t('conversation.disappearingMessages.footer')}
         </p>
       </div>
     </div>

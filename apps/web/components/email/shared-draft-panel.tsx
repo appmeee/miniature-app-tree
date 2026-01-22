@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n/context';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -38,6 +39,7 @@ export function SharedDraftPanel({
   onApprove,
   className = '',
 }: SharedDraftPanelProps) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = React.useState<'reviewers' | 'comments'>('reviewers');
   const [newComment, setNewComment] = React.useState('');
   const [newReviewerId, setNewReviewerId] = React.useState('');
@@ -74,13 +76,13 @@ export function SharedDraftPanel({
   const getStatusLabel = (status: DraftStatus) => {
     switch (status) {
       case 'DRAFT':
-        return 'Draft';
+        return t('email.sharedDraft.status.draft');
       case 'REVIEWING':
-        return 'Pending Review';
+        return t('email.sharedDraft.status.reviewing');
       case 'APPROVED':
-        return 'Approved';
+        return t('email.sharedDraft.status.approved');
       case 'SENT':
-        return 'Sent';
+        return t('email.sharedDraft.status.sent');
       default:
         return status;
     }
@@ -91,7 +93,7 @@ export function SharedDraftPanel({
       {/* Header */}
       <div className="p-4 border-b">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-sm">Shared Draft</h3>
+          <h3 className="font-semibold text-sm">{t('email.sharedDraft.title')}</h3>
           <Badge variant="secondary" className={`${getStatusColor(draft.status)} text-white text-xs`}>
             {getStatusLabel(draft.status)}
           </Badge>
@@ -102,13 +104,13 @@ export function SharedDraftPanel({
           {draft.status === 'DRAFT' && onSubmitReview && (
             <Button size="sm" variant="outline" onClick={onSubmitReview} className="flex-1">
               <Send className="w-3.5 h-3.5 mr-1.5" />
-              Submit for Review
+              {t('email.sharedDraft.submitForReview')}
             </Button>
           )}
           {draft.status === 'REVIEWING' && onApprove && (
             <Button size="sm" onClick={onApprove} className="flex-1">
               <CheckCheck className="w-3.5 h-3.5 mr-1.5" />
-              Approve
+              {t('email.sharedDraft.approve')}
             </Button>
           )}
         </div>
@@ -125,7 +127,7 @@ export function SharedDraftPanel({
           }`}
         >
           <Users className="w-3.5 h-3.5" />
-          Reviewers ({draft.reviewers.length})
+          {t('email.sharedDraft.reviewersCount', { count: draft.reviewers.length })}
         </button>
         <button
           onClick={() => setActiveTab('comments')}
@@ -136,7 +138,7 @@ export function SharedDraftPanel({
           }`}
         >
           <MessageCircle className="w-3.5 h-3.5" />
-          Comments ({draft.comments.length})
+          {t('email.sharedDraft.comments')} ({draft.comments.length})
         </button>
       </div>
 
@@ -153,7 +155,7 @@ export function SharedDraftPanel({
             >
               {/* Author */}
               <div className="space-y-2">
-                <label className="text-xs font-medium text-muted-foreground">Author</label>
+                <label className="text-xs font-medium text-muted-foreground">{t('email.sharedDraft.author')}</label>
                 <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
                   <Avatar className="h-8 w-8">
                     <AvatarFallback className="text-xs">
@@ -161,20 +163,20 @@ export function SharedDraftPanel({
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{draft.author.name || 'Unknown'}</p>
+                    <p className="text-sm font-medium truncate">{draft.author.name || t('email.sharedDraft.unknown')}</p>
                     <p className="text-xs text-muted-foreground truncate">{draft.author.email}</p>
                   </div>
-                  <Badge variant="secondary" className="text-xs">Author</Badge>
+                  <Badge variant="secondary" className="text-xs">{t('email.sharedDraft.author')}</Badge>
                 </div>
               </div>
 
               {/* Add Reviewer */}
               <div className="space-y-2">
-                <label className="text-xs font-medium text-muted-foreground">Add reviewer (user ID)</label>
+                <label className="text-xs font-medium text-muted-foreground">{t('email.sharedDraft.addReviewer')}</label>
                 <div className="flex gap-2">
                   <Input
                     type="text"
-                    placeholder="User ID"
+                    placeholder={t('email.sharedDraft.userIdPlaceholder')}
                     value={newReviewerId}
                     onChange={(e) => setNewReviewerId(e.target.value)}
                     className="flex-1 h-8 text-sm"
@@ -188,11 +190,11 @@ export function SharedDraftPanel({
               {/* Reviewers List */}
               <div className="space-y-2">
                 <label className="text-xs font-medium text-muted-foreground">
-                  Reviewers ({draft.reviewers.length})
+                  {t('email.sharedDraft.reviewersCount', { count: draft.reviewers.length })}
                 </label>
                 {draft.reviewers.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">
-                    No reviewers yet. Add team members above.
+                    {t('email.sharedDraft.noReviewersYet')}
                   </p>
                 ) : (
                   <div className="space-y-1">
@@ -204,7 +206,7 @@ export function SharedDraftPanel({
                           </AvatarFallback>
                         </Avatar>
                         <span className="text-xs truncate flex-1">{reviewerId}</span>
-                        <Badge variant="secondary" className="text-[10px]">Reviewer</Badge>
+                        <Badge variant="secondary" className="text-[10px]">{t('email.sharedDraft.reviewer')}</Badge>
                       </div>
                     ))}
                   </div>
@@ -224,14 +226,14 @@ export function SharedDraftPanel({
               {/* Add Comment */}
               <div className="space-y-2">
                 <Textarea
-                  placeholder="Add a comment..."
+                  placeholder={t('email.sharedDraft.addCommentPlaceholder')}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   className="min-h-[80px] text-sm resize-none"
                 />
                 <Button size="sm" onClick={handleSubmitComment} disabled={!newComment.trim()}>
                   <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
-                  Add Comment
+                  {t('email.sharedDraft.addComment')}
                 </Button>
               </div>
 
@@ -239,7 +241,7 @@ export function SharedDraftPanel({
               <div className="space-y-3">
                 {draft.comments.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">
-                    No comments yet. Start the discussion above.
+                    {t('email.sharedDraft.noCommentsYet')}
                   </p>
                 ) : (
                   draft.comments.map((comment) => (
@@ -252,7 +254,7 @@ export function SharedDraftPanel({
                         </Avatar>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">{comment.author.name || 'Unknown'}</span>
+                            <span className="text-sm font-medium">{comment.author.name || t('email.sharedDraft.unknown')}</span>
                             <span className="text-xs text-muted-foreground">
                               {new Date(comment.createdAt).toLocaleDateString()}
                             </span>
@@ -260,7 +262,7 @@ export function SharedDraftPanel({
                           <p className="text-sm mt-1">{comment.content}</p>
                           {comment.lineNumber && (
                             <p className="text-xs text-muted-foreground mt-1">
-                              Line {comment.lineNumber}
+                              {t('email.sharedDraft.line', { number: comment.lineNumber })}
                             </p>
                           )}
                         </div>

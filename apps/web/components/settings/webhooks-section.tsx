@@ -24,6 +24,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
 
 interface WebhookSubscription {
   id: string
@@ -46,33 +47,35 @@ interface CreateWebhookResponse {
   createdAt: string
 }
 
-const EVENT_GROUPS = {
-  Messages: [
-    { event: 'message.received', label: 'Message received', description: 'New inbound message' },
-    { event: 'message.sent', label: 'Message sent', description: 'Outbound message delivered' },
+// Event groups configuration - labels are translation keys
+const EVENT_GROUPS_CONFIG = {
+  messages: [
+    { event: 'message.received', labelKey: 'messageReceived', descKey: 'messageReceivedDesc' },
+    { event: 'message.sent', labelKey: 'messageSent', descKey: 'messageSentDesc' },
   ],
-  Agent: [
-    { event: 'agent.action_pending', label: 'Action pending', description: 'New action awaiting approval' },
-    { event: 'agent.action_approved', label: 'Action approved', description: 'Action was approved' },
-    { event: 'agent.action_rejected', label: 'Action rejected', description: 'Action was rejected' },
-    { event: 'agent.action_executed', label: 'Action executed', description: 'Action was executed' },
-    { event: 'agent.action_expired', label: 'Action expired', description: 'Action expired without decision' },
+  agent: [
+    { event: 'agent.action_pending', labelKey: 'actionPending', descKey: 'actionPendingDesc' },
+    { event: 'agent.action_approved', labelKey: 'actionApproved', descKey: 'actionApprovedDesc' },
+    { event: 'agent.action_rejected', labelKey: 'actionRejected', descKey: 'actionRejectedDesc' },
+    { event: 'agent.action_executed', labelKey: 'actionExecuted', descKey: 'actionExecutedDesc' },
+    { event: 'agent.action_expired', labelKey: 'actionExpired', descKey: 'actionExpiredDesc' },
   ],
-  Conversations: [
-    { event: 'conversation.created', label: 'Conversation created', description: 'New conversation started' },
-    { event: 'conversation.updated', label: 'Conversation updated', description: 'Conversation was updated' },
+  conversations: [
+    { event: 'conversation.created', labelKey: 'conversationCreated', descKey: 'conversationCreatedDesc' },
+    { event: 'conversation.updated', labelKey: 'conversationUpdated', descKey: 'conversationUpdatedDesc' },
   ],
-  Contacts: [
-    { event: 'contact.created', label: 'Contact created', description: 'New contact added' },
-    { event: 'contact.updated', label: 'Contact updated', description: 'Contact was updated' },
+  contacts: [
+    { event: 'contact.created', labelKey: 'contactCreated', descKey: 'contactCreatedDesc' },
+    { event: 'contact.updated', labelKey: 'contactUpdated', descKey: 'contactUpdatedDesc' },
   ],
-  Sync: [
-    { event: 'sync.completed', label: 'Sync completed', description: 'Platform sync completed' },
-    { event: 'sync.failed', label: 'Sync failed', description: 'Platform sync failed' },
+  sync: [
+    { event: 'sync.completed', labelKey: 'syncCompleted', descKey: 'syncCompletedDesc' },
+    { event: 'sync.failed', labelKey: 'syncFailed', descKey: 'syncFailedDesc' },
   ],
 }
 
 export function WebhooksSection() {
+  const { t } = useTranslation()
   const [webhooks, setWebhooks] = React.useState<WebhookSubscription[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
@@ -108,15 +111,15 @@ export function WebhooksSection() {
 
   const handleCreate = async () => {
     if (!formData.name.trim()) {
-      toast.error('Please enter a name for the webhook')
+      toast.error(t('settings.webhooks.toast.enterName'))
       return
     }
     if (!formData.url.trim()) {
-      toast.error('Please enter a webhook URL')
+      toast.error(t('settings.webhooks.toast.enterUrl'))
       return
     }
     if (formData.events.length === 0) {
-      toast.error('Please select at least one event')
+      toast.error(t('settings.webhooks.toast.selectEvent'))
       return
     }
 
@@ -124,7 +127,7 @@ export function WebhooksSection() {
     try {
       new URL(formData.url)
     } catch {
-      toast.error('Please enter a valid URL')
+      toast.error(t('settings.webhooks.toast.invalidUrl'))
       return
     }
 
@@ -140,13 +143,13 @@ export function WebhooksSection() {
         const data = await res.json()
         setNewWebhook(data)
         fetchWebhooks()
-        toast.success('Webhook created')
+        toast.success(t('settings.webhooks.toast.created'))
       } else {
         const error = await res.json()
-        toast.error(error.error || 'Failed to create webhook')
+        toast.error(error.error || t('settings.webhooks.toast.failedCreate'))
       }
     } catch {
-      toast.error('Failed to create webhook')
+      toast.error(t('settings.webhooks.toast.failedCreate'))
     } finally {
       setIsCreating(false)
     }
@@ -158,12 +161,12 @@ export function WebhooksSection() {
       const res = await fetch(`/api/v1/webhooks/${webhookId}`, { method: 'DELETE' })
       if (res.ok) {
         setWebhooks((prev) => prev.filter((w) => w.id !== webhookId))
-        toast.success('Webhook deleted')
+        toast.success(t('settings.webhooks.toast.deleted'))
       } else {
-        toast.error('Failed to delete webhook')
+        toast.error(t('settings.webhooks.toast.failedDelete'))
       }
     } catch {
-      toast.error('Failed to delete webhook')
+      toast.error(t('settings.webhooks.toast.failedDelete'))
     } finally {
       setDeletingId(null)
     }
@@ -183,12 +186,12 @@ export function WebhooksSection() {
             w.id === webhookId ? { ...w, isActive, failCount: isActive ? 0 : w.failCount } : w
           )
         )
-        toast.success(isActive ? 'Webhook enabled' : 'Webhook disabled')
+        toast.success(isActive ? t('settings.webhooks.toast.enabled') : t('settings.webhooks.toast.disabled'))
       } else {
-        toast.error('Failed to update webhook')
+        toast.error(t('settings.webhooks.toast.failedUpdate'))
       }
     } catch {
-      toast.error('Failed to update webhook')
+      toast.error(t('settings.webhooks.toast.failedUpdate'))
     } finally {
       setTogglingId(null)
     }
@@ -200,12 +203,12 @@ export function WebhooksSection() {
       const res = await fetch(`/api/v1/webhooks/${webhookId}/test`, { method: 'POST' })
       const data = await res.json()
       if (data.success) {
-        toast.success('Test webhook sent successfully')
+        toast.success(t('settings.webhooks.toast.testSent'))
       } else {
-        toast.error(data.error || 'Test webhook failed')
+        toast.error(data.error || t('settings.webhooks.toast.testFailed'))
       }
     } catch {
-      toast.error('Failed to send test webhook')
+      toast.error(t('settings.webhooks.toast.failedTest'))
     } finally {
       setIsTesting(null)
     }
@@ -213,7 +216,7 @@ export function WebhooksSection() {
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text)
-    toast.success('Copied to clipboard')
+    toast.success(t('settings.webhooks.toast.copied'))
   }
 
   const toggleEvent = (event: string) => {
@@ -231,7 +234,7 @@ export function WebhooksSection() {
   }
 
   const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return 'Never'
+    if (!dateStr) return t('settings.apiKeys.never')
     return new Date(dateStr).toLocaleDateString()
   }
 
@@ -248,23 +251,23 @@ export function WebhooksSection() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CuteWebhookIcon className="h-5 w-5 text-muted-foreground" />
-          <h3 className="text-lg font-medium">Webhooks</h3>
+          <h3 className="text-lg font-medium">{t('settings.webhooks.title')}</h3>
         </div>
         <Button size="sm" onClick={() => setIsCreateOpen(true)}>
           <CutePlusIcon className="h-4 w-4 mr-1" />
-          Add Webhook
+          {t('settings.webhooks.addWebhook')}
         </Button>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Webhooks notify external services when events occur in your account.
+        {t('settings.webhooks.description')}
       </p>
 
       {webhooks.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           <CuteWebhookIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p>No webhooks configured</p>
-          <p className="text-xs">Add a webhook to receive real-time notifications</p>
+          <p>{t('settings.webhooks.noWebhooksConfigured')}</p>
+          <p className="text-xs">{t('settings.webhooks.addToReceive')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -282,32 +285,32 @@ export function WebhooksSection() {
                   {webhook.isActive ? (
                     webhook.failCount > 0 ? (
                       <Badge variant="destructive" className="text-xs">
-                        {webhook.failCount} failures
+                        {t('settings.webhooks.failures', { count: webhook.failCount })}
                       </Badge>
                     ) : (
                       <Badge variant="secondary" className="text-xs bg-green-500/10 text-green-500">
-                        Active
+                        {t('settings.webhooks.active')}
                       </Badge>
                     )
                   ) : (
                     <Badge variant="secondary" className="text-xs">
-                      Disabled
+                      {t('settings.webhooks.disabled')}
                     </Badge>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-0.5">{webhook.url}</p>
                 <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                  <span>{webhook.events.length} events</span>
+                  <span>{t('settings.webhooks.events', { count: webhook.events.length })}</span>
                   <span>•</span>
                   <span>
                     {webhook.lastTriggeredAt
-                      ? `Last triggered ${formatDate(webhook.lastTriggeredAt)}`
-                      : 'Never triggered'}
+                      ? t('settings.webhooks.lastTriggered', { date: formatDate(webhook.lastTriggeredAt) })
+                      : t('settings.webhooks.neverTriggered')}
                   </span>
                 </div>
                 {webhook.lastError && (
                   <p className="text-xs text-destructive mt-1 truncate">
-                    Last error: {webhook.lastError}
+                    {t('settings.webhooks.lastError', { error: webhook.lastError })}
                   </p>
                 )}
               </div>
@@ -323,7 +326,7 @@ export function WebhooksSection() {
                   className="h-8 w-8"
                   disabled={isTesting === webhook.id || !webhook.isActive}
                   onClick={() => handleTest(webhook.id)}
-                  title="Send test webhook"
+                  title={t('tooltips.sendTestWebhook')}
                 >
                   {isTesting === webhook.id ? (
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -361,12 +364,12 @@ export function WebhooksSection() {
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {newWebhook ? 'Webhook Created' : 'Add Webhook'}
+              {newWebhook ? t('settings.webhooks.webhookCreated') : t('settings.webhooks.addWebhook')}
             </DialogTitle>
             <DialogDescription>
               {newWebhook
-                ? 'Copy the signing secret now. You won\'t be able to see it again.'
-                : 'Configure a webhook endpoint to receive event notifications.'}
+                ? t('settings.webhooks.copySecretNow')
+                : t('settings.webhooks.configureEndpoint')}
             </DialogDescription>
           </DialogHeader>
 
@@ -376,16 +379,16 @@ export function WebhooksSection() {
                 <div className="flex items-start gap-2">
                   <CuteAlertIcon className="h-5 w-5 text-amber-500 mt-0.5" />
                   <div>
-                    <p className="font-medium text-amber-500">Save this secret</p>
+                    <p className="font-medium text-amber-500">{t('settings.webhooks.saveThisSecret')}</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Use this secret to verify webhook signatures. It won't be shown again.
+                      {t('settings.webhooks.verifySecretWarning')}
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Signing Secret</label>
+                <label className="text-sm font-medium">{t('settings.webhooks.signingSecret')}</label>
                 <div className="flex gap-2">
                   <Input
                     readOnly
@@ -403,23 +406,22 @@ export function WebhooksSection() {
               </div>
 
               <div className="p-3 rounded-lg border bg-muted/50 text-sm">
-                <p className="font-medium mb-2">Verifying signatures</p>
+                <p className="font-medium mb-2">{t('settings.webhooks.verifyingSignatures')}</p>
                 <p className="text-muted-foreground text-xs">
-                  Compute HMAC-SHA256 of the raw request body using this secret.
-                  Compare with the <code className="bg-muted px-1 rounded">X-Webhook-Signature</code> header.
+                  {t('settings.webhooks.verifyInstructions')}
                 </p>
               </div>
 
               <DialogFooter>
-                <Button onClick={() => setIsCreateOpen(false)}>Done</Button>
+                <Button onClick={() => setIsCreateOpen(false)}>{t('settings.apiKeys.done')}</Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Webhook Name</label>
+                <label className="text-sm font-medium">{t('settings.webhooks.webhookName')}</label>
                 <Input
-                  placeholder="e.g., n8n Workflow"
+                  placeholder={t('settings.webhooks.webhookNamePlaceholder')}
                   value={formData.name}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -428,10 +430,10 @@ export function WebhooksSection() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Endpoint URL</label>
+                <label className="text-sm font-medium">{t('settings.webhooks.endpointUrl')}</label>
                 <Input
                   type="url"
-                  placeholder="https://your-n8n.example.com/webhook/..."
+                  placeholder={t('settings.webhooks.endpointUrlPlaceholder')}
                   value={formData.url}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, url: e.target.value }))
@@ -440,14 +442,14 @@ export function WebhooksSection() {
               </div>
 
               <div className="space-y-3">
-                <label className="text-sm font-medium">Events</label>
-                {Object.entries(EVENT_GROUPS).map(([group, events]) => (
+                <label className="text-sm font-medium">{t('settings.webhooks.eventsLabel')}</label>
+                {Object.entries(EVENT_GROUPS_CONFIG).map(([group, events]) => (
                   <div key={group} className="space-y-2">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                      {group}
+                      {t(`settings.webhooks.eventGroups.${group}`)}
                     </p>
                     <div className="grid gap-2">
-                      {events.map(({ event, label, description }) => (
+                      {events.map(({ event, labelKey, descKey }) => (
                         <label
                           key={event}
                           className={cn(
@@ -463,8 +465,8 @@ export function WebhooksSection() {
                             className="mt-0.5"
                           />
                           <div>
-                            <span className="text-sm font-medium">{label}</span>
-                            <p className="text-xs text-muted-foreground">{description}</p>
+                            <span className="text-sm font-medium">{t(`settings.webhooks.eventLabels.${labelKey}`)}</span>
+                            <p className="text-xs text-muted-foreground">{t(`settings.webhooks.eventLabels.${descKey}`)}</p>
                           </div>
                         </label>
                       ))}
@@ -475,10 +477,10 @@ export function WebhooksSection() {
 
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button onClick={handleCreate} disabled={isCreating}>
-                  {isCreating ? 'Creating...' : 'Create Webhook'}
+                  {isCreating ? t('settings.webhooks.creating') : t('settings.webhooks.createWebhook')}
                 </Button>
               </DialogFooter>
             </div>

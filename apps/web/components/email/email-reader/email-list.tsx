@@ -10,6 +10,7 @@
 import { motion } from 'framer-motion'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import { CutePencilIcon } from '@/components/icons/cute-icons-core'
 import type { EmailThread } from './types'
 import { stripHtmlForPreview } from './utils'
@@ -31,23 +32,24 @@ export function EmailList({
   isCompact,
   onCompose,
 }: EmailListProps) {
+  const { t } = useTranslation()
   return (
     <div className="h-full flex flex-col bg-gray-50 dark:bg-transparent">
       {/* Header */}
       <div className="px-5 py-4 border-b border-gray-200 dark:border-white/5">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">Inbox</h1>
-            <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">{emails.filter(e => !e.isRead).length} unread</p>
+            <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">{t('email.list.inbox')}</h1>
+            <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">{t('email.list.unread', { count: emails.filter(e => !e.isRead).length })}</p>
           </div>
           {onCompose && (
             <button
               onClick={onCompose}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
-              title="Compose new email (c)"
+              title={t('email.list.composeNewEmail')}
             >
               <CutePencilIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">Compose</span>
+              <span className="hidden sm:inline">{t('email.list.compose')}</span>
             </button>
           )}
         </div>

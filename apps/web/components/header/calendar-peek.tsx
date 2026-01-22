@@ -15,6 +15,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { CalendarIcon, SparkleCalendarIcon } from '@/components/icons/feature-icons'
 import { format, differenceInMinutes } from 'date-fns'
+import { useTranslation } from '@/lib/i18n/context'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -78,11 +79,12 @@ function getEventStatus(event: CalendarEvent): 'now' | 'soon' | 'later' | 'past'
 // ═══════════════════════════════════════════════════════════════════════════
 
 function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
+  const { t } = useTranslation()
   const status = getEventStatus(event)
   const hasConference = !!event.hangoutLink || !!event.conferenceData?.uri
   const conferenceLink = event.hangoutLink || event.conferenceData?.uri
   const color = getEventColor(event.colorId)
-  const timeStr = event.allDay ? 'All day' : format(event.start, 'h:mm a')
+  const timeStr = event.allDay ? t('header.calendar.allDay') : format(event.start, 'h:mm a')
 
   return (
     <motion.div
@@ -138,7 +140,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
               "transition-colors"
             )}
           >
-            Join Meeting
+            {t('header.calendar.joinMeeting')}
             <CuteArrowRightIcon className="h-3 w-3" />
           </a>
         )}
@@ -158,6 +160,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -179,7 +182,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
       const data = await response.json()
 
       if (!response.ok) {
-        setError(data.error || 'Failed to load')
+        setError(data.error || t('header.calendar.failedToLoad'))
         setEvents([])
         return
       }
@@ -200,12 +203,12 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
 
       setEvents(parsedEvents)
     } catch {
-      setError('Unable to connect')
+      setError(t('header.calendar.unableToConnect'))
       setEvents([])
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (open) {
@@ -224,7 +227,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
           variant="ghost"
           size="icon"
           className={cn("hidden sm:flex h-9 w-9", className)}
-          aria-label="View calendar"
+          aria-label={t('header.calendar.viewCalendar')}
         >
           <CalendarIcon size={20} />
         </Button>
@@ -249,7 +252,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              Today&apos;s Schedule
+              {t('header.calendar.todaysSchedule')}
             </h3>
             <span className="text-sm text-gray-500 dark:text-gray-400">
               {dateDisplay}
@@ -266,7 +269,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
               <div className="text-center py-10 px-4">
                 <CalendarIcon size={40} className="text-gray-300 dark:text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {error.includes('refresh token') ? 'Calendar not connected' : error}
+                  {error.includes('refresh token') ? t('header.calendar.calendarNotConnected') : error}
                 </p>
                 <Button
                   variant="outline"
@@ -274,7 +277,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
                   className="mt-3 h-8 text-xs"
                   onClick={() => window.open('/settings/integrations', '_self')}
                 >
-                  Connect Calendar
+                  {t('header.calendar.connectCalendar')}
                 </Button>
               </div>
             ) : events.length === 0 ? (
@@ -282,9 +285,9 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
                 <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950/50 flex items-center justify-center mx-auto mb-3">
                   <SparkleCalendarIcon size={28} className="text-teal-500 dark:text-teal-400" />
                 </div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white">All clear!</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-white">{t('header.calendar.allClear')}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  No more events scheduled for today
+                  {t('header.calendar.noMoreEventsToday')}
                 </p>
               </div>
             ) : (
@@ -311,7 +314,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
                   onOpenFullCalendar()
                 }}
               >
-                View Full Calendar
+                {t('header.calendar.viewFullCalendar')}
               </button>
             </div>
           )}
