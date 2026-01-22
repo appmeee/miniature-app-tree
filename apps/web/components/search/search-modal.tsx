@@ -32,6 +32,7 @@ import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
 import { formatDistanceToNow } from 'date-fns'
 import { useDebounce } from '@/hooks/use-debounce'
+import { useTranslation } from '@/lib/i18n/context'
 
 interface SearchModalProps {
   open: boolean
@@ -75,6 +76,7 @@ interface SearchResults {
 }
 
 export function SearchModal({ open, onOpenChange, onSelectConversation }: SearchModalProps) {
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 300)
   const [activeTab, setActiveTab] = useState('all')
@@ -329,9 +331,9 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[85vh] p-0 !grid-rows-[auto_1fr_auto] overflow-hidden">
-        <DialogTitle className="sr-only">Search Messages</DialogTitle>
+        <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
         <DialogDescription className="sr-only">
-          Search through your messages. Use filters to narrow results.
+          {t('accessibility.searchAndCommands')}
         </DialogDescription>
 
         {/* Search Header */}
@@ -342,7 +344,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
               ref={inputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search messages, people, phone numbers..."
+              placeholder={t('search.placeholderFull')}
               className="pl-10 pr-10 h-11"
             />
             {search && (
@@ -381,13 +383,13 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   value={filters.channel}
                   onChange={(e) => setFilters({ ...filters, channel: e.target.value })}
                 >
-                  <option value="all">All Channels</option>
-                  <option value="gmail">Gmail</option>
-                  <option value="slack">Slack</option>
-                  <option value="discord">Discord</option>
-                  <option value="imessage">iMessage</option>
-                  <option value="whatsapp">WhatsApp</option>
-                  <option value="matrix">Matrix</option>
+                  <option value="all">{t('search.channels.all')}</option>
+                  <option value="gmail">{t('search.channels.gmail')}</option>
+                  <option value="slack">{t('search.channels.slack')}</option>
+                  <option value="discord">{t('search.channels.discord')}</option>
+                  <option value="imessage">{t('search.channels.imessage')}</option>
+                  <option value="whatsapp">{t('search.channels.whatsapp')}</option>
+                  <option value="matrix">{t('search.channels.matrix')}</option>
                 </select>
 
                 <select
@@ -395,10 +397,10 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   value={filters.dateRange}
                   onChange={(e) => setFilters({ ...filters, dateRange: e.target.value })}
                 >
-                  <option value="all">Any Time</option>
-                  <option value="today">Today</option>
-                  <option value="week">This Week</option>
-                  <option value="month">This Month</option>
+                  <option value="all">{t('search.dateRange.anyTime')}</option>
+                  <option value="today">{t('search.dateRange.today')}</option>
+                  <option value="week">{t('search.dateRange.thisWeek')}</option>
+                  <option value="month">{t('search.dateRange.thisMonth')}</option>
                 </select>
               </div>
 
@@ -409,7 +411,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   checked={filters.hasAttachment}
                   onChange={(e) => setFilters({ ...filters, hasAttachment: e.target.checked })}
                 />
-                Has attachments
+                {t('search.hasAttachments')}
               </label>
             </div>
           )}
@@ -421,7 +423,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
             <div className="px-4 pt-2">
               <TabsList className="w-full justify-start">
                 <TabsTrigger value="all" className="gap-2">
-                  All
+                  {t('search.filters.all')}
                   {!isLoading && totalResults > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
                       {totalResults}
@@ -429,7 +431,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="messages" className="gap-2">
-                  Messages
+                  {t('search.filters.messages')}
                   {!isLoading && results.messages.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
                       {results.messages.length}
@@ -437,7 +439,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="conversations" className="gap-2">
-                  Conversations
+                  {t('search.filters.conversations')}
                   {!isLoading && results.conversations.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
                       {results.conversations.length}
@@ -445,7 +447,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                   )}
                 </TabsTrigger>
                 <TabsTrigger value="contacts" className="gap-2">
-                  Contacts
+                  {t('search.filters.contacts')}
                   {!isLoading && results.contacts.length > 0 && (
                     <Badge variant="secondary" className="h-5 px-1">
                       {results.contacts.length}
@@ -467,13 +469,13 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                     <TabsContent value="all" className="mt-0 space-y-6">
                       {totalResults === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                          No results found for &ldquo;{search}&rdquo;
+                          {t('search.noResultsFor', { query: search })}
                         </div>
                       ) : (
                         <>
                           {results.messages.length > 0 && (
                             <ResultSection
-                              title="Messages"
+                              title={t('search.filters.messages')}
                               count={results.messages.length}
                               items={results.messages.slice(0, 5)}
                               search={search}
@@ -482,12 +484,13 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                               onSelect={handleSelectResult}
                               getChannelIcon={getChannelIcon}
                               highlightMatch={highlightMatch}
+                              viewAllLabel={t('search.viewAllMessages', { count: results.messages.length })}
                             />
                           )}
 
                           {results.conversations.length > 0 && (
                             <ConversationSection
-                              title="Conversations"
+                              title={t('search.filters.conversations')}
                               count={results.conversations.length}
                               items={results.conversations.slice(0, 5)}
                               search={search}
@@ -495,17 +498,19 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                               onSelect={handleSelectResult}
                               getChannelIcon={getChannelIcon}
                               highlightMatch={highlightMatch}
+                              viewAllLabel={t('search.viewAllConversations', { count: results.conversations.length })}
                             />
                           )}
 
                           {results.contacts.length > 0 && (
                             <ContactSection
-                              title="Contacts"
+                              title={t('search.filters.contacts')}
                               count={results.contacts.length}
                               items={results.contacts.slice(0, 5)}
                               search={search}
                               onViewAll={() => setActiveTab('contacts')}
                               highlightMatch={highlightMatch}
+                              viewAllLabel={t('search.viewAllContacts', { count: results.contacts.length })}
                             />
                           )}
                         </>
@@ -516,7 +521,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                     <TabsContent value="messages" className="mt-0">
                       {results.messages.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                          No messages found for &ldquo;{search}&rdquo;
+                          {t('search.noMessagesFor', { query: search })}
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -538,7 +543,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                     <TabsContent value="conversations" className="mt-0">
                       {results.conversations.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                          No conversations found for &ldquo;{search}&rdquo;
+                          {t('search.noConversationsFor', { query: search })}
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -560,7 +565,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
                     <TabsContent value="contacts" className="mt-0">
                       {results.contacts.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                          No contacts found for &ldquo;{search}&rdquo;
+                          {t('search.noContactsFor', { query: search })}
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -587,14 +592,14 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
               {recentSearches.length > 0 && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-medium text-muted-foreground">Recent Searches</h3>
+                    <h3 className="text-sm font-medium text-muted-foreground">{t('search.recentSearches')}</h3>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={clearAllRecentSearches}
                       className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      Clear all
+                      {t('search.clearAll')}
                     </Button>
                   </div>
                   <div className="space-y-1">
@@ -629,23 +634,23 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
               )}
 
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-3">Search Tips</h3>
+                <h3 className="text-sm font-medium text-muted-foreground mb-3">{t('search.searchTips')}</h3>
                 <div className="space-y-2 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <CutePhoneIcon className="h-4 w-4" />
-                    <span>Search by phone number for iMessage contacts</span>
+                    <span>{t('search.tips.phone')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CuteAtSignIcon className="h-4 w-4" />
-                    <span>Search for people by name or email</span>
+                    <span>{t('search.tips.people')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CuteHashIcon className="h-4 w-4" />
-                    <span>Search conversation names</span>
+                    <span>{t('search.tips.conversations')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CuteCalendarIcon className="h-4 w-4" />
-                    <span>Use filters to search by date</span>
+                    <span>{t('search.tips.dateFilter')}</span>
                   </div>
                 </div>
               </div>
@@ -659,19 +664,19 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↑↓</kbd>
-                <span>Navigate</span>
+                <span>{t('search.keyboard.navigate')}</span>
               </div>
               <div className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↵</kbd>
-                <span>Open</span>
+                <span>{t('search.keyboard.open')}</span>
               </div>
               <div className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">ESC</kbd>
-                <span>Close</span>
+                <span>{t('search.keyboard.close')}</span>
               </div>
             </div>
             <div className="flex items-center gap-1">
-              Press <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">{cmd}</kbd><kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">F</kbd> to search anytime
+              {t('search.keyboard.searchAnytime', { key: `${cmd}F` })}
             </div>
           </div>
         </div>
@@ -692,14 +697,16 @@ interface ResultSectionProps {
   onSelect: (id: string | undefined) => void
   getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
   highlightMatch: (text: string, query: string) => React.ReactNode
+  viewAllLabel?: string
 }
 
-function ResultSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch }: ResultSectionProps) {
+function ResultSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch, viewAllLabel }: ResultSectionProps) {
+  const { t } = useTranslation()
   return (
     <div>
       <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
         {title}
-        <span className="text-xs">{count} results</span>
+        <span className="text-xs">{t('search.results', { count })}</span>
       </h3>
       <div className="space-y-2">
         {items.map((msg) => (
@@ -720,7 +727,7 @@ function ResultSection({ title, count, items, search, onViewAll, onSelect, getCh
           onClick={onViewAll}
           className="text-sm text-primary hover:underline mt-2"
         >
-          View all {count} messages
+          {viewAllLabel}
         </button>
       )}
     </div>
@@ -737,6 +744,7 @@ interface MessageResultItemProps {
 }
 
 function MessageResultItem({ message, search, onSelect, getChannelIcon, highlightMatch, compact }: MessageResultItemProps) {
+  const { t } = useTranslation()
   const Icon = getChannelIcon(message.channel)
   return (
     <button
@@ -758,7 +766,7 @@ function MessageResultItem({ message, search, onSelect, getChannelIcon, highligh
             </span>
             {message.hasAttachment && (
               <Badge variant="outline" className="text-xs">
-                Attachment
+                {t('search.attachment')}
               </Badge>
             )}
           </div>
@@ -781,14 +789,16 @@ interface ConversationSectionProps {
   onSelect: (id: string) => void
   getChannelIcon: (channel: string) => React.ComponentType<{ size?: number; className?: string }>
   highlightMatch: (text: string, query: string) => React.ReactNode
+  viewAllLabel?: string
 }
 
-function ConversationSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch }: ConversationSectionProps) {
+function ConversationSection({ title, count, items, search, onViewAll, onSelect, getChannelIcon, highlightMatch, viewAllLabel }: ConversationSectionProps) {
+  const { t } = useTranslation()
   return (
     <div>
       <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
         {title}
-        <span className="text-xs">{count} results</span>
+        <span className="text-xs">{t('search.results', { count })}</span>
       </h3>
       <div className="space-y-2">
         {items.map((conv) => (
@@ -808,7 +818,7 @@ function ConversationSection({ title, count, items, search, onViewAll, onSelect,
           onClick={onViewAll}
           className="text-sm text-primary hover:underline mt-2"
         >
-          View all {count} conversations
+          {viewAllLabel}
         </button>
       )}
     </div>
@@ -869,14 +879,16 @@ interface ContactSectionProps {
   search: string
   onViewAll: () => void
   highlightMatch: (text: string, query: string) => React.ReactNode
+  viewAllLabel?: string
 }
 
-function ContactSection({ title, count, items, search, onViewAll, highlightMatch }: ContactSectionProps) {
+function ContactSection({ title, count, items, search, onViewAll, highlightMatch, viewAllLabel }: ContactSectionProps) {
+  const { t } = useTranslation()
   return (
     <div>
       <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center justify-between">
         {title}
-        <span className="text-xs">{count} results</span>
+        <span className="text-xs">{t('search.results', { count })}</span>
       </h3>
       <div className="space-y-2">
         {items.map((contact) => (
@@ -894,7 +906,7 @@ function ContactSection({ title, count, items, search, onViewAll, highlightMatch
           onClick={onViewAll}
           className="text-sm text-primary hover:underline mt-2"
         >
-          View all {count} contacts
+          {viewAllLabel}
         </button>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import type { AgentAction, ChannelType } from '@prisma/client';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 export interface PendingAction {
   id: string;
@@ -52,7 +53,7 @@ export function usePendingActions(): UsePendingActionsReturn {
 
       const response = await fetch('/api/agent/pending', { signal });
       if (!response.ok) {
-        throw new Error('Failed to fetch pending actions');
+        throw new Error(HOOK_ERROR_CODES.AGENT.FETCH_PENDING_FAILED);
       }
 
       const data = await response.json();
@@ -60,7 +61,7 @@ export function usePendingActions(): UsePendingActionsReturn {
     } catch (err) {
       // Ignore abort errors (component unmounted)
       if (err instanceof Error && err.name === 'AbortError') return;
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
     } finally {
       setIsLoading(false);
     }
@@ -90,14 +91,14 @@ export function usePendingActions(): UsePendingActionsReturn {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to approve action');
+        throw new Error(HOOK_ERROR_CODES.AGENT.APPROVE_FAILED);
       }
 
       // Remove from local state
       setActions(prev => prev.filter(a => a.id !== id));
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       return false;
     }
   }, []);
@@ -114,14 +115,14 @@ export function usePendingActions(): UsePendingActionsReturn {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to reject action');
+        throw new Error(HOOK_ERROR_CODES.AGENT.REJECT_FAILED);
       }
 
       // Remove from local state
       setActions(prev => prev.filter(a => a.id !== id));
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       return false;
     }
   }, []);
@@ -138,7 +139,7 @@ export function usePendingActions(): UsePendingActionsReturn {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to batch approve');
+        throw new Error(HOOK_ERROR_CODES.AGENT.BATCH_APPROVE_FAILED);
       }
 
       const result = await response.json();
@@ -148,7 +149,7 @@ export function usePendingActions(): UsePendingActionsReturn {
 
       return result;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       return { approved: [], failed: ids };
     }
   }, []);
@@ -166,7 +167,7 @@ export function usePendingActions(): UsePendingActionsReturn {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to batch reject');
+        throw new Error(HOOK_ERROR_CODES.AGENT.BATCH_REJECT_FAILED);
       }
 
       const result = await response.json();
@@ -176,7 +177,7 @@ export function usePendingActions(): UsePendingActionsReturn {
 
       return result;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.UNKNOWN);
       return { rejected: [], failed: ids };
     }
   }, []);

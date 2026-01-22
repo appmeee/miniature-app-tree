@@ -18,6 +18,7 @@ import { useState, useCallback } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import {
   Dialog,
   DialogContent,
@@ -55,6 +56,7 @@ export function MeetingAction({
   onEventCreated,
   className,
 }: MeetingActionProps) {
+  const { t } = useTranslation();
   const [isCreating, setIsCreating] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [eventCreated, setEventCreated] = useState(false);
@@ -72,7 +74,7 @@ export function MeetingAction({
 
   const createCalendarEvent = useCallback(async (useEdited: boolean = false) => {
     if (!meeting.proposedDateTime?.parsed && !useEdited) {
-      toast.error('No date/time detected. Please edit the meeting details.');
+      toast.error(t('conversation.calendar.noDateTime'));
       setShowEditDialog(true);
       return;
     }
@@ -117,10 +119,10 @@ export function MeetingAction({
       if (!response.ok) {
         const error = await response.json();
         if (error.code === 'CALENDAR_NOT_CONNECTED') {
-          toast.error('Calendar not connected', {
-            description: 'Connect Gmail to use calendar features.',
+          toast.error(t('conversation.calendar.notConnected'), {
+            description: t('conversation.calendar.connectDescription'),
             action: {
-              label: 'Connect',
+              label: t('conversation.calendar.connect'),
               onClick: () => window.open('/settings/integrations', '_blank'),
             },
           });
@@ -134,11 +136,11 @@ export function MeetingAction({
       setEventCreated(true);
       setShowEditDialog(false);
 
-      toast.success('Event created!', {
-        description: `${data.event.title} added to your calendar`,
+      toast.success(t('conversation.calendar.eventCreated'), {
+        description: t('conversation.calendar.eventAddedToCalendar', { title: data.event.title }),
         action: data.event.htmlLink
           ? {
-              label: 'View',
+              label: t('conversation.calendar.view'),
               onClick: () => window.open(data.event.htmlLink, '_blank'),
             }
           : undefined,
@@ -147,11 +149,11 @@ export function MeetingAction({
       onEventCreated?.(data.event.id);
     } catch (error) {
       console.error('[MeetingAction] Create event error:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to create event');
+      toast.error(error instanceof Error ? error.message : t('conversation.calendar.createFailed'));
     } finally {
       setIsCreating(false);
     }
-  }, [meeting, editTitle, editDateTime, editDuration, editLocation, addVideoConference, onEventCreated]);
+  }, [meeting, editTitle, editDateTime, editDuration, editLocation, addVideoConference, onEventCreated, t]);
 
   // Don't show if event already created
   if (eventCreated) {
@@ -163,7 +165,7 @@ export function MeetingAction({
       )}>
         <CuteCheckIcon className="h-4 w-4 text-green-600 dark:text-green-400" />
         <span className="text-sm text-green-700 dark:text-green-300">
-          Calendar event created
+          {t('conversation.meeting.eventCreated')}
         </span>
       </div>
     );
@@ -172,7 +174,7 @@ export function MeetingAction({
   // Format display time
   const displayTime = meeting.proposedDateTime?.parsed
     ? format(meeting.proposedDateTime.parsed, 'EEE, MMM d · h:mm a')
-    : meeting.proposedDateTime?.value || 'Time not detected';
+    : meeting.proposedDateTime?.value || t('conversation.meeting.timeNotDetected');
 
   const timeFromNow = meeting.proposedDateTime?.parsed
     ? formatDistanceToNow(meeting.proposedDateTime.parsed, { addSuffix: true })
@@ -196,10 +198,10 @@ export function MeetingAction({
             </div>
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-white">
-                Meeting Detected
+                {t('conversation.meeting.detected')}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {Math.round(meeting.confidence * 100)}% confidence
+                {t('conversation.meeting.confidence', { percent: Math.round(meeting.confidence * 100) })}
               </p>
             </div>
           </div>
@@ -257,7 +259,7 @@ export function MeetingAction({
           {meeting.attendees.length > 0 && (
             <div className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400">
               <CuteUserIcon className="h-3.5 w-3.5" />
-              <span>{meeting.attendees.length} attendee{meeting.attendees.length !== 1 ? 's' : ''}</span>
+              <span>{meeting.attendees.length === 1 ? t('conversation.meeting.attendee', { count: 1 }) : t('conversation.meeting.attendeesPlural', { count: meeting.attendees.length })}</span>
             </div>
           )}
         </div>
@@ -273,12 +275,12 @@ export function MeetingAction({
             {isCreating ? (
               <>
                 <CuteLoaderIcon className="h-4 w-4 mr-1.5 animate-spin" />
-                Creating...
+                {t('conversation.meeting.creating')}
               </>
             ) : (
               <>
                 <CuteCalendarIcon className="h-4 w-4 mr-1.5" />
-                Add to Calendar
+                {t('conversation.meeting.addToCalendar')}
               </>
             )}
           </Button>
@@ -288,7 +290,7 @@ export function MeetingAction({
             onClick={() => setShowEditDialog(true)}
             disabled={isCreating}
           >
-            Edit
+            {t('conversation.meeting.edit')}
           </Button>
         </div>
       </div>
@@ -297,27 +299,27 @@ export function MeetingAction({
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit Meeting Details</DialogTitle>
+            <DialogTitle>{t('conversation.meeting.editTitle')}</DialogTitle>
             <DialogDescription>
-              Adjust the meeting details before adding to your calendar.
+              {t('conversation.meeting.editDescription')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
             {/* Title */}
             <div className="grid gap-2">
-              <Label htmlFor="title">Title</Label>
+              <Label htmlFor="title">{t('conversation.meeting.title')}</Label>
               <Input
                 id="title"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Meeting title"
+                placeholder={t('conversation.meeting.titlePlaceholder')}
               />
             </div>
 
             {/* Date & Time */}
             <div className="grid gap-2">
-              <Label htmlFor="datetime">Date & Time</Label>
+              <Label htmlFor="datetime">{t('conversation.meeting.dateTime')}</Label>
               <Input
                 id="datetime"
                 type="datetime-local"
@@ -328,7 +330,7 @@ export function MeetingAction({
 
             {/* Duration */}
             <div className="grid gap-2">
-              <Label htmlFor="duration">Duration (minutes)</Label>
+              <Label htmlFor="duration">{t('conversation.meeting.duration')}</Label>
               <Input
                 id="duration"
                 type="number"
@@ -342,21 +344,21 @@ export function MeetingAction({
 
             {/* Location */}
             <div className="grid gap-2">
-              <Label htmlFor="location">Location (optional)</Label>
+              <Label htmlFor="location">{t('conversation.meeting.location')}</Label>
               <Input
                 id="location"
                 value={editLocation}
                 onChange={(e) => setEditLocation(e.target.value)}
-                placeholder="Office, coffee shop, etc."
+                placeholder={t('conversation.meeting.locationPlaceholder')}
               />
             </div>
 
             {/* Video Conference */}
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label htmlFor="video">Add Google Meet link</Label>
+                <Label htmlFor="video">{t('conversation.meeting.addGoogleMeet')}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Automatically create a video conference link
+                  {t('conversation.meeting.addGoogleMeetDescription')}
                 </p>
               </div>
               <Switch
@@ -369,7 +371,7 @@ export function MeetingAction({
             {/* Attendees display */}
             {meeting.attendees.length > 0 && (
               <div className="grid gap-2">
-                <Label>Attendees</Label>
+                <Label>{t('conversation.meeting.attendees')}</Label>
                 <div className="flex flex-wrap gap-1">
                   {meeting.attendees.map((attendee, i) => (
                     <span
@@ -390,7 +392,7 @@ export function MeetingAction({
               onClick={() => setShowEditDialog(false)}
               disabled={isCreating}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() => createCalendarEvent(true)}
@@ -399,10 +401,10 @@ export function MeetingAction({
               {isCreating ? (
                 <>
                   <CuteLoaderIcon className="h-4 w-4 mr-1.5 animate-spin" />
-                  Creating...
+                  {t('conversation.meeting.creating')}
                 </>
               ) : (
-                'Create Event'
+                t('conversation.meeting.createEvent')
               )}
             </Button>
           </DialogFooter>

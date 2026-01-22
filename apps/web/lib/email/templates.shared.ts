@@ -42,13 +42,37 @@ export type TemplateCategory =
 export type VariableValues = Record<string, string>;
 
 // ═══════════════════════════════════════════════════════════════════════════
+// I18N TRANSLATION KEY CONSTANTS
+// These keys map to translations in /lib/i18n/dictionaries/*.json
+// Use these with the translation function on the client side.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Translation keys for template validation messages */
+export const TEMPLATE_VALIDATION_I18N_KEYS = {
+  nameRequired: 'templates.validation.nameRequired',
+  nameTooLong: 'templates.validation.nameTooLong',
+  subjectTooLong: 'templates.validation.subjectTooLong',
+  bodyRequired: 'templates.validation.bodyRequired',
+  bodyTooLong: 'templates.validation.bodyTooLong',
+} as const;
+
+/** Default validation messages (English fallback for server-side) */
+export const TEMPLATE_VALIDATION_DEFAULTS = {
+  nameRequired: 'Name is required',
+  nameTooLong: 'Name too long',
+  subjectTooLong: 'Subject too long',
+  bodyRequired: 'Body is required',
+  bodyTooLong: 'Body too long',
+} as const;
+
+// ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const createTemplateSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(100, 'Name too long'),
-  subject: z.string().max(500, 'Subject too long').default(''),
-  body: z.string().min(1, 'Body is required').max(50000, 'Body too long'),
+  name: z.string().min(1, TEMPLATE_VALIDATION_DEFAULTS.nameRequired).max(100, TEMPLATE_VALIDATION_DEFAULTS.nameTooLong),
+  subject: z.string().max(500, TEMPLATE_VALIDATION_DEFAULTS.subjectTooLong).default(''),
+  body: z.string().min(1, TEMPLATE_VALIDATION_DEFAULTS.bodyRequired).max(50000, TEMPLATE_VALIDATION_DEFAULTS.bodyTooLong),
   category: z.string().max(50).nullable().optional(),
 });
 
@@ -60,6 +84,23 @@ export const listTemplatesSchema = z.object({
   limit: z.number().min(1).max(100).default(50),
   offset: z.number().min(0).default(0),
 });
+
+/** Translator function type for i18n support */
+export type TranslatorFn = (key: string, params?: Record<string, string>) => string;
+
+/**
+ * Creates a template schema with translated validation messages.
+ * Use this on the client side with your translator function.
+ * @param t - Translator function from i18n hook
+ */
+export function createLocalizedTemplateSchema(t: TranslatorFn) {
+  return z.object({
+    name: z.string().min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.nameRequired)).max(100, t(TEMPLATE_VALIDATION_I18N_KEYS.nameTooLong)),
+    subject: z.string().max(500, t(TEMPLATE_VALIDATION_I18N_KEYS.subjectTooLong)).default(''),
+    body: z.string().min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyRequired)).max(50000, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyTooLong)),
+    category: z.string().max(50).nullable().optional(),
+  });
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VARIABLE EXTRACTION

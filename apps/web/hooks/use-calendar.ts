@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import type { CalendarEvent, CalendarInfo } from '@/lib/integrations/calendar/client'
+import { HOOK_ERROR_CODES } from './error-codes'
 
 interface UseCalendarOptions {
   initialView?: 'day' | 'week'
@@ -47,7 +48,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch events')
+        throw new Error(data.error || HOOK_ERROR_CODES.CALENDAR.FETCH_EVENTS_FAILED)
       }
 
       // Parse dates from JSON
@@ -61,7 +62,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     } catch (err) {
       // Ignore abort errors (component unmounted)
       if (err instanceof Error && err.name === 'AbortError') return
-      const message = err instanceof Error ? err.message : 'Failed to fetch events'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.CALENDAR.FETCH_EVENTS_FAILED
       setError(message)
       console.error('Calendar fetch error:', err)
     } finally {
@@ -77,7 +78,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
 
       if (!response.ok) {
         // Don't throw for expected "not connected" errors - just set error state
-        const errorMsg = data.error || 'Failed to fetch calendars'
+        const errorMsg = data.error || HOOK_ERROR_CODES.CALENDAR.FETCH_CALENDARS_FAILED
         setError(errorMsg)
         setCalendars([])
         return
@@ -95,7 +96,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       // Ignore abort errors (component unmounted)
       if (err instanceof Error && err.name === 'AbortError') return
       // Network errors or unexpected issues
-      const message = err instanceof Error ? err.message : 'Failed to fetch calendars'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.CALENDAR.FETCH_CALENDARS_FAILED
       setError(message)
       setCalendars([])
     }
@@ -121,7 +122,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create event')
+        throw new Error(data.error || HOOK_ERROR_CODES.CALENDAR.CREATE_EVENT_FAILED)
       }
 
       // Refresh events
@@ -129,7 +130,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
 
       return data.event
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create event'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.CALENDAR.CREATE_EVENT_FAILED
       setError(message)
       throw err
     } finally {
@@ -158,7 +159,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to update event')
+        throw new Error(data.error || HOOK_ERROR_CODES.CALENDAR.UPDATE_EVENT_FAILED)
       }
 
       // Refresh events
@@ -166,7 +167,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
 
       return data.event
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update event'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.CALENDAR.UPDATE_EVENT_FAILED
       setError(message)
       throw err
     } finally {
@@ -192,13 +193,13 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to delete event')
+        throw new Error(data.error || HOOK_ERROR_CODES.CALENDAR.DELETE_EVENT_FAILED)
       }
 
       // Refresh events
       await fetchEvents()
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete event'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.CALENDAR.DELETE_EVENT_FAILED
       setError(message)
       throw err
     } finally {

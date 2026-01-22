@@ -4,6 +4,7 @@ import * as React from 'react';
 import { format, addHours, addDays, setHours, setMinutes, nextMonday } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 
 // Icons
 function ClockIcon({ className }: { className?: string }) {
@@ -118,8 +119,8 @@ export interface SchedulePreset {
   icon: React.ReactNode;
 }
 
-// Generate schedule presets based on current time
-function getSchedulePresets(): SchedulePreset[] {
+// Generate schedule presets based on current time with translations
+function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
   const now = new Date();
   const tomorrow8am = setMinutes(setHours(addDays(now, 1), 8), 0);
   const tomorrow9am = setMinutes(setHours(addDays(now, 1), 9), 0);
@@ -128,21 +129,21 @@ function getSchedulePresets(): SchedulePreset[] {
   return [
     {
       id: '1h',
-      label: 'In 1 hour',
+      label: t('compose.sendLater.presets.in1Hour'),
       sublabel: format(addHours(now, 1), 'h:mm a'),
       getTime: () => addHours(new Date(), 1),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: '2h',
-      label: 'In 2 hours',
+      label: t('compose.sendLater.presets.in2Hours'),
       sublabel: format(addHours(now, 2), 'h:mm a'),
       getTime: () => addHours(new Date(), 2),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: 'tomorrow_8am',
-      label: 'Tomorrow 8 AM',
+      label: t('compose.sendLater.presets.tomorrow8AM'),
       sublabel: format(tomorrow8am, 'EEE, MMM d'),
       getTime: () => {
         const t = new Date();
@@ -154,7 +155,7 @@ function getSchedulePresets(): SchedulePreset[] {
     },
     {
       id: 'tomorrow_9am',
-      label: 'Tomorrow 9 AM',
+      label: t('compose.sendLater.presets.tomorrow9AM'),
       sublabel: format(tomorrow9am, 'EEE, MMM d'),
       getTime: () => {
         const t = new Date();
@@ -166,12 +167,12 @@ function getSchedulePresets(): SchedulePreset[] {
     },
     {
       id: 'monday_9am',
-      label: 'Monday 9 AM',
+      label: t('compose.sendLater.presets.monday9AM'),
       sublabel: format(nextMon9am, 'EEE, MMM d'),
       getTime: () => {
-        const t = nextMonday(new Date());
-        t.setHours(9, 0, 0, 0);
-        return t;
+        const tm = nextMonday(new Date());
+        tm.setHours(9, 0, 0, 0);
+        return tm;
       },
       icon: <CalendarIcon className="w-4 h-4" />,
     },
@@ -214,12 +215,13 @@ export function SendLaterPicker({
   showCustomPicker = true,
   className,
 }: SendLaterPickerProps) {
+  const { t } = useTranslation();
   const [showCustom, setShowCustom] = React.useState(false);
   const [customDate, setCustomDate] = React.useState('');
   const [customTime, setCustomTime] = React.useState('09:00');
   const [activePreset, setActivePreset] = React.useState<string | null>(null);
 
-  const presets = React.useMemo(() => getSchedulePresets(), []);
+  const presets = React.useMemo(() => getSchedulePresets(t), [t]);
 
   // Initialize custom date/time from selectedTime if provided
   React.useEffect(() => {
@@ -321,8 +323,8 @@ export function SendLaterPicker({
                 <CalendarIcon className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium">Pick date & time</div>
-                <div className="text-xs text-muted-foreground">Choose a custom time</div>
+                <div className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</div>
+                <div className="text-xs text-muted-foreground">{t('compose.reminder.chooseCustomTime')}</div>
               </div>
               <svg
                 className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors"
@@ -337,19 +339,19 @@ export function SendLaterPicker({
           ) : (
             <div className="space-y-4 p-3 rounded-lg bg-muted/30 border border-border/50">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Custom time</span>
+                <span className="text-sm font-medium">{t('compose.sendLater.customTime')}</span>
                 <button
                   onClick={() => setShowCustom(false)}
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >
-                  Cancel
+                  {t('compose.sendLater.cancel')}
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Date
+                    {t('compose.reminder.dateLabel')}
                   </label>
                   <input
                     type="date"
@@ -367,7 +369,7 @@ export function SendLaterPicker({
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Time
+                    {t('compose.reminder.timeLabel')}
                   </label>
                   <input
                     type="time"
@@ -395,7 +397,7 @@ export function SendLaterPicker({
                 >
                   {isCustomTimeValid ? (
                     <>
-                      <div className="text-xs text-brand-500 font-medium">Send at</div>
+                      <div className="text-xs text-brand-500 font-medium">{t('compose.sendLater.sendAt')}</div>
                       <div className="text-sm font-medium mt-0.5">
                         {format(
                           new Date(`${customDate}T${customTime}`),
@@ -405,7 +407,7 @@ export function SendLaterPicker({
                     </>
                   ) : (
                     <div className="text-xs text-destructive font-medium">
-                      Please select a time in the future
+                      {t('compose.sendLater.validation.selectFutureTime')}
                     </div>
                   )}
                 </div>
@@ -421,7 +423,7 @@ export function SendLaterPicker({
                 ) : (
                   <>
                     <ClockIcon className="w-4 h-4 mr-2" />
-                    Schedule for this time
+                    {t('compose.sendLater.scheduleForThisTime')}
                   </>
                 )}
               </Button>

@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import {
   useSnippetTrigger,
   useSnippetPickerShortcut,
@@ -76,6 +77,7 @@ function SnippetAutocompleteDropdown({
   position,
   triggerShortcut,
 }: SnippetAutocompleteDropdownProps) {
+  const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
 
   // Scroll selected item into view
@@ -113,7 +115,7 @@ function SnippetAutocompleteDropdown({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <LightningIcon className="w-3 h-3 text-brand-500" />
           <span>
-            Snippets matching <code className="font-mono text-foreground">;{triggerShortcut}</code>
+            {t('compose.snippetAutocomplete.snippetsMatching')} <code className="font-mono text-foreground">;{triggerShortcut}</code>
           </span>
         </div>
       </div>
@@ -128,7 +130,7 @@ function SnippetAutocompleteDropdown({
         </div>
       ) : suggestions.length === 0 ? (
         <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-          No snippets found
+          {t('compose.snippetAutocomplete.noSnippetsFound')}
         </div>
       ) : (
         <div className="py-1">
@@ -174,14 +176,7 @@ function SnippetAutocompleteDropdown({
 
       {/* Footer hint */}
       <div className="sticky bottom-0 px-3 py-1.5 border-t border-border/50 bg-muted/50 text-[10px] text-muted-foreground">
-        <kbd className="px-1 py-0.5 rounded bg-muted border border-border/50 font-mono">
-          Tab
-        </kbd>{' '}
-        or{' '}
-        <kbd className="px-1 py-0.5 rounded bg-muted border border-border/50 font-mono">
-          Enter
-        </kbd>{' '}
-        to insert
+        {t('compose.snippetAutocomplete.tabOrEnter')}
       </div>
     </motion.div>
   )

@@ -27,6 +27,7 @@ import {
   IMessageIcon,
 } from '@/components/icons/channel-icons'
 import { ContactsIcon } from '@/components/icons/feature-icons'
+import { useTranslation } from '@/lib/i18n/context'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -106,6 +107,7 @@ function ContactItem({
   index: number
   onClick?: () => void
 }) {
+  const { t } = useTranslation()
   const platforms = contact.metadata?.platforms?.filter((p): p is string => typeof p === 'string' && p.length > 0) || []
   const primaryPlatform = platforms[0]
   const PlatformIcon = primaryPlatform ? platformIcons[primaryPlatform] : CuteMessageIcon
@@ -145,7 +147,7 @@ function ContactItem({
       {/* Info */}
       <div className="flex-1 min-w-0">
         <p className="font-medium text-sm truncate">
-          {contact.name || contact.email || 'Unknown'}
+          {contact.name || contact.email || t('header.contacts.unknown')}
         </p>
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
@@ -154,7 +156,7 @@ function ContactItem({
           </span>
           {contact.conversationCount > 0 && (
             <span className="text-[11px] text-muted-foreground">
-              • {contact.conversationCount} chats
+              • {contact.conversationCount} {contact.conversationCount === 1 ? t('header.contacts.chat') : t('header.contacts.chats')}
             </span>
           )}
         </div>
@@ -175,6 +177,7 @@ export function ContactsPeek({
   onSelectContact,
   className,
 }: ContactsPeekProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -210,12 +213,12 @@ export function ContactsPeek({
 
       setContacts(realContacts)
     } catch {
-      setError('Unable to load contacts')
+      setError(t('header.contacts.unableToLoad'))
       setContacts([])
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (open) {
@@ -275,11 +278,11 @@ export function ContactsPeek({
                 <div className="flex items-center gap-2">
                   <ContactsIcon size={16} className="text-cyan-400" />
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Contacts
+                    {t('header.contacts.title')}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {contacts.length} recent
+                  {t('header.contacts.recentContacts', { count: contacts.length })}
                 </span>
               </div>
 
@@ -287,7 +290,7 @@ export function ContactsPeek({
               <div className="relative">
                 <CuteSearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Search people..."
+                  placeholder={t('search.placeholderPeople')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className={cn(
@@ -322,10 +325,10 @@ export function ContactsPeek({
                   )}
                 </div>
                 <p className="text-sm font-medium">
-                  {search ? 'No matches' : 'No contacts yet'}
+                  {search ? t('search.noMatches') : t('header.contacts.noContactsYet')}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {search ? 'Try a different search' : 'Start messaging to add contacts'}
+                  {search ? t('search.noMatchesTip') : t('header.contacts.noContactsTip')}
                 </p>
               </div>
             ) : (
@@ -361,7 +364,7 @@ export function ContactsPeek({
               >
                 <span className="flex items-center gap-2">
                   <CuteSparklesIcon className="h-3.5 w-3.5" />
-                  View all contacts
+                  {t('header.contacts.viewAllContacts')}
                 </span>
                 <CuteChevronRightIcon className="h-3.5 w-3.5" />
               </Button>

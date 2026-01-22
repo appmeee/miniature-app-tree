@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from 'react'
+import { HOOK_ERROR_CODES } from './error-codes'
 
 export interface EmailSignature {
   id: string
@@ -42,12 +43,12 @@ export function useSignatures() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch signatures')
+        throw new Error(data.error || HOOK_ERROR_CODES.SIGNATURES.FETCH_FAILED)
       }
 
       setSignatures(data.signatures)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch signatures')
+      setError(err instanceof Error ? err.message : HOOK_ERROR_CODES.SIGNATURES.FETCH_FAILED)
     } finally {
       setIsLoading(false)
     }
@@ -67,14 +68,14 @@ export function useSignatures() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to create signature')
+        throw new Error(data.error || HOOK_ERROR_CODES.SIGNATURES.CREATE_FAILED)
       }
 
       // Refetch to get updated list (handles default toggling)
       await fetchSignatures()
       return data.signature
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create signature'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.SIGNATURES.CREATE_FAILED
       setError(message)
       throw err
     } finally {
@@ -96,14 +97,14 @@ export function useSignatures() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to update signature')
+        throw new Error(data.error || HOOK_ERROR_CODES.SIGNATURES.UPDATE_FAILED)
       }
 
       // Refetch to get updated list (handles default toggling)
       await fetchSignatures()
       return data.signature
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update signature'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.SIGNATURES.UPDATE_FAILED
       setError(message)
       throw err
     } finally {
@@ -123,14 +124,14 @@ export function useSignatures() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to delete signature')
+        throw new Error(data.error || HOOK_ERROR_CODES.SIGNATURES.DELETE_FAILED)
       }
 
       // Remove from local state
       setSignatures((prev) => prev.filter((s) => s.id !== id))
       return true
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete signature'
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.SIGNATURES.DELETE_FAILED
       setError(message)
       throw err
     } finally {
