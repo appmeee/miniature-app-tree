@@ -14,6 +14,7 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   Share2,
   Link2,
@@ -73,19 +74,15 @@ interface ShareSettings {
   createdAt: string | null;
 }
 
-const EXPIRY_OPTIONS = [
-  { value: '1h', label: '1 hour' },
-  { value: '24h', label: '24 hours' },
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
-  { value: 'never', label: 'Never' },
-];
+// Expiry options keys - labels will be translated
+const EXPIRY_OPTION_KEYS = ['1h', '24h', '7d', '30d', 'never'] as const;
 
 export function EmailShareDialog({
   email,
   open,
   onOpenChange,
 }: EmailShareDialogProps) {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [isShared, setIsShared] = useState(false);
   const [shareSettings, setShareSettings] = useState<ShareSettings | null>(null);
@@ -196,10 +193,10 @@ export function EmailShareDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-gray-900 dark:text-zinc-100">
             <Share2 className="w-5 h-5 text-teal-500" />
-            Share Email Thread
+            {t('email.share.title')}
           </DialogTitle>
           <DialogDescription className="text-gray-500 dark:text-zinc-500">
-            Share this email with your team for internal discussion
+            {t('email.share.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -210,10 +207,10 @@ export function EmailShareDialog({
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900 dark:text-zinc-200 truncate">
-              {email.subject || 'No Subject'}
+              {email.subject || t('email.share.noSubject')}
             </p>
             <p className="text-xs text-gray-500 dark:text-zinc-500 truncate mt-0.5">
-              From: {email.from.name} &lt;{email.from.email}&gt;
+              {t('email.share.from')} {email.from.name} &lt;{email.from.email}&gt;
             </p>
           </div>
         </div>
@@ -229,6 +226,7 @@ export function EmailShareDialog({
             copied={copied}
             onRevoke={handleRevoke}
             isLoading={isLoading}
+            t={t}
           />
         ) : (
           <ShareForm
@@ -238,6 +236,7 @@ export function EmailShareDialog({
             setAllowComments={setAllowComments}
             onShare={handleShare}
             isLoading={isLoading}
+            t={t}
           />
         )}
       </DialogContent>
@@ -252,6 +251,7 @@ function ShareForm({
   setAllowComments,
   onShare,
   isLoading,
+  t,
 }: {
   expiresIn: string;
   setExpiresIn: (v: string) => void;
@@ -259,6 +259,7 @@ function ShareForm({
   setAllowComments: (v: boolean) => void;
   onShare: () => void;
   isLoading: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
     <div className="space-y-5 py-2">
@@ -266,16 +267,16 @@ function ShareForm({
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-gray-700 dark:text-zinc-300 flex items-center gap-2">
           <Shield className="w-4 h-4 text-gray-400 dark:text-zinc-500" />
-          Permissions
+          {t('email.share.permissions')}
         </h4>
 
         <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-zinc-800/30 border border-gray-200 dark:border-zinc-700/50">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-gray-400 dark:text-zinc-500" />
             <div>
-              <p className="text-sm text-gray-700 dark:text-zinc-300">Allow comments</p>
+              <p className="text-sm text-gray-700 dark:text-zinc-300">{t('email.share.allowComments')}</p>
               <p className="text-xs text-gray-500 dark:text-zinc-600">
-                Team can discuss this email
+                {t('email.share.teamCanDiscuss')}
               </p>
             </div>
           </div>
@@ -290,7 +291,7 @@ function ShareForm({
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-gray-700 dark:text-zinc-300 flex items-center gap-2">
           <Clock className="w-4 h-4 text-gray-400 dark:text-zinc-500" />
-          Link expiration
+          {t('email.share.linkExpiration')}
         </h4>
 
         <Select value={expiresIn} onValueChange={setExpiresIn}>
@@ -298,9 +299,9 @@ function ShareForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {EXPIRY_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
+            {EXPIRY_OPTION_KEYS.map((key) => (
+              <SelectItem key={key} value={key}>
+                {t(`email.share.expiryOptions.${key}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -325,7 +326,7 @@ function ShareForm({
         ) : (
           <>
             <Link2 className="w-4 h-4" />
-            Create share link
+            {t('email.share.createShareLink')}
           </>
         )}
       </motion.button>
@@ -339,12 +340,14 @@ function SharedView({
   copied,
   onRevoke,
   isLoading,
+  t,
 }: {
   settings: ShareSettings;
   onCopy: () => void;
   copied: boolean;
   onRevoke: () => void;
   isLoading: boolean;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
     <div className="space-y-5 py-2">
@@ -352,7 +355,7 @@ function SharedView({
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-zinc-300">
           <Link2 className="w-4 h-4 text-teal-500" />
-          Share link
+          {t('email.share.shareLink')}
         </div>
 
         <div
@@ -386,7 +389,7 @@ function SharedView({
                   className="flex items-center gap-1"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  Copied
+                  {t('email.share.copied')}
                 </motion.span>
               ) : (
                 <motion.span
@@ -397,7 +400,7 @@ function SharedView({
                   className="flex items-center gap-1"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  Copy
+                  {t('email.share.copy')}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -409,22 +412,22 @@ function SharedView({
       <div className="grid grid-cols-2 gap-3">
         <StatusCard
           icon={<MessageSquare className="w-4 h-4" />}
-          label="Comments"
-          value={settings.allowComments ? 'Enabled' : 'Disabled'}
+          label={t('email.share.comments')}
+          value={settings.allowComments ? t('email.share.enabled') : t('email.share.disabled')}
           active={settings.allowComments}
         />
         <StatusCard
           icon={<Users className="w-4 h-4" />}
-          label="Activity"
-          value={`${settings.commentCount} comments`}
+          label={t('email.share.activity')}
+          value={t('email.share.commentsCount', { count: settings.commentCount })}
         />
         <StatusCard
           icon={<Clock className="w-4 h-4" />}
-          label="Expires"
+          label={t('email.share.expires')}
           value={
             settings.expiresAt
               ? new Date(settings.expiresAt).toLocaleDateString()
-              : 'Never'
+              : t('email.share.never')
           }
           warning={settings.isExpired}
         />
@@ -443,7 +446,7 @@ function SharedView({
           )}
         >
           <ExternalLink className="w-4 h-4" />
-          Open
+          {t('email.share.open')}
         </a>
 
         <motion.button
@@ -462,7 +465,7 @@ function SharedView({
           ) : (
             <>
               <Trash2 className="w-4 h-4" />
-              Revoke
+              {t('email.share.revoke')}
             </>
           )}
         </motion.button>

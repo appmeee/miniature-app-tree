@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { CuteImageIcon, CuteLoaderIcon, CuteAlertIcon } from '@/components/icons/cute-icons';
+import { useTranslation } from '@/lib/i18n';
 
 interface EncryptionInfo {
   key: {
@@ -138,15 +139,19 @@ export function EncryptedMedia({
   mxcUrl,
   encryptionInfo,
   mimeType = 'image/jpeg',
-  alt = 'Encrypted image',
+  alt,
   matrixClient,
   className = '',
 }: EncryptedMediaProps) {
+  const { t } = useTranslation();
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Track which URL we've already decrypted to prevent re-decryption loops
   const decryptedUrlRef = useRef<string | null>(null);
+
+  // Default alt text
+  const altText = alt || t('conversation.encryptedMedia.encryptedImage');
 
   // Serialize encryptionInfo to a stable string for dependency comparison
   const encryptionKey = encryptionInfo?.key?.k || '';
@@ -180,7 +185,7 @@ export function EncryptedMedia({
         let httpUrl = mxcToHttp(mxcUrl, matrixClient, true);
 
         if (!httpUrl) {
-          throw new Error('Invalid media URL');
+          throw new Error(t('conversation.encryptedMedia.invalidUrl'));
         }
 
         response = await fetch(httpUrl, fetchOptions);
@@ -249,7 +254,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
         <CuteLoaderIcon className="h-4 w-4 animate-spin" />
-        <span>Decrypting...</span>
+        <span>{t('conversation.encryptedMedia.decrypting')}</span>
       </div>
     );
   }
@@ -258,7 +263,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-destructive/10 rounded-lg text-destructive text-xs">
         <CuteAlertIcon className="h-4 w-4" />
-        <span>Failed to decrypt image</span>
+        <span>{t('conversation.encryptedMedia.decryptFailed')}</span>
       </div>
     );
   }
@@ -267,7 +272,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
         <CuteImageIcon className="h-4 w-4" />
-        <span>Encrypted image</span>
+        <span>{t('conversation.encryptedMedia.encryptedImage')}</span>
       </div>
     );
   }
@@ -275,7 +280,7 @@ export function EncryptedMedia({
   return (
     <img
       src={blobUrl}
-      alt={alt}
+      alt={altText}
       className={`max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer ${className}`}
       onClick={() => window.open(blobUrl, '_blank')}
       loading="lazy"

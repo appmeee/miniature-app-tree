@@ -30,6 +30,7 @@ import {
 } from '@/components/icons/cute-icons'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
 
 interface ApiKey {
   id: string
@@ -52,33 +53,35 @@ interface CreateKeyResponse {
   warning: string
 }
 
-const SCOPE_GROUPS = {
-  Messages: [
-    { scope: 'messages:read', label: 'Read messages' },
-    { scope: 'messages:write', label: 'Send messages' },
-    { scope: 'messages:delete', label: 'Delete messages' },
+// Scope groups configuration - labels are translation keys
+const SCOPE_GROUPS_CONFIG = {
+  messages: [
+    { scope: 'messages:read', labelKey: 'messagesRead' },
+    { scope: 'messages:write', labelKey: 'messagesWrite' },
+    { scope: 'messages:delete', labelKey: 'messagesDelete' },
   ],
-  Conversations: [
-    { scope: 'conversations:read', label: 'List conversations' },
-    { scope: 'conversations:write', label: 'Create conversations' },
+  conversations: [
+    { scope: 'conversations:read', labelKey: 'conversationsRead' },
+    { scope: 'conversations:write', labelKey: 'conversationsWrite' },
   ],
-  Contacts: [
-    { scope: 'contacts:read', label: 'Read contacts' },
-    { scope: 'contacts:write', label: 'Create/update contacts' },
+  contacts: [
+    { scope: 'contacts:read', labelKey: 'contactsRead' },
+    { scope: 'contacts:write', labelKey: 'contactsWrite' },
   ],
-  Agent: [
-    { scope: 'agent:read', label: 'View pending actions' },
-    { scope: 'agent:approve', label: 'Approve actions' },
-    { scope: 'agent:reject', label: 'Reject actions' },
-    { scope: 'agent:settings', label: 'Modify settings' },
+  agent: [
+    { scope: 'agent:read', labelKey: 'agentRead' },
+    { scope: 'agent:approve', labelKey: 'agentApprove' },
+    { scope: 'agent:reject', labelKey: 'agentReject' },
+    { scope: 'agent:settings', labelKey: 'agentSettings' },
   ],
-  System: [
-    { scope: 'sync:trigger', label: 'Trigger sync' },
-    { scope: 'webhooks:manage', label: 'Manage webhooks' },
+  system: [
+    { scope: 'sync:trigger', labelKey: 'syncTrigger' },
+    { scope: 'webhooks:manage', labelKey: 'webhooksManage' },
   ],
 }
 
 export function ApiKeysSection() {
+  const { t } = useTranslation()
   const [keys, setKeys] = React.useState<ApiKey[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isCreateOpen, setIsCreateOpen] = React.useState(false)
@@ -113,11 +116,11 @@ export function ApiKeysSection() {
 
   const handleCreate = async () => {
     if (!formData.name.trim()) {
-      toast.error('Please enter a name for the key')
+      toast.error(t('settings.apiKeys.toast.enterName'))
       return
     }
     if (formData.scopes.length === 0) {
-      toast.error('Please select at least one scope')
+      toast.error(t('settings.apiKeys.toast.selectScope'))
       return
     }
 
@@ -133,13 +136,13 @@ export function ApiKeysSection() {
         const data = await res.json()
         setNewKey(data)
         fetchKeys()
-        toast.success('API key created')
+        toast.success(t('settings.apiKeys.toast.created'))
       } else {
         const error = await res.json()
-        toast.error(error.error || 'Failed to create API key')
+        toast.error(error.error || t('settings.apiKeys.toast.failedCreate'))
       }
     } catch {
-      toast.error('Failed to create API key')
+      toast.error(t('settings.apiKeys.toast.failedCreate'))
     } finally {
       setIsCreating(false)
     }
@@ -151,12 +154,12 @@ export function ApiKeysSection() {
       const res = await fetch(`/api/v1/keys/${keyId}`, { method: 'DELETE' })
       if (res.ok) {
         setKeys((prev) => prev.filter((k) => k.id !== keyId))
-        toast.success('API key revoked')
+        toast.success(t('settings.apiKeys.toast.revoked'))
       } else {
-        toast.error('Failed to revoke API key')
+        toast.error(t('settings.apiKeys.toast.failedRevoke'))
       }
     } catch {
-      toast.error('Failed to revoke API key')
+      toast.error(t('settings.apiKeys.toast.failedRevoke'))
     } finally {
       setDeletingId(null)
     }
@@ -164,7 +167,7 @@ export function ApiKeysSection() {
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text)
-    toast.success('Copied to clipboard')
+    toast.success(t('settings.apiKeys.toast.copied'))
   }
 
   const toggleScope = (scope: string) => {
@@ -183,7 +186,7 @@ export function ApiKeysSection() {
   }
 
   const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return 'Never'
+    if (!dateStr) return t('settings.apiKeys.never')
     return new Date(dateStr).toLocaleDateString()
   }
 
@@ -200,23 +203,23 @@ export function ApiKeysSection() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CuteKeyIcon className="h-5 w-5 text-muted-foreground" />
-          <h3 className="text-lg font-medium">API Keys</h3>
+          <h3 className="text-lg font-medium">{t('settings.apiKeys.title')}</h3>
         </div>
         <Button size="sm" onClick={() => setIsCreateOpen(true)}>
           <CutePlusIcon className="h-4 w-4 mr-1" />
-          Create Key
+          {t('settings.apiKeys.createKey')}
         </Button>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        API keys allow external services like n8n and Zapier to access your account.
+        {t('settings.apiKeys.description')}
       </p>
 
       {keys.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           <CuteKeyIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p>No API keys yet</p>
-          <p className="text-xs">Create one to enable external integrations</p>
+          <p>{t('settings.apiKeys.noKeysYet')}</p>
+          <p className="text-xs">{t('settings.apiKeys.createToEnable')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -233,17 +236,17 @@ export function ApiKeysSection() {
                   </code>
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                  <span>{key.scopes.length} scopes</span>
+                  <span>{t('settings.apiKeys.scopes', { count: key.scopes.length })}</span>
                   <span>•</span>
                   <span>
                     {key.lastUsedAt
-                      ? `Last used ${formatDate(key.lastUsedAt)}`
-                      : 'Never used'}
+                      ? t('settings.apiKeys.lastUsed', { date: formatDate(key.lastUsedAt) })
+                      : t('settings.apiKeys.neverUsed')}
                   </span>
                   {key.expiresAt && (
                     <>
                       <span>•</span>
-                      <span>Expires {formatDate(key.expiresAt)}</span>
+                      <span>{t('settings.apiKeys.expires', { date: formatDate(key.expiresAt) })}</span>
                     </>
                   )}
                 </div>
@@ -277,12 +280,12 @@ export function ApiKeysSection() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {newKey ? 'API Key Created' : 'Create API Key'}
+              {newKey ? t('settings.apiKeys.keyCreated') : t('settings.apiKeys.createApiKey')}
             </DialogTitle>
             <DialogDescription>
               {newKey
-                ? 'Copy your key now. You won\'t be able to see it again.'
-                : 'Create a new API key for external integrations.'}
+                ? t('settings.apiKeys.copyKeyNow')
+                : t('settings.apiKeys.createDescription')}
             </DialogDescription>
           </DialogHeader>
 
@@ -292,16 +295,16 @@ export function ApiKeysSection() {
                 <div className="flex items-start gap-2">
                   <CuteAlertIcon className="h-5 w-5 text-amber-500 mt-0.5" />
                   <div>
-                    <p className="font-medium text-amber-500">Save this key</p>
+                    <p className="font-medium text-amber-500">{t('settings.apiKeys.saveThisKey')}</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      This is the only time you'll see this key. Store it securely.
+                      {t('settings.apiKeys.saveKeyWarning')}
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Your API Key</label>
+                <label className="text-sm font-medium">{t('settings.apiKeys.yourApiKey')}</label>
                 <div className="flex gap-2">
                   <div className="flex-1 relative">
                     <Input
@@ -333,15 +336,15 @@ export function ApiKeysSection() {
               </div>
 
               <DialogFooter>
-                <Button onClick={() => setIsCreateOpen(false)}>Done</Button>
+                <Button onClick={() => setIsCreateOpen(false)}>{t('settings.apiKeys.done')}</Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Key Name</label>
+                <label className="text-sm font-medium">{t('settings.apiKeys.keyName')}</label>
                 <Input
-                  placeholder="e.g., n8n Production"
+                  placeholder={t('settings.apiKeys.keyNamePlaceholder')}
                   value={formData.name}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, name: e.target.value }))
@@ -350,7 +353,7 @@ export function ApiKeysSection() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Expiration</label>
+                <label className="text-sm font-medium">{t('settings.apiKeys.expiration')}</label>
                 <Select
                   value={formData.expiresIn}
                   onValueChange={(value) =>
@@ -364,23 +367,23 @@ export function ApiKeysSection() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="never">Never expires</SelectItem>
-                    <SelectItem value="30d">30 days</SelectItem>
-                    <SelectItem value="90d">90 days</SelectItem>
-                    <SelectItem value="1y">1 year</SelectItem>
+                    <SelectItem value="never">{t('settings.apiKeys.expirations.never')}</SelectItem>
+                    <SelectItem value="30d">{t('settings.apiKeys.expirations.30d')}</SelectItem>
+                    <SelectItem value="90d">{t('settings.apiKeys.expirations.90d')}</SelectItem>
+                    <SelectItem value="1y">{t('settings.apiKeys.expirations.1y')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-3">
-                <label className="text-sm font-medium">Permissions</label>
-                {Object.entries(SCOPE_GROUPS).map(([group, scopes]) => (
+                <label className="text-sm font-medium">{t('settings.apiKeys.permissions')}</label>
+                {Object.entries(SCOPE_GROUPS_CONFIG).map(([group, scopes]) => (
                   <div key={group} className="space-y-2">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                      {group}
+                      {t(`settings.apiKeys.scopeGroups.${group}`)}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      {scopes.map(({ scope, label }) => (
+                      {scopes.map(({ scope, labelKey }) => (
                         <label
                           key={scope}
                           className={cn(
@@ -394,7 +397,7 @@ export function ApiKeysSection() {
                             checked={formData.scopes.includes(scope)}
                             onCheckedChange={() => toggleScope(scope)}
                           />
-                          <span className="text-sm">{label}</span>
+                          <span className="text-sm">{t(`settings.apiKeys.scopeLabels.${labelKey}`)}</span>
                         </label>
                       ))}
                     </div>
@@ -404,10 +407,10 @@ export function ApiKeysSection() {
 
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
                 <Button onClick={handleCreate} disabled={isCreating}>
-                  {isCreating ? 'Creating...' : 'Create Key'}
+                  {isCreating ? t('settings.apiKeys.creating') : t('settings.apiKeys.createKey')}
                 </Button>
               </DialogFooter>
             </div>

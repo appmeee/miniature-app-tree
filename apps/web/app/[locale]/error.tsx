@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { CuteAlertIcon, CuteRefreshIcon, CuteHomeIcon } from '@/components/icons/cute-icons'
+import { useTranslation } from '@/lib/i18n'
 
 const isDevelopment = process.env.NODE_ENV === 'development'
 
@@ -12,6 +13,8 @@ interface ErrorPageProps {
 }
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     // Log error to server-side logging service
     // In production, this sends to your logging infrastructure
@@ -32,12 +35,12 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            Something went wrong
+            {t('errors.page.title')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             {isDevelopment
               ? error.message
-              : "We're sorry, but something unexpected happened. Please try again."}
+              : t('errors.page.description')}
           </p>
         </div>
 
@@ -51,14 +54,14 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         {/* Error digest for support reference (safe to show) */}
         {error.digest && (
           <p className="text-xs text-gray-500 dark:text-gray-500">
-            Error ID: {error.digest}
+            {t('errors.page.errorId', { digest: error.digest })}
           </p>
         )}
 
         <div className="flex items-center justify-center gap-3">
           <Button onClick={reset} variant="default" className="gap-2">
             <CuteRefreshIcon className="h-4 w-4" />
-            Try again
+            {t('errors.page.tryAgain')}
           </Button>
           <Button
             onClick={() => window.location.href = '/'}
@@ -66,7 +69,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             className="gap-2"
           >
             <CuteHomeIcon className="h-4 w-4" />
-            Go home
+            {t('errors.page.goHome')}
           </Button>
         </div>
       </div>

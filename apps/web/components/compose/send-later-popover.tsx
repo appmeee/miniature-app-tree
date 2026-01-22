@@ -6,6 +6,7 @@ import { format, addHours, addDays, setHours, setMinutes, nextMonday } from 'dat
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import { CuteChevronRightIcon } from '@/components/icons/cute-icons'
 
 // Send icon
@@ -79,8 +80,8 @@ interface SchedulePreset {
   icon: React.ReactNode
 }
 
-// Generate schedule presets
-function getSchedulePresets(): SchedulePreset[] {
+// Generate schedule presets with translations
+function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
   const now = new Date()
   const tomorrow8am = setMinutes(setHours(addDays(now, 1), 8), 0)
   const tomorrow9am = setMinutes(setHours(addDays(now, 1), 9), 0)
@@ -89,50 +90,50 @@ function getSchedulePresets(): SchedulePreset[] {
   return [
     {
       id: '1h',
-      label: 'In 1 hour',
+      label: t('compose.sendLater.presets.in1Hour'),
       sublabel: format(addHours(now, 1), 'h:mm a'),
       getTime: () => addHours(new Date(), 1),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: '2h',
-      label: 'In 2 hours',
+      label: t('compose.sendLater.presets.in2Hours'),
       sublabel: format(addHours(now, 2), 'h:mm a'),
       getTime: () => addHours(new Date(), 2),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
       id: 'tomorrow_8am',
-      label: 'Tomorrow 8 AM',
+      label: t('compose.sendLater.presets.tomorrow8AM'),
       sublabel: format(tomorrow8am, 'EEE, MMM d'),
       getTime: () => {
-        const t = new Date()
-        t.setDate(t.getDate() + 1)
-        t.setHours(8, 0, 0, 0)
-        return t
+        const tm = new Date()
+        tm.setDate(tm.getDate() + 1)
+        tm.setHours(8, 0, 0, 0)
+        return tm
       },
       icon: <SunIcon className="w-4 h-4" />,
     },
     {
       id: 'tomorrow_9am',
-      label: 'Tomorrow 9 AM',
+      label: t('compose.sendLater.presets.tomorrow9AM'),
       sublabel: format(tomorrow9am, 'EEE, MMM d'),
       getTime: () => {
-        const t = new Date()
-        t.setDate(t.getDate() + 1)
-        t.setHours(9, 0, 0, 0)
-        return t
+        const tm = new Date()
+        tm.setDate(tm.getDate() + 1)
+        tm.setHours(9, 0, 0, 0)
+        return tm
       },
       icon: <CoffeeIcon className="w-4 h-4" />,
     },
     {
       id: 'monday_9am',
-      label: 'Monday 9 AM',
+      label: t('compose.sendLater.presets.monday9AM'),
       sublabel: format(nextMon9am, 'EEE, MMM d'),
       getTime: () => {
-        const t = nextMonday(new Date())
-        t.setHours(9, 0, 0, 0)
-        return t
+        const tm = nextMonday(new Date())
+        tm.setHours(9, 0, 0, 0)
+        return tm
       },
       icon: <CalendarIcon className="w-4 h-4" />,
     },
@@ -166,13 +167,14 @@ export function SendLaterPopover({
   align = 'end',
   disabled = false,
 }: SendLaterPopoverProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = React.useState(false)
   const [showCustom, setShowCustom] = React.useState(false)
   const [loading, setLoading] = React.useState<string | null>(null)
   const [customDate, setCustomDate] = React.useState('')
   const [customTime, setCustomTime] = React.useState('09:00')
 
-  const presets = React.useMemo(() => getSchedulePresets(), [open])
+  const presets = React.useMemo(() => getSchedulePresets(t), [open, t])
 
   const handleSchedule = async (preset: SchedulePreset) => {
     setLoading(preset.id)
@@ -218,7 +220,7 @@ export function SendLaterPopover({
         {trigger || (
           <Button variant="outline" size="sm" className="gap-2" disabled={disabled}>
             <ClockIcon className="w-4 h-4" />
-            <span>Schedule</span>
+            <span>{t('compose.sendLater.schedule')}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -249,7 +251,7 @@ export function SendLaterPopover({
                     <SendIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">Schedule Send</h4>
+                    <h4 className="text-sm font-medium">{t('compose.sendLater.scheduleSend')}</h4>
                     <p className="text-xs text-muted-foreground">
                       To: {messagePayload.to.slice(0, 2).join(', ')}
                       {messagePayload.to.length > 2 && ` +${messagePayload.to.length - 2}`}
@@ -319,8 +321,8 @@ export function SendLaterPopover({
                     <CalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">Pick date & time</div>
-                    <div className="text-xs text-muted-foreground">Choose a custom time</div>
+                    <div className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</div>
+                    <div className="text-xs text-muted-foreground">{t('compose.reminder.chooseCustomTime')}</div>
                   </div>
                   <CuteChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </motion.button>
@@ -337,7 +339,7 @@ export function SendLaterPopover({
                     </svg>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Messages are sent at the scheduled time, even if you&apos;re offline.
+                    {t('compose.sendLater.infoText')}
                   </p>
                 </div>
               </div>
@@ -359,7 +361,7 @@ export function SendLaterPopover({
                   >
                     <CuteChevronRightIcon className="w-4 h-4 rotate-180" />
                   </button>
-                  <h4 className="text-sm font-medium">Pick date & time</h4>
+                  <h4 className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</h4>
                 </div>
               </div>
 
@@ -367,7 +369,7 @@ export function SendLaterPopover({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Date
+                    {t('compose.reminder.dateLabel')}
                   </label>
                   <input
                     type="date"
@@ -385,7 +387,7 @@ export function SendLaterPopover({
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Time
+                    {t('compose.reminder.timeLabel')}
                   </label>
                   <input
                     type="time"
@@ -407,7 +409,7 @@ export function SendLaterPopover({
                     animate={{ opacity: 1, height: 'auto' }}
                     className="p-3 rounded-lg bg-brand-500/5 border border-brand-500/20"
                   >
-                    <div className="text-xs text-brand-500 font-medium">Send at</div>
+                    <div className="text-xs text-brand-500 font-medium">{t('compose.sendLater.sendAt')}</div>
                     <div className="text-sm font-medium mt-0.5">
                       {format(new Date(`${customDate}T${customTime}`), 'EEEE, MMMM d · h:mm a')}
                     </div>
@@ -428,7 +430,7 @@ export function SendLaterPopover({
                   ) : (
                     <>
                       <SendIcon className="w-4 h-4 mr-2" />
-                      Schedule Send
+                      {t('compose.sendLater.scheduleSend')}
                     </>
                   )}
                 </Button>
@@ -500,6 +502,7 @@ interface ScheduledMessagesListProps {
 }
 
 export function ScheduledMessagesList({ className }: ScheduledMessagesListProps) {
+  const { t } = useTranslation()
   const [messages, setMessages] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
   const { getScheduledMessages, cancelScheduledMessage } = useSendLater()
@@ -544,7 +547,7 @@ export function ScheduledMessagesList({ className }: ScheduledMessagesListProps)
     return (
       <div className={cn('text-center py-8', className)}>
         <ClockIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
-        <p className="text-sm text-muted-foreground">No scheduled messages</p>
+        <p className="text-sm text-muted-foreground">{t('compose.sendLater.noScheduledMessages')}</p>
       </div>
     )
   }
@@ -579,7 +582,7 @@ export function ScheduledMessagesList({ className }: ScheduledMessagesListProps)
               onClick={() => handleCancel(message.id)}
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
             >
-              Cancel
+              {t('compose.sendLater.cancelScheduledMessage')}
             </Button>
           </div>
         </div>

@@ -19,6 +19,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { mightContainMeeting } from '@/lib/agent/capabilities/meeting-detector';
 import type { DetectedMeeting } from '@/lib/agent/capabilities/meeting-detector';
 import type { ChannelType } from '@prisma/client';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface UseMeetingDetectionOptions {
   /** Enable/disable the hook */
@@ -118,7 +119,7 @@ export function useMeetingDetection(
       });
 
       if (!response.ok) {
-        throw new Error('Detection failed');
+        throw new Error(HOOK_ERROR_CODES.MEETING.DETECTION_FAILED);
       }
 
       const data = await response.json();

@@ -8,6 +8,7 @@
  */
 
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 export interface TypingUser {
   userId: string;
@@ -20,6 +21,8 @@ interface TypingIndicatorProps {
 }
 
 export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps) {
+  const { t } = useTranslation();
+
   if (typingUsers.length === 0) return null;
 
   const getDisplayText = () => {
@@ -28,11 +31,11 @@ export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps
       .slice(0, 2);
 
     if (typingUsers.length === 1) {
-      return `${names[0]} is typing`;
+      return t('conversation.typing.isTyping', { name: names[0] });
     } else if (typingUsers.length === 2) {
-      return `${names[0]} and ${names[1]} are typing`;
+      return t('conversation.typing.twoTyping', { name1: names[0], name2: names[1] });
     } else {
-      return `${names[0]}, ${names[1]} and ${typingUsers.length - 2} others are typing`;
+      return t('conversation.typing.manyTyping', { name1: names[0], name2: names[1], count: typingUsers.length - 2 });
     }
   };
 

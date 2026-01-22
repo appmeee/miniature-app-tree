@@ -44,6 +44,7 @@ import { useModifierSymbol } from '@/hooks/use-keyboard-navigation'
 import { useInboxStore } from '@/stores/inbox-store'
 import { formatDistanceToNow } from 'date-fns'
 import { useDebounce } from '@/hooks/use-debounce'
+import { useTranslation } from '@/lib/i18n/context'
 
 // ============================================
 // Types
@@ -76,6 +77,7 @@ interface OmniSearchProps {
   onStar?: () => void
   onDelete?: () => void
   onMarkUnread?: () => void
+  onOpenLabel?: (labelId: string) => void
   onAddLabel?: () => void
 }
 
@@ -105,19 +107,19 @@ interface SearchResult {
 }
 
 // ============================================
-// AI Commands
+// AI Commands (translation keys)
 // ============================================
 
-const AI_COMMANDS = [
-  { command: 'prioritize', description: 'Prioritize messages & auto-star important ones', icon: CuteSparklesIcon },
-  { command: 'summarize', description: 'Summarize conversations', icon: CuteBotIcon },
-  { command: 'actions', description: 'Extract action items from messages', icon: CuteInboxIcon },
-  { command: 'reply', description: 'Generate smart reply suggestions', icon: CuteMailIcon },
-  { command: 'star', description: 'Auto-star important messages', icon: CuteSparklesIcon },
-  { command: 'dashboard', description: 'Generate AI-powered dashboard from your data', icon: CuteBarChartIcon },
-  { command: 'snippets', description: 'Open snippets panel to insert saved text', icon: CuteFileTextIcon },
-  { command: 'opens', description: 'View recent email opens and tracking data', icon: CuteEyeIcon },
-  { command: 'activity', description: 'View AI agent activity and actions', icon: CuteActivityIcon },
+const AI_COMMAND_KEYS = [
+  { command: 'prioritize', descriptionKey: 'commands.ai.prioritize', icon: CuteSparklesIcon },
+  { command: 'summarize', descriptionKey: 'commands.ai.summarize', icon: CuteBotIcon },
+  { command: 'actions', descriptionKey: 'commands.ai.actions', icon: CuteInboxIcon },
+  { command: 'reply', descriptionKey: 'commands.ai.reply', icon: CuteMailIcon },
+  { command: 'star', descriptionKey: 'commands.ai.star', icon: CuteSparklesIcon },
+  { command: 'dashboard', descriptionKey: 'commands.ai.dashboard', icon: CuteBarChartIcon },
+  { command: 'snippets', descriptionKey: 'commands.ai.snippets', icon: CuteFileTextIcon },
+  { command: 'opens', descriptionKey: 'commands.ai.opens', icon: CuteEyeIcon },
+  { command: 'activity', descriptionKey: 'commands.ai.activity', icon: CuteActivityIcon },
 ]
 
 // Email Actions - shown when an email is selected
@@ -168,6 +170,7 @@ export function OmniSearch({
   const selectedRef = React.useRef<HTMLButtonElement>(null)
 
   const { cmd, alt } = useModifierSymbol()
+  const { t } = useTranslation()
   // Matrix disabled until bridge issues are resolved
   // const { rooms, isConnected: matrixConnected } = useMatrixCore()
   const inboxMessages = useInboxStore((state) => state.messages)
@@ -178,8 +181,8 @@ export function OmniSearch({
   useEffect(() => {
     const newMode = search.startsWith('/') ? 'ai'
       : search.startsWith('>') ? 'commands'
-      : (search.startsWith('@') && selectedEmail) ? 'email'
-      : 'search'
+        : (search.startsWith('@') && selectedEmail) ? 'email'
+          : 'search'
 
     // Always reset selection when mode changes or search changes
     setMode(newMode)
@@ -198,8 +201,8 @@ export function OmniSearch({
     if (onNavigate) {
       cmds.push({
         id: 'nav-status',
-        title: 'System Status',
-        description: 'View service health and bridge status',
+        title: t('commands.navigation.systemStatus'),
+        description: t('commands.navigation.systemStatusDesc'),
         icon: CuteBarChartIcon,
         action: () => onNavigate(`/${locale}/status`),
         category: 'navigation',
@@ -210,8 +213,8 @@ export function OmniSearch({
     if (onOpenSettings) {
       cmds.push({
         id: 'nav-settings',
-        title: 'Settings',
-        description: 'Manage your account and preferences',
+        title: t('commands.navigation.settings'),
+        description: t('commands.navigation.settingsDesc'),
         icon: CuteSettingsIcon,
         action: () => onOpenSettings('preferences'),
         category: 'navigation',
@@ -219,8 +222,8 @@ export function OmniSearch({
       })
       cmds.push({
         id: 'nav-profile',
-        title: 'Profile',
-        description: 'View and edit your profile',
+        title: t('commands.navigation.profile'),
+        description: t('commands.navigation.profileDesc'),
         icon: CuteUserIcon,
         action: () => onOpenSettings('profile'),
         category: 'navigation',
@@ -231,8 +234,8 @@ export function OmniSearch({
     if (onOpenCalendar) {
       cmds.push({
         id: 'cal-day',
-        title: 'Today\'s Schedule',
-        description: 'Open calendar day view',
+        title: t('commands.navigation.todaysSchedule'),
+        description: t('commands.navigation.todaysScheduleDesc'),
         icon: CuteCalendarIcon,
         action: () => onOpenCalendar('day'),
         category: 'calendar',
@@ -241,8 +244,8 @@ export function OmniSearch({
       })
       cmds.push({
         id: 'cal-week',
-        title: 'Week View',
-        description: 'Open calendar week view',
+        title: t('commands.navigation.weekView'),
+        description: t('commands.navigation.weekViewDesc'),
         icon: CuteCalendarIcon,
         action: () => onOpenCalendar('week'),
         category: 'calendar',
@@ -254,8 +257,8 @@ export function OmniSearch({
     if (onCreateEvent) {
       cmds.push({
         id: 'cal-create',
-        title: 'New Event',
-        description: 'Create a calendar event',
+        title: t('commands.navigation.newEvent'),
+        description: t('commands.navigation.newEventDesc'),
         icon: CuteCalendarPlusIcon,
         action: () => onCreateEvent(),
         category: 'calendar',
@@ -267,8 +270,8 @@ export function OmniSearch({
     if (onOpenContacts) {
       cmds.push({
         id: 'contacts-view',
-        title: 'View Contacts',
-        description: 'Browse all contacts',
+        title: t('commands.navigation.viewContacts'),
+        description: t('commands.navigation.viewContactsDesc'),
         icon: CuteUsersIcon,
         action: () => onOpenContacts(),
         category: 'contacts',
@@ -276,8 +279,8 @@ export function OmniSearch({
       })
       cmds.push({
         id: 'contacts-search',
-        title: 'Find Contact',
-        description: 'Search for a specific person',
+        title: t('commands.navigation.findContact'),
+        description: t('commands.navigation.findContactDesc'),
         icon: CuteUserSearchIcon,
         action: () => onOpenContacts(),
         category: 'contacts',
@@ -286,16 +289,16 @@ export function OmniSearch({
     }
 
     return cmds
-  }, [onNavigate, onOpenSettings, onOpenCalendar, onCreateEvent, onOpenContacts, locale, alt])
+  }, [onNavigate, onOpenSettings, onOpenCalendar, onCreateEvent, onOpenContacts, locale, alt, t])
 
   // ============================================
   // AI Command Items
   // ============================================
   const aiCommandItems = useMemo((): CommandItem[] => {
-    return AI_COMMANDS.map(cmd => ({
+    return AI_COMMAND_KEYS.map(cmd => ({
       id: `ai-${cmd.command}`,
       title: `/${cmd.command}`,
-      description: cmd.description,
+      description: t(cmd.descriptionKey),
       icon: cmd.icon,
       action: async () => {
         if (onAICommand) {
@@ -311,7 +314,7 @@ export function OmniSearch({
       category: 'ai' as const,
       keywords: [cmd.command],
     }))
-  }, [onAICommand, onOpenChange])
+  }, [onAICommand, onOpenChange, t])
 
   // ============================================
   // Email Action Handlers
@@ -574,9 +577,9 @@ export function OmniSearch({
         aria-label="Search and commands"
         hideCloseButton
       >
-        <DialogTitle className="sr-only">Search and Commands</DialogTitle>
+        <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
         <DialogDescription className="sr-only">
-          Search messages, contacts, and channels. Use arrow keys to navigate, Enter to select.
+          {t('accessibility.searchAndCommands')}
         </DialogDescription>
 
         {/* Search Input */}
@@ -613,8 +616,8 @@ export function OmniSearch({
             {mode === 'ai' ? (
               <span className="flex items-center gap-2">
                 <CuteBotIcon className="h-3.5 w-3.5 text-primary" />
-                <span>AI Commands</span>
-                <span className="text-muted-foreground/60">— Type command name or press Enter</span>
+                <span>{t('search.modes.aiCommands')}</span>
+                <span className="text-muted-foreground/60">— {t('search.modes.aiCommandsHint')}</span>
               </span>
             ) : mode === 'email' ? (
               <span className="flex items-center gap-2">
@@ -629,8 +632,8 @@ export function OmniSearch({
             ) : (
               <span className="flex items-center gap-2">
                 <CuteChevronRightIcon className="h-3.5 w-3.5 text-amber-500" />
-                <span>Navigation Commands</span>
-                <span className="text-muted-foreground/60">— Type to filter</span>
+                <span>{t('search.modes.navigationCommands')}</span>
+                <span className="text-muted-foreground/60">— {t('search.modes.navigationHint')}</span>
               </span>
             )}
           </div>
@@ -680,7 +683,7 @@ export function OmniSearch({
 
                 {/* Quick Actions */}
                 <div>
-                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">Quick Actions</div>
+                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">{t('search.quickActions')}</div>
                   <div className="grid grid-cols-2 gap-2">
                     {navigationCommands.slice(0, 4).map((cmd) => {
                       const CmdIcon = cmd.icon
@@ -701,9 +704,9 @@ export function OmniSearch({
 
                 {/* AI Shortcuts */}
                 <div>
-                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">AI Commands</div>
+                  <div className="text-xs font-medium text-muted-foreground mb-2 px-2">{t('search.modes.aiCommands')}</div>
                   <div className="flex flex-wrap gap-2 px-2">
-                    {AI_COMMANDS.slice(0, 4).map((cmd) => (
+                    {AI_COMMAND_KEYS.slice(0, 4).map((cmd) => (
                       <button
                         key={cmd.command}
                         type="button"
@@ -719,12 +722,9 @@ export function OmniSearch({
 
                 {/* Tips */}
                 <div className="px-2 pt-2 text-xs text-muted-foreground space-y-1">
-                  <p>Type <code className="px-1 py-0.5 bg-muted rounded">/</code> for AI commands</p>
-                  <p>Type <code className="px-1 py-0.5 bg-muted rounded">&gt;</code> for navigation</p>
-                  {selectedEmail && (
-                    <p>Type <code className="px-1 py-0.5 bg-muted rounded">@</code> for email actions</p>
-                  )}
-                  <p>Or just search for messages, emails, contacts...</p>
+                  <p>{t('search.tips.aiCommands')}</p>
+                  <p>{t('search.tips.navigation')}</p>
+                  <p>{t('search.tips.general')}</p>
                 </div>
               </div>
             )}
@@ -757,9 +757,9 @@ export function OmniSearch({
             {/* No Search Results */}
             {mode === 'search' && search && searchResults.length === 0 && (
               <div className="py-12 text-center text-sm text-muted-foreground">
-                <p>No results for &ldquo;{search}&rdquo;</p>
+                <p>{t('search.noResultsFor', { query: search })}</p>
                 <p className="mt-2 text-xs">
-                  Try <code className="px-1.5 py-0.5 bg-muted rounded">/prioritize</code> to use AI
+                  {t('search.tryAI', { command: '/prioritize' })}
                 </p>
               </div>
             )}
@@ -782,7 +782,7 @@ export function OmniSearch({
             {/* No Commands */}
             {(mode === 'ai' || mode === 'commands' || mode === 'email') && filteredCommands.length === 0 && (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                {mode === 'email' ? 'No matching email actions' : 'No matching commands'}
+                {t('search.noMatchingCommands')}
               </div>
             )}
           </div>
@@ -794,15 +794,15 @@ export function OmniSearch({
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↑↓</kbd>
-                Navigate
+                {t('search.keyboard.navigate')}
               </span>
               <span className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">↵</kbd>
-                Select
+                {t('search.keyboard.select')}
               </span>
               <span className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px]">Esc</kbd>
-                Close
+                {t('search.keyboard.close')}
               </span>
             </div>
           </div>
@@ -882,8 +882,8 @@ function SearchResultItem({ result, isSelected, onClick, query, innerRef }: Sear
         <div className={cn(
           "h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0",
           result.type === 'email' ? "bg-red-500/10 text-red-500" :
-          result.type === 'message' ? "bg-blue-500/10 text-blue-500" :
-          "bg-muted"
+            result.type === 'message' ? "bg-blue-500/10 text-blue-500" :
+              "bg-muted"
         )}>
           <Icon className="h-4 w-4" />
         </div>
@@ -942,9 +942,9 @@ function CommandResultItem({ command, isSelected, onClick, innerRef }: CommandRe
       <div className={cn(
         "h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0",
         command.category === 'ai' ? "bg-primary/10 text-primary" :
-        command.category === 'calendar' ? "bg-blue-500/10 text-blue-500" :
-        command.category === 'contacts' ? "bg-green-500/10 text-green-500" :
-        "bg-muted"
+          command.category === 'calendar' ? "bg-blue-500/10 text-blue-500" :
+            command.category === 'contacts' ? "bg-green-500/10 text-green-500" :
+              "bg-muted"
       )}>
         <Icon className="h-4 w-4" />
       </div>

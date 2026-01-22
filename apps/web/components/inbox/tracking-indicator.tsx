@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { CuteEyeIcon, CuteEyeOffIcon, CuteLoaderIcon } from '@/components/icons';
+import { useTranslation } from '@/lib/i18n';
 
 /**
  * Open statistics from the API
@@ -50,6 +51,7 @@ export function TrackingIndicator({
   autoFetch = true,
   initialStats,
 }: TrackingIndicatorProps) {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<OpenStats | null>(initialStats || null);
   const [isLoading, setIsLoading] = useState(!initialStats && autoFetch);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +116,13 @@ export function TrackingIndicator({
     ? formatDistanceToNow(new Date(stats.lastOpenAt), { addSuffix: true })
     : null;
 
+  // Generate aria-label
+  const ariaLabel = hasOpens
+    ? (stats.openCount === 1
+        ? t('inbox.tracking.openedTimes', { count: stats.openCount })
+        : t('inbox.tracking.openedTimesPlural', { count: stats.openCount }))
+    : t('inbox.tracking.notOpenedYet');
+
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
@@ -127,16 +136,12 @@ export function TrackingIndicator({
               className
             )}
             role="status"
-            aria-label={
-              hasOpens
-                ? `Opened ${stats.openCount} time${stats.openCount !== 1 ? 's' : ''}`
-                : 'Not opened yet'
-            }
+            aria-label={ariaLabel}
           >
             {hasOpens ? (
-              <CuteEyeIcon className="h-4 w-4" />
+              <CuteEyeIcon className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <CuteEyeOffIcon className="h-4 w-4" />
+              <CuteEyeOffIcon className="h-4 w-4" aria-hidden="true" />
             )}
 
             {!compact && hasOpens && stats.openCount > 0 && (
@@ -154,28 +159,32 @@ export function TrackingIndicator({
           {hasOpens ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <CuteEyeIcon className="h-4 w-4 text-teal-500" />
+                <CuteEyeIcon className="h-4 w-4 text-teal-500" aria-hidden="true" />
                 <span className="font-medium text-sm">
-                  Opened {stats.openCount} time{stats.openCount !== 1 ? 's' : ''}
+                  {stats.openCount === 1
+                    ? t('inbox.tracking.openedTimes', { count: stats.openCount })
+                    : t('inbox.tracking.openedTimesPlural', { count: stats.openCount })}
                 </span>
               </div>
 
               {stats.uniqueOpens > 0 && stats.uniqueOpens !== stats.openCount && (
                 <p className="text-xs text-muted-foreground">
-                  {stats.uniqueOpens} unique open{stats.uniqueOpens !== 1 ? 's' : ''}
+                  {stats.uniqueOpens === 1
+                    ? t('inbox.tracking.uniqueOpens', { count: stats.uniqueOpens })
+                    : t('inbox.tracking.uniqueOpensPlural', { count: stats.uniqueOpens })}
                 </p>
               )}
 
               <div className="space-y-1 text-xs text-muted-foreground border-t pt-2">
                 {firstOpenFormatted && (
                   <p>
-                    <span className="font-medium">First opened:</span>{' '}
+                    <span className="font-medium">{t('inbox.tracking.firstOpened')}</span>{' '}
                     {firstOpenFormatted}
                   </p>
                 )}
                 {lastOpenFormatted && stats.openCount > 1 && (
                   <p>
-                    <span className="font-medium">Last opened:</span>{' '}
+                    <span className="font-medium">{t('inbox.tracking.lastOpened')}</span>{' '}
                     {lastOpenRelative}
                   </p>
                 )}
@@ -183,9 +192,9 @@ export function TrackingIndicator({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <CuteEyeOffIcon className="h-4 w-4 text-slate-400" />
+              <CuteEyeOffIcon className="h-4 w-4 text-slate-400" aria-hidden="true" />
               <span className="text-sm text-muted-foreground">
-                Not opened yet
+                {t('inbox.tracking.notOpenedYet')}
               </span>
             </div>
           )}
@@ -209,6 +218,8 @@ export function TrackingBadge({
   lastOpenAt?: string | null;
   className?: string;
 }) {
+  const { t } = useTranslation();
+
   if (openCount === 0) {
     return null;
   }
@@ -216,6 +227,10 @@ export function TrackingBadge({
   const lastOpenRelative = lastOpenAt
     ? formatDistanceToNow(new Date(lastOpenAt), { addSuffix: true })
     : null;
+
+  const openedText = openCount === 1
+    ? t('inbox.tracking.openedTimes', { count: openCount })
+    : t('inbox.tracking.openedTimesPlural', { count: openCount });
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -230,13 +245,13 @@ export function TrackingBadge({
               className
             )}
           >
-            <CuteEyeIcon className="h-3 w-3" />
+            <CuteEyeIcon className="h-3 w-3" aria-hidden="true" />
             {openCount}
           </span>
         </TooltipTrigger>
         <TooltipContent side="top">
           <p className="text-sm">
-            Opened {openCount} time{openCount !== 1 ? 's' : ''}
+            {openedText}
             {lastOpenRelative && (
               <span className="text-muted-foreground ml-1">
                 ({lastOpenRelative})

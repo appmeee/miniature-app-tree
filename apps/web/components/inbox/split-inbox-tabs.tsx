@@ -29,6 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useTranslation } from '@/lib/i18n';
 
 // Icon mapping for section icons
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -72,6 +73,7 @@ export function SplitInboxTabs({
   onEditSection,
   className,
 }: SplitInboxTabsProps) {
+  const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const visibleSections = sections.filter((s) => s.isVisible !== false);
 
@@ -109,8 +111,8 @@ export function SplitInboxTabs({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
-          <Inbox className="w-4 h-4" />
-          <span>All</span>
+          <Inbox className="w-4 h-4" aria-hidden="true" />
+          <span>{t('inbox.sections.all')}</span>
           {activeSection === null && (
             <motion.div
               layoutId="activeTab"
@@ -143,6 +145,7 @@ export function SplitInboxTabs({
                 onToggleVisibility={onToggleVisibility}
                 onDelete={onDeleteSection}
                 onEdit={onEditSection}
+                t={t}
               />
             ))}
           </AnimatePresence>
@@ -156,6 +159,7 @@ export function SplitInboxTabs({
               <TooltipTrigger asChild>
                 <motion.button
                   onClick={onAddSection}
+                  aria-label={t('inbox.sections.addSection')}
                   className={cn(
                     'flex items-center justify-center w-7 h-7 rounded-md',
                     'text-zinc-500 hover:text-zinc-300',
@@ -164,11 +168,11 @@ export function SplitInboxTabs({
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4" aria-hidden="true" />
                 </motion.button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p>Add section</p>
+                <p>{t('inbox.sections.addSection')}</p>
               </TooltipContent>
             </Tooltip>
           </>
@@ -177,6 +181,9 @@ export function SplitInboxTabs({
     </TooltipProvider>
   );
 }
+
+// Translation function type
+type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
 
 interface SectionTabProps {
   section: InboxSection;
@@ -188,6 +195,7 @@ interface SectionTabProps {
   onToggleVisibility?: (sectionId: string) => void;
   onDelete?: (sectionId: string) => void;
   onEdit?: (sectionId: string) => void;
+  t: TranslationFn;
 }
 
 function SectionTab({
@@ -200,6 +208,7 @@ function SectionTab({
   onToggleVisibility,
   onDelete,
   onEdit,
+  t,
 }: SectionTabProps) {
   const IconComponent = ICON_MAP[section.icon] || Inbox;
 
@@ -302,21 +311,21 @@ function SectionTab({
         <DropdownMenuContent align="start" className="w-40">
           {onEdit && (
             <DropdownMenuItem onClick={() => onEdit(section.id)}>
-              <Settings2 className="w-4 h-4 mr-2" />
-              Edit section
+              <Settings2 className="w-4 h-4 mr-2" aria-hidden="true" />
+              {t('inbox.sections.editSection')}
             </DropdownMenuItem>
           )}
           {onToggleVisibility && (
             <DropdownMenuItem onClick={() => onToggleVisibility(section.id)}>
               {section.isVisible === false ? (
                 <>
-                  <Eye className="w-4 h-4 mr-2" />
-                  Show section
+                  <Eye className="w-4 h-4 mr-2" aria-hidden="true" />
+                  {t('inbox.sections.showSection')}
                 </>
               ) : (
                 <>
-                  <EyeOff className="w-4 h-4 mr-2" />
-                  Hide section
+                  <EyeOff className="w-4 h-4 mr-2" aria-hidden="true" />
+                  {t('inbox.sections.hideSection')}
                 </>
               )}
             </DropdownMenuItem>
@@ -328,8 +337,8 @@ function SectionTab({
                 onClick={() => onDelete(section.id)}
                 className="text-red-400 focus:text-red-400"
               >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete section
+                <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
+                {t('inbox.sections.deleteSection')}
               </DropdownMenuItem>
             </>
           )}

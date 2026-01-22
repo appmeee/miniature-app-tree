@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { format } from 'date-fns'
 import { useSession } from 'next-auth/react'
+import { useTranslation } from '@/lib/i18n/context'
 import type { EmailThread } from './types'
 import { stripHtmlForPreview } from './utils'
 
@@ -28,6 +29,7 @@ export function EmailReaderEmptyState({
   emails = [],
   onSelectEmail,
 }: EmptyStateProps) {
+  const { t } = useTranslation()
   const { data: session } = useSession()
   const [time, setTime] = useState<string>('')
   const [greeting, setGreeting] = useState<string>('')
@@ -40,9 +42,9 @@ export function EmailReaderEmptyState({
       const now = new Date()
       const hours = now.getHours()
 
-      if (hours < 12) setGreeting('Good morning')
-      else if (hours < 17) setGreeting('Good afternoon')
-      else setGreeting('Good evening')
+      if (hours < 12) setGreeting(t('email.emptyState.goodMorning'))
+      else if (hours < 17) setGreeting(t('email.emptyState.goodAfternoon'))
+      else setGreeting(t('email.emptyState.goodEvening'))
 
       setTime(now.toLocaleTimeString('en-US', {
         hour: 'numeric',
@@ -123,11 +125,11 @@ export function EmailReaderEmptyState({
                 transition={{ delay: 0.3, duration: 0.5 }}
               >
                 {unreadCount > 0 && (
-                  <span className="font-medium text-gray-700 dark:text-white/70">{unreadCount} unread</span>
+                  <span className="font-medium text-gray-700 dark:text-white/70">{t('email.emptyState.unread', { count: unreadCount })}</span>
                 )}
                 {unreadCount > 0 && starredCount > 0 && ' · '}
                 {starredCount > 0 && (
-                  <span>{starredCount} starred</span>
+                  <span>{t('email.emptyState.starred', { count: starredCount })}</span>
                 )}
               </motion.p>
             )}
@@ -144,7 +146,7 @@ export function EmailReaderEmptyState({
               <div className="flex items-center gap-3 mb-5">
                 <div className="h-px flex-1 bg-gradient-to-r from-gray-200 dark:from-white/10 to-transparent" />
                 <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-gray-400 dark:text-white/30">
-                  Needs attention
+                  {t('email.emptyState.needsAttention')}
                 </span>
                 <div className="h-px flex-1 bg-gradient-to-l from-gray-200 dark:from-white/10 to-transparent" />
               </div>
@@ -236,7 +238,7 @@ export function EmailReaderEmptyState({
                   transition={{ delay: 0.6, duration: 0.4 }}
                   className="text-center text-xs text-gray-400 dark:text-white/30 mt-4"
                 >
-                  +{emails.filter(e => !e.isRead).length - 3} more unread in your inbox
+                  {t('email.emptyState.moreUnread', { count: emails.filter(e => !e.isRead).length - 3 })}
                 </motion.p>
               )}
             </motion.section>
@@ -254,10 +256,10 @@ export function EmailReaderEmptyState({
                 <span className="text-3xl">✨</span>
               </div>
               <p className="text-gray-500 dark:text-white/40 text-lg">
-                You're all caught up
+                {t('email.emptyState.allCaughtUp')}
               </p>
               <p className="text-gray-400 dark:text-white/20 text-sm mt-1">
-                No unread or starred emails
+                {t('email.emptyState.noUnreadOrStarred')}
               </p>
             </motion.div>
           )}

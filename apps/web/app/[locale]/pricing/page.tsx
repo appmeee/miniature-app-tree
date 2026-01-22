@@ -23,6 +23,7 @@ import {
   CuteClockIcon,  // Animated version with rotating hands
 } from '@/components/icons/pricing-icons';
 import { PLANS, Plan, calculateYearlySavings } from '@/lib/billing/plans';
+import { useTranslation } from '@/lib/i18n';
 
 // Feature comparison data
 // comingSoon: true marks features that are planned but not yet implemented
@@ -169,11 +170,13 @@ const planColors = {
 function PricingCard({
   plan,
   isYearly,
-  index
+  index,
+  t,
 }: {
   plan: Plan;
   isYearly: boolean;
   index: number;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   const Icon = planIcons[plan.id];
   const colors = planColors[plan.id];
@@ -228,23 +231,23 @@ function PricingCard({
         {/* Pricing */}
         <div className="mb-6">
           {isEnterprise ? (
-            <div className="text-3xl font-bold text-slate-900 dark:text-white">Custom</div>
+            <div className="text-3xl font-bold text-slate-900 dark:text-white">{t('pricing.plans.custom')}</div>
           ) : plan.priceMonthly === 0 ? (
-            <div className="text-4xl font-bold text-slate-900 dark:text-white">Free</div>
+            <div className="text-4xl font-bold text-slate-900 dark:text-white">{t('pricing.plans.free')}</div>
           ) : (
             <div className="flex items-baseline gap-1">
               <span className="text-4xl font-bold text-slate-900 dark:text-white">${displayPrice}</span>
-              <span className="text-slate-500">/mo</span>
+              <span className="text-slate-500">{t('pricing.billing.perMonth')}</span>
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
             <div className="mt-1 text-sm text-teal-600 dark:text-teal-400 font-medium">
-              Save {savings.percentage}% yearly
+              {t('pricing.billing.saveYearly', { percentage: savings.percentage })}
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
             <div className="text-xs text-slate-400 mt-0.5">
-              Billed ${plan.priceYearly}/year
+              {t('pricing.billing.billedYearly', { amount: plan.priceYearly })}
             </div>
           )}
         </div>
@@ -256,7 +259,7 @@ function PricingCard({
               variant="outline"
               className={`w-full h-12 ${colors.border} ${colors.text} hover:${colors.bg} font-semibold`}
             >
-              Contact Sales
+              {t('pricing.plans.contactSales')}
               <CuteArrowRightIcon className="w-4 h-4 ml-2" />
             </Button>
           </Link>
@@ -265,7 +268,7 @@ function PricingCard({
             <Button
               className="w-full h-12 font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100"
             >
-              Get Started Free
+              {t('pricing.plans.getStartedFree')}
             </Button>
           </Link>
         ) : (
@@ -278,9 +281,9 @@ function PricingCard({
                   : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
               }`}
             >
-              Coming Soon
+              {t('pricing.plans.comingSoon')}
             </Button>
-            <p className="text-xs text-slate-400 text-center mt-2">Release set for March(?)</p>
+            <p className="text-xs text-slate-400 text-center mt-2">{t('pricing.plans.releaseDate')}</p>
           </div>
         )}
 
@@ -300,7 +303,11 @@ function PricingCard({
   );
 }
 
-function FeatureComparisonTable() {
+function FeatureComparisonTable({
+  t,
+}: {
+  t: (key: string, params?: Record<string, string | number>) => string;
+}) {
   const [expandedCategory, setExpandedCategory] = useState<string | null>('Platform Connections');
   const plans: Plan[] = Object.values(PLANS);
 
@@ -310,7 +317,7 @@ function FeatureComparisonTable() {
         <thead>
           <tr>
             <th className="text-left py-4 px-4 text-sm font-semibold text-slate-500 dark:text-slate-400 w-1/3">
-              Features
+              {t('pricing.comparison.features')}
             </th>
             {plans.map((plan) => {
               const colors = planColors[plan.id];
@@ -356,7 +363,7 @@ function FeatureComparisonTable() {
                         {'comingSoon' in feature && feature.comingSoon && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
                             <CuteClockIcon className="w-2.5 h-2.5" />
-                            Soon
+                            {t('pricing.comparison.soon')}
                           </span>
                         )}
                       </span>
@@ -382,7 +389,7 @@ function FeatureComparisonTable() {
                                 ? colors.text
                                 : 'text-slate-700 dark:text-slate-300'
                             }`}>
-                              {value}
+                              {value === 'Unlimited' ? t('pricing.comparison.unlimited') : value}
                             </span>
                           )}
                         </td>
@@ -400,8 +407,17 @@ function FeatureComparisonTable() {
 }
 
 export default function PricingPage() {
+  const { t } = useTranslation();
   const [isYearly, setIsYearly] = useState(false);
   const plans: Plan[] = Object.values(PLANS);
+
+  // Trust badges with translations
+  const trustBadges = [
+    { Icon: CuteShieldIcon, labelKey: 'pricing.trustBadges.encrypted.label', descKey: 'pricing.trustBadges.encrypted.desc' },
+    { Icon: CuteClockIcon, labelKey: 'pricing.trustBadges.realtime.label', descKey: 'pricing.trustBadges.realtime.desc' },
+    { Icon: CuteAIIcon, labelKey: 'pricing.trustBadges.ai.label', descKey: 'pricing.trustBadges.ai.desc' },
+    { Icon: CuteUsersIcon, labelKey: 'pricing.trustBadges.zdr.label', descKey: 'pricing.trustBadges.zdr.desc' },
+  ];
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white transition-colors duration-300">
@@ -412,18 +428,18 @@ export default function PricingPage() {
             <Link href="/" className="flex items-center gap-3 group">
               <AppLogo size="md" className="relative z-10" />
               <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
-                AppMeee
+                {t('common.appName')}
               </span>
             </Link>
             <div className="flex items-center gap-4">
               <Link href="/auth/signin">
                 <Button variant="ghost" className="text-slate-600 dark:text-slate-300">
-                  Sign In
+                  {t('pricing.nav.signIn')}
                 </Button>
               </Link>
               <Link href="/auth/signup">
                 <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-900">
-                  Get Started
+                  {t('pricing.nav.getStarted')}
                 </Button>
               </Link>
             </div>
@@ -447,7 +463,7 @@ export default function PricingPage() {
           >
             <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
-              Email + Messaging, unified
+              {t('pricing.hero.badge')}
             </span>
           </motion.div>
 
@@ -457,9 +473,9 @@ export default function PricingPage() {
             transition={{ delay: 0.1 }}
             className="text-4xl md:text-6xl font-bold tracking-tight mb-6"
           >
-            One inbox for
+            {t('pricing.hero.title')}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600 dark:from-teal-400 dark:via-cyan-400 dark:to-emerald-400">
-              {' '}all your communications
+              {t('pricing.hero.titleHighlight')}
             </span>
           </motion.h1>
 
@@ -469,8 +485,7 @@ export default function PricingPage() {
             transition={{ delay: 0.2 }}
             className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-10"
           >
-            Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—all in one place.
-            AI-powered prioritization and smart replies included in every plan.
+            {t('pricing.hero.subtitle')}
           </motion.p>
 
           {/* Billing Toggle */}
@@ -488,7 +503,7 @@ export default function PricingPage() {
                   : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
-              Monthly
+              {t('pricing.billing.monthly')}
             </button>
             <button
               onClick={() => setIsYearly(true)}
@@ -498,9 +513,9 @@ export default function PricingPage() {
                   : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
-              Yearly
+              {t('pricing.billing.yearly')}
               <span className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold">
-                -30%
+                {t('pricing.billing.discount')}
               </span>
             </button>
           </motion.div>
@@ -517,6 +532,7 @@ export default function PricingPage() {
                 plan={plan}
                 isYearly={isYearly}
                 index={index}
+                t={t}
               />
             ))}
           </div>
@@ -527,14 +543,9 @@ export default function PricingPage() {
       <section className="py-16 px-4 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
         <div className="max-w-5xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            {[
-              { Icon: CuteShieldIcon, label: 'E2E Encrypted', desc: 'Your data stays private' },
-              { Icon: CuteClockIcon, label: 'Real Time', desc: 'Instant message sync' },
-              { Icon: CuteAIIcon, label: 'AI Native', desc: 'Smart automation built-in' },
-              { Icon: CuteUsersIcon, label: 'ZDR Policy', desc: 'Zero data retention' },
-            ].map((item, i) => (
+            {trustBadges.map((item, i) => (
               <motion.div
-                key={item.label}
+                key={item.labelKey}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -544,8 +555,8 @@ export default function PricingPage() {
                 <div className="w-16 h-16 rounded-2xl bg-teal-500/10 flex items-center justify-center mb-3">
                   <item.Icon size={40} className="text-teal-600 dark:text-teal-400" animated />
                 </div>
-                <div className="font-semibold text-slate-900 dark:text-white">{item.label}</div>
-                <div className="text-sm text-slate-500">{item.desc}</div>
+                <div className="font-semibold text-slate-900 dark:text-white">{t(item.labelKey)}</div>
+                <div className="text-sm text-slate-500">{t(item.descKey)}</div>
               </motion.div>
             ))}
           </div>
@@ -557,15 +568,15 @@ export default function PricingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold mb-4 text-slate-900 dark:text-white">
-              Compare all features
+              {t('pricing.comparison.title')}
             </h2>
             <p className="text-slate-500 dark:text-slate-400">
-              Everything you get with each plan
+              {t('pricing.comparison.subtitle')}
             </p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl">
-            <FeatureComparisonTable />
+            <FeatureComparisonTable t={t} />
           </div>
         </div>
       </section>
@@ -579,11 +590,10 @@ export default function PricingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl md:text-4xl font-bold mb-6 text-slate-900 dark:text-white">
-              Ready to centralize your communications?
+              {t('pricing.cta.title')}
             </h2>
             <p className="text-lg text-slate-600 dark:text-slate-400 mb-10 max-w-2xl mx-auto">
-              Stop switching between Gmail, Outlook, Slack, and messaging apps.
-              One intelligent inbox for everything.
+              {t('pricing.cta.subtitle')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">
@@ -591,7 +601,7 @@ export default function PricingPage() {
                   size="lg"
                   className="w-full sm:w-auto bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 font-semibold shadow-lg shadow-teal-500/25 h-14 px-8"
                 >
-                  Start Free Trial
+                  {t('pricing.cta.startFreeTrial')}
                   <CuteArrowRightIcon className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
@@ -601,12 +611,12 @@ export default function PricingPage() {
                   variant="outline"
                   className="w-full sm:w-auto border-slate-300 dark:border-slate-700 h-14 px-8"
                 >
-                  Talk to Sales
+                  {t('pricing.cta.talkToSales')}
                 </Button>
               </Link>
             </div>
             <p className="text-sm text-slate-400 mt-6">
-              No credit card required • 14-day free trial • Cancel anytime
+              {t('pricing.cta.disclaimer')}
             </p>
           </motion.div>
         </div>
@@ -618,18 +628,18 @@ export default function PricingPage() {
           <div className="flex items-center gap-2">
             <AppLogo size="sm" />
             <span className="text-sm text-slate-500">
-              &copy; {new Date().getFullYear()} AppMeee Inc.
+              &copy; {new Date().getFullYear()} {t('common.appName')} Inc.
             </span>
           </div>
           <div className="flex gap-4 text-sm text-slate-500">
             <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              Privacy
+              {t('pricing.footer.privacy')}
             </Link>
             <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              Terms
+              {t('pricing.footer.terms')}
             </Link>
             <Link href="/" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              Home
+              {t('pricing.footer.home')}
             </Link>
           </div>
         </div>

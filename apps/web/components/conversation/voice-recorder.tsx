@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { useTranslation } from '@/lib/i18n'
 import {
   CuteMicIcon,
   CuteXIcon,
@@ -21,6 +22,7 @@ interface VoiceRecorderProps {
 type RecordingState = 'idle' | 'recording' | 'sending'
 
 export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }: VoiceRecorderProps) {
+  const { t } = useTranslation()
   const [state, setState] = useState<RecordingState>('idle')
   const [duration, setDuration] = useState(0)
 
@@ -97,9 +99,9 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
     } catch (err) {
       console.error('[VoiceRecorder] Failed to start recording:', err)
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        toast.error('Microphone access denied. Please allow microphone access.')
+        toast.error(t('conversation.voice.microphoneDenied'))
       } else {
-        toast.error('Failed to access microphone')
+        toast.error(t('conversation.voice.microphoneFailed'))
       }
       cleanup()
     }
@@ -129,7 +131,7 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
           setDuration(0)
         } catch (err) {
           console.error('[VoiceRecorder] Failed to send:', err)
-          toast.error('Failed to send voice message')
+          toast.error(t('conversation.voice.failedToSend'))
           setState('idle')
         } finally {
           cleanup()
@@ -174,7 +176,7 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
         )}
         onClick={startRecording}
         disabled={disabled}
-        title="Record voice message"
+        title={t('conversation.voice.recordTitle')}
       >
         <CuteMicIcon className="h-5 w-5" />
       </Button>
@@ -191,7 +193,7 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
           size="icon"
           className="h-10 w-10 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10"
           onClick={cancelRecording}
-          title="Cancel recording"
+          title={t('conversation.voice.cancelTitle')}
         >
           <CuteXIcon className="h-5 w-5" />
         </Button>
@@ -209,7 +211,7 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
           size="icon"
           className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
           onClick={stopAndSend}
-          title="Send voice message"
+          title={t('conversation.voice.sendTitle')}
         >
           <CuteSendIcon className="h-4 w-4" />
         </Button>
@@ -222,7 +224,7 @@ export function VoiceRecorder({ onSend, onRecordingChange, disabled, className }
     <div className={cn("flex items-center gap-2", className)}>
       <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-gray-800 rounded-full">
         <CuteLoaderIcon className="h-4 w-4 animate-spin text-teal-500" />
-        <span className="text-sm text-muted-foreground">Sending...</span>
+        <span className="text-sm text-muted-foreground">{t('conversation.voice.sending')}</span>
       </div>
     </div>
   )
