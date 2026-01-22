@@ -47,18 +47,34 @@ let ollamaClient: OpenAI | null = null;
 let openaiClient: OpenAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 
+// Ollama availability cache (30-second TTL)
+let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null = null;
+const OLLAMA_CACHE_TTL_MS = 30000;
+
 /**
  * Check if Ollama is available by testing the connection
+ * Results are cached for 30 seconds to avoid repeated network requests
  */
 async function isOllamaAvailable(): Promise<boolean> {
+  // Return cached result if still valid
+  if (
+    ollamaAvailabilityCache &&
+    Date.now() - ollamaAvailabilityCache.timestamp < OLLAMA_CACHE_TTL_MS
+  ) {
+    return ollamaAvailabilityCache.available;
+  }
+
   const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
   try {
     const response = await fetch(baseUrl.replace('/v1', '/api/tags'), {
       method: 'GET',
       signal: AbortSignal.timeout(2000), // 2 second timeout
     });
-    return response.ok;
+    const available = response.ok;
+    ollamaAvailabilityCache = { available, timestamp: Date.now() };
+    return available;
   } catch {
+    ollamaAvailabilityCache = { available: false, timestamp: Date.now() };
     return false;
   }
 }
@@ -107,8 +123,12 @@ async function getGeminiModel(): Promise<import('@google/generative-ai').Generat
   return geminiModel;
 }
 
+// Ollama generation timeout (120 seconds)
+const OLLAMA_GENERATION_TIMEOUT_MS = 120000;
+
 /**
  * Generate completion using Ollama
+ * Includes 120-second timeout to prevent indefinite hangs
  */
 async function generateWithOllama(
   prompt: string,
@@ -117,15 +137,33 @@ async function generateWithOllama(
   const client = getOllamaClient();
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 2048,
-    ...(options.jsonMode && { response_format: { type: 'json_object' } }),
-  });
+  // Create abort controller for timeout
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, OLLAMA_GENERATION_TIMEOUT_MS);
 
-  return response.choices[0]?.message?.content || '';
+  try {
+    const response = await client.chat.completions.create(
+      {
+        model,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: options.temperature ?? 0.7,
+        max_tokens: options.maxTokens ?? 2048,
+        ...(options.jsonMode && { response_format: { type: 'json_object' } }),
+      },
+      { signal: abortController.signal }
+    );
+
+    return response.choices[0]?.message?.content || '';
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(`Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 /**
