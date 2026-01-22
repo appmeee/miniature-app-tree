@@ -585,8 +585,7 @@
     "noActions": "Keine ausstehenden Aktionen"
   },
   "footer": {
-    "copyright": "© {{year}} AppMeee. Alle Rechte vorbehalten.",
-    "madeWith": "Mit ❤️ gemacht"
+    "copyright": "© {{year}} AppMeee. Alle Rechte vorbehalten."
   },
   "pricing": {
     "hero": {
@@ -724,6 +723,17 @@
       "privacy": "Datenschutz",
       "terms": "Nutzungsbedingungen",
       "home": "Startseite"
+    }
+  },
+  "legal": {
+    "backToApp": "Zurück zu AppMeee",
+    "privacy": {
+      "title": "Datenschutzrichtlinie",
+      "lastUpdated": "Zuletzt aktualisiert: {{date}}"
+    },
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "lastUpdated": "Zuletzt aktualisiert: {{date}}"
     }
   }
 }

@@ -1,729 +1,739 @@
 {
-    "common": {
-        "appName": "AppMeee",
-        "tagline": "統合メッセージングプラットフォーム",
-        "send": "送信",
-        "cancel": "キャンセル",
-        "save": "保存",
-        "delete": "削除",
-        "edit": "編集",
-        "close": "閉じる",
-        "loading": "読み込み中...",
-        "error": "エラー",
-        "success": "成功",
-        "search": "検索",
-        "settings": "設定",
-        "profile": "プロフィール",
-        "signOut": "ログアウト",
-        "signIn": "ログイン",
-        "signUp": "新規登録",
-        "starred": "スター付き",
-        "unread": "未読",
-        "all": "すべて",
-        "channels": "チャンネル",
-        "addChannel": "チャンネルを追加",
-        "connect": "接続",
-        "connected": "接続済み",
-        "connecting": "接続中...",
-        "disconnected": "未接続",
-        "expand": "展開",
-        "collapse": "折りたたむ",
-        "refresh": "更新",
-        "manage": "管理",
-        "back": "戻る",
-        "next": "次へ",
-        "previous": "前へ",
-        "submit": "送信",
-        "confirm": "確認",
-        "or": "または",
-        "and": "および",
-        "comingSoon": "近日公開",
-        "required": "必須",
-        "optional": "任意",
-        "enabled": "有効",
-        "disabled": "無効",
-        "on": "オン",
-        "off": "オフ",
-        "yes": "はい",
-        "no": "いいえ",
-        "retry": "再試行",
-        "download": "ダウンロード",
-        "uploading": "アップロード中...",
-        "processing": "処理中...",
-        "notifications": "通知",
-        "toggleTheme": "テーマを切り替える",
-        "commandPalette": "コマンドパレット"
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "統合メッセージングプラットフォーム",
+    "send": "送信",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "delete": "削除",
+    "edit": "編集",
+    "close": "閉じる",
+    "loading": "読み込み中...",
+    "error": "エラー",
+    "success": "成功",
+    "search": "検索",
+    "settings": "設定",
+    "profile": "プロフィール",
+    "signOut": "ログアウト",
+    "signIn": "ログイン",
+    "signUp": "新規登録",
+    "starred": "スター付き",
+    "unread": "未読",
+    "all": "すべて",
+    "channels": "チャンネル",
+    "addChannel": "チャンネルを追加",
+    "connect": "接続",
+    "connected": "接続済み",
+    "connecting": "接続中...",
+    "disconnected": "未接続",
+    "expand": "展開",
+    "collapse": "折りたたむ",
+    "refresh": "更新",
+    "manage": "管理",
+    "back": "戻る",
+    "next": "次へ",
+    "previous": "前へ",
+    "submit": "送信",
+    "confirm": "確認",
+    "or": "または",
+    "and": "および",
+    "comingSoon": "近日公開",
+    "required": "必須",
+    "optional": "任意",
+    "enabled": "有効",
+    "disabled": "無効",
+    "on": "オン",
+    "off": "オフ",
+    "yes": "はい",
+    "no": "いいえ",
+    "retry": "再試行",
+    "download": "ダウンロード",
+    "uploading": "アップロード中...",
+    "processing": "処理中...",
+    "notifications": "通知",
+    "toggleTheme": "テーマを切り替える",
+    "commandPalette": "コマンドパレット"
+  },
+  "navigation": {
+    "home": "ホーム",
+    "inbox": "受信トレイ",
+    "messages": "メッセージ",
+    "allMessages": "すべてのメッセージ",
+    "contacts": "連絡先",
+    "integrations": "連携",
+    "settings": "設定",
+    "download": "ダウンロード",
+    "status": "ステータス",
+    "privacy": "プライバシー",
+    "terms": "利用規約",
+    "github": "GitHub",
+    "backToApp": "AppMeeeに戻る",
+    "mobile": "モバイル"
+  },
+  "landing": {
+    "nav": {
+      "pricing": "料金",
+      "status": "ステータス",
+      "github": "GitHub",
+      "signIn": "ログイン",
+      "download": "ダウンロード",
+      "downloadApp": "アプリをダウンロード"
     },
-    "navigation": {
-        "home": "ホーム",
-        "inbox": "受信トレイ",
-        "messages": "メッセージ",
-        "allMessages": "すべてのメッセージ",
-        "contacts": "連絡先",
-        "integrations": "連携",
-        "settings": "設定",
-        "download": "ダウンロード",
-        "status": "ステータス",
-        "privacy": "プライバシー",
-        "terms": "利用規約",
-        "github": "GitHub",
-        "backToApp": "AppMeeeに戻る",
-        "mobile": "モバイル"
+    "hero": {
+      "title": "すべてのメッセージを一つの受信トレイで",
+      "subtitle": "Discord、Slack、Gmail、iMessageなどを接続。アプリの切り替えをやめて、生活を楽しもう。",
+      "cta": "macOS版をダウンロード",
+      "secondaryCta": "Web版を試す",
+      "webCta": "無料で始める"
     },
-    "landing": {
-        "nav": {
-            "pricing": "料金",
-            "status": "ステータス",
-            "github": "GitHub",
-            "signIn": "ログイン",
-            "download": "ダウンロード",
-            "downloadApp": "アプリをダウンロード"
-        },
-        "hero": {
-            "title": "すべてのメッセージを一つの受信トレイで",
-            "subtitle": "Discord、Slack、Gmail、iMessageなどを接続。アプリの切り替えをやめて、生活を楽しもう。",
-            "cta": "macOS版をダウンロード",
-            "secondaryCta": "Web版を試す",
-            "webCta": "無料で始める"
-        },
-        "features": {
-            "unified": {
-                "title": "統合受信トレイ",
-                "description": "すべてのプラットフォームからのメッセージを美しいインターフェースで表示。"
-            },
-            "smart": {
-                "title": "本当に役立つAI",
-                "description": "AIによる提案で、より速く効率的に返信できます。"
-            },
-            "secure": {
-                "title": "あなたのデータはあなたのもの",
-                "description": "エンドツーエンド暗号化とゼロトラストアーキテクチャでデータを保護。"
-            },
-            "imessage": {
-                "title": "MacでiMessage",
-                "description": "ネイティブmacOSアプリによる完全なiMessageサポート。"
-            }
-        },
-        "sections": {
-            "stopSwitching": "アプリの切り替えをやめよう。生活を楽しもう。",
-            "stopSwitchingDesc": "チームはSlack。友達はDiscord。家族はiMessage。メールはGmailに山積み。心当たりありませんか？",
-            "oneInbox": "一つの受信トレイ。すべてのプラットフォーム。",
-            "oneInboxDesc": "AppMeeeがすべての会話を一か所に集約。大切なことを見逃しません。",
-            "platforms": "お気に入りのプラットフォームを接続"
-        },
-        "demo": {
-            "badge": "実際にご覧ください",
-            "title": "AIの動作を",
-            "titleHighlight": "ご覧ください",
-            "description": "AppMeeeがメッセージを統合し、スマート返信を自動的に提案する様子をご覧ください。"
-        },
-        "desktop": {
-            "welcome": "AppMeeeへようこそ",
-            "tagline": "統合メッセージングコマンドセンター。すべての会話を美しく強力な受信トレイに接続します。",
-            "createAccount": "アカウントを作成"
-        },
-        "cta": {
-            "availableOn": "macOSで利用可能",
-            "downloadFor": "{{platform}}版をダウンロード",
-            "tryWeb": "Web版を試す"
-        },
-        "footer": {
-            "copyright": "{{year}} AppMeee Inc.",
-            "copyrightDesktop": "{{year}} AppMeee Desktop",
-            "privacy": "プライバシー",
-            "terms": "利用規約"
-        }
+    "features": {
+      "unified": {
+        "title": "統合受信トレイ",
+        "description": "すべてのプラットフォームからのメッセージを美しいインターフェースで表示。"
+      },
+      "smart": {
+        "title": "本当に役立つAI",
+        "description": "AIによる提案で、より速く効率的に返信できます。"
+      },
+      "secure": {
+        "title": "あなたのデータはあなたのもの",
+        "description": "エンドツーエンド暗号化とゼロトラストアーキテクチャでデータを保護。"
+      },
+      "imessage": {
+        "title": "MacでiMessage",
+        "description": "ネイティブmacOSアプリによる完全なiMessageサポート。"
+      }
     },
-    "auth": {
-        "welcome": "AppMeeeへようこそ",
-        "welcomeSubtitle": "ログインして統合メッセージングにアクセス",
-        "signIn": {
-            "title": "おかえりなさい",
-            "subtitle": "アカウントにログイン",
-            "email": "メールアドレス",
-            "password": "パスワード",
-            "emailPlaceholder": "you@example.com",
-            "passwordPlaceholder": "••••••••",
-            "forgotPassword": "パスワードをお忘れですか？",
-            "noAccount": "アカウントをお持ちでないですか？",
-            "continueWith": "または以下で続ける",
-            "button": "ログイン",
-            "showPassword": "パスワードを表示",
-            "hidePassword": "パスワードを非表示"
-        },
-        "signUp": {
-            "title": "アカウントを作成",
-            "subtitle": "AppMeeeを始めましょう",
-            "newUser": "AppMeeeは初めてですか？アカウントを作成",
-            "name": "氏名",
-            "email": "メールアドレス",
-            "password": "パスワード",
-            "confirmPassword": "パスワードの確認",
-            "hasAccount": "すでにアカウントをお持ちですか？",
-            "terms": "登録することで、以下に同意したものとみなされます",
-            "termsLink": "利用規約",
-            "privacyLink": "プライバシーポリシー",
-            "button": "アカウントを作成"
-        },
-        "oauth": {
-            "google": "Googleで続ける",
-            "discord": "Discordで続ける",
-            "apple": "Appleで続ける",
-            "github": "GitHubで続ける"
-        },
-        "errors": {
-            "invalidCredentials": "メールアドレスまたはパスワードが無効です。もう一度お試しください。",
-            "sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",
-            "accountExists": "このメールアドレスのアカウントは既に存在します。",
-            "passwordMismatch": "パスワードが一致しません。",
-            "passwordTooShort": "パスワードは8文字以上である必要があります。",
-            "invalidEmail": "有効なメールアドレスを入力してください。",
-            "generic": "エラーが発生しました。もう一度お試しください。"
-        },
-        "security": {
-            "zeroTrust": "ゼロトラストセキュリティ",
-            "zeroTrustDesc": "すべてのセッションは継続的に検証されます。データはエンドツーエンドで暗号化されています。"
-        },
-        "tabs": {
-            "email": "メール",
-            "oauth": "OAuth"
-        }
+    "sections": {
+      "stopSwitching": "アプリの切り替えをやめよう。生活を楽しもう。",
+      "stopSwitchingDesc": "チームはSlack。友達はDiscord。家族はiMessage。メールはGmailに山積み。心当たりありませんか？",
+      "oneInbox": "一つの受信トレイ。すべてのプラットフォーム。",
+      "oneInboxDesc": "AppMeeeがすべての会話を一か所に集約。大切なことを見逃しません。",
+      "platforms": "お気に入りのプラットフォームを接続"
     },
-    "inbox": {
-        "title": "受信トレイ",
-        "empty": "メッセージはありません",
-        "emptySubtitle": "アカウントを接続してメッセージの受信を開始しましょう",
-        "emptyStarred": "スター付きのメッセージはありません",
-        "emptyStarredSubtitle": "メッセージにスターを付けて素早くアクセス",
-        "compose": "作成",
-        "markRead": "既読にする",
-        "markUnread": "未読にする",
-        "markSpam": "迷惑メールとしてマーク",
-        "archive": "アーカイブ",
-        "archived": "アーカイブ済み",
-        "delete": "削除",
-        "star": "スターを付ける",
-        "unstar": "スターを外す",
-        "starred": "スターを付けました",
-        "unstarred": "スターを外しました",
-        "starError": "スターの追加に失敗しました",
-        "starNotPersisted": "一時的にスター付け（同期が必要）",
-        "unarchive": "アーカイブ解除",
-        "unarchived": "アーカイブを解除しました",
-        "archiveError": "アーカイブに失敗しました",
-        "archivedNotPersisted": "一時的にアーカイブ（同期が必要）",
-        "unarchivedNotPersisted": "一時的に解除（同期が必要）",
-        "moreActions": "その他のアクション",
-        "loadingMessages": "メッセージを読み込み中...",
-        "messageFrom": "{{name}}からのメッセージ",
-        "attachments": "件の添付ファイル",
-        "selectConversation": "会話を選択",
-        "selectConversationSubtitle": "受信トレイから選んで開始",
-        "categories": {
-            "important": "重要",
-            "updates": "更新",
-            "social": "ソーシャル",
-            "promotions": "プロモーション",
-            "forums": "フォーラム"
-        },
-        "time": {
-            "justNow": "たった今",
-            "momentsAgo": "少し前",
-            "minutesAgo": "{{count}}分前",
-            "hoursAgo": "{{count}}時間前",
-            "yesterday": "昨日"
-        },
-        "filters": {
-            "all": "すべて",
-            "unread": "未読",
-            "priority": "優先",
-            "archived": "アーカイブ済み",
-            "hideEmpty": "空を非表示"
-        }
-    },
-    "conversation": {
-        "typeMessage": "メッセージを入力...",
-        "send": "送信",
-        "smartReply": "スマート返信",
-        "generating": "返信を生成中...",
-        "noMessages": "メッセージはありません",
-        "loadingMessages": "メッセージを読み込み中...",
-        "failedToLoad": "メッセージの読み込みに失敗しました",
-        "failedToSend": "メッセージの送信に失敗しました",
-        "selectConversation": "会話を選択",
-        "selectConversationDesc": "受信トレイから選んで開始",
-        "replyingTo": "{{name}}に返信",
-        "cancelReply": "返信をキャンセル",
-        "encrypted": "暗号化されたメッセージ",
-        "unableToDecrypt": "メッセージを復号化できません",
-        "attachments": {
-            "fileTooLarge": "ファイルが大きすぎます。最大サイズ: {{size}}MB",
-            "cannotSend": "この会話では添付ファイルを送信できません",
-            "sentSuccess": "ファイルを正常に送信しました",
-            "uploading": "ファイルをアップロード中..."
-        }
-    },
-    "integrations": {
-        "title": "連携",
-        "subtitle": "メッセージングプラットフォームを接続",
-        "connectAccounts": "アカウントを接続",
-        "addAccount": "アカウントを追加",
-        "connect": "接続",
-        "disconnect": "切断",
-        "connected": "接続済み",
-        "connectedAs": "{{name}}として接続済み",
-        "lastSynced": "最終同期: {{time}}",
-        "cloudNote": "この連携はクラウドで動作し、自動的に同期されます。",
-        "desktopRequired": "デスクトップアプリが必要です",
-        "refreshing": "更新中...",
-        "discord": {
-            "name": "Discord",
-            "description": "Discordアカウントを接続してメッセージを送受信"
-        },
-        "slack": {
-            "name": "Slack",
-            "description": "Slackワークスペースを接続してチームコミュニケーション"
-        },
-        "gmail": {
-            "name": "Gmail",
-            "description": "Gmail受信トレイを接続してメール連携"
-        },
-        "imessage": {
-            "name": "iMessage",
-            "description": "デスクトップアプリ経由でiMessageを接続"
-        },
-        "whatsapp": {
-            "name": "WhatsApp",
-            "description": "WhatsAppアカウントを接続"
-        },
-        "signal": {
-            "name": "Signal",
-            "description": "Signalアカウントを接続"
-        },
-        "matrix": {
-            "name": "Matrix",
-            "description": "Matrixサーバーに接続"
-        },
-        "teams": {
-            "name": "Microsoft Teams",
-            "description": "Microsoft Teamsワークスペースを接続"
-        },
-        "telegram": {
-            "name": "Telegram",
-            "description": "Telegramアカウントを接続"
-        },
-        "errors": {
-            "failedToConnect": "{{platform}}への接続に失敗しました",
-            "failedToDisconnect": "{{platform}}の切断に失敗しました",
-            "loginFailed": "ログインに失敗しました。もう一度お試しください。",
-            "noToken": "認証中にトークンを受け取れませんでした",
-            "browserLogin": "ブラウザログインにはデスクトップアプリが必要です"
-        },
-        "success": {
-            "connected": "{{platform}}に正常に接続しました",
-            "disconnected": "{{platform}}を切断しました",
-            "accountLinked": "アカウントが正常にリンクされました"
-        }
-    },
-    "channels": {
-        "title": "チャンネルを接続",
-        "subtitle": "メッセージングプラットフォームを追加してすべての会話を統合",
-        "available": "利用可能なチャンネル",
-        "connectedTab": "接続済み",
-        "noConnected": "接続されたチャンネルはありません",
-        "noConnectedDesc": "最初のチャンネルを接続してメッセージの受信を開始",
-        "browseAvailable": "利用可能なチャンネルを見る",
-        "secureIntegration": "安全な連携",
-        "secureIntegrationDesc": "安全な認証のためにOAuth 2.0を使用しています。認証情報が保存されることはありません。",
-        "dataEncrypted": "データは暗号化され安全に保護されています",
-        "features": {
-            "emailSync": "メール同期",
-            "smartReplies": "スマート返信",
-            "attachments": "添付ファイル",
-            "realtime": "リアルタイムメッセージング",
-            "threads": "スレッドサポート",
-            "reactions": "リアクション"
-        }
-    },
-    "settings": {
-        "title": "設定",
-        "general": "一般",
-        "appearance": "外観",
-        "notifications": "通知",
-        "privacy": "プライバシーとセキュリティ",
-        "language": "言語",
-        "theme": {
-            "title": "テーマ",
-            "light": "ライト",
-            "dark": "ダーク",
-            "system": "システム"
-        },
-        "channels": "チャンネル"
-    },
-    "sidebar": {
-        "unifiedMessaging": "統合メッセージング",
-        "expandSidebar": "サイドバーを展開",
-        "collapseSidebar": "サイドバーを折りたたむ"
-    },
-    "download": {
-        "title": "AppMeeeをダウンロード",
-        "subtitle": "AppMeeeを最高の形で。ネイティブパフォーマンスとiMessage連携。",
-        "button": "macOS版をダウンロード",
-        "features": {
-            "imessage": "ネイティブiMessage連携",
-            "encryption": "Matrix経由のエンドツーエンド暗号化",
-            "performance": "ネイティブmacOSパフォーマンス",
-            "sync": "Webとの完璧な同期"
-        },
-        "requirements": {
-            "title": "システム要件",
-            "macos": "macOS 12以降",
-            "chip": "Apple SiliconまたはIntel"
-        }
-    },
-    "status": {
-        "title": "システムステータス",
-        "allOperational": "すべてのシステムが正常に稼働中",
-        "someIssues": "一部のシステムで問題が発生しています",
-        "operational": "正常",
-        "degraded": "低下",
-        "outage": "停止",
-        "checking": "確認中...",
-        "responseTime": "応答時間",
-        "services": {
-            "api": {
-                "name": "APIサーバー",
-                "description": "メインアプリケーションAPI"
-            },
-            "database": {
-                "name": "データベース",
-                "description": "PostgreSQLデータベース"
-            },
-            "auth": {
-                "name": "認証",
-                "description": "ログインとセッション管理"
-            },
-            "matrix": {
-                "name": "Matrixサーバー",
-                "description": "リアルタイムメッセージングインフラストラクチャ"
-            },
-            "whatsappBridge": {
-                "name": "WhatsAppブリッジ",
-                "description": "WhatsApp連携サービス"
-            },
-            "discordBridge": {
-                "name": "Discordブリッジ",
-                "description": "Discord連携サービス"
-            },
-            "slackBridge": {
-                "name": "Slackブリッジ",
-                "description": "Slack連携サービス"
-            }
-        }
-    },
-    "disappearingMessages": {
-        "title": "消えるメッセージ",
-        "description": "メッセージは設定時間後にすべての参加者から削除されます",
-        "footer": "有効にすると、この会話で送信された新しいメッセージは選択した期間後に消えます。",
-        "timer": "消えるメッセージタイマー",
-        "options": {
-            "off": "オフ",
-            "24hours": "24時間",
-            "7days": "7日間",
-            "90days": "90日間"
-        },
-        "descriptions": {
-            "off": "メッセージは消えません",
-            "24hours": "メッセージは1日後に消えます",
-            "7days": "メッセージは1週間後に消えます",
-            "90days": "メッセージは3ヶ月後に消えます"
-        }
+    "demo": {
+      "badge": "実際にご覧ください",
+      "title": "AIの動作を",
+      "titleHighlight": "ご覧ください",
+      "description": "AppMeeeがメッセージを統合し、スマート返信を自動的に提案する様子をご覧ください。"
     },
     "desktop": {
-        "title": "デスクトップ接続",
-        "connected": "接続済み",
-        "disconnected": "未接続",
-        "permissions": "権限",
-        "fullDiskAccess": "フルディスクアクセス",
-        "messagesAutomation": "メッセージオートメーション",
-        "permissionsRequired": "権限が必要です",
-        "permissionsRequiredDesc": "すべての機能を有効にするには、システム環境設定で必要な権限を許可してください。",
-        "appRequired": "デスクトップアプリが必要です",
-        "appRequiredDesc": "この機能にアクセスするには、AppMeee Desktopアプリをダウンロードして起動してください。",
-        "refreshMessages": "メッセージを更新",
-        "loadingMessages": "メッセージを読み込み中..."
+      "welcome": "AppMeeeへようこそ",
+      "tagline": "統合メッセージングコマンドセンター。すべての会話を美しく強力な受信トレイに接続します。",
+      "createAccount": "アカウントを作成"
     },
-    "smartReply": {
-        "title": "スマート返信",
-        "generating": "提案を生成中...",
-        "failed": "提案の生成に失敗しました",
-        "tones": {
-            "professional": "プロフェッショナル",
-            "friendly": "フレンドリー",
-            "casual": "カジュアル",
-            "formal": "フォーマル"
-        },
-        "lengths": {
-            "short": "短い",
-            "medium": "中程度",
-            "long": "長い"
-        }
-    },
-    "search": {
-        "title": "検索",
-        "placeholder": "メッセージを検索...",
-        "noResults": "結果が見つかりません",
-        "filters": {
-            "all": "すべて",
-            "messages": "メッセージ",
-            "files": "ファイル",
-            "contacts": "連絡先"
-        }
-    },
-    "errors": {
-        "generic": "エラーが発生しました。もう一度お試しください。",
-        "network": "ネットワークエラー。接続を確認してください。",
-        "unauthorized": "このページにアクセスするにはログインが必要です。",
-        "notFound": "ページが見つかりません。",
-        "loadFailed": "メッセージの読み込みに失敗しました",
-        "sessionExpired": "セッションの有効期限が切れました。ページを更新して再度ログインしてください。",
-        "permissionDenied": "権限が拒否されました。",
-        "serverError": "サーバーエラー。後でもう一度お試しください。",
-        "timeout": "タイムアウトしました。もう一度お試しください。"
-    },
-    "accessibility": {
-        "messageInbox": "メッセージ受信トレイ",
-        "messageList": "メッセージ一覧",
-        "messageActions": "メッセージアクション",
-        "navigation": "ナビゲーション",
-        "mainContent": "メインコンテンツ",
-        "closeModal": "モーダルを閉じる",
-        "openMenu": "メニューを開く",
-        "toggleTheme": "テーマを切り替え",
-        "searchAndCommands": "検索とコマンド",
-        "syncContacts": "メッセージから連絡先を同期",
-        "closePanel": "パネルを閉じる",
-        "searchContacts": "連絡先を検索",
-        "filterContacts": "カテゴリで連絡先をフィルター",
-        "loadingContacts": "連絡先を読み込み中",
-        "contactsGrouped": "カテゴリ別に連絡先をグループ化",
-        "multiplePlatforms": "複数のプラットフォームで利用可能",
-        "priorityPulse": "優先パルス",
-        "threadConnection": "スレッド接続",
-        "ambientMode": "アンビエントモード",
-        "smartReply": "スマートリプライ",
-        "workspaceFlow": "ワークスペースフロー",
-        "serverOwner": "サーバー所有者",
-        "highPriority": "高優先度"
-    },
-    "placeholders": {
-        "searchGifs": "GIFを検索...",
-        "searchEmojis": "絵文字を検索...",
-        "searchMessages": "メッセージを検索...",
-        "searchContacts": "連絡先を検索...",
-        "deleteAccount": "アカウントを削除",
-        "labelName": "ラベル名",
-        "aiPrompt": "AIプロンプト: 例「請求書に関するメールに適用」",
-        "emailSignature": "自動作成メールの署名...",
-        "eventTitle": "イベントタイトル",
-        "addLocation": "場所を追加",
-        "addEmail": "メールアドレスを追加",
-        "addDescription": "説明またはメモを追加",
-        "enterPassphrase": "強力なパスフレーズを入力",
-        "confirmPassphrase": "パスフレーズを確認",
-        "enterRecoveryKey": "回復キーまたはパスフレーズを入力",
-        "status": "ステータス",
-        "action": "アクション"
-    },
-    "tooltips": {
-        "sendTestWebhook": "テストWebhookを送信",
-        "openGoogleCalendar": "Google Calendarを開く",
-        "showSystemContacts": "システム連絡先を表示（ボット、短縮コード）",
-        "composeEmail": "新しいメールを作成",
-        "attachFile": "ファイルを添付",
-        "aiAssist": "AIアシスト",
-        "recordVoice": "音声メッセージを録音"
-    },
-    "insights": {
-        "summary": "概要",
-        "keyPoints": "重要ポイント",
-        "actionItems": "アクションアイテム",
-        "signals": "シグナル",
-        "suggestedActions": "推奨アクション",
-        "extracted": "抽出済み",
-        "decisionsMade": "決定事項",
-        "topics": "トピック"
-    },
-    "searchResults": {
-        "messages": "メッセージ",
-        "conversations": "会話",
-        "contacts": "連絡先"
-    },
-    "time": {
-        "now": "今",
-        "today": "今日",
-        "yesterday": "昨日",
-        "daysAgo": "{{count}}日前",
-        "weeksAgo": "{{count}}週間前",
-        "monthsAgo": "{{count}}ヶ月前",
-        "yearsAgo": "{{count}}年前"
-    },
-    "agent": {
-        "title": "AIエージェント",
-        "idle": "待機中",
-        "active": "アクティブ",
-        "processing": "処理中...",
-        "actionReady": "アクション準備完了",
-        "actionsReady": "アクション準備完了",
-        "review": "確認",
-        "approveAll": "すべて承認",
-        "reject": "拒否",
-        "dismiss": "却下",
-        "approved": "承認済み",
-        "rejected": "拒否済み",
-        "pendingActions": "保留中のアクション",
-        "noActions": "保留中のアクションなし"
+    "cta": {
+      "availableOn": "macOSで利用可能",
+      "downloadFor": "{{platform}}版をダウンロード",
+      "tryWeb": "Web版を試す"
     },
     "footer": {
-        "copyright": "© {{year}} AppMeee. All rights reserved.",
-        "madeWith": "Made with ❤️"
-    },
-    "pricing": {
-        "hero": {
-            "badge": "メール + メッセージング、統合",
-            "title": "すべてのコミュニケーションを",
-            "titleHighlight": "一つの受信箱で",
-            "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp—すべてを一箇所で。AI優先順位付けとスマート返信をすべてのプランに含む。"
-        },
-        "billing": {
-            "monthly": "月額",
-            "yearly": "年額",
-            "discount": "-30%",
-            "saveYearly": "年間{{percentage}}%節約",
-            "billedYearly": "年額${{amount}}請求",
-            "perMonth": "/月"
-        },
-        "plans": {
-            "free": "無料",
-            "custom": "カスタム",
-            "contactSales": "営業に問い合わせ",
-            "getStartedFree": "無料で始める",
-            "comingSoon": "近日公開",
-            "releaseDate": "3月頃リリース予定(?)"
-        },
-        "trustBadges": {
-            "encrypted": {
-                "label": "E2E暗号化",
-                "desc": "データはプライベートに保護"
-            },
-            "realtime": {
-                "label": "リアルタイム",
-                "desc": "即座のメッセージ同期"
-            },
-            "ai": {
-                "label": "AIネイティブ",
-                "desc": "スマート自動化を内蔵"
-            },
-            "zdr": {
-                "label": "ZDRポリシー",
-                "desc": "データ保持ゼロ"
-            }
-        },
-        "comparison": {
-            "title": "すべての機能を比較",
-            "subtitle": "各プランに含まれるもの",
-            "features": "機能",
-            "soon": "近日",
-            "unlimited": "無制限"
-        },
-        "categories": {
-            "platformConnections": "プラットフォーム接続",
-            "messaging": "メッセージング",
-            "calendarScheduling": "カレンダーとスケジュール",
-            "email": "メール (Gmail と Outlook)",
-            "aiFeatures": "AI機能",
-            "dataHistory": "データと履歴",
-            "teamIntegrations": "チームと統合",
-            "desktopApp": "デスクトップアプリ",
-            "support": "サポート"
-        },
-        "features": {
-            "totalConnections": "合計接続数",
-            "accountsPerPlatform": "プラットフォームごとのアカウント",
-            "discordServers": "Discordサーバー",
-            "discordAccounts": "Discordアカウント",
-            "whatsappAccounts": "WhatsAppアカウント",
-            "signalAccounts": "Signalアカウント",
-            "imessage": "iMessage (macOSのみ)",
-            "slackWorkspaces": "Slackワークスペース",
-            "teamsAccounts": "Teamsアカウント",
-            "googleMessages": "Googleメッセージ",
-            "googleVoice": "Google Voice",
-            "linkedinMessaging": "LinkedInメッセージ",
-            "googleCalendar": "Googleカレンダー",
-            "calcom": "Cal.com",
-            "meetingScheduling": "受信箱から会議をスケジュール",
-            "calendarAvailability": "返信にカレンダー空き状況",
-            "unifiedEmailInbox": "統合メール受信箱",
-            "unifiedSearch": "アカウント横断統合検索",
-            "autoLabels": "自動ラベルとスマート分類",
-            "autoArchive": "自動アーカイブとリマインダー",
-            "splitInbox": "分割受信箱ビュー",
-            "snooze": "スヌーズとフォローアップリマインダー",
-            "sendLater": "後で送信 / スケジュール",
-            "emailTemplates": "メールテンプレートとスニペット",
-            "readReceipts": "開封確認と開封追跡",
-            "oneClickUnsubscribe": "ワンクリック購読解除",
-            "threadSummarization": "スレッド要約 (AI)",
-            "smartBcc": "スマートBCC追跡",
-            "aiAnalysesPerDay": "1日あたりのAI分析",
-            "smartRepliesPerDay": "1日あたりのスマート返信",
-            "autoReply": "自動返信",
-            "conversationSummaries": "会話の要約",
-            "customRulesFilters": "カスタムルールとフィルター",
-            "messageHistory": "メッセージ履歴",
-            "discordSyncHistory": "Discord同期履歴",
-            "teamMembers": "チームメンバー",
-            "webhooks": "Webhook (n8n, Zapier)",
-            "apiAccess": "APIアクセス",
-            "ssoSaml": "SSO/SAML",
-            "onPremise": "オンプレミス展開",
-            "premiumThemes": "プレミアムテーマ",
-            "customAccentColors": "カスタムアクセントカラー",
-            "focusMode": "フォーカスモード",
-            "messageScheduling": "メッセージスケジュール",
-            "messageTemplates": "メッセージテンプレート",
-            "quickComposeHotkey": "クイック作成ホットキー",
-            "multiWindowMode": "マルチウィンドウモード",
-            "prioritySync": "優先同期",
-            "communitySupport": "コミュニティサポート",
-            "emailSupport": "メールサポート",
-            "prioritySupport": "優先サポート",
-            "dedicatedAccountManager": "専任アカウントマネージャー",
-            "customSlas": "カスタムSLA",
-            "featurePrioritization": "機能優先化"
-        },
-        "timeValues": {
-            "30days": "30日間",
-            "90days": "90日間",
-            "1year": "1年間",
-            "7days": "7日間"
-        },
-        "cta": {
-            "title": "コミュニケーションを一元化する準備はできましたか？",
-            "subtitle": "Gmail、Outlook、Slack、メッセージアプリの切り替えをやめましょう。すべてを一つのインテリジェントな受信箱で。",
-            "startFreeTrial": "無料トライアルを開始",
-            "talkToSales": "営業担当に相談",
-            "disclaimer": "クレジットカード不要 • 14日間無料トライアル • いつでもキャンセル可能"
-        },
-        "nav": {
-            "signIn": "ログイン",
-            "getStarted": "始める"
-        },
-        "footer": {
-            "privacy": "プライバシー",
-            "terms": "利用規約",
-            "home": "ホーム"
-        }
+      "copyright": "{{year}} AppMeee Inc.",
+      "copyrightDesktop": "{{year}} AppMeee Desktop",
+      "privacy": "プライバシー",
+      "terms": "利用規約"
     }
+  },
+  "auth": {
+    "welcome": "AppMeeeへようこそ",
+    "welcomeSubtitle": "ログインして統合メッセージングにアクセス",
+    "signIn": {
+      "title": "おかえりなさい",
+      "subtitle": "アカウントにログイン",
+      "email": "メールアドレス",
+      "password": "パスワード",
+      "emailPlaceholder": "you@example.com",
+      "passwordPlaceholder": "••••••••",
+      "forgotPassword": "パスワードをお忘れですか？",
+      "noAccount": "アカウントをお持ちでないですか？",
+      "continueWith": "または以下で続ける",
+      "button": "ログイン",
+      "showPassword": "パスワードを表示",
+      "hidePassword": "パスワードを非表示"
+    },
+    "signUp": {
+      "title": "アカウントを作成",
+      "subtitle": "AppMeeeを始めましょう",
+      "newUser": "AppMeeeは初めてですか？アカウントを作成",
+      "name": "氏名",
+      "email": "メールアドレス",
+      "password": "パスワード",
+      "confirmPassword": "パスワードの確認",
+      "hasAccount": "すでにアカウントをお持ちですか？",
+      "terms": "登録することで、以下に同意したものとみなされます",
+      "termsLink": "利用規約",
+      "privacyLink": "プライバシーポリシー",
+      "button": "アカウントを作成"
+    },
+    "oauth": {
+      "google": "Googleで続ける",
+      "discord": "Discordで続ける",
+      "apple": "Appleで続ける",
+      "github": "GitHubで続ける"
+    },
+    "errors": {
+      "invalidCredentials": "メールアドレスまたはパスワードが無効です。もう一度お試しください。",
+      "sessionExpired": "セッションの有効期限が切れました。再度ログインしてください。",
+      "accountExists": "このメールアドレスのアカウントは既に存在します。",
+      "passwordMismatch": "パスワードが一致しません。",
+      "passwordTooShort": "パスワードは8文字以上である必要があります。",
+      "invalidEmail": "有効なメールアドレスを入力してください。",
+      "generic": "エラーが発生しました。もう一度お試しください。"
+    },
+    "security": {
+      "zeroTrust": "ゼロトラストセキュリティ",
+      "zeroTrustDesc": "すべてのセッションは継続的に検証されます。データはエンドツーエンドで暗号化されています。"
+    },
+    "tabs": {
+      "email": "メール",
+      "oauth": "OAuth"
+    }
+  },
+  "inbox": {
+    "title": "受信トレイ",
+    "empty": "メッセージはありません",
+    "emptySubtitle": "アカウントを接続してメッセージの受信を開始しましょう",
+    "emptyStarred": "スター付きのメッセージはありません",
+    "emptyStarredSubtitle": "メッセージにスターを付けて素早くアクセス",
+    "compose": "作成",
+    "markRead": "既読にする",
+    "markUnread": "未読にする",
+    "markSpam": "迷惑メールとしてマーク",
+    "archive": "アーカイブ",
+    "archived": "アーカイブ済み",
+    "delete": "削除",
+    "star": "スターを付ける",
+    "unstar": "スターを外す",
+    "starred": "スターを付けました",
+    "unstarred": "スターを外しました",
+    "starError": "スターの追加に失敗しました",
+    "starNotPersisted": "一時的にスター付け（同期が必要）",
+    "unarchive": "アーカイブ解除",
+    "unarchived": "アーカイブを解除しました",
+    "archiveError": "アーカイブに失敗しました",
+    "archivedNotPersisted": "一時的にアーカイブ（同期が必要）",
+    "unarchivedNotPersisted": "一時的に解除（同期が必要）",
+    "moreActions": "その他のアクション",
+    "loadingMessages": "メッセージを読み込み中...",
+    "messageFrom": "{{name}}からのメッセージ",
+    "attachments": "件の添付ファイル",
+    "selectConversation": "会話を選択",
+    "selectConversationSubtitle": "受信トレイから選んで開始",
+    "categories": {
+      "important": "重要",
+      "updates": "更新",
+      "social": "ソーシャル",
+      "promotions": "プロモーション",
+      "forums": "フォーラム"
+    },
+    "time": {
+      "justNow": "たった今",
+      "momentsAgo": "少し前",
+      "minutesAgo": "{{count}}分前",
+      "hoursAgo": "{{count}}時間前",
+      "yesterday": "昨日"
+    },
+    "filters": {
+      "all": "すべて",
+      "unread": "未読",
+      "priority": "優先",
+      "archived": "アーカイブ済み",
+      "hideEmpty": "空を非表示"
+    }
+  },
+  "conversation": {
+    "typeMessage": "メッセージを入力...",
+    "send": "送信",
+    "smartReply": "スマート返信",
+    "generating": "返信を生成中...",
+    "noMessages": "メッセージはありません",
+    "loadingMessages": "メッセージを読み込み中...",
+    "failedToLoad": "メッセージの読み込みに失敗しました",
+    "failedToSend": "メッセージの送信に失敗しました",
+    "selectConversation": "会話を選択",
+    "selectConversationDesc": "受信トレイから選んで開始",
+    "replyingTo": "{{name}}に返信",
+    "cancelReply": "返信をキャンセル",
+    "encrypted": "暗号化されたメッセージ",
+    "unableToDecrypt": "メッセージを復号化できません",
+    "attachments": {
+      "fileTooLarge": "ファイルが大きすぎます。最大サイズ: {{size}}MB",
+      "cannotSend": "この会話では添付ファイルを送信できません",
+      "sentSuccess": "ファイルを正常に送信しました",
+      "uploading": "ファイルをアップロード中..."
+    }
+  },
+  "integrations": {
+    "title": "連携",
+    "subtitle": "メッセージングプラットフォームを接続",
+    "connectAccounts": "アカウントを接続",
+    "addAccount": "アカウントを追加",
+    "connect": "接続",
+    "disconnect": "切断",
+    "connected": "接続済み",
+    "connectedAs": "{{name}}として接続済み",
+    "lastSynced": "最終同期: {{time}}",
+    "cloudNote": "この連携はクラウドで動作し、自動的に同期されます。",
+    "desktopRequired": "デスクトップアプリが必要です",
+    "refreshing": "更新中...",
+    "discord": {
+      "name": "Discord",
+      "description": "Discordアカウントを接続してメッセージを送受信"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "Slackワークスペースを接続してチームコミュニケーション"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "Gmail受信トレイを接続してメール連携"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "デスクトップアプリ経由でiMessageを接続"
+    },
+    "whatsapp": {
+      "name": "WhatsApp",
+      "description": "WhatsAppアカウントを接続"
+    },
+    "signal": {
+      "name": "Signal",
+      "description": "Signalアカウントを接続"
+    },
+    "matrix": {
+      "name": "Matrix",
+      "description": "Matrixサーバーに接続"
+    },
+    "teams": {
+      "name": "Microsoft Teams",
+      "description": "Microsoft Teamsワークスペースを接続"
+    },
+    "telegram": {
+      "name": "Telegram",
+      "description": "Telegramアカウントを接続"
+    },
+    "errors": {
+      "failedToConnect": "{{platform}}への接続に失敗しました",
+      "failedToDisconnect": "{{platform}}の切断に失敗しました",
+      "loginFailed": "ログインに失敗しました。もう一度お試しください。",
+      "noToken": "認証中にトークンを受け取れませんでした",
+      "browserLogin": "ブラウザログインにはデスクトップアプリが必要です"
+    },
+    "success": {
+      "connected": "{{platform}}に正常に接続しました",
+      "disconnected": "{{platform}}を切断しました",
+      "accountLinked": "アカウントが正常にリンクされました"
+    }
+  },
+  "channels": {
+    "title": "チャンネルを接続",
+    "subtitle": "メッセージングプラットフォームを追加してすべての会話を統合",
+    "available": "利用可能なチャンネル",
+    "connectedTab": "接続済み",
+    "noConnected": "接続されたチャンネルはありません",
+    "noConnectedDesc": "最初のチャンネルを接続してメッセージの受信を開始",
+    "browseAvailable": "利用可能なチャンネルを見る",
+    "secureIntegration": "安全な連携",
+    "secureIntegrationDesc": "安全な認証のためにOAuth 2.0を使用しています。認証情報が保存されることはありません。",
+    "dataEncrypted": "データは暗号化され安全に保護されています",
+    "features": {
+      "emailSync": "メール同期",
+      "smartReplies": "スマート返信",
+      "attachments": "添付ファイル",
+      "realtime": "リアルタイムメッセージング",
+      "threads": "スレッドサポート",
+      "reactions": "リアクション"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "general": "一般",
+    "appearance": "外観",
+    "notifications": "通知",
+    "privacy": "プライバシーとセキュリティ",
+    "language": "言語",
+    "theme": {
+      "title": "テーマ",
+      "light": "ライト",
+      "dark": "ダーク",
+      "system": "システム"
+    },
+    "channels": "チャンネル"
+  },
+  "sidebar": {
+    "unifiedMessaging": "統合メッセージング",
+    "expandSidebar": "サイドバーを展開",
+    "collapseSidebar": "サイドバーを折りたたむ"
+  },
+  "download": {
+    "title": "AppMeeeをダウンロード",
+    "subtitle": "AppMeeeを最高の形で。ネイティブパフォーマンスとiMessage連携。",
+    "button": "macOS版をダウンロード",
+    "features": {
+      "imessage": "ネイティブiMessage連携",
+      "encryption": "Matrix経由のエンドツーエンド暗号化",
+      "performance": "ネイティブmacOSパフォーマンス",
+      "sync": "Webとの完璧な同期"
+    },
+    "requirements": {
+      "title": "システム要件",
+      "macos": "macOS 12以降",
+      "chip": "Apple SiliconまたはIntel"
+    }
+  },
+  "status": {
+    "title": "システムステータス",
+    "allOperational": "すべてのシステムが正常に稼働中",
+    "someIssues": "一部のシステムで問題が発生しています",
+    "operational": "正常",
+    "degraded": "低下",
+    "outage": "停止",
+    "checking": "確認中...",
+    "responseTime": "応答時間",
+    "services": {
+      "api": {
+        "name": "APIサーバー",
+        "description": "メインアプリケーションAPI"
+      },
+      "database": {
+        "name": "データベース",
+        "description": "PostgreSQLデータベース"
+      },
+      "auth": {
+        "name": "認証",
+        "description": "ログインとセッション管理"
+      },
+      "matrix": {
+        "name": "Matrixサーバー",
+        "description": "リアルタイムメッセージングインフラストラクチャ"
+      },
+      "whatsappBridge": {
+        "name": "WhatsAppブリッジ",
+        "description": "WhatsApp連携サービス"
+      },
+      "discordBridge": {
+        "name": "Discordブリッジ",
+        "description": "Discord連携サービス"
+      },
+      "slackBridge": {
+        "name": "Slackブリッジ",
+        "description": "Slack連携サービス"
+      }
+    }
+  },
+  "disappearingMessages": {
+    "title": "消えるメッセージ",
+    "description": "メッセージは設定時間後にすべての参加者から削除されます",
+    "footer": "有効にすると、この会話で送信された新しいメッセージは選択した期間後に消えます。",
+    "timer": "消えるメッセージタイマー",
+    "options": {
+      "off": "オフ",
+      "24hours": "24時間",
+      "7days": "7日間",
+      "90days": "90日間"
+    },
+    "descriptions": {
+      "off": "メッセージは消えません",
+      "24hours": "メッセージは1日後に消えます",
+      "7days": "メッセージは1週間後に消えます",
+      "90days": "メッセージは3ヶ月後に消えます"
+    }
+  },
+  "desktop": {
+    "title": "デスクトップ接続",
+    "connected": "接続済み",
+    "disconnected": "未接続",
+    "permissions": "権限",
+    "fullDiskAccess": "フルディスクアクセス",
+    "messagesAutomation": "メッセージオートメーション",
+    "permissionsRequired": "権限が必要です",
+    "permissionsRequiredDesc": "すべての機能を有効にするには、システム環境設定で必要な権限を許可してください。",
+    "appRequired": "デスクトップアプリが必要です",
+    "appRequiredDesc": "この機能にアクセスするには、AppMeee Desktopアプリをダウンロードして起動してください。",
+    "refreshMessages": "メッセージを更新",
+    "loadingMessages": "メッセージを読み込み中..."
+  },
+  "smartReply": {
+    "title": "スマート返信",
+    "generating": "提案を生成中...",
+    "failed": "提案の生成に失敗しました",
+    "tones": {
+      "professional": "プロフェッショナル",
+      "friendly": "フレンドリー",
+      "casual": "カジュアル",
+      "formal": "フォーマル"
+    },
+    "lengths": {
+      "short": "短い",
+      "medium": "中程度",
+      "long": "長い"
+    }
+  },
+  "search": {
+    "title": "検索",
+    "placeholder": "メッセージを検索...",
+    "noResults": "結果が見つかりません",
+    "filters": {
+      "all": "すべて",
+      "messages": "メッセージ",
+      "files": "ファイル",
+      "contacts": "連絡先"
+    }
+  },
+  "errors": {
+    "generic": "エラーが発生しました。もう一度お試しください。",
+    "network": "ネットワークエラー。接続を確認してください。",
+    "unauthorized": "このページにアクセスするにはログインが必要です。",
+    "notFound": "ページが見つかりません。",
+    "loadFailed": "メッセージの読み込みに失敗しました",
+    "sessionExpired": "セッションの有効期限が切れました。ページを更新して再度ログインしてください。",
+    "permissionDenied": "権限が拒否されました。",
+    "serverError": "サーバーエラー。後でもう一度お試しください。",
+    "timeout": "タイムアウトしました。もう一度お試しください。"
+  },
+  "accessibility": {
+    "messageInbox": "メッセージ受信トレイ",
+    "messageList": "メッセージ一覧",
+    "messageActions": "メッセージアクション",
+    "navigation": "ナビゲーション",
+    "mainContent": "メインコンテンツ",
+    "closeModal": "モーダルを閉じる",
+    "openMenu": "メニューを開く",
+    "toggleTheme": "テーマを切り替え",
+    "searchAndCommands": "検索とコマンド",
+    "syncContacts": "メッセージから連絡先を同期",
+    "closePanel": "パネルを閉じる",
+    "searchContacts": "連絡先を検索",
+    "filterContacts": "カテゴリで連絡先をフィルター",
+    "loadingContacts": "連絡先を読み込み中",
+    "contactsGrouped": "カテゴリ別に連絡先をグループ化",
+    "multiplePlatforms": "複数のプラットフォームで利用可能",
+    "priorityPulse": "優先パルス",
+    "threadConnection": "スレッド接続",
+    "ambientMode": "アンビエントモード",
+    "smartReply": "スマートリプライ",
+    "workspaceFlow": "ワークスペースフロー",
+    "serverOwner": "サーバー所有者",
+    "highPriority": "高優先度"
+  },
+  "placeholders": {
+    "searchGifs": "GIFを検索...",
+    "searchEmojis": "絵文字を検索...",
+    "searchMessages": "メッセージを検索...",
+    "searchContacts": "連絡先を検索...",
+    "deleteAccount": "アカウントを削除",
+    "labelName": "ラベル名",
+    "aiPrompt": "AIプロンプト: 例「請求書に関するメールに適用」",
+    "emailSignature": "自動作成メールの署名...",
+    "eventTitle": "イベントタイトル",
+    "addLocation": "場所を追加",
+    "addEmail": "メールアドレスを追加",
+    "addDescription": "説明またはメモを追加",
+    "enterPassphrase": "強力なパスフレーズを入力",
+    "confirmPassphrase": "パスフレーズを確認",
+    "enterRecoveryKey": "回復キーまたはパスフレーズを入力",
+    "status": "ステータス",
+    "action": "アクション"
+  },
+  "tooltips": {
+    "sendTestWebhook": "テストWebhookを送信",
+    "openGoogleCalendar": "Google Calendarを開く",
+    "showSystemContacts": "システム連絡先を表示（ボット、短縮コード）",
+    "composeEmail": "新しいメールを作成",
+    "attachFile": "ファイルを添付",
+    "aiAssist": "AIアシスト",
+    "recordVoice": "音声メッセージを録音"
+  },
+  "insights": {
+    "summary": "概要",
+    "keyPoints": "重要ポイント",
+    "actionItems": "アクションアイテム",
+    "signals": "シグナル",
+    "suggestedActions": "推奨アクション",
+    "extracted": "抽出済み",
+    "decisionsMade": "決定事項",
+    "topics": "トピック"
+  },
+  "searchResults": {
+    "messages": "メッセージ",
+    "conversations": "会話",
+    "contacts": "連絡先"
+  },
+  "time": {
+    "now": "今",
+    "today": "今日",
+    "yesterday": "昨日",
+    "daysAgo": "{{count}}日前",
+    "weeksAgo": "{{count}}週間前",
+    "monthsAgo": "{{count}}ヶ月前",
+    "yearsAgo": "{{count}}年前"
+  },
+  "agent": {
+    "title": "AIエージェント",
+    "idle": "待機中",
+    "active": "アクティブ",
+    "processing": "処理中...",
+    "actionReady": "アクション準備完了",
+    "actionsReady": "アクション準備完了",
+    "review": "確認",
+    "approveAll": "すべて承認",
+    "reject": "拒否",
+    "dismiss": "却下",
+    "approved": "承認済み",
+    "rejected": "拒否済み",
+    "pendingActions": "保留中のアクション",
+    "noActions": "保留中のアクションなし"
+  },
+  "footer": {
+    "copyright": "© {{year}} AppMeee. All rights reserved."
+  },
+  "pricing": {
+    "hero": {
+      "badge": "メール + メッセージング、統合",
+      "title": "すべてのコミュニケーションを",
+      "titleHighlight": "一つの受信箱で",
+      "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp—すべてを一箇所で。AI優先順位付けとスマート返信をすべてのプランに含む。"
+    },
+    "billing": {
+      "monthly": "月額",
+      "yearly": "年額",
+      "discount": "-30%",
+      "saveYearly": "年間{{percentage}}%節約",
+      "billedYearly": "年額${{amount}}請求",
+      "perMonth": "/月"
+    },
+    "plans": {
+      "free": "無料",
+      "custom": "カスタム",
+      "contactSales": "営業に問い合わせ",
+      "getStartedFree": "無料で始める",
+      "comingSoon": "近日公開",
+      "releaseDate": "3月頃リリース予定(?)"
+    },
+    "trustBadges": {
+      "encrypted": {
+        "label": "E2E暗号化",
+        "desc": "データはプライベートに保護"
+      },
+      "realtime": {
+        "label": "リアルタイム",
+        "desc": "即座のメッセージ同期"
+      },
+      "ai": {
+        "label": "AIネイティブ",
+        "desc": "スマート自動化を内蔵"
+      },
+      "zdr": {
+        "label": "ZDRポリシー",
+        "desc": "データ保持ゼロ"
+      }
+    },
+    "comparison": {
+      "title": "すべての機能を比較",
+      "subtitle": "各プランに含まれるもの",
+      "features": "機能",
+      "soon": "近日",
+      "unlimited": "無制限"
+    },
+    "categories": {
+      "platformConnections": "プラットフォーム接続",
+      "messaging": "メッセージング",
+      "calendarScheduling": "カレンダーとスケジュール",
+      "email": "メール (Gmail と Outlook)",
+      "aiFeatures": "AI機能",
+      "dataHistory": "データと履歴",
+      "teamIntegrations": "チームと統合",
+      "desktopApp": "デスクトップアプリ",
+      "support": "サポート"
+    },
+    "features": {
+      "totalConnections": "合計接続数",
+      "accountsPerPlatform": "プラットフォームごとのアカウント",
+      "discordServers": "Discordサーバー",
+      "discordAccounts": "Discordアカウント",
+      "whatsappAccounts": "WhatsAppアカウント",
+      "signalAccounts": "Signalアカウント",
+      "imessage": "iMessage (macOSのみ)",
+      "slackWorkspaces": "Slackワークスペース",
+      "teamsAccounts": "Teamsアカウント",
+      "googleMessages": "Googleメッセージ",
+      "googleVoice": "Google Voice",
+      "linkedinMessaging": "LinkedInメッセージ",
+      "googleCalendar": "Googleカレンダー",
+      "calcom": "Cal.com",
+      "meetingScheduling": "受信箱から会議をスケジュール",
+      "calendarAvailability": "返信にカレンダー空き状況",
+      "unifiedEmailInbox": "統合メール受信箱",
+      "unifiedSearch": "アカウント横断統合検索",
+      "autoLabels": "自動ラベルとスマート分類",
+      "autoArchive": "自動アーカイブとリマインダー",
+      "splitInbox": "分割受信箱ビュー",
+      "snooze": "スヌーズとフォローアップリマインダー",
+      "sendLater": "後で送信 / スケジュール",
+      "emailTemplates": "メールテンプレートとスニペット",
+      "readReceipts": "開封確認と開封追跡",
+      "oneClickUnsubscribe": "ワンクリック購読解除",
+      "threadSummarization": "スレッド要約 (AI)",
+      "smartBcc": "スマートBCC追跡",
+      "aiAnalysesPerDay": "1日あたりのAI分析",
+      "smartRepliesPerDay": "1日あたりのスマート返信",
+      "autoReply": "自動返信",
+      "conversationSummaries": "会話の要約",
+      "customRulesFilters": "カスタムルールとフィルター",
+      "messageHistory": "メッセージ履歴",
+      "discordSyncHistory": "Discord同期履歴",
+      "teamMembers": "チームメンバー",
+      "webhooks": "Webhook (n8n, Zapier)",
+      "apiAccess": "APIアクセス",
+      "ssoSaml": "SSO/SAML",
+      "onPremise": "オンプレミス展開",
+      "premiumThemes": "プレミアムテーマ",
+      "customAccentColors": "カスタムアクセントカラー",
+      "focusMode": "フォーカスモード",
+      "messageScheduling": "メッセージスケジュール",
+      "messageTemplates": "メッセージテンプレート",
+      "quickComposeHotkey": "クイック作成ホットキー",
+      "multiWindowMode": "マルチウィンドウモード",
+      "prioritySync": "優先同期",
+      "communitySupport": "コミュニティサポート",
+      "emailSupport": "メールサポート",
+      "prioritySupport": "優先サポート",
+      "dedicatedAccountManager": "専任アカウントマネージャー",
+      "customSlas": "カスタムSLA",
+      "featurePrioritization": "機能優先化"
+    },
+    "timeValues": {
+      "30days": "30日間",
+      "90days": "90日間",
+      "1year": "1年間",
+      "7days": "7日間"
+    },
+    "cta": {
+      "title": "コミュニケーションを一元化する準備はできましたか？",
+      "subtitle": "Gmail、Outlook、Slack、メッセージアプリの切り替えをやめましょう。すべてを一つのインテリジェントな受信箱で。",
+      "startFreeTrial": "無料トライアルを開始",
+      "talkToSales": "営業担当に相談",
+      "disclaimer": "クレジットカード不要 • 14日間無料トライアル • いつでもキャンセル可能"
+    },
+    "nav": {
+      "signIn": "ログイン",
+      "getStarted": "始める"
+    },
+    "footer": {
+      "privacy": "プライバシー",
+      "terms": "利用規約",
+      "home": "ホーム"
+    }
+  },
+  "legal": {
+    "backToApp": "AppMeeeに戻る",
+    "privacy": {
+      "title": "プライバシーポリシー",
+      "lastUpdated": "最終更新日: {{date}}"
+    },
+    "terms": {
+      "title": "利用規約",
+      "lastUpdated": "最終更新日: {{date}}"
+    }
+  }
 }
