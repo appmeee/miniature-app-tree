@@ -15,6 +15,7 @@ import { format } from 'date-fns'
 import DOMPurify from 'dompurify'
 import { cn, isHtmlContent } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n/context'
+import { isOverlayOpen } from '@/hooks/use-keyboard-shortcuts'
 import {
   CuteReplyIcon,
   CuteReplyAllIcon,
@@ -96,6 +97,8 @@ export function EmailReader({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // Skip if any overlay (dialog, popover, menu) is open
+      if (isOverlayOpen()) return
 
       if (e.key === 'r' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
@@ -536,11 +539,12 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
-  // Sanitize HTML content with DOMPurify to prevent XSS attacks
+  // Sanitize HTML content - IMPORTANT: FORBID <style> tags as they leak into parent UI!
+  // The Google Workspace invoice email had <style> tags that caused overlay issues.
   const sanitizedHtml = DOMPurify.sanitize(htmlContent, {
-    ADD_TAGS: ['style'],
-    ADD_ATTR: ['target', 'style', 'width', 'height', 'align', 'valign', 'bgcolor', 'border', 'cellpadding', 'cellspacing'],
-    ALLOW_DATA_ATTR: true,
+    FORBID_TAGS: ['style', 'script', 'iframe', 'object', 'embed', 'form'],
+    ADD_ATTR: ['target', 'width', 'height', 'align', 'valign', 'bgcolor', 'border', 'cellpadding', 'cellspacing'],
+    ALLOW_DATA_ATTR: false,
   })
 
   return (

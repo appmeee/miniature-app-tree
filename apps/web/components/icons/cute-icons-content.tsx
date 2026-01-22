@@ -442,6 +442,26 @@ export function CuteFileTextIcon({ className }: IconProps) {
   )
 }
 
+export function CuteSnippetIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
+      {/* Cute notepad with sparkle */}
+      <rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1" />
+      {/* Spiral binding dots */}
+      <circle cx="5" cy="7" r="1" fill="currentColor" opacity="0.6" />
+      <circle cx="5" cy="11" r="1" fill="currentColor" opacity="0.6" />
+      <circle cx="5" cy="15" r="1" fill="currentColor" opacity="0.6" />
+      {/* Text lines */}
+      <path d="M9 8h7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
+      <path d="M9 12h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+      <path d="M9 16h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      {/* Magic sparkle */}
+      <circle cx="17" cy="5" r="1.5" fill="currentColor" />
+      <path d="M17 2v1.5M17 6.5V8M14.5 5h1.5M18.5 5H20" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+    </svg>
+  )
+}
+
 export function CuteFolderIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
