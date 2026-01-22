@@ -25,6 +25,7 @@ import { auditLogger } from '@/lib/monitoring/audit-logger';
 import { matrixAdapter } from '../adapters/matrix-adapter';
 import { prisma } from '@/lib/db/prisma';
 import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
+import { LRUCache } from 'lru-cache';
 
 // Types only - capabilities are loaded dynamically to reduce bundle size
 import type { PrioritizeOutput } from '../capabilities/prioritize';
@@ -54,30 +55,27 @@ const DEFAULT_THROTTLE_MS = 5 * 60 * 1000; // 5 minutes
 const DEFAULT_MAX_ANALYSES_PER_HOUR = 30;
 const DEFAULT_MAX_MESSAGE_AGE_DAYS = 30;
 
-// Track when conversations were last analyzed
-const conversationAnalysisCache = new Map<string, number>();
-
-// Track per-user analysis counts (resets hourly)
-const userAnalysisCounts = new Map<string, { count: number; resetAt: number; limit: number }>();
-
-// Cache user limits to avoid repeated DB calls
-const userLimitsCache = new Map<string, { limits: PlanLimits; expiresAt: number }>();
+// LRU cache configuration - max 10000 entries to prevent unbounded memory growth
+const LRU_MAX_SIZE = 10000;
 const LIMITS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-// Cleanup old cache entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, timestamp] of conversationAnalysisCache) {
-    if (now - timestamp > DEFAULT_THROTTLE_MS * 2) {
-      conversationAnalysisCache.delete(key);
-    }
-  }
-  for (const [key, data] of userLimitsCache) {
-    if (now > data.expiresAt) {
-      userLimitsCache.delete(key);
-    }
-  }
-}, 60000); // Cleanup every minute
+// Track when conversations were last analyzed (LRU cache with TTL)
+const conversationAnalysisCache = new LRUCache<string, number>({
+  max: LRU_MAX_SIZE,
+  ttl: DEFAULT_THROTTLE_MS * 2, // Auto-expire after 2x throttle period
+});
+
+// Track per-user analysis counts (resets hourly) - LRU cache
+const userAnalysisCounts = new LRUCache<string, { count: number; resetAt: number; limit: number }>({
+  max: LRU_MAX_SIZE,
+  ttl: 60 * 60 * 1000, // 1 hour TTL matches reset period
+});
+
+// Cache user limits to avoid repeated DB calls - LRU cache with TTL
+const userLimitsCache = new LRUCache<string, { limits: PlanLimits; expiresAt: number }>({
+  max: LRU_MAX_SIZE,
+  ttl: LIMITS_CACHE_TTL,
+});
 
 /**
  * Get user's plan limits (with caching)
@@ -747,39 +745,53 @@ export class AgentOrchestrator {
     const canPrioritize = prioritizeEnabled && content.trim().length >= 5;
 
     if (canPrioritize) {
-      try {
-        const { prioritizeCapability } = await import('../capabilities/prioritize');
-        analysisResults.priority = await prioritizeCapability.execute({ event }, context);
-        console.log('[Orchestrator] Priority analysis complete:', analysisResults.priority?.priority);
+      // Run priority analysis and categorization in parallel since they're independent
+      const sender = event.payload?.sender;
+      const senderName = typeof sender === 'object' ? sender?.name : String(sender || 'unknown');
+      const aiMessage: AIMessage = {
+        id: event.payload?.messageId || event.id,
+        content: content,
+        sender: senderName,
+        timestamp: new Date(event.payload?.timestamp || Date.now()),
+        channel: event.source?.platform || 'unknown',
+      };
 
-        // Record usage for priority analysis (category-specific billing)
-        if (platform) {
-          await recordAiUsageByChannel(event.userId, platform, 'prioritize');
-        }
-      } catch (error) {
-        console.error('[Orchestrator] Priority analysis failed:', error);
+      const [priorityResult, categoryResult] = await Promise.allSettled([
+        // Priority analysis
+        (async () => {
+          const { prioritizeCapability } = await import('../capabilities/prioritize');
+          const result = await prioritizeCapability.execute({ event }, context);
+          console.log('[Orchestrator] Priority analysis complete:', result?.priority);
+          // Record usage for priority analysis (category-specific billing)
+          if (platform) {
+            await recordAiUsageByChannel(event.userId, platform, 'prioritize');
+          }
+          return result;
+        })(),
+        // Categorization (runs in parallel with priority)
+        (async () => {
+          const result = await categorizeMessage(aiMessage);
+          console.log('[Orchestrator] Categorization complete:', result);
+          // Record usage for categorization (category-specific billing)
+          if (platform) {
+            await recordAiUsageByChannel(event.userId, platform, 'categorize');
+          }
+          return result;
+        })(),
+      ]);
+
+      // Handle priority result
+      if (priorityResult.status === 'fulfilled') {
+        analysisResults.priority = priorityResult.value;
+      } else {
+        console.error('[Orchestrator] Priority analysis failed:', priorityResult.reason);
       }
 
-      // Run categorization alongside priority
-      try {
-        const sender = event.payload?.sender;
-        const senderName = typeof sender === 'object' ? sender?.name : String(sender || 'unknown');
-        const aiMessage: AIMessage = {
-          id: event.payload?.messageId || event.id,
-          content: content,
-          sender: senderName,
-          timestamp: new Date(event.payload?.timestamp || Date.now()),
-          channel: event.source?.platform || 'unknown',
-        };
-        analysisResults.category = await categorizeMessage(aiMessage);
-        console.log('[Orchestrator] Categorization complete:', analysisResults.category);
-
-        // Record usage for categorization (category-specific billing)
-        if (platform) {
-          await recordAiUsageByChannel(event.userId, platform, 'categorize');
-        }
-      } catch (error) {
-        console.error('[Orchestrator] Categorization failed:', error);
+      // Handle category result
+      if (categoryResult.status === 'fulfilled') {
+        analysisResults.category = categoryResult.value;
+      } else {
+        console.error('[Orchestrator] Categorization failed:', categoryResult.reason);
       }
     }
 
@@ -842,63 +854,68 @@ export class AgentOrchestrator {
         const conversationId = event.source?.conversationId;
         const messageId = event.payload?.messageId;
 
-        if (messageId) {
-          const updateData: {
-            aiProcessedAt: Date;
-            aiPriorityResult?: string;
-            aiCategory?: string;
-            aiTags?: string[];
-          } = {
-            aiProcessedAt: new Date(),
-          };
+        // Batch all DB operations in a single transaction to avoid N+1 queries
+        await prisma.$transaction(async (tx) => {
+          // Update message with AI analysis results
+          if (messageId) {
+            const updateData: {
+              aiProcessedAt: Date;
+              aiPriorityResult?: string;
+              aiCategory?: string;
+              aiTags?: string[];
+            } = {
+              aiProcessedAt: new Date(),
+            };
 
-          if (analysisResults.priority) {
-            updateData.aiPriorityResult = JSON.stringify(analysisResults.priority);
+            if (analysisResults.priority) {
+              updateData.aiPriorityResult = JSON.stringify(analysisResults.priority);
+            }
+            if (analysisResults.category?.categories?.[0]) {
+              updateData.aiCategory = analysisResults.category.categories[0];
+            }
+            if (analysisResults.category?.tags?.length) {
+              updateData.aiTags = analysisResults.category.tags;
+            }
+
+            await tx.message.update({
+              where: { id: messageId },
+              data: updateData,
+            });
+            console.log('[Orchestrator] Message marked as AI-processed:', messageId);
           }
-          if (analysisResults.category?.categories?.[0]) {
-            updateData.aiCategory = analysisResults.category.categories[0];
-          }
-          if (analysisResults.category?.tags?.length) {
-            updateData.aiTags = analysisResults.category.tags;
-          }
 
-          await prisma.message.update({
-            where: { id: messageId },
-            data: updateData,
-          });
-          console.log('[Orchestrator] Message marked as AI-processed:', messageId);
-        }
+          // Update conversation metadata with analysis results
+          if (conversationId) {
+            // Get existing metadata
+            const conversation = await tx.conversation.findUnique({
+              where: { id: conversationId },
+              select: { metadata: true },
+            });
 
-        if (conversationId) {
-          // Get existing metadata
-          const conversation = await prisma.conversation.findUnique({
-            where: { id: conversationId },
-            select: { metadata: true },
-          });
+            const existingMetadata = (conversation?.metadata as Record<string, unknown>) || {};
 
-          const existingMetadata = (conversation?.metadata as Record<string, unknown>) || {};
+            // Serialize to plain JSON to satisfy Prisma's JSON type requirements
+            const serializedResults = JSON.parse(JSON.stringify(analysisResults));
 
-          // Serialize to plain JSON to satisfy Prisma's JSON type requirements
-          const serializedResults = JSON.parse(JSON.stringify(analysisResults));
-
-          // Update metadata with analysis results + summary tracking
-          await prisma.conversation.update({
-            where: { id: conversationId },
-            data: {
-              metadata: {
-                ...existingMetadata,
-                agentAnalysis: serializedResults,
+            // Update metadata with analysis results + summary tracking
+            await tx.conversation.update({
+              where: { id: conversationId },
+              data: {
+                metadata: {
+                  ...existingMetadata,
+                  agentAnalysis: serializedResults,
+                },
+                // Track last summary for deduplication (if summary was generated)
+                ...(analysisResults.summary && {
+                  lastAiSummaryAt: new Date(),
+                  lastAiSummaryMsgId: messageId,
+                }),
               },
-              // Track last summary for deduplication (if summary was generated)
-              ...(analysisResults.summary && {
-                lastAiSummaryAt: new Date(),
-                lastAiSummaryMsgId: messageId,
-              }),
-            },
-          });
+            });
 
-          console.log('[Orchestrator] Analysis results stored in conversation metadata');
-        }
+            console.log('[Orchestrator] Analysis results stored in conversation metadata');
+          }
+        });
       } catch (error) {
         console.error('[Orchestrator] Failed to store analysis results:', error);
       }
