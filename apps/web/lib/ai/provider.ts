@@ -51,6 +51,64 @@ let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null = null;
 const OLLAMA_CACHE_TTL_MS = 30000;
 
+// Retry configuration
+const MAX_RETRIES = 2;
+const INITIAL_RETRY_DELAY_MS = 1000;
+
+/**
+ * Check if an error is retryable (transient network/rate limit issues)
+ */
+function isRetryableError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  const message = error.message.toLowerCase();
+
+  // Rate limit errors
+  if (message.includes('rate limit') || message.includes('429')) return true;
+
+  // Network errors
+  if (message.includes('network') || message.includes('timeout') || message.includes('econnreset')) return true;
+
+  // Server errors (5xx)
+  if (message.includes('500') || message.includes('502') || message.includes('503') || message.includes('504')) return true;
+
+  // Specific provider transient errors
+  if (message.includes('overloaded') || message.includes('capacity')) return true;
+
+  return false;
+}
+
+/**
+ * Retry a function with exponential backoff
+ */
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  provider: string,
+  maxRetries: number = MAX_RETRIES
+): Promise<T> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Don't retry non-retryable errors or on last attempt
+      if (!isRetryableError(error) || attempt === maxRetries) {
+        throw lastError;
+      }
+
+      // Exponential backoff: 1s, 2s, 4s...
+      const delay = INITIAL_RETRY_DELAY_MS * Math.pow(2, attempt);
+      console.log(`[AI Provider] ${provider} attempt ${attempt + 1} failed, retrying in ${delay}ms:`, lastError.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+
+  throw lastError || new Error('Retry failed');
+}
+
 /**
  * Check if Ollama is available by testing the connection
  * Results are cached for 30 seconds to avoid repeated network requests
@@ -279,15 +337,24 @@ export async function generateCompletion(
           if (!(await isOllamaAvailable())) {
             throw new Error('Ollama not available');
           }
-          text = await generateWithOllama(prompt, options);
+          text = await withRetry(
+            () => generateWithOllama(prompt, options),
+            'ollama'
+          );
           break;
 
         case 'gemini':
-          text = await generateWithGemini(prompt, options);
+          text = await withRetry(
+            () => generateWithGemini(prompt, options),
+            'gemini'
+          );
           break;
 
         case 'openai':
-          text = await generateWithOpenAI(prompt, options);
+          text = await withRetry(
+            () => generateWithOpenAI(prompt, options),
+            'openai'
+          );
           break;
 
         default:
@@ -297,7 +364,7 @@ export async function generateCompletion(
       return { text, provider };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      console.warn(`[AI Provider] ${provider} failed:`, lastError.message);
+      console.warn(`[AI Provider] ${provider} failed after retries:`, lastError.message);
       // Continue to next provider
     }
   }
