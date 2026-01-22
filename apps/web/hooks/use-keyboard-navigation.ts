@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useMemo, useState } from 'react'
+import { isOverlayOpen } from './use-keyboard-shortcuts'
 
 interface KeyboardShortcut {
   key: string
@@ -21,6 +22,9 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
   const isMac = useMemo(() => isMacOS(), [])
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    // Skip if any overlay (dialog, popover, menu) is open
+    if (isOverlayOpen()) return
+
     // Check if user is typing in an input field
     const target = event.target as HTMLElement
     const isTyping = target.tagName === 'INPUT' ||

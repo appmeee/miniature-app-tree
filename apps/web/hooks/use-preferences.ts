@@ -15,6 +15,10 @@ export interface UserPreferences {
   createdAt: string
   updatedAt: string
 
+  // Timezone (IANA format, e.g., "America/Los_Angeles")
+  // null = use browser detection
+  timezone: string | null
+
   // Auto Bcc
   autoBccEnabled: boolean
   autoBccEmail: string | null

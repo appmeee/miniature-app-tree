@@ -1,0 +1,392 @@
+/**
+ * AI Email Classifier Service
+ *
+ * Classifies emails into categories for automatic organization.
+ * Uses the unified AI provider abstraction for LLM inference.
+ *
+ * Categories:
+ * - Marketing: promotional emails, newsletters, sales campaigns
+ * - News: news digests, updates, announcements
+ * - Pitch: sales pitches, cold outreach, business proposals
+ * - Social: social media notifications, community updates
+ * - null: no clear category / personal communication
+ */
+
+import { complete } from './provider';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Types
+// ═══════════════════════════════════════════════════════════════════════════
+
+export type EmailCategory = 'Marketing' | 'News' | 'Pitch' | 'Social';
+
+export interface EmailInput {
+  subject: string;
+  body: string;
+  sender: string;
+}
+
+export interface ClassificationResult {
+  category: EmailCategory | null;
+  confidence: number;
+}
+
+export interface BatchClassificationResult {
+  results: ClassificationResult[];
+  processedCount: number;
+  failedCount: number;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Constants
+// ═══════════════════════════════════════════════════════════════════════════
+
+const CATEGORY_DEFINITIONS: Record<EmailCategory, string> = {
+  Marketing:
+    'Promotional campaigns trying to SELL you something, discount offers, limited-time deals, "act now" language, product launches with purchase CTAs, sponsored content',
+  News:
+    'Newsletters, digests, curated content roundups, industry news, weekly/daily updates, changelogs, release notes - informational content NOT trying to sell',
+  Pitch:
+    'Cold outreach from strangers, sales pitches, partnership requests, recruitment emails, vendor solicitations, "I noticed your company..." style emails',
+  Social:
+    'Social media notifications (LinkedIn, Twitter, Facebook), community forum activity, friend requests, mentions, comments on your posts',
+};
+
+const MAX_BODY_LENGTH = 2000;
+const MAX_BATCH_SIZE = 20;
+const DEFAULT_CONFIDENCE_THRESHOLD = 0.6;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// System Prompt
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildSystemPrompt(): string {
+  const categoryList = Object.entries(CATEGORY_DEFINITIONS)
+    .map(([cat, desc]) => `- ${cat}: ${desc}`)
+    .join('\n');
+
+  return `You are an email classification assistant. Categorize emails ONLY if they clearly fit a category. When in doubt, return null.
+
+Categories:
+${categoryList}
+
+RETURN NULL for these types (do NOT categorize):
+- Receipts, invoices, order confirmations, payment notifications
+- Verification codes, security alerts, password resets, 2FA codes
+- Account notifications (storage full, subscription renewed, etc.)
+- Customer support replies, ticket updates
+- Calendar invites, meeting confirmations
+- Personal emails, direct replies, 1-on-1 correspondence
+- Transactional emails from services you actively use
+
+Classification Rules:
+1. Be STRICT - only categorize if the email clearly fits
+2. Marketing = actively trying to SELL something with promotional language
+3. News = informational digests/newsletters NOT selling anything
+4. Pitch = cold outreach from STRANGERS trying to get your business
+5. Social = notifications from SOCIAL MEDIA platforms specifically
+6. If unsure between categories or if it's transactional, return null
+
+Response: JSON {"category": "Marketing"|"News"|"Pitch"|"Social"|null, "confidence": 0.0-1.0}`;
+}
+
+function buildClassificationPrompt(email: EmailInput): string {
+  const truncatedBody =
+    email.body.length > MAX_BODY_LENGTH
+      ? email.body.substring(0, MAX_BODY_LENGTH) + '...[truncated]'
+      : email.body;
+
+  return `Classify this email:
+
+Sender: ${email.sender}
+Subject: ${email.subject}
+
+Body:
+${truncatedBody}
+
+Respond with JSON: {"category": "Marketing" | "News" | "Pitch" | "Social" | null, "confidence": 0.0-1.0}`;
+}
+
+function buildBatchClassificationPrompt(emails: EmailInput[]): string {
+  const emailDescriptions = emails
+    .map((email, index) => {
+      const truncatedBody =
+        email.body.length > MAX_BODY_LENGTH
+          ? email.body.substring(0, MAX_BODY_LENGTH) + '...[truncated]'
+          : email.body;
+
+      return `--- Email ${index + 1} ---
+Sender: ${email.sender}
+Subject: ${email.subject}
+Body: ${truncatedBody}`;
+    })
+    .join('\n\n');
+
+  return `Classify these ${emails.length} emails:
+
+${emailDescriptions}
+
+Respond with JSON array: [{"category": "Marketing" | "News" | "Pitch" | "Social" | null, "confidence": 0.0-1.0}, ...]
+Provide exactly ${emails.length} results in order.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Classification Functions
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Classify a single email into a category
+ *
+ * @param email - Email content to classify
+ * @returns Classification result with category and confidence
+ */
+export async function classifyEmail(
+  email: EmailInput
+): Promise<ClassificationResult> {
+  try {
+    const systemPrompt = buildSystemPrompt();
+    const classificationPrompt = buildClassificationPrompt(email);
+    const fullPrompt = `${systemPrompt}\n\n${classificationPrompt}`;
+
+    const responseText = await complete(fullPrompt, {
+      temperature: 0.3,
+      maxTokens: 256,
+      jsonMode: true,
+    });
+
+    return parseClassificationResponse(responseText);
+  } catch (error) {
+    console.error('Error classifying email:', error);
+    return { category: null, confidence: 0 };
+  }
+}
+
+/**
+ * Classify multiple emails in a batch for efficiency
+ *
+ * For best performance, batches are processed in chunks of MAX_BATCH_SIZE.
+ * This reduces API calls while maintaining accuracy.
+ *
+ * @param emails - Array of emails to classify
+ * @returns Batch classification results
+ */
+export async function classifyEmailBatch(
+  emails: EmailInput[]
+): Promise<BatchClassificationResult> {
+  if (emails.length === 0) {
+    return { results: [], processedCount: 0, failedCount: 0 };
+  }
+
+  const allResults: ClassificationResult[] = [];
+  let failedCount = 0;
+
+  // Process in chunks
+  for (let i = 0; i < emails.length; i += MAX_BATCH_SIZE) {
+    const chunk = emails.slice(i, i + MAX_BATCH_SIZE);
+    const chunkResults = await processChunk(chunk);
+
+    for (let j = 0; j < chunk.length; j++) {
+      if (chunkResults[j]) {
+        allResults.push(chunkResults[j]);
+      } else {
+        allResults.push({ category: null, confidence: 0 });
+        failedCount++;
+      }
+    }
+  }
+
+  return {
+    results: allResults,
+    processedCount: emails.length - failedCount,
+    failedCount,
+  };
+}
+
+/**
+ * Process a chunk of emails in a single API call
+ */
+async function processChunk(
+  emails: EmailInput[]
+): Promise<ClassificationResult[]> {
+  try {
+    const systemPrompt = buildSystemPrompt();
+    const batchPrompt = buildBatchClassificationPrompt(emails);
+    const fullPrompt = `${systemPrompt}\n\n${batchPrompt}`;
+
+    const responseText = await complete(fullPrompt, {
+      temperature: 0.3,
+      maxTokens: 1024,
+      jsonMode: true,
+    });
+
+    return parseBatchClassificationResponse(responseText, emails.length);
+  } catch (error) {
+    console.error('Error processing email batch:', error);
+    // Fall back to individual classification
+    return await fallbackToIndividualClassification(emails);
+  }
+}
+
+/**
+ * Fall back to classifying emails individually if batch fails
+ */
+async function fallbackToIndividualClassification(
+  emails: EmailInput[]
+): Promise<ClassificationResult[]> {
+  const results: ClassificationResult[] = [];
+
+  for (const email of emails) {
+    try {
+      const result = await classifyEmail(email);
+      results.push(result);
+    } catch {
+      results.push({ category: null, confidence: 0 });
+    }
+  }
+
+  return results;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Response Parsing
+// ═══════════════════════════════════════════════════════════════════════════
+
+function parseClassificationResponse(responseText: string): ClassificationResult {
+  try {
+    const parsed = JSON.parse(responseText);
+    return normalizeResult(parsed);
+  } catch {
+    // Try to extract from malformed JSON
+    return extractFallbackResult(responseText);
+  }
+}
+
+function parseBatchClassificationResponse(
+  responseText: string,
+  expectedCount: number
+): ClassificationResult[] {
+  try {
+    const parsed = JSON.parse(responseText);
+    const results = Array.isArray(parsed) ? parsed : parsed.results || [parsed];
+
+    // Normalize and pad/trim to expected count
+    const normalized = results.map(normalizeResult);
+
+    while (normalized.length < expectedCount) {
+      normalized.push({ category: null, confidence: 0 });
+    }
+
+    return normalized.slice(0, expectedCount);
+  } catch {
+    // Return empty results for all
+    return Array(expectedCount).fill({ category: null, confidence: 0 });
+  }
+}
+
+function normalizeResult(raw: unknown): ClassificationResult {
+  if (!raw || typeof raw !== 'object') {
+    return { category: null, confidence: 0 };
+  }
+
+  const obj = raw as Record<string, unknown>;
+
+  // Validate category
+  const validCategories: EmailCategory[] = ['Marketing', 'News', 'Pitch', 'Social'];
+  let category: EmailCategory | null = null;
+
+  if (typeof obj.category === 'string' && validCategories.includes(obj.category as EmailCategory)) {
+    category = obj.category as EmailCategory;
+  }
+
+  // Validate confidence
+  let confidence = 0;
+  if (typeof obj.confidence === 'number' && obj.confidence >= 0 && obj.confidence <= 1) {
+    confidence = obj.confidence;
+  }
+
+  return { category, confidence };
+}
+
+function extractFallbackResult(responseText: string): ClassificationResult {
+  if (!responseText) {
+    return { category: null, confidence: 0 };
+  }
+
+  try {
+    // Try to find category in the response
+    const categoryMatch = responseText.match(
+      /"category"\s*:\s*"?(Marketing|News|Pitch|Social|null)"?/i
+    );
+    const confidenceMatch = responseText.match(/"confidence"\s*:\s*([\d.]+)/);
+
+    let category: EmailCategory | null = null;
+    if (categoryMatch && categoryMatch[1] && categoryMatch[1].toLowerCase() !== 'null') {
+      const matched = categoryMatch[1];
+      // Normalize case
+      category = (matched.charAt(0).toUpperCase() + matched.slice(1).toLowerCase()) as EmailCategory;
+    }
+
+    let confidence = 0.5;
+    if (confidenceMatch && confidenceMatch[1]) {
+      confidence = Math.min(1, Math.max(0, parseFloat(confidenceMatch[1])));
+    }
+
+    return { category, confidence };
+  } catch {
+    return { category: null, confidence: 0 };
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Utility Functions
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Check if classification result meets confidence threshold
+ */
+export function isConfidentClassification(
+  result: ClassificationResult,
+  threshold: number = DEFAULT_CONFIDENCE_THRESHOLD
+): boolean {
+  return result.category !== null && result.confidence >= threshold;
+}
+
+/**
+ * Get category display name with emoji
+ */
+export function getCategoryDisplay(category: EmailCategory | null): {
+  name: string;
+  emoji: string;
+  color: string;
+} {
+  const displays: Record<
+    EmailCategory,
+    { name: string; emoji: string; color: string }
+  > = {
+    Marketing: { name: 'Marketing', emoji: '📢', color: '#f59e0b' },
+    News: { name: 'News', emoji: '📰', color: '#3b82f6' },
+    Pitch: { name: 'Pitch', emoji: '💼', color: '#8b5cf6' },
+    Social: { name: 'Social', emoji: '👥', color: '#10b981' },
+  };
+
+  if (category && displays[category]) {
+    return displays[category];
+  }
+
+  return { name: 'Uncategorized', emoji: '📧', color: '#6b7280' };
+}
+
+/**
+ * Get all available categories with their definitions
+ */
+export function getCategories(): Array<{
+  category: EmailCategory;
+  definition: string;
+  display: { name: string; emoji: string; color: string };
+}> {
+  return (Object.keys(CATEGORY_DEFINITIONS) as EmailCategory[]).map((category) => ({
+    category,
+    definition: CATEGORY_DEFINITIONS[category],
+    display: getCategoryDisplay(category),
+  }));
+}
