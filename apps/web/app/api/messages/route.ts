@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Rate limiting (using shared limiter)
-    const rateLimitResult = rateLimiters.apiRead.check(session.user.id)
+    const rateLimitResult = await rateLimiters.apiRead.check(session.user.id)
 
     if (!rateLimitResult.allowed) {
       const retryAfter = Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)
@@ -241,7 +241,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Rate limiting for writes (more restrictive, using shared limiter)
-    const rateLimitResult = rateLimiters.apiWrite.check(session.user.id)
+    const rateLimitResult = await rateLimiters.apiWrite.check(session.user.id)
 
     if (!rateLimitResult.allowed) {
       const retryAfter = Math.ceil((rateLimitResult.resetAt - Date.now()) / 1000)

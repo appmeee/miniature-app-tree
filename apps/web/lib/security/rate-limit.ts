@@ -11,10 +11,18 @@ interface RateLimiterOptions {
   windowMs: number;     // Time window in milliseconds
 }
 
+interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  resetAt: number;
+}
+
 const stores = new Map<string, Map<string, RateLimitEntry>>();
+const locks = new Map<string, Map<string, Promise<RateLimitResult>>>();
 
 export class RateLimiter {
   private store: Map<string, RateLimitEntry>;
+  private lockStore: Map<string, Promise<RateLimitResult>>;
   private maxRequests: number;
   private windowMs: number;
 
@@ -27,6 +35,12 @@ export class RateLimiter {
       stores.set(name, new Map());
     }
     this.store = stores.get(name)!;
+
+    // Get or create lock store for this limiter
+    if (!locks.has(name)) {
+      locks.set(name, new Map());
+    }
+    this.lockStore = locks.get(name)!;
 
     // Periodic cleanup of expired entries (every 5 minutes)
     if (typeof setInterval !== 'undefined') {
@@ -44,29 +58,78 @@ export class RateLimiter {
   }
 
   /**
-   * Check if request should be allowed
-   * @param key - Unique identifier (IP, user ID, email, etc.)
-   * @returns Object with allowed status and remaining info
+   * Atomic check-and-increment operation
+   * Performs read, check, and write in a single synchronous block
    */
-  check(key: string): { allowed: boolean; remaining: number; resetAt: number } {
+  private checkAndIncrement(key: string): RateLimitResult {
     const now = Date.now();
     const entry = this.store.get(key);
 
     if (!entry || entry.resetAt < now) {
-      // No entry or expired - create new window
+      // No entry or expired - create new window with count already at 1
       const resetAt = now + this.windowMs;
       this.store.set(key, { count: 1, resetAt });
       return { allowed: true, remaining: this.maxRequests - 1, resetAt };
     }
 
     if (entry.count >= this.maxRequests) {
-      // Rate limited
+      // Rate limited - don't increment
       return { allowed: false, remaining: 0, resetAt: entry.resetAt };
     }
 
-    // Increment and allow
-    entry.count++;
-    return { allowed: true, remaining: this.maxRequests - entry.count, resetAt: entry.resetAt };
+    // Atomically increment and return result
+    // Pre-increment ensures we count this request before returning
+    const newCount = ++entry.count;
+    return {
+      allowed: true,
+      remaining: this.maxRequests - newCount,
+      resetAt: entry.resetAt
+    };
+  }
+
+  /**
+   * Check if request should be allowed (async for mutex support)
+   * Uses a per-key lock to ensure atomic check-and-increment under concurrent requests
+   * @param key - Unique identifier (IP, user ID, email, etc.)
+   * @returns Promise with allowed status and remaining info
+   */
+  async check(key: string): Promise<RateLimitResult> {
+    // Wait for any existing operation on this key to complete
+    const existingLock = this.lockStore.get(key);
+    if (existingLock) {
+      await existingLock;
+    }
+
+    // Create a new lock for this operation
+    let resolve: (result: RateLimitResult) => void;
+    const lockPromise = new Promise<RateLimitResult>((r) => {
+      resolve = r;
+    });
+    this.lockStore.set(key, lockPromise);
+
+    try {
+      // Perform atomic check-and-increment
+      const result = this.checkAndIncrement(key);
+      resolve!(result);
+      return result;
+    } finally {
+      // Clean up lock after operation completes
+      // Use queueMicrotask to ensure waiting callers see the result first
+      queueMicrotask(() => {
+        if (this.lockStore.get(key) === lockPromise) {
+          this.lockStore.delete(key);
+        }
+      });
+    }
+  }
+
+  /**
+   * Synchronous check - use only when you're certain there's no concurrent access
+   * @param key - Unique identifier (IP, user ID, email, etc.)
+   * @returns Object with allowed status and remaining info
+   */
+  checkSync(key: string): RateLimitResult {
+    return this.checkAndIncrement(key);
   }
 
   /**
@@ -156,16 +219,35 @@ export function getClientIP(request: Request): string {
 }
 
 /**
- * Check rate limit and return response if exceeded
+ * Check rate limit and return response if exceeded (async for atomic operations)
+ * @returns Promise with Response if rate limited, null if allowed
+ */
+export async function checkRateLimit(
+  request: Request,
+  limiter: RateLimiter = rateLimiters.api,
+  identifier?: string
+): Promise<Response | null> {
+  const key = identifier || getClientIP(request);
+  const result = await limiter.check(key);
+
+  if (!result.allowed) {
+    return rateLimitResponse(result.resetAt);
+  }
+
+  return null;
+}
+
+/**
+ * Synchronous check rate limit - use only when certain there's no concurrent access
  * @returns Response if rate limited, null if allowed
  */
-export function checkRateLimit(
+export function checkRateLimitSync(
   request: Request,
   limiter: RateLimiter = rateLimiters.api,
   identifier?: string
 ): Response | null {
   const key = identifier || getClientIP(request);
-  const result = limiter.check(key);
+  const result = limiter.checkSync(key);
 
   if (!result.allowed) {
     return rateLimitResponse(result.resetAt);

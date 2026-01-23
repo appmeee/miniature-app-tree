@@ -45,6 +45,7 @@ export interface AICompletionResult {
 // Lazy-loaded clients to reduce bundle size
 // Note: Ollama uses native fetch API in generateWithOllama, not OpenAI SDK
 let openaiClient: OpenAI | null = null;
+let geminiClient: import('@google/generative-ai').GoogleGenerativeAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
 
 // Ollama availability cache (30-second TTL)
@@ -152,16 +153,30 @@ function getOpenAIClient(): OpenAI | null {
 }
 
 /**
- * Get Gemini model (lazy-loaded)
+ * Get Gemini client (lazy-loaded singleton)
  */
-async function getGeminiModel(): Promise<import('@google/generative-ai').GenerativeModel | null> {
+async function getGeminiClient(): Promise<import('@google/generative-ai').GoogleGenerativeAI | null> {
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
   if (!apiKey) return null;
-  if (geminiModel) return geminiModel;
+  if (geminiClient) return geminiClient;
 
   const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const genAI = new GoogleGenerativeAI(apiKey);
-  geminiModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  geminiClient = new GoogleGenerativeAI(apiKey);
+
+  return geminiClient;
+}
+
+/**
+ * Get Gemini model (lazy-loaded singleton)
+ * Uses cached client and model instances to avoid re-creation on each request
+ */
+async function getGeminiModel(): Promise<import('@google/generative-ai').GenerativeModel | null> {
+  if (geminiModel) return geminiModel;
+
+  const client = await getGeminiClient();
+  if (!client) return null;
+
+  geminiModel = client.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
   return geminiModel;
 }
