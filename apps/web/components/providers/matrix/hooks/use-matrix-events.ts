@@ -12,6 +12,7 @@ import { useCallback, useRef } from 'react';
 import { detectBridgeType } from '../utils/bridge-detection';
 import { syncMessageToPrisma } from '../utils/sync';
 import { verifyAndSignDevice, isAuthError } from '../helpers/crypto-helpers';
+import { getKeyRequestHelper } from '../helpers/key-request-helper';
 import type { MatrixClient, Room } from '../types';
 
 export interface MessageNotification {
@@ -400,6 +401,64 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
       console.log(`[Matrix ToDevice] Received:`, { type: eventType, sender });
     });
 
+    // Initialize key request helper for decryption failure recovery
+    const keyRequestHelper = getKeyRequestHelper();
+    keyRequestHelper.initialize(client, async (decryptedEvent) => {
+      // Callback when a previously failed event is decrypted
+      const content = decryptedEvent.getContent?.();
+      const eventId = decryptedEvent.getId?.();
+      const roomId = decryptedEvent.getRoomId?.();
+      const sender = decryptedEvent.getSender?.();
+
+      if (!content?.body || !eventId) return;
+
+      const room = client.getRoom(roomId);
+      const members = room?.getJoinedMembers?.() || [];
+
+      try {
+        await syncMessageToPrisma({
+          matrixEventId: eventId,
+          matrixRoomId: roomId,
+          sender,
+          senderDisplayName: room?.getMember(sender)?.name,
+          content: content.body,
+          htmlContent: content.formatted_body,
+          timestamp: decryptedEvent.getTs?.() || Date.now(),
+          isEncrypted: true,
+          eventType: 'm.room.encrypted',
+          direction: sender === client.getUserId() ? 'OUTBOUND' : 'INBOUND',
+        }, {
+          matrixRoomId: roomId,
+          name: room?.name,
+          isDirect: room?.getJoinedMemberCount?.() === 2,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          members: members.map((m: any) => ({
+            userId: m.userId,
+            displayName: m.name,
+          })),
+        });
+        console.log('[Matrix Crypto] Synced previously failed message after key arrival:', eventId?.substring(0, 20) + '...');
+      } catch (err) {
+        console.error('[Matrix Crypto] Failed to sync recovered message:', err);
+      }
+    });
+
+    // Handle room key events (when keys arrive from other devices/bridges)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    client.on(sdk.ClientEvent.ToDeviceEvent, async (event: any) => {
+      const eventType = event.getType?.();
+      if (eventType === 'm.room_key' || eventType === 'm.forwarded_room_key') {
+        const content = event.getContent?.();
+        const sessionId = content?.session_id;
+        const roomId = content?.room_id;
+        if (sessionId && roomId) {
+          console.log('[Matrix Crypto] Room key received:', { sessionId: sessionId.substring(0, 20) + '...', roomId: roomId.substring(0, 20) + '...' });
+          // Notify key request helper to retry failed decryptions
+          await keyRequestHelper.onRoomKeyReceived(sessionId, roomId);
+        }
+      }
+    });
+
     // Handle decryption events
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     client.on(sdk.MatrixEventEvent.Decrypted, async (event: any) => {
@@ -413,6 +472,8 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
           if (decryptionFailuresRef.current.size <= 5) {
             console.log('[Matrix Crypto] Decryption failed:', { eventId, roomId, sender });
           }
+          // Queue for key request and retry
+          await keyRequestHelper.handleDecryptionFailure(event);
         }
         return;
       }
