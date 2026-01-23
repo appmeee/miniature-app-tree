@@ -163,18 +163,57 @@ export function createUiaCallback(
 }
 
 /**
+ * Discover bridge bots from rooms the user is in
+ * Bridge bots typically follow naming patterns like @discordbot:server or @whatsappbot:server
+ */
+export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[] {
+  const bridgeBotPatterns = [
+    /^@(whatsapp|discord|slack|signal|telegram|imessage|gmessages|gvoice|linkedin)bot:/i,
+    /^@mautrix-/i,  // Mautrix bridge bots
+    /^@heisenbridge:/i,  // IRC bridge
+  ];
+
+  const discoveredBots = new Set<string>();
+  const rooms = matrixClient.getRooms?.() || [];
+
+  for (const room of rooms) {
+    const members = room.getJoinedMembers?.() || [];
+    for (const member of members) {
+      const userId = member.userId;
+      if (bridgeBotPatterns.some(pattern => pattern.test(userId))) {
+        discoveredBots.add(userId);
+      }
+    }
+  }
+
+  if (discoveredBots.size > 0) {
+    log.log(' Discovered bridge bots from rooms:', Array.from(discoveredBots));
+  }
+
+  return Array.from(discoveredBots);
+}
+
+/**
  * Trust bridge bot devices so encryption keys are shared with them
  * This is necessary because bridge bots are separate Matrix users
  * and need to receive Megolm session keys to decrypt messages
+ *
+ * For mautrix bridges with trust: cross-signed-tofu:
+ * - Our device needs to be cross-signed for bridges to share keys WITH US
+ * - We need to trust bridge devices for us to share keys WITH THEM
  */
 export async function trustBridgeBotDevices(
   matrixClient: MatrixClient,
   crypto: CryptoApi,
   bridgeBotUserIds: string[]
 ): Promise<void> {
-  log.log(' Trusting bridge bot devices for:', bridgeBotUserIds);
+  // Also discover bridge bots from rooms (in case some are missing from config)
+  const discoveredBots = discoverBridgeBotsFromRooms(matrixClient);
+  const allBotIds = [...new Set([...bridgeBotUserIds, ...discoveredBots])];
 
-  for (const botUserId of bridgeBotUserIds) {
+  log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
+
+  for (const botUserId of allBotIds) {
     try {
       // Get the bot's devices
       const deviceInfo = await crypto.getUserDeviceInfo([botUserId], true);
@@ -205,7 +244,8 @@ export async function trustBridgeBotDevices(
           console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
 
           // Use setDeviceVerified to locally trust the device
-          await crypto.setDeviceVerified(botUserId, deviceId, true);
+          // Note: Newer SDK versions only take 2 arguments
+          await crypto.setDeviceVerified(botUserId, deviceId);
 
           // Verify it worked
           const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);

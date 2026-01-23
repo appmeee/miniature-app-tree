@@ -252,12 +252,38 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         (window as any).__MATRIX_CLIENT__ = matrixClient;
       }
 
-      // Trust bridge bots after client is started (devices can be fetched)
-      // Run in background - don't block initialization
+      // Trust bridge bots BEFORE processing messages (critical for E2E encryption)
+      // This must complete before encrypted messages arrive from bridges
       if (cryptoResult.isCryptoEnabled) {
-        trustBridgeBots(matrixClient).catch(err => {
+        try {
+          // Verify our device is cross-signed first (required for mautrix cross-signed-tofu)
+          const crypto = matrixClient.getCrypto();
+          if (crypto) {
+            const deviceId = matrixClient.getDeviceId();
+            const userId = matrixClient.getSafeUserId();
+            if (deviceId) {
+              const verificationStatus = await crypto.getDeviceVerificationStatus(userId, deviceId);
+              if (!verificationStatus?.crossSigningVerified) {
+                log.warn(' Our device is NOT cross-signed - bridges may not share keys with us');
+                log.log(' Attempting to cross-sign our device...');
+                try {
+                  await crypto.crossSignDevice(deviceId);
+                  log.log(' Device cross-signed successfully ✓');
+                } catch (crossSignErr) {
+                  log.warn(' Failed to cross-sign device:', (crossSignErr as Error)?.message);
+                }
+              } else {
+                log.log(' Our device is cross-signed ✓');
+              }
+            }
+          }
+
+          // Now trust the bridge bot devices
+          await trustBridgeBots(matrixClient);
+        } catch (err) {
           log.warn(' Failed to trust bridge bots:', err);
-        });
+          // Non-fatal - continue but encryption may not work properly
+        }
       }
 
       log.log(' Client initialized with E2E encryption');
