@@ -35,7 +35,7 @@ function extractVariables(content: string): string[] {
  */
 export async function POST(request: NextRequest) {
   // Rate limiting
-  const rateLimitResponse = checkRateLimit(request);
+  const rateLimitResponse = await checkRateLimit(request);
   if (rateLimitResponse) return rateLimitResponse;
 
   try {

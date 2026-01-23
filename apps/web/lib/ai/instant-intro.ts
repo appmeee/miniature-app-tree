@@ -7,6 +7,7 @@
 
 import { prisma } from '@/lib/db/prisma';
 import { complete } from './provider';
+import { getCachedInstantIntroPrompt } from './system-prompt-cache';
 
 /**
  * Contact information for generating intros
@@ -211,20 +212,24 @@ export class InstantIntroService {
    * Get the system prompt for intro generation
    */
   private getSystemPrompt(options: IntroGenerationOptions): string {
-    const toneDescriptions = {
-      professional: 'professional, clear, and business-appropriate',
-      friendly: 'warm, approachable, and personable',
-      casual: 'relaxed, conversational, and informal',
-      formal: 'formal, respectful, and properly structured',
-    };
+    // Use cached system prompt based on tone
+    const tone = options.tone || 'professional';
 
-    return `You are an expert at writing professional introduction emails that connect people effectively.
+    return getCachedInstantIntroPrompt(tone, () => {
+      const toneDescriptions = {
+        professional: 'professional, clear, and business-appropriate',
+        friendly: 'warm, approachable, and personable',
+        casual: 'relaxed, conversational, and informal',
+        formal: 'formal, respectful, and properly structured',
+      };
+
+      return `You are an expert at writing professional introduction emails that connect people effectively.
 
 Generate an introduction email that:
 1. Has a clear, descriptive subject line (format: "Intro: [Name1] <> [Name2]")
 2. Briefly introduces both people and why they should connect
 3. Provides a specific reason or common ground for the introduction
-4. Is ${toneDescriptions[options.tone || 'professional']}
+4. Is ${toneDescriptions[tone]}
 5. Ends with a warm handoff letting them take it from there
 
 Structure the email as:
@@ -251,6 +256,7 @@ Guidelines:
 - If you lack specific information, use general but accurate language
 - Include placeholders like [specific topic] if the introducer should add details
 - Sign off with the sender's name if provided, otherwise use "[Your name]"`;
+    });
   }
 
   /**

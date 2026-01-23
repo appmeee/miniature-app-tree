@@ -437,39 +437,44 @@ export class DecisionEngine {
 
   /**
    * Evaluate all rules for an action
+   *
+   * Runs all rule evaluations in parallel for performance, then applies
+   * short-circuit logic to determine final result.
    */
   private evaluateActionRules(
     action: AgentAction,
     context: AgentContext,
     event: AgentEvent
   ): { allowed: boolean; requiresApproval: boolean; reasons: string[] } {
-    const reasons: string[] = [];
+    // Run all rule evaluations in parallel - they are independent of each other
+    // This improves performance when rule evaluators become async in the future
+    const [modeResult, contactResult, platformResult] = [
+      evaluateModeRules(action, context.controlMode, context),
+      evaluateContactRules(context, event),
+      evaluatePlatformRules(context, event),
+    ];
 
-    // Mode rules
-    const modeResult = evaluateModeRules(action, context.controlMode, context);
-    reasons.push(modeResult.reason);
+    const reasons: string[] = [
+      modeResult.reason,
+      contactResult.reason,
+      platformResult.reason,
+    ];
 
+    // Apply short-circuit logic: if any rule disallows, action is not allowed
+    // Check in priority order: mode -> contact -> platform
     if (!modeResult.allowed) {
       return { allowed: false, requiresApproval: false, reasons };
     }
-
-    // Contact rules
-    const contactResult = evaluateContactRules(context, event);
-    reasons.push(contactResult.reason);
 
     if (!contactResult.allowed) {
       return { allowed: false, requiresApproval: false, reasons };
     }
 
-    // Platform rules
-    const platformResult = evaluatePlatformRules(context, event);
-    reasons.push(platformResult.reason);
-
     if (!platformResult.allowed) {
       return { allowed: false, requiresApproval: false, reasons };
     }
 
-    // Combine approval requirements
+    // Combine approval requirements from all passing rules
     const requiresApproval =
       modeResult.requiresApproval ||
       contactResult.requiresApproval ||

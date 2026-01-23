@@ -336,88 +336,124 @@ export class AuditLogger {
     }
   }
 
-  // Convenience methods
-  async logInfo(action: AuditLogAction, message: string, metadata?: Record<string, unknown>) {
-    await this.log({ action, level: 'INFO', message, metadata });
-  }
-
-  async logWarning(action: AuditLogAction, message: string, metadata?: Record<string, unknown>) {
-    await this.log({ action, level: 'WARNING', message, metadata });
-  }
-
-  async logError(action: AuditLogAction, message: string, error?: Error, metadata?: Record<string, unknown>) {
-    await this.log({ action, level: 'ERROR', message, error, metadata });
-  }
-
-  async logSecurity(action: AuditLogAction, message: string, metadata?: Record<string, unknown>) {
-    await this.log({ action, level: 'SECURITY', message, metadata });
-  }
-
-  async logCritical(action: AuditLogAction, message: string, error?: Error, metadata?: Record<string, unknown>) {
-    await this.log({ action, level: 'CRITICAL', message, error, metadata });
-  }
-
-  // Domain-specific logging methods
-  async logLogin(userId: string, success: boolean, metadata?: Record<string, unknown>) {
-    if (success) {
-      await this.log({
-        userId,
-        action: 'USER_LOGIN',
-        level: 'INFO',
-        message: 'User logged in successfully',
-        metadata,
-      });
-    } else {
-      await this.log({
-        action: 'USER_LOGIN',
-        level: 'WARNING',
-        message: 'Failed login attempt',
-        metadata,
-        riskScore: 30,
-        riskFactors: ['failed_login'],
-      });
+  // Convenience methods - all wrapped in try-catch to prevent audit failures from crashing main flow
+  async logInfo(action: AuditLogAction, message: string, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({ action, level: 'INFO', message, metadata });
+    } catch (error) {
+      console.error('[AuditLogger.logInfo] Failed:', error);
     }
   }
 
-  async logLogout(userId: string, reason?: string) {
-    await this.log({
-      userId,
-      action: 'USER_LOGOUT',
-      level: 'INFO',
-      message: reason ? `User logged out: ${reason}` : 'User logged out',
-      metadata: reason ? { reason } : undefined,
-    });
-  }
-
-  async logChannelConnection(userId: string, channelType: string, success: boolean, error?: Error) {
-    if (success) {
-      await this.log({
-        userId,
-        action: 'CHANNEL_CONNECTED',
-        level: 'INFO',
-        message: `${channelType} channel connected`,
-        metadata: { channelType },
-      });
-    } else {
-      await this.log({
-        userId,
-        action: 'CHANNEL_ERROR',
-        level: 'ERROR',
-        message: `Failed to connect ${channelType} channel`,
-        error,
-        metadata: { channelType },
-      });
+  async logWarning(action: AuditLogAction, message: string, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({ action, level: 'WARNING', message, metadata });
+    } catch (error) {
+      console.error('[AuditLogger.logWarning] Failed:', error);
     }
   }
 
-  async logChannelDisconnected(userId: string, channelType: string) {
-    await this.log({
-      userId,
-      action: 'CHANNEL_DISCONNECTED',
-      level: 'INFO',
-      message: `${channelType} channel disconnected`,
-      metadata: { channelType },
-    });
+  async logError(action: AuditLogAction, message: string, error?: Error, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({ action, level: 'ERROR', message, error, metadata });
+    } catch (err) {
+      console.error('[AuditLogger.logError] Failed:', err);
+    }
+  }
+
+  async logSecurity(action: AuditLogAction, message: string, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({ action, level: 'SECURITY', message, metadata });
+    } catch (error) {
+      console.error('[AuditLogger.logSecurity] Failed:', error);
+    }
+  }
+
+  async logCritical(action: AuditLogAction, message: string, error?: Error, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({ action, level: 'CRITICAL', message, error, metadata });
+    } catch (err) {
+      console.error('[AuditLogger.logCritical] Failed:', err);
+    }
+  }
+
+  // Domain-specific logging methods - all wrapped in try-catch to prevent audit failures from crashing main flow
+  async logLogin(userId: string, success: boolean, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      if (success) {
+        await this.log({
+          userId,
+          action: 'USER_LOGIN',
+          level: 'INFO',
+          message: 'User logged in successfully',
+          metadata,
+        });
+      } else {
+        await this.log({
+          action: 'USER_LOGIN',
+          level: 'WARNING',
+          message: 'Failed login attempt',
+          metadata,
+          riskScore: 30,
+          riskFactors: ['failed_login'],
+        });
+      }
+    } catch (error) {
+      console.error('[AuditLogger.logLogin] Failed:', error);
+    }
+  }
+
+  async logLogout(userId: string, reason?: string): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'USER_LOGOUT',
+        level: 'INFO',
+        message: reason ? `User logged out: ${reason}` : 'User logged out',
+        metadata: reason ? { reason } : undefined,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logLogout] Failed:', error);
+    }
+  }
+
+  async logChannelConnection(userId: string, channelType: string, success: boolean, error?: Error): Promise<void> {
+    try {
+      if (success) {
+        await this.log({
+          userId,
+          action: 'CHANNEL_CONNECTED',
+          level: 'INFO',
+          message: `${channelType} channel connected`,
+          metadata: { channelType },
+        });
+      } else {
+        await this.log({
+          userId,
+          action: 'CHANNEL_ERROR',
+          level: 'ERROR',
+          message: `Failed to connect ${channelType} channel`,
+          error,
+          metadata: { channelType },
+        });
+      }
+    } catch (err) {
+      console.error('[AuditLogger.logChannelConnection] Failed:', err);
+    }
+  }
+
+  async logChannelDisconnected(userId: string, channelType: string): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'CHANNEL_DISCONNECTED',
+        level: 'INFO',
+        message: `${channelType} channel disconnected`,
+        metadata: { channelType },
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logChannelDisconnected] Failed:', error);
+    }
   }
 
   async logMessageActivity(
@@ -425,16 +461,20 @@ export class AuditLogger {
     action: 'MESSAGE_SENT' | 'MESSAGE_RECEIVED' | 'MESSAGE_DELETED',
     messageId: string,
     channelType: string
-  ) {
-    await this.log({
-      userId,
-      action,
-      level: 'INFO',
-      resource: 'message',
-      resourceId: messageId,
-      message: `Message ${action.split('_')[1].toLowerCase()} via ${channelType}`,
-      metadata: { channelType },
-    });
+  ): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action,
+        level: 'INFO',
+        resource: 'message',
+        resourceId: messageId,
+        message: `Message ${action.split('_')[1].toLowerCase()} via ${channelType}`,
+        metadata: { channelType },
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logMessageActivity] Failed:', error);
+    }
   }
 
   async logSmartReplyActivity(
@@ -442,68 +482,88 @@ export class AuditLogger {
     action: 'SMART_REPLY_GENERATED' | 'SMART_REPLY_USED',
     messageId: string,
     metadata?: Record<string, unknown>
-  ) {
-    await this.log({
-      userId,
-      action,
-      level: 'INFO',
-      resource: 'message',
-      resourceId: messageId,
-      message: action === 'SMART_REPLY_GENERATED'
-        ? 'Smart reply suggestions generated'
-        : 'Smart reply suggestion used',
-      metadata,
-    });
+  ): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action,
+        level: 'INFO',
+        resource: 'message',
+        resourceId: messageId,
+        message: action === 'SMART_REPLY_GENERATED'
+          ? 'Smart reply suggestions generated'
+          : 'Smart reply suggestion used',
+        metadata,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logSmartReplyActivity] Failed:', error);
+    }
   }
 
-  async logDataExport(userId: string, exportType: string, recordCount: number) {
-    await this.log({
-      userId,
-      action: 'DATA_EXPORT',
-      level: 'INFO',
-      message: `User exported ${recordCount} ${exportType} records`,
-      metadata: { exportType, recordCount },
-      riskScore: 20,
-      riskFactors: ['data_export'],
-    });
+  async logDataExport(userId: string, exportType: string, recordCount: number): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'DATA_EXPORT',
+        level: 'INFO',
+        message: `User exported ${recordCount} ${exportType} records`,
+        metadata: { exportType, recordCount },
+        riskScore: 20,
+        riskFactors: ['data_export'],
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logDataExport] Failed:', error);
+    }
   }
 
-  async logSettingsChanged(userId: string, setting: string, oldValue?: unknown, newValue?: unknown) {
-    await this.log({
-      userId,
-      action: 'SETTINGS_CHANGED',
-      level: 'INFO',
-      message: `User changed setting: ${setting}`,
-      metadata: {
-        setting,
-        oldValue: typeof oldValue === 'string' && oldValue.length > 100 ? '[TRUNCATED]' : oldValue,
-        newValue: typeof newValue === 'string' && newValue.length > 100 ? '[TRUNCATED]' : newValue,
-      },
-    });
+  async logSettingsChanged(userId: string, setting: string, oldValue?: unknown, newValue?: unknown): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'SETTINGS_CHANGED',
+        level: 'INFO',
+        message: `User changed setting: ${setting}`,
+        metadata: {
+          setting,
+          oldValue: typeof oldValue === 'string' && oldValue.length > 100 ? '[TRUNCATED]' : oldValue,
+          newValue: typeof newValue === 'string' && newValue.length > 100 ? '[TRUNCATED]' : newValue,
+        },
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logSettingsChanged] Failed:', error);
+    }
   }
 
-  async logSuspiciousActivity(activity: string, userId?: string, metadata?: Record<string, unknown>) {
-    await this.log({
-      userId,
-      action: 'SUSPICIOUS_ACTIVITY',
-      level: 'SECURITY',
-      message: `Suspicious activity: ${activity}`,
-      metadata,
-      riskScore: 50,
-      riskFactors: ['suspicious_activity'],
-    });
+  async logSuspiciousActivity(activity: string, userId?: string, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'SUSPICIOUS_ACTIVITY',
+        level: 'SECURITY',
+        message: `Suspicious activity: ${activity}`,
+        metadata,
+        riskScore: 50,
+        riskFactors: ['suspicious_activity'],
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logSuspiciousActivity] Failed:', error);
+    }
   }
 
-  async logRateLimitExceeded(endpoint: string, userId?: string, metadata?: Record<string, unknown>) {
-    await this.log({
-      userId,
-      action: 'RATE_LIMIT_EXCEEDED',
-      level: 'WARNING',
-      message: `Rate limit exceeded: ${endpoint}`,
-      metadata: { endpoint, ...metadata },
-      riskScore: 25,
-      riskFactors: ['rate_limited'],
-    });
+  async logRateLimitExceeded(endpoint: string, userId?: string, metadata?: Record<string, unknown>): Promise<void> {
+    try {
+      await this.log({
+        userId,
+        action: 'RATE_LIMIT_EXCEEDED',
+        level: 'WARNING',
+        message: `Rate limit exceeded: ${endpoint}`,
+        metadata: { endpoint, ...metadata },
+        riskScore: 25,
+        riskFactors: ['rate_limited'],
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logRateLimitExceeded] Failed:', error);
+    }
   }
 
   async logApiRequest(
@@ -513,107 +573,157 @@ export class AuditLogger {
     statusCode: number,
     duration: number,
     metadata?: Record<string, unknown>
-  ) {
-    const level: AuditLogLevel = statusCode >= 500 ? 'ERROR' : statusCode >= 400 ? 'WARNING' : 'INFO';
-    await this.log({
-      userId,
-      action: 'API_REQUEST',
-      level,
-      method,
-      path,
-      statusCode,
-      duration,
-      message: `${method} ${path} - ${statusCode} (${duration}ms)`,
-      metadata,
-    });
+  ): Promise<void> {
+    try {
+      const level: AuditLogLevel = statusCode >= 500 ? 'ERROR' : statusCode >= 400 ? 'WARNING' : 'INFO';
+      await this.log({
+        userId,
+        action: 'API_REQUEST',
+        level,
+        method,
+        path,
+        statusCode,
+        duration,
+        message: `${method} ${path} - ${statusCode} (${duration}ms)`,
+        metadata,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.logApiRequest] Failed:', error);
+    }
   }
 
-  // Query methods
+  // Query methods - wrapped in try-catch to prevent failures from crashing the application
+  // These return empty arrays on failure to maintain consistent return types
   async getUserLogs(userId: string, limit = 100) {
-    return prisma.auditLog.findMany({
-      where: { userId },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: { userId },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getUserLogs] Failed:', error);
+      return [];
+    }
   }
 
   async getSecurityLogs(limit = 100) {
-    return prisma.auditLog.findMany({
-      where: {
-        OR: [
-          { level: 'SECURITY' },
-          { level: 'CRITICAL' },
-          { action: 'SUSPICIOUS_ACTIVITY' },
-          { riskScore: { gte: 50 } },
-        ],
-      },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: {
+          OR: [
+            { level: 'SECURITY' },
+            { level: 'CRITICAL' },
+            { action: 'SUSPICIOUS_ACTIVITY' },
+            { riskScore: { gte: 50 } },
+          ],
+        },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getSecurityLogs] Failed:', error);
+      return [];
+    }
   }
 
   async getHighRiskLogs(minRiskScore = 30, limit = 100) {
-    return prisma.auditLog.findMany({
-      where: {
-        riskScore: { gte: minRiskScore },
-      },
-      orderBy: [{ riskScore: 'desc' }, { timestamp: 'desc' }],
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: {
+          riskScore: { gte: minRiskScore },
+        },
+        orderBy: [{ riskScore: 'desc' }, { timestamp: 'desc' }],
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getHighRiskLogs] Failed:', error);
+      return [];
+    }
   }
 
   async getErrorLogs(limit = 100) {
-    return prisma.auditLog.findMany({
-      where: { level: 'ERROR' },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: { level: 'ERROR' },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getErrorLogs] Failed:', error);
+      return [];
+    }
   }
 
   async getLogsBySession(sessionId: string, limit = 500) {
-    return prisma.auditLog.findMany({
-      where: { sessionId },
-      orderBy: { timestamp: 'asc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: { sessionId },
+        orderBy: { timestamp: 'asc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getLogsBySession] Failed:', error);
+      return [];
+    }
   }
 
   async getLogsByCorrelation(correlationId: string, limit = 100) {
-    return prisma.auditLog.findMany({
-      where: { correlationId },
-      orderBy: { timestamp: 'asc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: { correlationId },
+        orderBy: { timestamp: 'asc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getLogsByCorrelation] Failed:', error);
+      return [];
+    }
   }
 
   async getLogsByCountry(country: string, limit = 100) {
-    return prisma.auditLog.findMany({
-      where: { country },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: { country },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getLogsByCountry] Failed:', error);
+      return [];
+    }
   }
 
   async getRecentActivity(hours = 24, limit = 500) {
-    const since = new Date();
-    since.setHours(since.getHours() - hours);
+    try {
+      const since = new Date();
+      since.setHours(since.getHours() - hours);
 
-    return prisma.auditLog.findMany({
-      where: { timestamp: { gte: since } },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+      return await prisma.auditLog.findMany({
+        where: { timestamp: { gte: since } },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getRecentActivity] Failed:', error);
+      return [];
+    }
   }
 
   async getLogsByResource(resource: string, resourceId?: string, limit = 100) {
-    return prisma.auditLog.findMany({
-      where: {
-        resource,
-        ...(resourceId && { resourceId }),
-      },
-      orderBy: { timestamp: 'desc' },
-      take: limit,
-    });
+    try {
+      return await prisma.auditLog.findMany({
+        where: {
+          resource,
+          ...(resourceId && { resourceId }),
+        },
+        orderBy: { timestamp: 'desc' },
+        take: limit,
+      });
+    } catch (error) {
+      console.error('[AuditLogger.getLogsByResource] Failed:', error);
+      return [];
+    }
   }
 }
 

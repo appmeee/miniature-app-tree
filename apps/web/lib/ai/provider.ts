@@ -45,20 +45,95 @@ export interface AICompletionResult {
 // Lazy-loaded clients to reduce bundle size
 // Note: Ollama uses native fetch API in generateWithOllama, not OpenAI SDK
 let openaiClient: OpenAI | null = null;
+let geminiClient: import('@google/generative-ai').GoogleGenerativeAI | null = null;
 let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
+
+// Ollama availability cache (30-second TTL)
+let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null = null;
+const OLLAMA_CACHE_TTL_MS = 30000;
+
+// Retry configuration
+const MAX_RETRIES = 2;
+const INITIAL_RETRY_DELAY_MS = 1000;
+
+/**
+ * Check if an error is retryable (transient network/rate limit issues)
+ */
+function isRetryableError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+
+  const message = error.message.toLowerCase();
+
+  // Rate limit errors
+  if (message.includes('rate limit') || message.includes('429')) return true;
+
+  // Network errors
+  if (message.includes('network') || message.includes('timeout') || message.includes('econnreset')) return true;
+
+  // Server errors (5xx)
+  if (message.includes('500') || message.includes('502') || message.includes('503') || message.includes('504')) return true;
+
+  // Specific provider transient errors
+  if (message.includes('overloaded') || message.includes('capacity')) return true;
+
+  return false;
+}
+
+/**
+ * Retry a function with exponential backoff
+ */
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  provider: string,
+  maxRetries: number = MAX_RETRIES
+): Promise<T> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      // Don't retry non-retryable errors or on last attempt
+      if (!isRetryableError(error) || attempt === maxRetries) {
+        throw lastError;
+      }
+
+      // Exponential backoff: 1s, 2s, 4s...
+      const delay = INITIAL_RETRY_DELAY_MS * Math.pow(2, attempt);
+      console.log(`[AI Provider] ${provider} attempt ${attempt + 1} failed, retrying in ${delay}ms:`, lastError.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+
+  throw lastError || new Error('Retry failed');
+}
 
 /**
  * Check if Ollama is available by testing the connection
+ * Results are cached for 30 seconds to avoid repeated network requests
  */
 async function isOllamaAvailable(): Promise<boolean> {
+  // Return cached result if still valid
+  if (
+    ollamaAvailabilityCache &&
+    Date.now() - ollamaAvailabilityCache.timestamp < OLLAMA_CACHE_TTL_MS
+  ) {
+    return ollamaAvailabilityCache.available;
+  }
+
   const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
   try {
     const response = await fetch(baseUrl.replace('/v1', '/api/tags'), {
       method: 'GET',
       signal: AbortSignal.timeout(2000), // 2 second timeout
     });
-    return response.ok;
+    const available = response.ok;
+    ollamaAvailabilityCache = { available, timestamp: Date.now() };
+    return available;
   } catch {
+    ollamaAvailabilityCache = { available: false, timestamp: Date.now() };
     return false;
   }
 }
@@ -78,25 +153,43 @@ function getOpenAIClient(): OpenAI | null {
 }
 
 /**
- * Get Gemini model (lazy-loaded)
+ * Get Gemini client (lazy-loaded singleton)
  */
-async function getGeminiModel(): Promise<import('@google/generative-ai').GenerativeModel | null> {
+async function getGeminiClient(): Promise<import('@google/generative-ai').GoogleGenerativeAI | null> {
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
   if (!apiKey) return null;
-  if (geminiModel) return geminiModel;
+  if (geminiClient) return geminiClient;
 
   const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const genAI = new GoogleGenerativeAI(apiKey);
-  geminiModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  geminiClient = new GoogleGenerativeAI(apiKey);
+
+  return geminiClient;
+}
+
+/**
+ * Get Gemini model (lazy-loaded singleton)
+ * Uses cached client and model instances to avoid re-creation on each request
+ */
+async function getGeminiModel(): Promise<import('@google/generative-ai').GenerativeModel | null> {
+  if (geminiModel) return geminiModel;
+
+  const client = await getGeminiClient();
+  if (!client) return null;
+
+  geminiModel = client.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
   return geminiModel;
 }
+
+// Ollama generation timeout (120 seconds)
+const OLLAMA_GENERATION_TIMEOUT_MS = 120000;
 
 /**
  * Generate completion using Ollama
  *
  * Uses native Ollama API to handle models with "thinking" mode (qwen3-vl)
  * that put their response in a separate field.
+ * Includes 120-second timeout to prevent indefinite hangs.
  */
 async function generateWithOllama(
   prompt: string,
@@ -106,39 +199,55 @@ async function generateWithOllama(
   const ollamaUrl = baseUrl.replace('/v1', '');
   const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
 
-  // Use native Ollama API to access thinking field for reasoning models
-  const response = await fetch(`${ollamaUrl}/api/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      prompt,
-      stream: false,
-      options: {
-        temperature: options.temperature ?? 0.7,
-        num_predict: options.maxTokens ?? 2048,
-      },
-      ...(options.jsonMode && { format: 'json' }),
-    }),
-  });
+  // Create abort controller for timeout
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, OLLAMA_GENERATION_TIMEOUT_MS);
 
-  if (!response.ok) {
-    throw new Error(`Ollama request failed: ${response.statusText}`);
+  try {
+    // Use native Ollama API to access thinking field for reasoning models
+    const response = await fetch(`${ollamaUrl}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        prompt,
+        stream: false,
+        options: {
+          temperature: options.temperature ?? 0.7,
+          num_predict: options.maxTokens ?? 2048,
+        },
+        ...(options.jsonMode && { format: 'json' }),
+      }),
+      signal: abortController.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Ollama request failed: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // qwen3-vl and other thinking models put response in "thinking" field
+    // Check both fields to handle different model behaviors
+    const content = data.response || data.thinking || '';
+
+    console.log(`[AI Provider] Ollama response (model: ${model}):`, {
+      hasResponse: !!data.response,
+      hasThinking: !!data.thinking,
+      contentLength: content.length,
+    });
+
+    return content;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(`Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data = await response.json();
-
-  // qwen3-vl and other thinking models put response in "thinking" field
-  // Check both fields to handle different model behaviors
-  const content = data.response || data.thinking || '';
-
-  console.log(`[AI Provider] Ollama response (model: ${model}):`, {
-    hasResponse: !!data.response,
-    hasThinking: !!data.thinking,
-    contentLength: content.length,
-  });
-
-  return content;
 }
 
 /**
@@ -243,15 +352,24 @@ export async function generateCompletion(
           if (!(await isOllamaAvailable())) {
             throw new Error('Ollama not available');
           }
-          text = await generateWithOllama(prompt, options);
+          text = await withRetry(
+            () => generateWithOllama(prompt, options),
+            'ollama'
+          );
           break;
 
         case 'gemini':
-          text = await generateWithGemini(prompt, options);
+          text = await withRetry(
+            () => generateWithGemini(prompt, options),
+            'gemini'
+          );
           break;
 
         case 'openai':
-          text = await generateWithOpenAI(prompt, options);
+          text = await withRetry(
+            () => generateWithOpenAI(prompt, options),
+            'openai'
+          );
           break;
 
         default:
@@ -261,7 +379,7 @@ export async function generateCompletion(
       return { text, provider };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      console.warn(`[AI Provider] ${provider} failed:`, lastError.message);
+      console.warn(`[AI Provider] ${provider} failed after retries:`, lastError.message);
       // Continue to next provider
     }
   }

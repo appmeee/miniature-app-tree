@@ -19,7 +19,7 @@ const waitlistSchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request);
-  const rateLimit = rateLimiters.waitlist.check(ip);
+  const rateLimit = await rateLimiters.waitlist.check(ip);
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt);
   }

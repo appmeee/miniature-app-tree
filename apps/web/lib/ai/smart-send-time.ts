@@ -7,6 +7,7 @@
  */
 
 import { prisma } from '@/lib/db/prisma';
+import type { Message, EmailTracking, EmailOpen } from '@prisma/client';
 
 // Types for send time analysis
 export interface RecipientActivity {
@@ -62,62 +63,133 @@ const DAY_WEIGHTS: Record<number, number> = {
   6: 0.2, // Saturday
 };
 
+// Batch data structure for recipient activity
+interface RecipientData {
+  messages: Message[];
+  trackingRecords: EmailTracking[];
+  opens: EmailOpen[];
+}
+
 export class SmartSendTimeService {
   /**
-   * Analyze a recipient's email activity patterns
+   * Batch fetch all recipient activity data in a single query
+   * Returns data for multiple recipients at once to avoid N+1 queries
    */
-  async analyzeRecipientActivity(
-    recipientEmail: string,
+  private async batchFetchRecipientData(
+    recipientEmails: string[],
     userId: string
-  ): Promise<RecipientActivity> {
-    // Get all messages to/from this recipient
-    const messages = await prisma.message.findMany({
+  ): Promise<Map<string, RecipientData>> {
+    // Normalize emails for case-insensitive matching
+    const normalizedEmails = recipientEmails.map((e: string) => e.toLowerCase());
+
+    // Single query to get all messages for all recipients
+    const allMessages: Message[] = await prisma.message.findMany({
       where: {
         userId,
-        OR: [
-          { from: { contains: recipientEmail, mode: 'insensitive' } },
-          { metadata: { path: ['to'], array_contains: recipientEmail } },
-        ],
+        OR: normalizedEmails.flatMap((email: string) => [
+          { from: { contains: email, mode: 'insensitive' } },
+          { metadata: { path: ['to'], array_contains: email } },
+        ]),
       },
       orderBy: { sentAt: 'desc' },
-      take: 200, // Last 200 interactions
     });
 
+    // Get all outbound message IDs
+    const allOutboundMessageIds = allMessages
+      .filter((m: Message) => m.direction === 'OUTBOUND')
+      .map((m: Message) => m.id);
+
+    // Single query for all tracking records
+    const allTrackingRecords: EmailTracking[] = allOutboundMessageIds.length > 0
+      ? await prisma.emailTracking.findMany({
+          where: {
+            messageId: { in: allOutboundMessageIds },
+          },
+        })
+      : [];
+
+    // Single query for all opens
+    const allTrackingIds = allTrackingRecords.map((t: EmailTracking) => t.trackingId);
+    const allOpens: EmailOpen[] = allTrackingIds.length > 0
+      ? await prisma.emailOpen.findMany({
+          where: {
+            trackingId: { in: allTrackingIds },
+          },
+        })
+      : [];
+
+    // Group data by recipient email
+    const result = new Map<string, RecipientData>();
+
+    for (const email of recipientEmails) {
+      const normalizedEmail = email.toLowerCase();
+
+      // Filter messages for this recipient (limit to 200 per recipient)
+      const recipientMessages = allMessages
+        .filter((m: Message) => {
+          const fromMatch = m.from?.toLowerCase().includes(normalizedEmail);
+          const toMatch = (m.metadata as { to?: string[] } | null)?.to?.some(
+            (t: string) => t.toLowerCase().includes(normalizedEmail)
+          );
+          return fromMatch || toMatch;
+        })
+        .slice(0, 200);
+
+      // Get tracking records for this recipient's outbound messages
+      const recipientOutboundIds = new Set(
+        recipientMessages
+          .filter((m: Message) => m.direction === 'OUTBOUND')
+          .map((m: Message) => m.id)
+      );
+      const recipientTracking = allTrackingRecords.filter((t: EmailTracking) =>
+        recipientOutboundIds.has(t.messageId)
+      );
+
+      // Get opens for this recipient's tracking records
+      const recipientTrackingIds = new Set(recipientTracking.map((t: EmailTracking) => t.trackingId));
+      const recipientOpens = allOpens.filter((o: EmailOpen) =>
+        recipientTrackingIds.has(o.trackingId)
+      );
+
+      result.set(email, {
+        messages: recipientMessages,
+        trackingRecords: recipientTracking,
+        opens: recipientOpens,
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * Analyze a recipient's email activity patterns from pre-fetched data
+   */
+  private analyzeRecipientActivityFromData(
+    recipientEmail: string,
+    messages: Message[],
+    trackingRecords: EmailTracking[],
+    opens: EmailOpen[]
+  ): RecipientActivity {
     // Get outbound message IDs for tracking lookup
     const outboundMessageIds = messages
-      .filter(m => m.direction === 'OUTBOUND')
-      .map(m => m.id);
-
-    // Get email tracking data for outbound messages
-    const trackingRecords = await prisma.emailTracking.findMany({
-      where: {
-        messageId: { in: outboundMessageIds },
-      },
-    });
-
-    // Get email opens for these tracking records
-    const trackingIds = trackingRecords.map(t => t.trackingId);
-    const opens = await prisma.emailOpen.findMany({
-      where: {
-        trackingId: { in: trackingIds },
-      },
-    });
+      .filter((m: Message) => m.direction === 'OUTBOUND')
+      .map((m: Message) => m.id);
 
     // Analyze open patterns
     const totalSent = outboundMessageIds.length;
     const uniqueMessageOpens = new Set(
-      opens.map(o => trackingRecords.find(t => t.trackingId === o.trackingId)?.messageId)
+      opens.map((o: EmailOpen) => trackingRecords.find((t: EmailTracking) => t.trackingId === o.trackingId)?.messageId)
     ).size;
     const openRate = totalSent > 0 ? uniqueMessageOpens / totalSent : 0;
 
     // Analyze response times
-    const outboundMessages = messages.filter(m => m.direction === 'OUTBOUND');
-    const inboundMessages = messages.filter(m => m.direction === 'INBOUND');
+    const outboundMessages = messages.filter((m: Message) => m.direction === 'OUTBOUND');
+    const inboundMessages = messages.filter((m: Message) => m.direction === 'INBOUND');
 
     const responseTimes: number[] = [];
     for (const outbound of outboundMessages) {
       const response = inboundMessages.find(
-        inb => new Date(inb.sentAt) > new Date(outbound.sentAt) &&
+        (inb: Message) => new Date(inb.sentAt) > new Date(outbound.sentAt) &&
                new Date(inb.sentAt).getTime() - new Date(outbound.sentAt).getTime() < 7 * 24 * 60 * 60 * 1000
       );
       if (response) {
@@ -126,7 +198,7 @@ export class SmartSendTimeService {
       }
     }
     const averageResponseTimeMinutes = responseTimes.length > 0
-      ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
+      ? responseTimes.reduce((a: number, b: number) => a + b, 0) / responseTimes.length
       : 0;
 
     // Analyze peak activity hours and days
@@ -181,14 +253,43 @@ export class SmartSendTimeService {
   }
 
   /**
-   * Predict the optimal send time for a recipient
+   * Analyze a recipient's email activity patterns
+   * Uses batch fetching internally for a single recipient (1 query instead of 3)
    */
-  async predictOptimalTime(
+  async analyzeRecipientActivity(
     recipientEmail: string,
     userId: string
-  ): Promise<OptimalSendTime> {
-    const activity = await this.analyzeRecipientActivity(recipientEmail, userId);
+  ): Promise<RecipientActivity> {
+    const dataMap = await this.batchFetchRecipientData([recipientEmail], userId);
+    const data = dataMap.get(recipientEmail);
 
+    if (!data) {
+      // Return default activity if no data found
+      return {
+        email: recipientEmail,
+        totalInteractions: 0,
+        openRate: 0,
+        averageResponseTimeMinutes: 0,
+        peakHours: [9, 10, 14],
+        peakDays: [1, 2, 3],
+        timezone: null,
+        lastInteraction: null,
+      };
+    }
+
+    return this.analyzeRecipientActivityFromData(
+      recipientEmail,
+      data.messages,
+      data.trackingRecords,
+      data.opens
+    );
+  }
+
+  /**
+   * Predict optimal send time from pre-computed activity data
+   * Internal helper for batched predictions
+   */
+  private predictOptimalTimeFromActivity(activity: RecipientActivity): OptimalSendTime {
     const now = new Date();
     const candidates: Array<{ time: Date; score: number }> = [];
 
@@ -280,18 +381,59 @@ export class SmartSendTimeService {
   }
 
   /**
+   * Predict the optimal send time for a recipient
+   * Uses batch fetching internally (1 query instead of 3)
+   */
+  async predictOptimalTime(
+    recipientEmail: string,
+    userId: string
+  ): Promise<OptimalSendTime> {
+    const activity = await this.analyzeRecipientActivity(recipientEmail, userId);
+    return this.predictOptimalTimeFromActivity(activity);
+  }
+
+  /**
    * Get aggregated optimal send time for multiple recipients
+   * Uses batch fetching to avoid N+1 queries (1 query instead of 3N)
    */
   async getOptimalTimeForMultiple(
     recipientEmails: string[],
     userId: string
   ): Promise<AggregatedSendTime> {
-    const predictions = await Promise.all(
-      recipientEmails.map(async email => ({
+    // Batch fetch all recipient data in a single set of queries
+    const dataMap = await this.batchFetchRecipientData(recipientEmails, userId);
+
+    // Process all recipients in memory
+    const predictions = recipientEmails.map(email => {
+      const data = dataMap.get(email);
+
+      let activity: RecipientActivity;
+      if (data) {
+        activity = this.analyzeRecipientActivityFromData(
+          email,
+          data.messages,
+          data.trackingRecords,
+          data.opens
+        );
+      } else {
+        // Default activity for unknown recipients
+        activity = {
+          email,
+          totalInteractions: 0,
+          openRate: 0,
+          averageResponseTimeMinutes: 0,
+          peakHours: [9, 10, 14],
+          peakDays: [1, 2, 3],
+          timezone: null,
+          lastInteraction: null,
+        };
+      }
+
+      return {
         email,
-        prediction: await this.predictOptimalTime(email, userId),
-      }))
-    );
+        prediction: this.predictOptimalTimeFromActivity(activity),
+      };
+    });
 
     // Aggregate predictions by finding overlapping optimal windows
     const timeScores: Map<string, { time: Date; totalScore: number; count: number }> = new Map();
