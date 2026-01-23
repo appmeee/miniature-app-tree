@@ -18,7 +18,7 @@ import type { AgentSettingsWithRelations } from '@/types/agent';
 import { contextManager } from '../context/manager';
 import { decisionEngine } from '../decision/engine';
 import { actionExecutor } from '../action/executor';
-import { queueForApproval, approveAction } from '../action/confirmation';
+import { queueForApproval, approveAction, expirePendingActions } from '../action/confirmation';
 import { capabilityRegistry } from '../capabilities/registry';
 import { safetyGuard } from '../safety/guard';
 import { auditLogger } from '@/lib/monitoring/audit-logger';
@@ -78,9 +78,9 @@ const userLimitsCache = new LRUCache<string, { limits: PlanLimits; expiresAt: nu
 });
 
 // Track background analysis failures for retry logic and metrics
-const analysisFailureTracker = new LRUCache<string, { count: number; lastAttempt: number }>({
+const analysisFailureTracker = new LRUCache<string, { count: number; lastAttempt: number; lastError: string }>({
   max: LRU_MAX_SIZE,
-  ttl: 30 * 60 * 1000, // 30 minute TTL
+  ttl: 30 * 60 * 1000, // 30 minute TTL - failures expire after 30 minutes
 });
 
 // Metrics for monitoring
@@ -89,11 +89,14 @@ let backgroundAnalysisMetrics = {
   successCount: 0,
   failureCount: 0,
   retriedCount: 0,
+  skippedDueToFailures: 0,
   lastResetAt: Date.now(),
 };
 
 const MAX_BACKGROUND_RETRIES = 2;
 const BACKGROUND_RETRY_DELAY_MS = 2000;
+// Skip analysis if it has failed this many times recently
+const MAX_CONSECUTIVE_FAILURES = 5;
 
 /**
  * Get user's plan limits (with caching)
@@ -163,6 +166,30 @@ async function getCachedUserLimits(userId: string): Promise<PlanLimits> {
   }
 }
 
+/**
+ * Metrics for background analysis operations
+ * Used for monitoring and alerting on analysis reliability
+ */
+export interface BackgroundAnalysisMetrics {
+  // Raw counts
+  totalAttempts: number;
+  successCount: number;
+  failureCount: number;
+  retriedCount: number;
+  skippedDueToFailures: number;
+  // Derived metrics (percentages)
+  successRate: number;
+  failureRate: number;
+  retryRate: number;
+  // Failure tracker info
+  failureTrackerSize: number;
+  failureTrackerEntries: Array<{ key: string; count: number; lastAttempt: number; lastError: string }>;
+  // Timing
+  lastResetAt: number;
+  uptimeMs: number;
+  shouldReset: boolean;
+}
+
 interface OrchestratorOptions {
   // Whether to auto-execute approved actions
   autoExecute?: boolean;
@@ -170,22 +197,65 @@ interface OrchestratorOptions {
   enableSafetyChecks?: boolean;
   // Event callback for real-time updates
   onEvent?: (event: OrchestratorEvent) => void;
+  // Cleanup configuration
+  enableCleanup?: boolean;
+  cleanupIntervalMs?: number;
+  staleThresholdMs?: number;
 }
 
 interface OrchestratorEvent {
-  type: 'processing' | 'decision' | 'safety_blocked' | 'queued' | 'executed' | 'error' | 'backgroundAnalysisFailed';
+  type: 'processing' | 'decision' | 'safety_blocked' | 'queued' | 'executed' | 'error' | 'backgroundAnalysisFailed' | 'stale_actions_cleaned';
   timestamp: Date;
   data: Record<string, unknown>;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// STALE PENDING ACTION CLEANUP
+// Periodically removes pending actions that have become stale due to:
+// - User disconnection
+// - Action timeout
+// - Processing errors
+// ═══════════════════════════════════════════════════════════════════════════
+
+const DEFAULT_CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
+
+// Metrics for cleanup monitoring
+let cleanupMetrics = {
+  totalCleanupRuns: 0,
+  totalActionsExpired: 0,
+  totalActionsMarkedStale: 0,
+  lastCleanupAt: 0,
+  lastCleanupDurationMs: 0,
+  errors: 0,
+};
+
+/**
+ * Metrics for pending action cleanup operations
+ */
+export interface CleanupMetrics {
+  totalCleanupRuns: number;
+  totalActionsExpired: number;
+  totalActionsMarkedStale: number;
+  lastCleanupAt: number;
+  lastCleanupDurationMs: number;
+  errors: number;
+  isRunning: boolean;
+}
+
 export class AgentOrchestrator {
   private options: Required<OrchestratorOptions>;
+  private cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
+  private isCleanupRunning = false;
 
   constructor(options: OrchestratorOptions = {}) {
     this.options = {
       autoExecute: true,
       enableSafetyChecks: true,
       onEvent: options.onEvent ?? (() => {}),
+      enableCleanup: options.enableCleanup ?? false,
+      cleanupIntervalMs: options.cleanupIntervalMs ?? DEFAULT_CLEANUP_INTERVAL_MS,
+      staleThresholdMs: options.staleThresholdMs ?? DEFAULT_STALE_THRESHOLD_MS,
       ...options,
     };
 
@@ -198,6 +268,196 @@ export class AgentOrchestrator {
     // Register platform adapters with action executor
     actionExecutor.registerAdapter(matrixAdapter);
     // TODO: Register other adapters (Gmail, Slack, Discord, iMessage)
+
+    // Start cleanup job if enabled
+    if (this.options.enableCleanup) {
+      this.startCleanupJob();
+    }
+  }
+
+  /**
+   * Start the periodic cleanup job for stale pending actions
+   */
+  startCleanupJob(): void {
+    if (this.cleanupIntervalId) {
+      console.log('[Orchestrator] Cleanup job already running');
+      return;
+    }
+
+    console.log(`[Orchestrator] Starting cleanup job (interval: ${this.options.cleanupIntervalMs}ms, threshold: ${this.options.staleThresholdMs}ms)`);
+
+    // Run immediately on start
+    this.runCleanup().catch(err => {
+      console.error('[Orchestrator] Initial cleanup failed:', err);
+    });
+
+    // Schedule periodic cleanup
+    this.cleanupIntervalId = setInterval(() => {
+      this.runCleanup().catch(err => {
+        console.error('[Orchestrator] Scheduled cleanup failed:', err);
+      });
+    }, this.options.cleanupIntervalMs);
+  }
+
+  /**
+   * Stop the periodic cleanup job
+   */
+  stopCleanupJob(): void {
+    if (this.cleanupIntervalId) {
+      clearInterval(this.cleanupIntervalId);
+      this.cleanupIntervalId = null;
+      console.log('[Orchestrator] Cleanup job stopped');
+    }
+  }
+
+  /**
+   * Run cleanup for stale pending actions
+   * This method:
+   * 1. Expires actions that have passed their expiresAt timestamp
+   * 2. Marks actions as stale if they've been pending too long
+   * 3. Emits events for monitoring
+   */
+  async runCleanup(): Promise<{ expired: number; markedStale: number }> {
+    if (this.isCleanupRunning) {
+      console.log('[Orchestrator] Cleanup already in progress, skipping');
+      return { expired: 0, markedStale: 0 };
+    }
+
+    this.isCleanupRunning = true;
+    const startTime = Date.now();
+    let expired = 0;
+    let markedStale = 0;
+
+    try {
+      cleanupMetrics.totalCleanupRuns++;
+
+      // Step 1: Expire actions past their expiration time
+      // This uses the existing expirePendingActions function from confirmation.ts
+      expired = await expirePendingActions();
+      cleanupMetrics.totalActionsExpired += expired;
+
+      if (expired > 0) {
+        console.log(`[Orchestrator] Expired ${expired} pending actions`);
+      }
+
+      // Step 2: Mark stale actions (pending too long but not yet expired)
+      // These are actions that might be stuck due to errors or disconnections
+      const staleThreshold = new Date(Date.now() - this.options.staleThresholdMs);
+      const staleActions = await prisma.agentPendingAction.findMany({
+        where: {
+          status: 'PENDING',
+          createdAt: { lt: staleThreshold },
+          expiresAt: { gt: new Date() }, // Not yet expired
+        },
+        select: {
+          id: true,
+          action: true,
+          createdAt: true,
+          agentSettings: {
+            select: { userId: true },
+          },
+        },
+      });
+
+      if (staleActions.length > 0) {
+        // Update stale actions to EXPIRED status
+        const staleIds = staleActions.map(a => a.id);
+        const result = await prisma.agentPendingAction.updateMany({
+          where: { id: { in: staleIds } },
+          data: { status: 'EXPIRED' },
+        });
+
+        markedStale = result.count;
+        cleanupMetrics.totalActionsMarkedStale += markedStale;
+
+        console.log(`[Orchestrator] Marked ${markedStale} stale pending actions as expired`);
+
+        // Log to learning data for affected users
+        for (const action of staleActions) {
+          try {
+            await prisma.agentLearningData.create({
+              data: {
+                agentSettingsId: action.id,
+                action: action.action,
+                feedbackType: 'REJECTED',
+                proposedContent: null,
+                confidence: 0,
+              },
+            });
+          } catch {
+            // Ignore learning data errors - non-critical
+          }
+        }
+      }
+
+      // Step 3: Emit cleanup event
+      const totalCleaned = expired + markedStale;
+      if (totalCleaned > 0) {
+        this.emit('stale_actions_cleaned', {
+          expired,
+          markedStale,
+          totalCleaned,
+          cleanupDurationMs: Date.now() - startTime,
+        });
+      }
+
+      cleanupMetrics.lastCleanupAt = Date.now();
+      cleanupMetrics.lastCleanupDurationMs = Date.now() - startTime;
+
+      return { expired, markedStale };
+    } catch (error) {
+      cleanupMetrics.errors++;
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('[Orchestrator] Cleanup error:', errorMessage);
+      throw error;
+    } finally {
+      this.isCleanupRunning = false;
+    }
+  }
+
+  /**
+   * Get cleanup metrics for monitoring
+   */
+  static getCleanupMetrics(): CleanupMetrics {
+    return {
+      ...cleanupMetrics,
+      isRunning: false, // Will be updated by instance method
+    };
+  }
+
+  /**
+   * Reset cleanup metrics
+   */
+  static resetCleanupMetrics(): void {
+    cleanupMetrics = {
+      totalCleanupRuns: 0,
+      totalActionsExpired: 0,
+      totalActionsMarkedStale: 0,
+      lastCleanupAt: 0,
+      lastCleanupDurationMs: 0,
+      errors: 0,
+    };
+  }
+
+  /**
+   * Check if cleanup job is currently running
+   */
+  isCleanupJobRunning(): boolean {
+    return this.cleanupIntervalId !== null;
+  }
+
+  /**
+   * Get instance-specific cleanup status
+   */
+  getCleanupStatus(): { isJobActive: boolean; isCurrentlyRunning: boolean; metrics: CleanupMetrics } {
+    return {
+      isJobActive: this.cleanupIntervalId !== null,
+      isCurrentlyRunning: this.isCleanupRunning,
+      metrics: {
+        ...cleanupMetrics,
+        isRunning: this.isCleanupRunning,
+      },
+    };
   }
 
   /**
@@ -667,6 +927,24 @@ export class AgentOrchestrator {
   }
 
   /**
+   * Check if an analysis should be skipped due to repeated failures
+   * This prevents overwhelming the system with repeated failing requests
+   */
+  private shouldSkipDueToFailures(analysisKey: string): boolean {
+    const failures = analysisFailureTracker.get(analysisKey);
+    if (!failures) return false;
+
+    // Skip if too many consecutive failures
+    if (failures.count >= MAX_CONSECUTIVE_FAILURES) {
+      console.log(`[Orchestrator] Skipping analysis for ${analysisKey} due to ${failures.count} consecutive failures`);
+      backgroundAnalysisMetrics.skippedDueToFailures++;
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
    * Run background analysis with retry logic and failure tracking
    * This is the entry point for fire-and-forget background analysis
    */
@@ -676,6 +954,11 @@ export class AgentOrchestrator {
     settings: AgentSettingsWithRelations
   ): void {
     const analysisKey = `${event.userId}:${event.source?.conversationId || event.id}`;
+
+    // Check if we should skip due to repeated failures (circuit breaker pattern)
+    if (this.shouldSkipDueToFailures(analysisKey)) {
+      return;
+    }
 
     // Track metrics
     backgroundAnalysisMetrics.totalAttempts++;
@@ -696,10 +979,11 @@ export class AgentOrchestrator {
                            errorMessage.toLowerCase().includes('503') ||
                            errorMessage.toLowerCase().includes('429');
 
-        // Track failure
-        const failures = analysisFailureTracker.get(analysisKey) || { count: 0, lastAttempt: 0 };
+        // Track failure with error message
+        const failures = analysisFailureTracker.get(analysisKey) || { count: 0, lastAttempt: 0, lastError: '' };
         failures.count++;
         failures.lastAttempt = Date.now();
+        failures.lastError = errorMessage;
         analysisFailureTracker.set(analysisKey, failures);
 
         // Retry if transient error and under retry limit
@@ -737,25 +1021,79 @@ export class AgentOrchestrator {
   /**
    * Get background analysis metrics (for monitoring endpoints)
    */
-  static getMetrics() {
+  static getMetrics(): BackgroundAnalysisMetrics {
+    const { totalAttempts, successCount, failureCount, retriedCount, skippedDueToFailures, lastResetAt } = backgroundAnalysisMetrics;
+
+    // Calculate derived metrics
+    const effectiveAttempts = totalAttempts - skippedDueToFailures;
+    const successRate = effectiveAttempts > 0 ? (successCount / effectiveAttempts) * 100 : 0;
+    const failureRate = effectiveAttempts > 0 ? (failureCount / effectiveAttempts) * 100 : 0;
+    const retryRate = effectiveAttempts > 0 ? (retriedCount / effectiveAttempts) * 100 : 0;
+
     return {
-      ...backgroundAnalysisMetrics,
-      // Reset metrics hourly
-      shouldReset: Date.now() - backgroundAnalysisMetrics.lastResetAt > 60 * 60 * 1000,
+      // Raw counts
+      totalAttempts,
+      successCount,
+      failureCount,
+      retriedCount,
+      skippedDueToFailures,
+      // Derived metrics
+      successRate: Math.round(successRate * 100) / 100, // 2 decimal places
+      failureRate: Math.round(failureRate * 100) / 100,
+      retryRate: Math.round(retryRate * 100) / 100,
+      // Failure tracker stats
+      failureTrackerSize: analysisFailureTracker.size,
+      failureTrackerEntries: AgentOrchestrator.getFailureTrackerSummary(),
+      // Timing
+      lastResetAt,
+      uptimeMs: Date.now() - lastResetAt,
+      shouldReset: Date.now() - lastResetAt > 60 * 60 * 1000, // hourly reset recommended
     };
+  }
+
+  /**
+   * Get summary of failure tracker entries (for debugging)
+   */
+  private static getFailureTrackerSummary(): Array<{ key: string; count: number; lastAttempt: number; lastError: string }> {
+    const entries: Array<{ key: string; count: number; lastAttempt: number; lastError: string }> = [];
+
+    // Only include entries with high failure counts
+    for (const [key, value] of analysisFailureTracker.entries()) {
+      if (value.count >= 3) {
+        entries.push({
+          key,
+          count: value.count,
+          lastAttempt: value.lastAttempt,
+          lastError: value.lastError.substring(0, 100), // Truncate error for brevity
+        });
+      }
+    }
+
+    // Sort by failure count descending, limit to top 10
+    return entries
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
   }
 
   /**
    * Reset background analysis metrics
    */
-  static resetMetrics() {
+  static resetMetrics(): void {
     backgroundAnalysisMetrics = {
       totalAttempts: 0,
       successCount: 0,
       failureCount: 0,
       retriedCount: 0,
+      skippedDueToFailures: 0,
       lastResetAt: Date.now(),
     };
+  }
+
+  /**
+   * Clear failure tracker (useful for testing or manual reset)
+   */
+  static clearFailureTracker(): void {
+    analysisFailureTracker.clear();
   }
 
   /**
@@ -1047,5 +1385,30 @@ export function createOrchestrator(options?: OrchestratorOptions): AgentOrchestr
   return new AgentOrchestrator(options);
 }
 
-// Export singleton for simple use cases
+// Export singleton for simple use cases (cleanup disabled by default for singleton)
 export const orchestrator = new AgentOrchestrator();
+
+/**
+ * Create an orchestrator with cleanup enabled
+ * Use this for production environments where cleanup is needed
+ */
+export function createOrchestratorWithCleanup(options?: Omit<OrchestratorOptions, 'enableCleanup'>): AgentOrchestrator {
+  return new AgentOrchestrator({
+    ...options,
+    enableCleanup: true,
+  });
+}
+
+/**
+ * Gracefully shutdown an orchestrator instance
+ * Stops cleanup job and waits for any in-progress cleanup to complete
+ */
+export async function shutdownOrchestrator(instance: AgentOrchestrator, timeoutMs = 5000): Promise<void> {
+  instance.stopCleanupJob();
+
+  // Wait for any in-progress cleanup to complete
+  const startWait = Date.now();
+  while (instance.getCleanupStatus().isCurrentlyRunning && Date.now() - startWait < timeoutMs) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+}

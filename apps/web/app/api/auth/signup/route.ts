@@ -18,7 +18,7 @@ const signUpSchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request)
-  const rateLimit = rateLimiters.auth.check(ip)
+  const rateLimit = await rateLimiters.auth.check(ip)
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt)
   }

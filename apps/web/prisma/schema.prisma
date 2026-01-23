@@ -261,6 +261,7 @@ model Message {
   @@index([conversationId, sentAt])
   @@index([conversationId, userId, sentAt]) // Composite for message fetching with user check
   @@index([conversationId, isRead]) // For unread count queries
+  @@index([channelId, sentAt]) // For channel messages ordered by time
   @@index([aiProcessedAt]) // For finding unprocessed messages
 }
 

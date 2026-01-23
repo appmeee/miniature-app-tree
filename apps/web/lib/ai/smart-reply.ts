@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
 import { complete } from './provider';
+import { getCachedSmartReplyPrompt } from './system-prompt-cache';
 
 interface SmartReplyOptions {
   tone?: 'professional' | 'friendly' | 'casual' | 'formal';
@@ -292,28 +293,33 @@ export class SmartReplyService {
   }
 
   private getSystemPrompt(options: SmartReplyOptions): string {
-    const toneDescriptions = {
-      professional: 'professional, clear, and business-appropriate',
-      friendly: 'warm, approachable, and personable',
-      casual: 'relaxed, conversational, and informal',
-      formal: 'formal, respectful, and properly structured',
-    };
-
-    const lengthDescriptions = {
-      short: 'brief and to the point (1-2 sentences)',
-      medium: 'moderate length with necessary details (2-4 sentences)',
-      long: 'comprehensive and detailed (4-6 sentences)',
-    };
-
-    // Get platform-specific guidance
+    // Use cached system prompt to avoid re-computing identical prompts
     const platform = options.platform?.toUpperCase() || 'GMAIL';
-    const platformGuide = PLATFORM_VOICE_GUIDE[platform] || PLATFORM_VOICE_GUIDE.GMAIL;
+    const tone = options.tone || 'professional';
+    const length = options.length || 'medium';
 
-    // Use platform default tone if no tone specified
-    const effectiveTone = options.tone || platformGuide.defaultTone;
+    return getCachedSmartReplyPrompt(platform, tone, length, () => {
+      const toneDescriptions = {
+        professional: 'professional, clear, and business-appropriate',
+        friendly: 'warm, approachable, and personable',
+        casual: 'relaxed, conversational, and informal',
+        formal: 'formal, respectful, and properly structured',
+      };
 
-    // Build platform-specific prompt section
-    const platformSection = `
+      const lengthDescriptions = {
+        short: 'brief and to the point (1-2 sentences)',
+        medium: 'moderate length with necessary details (2-4 sentences)',
+        long: 'comprehensive and detailed (4-6 sentences)',
+      };
+
+      // Get platform-specific guidance
+      const platformGuide = PLATFORM_VOICE_GUIDE[platform] || PLATFORM_VOICE_GUIDE.GMAIL;
+
+      // Use platform default tone if no tone specified
+      const effectiveTone = options.tone || platformGuide.defaultTone;
+
+      // Build platform-specific prompt section
+      const platformSection = `
 PLATFORM-SPECIFIC GUIDANCE (${platform}):
 - Style: ${platformGuide.style}
 - Emoji usage: ${platformGuide.emojiUsage}
@@ -322,8 +328,8 @@ PLATFORM-SPECIFIC GUIDANCE (${platform}):
 ${platformGuide.examples.map(e => `  • "${e}"`).join('\n')}
 `;
 
-    return `You are an AI assistant helping to generate smart replies for the ${platform} platform. Generate 3 different reply suggestions that are ${toneDescriptions[effectiveTone]
-      } and ${lengthDescriptions[options.length || 'medium']}.
+      return `You are an AI assistant helping to generate smart replies for the ${platform} platform. Generate 3 different reply suggestions that are ${toneDescriptions[effectiveTone]
+        } and ${lengthDescriptions[options.length || 'medium']}.
 
 ${platformSection}
 
@@ -358,6 +364,7 @@ Important guidelines:
 - Consider the context of the conversation
 - Be culturally sensitive and inclusive
 - Adapt formality based on platform norms, not just the tone setting`;
+    });
   }
 
   /**
