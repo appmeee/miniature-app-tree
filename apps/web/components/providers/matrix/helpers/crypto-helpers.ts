@@ -16,7 +16,7 @@ type CryptoApi = any;
 
 /**
  * Wait for device verification status to reflect cross-signing
- * The SDK caches verification status and doesn't immediately update after crossSignDevice
+ * Uses SDK's UserTrustStatusChanged event to know when cache is updated
  */
 async function waitForCrossSigningVerification(
   matrixClient: MatrixClient,
@@ -25,27 +25,62 @@ async function waitForCrossSigningVerification(
   deviceId: string,
   timeoutMs: number = 5000
 ): Promise<boolean> {
-  const startTime = Date.now();
-  const pollIntervalMs = 300;
+  // Import CryptoEvent from SDK
+  const { CryptoEvent } = await import('matrix-js-sdk/lib/crypto-api');
 
-  // First attempt: wait for CryptoEvent.DevicesUpdated via polling with forced refresh
-  while (Date.now() - startTime < timeoutMs) {
-    // Force refresh from server
-    await crypto.getUserDeviceInfo([deviceUserId], true);
+  return new Promise<boolean>((resolve) => {
+    let resolved = false;
 
-    // Small delay to let the SDK process the response
-    await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
+    const cleanup = () => {
+      if (!resolved) {
+        resolved = true;
+        matrixClient.off(CryptoEvent.UserTrustStatusChanged, onTrustChanged);
+        matrixClient.off(CryptoEvent.DevicesUpdated, onDevicesUpdated);
+      }
+    };
 
-    // Check verification status
-    const status = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
-    if (status?.crossSigningVerified) {
-      log.log(' Cross-signing verification confirmed after polling ✓');
-      return true;
-    }
-  }
+    const checkAndResolve = async () => {
+      if (resolved) return;
+      const status = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
+      if (status?.crossSigningVerified) {
+        log.log(' Cross-signing verification confirmed via SDK event ✓');
+        cleanup();
+        resolve(true);
+      }
+    };
 
-  log.warn(' Timed out waiting for cross-signing verification to reflect in SDK cache');
-  return false;
+    // Listen for trust status changes (most reliable for cross-signing)
+    const onTrustChanged = async (userId: string) => {
+      if (userId === deviceUserId) {
+        await checkAndResolve();
+      }
+    };
+
+    // Also listen for device updates as fallback
+    const onDevicesUpdated = async (users: string[]) => {
+      if (users.includes(deviceUserId)) {
+        await checkAndResolve();
+      }
+    };
+
+    matrixClient.on(CryptoEvent.UserTrustStatusChanged, onTrustChanged);
+    matrixClient.on(CryptoEvent.DevicesUpdated, onDevicesUpdated);
+
+    // Timeout fallback
+    setTimeout(() => {
+      if (!resolved) {
+        log.warn(' Timed out waiting for SDK cache update event');
+        cleanup();
+        resolve(false);
+      }
+    }, timeoutMs);
+
+    // Force a device list refresh to trigger the events
+    crypto.getUserDeviceInfo([deviceUserId], true).catch(() => {});
+
+    // Also check immediately in case it's already updated
+    checkAndResolve();
+  });
 }
 
 /**
