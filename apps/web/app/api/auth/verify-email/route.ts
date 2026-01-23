@@ -23,7 +23,7 @@ const verifySchema = z.object({
 export async function POST(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request)
-  const rateLimit = rateLimiters.emailVerification.check(ip)
+  const rateLimit = await rateLimiters.emailVerification.check(ip)
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt)
   }
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   // Rate limit by IP
   const ip = getClientIP(request)
-  const rateLimit = rateLimiters.emailVerification.check(ip)
+  const rateLimit = await rateLimiters.emailVerification.check(ip)
   if (!rateLimit.allowed) {
     return rateLimitResponse(rateLimit.resetAt)
   }

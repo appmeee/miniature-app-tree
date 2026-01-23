@@ -13,6 +13,7 @@
  */
 
 import { complete } from './provider';
+import { getCachedEmailClassifierPrompt } from './system-prompt-cache';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -61,11 +62,13 @@ const DEFAULT_CONFIDENCE_THRESHOLD = 0.6;
 // ═══════════════════════════════════════════════════════════════════════════
 
 function buildSystemPrompt(): string {
-  const categoryList = Object.entries(CATEGORY_DEFINITIONS)
-    .map(([cat, desc]) => `- ${cat}: ${desc}`)
-    .join('\n');
+  // Use cached system prompt since this is static
+  return getCachedEmailClassifierPrompt(() => {
+    const categoryList = Object.entries(CATEGORY_DEFINITIONS)
+      .map(([cat, desc]) => `- ${cat}: ${desc}`)
+      .join('\n');
 
-  return `You are an email classification assistant. Categorize emails ONLY if they clearly fit a category. When in doubt, return null.
+    return `You are an email classification assistant. Categorize emails ONLY if they clearly fit a category. When in doubt, return null.
 
 Categories:
 ${categoryList}
@@ -88,6 +91,7 @@ Classification Rules:
 6. If unsure between categories or if it's transactional, return null
 
 Response: JSON {"category": "Marketing"|"News"|"Pitch"|"Social"|null, "confidence": 0.0-1.0}`;
+  });
 }
 
 function buildClassificationPrompt(email: EmailInput): string {
