@@ -257,24 +257,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       if (cryptoResult.isCryptoEnabled) {
         try {
           // Verify our device is cross-signed first (required for mautrix cross-signed-tofu)
+          // Use the consolidated helper which includes proper SDK cache wait logic
           const crypto = matrixClient.getCrypto();
           if (crypto) {
-            const deviceId = matrixClient.getDeviceId();
-            const userId = matrixClient.getSafeUserId();
-            if (deviceId) {
-              const verificationStatus = await crypto.getDeviceVerificationStatus(userId, deviceId);
-              if (!verificationStatus?.crossSigningVerified) {
-                log.warn(' Our device is NOT cross-signed - bridges may not share keys with us');
-                log.log(' Attempting to cross-sign our device...');
-                try {
-                  await crypto.crossSignDevice(deviceId);
-                  log.log(' Device cross-signed successfully ✓');
-                } catch (crossSignErr) {
-                  log.warn(' Failed to cross-sign device:', (crossSignErr as Error)?.message);
-                }
-              } else {
-                log.log(' Our device is cross-signed ✓');
-              }
+            const isVerified = await verifyAndSignDevice(matrixClient, crypto);
+            if (isVerified) {
+              log.log(' Our device is cross-signed ✓');
+            } else {
+              log.warn(' Device cross-signing not confirmed - bridges may not share keys');
             }
           }
 
