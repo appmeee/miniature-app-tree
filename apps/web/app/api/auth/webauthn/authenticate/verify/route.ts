@@ -152,8 +152,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Create session token using NextAuth's JWT encoding
+    // Include 'sub' claim (JWT standard for subject) to ensure proper token structure
+    // and compatibility with NextAuth's session callback processing
     const token = await encode({
       token: {
+        sub: user.id, // JWT 'sub' claim - identifies the subject of the token
         id: user.id,
         email: user.email,
         name: user.name,
