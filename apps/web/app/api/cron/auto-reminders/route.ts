@@ -65,17 +65,25 @@ export async function POST(request: NextRequest) {
 /**
  * GET /api/cron/auto-reminders
  *
- * Health check endpoint and manual trigger for testing.
- * In development: triggers the processor
- * In production: returns pending reminder count for monitoring
+ * Vercel Cron handler - runs the auto-reminders processor.
+ * With auth: runs the processor
+ * Without auth: returns health info for monitoring
  */
 export async function GET(request: NextRequest) {
-  // In development, allow GET for testing
+  const authHeader = request.headers.get('authorization');
+  const cronSecret = process.env.CRON_SECRET;
+
+  // If valid auth header, run the processor
+  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+    return POST(request);
+  }
+
+  // In development without auth, also run processor
   if (process.env.NODE_ENV === 'development') {
     return POST(request);
   }
 
-  // In production, return health info
+  // Otherwise return health info
   try {
     const now = new Date();
 

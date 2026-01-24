@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 import { SlackClient } from '@/lib/integrations/slack/client'
 
@@ -10,9 +10,26 @@ export const dynamic = 'force-dynamic' // Prevent caching
  * Cron job to automatically sync contacts for all users.
  * Extracts contacts from conversations and messages across all connected platforms.
  *
- * Should be called periodically (e.g., every 30 minutes via Vercel cron).
+ * Should be called periodically (e.g., every hour via Vercel cron).
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Verify cron secret (skip in development for testing)
+  const authHeader = request.headers.get('authorization')
+  const cronSecret = process.env.CRON_SECRET
+
+  if (process.env.NODE_ENV !== 'development') {
+    if (!cronSecret) {
+      console.error('[ContactsSync] CRON_SECRET not configured')
+      return NextResponse.json(
+        { error: 'Server misconfiguration' },
+        { status: 500 }
+      )
+    }
+    if (authHeader !== `Bearer ${cronSecret}`) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+  }
+
   try {
     // Find all users who have at least one active channel
     const users = await prisma.user.findMany({

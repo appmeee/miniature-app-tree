@@ -170,10 +170,65 @@ export async function PATCH(
         isStarred: true,
         isArchived: true,
         isRead: true,
+        channel: {
+          select: {
+            type: true,
+          }
+        },
+        messages: updates.isRead !== undefined ? {
+          where: { isRead: !updates.isRead },
+          select: { id: true, externalId: true },
+          take: 100, // Limit to prevent huge queries
+        } : undefined,
       }
     })
 
-    return NextResponse.json({ success: true, persisted: true, conversation })
+    // If marking as read/unread and this is a Gmail conversation, sync with Gmail
+    let gmailSynced = false
+    if (updates.isRead !== undefined && conversation.channel.type === 'GMAIL') {
+      const { GmailClient } = await import('@/lib/integrations/gmail/client')
+      const gmailClient = new GmailClient(session.user.id)
+
+      try {
+        // Also update all messages in the conversation
+        if (conversation.messages && conversation.messages.length > 0) {
+          await prisma.message.updateMany({
+            where: {
+              conversationId,
+              isRead: !updates.isRead,
+            },
+            data: { isRead: updates.isRead },
+          })
+
+          // Sync each message with Gmail
+          for (const msg of conversation.messages) {
+            if (msg.externalId) {
+              try {
+                await gmailClient.setReadStatus(msg.externalId, updates.isRead)
+              } catch (gmailErr) {
+                console.error(`[Gmail] Failed to sync message ${msg.id}:`, gmailErr)
+              }
+            }
+          }
+          gmailSynced = true
+        }
+      } catch (error) {
+        console.error('[Gmail] Failed to sync read status:', error)
+        // Don't fail the request - local update succeeded
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      persisted: true,
+      conversation: {
+        id: conversation.id,
+        isStarred: conversation.isStarred,
+        isArchived: conversation.isArchived,
+        isRead: conversation.isRead,
+      },
+      gmailSynced,
+    })
   } catch (error) {
     console.error('Update conversation error:', error)
     return NextResponse.json(
