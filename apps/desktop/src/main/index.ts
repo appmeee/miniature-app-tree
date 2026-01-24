@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, session } from 'electron';
+import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, session, globalShortcut } from 'electron';
 import { join } from 'path';
 import Store from 'electron-store';
 import { getMatrixService, MatrixService } from './services/matrix/matrix-service';
@@ -12,6 +12,7 @@ import { getLinkedInLoginService, LinkedInLoginService } from './services/linked
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
 import { getNotificationService, NotificationService } from './services/notification-service';
 import { getFaceTimeService, FaceTimeService } from './services/facetime-service';
+import { getWindowManager, WindowManager } from './services/window-manager';
 
 // Increase memory limit for V8
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=4096');
@@ -33,6 +34,7 @@ let linkedInLoginService: LinkedInLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
 let faceTimeService: FaceTimeService | null = null;
+let windowManager: WindowManager | null = null;
 
 // Security: Enable sandbox for all renderers
 app.enableSandbox();
@@ -41,9 +43,10 @@ app.enableSandbox();
 const isDev = process.env.NODE_ENV !== 'production';
 // Production connects to www.appmeee.com (Vercel redirects non-www to www)
 // Development connects to local dev server
+// Can be overridden with APP_URL environment variable for staging/custom deployments
 const PRODUCTION_URL = 'https://www.appmeee.com';
 const DEV_URL = 'https://local.appmeee.com:3000';
-let webAppUrl: string = isDev ? DEV_URL : PRODUCTION_URL;
+let webAppUrl: string = process.env.APP_URL || (isDev ? DEV_URL : PRODUCTION_URL);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -204,6 +207,9 @@ async function initializeServices() {
   imessageBridge = getIMessageBridge();
   notificationService = getNotificationService();
   notificationService.setMainWindow(mainWindow);
+  windowManager = getWindowManager();
+  windowManager.setMainWindow(mainWindow);
+  windowManager.setWebAppUrl(webAppUrl);
 
   // Set up Matrix service event forwarding
   matrixService.on('message', (message) => {
@@ -311,6 +317,29 @@ ipcMain.handle('update-settings', async (_, settings) => {
 
 ipcMain.handle('navigate-to', async (_, path) => {
   mainWindow?.webContents.send('navigate', path);
+});
+
+// ============================================================
+// IPC Handlers - Quick Compose
+// ============================================================
+
+ipcMain.handle('quick-compose:show', async () => {
+  if (!mainWindow) return false;
+
+  // Show the main window if it's hidden
+  if (!mainWindow.isVisible()) {
+    mainWindow.show();
+    if (process.platform === 'darwin' && app.dock) {
+      app.dock.show();
+    }
+  }
+
+  // Focus the window
+  mainWindow.focus();
+
+  // Send event to renderer to open quick compose overlay
+  mainWindow.webContents.send('quick-compose:open');
+  return true;
 });
 
 // Handle OAuth callbacks
@@ -1022,6 +1051,84 @@ ipcMain.handle('facetime:declineCall', async (_, callId: string) => {
 });
 
 // ============================================================
+// IPC Handlers - Window Management (Multi-Window Mode)
+// Business+ tier feature
+// ============================================================
+
+ipcMain.handle('window:open-conversation', async (_, conversationId: string, title: string) => {
+  if (!windowManager) {
+    windowManager = getWindowManager();
+    windowManager.setMainWindow(mainWindow);
+  }
+
+  try {
+    const window = windowManager.openConversationWindow(conversationId, title);
+    return {
+      success: true,
+      windowId: window.id,
+      conversationId,
+    };
+  } catch (error) {
+    console.error('[IPC window:open-conversation] Error:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to open conversation window',
+    };
+  }
+});
+
+ipcMain.handle('window:close-conversation', async (_, conversationId: string) => {
+  if (!windowManager) {
+    return { success: false, error: 'Window manager not initialized' };
+  }
+
+  const closed = windowManager.closeConversationWindow(conversationId);
+  return { success: closed };
+});
+
+ipcMain.handle('window:focus-conversation', async (_, conversationId: string) => {
+  if (!windowManager) {
+    return { success: false, error: 'Window manager not initialized' };
+  }
+
+  const focused = windowManager.focusConversationWindow(conversationId);
+  return { success: focused };
+});
+
+ipcMain.handle('window:list-open', async () => {
+  if (!windowManager) {
+    return [];
+  }
+
+  return windowManager.getOpenWindows();
+});
+
+ipcMain.handle('window:is-open', async (_, conversationId: string) => {
+  if (!windowManager) {
+    return false;
+  }
+
+  return windowManager.isConversationWindowOpen(conversationId);
+});
+
+ipcMain.handle('window:close-all-conversations', async () => {
+  if (!windowManager) {
+    return { success: false, error: 'Window manager not initialized' };
+  }
+
+  windowManager.closeAllConversationWindows();
+  return { success: true };
+});
+
+ipcMain.handle('window:get-count', async () => {
+  if (!windowManager) {
+    return 0;
+  }
+
+  return windowManager.getWindowCount();
+});
+
+// ============================================================
 // App Event Handlers
 // ============================================================
 
@@ -1148,6 +1255,39 @@ app.whenReady().then(async () => {
 
   // Handle protocol for OAuth callbacks
   app.setAsDefaultProtocolClient('appmeee');
+
+  // Register global shortcut for Quick Compose
+  // Cmd+Shift+M on macOS, Control+Shift+M on Windows/Linux
+  const quickComposeShortcut = process.platform === 'darwin' ? 'CommandOrControl+Shift+M' : 'Control+Shift+M';
+
+  const registered = globalShortcut.register(quickComposeShortcut, () => {
+    console.log('[App] Quick Compose shortcut triggered');
+
+    if (!mainWindow) {
+      createWindow();
+      return;
+    }
+
+    // Show the main window if it's hidden
+    if (!mainWindow.isVisible()) {
+      mainWindow.show();
+      if (process.platform === 'darwin' && app.dock) {
+        app.dock.show();
+      }
+    }
+
+    // Focus the window
+    mainWindow.focus();
+
+    // Send event to renderer to open quick compose overlay
+    mainWindow.webContents.send('quick-compose:open');
+  });
+
+  if (!registered) {
+    console.warn('[App] Failed to register Quick Compose shortcut');
+  } else {
+    console.log(`[App] Quick Compose shortcut registered: ${quickComposeShortcut}`);
+  }
 });
 
 // Handle OAuth protocol
@@ -1178,10 +1318,16 @@ app.on('activate', () => {
 // Cleanup on quit
 app.on('before-quit', async () => {
   console.log('[App] Cleaning up services...');
+
+  // Unregister all global shortcuts
+  globalShortcut.unregisterAll();
+  console.log('[App] Global shortcuts unregistered');
+
   await matrixService?.stop();
   await bridgeManager?.stopAll();
   await imessageBridge?.stop();
   await mautrixImessageService?.stop();
+  windowManager?.cleanup();
   console.log('[App] Cleanup complete');
 });
 

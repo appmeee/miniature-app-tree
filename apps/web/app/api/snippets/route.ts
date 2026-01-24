@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
+import { getUserPlanId } from '@/lib/billing/subscription';
+import { getPlan } from '@/lib/billing/plans';
 
 const createSnippetSchema = z.object({
   name: z.string().min(1).max(100),
@@ -22,8 +24,14 @@ const createSnippetSchema = z.object({
  *
  * Create a new snippet (text template with optional variables).
  *
- * Variables use {variableName} syntax:
- * "Hi {name}, Thanks for your message about {topic}..."
+ * Variables use {{variableName}} syntax:
+ * "Hi {{name}}, Thanks for your message about {{topic}}..."
+ *
+ * Tier limits:
+ * - Free: 3 snippets
+ * - Pro: 20 snippets
+ * - Business: 100 snippets
+ * - Enterprise: unlimited
  */
 export async function POST(request: NextRequest) {
   try {
@@ -43,6 +51,32 @@ export async function POST(request: NextRequest) {
     }
 
     const { name, content, shortcut, category, isTeam, teamId } = result.data;
+
+    // Check tier limit (skip for team snippets)
+    if (!isTeam) {
+      const planId = await getUserPlanId(session.user.id);
+      const plan = getPlan(planId);
+      const snippetLimit = plan.limits.desktop.messageTemplates;
+
+      if (snippetLimit !== -1) {
+        const currentCount = await prisma.snippet.count({
+          where: { userId: session.user.id, isTeam: false },
+        });
+
+        if (currentCount >= snippetLimit) {
+          return NextResponse.json(
+            {
+              error: 'Snippet limit reached',
+              code: 'LIMIT_REACHED',
+              limit: snippetLimit,
+              current: currentCount,
+              planId,
+            },
+            { status: 403 }
+          );
+        }
+      }
+    }
 
     // Check for duplicate shortcut
     if (shortcut) {
@@ -148,10 +182,21 @@ export async function GET(request: NextRequest) {
     // Group by category for UI
     const categories = [...new Set(snippets.map((s) => s.category).filter(Boolean))];
 
+    // Get user's snippet limit
+    const planId = await getUserPlanId(session.user.id);
+    const plan = getPlan(planId);
+    const snippetLimit = plan.limits.desktop.messageTemplates;
+    const userSnippetCount = await prisma.snippet.count({
+      where: { userId: session.user.id, isTeam: false },
+    });
+
     return NextResponse.json({
       snippets: snippetsWithVars,
       categories,
       total: snippets.length,
+      limit: snippetLimit,
+      count: userSnippetCount,
+      canCreate: snippetLimit === -1 || userSnippetCount < snippetLimit,
     });
   } catch (error) {
     console.error('[Snippets] List error:', error);
@@ -164,13 +209,13 @@ export async function GET(request: NextRequest) {
 
 /**
  * Extract variable names from snippet content.
- * Variables use {variableName} syntax.
+ * Variables use {{variableName}} syntax (double braces).
  */
 function extractVariables(content: string): string[] {
-  const matches = content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g);
+  const matches = content.match(/\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g);
   if (!matches) return [];
 
   // Extract unique variable names
-  const variables = new Set(matches.map((m) => m.slice(1, -1)));
+  const variables = new Set(matches.map((m) => m.slice(2, -2)));
   return [...variables];
 }

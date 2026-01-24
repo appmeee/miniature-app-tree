@@ -246,8 +246,36 @@ export const Inbox = React.memo(function Inbox({
     deleteSection,
   } = useSplitInbox()
 
-  // Track locally marked-as-read conversations (persists until page reload)
+  // Track locally marked-as-read conversations (persisted to localStorage)
   const locallyReadIdsRef = React.useRef<Set<string>>(new Set())
+  const readIdsInitialized = React.useRef(false)
+
+  // Initialize read IDs from localStorage on mount
+  React.useEffect(() => {
+    if (readIdsInitialized.current) return
+    readIdsInitialized.current = true
+    try {
+      const stored = localStorage.getItem('appmeee-read-message-ids')
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        // Only keep recent IDs (last 1000) to prevent localStorage bloat
+        const recentIds = Array.isArray(parsed) ? parsed.slice(-1000) : []
+        locallyReadIdsRef.current = new Set(recentIds)
+      }
+    } catch {
+      // Ignore errors
+    }
+  }, [])
+
+  // Helper to persist read IDs to localStorage
+  const persistReadIds = React.useCallback(() => {
+    try {
+      const ids = Array.from(locallyReadIdsRef.current).slice(-1000)
+      localStorage.setItem('appmeee-read-message-ids', JSON.stringify(ids))
+    } catch {
+      // Ignore errors (quota exceeded, etc.)
+    }
+  }, [])
 
   // Get Matrix rooms and client for authenticated media access
   const { rooms, isConnected: matrixConnected, client: matrixClient } = useMatrixCore()
@@ -529,18 +557,42 @@ export const Inbox = React.memo(function Inbox({
       }
 
       const messageId = `matrix:${room.roomId}`
-      // Check if locally marked as read, otherwise use Matrix SDK's unread count
+      // Check if locally marked as read
       const isLocallyRead = locallyReadIdsRef.current.has(messageId)
-      const unreadCount = room.getUnreadNotificationCount?.() || 0
-      const isMatrixRead = unreadCount === 0
+
+      // For bridged rooms, getUnreadNotificationCount() often returns 0 because
+      // Matrix push rules don't apply to bridge messages.
+      // Use a more robust approach: check if last message is from us or after our read marker
+      let isMatrixRead = true
+      const notificationCount = room.getUnreadNotificationCount?.() || 0
+
+      if (notificationCount > 0) {
+        // If notification count works, use it
+        isMatrixRead = false
+      } else if (lastMessageEvent) {
+        // For bridged rooms: check if last message is from someone else (not us)
+        // and if we haven't explicitly read this room
+        const senderId = lastMessageEvent?.getSender?.() || ''
+        const isOurMessage = senderId.startsWith('@appmeee_')
+
+        // Check if room has unread messages using read receipt comparison
+        // The room is unread if the last message is not ours and we haven't locally marked it read
+        if (!isOurMessage && bridgeType) {
+          // For bridged rooms without notification count, treat as unread unless locally marked
+          isMatrixRead = false
+        }
+      }
 
       // Debug logging for WhatsApp/Slack unread count investigation
       if (bridgeType && (bridgeType.toLowerCase() === 'whatsapp' || bridgeType.toLowerCase() === 'slack')) {
+        const senderId = lastMessageEvent?.getSender?.() || 'unknown'
         console.log(`[Inbox Unread Debug] ${bridgeType} room "${room.name || room.roomId}":`, {
-          unreadCount,
+          notificationCount,
           isMatrixRead,
           isLocallyRead,
-          willBeMarkedAsRead: isLocallyRead || isMatrixRead,
+          lastMessageSender: senderId,
+          isOurMessage: senderId.startsWith('@appmeee_'),
+          finalIsRead: isLocallyRead || isMatrixRead,
         })
       }
 
@@ -1007,8 +1059,9 @@ export const Inbox = React.memo(function Inbox({
 
   // Mark as read
   const markAsRead = useCallback((messageId: string, platform?: string) => {
-    // Track locally so it persists even when Matrix SDK reports unread
+    // Track locally and persist to localStorage
     locallyReadIdsRef.current.add(messageId)
+    persistReadIds()
     updateMessage(messageId, { isRead: true })
 
     // For Gmail messages, sync read state with server (which syncs with Gmail API)

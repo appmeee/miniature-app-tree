@@ -10,8 +10,10 @@ import { SecuritySetupWrapper } from './security/security-setup-wrapper';
 import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
 import { UserPreferencesProvider } from '@/contexts/user-preferences-context';
 import { PremiumThemeProvider } from '@/contexts/premium-theme-context';
+import { FocusModeProvider } from '@/contexts/focus-mode-context';
 import { PendingMessageSender } from './agent/pending-message-sender';
 import { KeyboardShortcutsProvider } from './providers/keyboard-shortcuts-provider';
+import { QuickComposeOverlay } from './compose/quick-compose-overlay';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
 if (typeof Promise.withResolvers === 'undefined') {
@@ -60,16 +62,20 @@ export function Providers({ children }: { children: ReactNode }) {
       <SessionProvider>
         <UserPreferencesProvider>
           <PremiumThemeProvider>
-            <AmbientModeProvider>
-              <MatrixCoreProvider>
-                <MatrixBridgesWrapper>
-                  <KeyboardShortcutsProvider>
-                    <SecuritySetupWrapper />
-                    {children}
-                  </KeyboardShortcutsProvider>
-                </MatrixBridgesWrapper>
-              </MatrixCoreProvider>
-            </AmbientModeProvider>
+            <FocusModeProvider>
+              <AmbientModeProvider>
+                <MatrixCoreProvider>
+                  <MatrixBridgesWrapper>
+                    <KeyboardShortcutsProvider>
+                      <SecuritySetupWrapper />
+                      {children}
+                      {/* Quick Compose Overlay - Global hotkey overlay for desktop app */}
+                      <QuickComposeOverlay />
+                    </KeyboardShortcutsProvider>
+                  </MatrixBridgesWrapper>
+                </MatrixCoreProvider>
+              </AmbientModeProvider>
+            </FocusModeProvider>
           </PremiumThemeProvider>
         </UserPreferencesProvider>
       </SessionProvider>

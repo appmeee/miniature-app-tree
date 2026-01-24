@@ -1835,31 +1835,66 @@
       }
     },
     "sendLater": {
-      "title": "Schedule Send",
-      "schedule": "Schedule",
-      "scheduleForThisTime": "Schedule for this time",
-      "scheduleSend": "Schedule Send",
-      "sendAt": "Send at",
-      "infoText": "Messages are sent at the scheduled time, even if you're offline.",
-      "customTime": "Custom time",
-      "cancel": "Cancel",
-      "noScheduledMessages": "No scheduled messages",
-      "cancelScheduledMessage": "Cancel",
+      "title": "Programmer l'envoi",
+      "schedule": "Programmer",
+      "scheduled": "Programmé",
+      "scheduleForThisTime": "Programmer pour cette heure",
+      "scheduleSend": "Programmer l'envoi",
+      "sendAt": "Envoyer à",
+      "chooseWhenToSend": "Choisissez quand envoyer ce message",
+      "infoText": "Les messages sont envoyés à l'heure programmée, même si vous êtes hors ligne.",
+      "customTime": "Heure personnalisée",
+      "cancel": "Annuler",
+      "noScheduledMessages": "Aucun message programmé",
+      "cancelScheduledMessage": "Annuler",
+      "proRequired": "Fonctionnalité Pro",
+      "proRequiredDescription": "Programmez des messages pour plus tard avec un abonnement Pro ou supérieur.",
+      "upgradeToPro": "Passer à Pro",
       "presets": {
-        "in1Hour": "In 1 hour",
-        "in2Hours": "In 2 hours",
-        "tomorrow8AM": "Tomorrow 8 AM",
-        "tomorrow9AM": "Tomorrow 9 AM",
-        "monday9AM": "Monday 9 AM"
+        "in1Hour": "Dans 1 heure",
+        "in2Hours": "Dans 2 heures",
+        "tomorrow8AM": "Demain 8h",
+        "tomorrow9AM": "Demain 9h",
+        "monday9AM": "Lundi 9h"
       },
       "validation": {
-        "selectFutureTime": "Please select a time in the future"
+        "selectFutureTime": "Veuillez sélectionner une heure future"
       },
       "errors": {
-        "failedToSchedule": "Failed to schedule message",
-        "failedToCancel": "Failed to cancel scheduled message",
-        "failedToUpdate": "Failed to update scheduled message",
-        "failedToFetch": "Failed to fetch scheduled messages"
+        "failedToSchedule": "Échec de la programmation du message",
+        "failedToCancel": "Échec de l'annulation du message programmé",
+        "failedToUpdate": "Échec de la mise à jour du message programmé",
+        "failedToFetch": "Échec de la récupération des messages programmés"
+      }
+    },
+    "scheduled": {
+      "title": "Messages programmés",
+      "to": "À",
+      "subject": "Objet",
+      "preview": "Aperçu",
+      "more": "plus",
+      "retry": "Réessayer",
+      "status": {
+        "pending": "Programmé",
+        "sent": "Envoyé",
+        "cancelled": "Annulé",
+        "failed": "Échoué"
+      },
+      "groups": {
+        "pending": "En attente",
+        "sent": "Envoyé",
+        "cancelled": "Annulé",
+        "failed": "Échoué"
+      },
+      "actions": {
+        "view": "Voir",
+        "edit": "Modifier",
+        "cancel": "Annuler"
+      },
+      "empty": {
+        "title": "Aucun message programmé",
+        "description": "Programmez un message pour plus tard et il apparaîtra ici.",
+        "pendingDescription": "Vous n'avez aucun message programmé en attente."
       }
     },
     "shareAvailability": {

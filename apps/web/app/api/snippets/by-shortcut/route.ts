@@ -41,9 +41,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
     }
 
-    // Extract variables from content
-    const matches = snippet.content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g);
-    const variables = matches ? [...new Set(matches.map((m) => m.slice(1, -1)))] : [];
+    // Extract variables from content (using {{variableName}} syntax)
+    const matches = snippet.content.match(/\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g);
+    const variables = matches ? [...new Set(matches.map((m) => m.slice(2, -2)))] : [];
 
     return NextResponse.json({
       snippet: {

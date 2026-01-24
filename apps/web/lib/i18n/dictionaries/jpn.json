@@ -1835,31 +1835,66 @@
       }
     },
     "sendLater": {
-      "title": "Schedule Send",
-      "schedule": "Schedule",
-      "scheduleForThisTime": "Schedule for this time",
-      "scheduleSend": "Schedule Send",
-      "sendAt": "Send at",
-      "infoText": "Messages are sent at the scheduled time, even if you're offline.",
-      "customTime": "Custom time",
-      "cancel": "Cancel",
-      "noScheduledMessages": "No scheduled messages",
-      "cancelScheduledMessage": "Cancel",
+      "title": "送信予約",
+      "schedule": "予約",
+      "scheduled": "予約済み",
+      "scheduleForThisTime": "この時間に予約",
+      "scheduleSend": "送信予約",
+      "sendAt": "送信時刻",
+      "chooseWhenToSend": "このメッセージの送信時刻を選択",
+      "infoText": "メッセージはオフラインでも予約時刻に送信されます。",
+      "customTime": "カスタム時間",
+      "cancel": "キャンセル",
+      "noScheduledMessages": "予約済みメッセージはありません",
+      "cancelScheduledMessage": "キャンセル",
+      "proRequired": "Pro機能",
+      "proRequiredDescription": "Pro以上のサブスクリプションでメッセージの予約送信が可能です。",
+      "upgradeToPro": "Proにアップグレード",
       "presets": {
-        "in1Hour": "In 1 hour",
-        "in2Hours": "In 2 hours",
-        "tomorrow8AM": "Tomorrow 8 AM",
-        "tomorrow9AM": "Tomorrow 9 AM",
-        "monday9AM": "Monday 9 AM"
+        "in1Hour": "1時間後",
+        "in2Hours": "2時間後",
+        "tomorrow8AM": "明日午前8時",
+        "tomorrow9AM": "明日午前9時",
+        "monday9AM": "月曜日午前9時"
       },
       "validation": {
-        "selectFutureTime": "Please select a time in the future"
+        "selectFutureTime": "未来の時刻を選択してください"
       },
       "errors": {
-        "failedToSchedule": "Failed to schedule message",
-        "failedToCancel": "Failed to cancel scheduled message",
-        "failedToUpdate": "Failed to update scheduled message",
-        "failedToFetch": "Failed to fetch scheduled messages"
+        "failedToSchedule": "メッセージの予約に失敗しました",
+        "failedToCancel": "予約済みメッセージのキャンセルに失敗しました",
+        "failedToUpdate": "予約済みメッセージの更新に失敗しました",
+        "failedToFetch": "予約済みメッセージの取得に失敗しました"
+      }
+    },
+    "scheduled": {
+      "title": "予約済みメッセージ",
+      "to": "宛先",
+      "subject": "件名",
+      "preview": "プレビュー",
+      "more": "件",
+      "retry": "再試行",
+      "status": {
+        "pending": "予約済み",
+        "sent": "送信済み",
+        "cancelled": "キャンセル済み",
+        "failed": "失敗"
+      },
+      "groups": {
+        "pending": "保留中",
+        "sent": "送信済み",
+        "cancelled": "キャンセル済み",
+        "failed": "失敗"
+      },
+      "actions": {
+        "view": "表示",
+        "edit": "編集",
+        "cancel": "キャンセル"
+      },
+      "empty": {
+        "title": "予約済みメッセージはありません",
+        "description": "後で送信するメッセージを予約すると、ここに表示されます。",
+        "pendingDescription": "保留中の予約済みメッセージはありません。"
       }
     },
     "shareAvailability": {

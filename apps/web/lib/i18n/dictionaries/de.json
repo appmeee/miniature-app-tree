@@ -1836,14 +1836,19 @@
     "sendLater": {
       "title": "Senden planen",
       "schedule": "Planen",
+      "scheduled": "Geplant",
       "scheduleForThisTime": "Für diese Zeit planen",
       "scheduleSend": "Senden planen",
       "sendAt": "Senden um",
+      "chooseWhenToSend": "Wählen Sie, wann diese Nachricht gesendet werden soll",
       "infoText": "Nachrichten werden zur geplanten Zeit gesendet, auch wenn Sie offline sind.",
       "customTime": "Benutzerdefinierte Zeit",
       "cancel": "Abbrechen",
       "noScheduledMessages": "Keine geplanten Nachrichten",
       "cancelScheduledMessage": "Abbrechen",
+      "proRequired": "Pro-Funktion",
+      "proRequiredDescription": "Planen Sie Nachrichten für später mit einem Pro- oder höheren Abonnement.",
+      "upgradeToPro": "Auf Pro upgraden",
       "presets": {
         "in1Hour": "In 1 Stunde",
         "in2Hours": "In 2 Stunden",
@@ -1859,6 +1864,36 @@
         "failedToCancel": "Geplante Nachricht konnte nicht abgebrochen werden",
         "failedToUpdate": "Geplante Nachricht konnte nicht aktualisiert werden",
         "failedToFetch": "Geplante Nachrichten konnten nicht abgerufen werden"
+      }
+    },
+    "scheduled": {
+      "title": "Geplante Nachrichten",
+      "to": "An",
+      "subject": "Betreff",
+      "preview": "Vorschau",
+      "more": "weitere",
+      "retry": "Erneut versuchen",
+      "status": {
+        "pending": "Geplant",
+        "sent": "Gesendet",
+        "cancelled": "Abgebrochen",
+        "failed": "Fehlgeschlagen"
+      },
+      "groups": {
+        "pending": "Ausstehend",
+        "sent": "Gesendet",
+        "cancelled": "Abgebrochen",
+        "failed": "Fehlgeschlagen"
+      },
+      "actions": {
+        "view": "Ansehen",
+        "edit": "Bearbeiten",
+        "cancel": "Abbrechen"
+      },
+      "empty": {
+        "title": "Keine geplanten Nachrichten",
+        "description": "Planen Sie eine Nachricht für später und sie wird hier angezeigt.",
+        "pendingDescription": "Sie haben keine ausstehenden geplanten Nachrichten."
       }
     },
     "shareAvailability": {

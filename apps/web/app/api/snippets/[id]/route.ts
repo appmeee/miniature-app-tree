@@ -190,11 +190,63 @@ export async function DELETE(
 }
 
 /**
+ * POST /api/snippets/[id]
+ *
+ * Track snippet usage (increment usage count).
+ * Call this when a snippet is actually used to help with sorting by popularity.
+ */
+export async function POST(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id } = await params;
+
+    // Verify access (user owns it or it's a team snippet)
+    const existing = await prisma.snippet.findFirst({
+      where: {
+        id,
+        OR: [{ userId: session.user.id }, { isTeam: true }],
+      },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
+    }
+
+    // Increment usage count
+    const snippet = await prisma.snippet.update({
+      where: { id },
+      data: {
+        usageCount: { increment: 1 },
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      usageCount: snippet.usageCount,
+    });
+  } catch (error) {
+    console.error('[Snippets] Usage tracking error:', error);
+    return NextResponse.json(
+      { error: 'Failed to track usage' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
  * Extract variable names from snippet content.
+ * Variables use {{variableName}} syntax (double braces).
  */
 function extractVariables(content: string): string[] {
-  const matches = content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g);
+  const matches = content.match(/\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g);
   if (!matches) return [];
-  const variables = new Set(matches.map((m) => m.slice(1, -1)));
+  const variables = new Set(matches.map((m) => m.slice(2, -2)));
   return [...variables];
 }

@@ -613,6 +613,73 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // ============================================================
+  // Quick Compose
+  // ============================================================
+  quickCompose: {
+    // Trigger quick compose overlay
+    show: () => ipcRenderer.invoke('quick-compose:show') as Promise<boolean>,
+
+    // Listen for quick compose open events (from global shortcut)
+    onOpen: (callback: () => void) => {
+      const handler = () => callback();
+      ipcRenderer.on('quick-compose:open', handler);
+      return () => ipcRenderer.removeListener('quick-compose:open', handler);
+    },
+  },
+
+  // ============================================================
+  // Window Management (Multi-Window Mode - Business+ tier)
+  // ============================================================
+  windows: {
+    // Open a conversation in a new window
+    openConversation: (conversationId: string, title: string) =>
+      ipcRenderer.invoke('window:open-conversation', conversationId, title) as Promise<{
+        success: boolean;
+        windowId?: number;
+        conversationId?: string;
+        error?: string;
+      }>,
+
+    // Close a conversation window
+    closeConversation: (conversationId: string) =>
+      ipcRenderer.invoke('window:close-conversation', conversationId) as Promise<{
+        success: boolean;
+        error?: string;
+      }>,
+
+    // Focus a conversation window
+    focusConversation: (conversationId: string) =>
+      ipcRenderer.invoke('window:focus-conversation', conversationId) as Promise<{
+        success: boolean;
+        error?: string;
+      }>,
+
+    // List all open conversation windows
+    listOpen: () =>
+      ipcRenderer.invoke('window:list-open') as Promise<
+        Array<{
+          conversationId: string;
+          title: string;
+          createdAt: number;
+        }>
+      >,
+
+    // Check if a conversation window is open
+    isOpen: (conversationId: string) =>
+      ipcRenderer.invoke('window:is-open', conversationId) as Promise<boolean>,
+
+    // Close all conversation windows
+    closeAllConversations: () =>
+      ipcRenderer.invoke('window:close-all-conversations') as Promise<{
+        success: boolean;
+        error?: string;
+      }>,
+
+    // Get count of open conversation windows
+    getCount: () => ipcRenderer.invoke('window:get-count') as Promise<number>,
+  },
+
+  // ============================================================
   // Utilities
   // ============================================================
   removeAllListeners: (channel: string) => {
@@ -823,6 +890,41 @@ export interface ElectronAPI {
         };
       }) => void,
     ) => () => void;
+  };
+
+  // Quick Compose
+  quickCompose: {
+    show: () => Promise<boolean>;
+    onOpen: (callback: () => void) => () => void;
+  };
+
+  // Window Management (Multi-Window Mode - Business+ tier)
+  windows: {
+    openConversation: (conversationId: string, title: string) => Promise<{
+      success: boolean;
+      windowId?: number;
+      conversationId?: string;
+      error?: string;
+    }>;
+    closeConversation: (conversationId: string) => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    focusConversation: (conversationId: string) => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    listOpen: () => Promise<Array<{
+      conversationId: string;
+      title: string;
+      createdAt: number;
+    }>>;
+    isOpen: (conversationId: string) => Promise<boolean>;
+    closeAllConversations: () => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    getCount: () => Promise<number>;
   };
 
   // Utilities
