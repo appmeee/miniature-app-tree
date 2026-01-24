@@ -76,7 +76,7 @@ export function PasskeysTab() {
         throw new Error('Failed to fetch passkeys')
       }
       const data = await response.json()
-      setPasskeys(data)
+      setPasskeys(data.credentials)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load passkeys'
       setFetchError(message)
