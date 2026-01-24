@@ -56,6 +56,7 @@ import type { AggregatedReaction } from '@/components/providers/matrix/types'
 import { LabelPicker } from '@/components/labels/label-picker'
 import type { Label } from '@/lib/labels/types'
 import { MeetingAction } from '@/components/conversation/meeting-action'
+import { PopOutButton } from '@/components/conversation/pop-out-button'
 import type { DetectedMeeting } from '@/lib/agent/capabilities/meeting-detector'
 import { ConversationInsights } from '@/components/agent/insights/conversation-insights'
 import type { PrioritizeOutput } from '@/lib/agent/capabilities/prioritize'
@@ -1566,6 +1567,17 @@ export function ConversationView({ conversationId, className, smartReplies = [],
               loading={labelsLoading}
               triggerClassName="text-muted-foreground hover:text-primary"
               align="end"
+            />
+          )}
+
+          {/* Pop-out Window Button (Business+ tier, Desktop only) */}
+          {conversationId && (
+            <PopOutButton
+              conversationId={conversationId}
+              conversationTitle={conversation?.title || 'Conversation'}
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-primary"
             />
           )}
 

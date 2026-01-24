@@ -4,6 +4,7 @@ import {
   CuteSearchIcon,
   CuteCommandIcon,
   CuteMoreVerticalIcon,
+  CuteTargetIcon,
 } from '@/components/icons/cute-icons'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -13,6 +14,7 @@ import { useTranslation } from '@/lib/i18n'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 import { useElectron } from '@/hooks/use-electron'
 import { NotificationIcon, AgentIcon, ThemeIcon } from '@/components/icons/feature-icons'
+import { useFocusMode } from '@/contexts/focus-mode-context'
 import { CalendarPeek } from '@/components/header/calendar-peek'
 import { ContactsPeek } from '@/components/header/contacts-peek'
 import {
@@ -60,6 +62,7 @@ export function Header({
   const { t } = useTranslation()
   const { setTheme, resolvedTheme } = useTheme()
   const { isElectron, platform } = useElectron()
+  const { isFocusMode, toggleFocusMode } = useFocusMode()
   const isMacElectron = isElectron && platform === 'darwin'
 
   return (
@@ -172,6 +175,21 @@ export function Header({
           )}
         </Button>
 
+        {/* Focus Mode Toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "hidden sm:flex h-9 w-9",
+            isFocusMode && "bg-brand-500/10 text-brand-500"
+          )}
+          onClick={toggleFocusMode}
+          aria-label={t('common.focusMode') || 'Focus Mode'}
+          title={isFocusMode ? t('common.exitFocusMode') || 'Exit Focus Mode' : t('common.enterFocusMode') || 'Enter Focus Mode'}
+        >
+          <CuteTargetIcon className="h-5 w-5" />
+        </Button>
+
         {/* Dark/Light Mode Toggle - CSS-based to avoid hydration mismatch */}
         <Button
           variant="ghost"
@@ -215,6 +233,13 @@ export function Header({
               <DropdownMenuItem onClick={onNotificationsClick}>
                 <NotificationIcon size={16} className="mr-2" />
                 {t('common.notifications')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleFocusMode}>
+                <CuteTargetIcon className={cn("h-4 w-4 mr-2", isFocusMode && "text-brand-500")} />
+                {t('common.focusMode') || 'Focus Mode'}
+                {isFocusMode && (
+                  <span className="ml-auto text-xs text-brand-500">ON</span>
+                )}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={onCommandPaletteClick}>
