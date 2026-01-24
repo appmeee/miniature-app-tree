@@ -18,12 +18,15 @@ function isMacOS(): boolean {
          navigator.userAgent.toUpperCase().indexOf('MAC') >= 0
 }
 
+// Shortcuts that override browser defaults and should ALWAYS preventDefault
+// even when overlays are open (to prevent native browser actions)
+const BROWSER_CONFLICT_SHORTCUTS = new Set(['p', 'f', 's', 'o', 'n', 'w'])
+
 export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
   const isMac = useMemo(() => isMacOS(), [])
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
-    // Skip if any overlay (dialog, popover, menu) is open
-    if (isOverlayOpen()) return
+    const overlayOpen = isOverlayOpen()
 
     // Check if user is typing in an input field
     const target = event.target as HTMLElement
@@ -63,6 +66,19 @@ export function useKeyboardNavigation(shortcuts: KeyboardShortcut[]) {
         isShiftPressed &&
         isAltPressed
       ) {
+        // Always prevent default for browser-conflicting shortcuts (like Cmd+P for print)
+        // This ensures pressing Cmd+P twice doesn't open browser print dialog
+        const isBrowserConflict = shortcut.cmd && BROWSER_CONFLICT_SHORTCUTS.has(shortcut.key.toLowerCase())
+        if (isBrowserConflict) {
+          event.preventDefault()
+        }
+
+        // Skip action execution if overlay is open (except for toggle shortcuts)
+        // This allows toggling panels off with the same shortcut
+        if (overlayOpen && !isBrowserConflict) {
+          return
+        }
+
         event.preventDefault()
         shortcut.action()
         break
