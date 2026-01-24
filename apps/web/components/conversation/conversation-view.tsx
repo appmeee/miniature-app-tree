@@ -1272,11 +1272,17 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     setShowInsights(true)
 
     try {
-      // Get message content for analysis
+      // Get message content for analysis - format for AI API schema
+      // API expects: { id, content, sender, timestamp, channel, isFromMe? }
+      const channelType = conversation?.channel?.type || 'unknown'
       const messageContent = messages.slice(-20).map(m => ({
-        from: m.from,
+        id: m.id,
         content: m.content,
-        direction: m.direction,
+        sender: m.from,
+        senderName: m.from,
+        timestamp: m.sentAt,
+        channel: channelType,
+        isFromMe: m.direction === 'OUTBOUND',
       }))
 
       // Fetch priority and summary in parallel
@@ -1285,7 +1291,6 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId,
             messages: messageContent,
           }),
         }),
@@ -1293,7 +1298,6 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId,
             messages: messageContent,
           }),
         }),
@@ -1314,7 +1318,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     } finally {
       setInsightsLoading(false)
     }
-  }, [conversationId, messages, insightsLoading])
+  }, [conversationId, messages, insightsLoading, conversation])
 
   // Get typing users for current room
   const matrixRoomId = conversationId?.startsWith('matrix:')
