@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { z } from 'zod'
+import { prisma } from '@/lib/db/prisma'
 import {
   addLabelToConversation,
   removeLabelFromConversation,
@@ -20,6 +21,36 @@ const removeLabelSchema = z.object({
   labelId: z.string().min(1, 'Label ID is required'),
 })
 
+/**
+ * Resolve conversation ID from various ID formats
+ * - Matrix room IDs: "matrix:!roomId:server" -> look up in MatrixRoomMapping
+ * - Direct room IDs: "!roomId:server" -> look up in MatrixRoomMapping
+ * - Database IDs: return as-is
+ */
+async function resolveConversationId(id: string): Promise<string | null> {
+  // Handle "matrix:" prefixed IDs
+  if (id.startsWith('matrix:')) {
+    const matrixRoomId = id.replace('matrix:', '')
+    const roomMapping = await prisma.matrixRoomMapping.findUnique({
+      where: { matrixRoomId },
+      select: { conversationId: true }
+    })
+    return roomMapping?.conversationId || null
+  }
+
+  // Handle direct Matrix room IDs (start with "!")
+  if (id.startsWith('!')) {
+    const roomMapping = await prisma.matrixRoomMapping.findUnique({
+      where: { matrixRoomId: id },
+      select: { conversationId: true }
+    })
+    return roomMapping?.conversationId || null
+  }
+
+  // Assume it's a database conversation ID
+  return id
+}
+
 // GET /api/conversations/[id]/labels - Get all labels for a conversation
 export async function GET(
   request: NextRequest,
@@ -31,7 +62,14 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: conversationId } = await params
+    const { id } = await params
+
+    // Resolve Matrix room IDs to database conversation IDs
+    const conversationId = await resolveConversationId(id)
+    if (!conversationId) {
+      // Matrix room not synced - return empty labels
+      return NextResponse.json({ labels: [] })
+    }
 
     const labels = await getLabelsForConversation(conversationId, session.user.id)
 
@@ -61,7 +99,7 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: conversationId } = await params
+    const { id } = await params
     const body = await request.json()
     const result = addLabelSchema.safeParse(body)
 
@@ -69,6 +107,15 @@ export async function POST(
       return NextResponse.json(
         { error: 'Invalid request data', details: result.error.errors },
         { status: 400 }
+      )
+    }
+
+    // Resolve Matrix room IDs to database conversation IDs
+    const conversationId = await resolveConversationId(id)
+    if (!conversationId) {
+      return NextResponse.json(
+        { error: 'Conversation not found (Matrix room not synced)' },
+        { status: 404 }
       )
     }
 
@@ -116,7 +163,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: conversationId } = await params
+    const { id } = await params
     const body = await request.json()
     const result = setLabelsSchema.safeParse(body)
 
@@ -124,6 +171,15 @@ export async function PUT(
       return NextResponse.json(
         { error: 'Invalid request data', details: result.error.errors },
         { status: 400 }
+      )
+    }
+
+    // Resolve Matrix room IDs to database conversation IDs
+    const conversationId = await resolveConversationId(id)
+    if (!conversationId) {
+      return NextResponse.json(
+        { error: 'Conversation not found (Matrix room not synced)' },
+        { status: 404 }
       )
     }
 
@@ -174,9 +230,18 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: conversationId } = await params
+    const { id } = await params
     const { searchParams } = new URL(request.url)
     const labelId = searchParams.get('labelId')
+
+    // Resolve Matrix room IDs to database conversation IDs
+    const conversationId = await resolveConversationId(id)
+    if (!conversationId) {
+      return NextResponse.json(
+        { error: 'Conversation not found (Matrix room not synced)' },
+        { status: 404 }
+      )
+    }
 
     if (!labelId) {
       // Try to get from body as fallback

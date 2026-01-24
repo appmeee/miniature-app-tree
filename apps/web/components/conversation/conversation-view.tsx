@@ -435,8 +435,44 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           let isEncryptedMedia = false
           let encryptionInfo: Message['encryptionInfo'] | undefined
 
-          if (msgtype === 'm.image' || msgtype === 'm.file' || msgtype === 'm.video' || msgtype === 'm.audio') {
-            mediaType = msgtype as Message['mediaType']
+          // Debug: Log content structure for potential media messages
+          if (content?.body && /\.(png|jpg|jpeg|gif|webp|mp4|mov|pdf)$/i.test(content.body)) {
+            log.log(' Potential media message detected:', {
+              body: content.body,
+              msgtype: content.msgtype,
+              hasUrl: !!content.url,
+              hasFile: !!content.file,
+              fileUrl: content.file?.url,
+              contentKeys: Object.keys(content || {}),
+              mimeType: content?.info?.mimetype,
+            })
+          }
+
+          // Detect media type - check msgtype first, then infer from MIME type or file extension
+          let detectedMediaType: string | undefined = msgtype
+
+          // If msgtype is missing but we have media info, try to infer it
+          if (!detectedMediaType && (content?.url || content?.file?.url)) {
+            const mimeType = content?.info?.mimetype || ''
+            if (mimeType.startsWith('image/')) {
+              detectedMediaType = 'm.image'
+            } else if (mimeType.startsWith('video/')) {
+              detectedMediaType = 'm.video'
+            } else if (mimeType.startsWith('audio/')) {
+              detectedMediaType = 'm.audio'
+            } else if (content?.body && /\.(png|jpg|jpeg|gif|webp|svg|bmp)$/i.test(content.body)) {
+              detectedMediaType = 'm.image'
+            } else if (content?.body && /\.(mp4|mov|avi|webm|mkv)$/i.test(content.body)) {
+              detectedMediaType = 'm.video'
+            } else if (content?.body && /\.(mp3|ogg|wav|m4a|flac)$/i.test(content.body)) {
+              detectedMediaType = 'm.audio'
+            } else if (content?.url || content?.file?.url) {
+              detectedMediaType = 'm.file'
+            }
+          }
+
+          if (detectedMediaType === 'm.image' || detectedMediaType === 'm.file' || detectedMediaType === 'm.video' || detectedMediaType === 'm.audio') {
+            mediaType = detectedMediaType as Message['mediaType']
             // Matrix uses 'url' for unencrypted, 'file' for encrypted media
             if (content?.file?.url) {
               // Encrypted media - need to decrypt
@@ -451,11 +487,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 url: content.file.url,
                 hasKey: !!content.file.key,
                 hasIv: !!content.file.iv,
+                detectedType: detectedMediaType,
               })
             } else if (content?.url) {
               // Unencrypted media
               mediaUrl = content.url
-              log.log(' Unencrypted media:', content.url)
+              log.log(' Unencrypted media:', { url: content.url, type: detectedMediaType })
             }
             mediaMimeType = content?.info?.mimetype
             mediaInfo = content?.info ? {
@@ -467,8 +504,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
           // Check if this is a decryption failure
           if (event.isDecryptionFailure?.()) {
-            // Show a cleaner message for historical encrypted messages
-            messageBody = '[Message unavailable - sent before you joined]'
+            // Show accurate message - keys are unavailable (not necessarily "before you joined")
+            // This happens when: keys were reset, key backup unavailable, or keys not shared
+            messageBody = '[Unable to decrypt - encryption keys unavailable]'
           } else if (event.isEncrypted?.() && !content?.body) {
             messageBody = '[Encrypted message]'
           }
@@ -1272,11 +1310,17 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     setShowInsights(true)
 
     try {
-      // Get message content for analysis
+      // Get message content for analysis - format for AI API schema
+      // API expects: { id, content, sender, timestamp, channel, isFromMe? }
+      const channelType = conversation?.channel?.type || 'unknown'
       const messageContent = messages.slice(-20).map(m => ({
-        from: m.from,
+        id: m.id,
         content: m.content,
-        direction: m.direction,
+        sender: m.from,
+        senderName: m.from,
+        timestamp: m.sentAt,
+        channel: channelType,
+        isFromMe: m.direction === 'OUTBOUND',
       }))
 
       // Fetch priority and summary in parallel
@@ -1285,7 +1329,6 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId,
             messages: messageContent,
           }),
         }),
@@ -1293,7 +1336,6 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId,
             messages: messageContent,
           }),
         }),
@@ -1314,7 +1356,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     } finally {
       setInsightsLoading(false)
     }
-  }, [conversationId, messages, insightsLoading])
+  }, [conversationId, messages, insightsLoading, conversation])
 
   // Get typing users for current room
   const matrixRoomId = conversationId?.startsWith('matrix:')
