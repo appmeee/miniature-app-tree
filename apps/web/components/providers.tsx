@@ -10,6 +10,7 @@ import { SecuritySetupWrapper } from './security/security-setup-wrapper';
 import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
 import { UserPreferencesProvider } from '@/contexts/user-preferences-context';
 import { PremiumThemeProvider } from '@/contexts/premium-theme-context';
+import { FocusModeProvider } from '@/contexts/focus-mode-context';
 import { PendingMessageSender } from './agent/pending-message-sender';
 import { KeyboardShortcutsProvider } from './providers/keyboard-shortcuts-provider';
 
@@ -60,16 +61,18 @@ export function Providers({ children }: { children: ReactNode }) {
       <SessionProvider>
         <UserPreferencesProvider>
           <PremiumThemeProvider>
-            <AmbientModeProvider>
-              <MatrixCoreProvider>
-                <MatrixBridgesWrapper>
-                  <KeyboardShortcutsProvider>
-                    <SecuritySetupWrapper />
-                    {children}
-                  </KeyboardShortcutsProvider>
-                </MatrixBridgesWrapper>
-              </MatrixCoreProvider>
-            </AmbientModeProvider>
+            <FocusModeProvider>
+              <AmbientModeProvider>
+                <MatrixCoreProvider>
+                  <MatrixBridgesWrapper>
+                    <KeyboardShortcutsProvider>
+                      <SecuritySetupWrapper />
+                      {children}
+                    </KeyboardShortcutsProvider>
+                  </MatrixBridgesWrapper>
+                </MatrixCoreProvider>
+              </AmbientModeProvider>
+            </FocusModeProvider>
           </PremiumThemeProvider>
         </UserPreferencesProvider>
       </SessionProvider>
