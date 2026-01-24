@@ -89,7 +89,17 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     // Handle successful login
     const successCleanup = window.electronAPI.linkedin.onLoginSuccess((data) => {
       console.log('[LinkedInLogin] Electron login success');
-      setPendingCredentials({ li_at: data.li_at, JSESSIONID: data.JSESSIONID });
+      // Validate credentials before setting
+      if (data.li_at && data.JSESSIONID) {
+        setPendingCredentials({ li_at: data.li_at, JSESSIONID: data.JSESSIONID });
+      } else {
+        console.error('[LinkedInLogin] Invalid credentials received:', {
+          hasLiAt: !!data.li_at,
+          hasJSessionId: !!data.JSESSIONID
+        });
+        setState({ status: 'error', error: 'Invalid credentials received from login' });
+        onErrorRef.current('Invalid credentials received from login');
+      }
     });
     if (successCleanup) cleanups.push(successCleanup);
 
