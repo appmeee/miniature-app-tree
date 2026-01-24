@@ -1255,8 +1255,8 @@ app.whenReady().then(async () => {
   app.setAsDefaultProtocolClient('appmeee');
 
   // Register global shortcut for Quick Compose
-  // Cmd+Shift+M on macOS, Ctrl+Shift+M on Windows/Linux
-  const quickComposeShortcut = process.platform === 'darwin' ? 'CommandOrControl+Shift+M' : 'Ctrl+Shift+M';
+  // Cmd+Shift+M on macOS, Control+Shift+M on Windows/Linux
+  const quickComposeShortcut = process.platform === 'darwin' ? 'CommandOrControl+Shift+M' : 'Control+Shift+M';
 
   const registered = globalShortcut.register(quickComposeShortcut, () => {
     console.log('[App] Quick Compose shortcut triggered');
