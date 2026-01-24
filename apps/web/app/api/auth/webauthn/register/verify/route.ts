@@ -44,7 +44,8 @@ export async function POST(request: NextRequest) {
     // 3. Parse the registration response from the request body
     let registrationResponse: RegistrationResponseJSON;
     try {
-      registrationResponse = await request.json();
+      const body = await request.json();
+      registrationResponse = body.response;
     } catch {
       return NextResponse.json(
         { error: 'Invalid request body' },
