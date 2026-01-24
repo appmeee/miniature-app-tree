@@ -88,14 +88,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Convert base64url credential ID to Uint8Array for database lookup
+    // Convert base64url credential ID to Buffer for database lookup
+    // Using Buffer instead of Uint8Array for consistency with registration
     const credentialIDBuffer = base64urlToBuffer(body.id);
-    const credentialIDUint8 = new Uint8Array(credentialIDBuffer);
 
     // Find the authenticator by credential ID
     const authenticator = await prisma.authenticator.findFirst({
       where: {
-        credentialID: credentialIDUint8,
+        credentialID: credentialIDBuffer,
       },
     });
 
