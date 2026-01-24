@@ -226,9 +226,10 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
         setPlatform(contact.platform as Platform);
       }
       setShowSuggestions(false);
+      clearError();
       messageInputRef.current?.focus();
     },
-    [setRecipient, setPlatform]
+    [setRecipient, setPlatform, clearError]
   );
 
   // Only render in Electron
@@ -312,6 +313,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     onChange={(e) => {
                       setRecipient(e.target.value);
                       setShowSuggestions(true);
+                      clearError();
                     }}
                     onFocus={() => setShowSuggestions(true)}
                     placeholder="Name, email, or phone number"
@@ -369,7 +371,10 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     {PLATFORMS.map((p) => (
                       <button
                         key={p.value}
-                        onClick={() => setPlatform(p.value)}
+                        onClick={() => {
+                          setPlatform(p.value);
+                          clearError();
+                        }}
                         className={cn(
                           'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all',
                           platform === p.value
@@ -393,7 +398,10 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     <input
                       type="text"
                       value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
+                      onChange={(e) => {
+                        setSubject(e.target.value);
+                        clearError();
+                      }}
                       placeholder="Email subject"
                       className={cn(
                         'mt-1 w-full px-3 py-2.5 rounded-lg',
@@ -414,7 +422,10 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                   <textarea
                     ref={messageInputRef}
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      clearError();
+                    }}
                     placeholder="Type your message..."
                     rows={4}
                     className={cn(
