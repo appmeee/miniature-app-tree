@@ -43,9 +43,10 @@ app.enableSandbox();
 const isDev = process.env.NODE_ENV !== 'production';
 // Production connects to www.appmeee.com (Vercel redirects non-www to www)
 // Development connects to local dev server
+// Can be overridden with APP_URL environment variable for staging/custom deployments
 const PRODUCTION_URL = 'https://www.appmeee.com';
 const DEV_URL = 'https://local.appmeee.com:3000';
-let webAppUrl: string = isDev ? DEV_URL : PRODUCTION_URL;
+let webAppUrl: string = process.env.APP_URL || (isDev ? DEV_URL : PRODUCTION_URL);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -208,6 +209,7 @@ async function initializeServices() {
   notificationService.setMainWindow(mainWindow);
   windowManager = getWindowManager();
   windowManager.setMainWindow(mainWindow);
+  windowManager.setWebAppUrl(webAppUrl);
 
   // Set up Matrix service event forwarding
   matrixService.on('message', (message) => {
