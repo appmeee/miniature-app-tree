@@ -61,25 +61,25 @@
       right: 20px;
       z-index: 99999;
       padding: 12px 20px;
-      background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+      background: linear-gradient(135deg, #E01E5A 0%, #B5174A 100%);
       color: white;
       border: none;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+      box-shadow: 0 4px 15px rgba(224, 30, 90, 0.4);
       transition: all 0.2s ease;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     `;
 
     btn.onmouseover = () => {
       btn.style.transform = 'scale(1.05)';
-      btn.style.boxShadow = '0 6px 20px rgba(124, 58, 237, 0.5)';
+      btn.style.boxShadow = '0 6px 20px rgba(224, 30, 90, 0.5)';
     };
     btn.onmouseout = () => {
       btn.style.transform = 'scale(1)';
-      btn.style.boxShadow = '0 4px 15px rgba(124, 58, 237, 0.4)';
+      btn.style.boxShadow = '0 4px 15px rgba(224, 30, 90, 0.4)';
     };
 
     btn.onclick = async () => {
