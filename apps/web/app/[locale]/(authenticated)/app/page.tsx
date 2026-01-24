@@ -4,11 +4,7 @@ import React from 'react'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 import { AppShell } from '@/components/layout/app-shell'
 import { type DiscordFilter, type SlackFilter } from '@/components/sidebar/sidebar'
-import { DiscordSidebarSection } from '@/components/sidebar/discord-sidebar-section'
-import { SlackSidebarSection } from '@/components/sidebar/slack-sidebar-section'
 import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
-import { Inbox } from '@/components/inbox/inbox'
-import { ConversationView } from '@/components/conversation/conversation-view'
 import { EmailReaderConcept } from '@/components/email'
 import { CalendarSidebar, CreateEventModal } from '@/components/calendar'
 import { ContactsPanel } from '@/components/contacts'
@@ -22,20 +18,10 @@ import { RecentOpens } from '@/components/inbox/recent-opens'
 import { AgentActivityFeed } from '@/components/agent/activity/agent-activity-feed'
 import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
 import { useAI } from '@/hooks/use-ai'
-import { Button } from '@/components/ui/button'
 import { useInboxStore } from '@/stores/inbox-store'
 import { ActionOverlay } from '@/components/inbox/action-overlay'
 import { GenerativeDashboard } from '@/components/dashboard/generative-dashboard'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import {
-  CuteChevronLeftIcon, CuteChevronRightIcon,
-  CuteMaximize2Icon, CuteMinimize2Icon,
-} from '@/components/icons/cute-icons'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -55,8 +41,7 @@ import { useOAuthSync } from '@/hooks/use-oauth-sync'
 import { useGmailThreads, type CachedThreadMessage, type CachedLabel } from '@/hooks/use-gmail-threads'
 import { useEmailActions } from '@/hooks/use-email-actions'
 import { useAICommands } from '@/hooks/use-ai-commands'
-// Panel components extracted but JSX not yet updated to use them
-// import { DiscordFilterPanel, SlackFilterPanel, InboxPanel, ConversationPanel } from '@/components/app-panels'
+import { DiscordFilterPanel, SlackFilterPanel, InboxPanel, ConversationPanel } from '@/components/app-panels'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -471,169 +456,59 @@ export default function Home() {
 
                   {/* Discord Server/Channel Filter Panel */}
                   {selectedChannel === 'discord' && !isMobile && (
-                    <div className={cn(
-                      "w-64 h-full border-r flex-shrink-0 overflow-hidden",
-                      isDark ? "border-gray-800 bg-gray-900/50" : "border-gray-200 bg-gray-50"
-                    )}>
-                      <DiscordSidebarSection
-                        isConnected={isDiscordConnected}
-                        collapsed={false}
-                        isSelected={true}
-                        unreadCount={channelCounts['discord'] || 0}
-                        selectedFilter={discordFilter}
-                        onConnect={() => openModal('integrations')}
-                        onSelect={(filter) => selectChannel('discord', filter)}
-                        onManageServers={() => openModal('integrations')}
-                      />
-                    </div>
+                    <DiscordFilterPanel
+                      isDark={isDark}
+                      isConnected={isDiscordConnected}
+                      unreadCount={channelCounts['discord'] || 0}
+                      selectedFilter={discordFilter}
+                      onOpenIntegrations={() => openModal('integrations')}
+                      onSelect={(filter) => selectChannel('discord', filter)}
+                    />
                   )}
 
                   {/* Slack Workspace/Channel Filter Panel */}
                   {selectedChannel === 'slack' && !isMobile && (
-                    <div className={cn(
-                      "w-64 h-full border-r flex-shrink-0 overflow-hidden",
-                      isDark ? "border-gray-800 bg-gray-900/50" : "border-gray-200 bg-gray-50"
-                    )}>
-                      <SlackSidebarSection
-                        isConnected={isSlackConnected}
-                        collapsed={false}
-                        isSelected={true}
-                        unreadCount={channelCounts['slack'] || 0}
-                        selectedFilter={slackFilter}
-                        onConnect={() => openModal('integrations')}
-                        onSelect={(filter) => selectChannel('slack', filter)}
-                        onAddWorkspace={() => openModal('integrations')}
-                      />
-                    </div>
+                    <SlackFilterPanel
+                      isDark={isDark}
+                      isConnected={isSlackConnected}
+                      unreadCount={channelCounts['slack'] || 0}
+                      selectedFilter={slackFilter}
+                      onOpenIntegrations={() => openModal('integrations')}
+                      onSelect={(filter) => selectChannel('slack', filter)}
+                    />
                   )}
 
-                  {/* Inbox - on mobile: hide when conversation selected */}
-                  <AnimatePresence initial={false}>
-                    {!inboxCollapsed && !conversationMaximized && !(isMobile && selectedConversation) && (
-                      <motion.div
-                        initial={{ width: isMobile ? '100%' : 0, opacity: 0 }}
-                        animate={{
-                          width: isMobile
-                            ? '100%' // Full width on mobile
-                            : sidebarCollapsed
-                              ? (viewMode === 'focus' ? 520 : 460)
-                              : (viewMode === 'focus' ? 480 : 420),
-                          opacity: 1
-                        }}
-                        exit={{ width: 0, opacity: 0 }}
-                        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                        className={cn(
-                          "h-full overflow-hidden relative",
-                          !isMobile && "border-r border-gray-800 flex-shrink-0",
-                          !isMobile && !isDark && "border-gray-200",
-                          isMobile && "flex-1" // Take full width on mobile
-                        )}
-                        style={{ willChange: 'width, opacity' }}
-                      >
-                        {/* Collapse button - desktop only */}
-                        {!isMobile && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setInboxCollapsed(true)}
-                            className={cn(
-                              "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
-                              isDark
-                                ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
-                                : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
-                            )}
-                          >
-                            <CuteChevronLeftIcon className="h-3 w-3" />
-                          </Button>
-                        )}
-                        <Inbox
-                          className="h-full"
-                          selectedId={selectedConversation}
-                          selectedChannel={selectedChannel}
-                          discordFilter={discordFilter}
-                          onSelectConversation={(id) => {
-                            playSound('click')
-                            setSelectedConversation(id)
-                            setSmartReplies([])
-                          }}
-                          onChannelCountsChange={setChannelCounts}
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Inbox expand button when collapsed - desktop only */}
-                  {!isMobile && inboxCollapsed && !conversationMaximized && (
-                    <div className={cn(
-                      "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
-                      !isDark && "border-gray-200"
-                    )}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setInboxCollapsed(false)}
-                            className="h-8 w-8 text-gray-400 hover:text-gray-100"
-                          >
-                            <CuteChevronRightIcon className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">Expand inbox</TooltipContent>
-                      </Tooltip>
-                    </div>
-                  )}
+                  {/* Inbox Panel (with collapse/expand controls) */}
+                  <InboxPanel
+                    isDark={isDark}
+                    isMobile={isMobile}
+                    inboxCollapsed={inboxCollapsed}
+                    conversationMaximized={conversationMaximized}
+                    sidebarCollapsed={sidebarCollapsed}
+                    viewMode={viewMode}
+                    selectedConversation={selectedConversation}
+                    selectedChannel={selectedChannel}
+                    discordFilter={discordFilter}
+                    onSetInboxCollapsed={setInboxCollapsed}
+                    onSelectConversation={(id) => {
+                      playSound('click')
+                      setSelectedConversation(id)
+                    }}
+                    onChannelCountsChange={setChannelCounts}
+                    onClearSmartReplies={() => setSmartReplies([])}
+                  />
 
                   {/* Conversation View */}
-                  {/* Mobile: Only show when conversation selected */}
-                  {/* Desktop: Always show */}
-                  {(!isMobile || selectedConversation) && (
-                    <motion.div
-                      layout="position"
-                      className="flex-1 h-full relative overflow-hidden"
-                    >
-                      {/* Mobile: Back button to return to inbox */}
-                      {isMobile && selectedConversation && (
-                        <div className="absolute top-4 left-4 z-10">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setSelectedConversation(undefined)}
-                            className="bg-gray-900/50 backdrop-blur-sm"
-                          >
-                            <CuteChevronLeftIcon className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
-
-                      {/* Desktop: Fullscreen toggle */}
-                      {!isMobile && (
-                        <div className="absolute top-4 right-4 z-10">
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setConversationMaximized(!conversationMaximized)}
-                                className="bg-gray-900/50 backdrop-blur-sm"
-                              >
-                                {conversationMaximized ? <CuteMinimize2Icon className="h-4 w-4" /> : <CuteMaximize2Icon className="h-4 w-4" />}
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
-                          </Tooltip>
-                        </div>
-                      )}
-
-                      <ConversationView
-                        className="h-full"
-                        conversationId={selectedConversation}
-                        smartReplies={smartReplies}
-                        smartRepliesLoading={smartRepliesLoading}
-                        onSmartReplyUsed={() => setSmartReplies([])}
-                      />
-                    </motion.div>
-                  )}
+                  <ConversationPanel
+                    isMobile={isMobile}
+                    conversationMaximized={conversationMaximized}
+                    selectedConversation={selectedConversation}
+                    smartReplies={smartReplies}
+                    smartRepliesLoading={smartRepliesLoading}
+                    onSetConversationMaximized={setConversationMaximized}
+                    onSetSelectedConversation={setSelectedConversation}
+                    onSmartReplyUsed={() => setSmartReplies([])}
+                  />
                 </>
               )}
             </motion.main>
