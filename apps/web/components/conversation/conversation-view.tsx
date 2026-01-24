@@ -57,6 +57,7 @@ import { LabelPicker } from '@/components/labels/label-picker'
 import type { Label } from '@/lib/labels/types'
 import { MeetingAction } from '@/components/conversation/meeting-action'
 import { PopOutButton } from '@/components/conversation/pop-out-button'
+import { LinkPreviews } from '@/components/messages/link-preview'
 import type { DetectedMeeting } from '@/lib/agent/capabilities/meeting-detector'
 import { ConversationInsights } from '@/components/agent/insights/conversation-insights'
 import type { PrioritizeOutput } from '@/lib/agent/capabilities/prioritize'
@@ -1775,6 +1776,11 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         />
                       ) : (
                         <span className="break-all [word-break:break-all] whitespace-pre-wrap">{msg.content}</span>
+                      )}
+
+                      {/* Link previews for text messages */}
+                      {msg.content && !msg.mediaUrl && !isHtmlContent(msg.content) && (
+                        <LinkPreviews text={msg.content} maxPreviews={2} />
                       )}
                     </div>
                     <div className={cn(
