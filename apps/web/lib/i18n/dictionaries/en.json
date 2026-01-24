@@ -1836,14 +1836,19 @@
     "sendLater": {
       "title": "Schedule Send",
       "schedule": "Schedule",
+      "scheduled": "Scheduled",
       "scheduleForThisTime": "Schedule for this time",
       "scheduleSend": "Schedule Send",
       "sendAt": "Send at",
+      "chooseWhenToSend": "Choose when to send this message",
       "infoText": "Messages are sent at the scheduled time, even if you're offline.",
       "customTime": "Custom time",
       "cancel": "Cancel",
       "noScheduledMessages": "No scheduled messages",
       "cancelScheduledMessage": "Cancel",
+      "proRequired": "Pro Feature",
+      "proRequiredDescription": "Schedule messages to send later with a Pro or higher subscription.",
+      "upgradeToPro": "Upgrade to Pro",
       "presets": {
         "in1Hour": "In 1 hour",
         "in2Hours": "In 2 hours",
@@ -1859,6 +1864,36 @@
         "failedToCancel": "Failed to cancel scheduled message",
         "failedToUpdate": "Failed to update scheduled message",
         "failedToFetch": "Failed to fetch scheduled messages"
+      }
+    },
+    "scheduled": {
+      "title": "Scheduled Messages",
+      "to": "To",
+      "subject": "Subject",
+      "preview": "Preview",
+      "more": "more",
+      "retry": "Retry",
+      "status": {
+        "pending": "Scheduled",
+        "sent": "Sent",
+        "cancelled": "Cancelled",
+        "failed": "Failed"
+      },
+      "groups": {
+        "pending": "Pending",
+        "sent": "Sent",
+        "cancelled": "Cancelled",
+        "failed": "Failed"
+      },
+      "actions": {
+        "view": "View",
+        "edit": "Edit",
+        "cancel": "Cancel"
+      },
+      "empty": {
+        "title": "No scheduled messages",
+        "description": "Schedule a message to send later and it will appear here.",
+        "pendingDescription": "You don't have any pending scheduled messages."
       }
     },
     "shareAvailability": {

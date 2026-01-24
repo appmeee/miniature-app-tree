@@ -128,9 +128,14 @@ export const HOOK_ERROR_CODES = {
     FETCH_MEMBERS_FAILED: 'mentions.fetchMembersFailed',
   },
 
-  // Snippets hook
-  SNIPPETS: {
-    FETCH_FAILED: 'snippets.fetchFailed',
+  // Snippets/Templates hook
+  TEMPLATES: {
+    FETCH_FAILED: 'templates.fetchFailed',
+    CREATE_FAILED: 'templates.createFailed',
+    UPDATE_FAILED: 'templates.updateFailed',
+    DELETE_FAILED: 'templates.deleteFailed',
+    LIMIT_REACHED: 'templates.limitReached',
+    SHORTCUT_EXISTS: 'templates.shortcutExists',
   },
 
   // Subscription hook
@@ -169,7 +174,7 @@ export type HookErrorCode =
   | (typeof HOOK_ERROR_CODES.DISCORD)[keyof typeof HOOK_ERROR_CODES.DISCORD]
   | (typeof HOOK_ERROR_CODES.VOICE)[keyof typeof HOOK_ERROR_CODES.VOICE]
   | (typeof HOOK_ERROR_CODES.MENTIONS)[keyof typeof HOOK_ERROR_CODES.MENTIONS]
-  | (typeof HOOK_ERROR_CODES.SNIPPETS)[keyof typeof HOOK_ERROR_CODES.SNIPPETS]
+  | (typeof HOOK_ERROR_CODES.TEMPLATES)[keyof typeof HOOK_ERROR_CODES.TEMPLATES]
   | (typeof HOOK_ERROR_CODES.SUBSCRIPTION)[keyof typeof HOOK_ERROR_CODES.SUBSCRIPTION]
   | (typeof HOOK_ERROR_CODES.MATRIX)[keyof typeof HOOK_ERROR_CODES.MATRIX]
   | (typeof HOOK_ERROR_CODES.ELECTRON)[keyof typeof HOOK_ERROR_CODES.ELECTRON];
