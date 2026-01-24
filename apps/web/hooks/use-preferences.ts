@@ -3,10 +3,37 @@
 import { useState, useEffect, useCallback } from 'react'
 import { HOOK_ERROR_CODES } from './error-codes'
 
+// ═══════════════════════════════════════════════════════════════════════════
+// TYPES
+// ═══════════════════════════════════════════════════════════════════════════
+
 export interface CustomLabel {
   name: string
   prompt: string
   color: string
+}
+
+export interface NotificationPreferences {
+  enabled: boolean
+  soundEnabled: boolean
+  notifyFor: {
+    allMessages: boolean
+    directMessages: boolean
+    mentions: boolean
+    priority: boolean
+  }
+  doNotDisturb: {
+    enabled: boolean
+    startTime: string // HH:MM format
+    endTime: string
+  }
+  channels: Record<string, boolean>
+}
+
+export interface PrivacySettings {
+  readReceipts: boolean
+  dataCollection: boolean
+  messageHistory: number // days, 0 = forever
 }
 
 export interface UserPreferences {
@@ -15,9 +42,31 @@ export interface UserPreferences {
   createdAt: string
   updatedAt: string
 
-  // Timezone (IANA format, e.g., "America/Los_Angeles")
-  // null = use browser detection
-  timezone: string | null
+  // ─────────────────────────────────────────────────────────────────────────
+  // APP-WIDE PREFERENCES
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Appearance
+  theme: 'light' | 'dark' | 'system'
+  ambientMode: 'flow' | 'focus' | 'zen'
+  highContrast: boolean
+
+  // Sound & Sync
+  soundEnabled: boolean
+  autoSync: boolean
+  syncInterval: number // minutes
+
+  // Localization
+  language: string | null // Locale code (e.g., "en", "es")
+  timezone: string | null // IANA format (e.g., "America/Los_Angeles")
+
+  // Notification & Privacy
+  notificationPreferences: NotificationPreferences | null
+  privacySettings: PrivacySettings | null
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // EMAIL AUTOMATION
+  // ─────────────────────────────────────────────────────────────────────────
 
   // Auto Bcc
   autoBccEnabled: boolean

@@ -13,9 +13,55 @@ const customLabelSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
 })
 
+const notificationPreferencesSchema = z.object({
+  enabled: z.boolean().optional(),
+  soundEnabled: z.boolean().optional(),
+  notifyFor: z.object({
+    allMessages: z.boolean().optional(),
+    directMessages: z.boolean().optional(),
+    mentions: z.boolean().optional(),
+    priority: z.boolean().optional(),
+  }).optional(),
+  doNotDisturb: z.object({
+    enabled: z.boolean().optional(),
+    startTime: z.string().optional(), // HH:MM format
+    endTime: z.string().optional(),
+  }).optional(),
+  channels: z.record(z.boolean()).optional(),
+}).optional()
+
+const privacySettingsSchema = z.object({
+  readReceipts: z.boolean().optional(),
+  dataCollection: z.boolean().optional(),
+  messageHistory: z.number().min(0).optional(), // days, 0 = forever
+}).optional()
+
 const updatePreferencesSchema = z.object({
-  // Timezone (IANA format, e.g., "America/Los_Angeles")
+  // ─────────────────────────────────────────────────────────────────────────
+  // APP-WIDE PREFERENCES
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Appearance
+  theme: z.enum(['light', 'dark', 'system']).optional(),
+  ambientMode: z.enum(['flow', 'focus', 'zen']).optional(),
+  highContrast: z.boolean().optional(),
+
+  // Sound & Sync
+  soundEnabled: z.boolean().optional(),
+  autoSync: z.boolean().optional(),
+  syncInterval: z.number().min(1).max(60).optional(),
+
+  // Localization
+  language: z.string().min(2).max(10).nullable().optional(),
   timezone: z.string().nullable().optional(),
+
+  // Notification & Privacy
+  notificationPreferences: notificationPreferencesSchema,
+  privacySettings: privacySettingsSchema,
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // EMAIL AUTOMATION
+  // ─────────────────────────────────────────────────────────────────────────
 
   // Auto Bcc
   autoBccEnabled: z.boolean().optional(),
