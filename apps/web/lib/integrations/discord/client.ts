@@ -1,9 +1,18 @@
-import { Client, GatewayIntentBits, TextChannel, DMChannel, Message as DiscordMessage, Guild } from 'discord.js';
+import { Client, GatewayIntentBits, TextChannel, DMChannel, ThreadChannel, Message as DiscordMessage, Guild, ChannelType as DiscordChannelType } from 'discord.js';
 import { prisma } from '@/lib/db/prisma';
 import { encryptCredentials } from '@/lib/security/encryption';
 import { ChannelType } from '@prisma/client';
 
 const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || 'https://localhost:3000/api/integrations/discord/auth';
+
+// Discord channel types we support for message sync
+const SUPPORTED_TEXT_CHANNEL_TYPES = [
+  DiscordChannelType.GuildText,        // 0 - Regular text channel
+  DiscordChannelType.DM,               // 1 - Direct message
+  DiscordChannelType.PublicThread,     // 11 - Public thread
+  DiscordChannelType.PrivateThread,    // 12 - Private thread
+  DiscordChannelType.AnnouncementThread, // 10 - News/announcement thread
+];
 
 export interface DiscordMessageData {
   id: string;
@@ -26,16 +35,24 @@ export interface DiscordMessageData {
   }>;
   mentions: string[];
   replyTo?: string;
+  // Thread information
+  isInThread?: boolean;
+  threadId?: string;
+  threadName?: string;
 }
 
 export interface DiscordChannelData {
   id: string;
   name: string;
-  type: 'text' | 'dm' | 'group_dm' | 'voice' | 'category';
+  type: 'text' | 'dm' | 'group_dm' | 'voice' | 'category' | 'thread';
   guildId?: string;
   guildName?: string;
   position?: number;
   parentId?: string;
+  // Thread-specific fields
+  isThread?: boolean;
+  threadParentId?: string;  // The parent channel ID for threads
+  threadParentName?: string; // Parent channel name for display
 }
 
 export class DiscordClient {
@@ -248,15 +265,35 @@ export class DiscordClient {
     // Get all guild channels
     for (const guild of this.client!.guilds.cache.values()) {
       for (const channel of guild.channels.cache.values()) {
-        if (channel.type === 0 || channel.type === 2) { // Text or Voice channels
+        if (channel.type === DiscordChannelType.GuildText || channel.type === DiscordChannelType.GuildVoice) {
+          // Regular text or voice channel
           channels.push({
             id: channel.id,
             name: channel.name,
-            type: channel.type === 0 ? 'text' : 'voice',
+            type: channel.type === DiscordChannelType.GuildText ? 'text' : 'voice',
             guildId: guild.id,
             guildName: guild.name,
             position: channel.position,
             parentId: channel.parentId || undefined,
+          });
+        } else if (
+          channel.type === DiscordChannelType.PublicThread ||
+          channel.type === DiscordChannelType.PrivateThread ||
+          channel.type === DiscordChannelType.AnnouncementThread
+        ) {
+          // Thread channel
+          const threadChannel = channel as ThreadChannel;
+          const parentChannel = threadChannel.parent;
+          channels.push({
+            id: channel.id,
+            name: channel.name,
+            type: 'thread',
+            guildId: guild.id,
+            guildName: guild.name,
+            parentId: channel.parentId || undefined,
+            isThread: true,
+            threadParentId: threadChannel.parentId || undefined,
+            threadParentName: parentChannel?.name || undefined,
           });
         }
       }
@@ -264,7 +301,7 @@ export class DiscordClient {
 
     // Get DM channels
     for (const channel of this.client!.channels.cache.values()) {
-      if (channel.type === 1) { // DM
+      if (channel.type === DiscordChannelType.DM) {
         const dmChannel = channel as DMChannel;
         channels.push({
           id: channel.id,
@@ -283,17 +320,32 @@ export class DiscordClient {
     }
 
     const channel = this.client!.channels.cache.get(channelId);
-    if (!channel || (channel.type !== 0 && channel.type !== 1)) {
+    if (!channel) {
       return [];
     }
 
-    const textChannel = channel as TextChannel | DMChannel;
+    // Check if this is a supported text channel type
+    if (!SUPPORTED_TEXT_CHANNEL_TYPES.includes(channel.type)) {
+      return [];
+    }
+
+    // Handle all text-based channels (text, DM, threads)
+    const textChannel = channel as TextChannel | DMChannel | ThreadChannel;
     const messages = await textChannel.messages.fetch({ limit });
 
     return messages.map(msg => this.convertMessage(msg));
   }
 
   private convertMessage(msg: DiscordMessage): DiscordMessageData {
+    // Check if this message is in a thread
+    const channel = msg.channel;
+    const isInThread = channel.isThread();
+    const threadInfo = isInThread ? {
+      isInThread: true,
+      threadId: channel.id,
+      threadName: channel.name,
+    } : {};
+
     return {
       id: msg.id,
       channelId: msg.channelId,
@@ -315,6 +367,7 @@ export class DiscordClient {
       })),
       mentions: msg.mentions.users.map(user => user.id),
       replyTo: msg.reference?.messageId || undefined,
+      ...threadInfo,
     };
   }
 
@@ -324,13 +377,14 @@ export class DiscordClient {
     }
 
     const channel = this.client!.channels.cache.get(channelId);
-    if (!channel || (channel.type !== 0 && channel.type !== 1)) {
+    if (!channel || !SUPPORTED_TEXT_CHANNEL_TYPES.includes(channel.type)) {
       throw new Error('Channel not found or not a text channel');
     }
 
-    const textChannel = channel as TextChannel | DMChannel;
+    // Handle text channels, DMs, and threads
+    const textChannel = channel as TextChannel | DMChannel | ThreadChannel;
 
-    const options: any = { content };
+    const options: { content: string; reply?: { messageReference: string } } = { content };
     if (replyToId) {
       options.reply = { messageReference: replyToId };
     }
@@ -381,7 +435,7 @@ export class DiscordClient {
     return userInfo;
   }
 
-  async getChannelInfo(channelId: string): Promise<{ name: string; type: string } | null> {
+  async getChannelInfo(channelId: string): Promise<{ name: string; type: string; isThread?: boolean; parentName?: string } | null> {
     if (!this.client) {
       await this.initialize();
     }
@@ -392,12 +446,24 @@ export class DiscordClient {
         return null;
       }
 
-      if (channel.type === 0) { // Text channel
+      if (channel.type === DiscordChannelType.GuildText) {
         const textChannel = channel as TextChannel;
         return { name: textChannel.name, type: 'text' };
-      } else if (channel.type === 1) { // DM
+      } else if (channel.type === DiscordChannelType.DM) {
         const dmChannel = channel as DMChannel;
         return { name: `DM - ${dmChannel.recipient?.username || 'Unknown'}`, type: 'dm' };
+      } else if (
+        channel.type === DiscordChannelType.PublicThread ||
+        channel.type === DiscordChannelType.PrivateThread ||
+        channel.type === DiscordChannelType.AnnouncementThread
+      ) {
+        const threadChannel = channel as ThreadChannel;
+        return {
+          name: threadChannel.name,
+          type: 'thread',
+          isThread: true,
+          parentName: threadChannel.parent?.name,
+        };
       }
 
       return null;

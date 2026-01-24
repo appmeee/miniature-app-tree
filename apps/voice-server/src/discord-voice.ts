@@ -11,6 +11,7 @@ import {
   type Guild,
   type VoiceState,
   type ChatInputCommandInteraction,
+  type VoiceBasedChannel,
 } from 'discord.js';
 import {
   joinVoiceChannel,
@@ -28,9 +29,8 @@ import {
 import { Readable } from 'stream';
 import { EventEmitter } from 'events';
 import type { VoiceParticipant, VoiceChannelState } from './types.js';
-import { musicPlayer, MusicPlayer } from './music/player.js';
-import { queueManager } from './music/queue-manager.js';
-import { LoopMode } from './music/types.js';
+import { soundscapeManager } from './soundscape/soundscape-manager.js';
+import { SOUNDSCAPE_PRESETS, searchPresets } from './soundscape/presets.js';
 
 // ============================================
 // Slash Commands Definition
@@ -64,47 +64,67 @@ const commands = [
           { name: 'Disable', value: 'off' }
         )),
 
-  // === Music Commands ===
+  // === Soundscape Commands ===
   new SlashCommandBuilder()
-    .setName('play')
-    .setDescription('Play a song or add it to the queue')
-    .addStringOption(option =>
-      option.setName('query')
-        .setDescription('Song name or YouTube URL')
-        .setRequired(true)),
-  new SlashCommandBuilder()
-    .setName('pause')
-    .setDescription('Pause the current song'),
-  new SlashCommandBuilder()
-    .setName('resume')
-    .setDescription('Resume the paused song'),
-  new SlashCommandBuilder()
-    .setName('skip')
-    .setDescription('Skip the current song'),
-  new SlashCommandBuilder()
-    .setName('stop')
-    .setDescription('Stop playing and clear the queue'),
-  new SlashCommandBuilder()
-    .setName('queue')
-    .setDescription('Show the current music queue'),
-  new SlashCommandBuilder()
-    .setName('nowplaying')
-    .setDescription('Show the currently playing song'),
-  new SlashCommandBuilder()
-    .setName('volume')
-    .setDescription('Set the playback volume')
-    .addIntegerOption(option =>
-      option.setName('level')
-        .setDescription('Volume level (0-100)')
-        .setRequired(true)
-        .setMinValue(0)
-        .setMaxValue(100)),
-  new SlashCommandBuilder()
-    .setName('shuffle')
-    .setDescription('Shuffle the queue'),
-  new SlashCommandBuilder()
-    .setName('loop')
-    .setDescription('Toggle loop mode (off → song → queue)'),
+    .setName('soundscape')
+    .setDescription('Collaborative ambient soundscape generator')
+    .addSubcommand(sub =>
+      sub.setName('add')
+        .setDescription('Add a sound layer to the soundscape')
+        .addStringOption(opt =>
+          opt.setName('sound')
+            .setDescription('Sound to add (e.g., rain, fireplace, birds, thunder)')
+            .setRequired(true))
+        .addIntegerOption(opt =>
+          opt.setName('volume')
+            .setDescription('Volume level (0-100)')
+            .setMinValue(0)
+            .setMaxValue(100)))
+    .addSubcommand(sub =>
+      sub.setName('remove')
+        .setDescription('Remove a sound layer')
+        .addStringOption(opt =>
+          opt.setName('sound')
+            .setDescription('Sound to remove')
+            .setRequired(true)))
+    .addSubcommand(sub =>
+      sub.setName('volume')
+        .setDescription('Adjust layer or master volume')
+        .addIntegerOption(opt =>
+          opt.setName('level')
+            .setDescription('Volume level (0-100)')
+            .setRequired(true)
+            .setMinValue(0)
+            .setMaxValue(100))
+        .addStringOption(opt =>
+          opt.setName('sound')
+            .setDescription('Sound layer (or "master" for overall volume)')))
+    .addSubcommand(sub =>
+      sub.setName('preset')
+        .setDescription('Load a preset soundscape')
+        .addStringOption(opt =>
+          opt.setName('name')
+            .setDescription('Preset name')
+            .setRequired(true)
+            .setAutocomplete(true)))
+    .addSubcommand(sub =>
+      sub.setName('presets')
+        .setDescription('List all available presets'))
+    .addSubcommand(sub =>
+      sub.setName('layers')
+        .setDescription('Show current soundscape layers'))
+    .addSubcommand(sub =>
+      sub.setName('clear')
+        .setDescription('Clear all layers and stop'))
+    .addSubcommand(sub =>
+      sub.setName('pause')
+        .setDescription('Pause the soundscape'))
+    .addSubcommand(sub =>
+      sub.setName('resume')
+        .setDescription('Resume the soundscape'))
+    .addSubcommand(sub =>
+      sub.setName('stop')
+        .setDescription('Stop the soundscape')),
 ].map(cmd => cmd.toJSON());
 
 export interface DiscordVoiceEvents {
@@ -198,9 +218,39 @@ export class DiscordVoiceClient extends EventEmitter {
 
     // Handle slash commands
     this.client.on('interactionCreate', async (interaction) => {
+      // Handle autocomplete
+      if (interaction.isAutocomplete()) {
+        await this.handleAutocomplete(interaction);
+        return;
+      }
+
       if (!interaction.isChatInputCommand()) return;
       await this.handleSlashCommand(interaction);
     });
+  }
+
+  /**
+   * Handle autocomplete interactions
+   */
+  private async handleAutocomplete(interaction: import('discord.js').AutocompleteInteraction): Promise<void> {
+    const focused = interaction.options.getFocused(true);
+
+    if (interaction.commandName === 'soundscape' && focused.name === 'name') {
+      const query = focused.value.toLowerCase();
+      const matches = SOUNDSCAPE_PRESETS
+        .filter((p) =>
+          p.id.includes(query) ||
+          p.name.toLowerCase().includes(query) ||
+          p.suggestedFor.some((s) => s.includes(query))
+        )
+        .slice(0, 25)
+        .map((p) => ({
+          name: `${p.emoji} ${p.name} - ${p.description.slice(0, 50)}`,
+          value: p.id,
+        }));
+
+      await interaction.respond(matches);
+    }
   }
 
   /**
@@ -307,45 +357,8 @@ export class DiscordVoiceClient extends EventEmitter {
           await this.handleNotifyCommand(interaction);
           break;
 
-        // Music commands
-        case 'play':
-          await this.handlePlayCommand(interaction);
-          break;
-
-        case 'pause':
-          await this.handlePauseCommand(interaction);
-          break;
-
-        case 'resume':
-          await this.handleResumeCommand(interaction);
-          break;
-
-        case 'skip':
-          await this.handleSkipCommand(interaction);
-          break;
-
-        case 'stop':
-          await this.handleStopCommand(interaction);
-          break;
-
-        case 'queue':
-          await this.handleQueueCommand(interaction);
-          break;
-
-        case 'nowplaying':
-          await this.handleNowPlayingCommand(interaction);
-          break;
-
-        case 'volume':
-          await this.handleVolumeCommand(interaction);
-          break;
-
-        case 'shuffle':
-          await this.handleShuffleCommand(interaction);
-          break;
-
-        case 'loop':
-          await this.handleLoopCommand(interaction);
+        case 'soundscape':
+          await this.handleSoundscapeCommand(interaction);
           break;
 
         default:
@@ -665,338 +678,350 @@ export class DiscordVoiceClient extends EventEmitter {
   }
 
   // ============================================
-  // Music Command Handlers
+  // Soundscape Command Handlers
   // ============================================
 
   /**
-   * /play - Play a song or add to queue
+   * /soundscape - Collaborative ambient soundscape generator
    */
-  private async handlePlayCommand(interaction: ChatInputCommandInteraction): Promise<void> {
+  private async handleSoundscapeCommand(interaction: ChatInputCommandInteraction): Promise<void> {
     const guildId = interaction.guildId;
     if (!guildId) {
       await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
       return;
     }
+
+    const subcommand = interaction.options.getSubcommand();
 
     // Get user's voice channel
     const guild = await this.client.guilds.fetch(guildId);
     const member = await guild.members.fetch(interaction.user.id);
     const voiceChannel = member.voice.channel;
 
-    if (!voiceChannel) {
+    // Commands that require being in a voice channel
+    const requiresVoice = ['add', 'preset', 'resume'];
+    if (requiresVoice.includes(subcommand) && !voiceChannel) {
       await interaction.reply({
-        content: '❌ You need to be in a voice channel to play music!',
+        content: '🔇 You need to be in a voice channel to use soundscapes!',
         ephemeral: true,
       });
       return;
     }
 
+    switch (subcommand) {
+      case 'add':
+        await this.handleSoundscapeAdd(interaction, guildId, voiceChannel!);
+        break;
+      case 'remove':
+        await this.handleSoundscapeRemove(interaction, guildId);
+        break;
+      case 'volume':
+        await this.handleSoundscapeVolume(interaction, guildId);
+        break;
+      case 'preset':
+        await this.handleSoundscapePreset(interaction, guildId, voiceChannel!);
+        break;
+      case 'presets':
+        await this.handleSoundscapePresets(interaction);
+        break;
+      case 'layers':
+        await this.handleSoundscapeLayers(interaction, guildId);
+        break;
+      case 'clear':
+        await this.handleSoundscapeClear(interaction, guildId);
+        break;
+      case 'pause':
+        await this.handleSoundscapePause(interaction, guildId);
+        break;
+      case 'resume':
+        await this.handleSoundscapeResume(interaction, guildId, voiceChannel!);
+        break;
+      case 'stop':
+        await this.handleSoundscapeStop(interaction, guildId);
+        break;
+      default:
+        await interaction.reply({ content: 'Unknown soundscape command', ephemeral: true });
+    }
+  }
+
+  private async handleSoundscapeAdd(
+    interaction: ChatInputCommandInteraction,
+    guildId: string,
+    voiceChannel: VoiceBasedChannel
+  ): Promise<void> {
+    const sound = interaction.options.getString('sound', true);
+    const volume = interaction.options.getInteger('volume') ?? 70;
+
     await interaction.deferReply();
 
-    const query = interaction.options.getString('query', true);
-
     try {
-      // Join voice channel if not already there
+      // Ensure bot is in voice channel
       let connection = this.connections.get(this.getConnectionKey(guildId, voiceChannel.id));
       if (!connection || connection.state.status === VoiceConnectionStatus.Destroyed) {
         connection = await this.joinChannel(guildId, voiceChannel.id);
       }
 
-      // Initialize player if needed
-      if (!musicPlayer.hasPlayer(guildId)) {
-        musicPlayer.initPlayer(guildId, connection);
+      // Initialize soundscape if needed
+      if (!soundscapeManager.hasSoundscape(guildId)) {
+        soundscapeManager.initSoundscape(guildId, voiceChannel.id, interaction.channelId, connection);
       }
 
-      // Create queue if needed
-      if (!queueManager.hasQueue(guildId)) {
-        queueManager.createQueue(guildId, voiceChannel.id, interaction.channelId);
+      // Add the layer
+      const layer = await soundscapeManager.addLayer(guildId, sound, interaction.user.id, { volume });
+
+      if (!layer) {
+        await interaction.editReply({ content: `❌ Could not find sounds matching "${sound}"` });
+        return;
       }
 
-      // Search or get song info
-      let songs: { title: string; url: string; duration: number; thumbnail?: string; requestedBy: string; source: 'youtube' | 'spotify' | 'soundcloud' | 'direct' }[] = [];
-
-      // Check if it's a YouTube playlist
-      const { default: play } = await import('play-dl');
-      if (play.yt_validate(query) === 'playlist') {
-        songs = await musicPlayer.getPlaylistSongs(query, interaction.user.id);
-        if (songs.length === 0) {
-          await interaction.editReply({ content: '❌ Could not load playlist' });
-          return;
-        }
-      } else if (play.yt_validate(query) === 'video') {
-        const song = await musicPlayer.getSongInfo(query, interaction.user.id);
-        if (!song) {
-          await interaction.editReply({ content: '❌ Could not load that video' });
-          return;
-        }
-        songs = [song];
-      } else {
-        // Search for the query
-        const results = await musicPlayer.search(query, 1);
-        if (results.length === 0) {
-          await interaction.editReply({ content: '❌ No results found' });
-          return;
-        }
-        songs = [{
-          ...results[0],
-          requestedBy: interaction.user.id,
-        }];
+      // Start playing if not already
+      if (!soundscapeManager.isPlaying(guildId)) {
+        await soundscapeManager.play(guildId);
       }
 
-      // Add songs to queue
-      const wasEmpty = queueManager.getQueueLength(guildId) === 0;
-      for (const song of songs) {
-        queueManager.addSong(guildId, song);
-      }
+      const embed = new EmbedBuilder()
+        .setTitle('🎧 Layer Added')
+        .setColor(0x57F287)
+        .setDescription(`Added **${layer.name}** to the soundscape`)
+        .addFields(
+          { name: 'Volume', value: `${layer.volume}%`, inline: true },
+          { name: 'Category', value: layer.category, inline: true },
+          { name: 'Added by', value: `<@${interaction.user.id}>`, inline: true }
+        )
+        .setFooter({ text: `Layer ID: ${layer.id.slice(0, 8)}` });
 
-      // If queue was empty, start playing
-      if (wasEmpty) {
-        await musicPlayer.play(guildId);
-      }
-
-      // Build response
-      if (songs.length === 1) {
-        const song = songs[0];
-        const embed = new EmbedBuilder()
-          .setTitle(wasEmpty ? '🎵 Now Playing' : '🎵 Added to Queue')
-          .setColor(0x1DB954)
-          .setDescription(`[${song.title}](${song.url})`)
-          .addFields(
-            { name: 'Duration', value: MusicPlayer.formatDuration(song.duration), inline: true },
-            { name: 'Position', value: wasEmpty ? 'Now' : `#${queueManager.getQueueLength(guildId)}`, inline: true }
-          )
-          .setThumbnail(song.thumbnail || null)
-          .setFooter({ text: `Requested by ${interaction.user.displayName}` });
-
-        await interaction.editReply({ embeds: [embed] });
-      } else {
-        const embed = new EmbedBuilder()
-          .setTitle('🎵 Playlist Added')
-          .setColor(0x1DB954)
-          .setDescription(`Added **${songs.length}** songs to the queue`)
-          .setFooter({ text: `Requested by ${interaction.user.displayName}` });
-
-        await interaction.editReply({ embeds: [embed] });
-      }
+      await interaction.editReply({ embeds: [embed] });
     } catch (error) {
-      console.error('[Music] Play error:', error);
-      await interaction.editReply({ content: '❌ Failed to play music' });
+      console.error('[Soundscape] Add error:', error);
+      await interaction.editReply({ content: '❌ Failed to add sound layer' });
     }
   }
 
-  /**
-   * /pause - Pause playback
-   */
-  private async handlePauseCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
+  private async handleSoundscapeRemove(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    const sound = interaction.options.getString('sound', true);
 
-    if (!musicPlayer.hasPlayer(guildId)) {
-      await interaction.reply({ content: '❌ Nothing is playing', ephemeral: true });
-      return;
-    }
-
-    if (musicPlayer.pause(guildId)) {
-      await interaction.reply({ content: '⏸️ Paused' });
-    } else {
-      await interaction.reply({ content: '❌ Could not pause', ephemeral: true });
-    }
-  }
-
-  /**
-   * /resume - Resume playback
-   */
-  private async handleResumeCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
-    if (!musicPlayer.hasPlayer(guildId)) {
-      await interaction.reply({ content: '❌ Nothing is playing', ephemeral: true });
-      return;
-    }
-
-    if (musicPlayer.resume(guildId)) {
-      await interaction.reply({ content: '▶️ Resumed' });
-    } else {
-      await interaction.reply({ content: '❌ Could not resume', ephemeral: true });
-    }
-  }
-
-  /**
-   * /skip - Skip current song
-   */
-  private async handleSkipCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
-    if (!musicPlayer.hasPlayer(guildId)) {
-      await interaction.reply({ content: '❌ Nothing is playing', ephemeral: true });
-      return;
-    }
-
-    const currentSong = queueManager.getCurrentSong(guildId);
-    if (musicPlayer.skip(guildId)) {
-      await interaction.reply({ content: `⏭️ Skipped **${currentSong?.title || 'current song'}**` });
-    } else {
-      await interaction.reply({ content: '❌ Could not skip', ephemeral: true });
-    }
-  }
-
-  /**
-   * /stop - Stop and clear queue
-   */
-  private async handleStopCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
-    musicPlayer.stop(guildId);
-    await interaction.reply({ content: '⏹️ Stopped and cleared the queue' });
-  }
-
-  /**
-   * /queue - Show queue
-   */
-  private async handleQueueCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
-    const queue = queueManager.getQueue(guildId);
-    if (!queue || queue.songs.length === 0) {
-      await interaction.reply({ content: '📭 Queue is empty', ephemeral: true });
-      return;
-    }
-
-    const currentSong = queue.songs[queue.currentIndex];
-    const upcoming = queueManager.getUpcoming(guildId, 10);
-
-    let description = `**Now Playing:**\n🎵 [${currentSong.title}](${currentSong.url}) - ${MusicPlayer.formatDuration(currentSong.duration)}\n\n`;
-
-    if (upcoming.length > 0) {
-      description += '**Up Next:**\n';
-      upcoming.forEach((song, i) => {
-        description += `${i + 1}. [${song.title}](${song.url}) - ${MusicPlayer.formatDuration(song.duration)}\n`;
+    const layer = soundscapeManager.getLayerByQuery(guildId, sound);
+    if (!layer) {
+      await interaction.reply({
+        content: `❌ No layer matching "${sound}" found`,
+        ephemeral: true,
       });
+      return;
     }
 
-    const embed = new EmbedBuilder()
-      .setTitle('🎶 Music Queue')
-      .setColor(0x5865F2)
-      .setDescription(description)
-      .setFooter({ text: `${queue.songs.length} songs in queue • Loop: ${queue.loopMode}` });
-
-    await interaction.reply({ embeds: [embed] });
+    const removed = await soundscapeManager.removeLayer(guildId, layer.id);
+    if (removed) {
+      await interaction.reply({ content: `🗑️ Removed **${layer.name}** from the soundscape` });
+    } else {
+      await interaction.reply({ content: '❌ Failed to remove layer', ephemeral: true });
+    }
   }
 
-  /**
-   * /nowplaying - Show current song
-   */
-  private async handleNowPlayingCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
-    const position = musicPlayer.getPosition(guildId);
-    const info = queueManager.getNowPlaying(guildId, position);
-
-    if (!info) {
-      await interaction.reply({ content: '❌ Nothing is playing', ephemeral: true });
-      return;
-    }
-
-    const progress = Math.min(position / info.duration, 1);
-    const barLength = 20;
-    const filledLength = Math.round(progress * barLength);
-    const progressBar = '▬'.repeat(filledLength) + '🔘' + '▬'.repeat(barLength - filledLength);
-
-    const embed = new EmbedBuilder()
-      .setTitle('🎵 Now Playing')
-      .setColor(0x1DB954)
-      .setDescription(`[${info.song.title}](${info.song.url})`)
-      .addFields(
-        { name: 'Progress', value: `${progressBar}\n${MusicPlayer.formatDuration(position)} / ${MusicPlayer.formatDuration(info.duration)}`, inline: false },
-        { name: 'Status', value: info.isPaused ? '⏸️ Paused' : '▶️ Playing', inline: true },
-        { name: 'Loop', value: info.loopMode === LoopMode.OFF ? '❌ Off' : info.loopMode === LoopMode.SONG ? '🔂 Song' : '🔁 Queue', inline: true }
-      )
-      .setThumbnail(info.song.thumbnail || null);
-
-    await interaction.reply({ embeds: [embed] });
-  }
-
-  /**
-   * /volume - Set volume
-   */
-  private async handleVolumeCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
-
+  private async handleSoundscapeVolume(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    const sound = interaction.options.getString('sound');
     const level = interaction.options.getInteger('level', true);
 
-    if (musicPlayer.setVolume(guildId, level)) {
-      const volumeBar = '█'.repeat(Math.round(level / 10)) + '░'.repeat(10 - Math.round(level / 10));
-      await interaction.reply({ content: `🔊 Volume: ${volumeBar} ${level}%` });
+    if (!sound || sound.toLowerCase() === 'master') {
+      // Set master volume
+      if (soundscapeManager.setMasterVolume(guildId, level)) {
+        const volumeBar = '█'.repeat(Math.round(level / 10)) + '░'.repeat(10 - Math.round(level / 10));
+        await interaction.reply({ content: `🔊 Master Volume: ${volumeBar} ${level}%` });
+      } else {
+        await interaction.reply({ content: '❌ No active soundscape', ephemeral: true });
+      }
     } else {
-      await interaction.reply({ content: '❌ Nothing is playing', ephemeral: true });
+      // Set layer volume
+      const layer = soundscapeManager.getLayerByQuery(guildId, sound);
+      if (!layer) {
+        await interaction.reply({ content: `❌ No layer matching "${sound}" found`, ephemeral: true });
+        return;
+      }
+
+      if (await soundscapeManager.setLayerVolume(guildId, layer.id, level)) {
+        const volumeBar = '█'.repeat(Math.round(level / 10)) + '░'.repeat(10 - Math.round(level / 10));
+        await interaction.reply({ content: `🔊 **${layer.name}**: ${volumeBar} ${level}%` });
+      } else {
+        await interaction.reply({ content: '❌ Failed to set volume', ephemeral: true });
+      }
     }
   }
 
-  /**
-   * /shuffle - Shuffle queue
-   */
-  private async handleShuffleCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
-      return;
-    }
+  private async handleSoundscapePreset(
+    interaction: ChatInputCommandInteraction,
+    guildId: string,
+    voiceChannel: VoiceBasedChannel
+  ): Promise<void> {
+    const presetName = interaction.options.getString('name', true);
 
-    if (!queueManager.hasQueue(guildId)) {
-      await interaction.reply({ content: '❌ Queue is empty', ephemeral: true });
-      return;
-    }
+    await interaction.deferReply();
 
-    queueManager.shuffle(guildId);
-    await interaction.reply({ content: '🔀 Queue shuffled!' });
+    try {
+      // Ensure bot is in voice channel
+      let connection = this.connections.get(this.getConnectionKey(guildId, voiceChannel.id));
+      if (!connection || connection.state.status === VoiceConnectionStatus.Destroyed) {
+        connection = await this.joinChannel(guildId, voiceChannel.id);
+      }
+
+      // Initialize soundscape if needed
+      if (!soundscapeManager.hasSoundscape(guildId)) {
+        soundscapeManager.initSoundscape(guildId, voiceChannel.id, interaction.channelId, connection);
+      }
+
+      // Load preset
+      const preset = await soundscapeManager.loadPreset(guildId, presetName, interaction.user.id);
+
+      if (!preset) {
+        // Try searching for preset
+        const matches = searchPresets(presetName);
+        if (matches.length > 0) {
+          const list = matches.slice(0, 5).map((p) => `${p.emoji} **${p.name}** - ${p.description}`).join('\n');
+          await interaction.editReply({ content: `❌ Preset "${presetName}" not found. Did you mean:\n${list}` });
+        } else {
+          await interaction.editReply({ content: `❌ Preset "${presetName}" not found. Use \`/soundscape presets\` to see available presets.` });
+        }
+        return;
+      }
+
+      const layers = soundscapeManager.getLayers(guildId);
+      const layerList = layers.map((l) => `• ${l.name} (${l.volume}%)`).join('\n');
+
+      const embed = new EmbedBuilder()
+        .setTitle(`${preset.emoji} ${preset.name}`)
+        .setColor(0x5865F2)
+        .setDescription(preset.description)
+        .addFields(
+          { name: 'Layers', value: layerList || 'None', inline: false },
+          { name: 'Suggested for', value: preset.suggestedFor.join(', '), inline: true }
+        )
+        .setFooter({ text: `Loaded by ${interaction.user.displayName}` });
+
+      await interaction.editReply({ embeds: [embed] });
+    } catch (error) {
+      console.error('[Soundscape] Preset error:', error);
+      await interaction.editReply({ content: '❌ Failed to load preset' });
+    }
   }
 
-  /**
-   * /loop - Toggle loop mode
-   */
-  private async handleLoopCommand(interaction: ChatInputCommandInteraction): Promise<void> {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply({ content: 'This command can only be used in a server', ephemeral: true });
+  private async handleSoundscapePresets(interaction: ChatInputCommandInteraction): Promise<void> {
+    const presets = SOUNDSCAPE_PRESETS;
+
+    // Group by suggested use
+    const categories = new Map<string, typeof presets>();
+    for (const preset of presets) {
+      const mainCategory = preset.suggestedFor[0] || 'other';
+      if (!categories.has(mainCategory)) {
+        categories.set(mainCategory, []);
+      }
+      categories.get(mainCategory)!.push(preset);
+    }
+
+    const fields = Array.from(categories.entries()).slice(0, 6).map(([category, list]) => ({
+      name: category.charAt(0).toUpperCase() + category.slice(1),
+      value: list.slice(0, 5).map((p) => `${p.emoji} \`${p.id}\` - ${p.name}`).join('\n'),
+      inline: true,
+    }));
+
+    const embed = new EmbedBuilder()
+      .setTitle('🎨 Soundscape Presets')
+      .setColor(0x5865F2)
+      .setDescription('Load a preset with `/soundscape preset <name>`')
+      .addFields(fields)
+      .setFooter({ text: `${presets.length} presets available` });
+
+    await interaction.reply({ embeds: [embed] });
+  }
+
+  private async handleSoundscapeLayers(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    const soundscape = soundscapeManager.getSoundscape(guildId);
+    const layers = soundscapeManager.getLayers(guildId);
+
+    if (!soundscape || layers.length === 0) {
+      await interaction.reply({
+        content: '📭 No active soundscape. Add sounds with `/soundscape add <sound>`',
+        ephemeral: true,
+      });
       return;
     }
 
-    const newMode = queueManager.cycleLoopMode(guildId);
+    const layerList = layers.map((l) => {
+      const volumeBar = '█'.repeat(Math.round(l.volume / 20)) + '░'.repeat(5 - Math.round(l.volume / 20));
+      return `${l.category === 'fire' ? '🔥' : l.category === 'water' ? '💧' : l.category === 'weather' ? '🌧️' : l.category === 'nature' ? '🌲' : '🔊'} **${l.name}** ${volumeBar} ${l.volume}%`;
+    }).join('\n');
 
-    const modeText = {
-      [LoopMode.OFF]: '❌ Loop disabled',
-      [LoopMode.SONG]: '🔂 Looping current song',
-      [LoopMode.QUEUE]: '🔁 Looping entire queue',
-    };
+    const embed = new EmbedBuilder()
+      .setTitle('🎧 Current Soundscape')
+      .setColor(soundscape.isPlaying ? 0x57F287 : 0x99AAB5)
+      .setDescription(layerList)
+      .addFields(
+        { name: 'Status', value: soundscape.isPlaying ? '▶️ Playing' : '⏸️ Paused', inline: true },
+        { name: 'Master Volume', value: `${soundscape.masterVolume}%`, inline: true },
+        { name: 'Layers', value: `${layers.length}`, inline: true }
+      );
 
-    await interaction.reply({ content: modeText[newMode] });
+    if (soundscape.activePreset) {
+      embed.setFooter({ text: `Preset: ${soundscape.activePreset}` });
+    }
+
+    await interaction.reply({ embeds: [embed] });
+  }
+
+  private async handleSoundscapeClear(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    await soundscapeManager.clear(guildId);
+    await interaction.reply({ content: '🗑️ Soundscape cleared' });
+  }
+
+  private async handleSoundscapePause(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    if (soundscapeManager.pause(guildId)) {
+      await interaction.reply({ content: '⏸️ Soundscape paused' });
+    } else {
+      await interaction.reply({ content: '❌ No active soundscape to pause', ephemeral: true });
+    }
+  }
+
+  private async handleSoundscapeResume(
+    interaction: ChatInputCommandInteraction,
+    guildId: string,
+    voiceChannel: VoiceBasedChannel
+  ): Promise<void> {
+    // Ensure we have a soundscape
+    if (!soundscapeManager.hasSoundscape(guildId)) {
+      await interaction.reply({
+        content: '❌ No soundscape to resume. Create one with `/soundscape add` or `/soundscape preset`',
+        ephemeral: true,
+      });
+      return;
+    }
+
+    if (soundscapeManager.resume(guildId)) {
+      await interaction.reply({ content: '▶️ Soundscape resumed' });
+    } else {
+      // Try to restart
+      await soundscapeManager.play(guildId);
+      await interaction.reply({ content: '▶️ Soundscape started' });
+    }
+  }
+
+  private async handleSoundscapeStop(
+    interaction: ChatInputCommandInteraction,
+    guildId: string
+  ): Promise<void> {
+    await soundscapeManager.stop(guildId);
+    await interaction.reply({ content: '⏹️ Soundscape stopped' });
   }
 
   /**
