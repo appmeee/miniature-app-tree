@@ -504,8 +504,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
           // Check if this is a decryption failure
           if (event.isDecryptionFailure?.()) {
-            // Show a cleaner message for historical encrypted messages
-            messageBody = '[Message unavailable - sent before you joined]'
+            // Show accurate message - keys are unavailable (not necessarily "before you joined")
+            // This happens when: keys were reset, key backup unavailable, or keys not shared
+            messageBody = '[Unable to decrypt - encryption keys unavailable]'
           } else if (event.isEncrypted?.() && !content?.body) {
             messageBody = '[Encrypted message]'
           }
