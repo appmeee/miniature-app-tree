@@ -727,26 +727,45 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         createSecretStorageKey: async () => ({ privateKey: decodedKey }),
       });
 
-      await crypto.bootstrapCrossSigning({
-        setupNewCrossSigning: false, // NEVER create new keys during restore - only load existing
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        authUploadDeviceSigningKeys: async (makeRequest: any) => {
-          try {
-            await makeRequest(null);
-          } catch (err: unknown) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const uiaErr = err as any;
-            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-              await makeRequest({
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
-                password: matrixPasswordRef.current,
-                session: uiaErr?.data?.session,
-              });
-            }
+      // Try to load existing cross-signing keys first
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const authHandler = async (makeRequest: any) => {
+        try {
+          await makeRequest(null);
+        } catch (err: unknown) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const uiaErr = err as any;
+          if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+            await makeRequest({
+              type: 'm.login.password',
+              identifier: { type: 'm.id.user', user: userId },
+              password: matrixPasswordRef.current,
+              session: uiaErr?.data?.session,
+            });
           }
-        },
-      });
+        }
+      };
+
+      try {
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: false, // Try to load existing keys first
+          authUploadDeviceSigningKeys: authHandler,
+        });
+      } catch (crossSignErr) {
+        const errMsg = (crossSignErr as Error)?.message || '';
+        // Handle "unsupported algorithm" error by re-creating cross-signing keys
+        // This happens when keys were encrypted with an old/incompatible method
+        if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
+          log.warn('Cross-signing keys use unsupported algorithm, re-creating...');
+          await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: true, // Create new keys with supported algorithm
+            authUploadDeviceSigningKeys: authHandler,
+          });
+          log.log('Cross-signing keys re-created with supported algorithm');
+        } else {
+          throw crossSignErr;
+        }
+      }
 
       await verifyAndSignDevice(client, crypto);
 
@@ -826,26 +845,44 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         createSecretStorageKey: async () => ({ privateKey: derivedKey }),
       });
 
-      await crypto.bootstrapCrossSigning({
-        setupNewCrossSigning: false, // NEVER create new keys during restore - only load existing
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        authUploadDeviceSigningKeys: async (makeRequest: any) => {
-          try {
-            await makeRequest(null);
-          } catch (err: unknown) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const uiaErr = err as any;
-            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-              await makeRequest({
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
-                password: matrixPasswordRef.current,
-                session: uiaErr?.data?.session,
-              });
-            }
+      // Try to load existing cross-signing keys first
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const passphraseAuthHandler = async (makeRequest: any) => {
+        try {
+          await makeRequest(null);
+        } catch (err: unknown) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const uiaErr = err as any;
+          if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
+            await makeRequest({
+              type: 'm.login.password',
+              identifier: { type: 'm.id.user', user: userId },
+              password: matrixPasswordRef.current,
+              session: uiaErr?.data?.session,
+            });
           }
-        },
-      });
+        }
+      };
+
+      try {
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: false, // Try to load existing keys first
+          authUploadDeviceSigningKeys: passphraseAuthHandler,
+        });
+      } catch (crossSignErr) {
+        const errMsg = (crossSignErr as Error)?.message || '';
+        // Handle "unsupported algorithm" error by re-creating cross-signing keys
+        if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
+          log.warn('Cross-signing keys use unsupported algorithm, re-creating...');
+          await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: true, // Create new keys with supported algorithm
+            authUploadDeviceSigningKeys: passphraseAuthHandler,
+          });
+          log.log('Cross-signing keys re-created with supported algorithm');
+        } else {
+          throw crossSignErr;
+        }
+      }
 
       await verifyAndSignDevice(client, crypto);
       await crypto.loadSessionBackupPrivateKeyFromSecretStorage();

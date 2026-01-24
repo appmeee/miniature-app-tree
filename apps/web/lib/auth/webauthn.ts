@@ -29,12 +29,26 @@ import type {
 
 /**
  * Get Relying Party configuration from environment
- * Falls back to localhost defaults for development
+ * Uses NEXTAUTH_URL as fallback for automatic configuration
  */
 export function getWebAuthnConfig() {
-  const rpID = process.env.WEBAUTHN_RP_ID || 'localhost';
+  // Try explicit WebAuthn config first, then fall back to NEXTAUTH_URL
+  const baseUrl = process.env.WEBAUTHN_ORIGIN ||
+                  process.env.NEXTAUTH_URL ||
+                  'https://localhost:3000';
+
+  // Parse the URL to extract hostname for rpID
+  let parsedHost = 'localhost';
+  try {
+    const url = new URL(baseUrl);
+    parsedHost = url.hostname;
+  } catch {
+    // Fall back to localhost if URL parsing fails
+  }
+
+  const rpID = process.env.WEBAUTHN_RP_ID || parsedHost;
   const rpName = process.env.WEBAUTHN_RP_NAME || 'AppMeee';
-  const origin = process.env.WEBAUTHN_ORIGIN || 'https://localhost:3000';
+  const origin = baseUrl;
 
   return { rpID, rpName, origin };
 }
