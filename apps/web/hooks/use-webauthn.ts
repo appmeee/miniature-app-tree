@@ -259,12 +259,8 @@ export function useWebAuthn(): UseWebAuthnReturn {
           throw new Error(errorData.error || 'Failed to verify authentication')
         }
 
-        // Step 4: Trigger a page refresh to pick up the new session
-        // The server should have set the session cookie at this point
-        if (typeof window !== 'undefined') {
-          window.location.reload()
-        }
-
+        // Step 4: Return success - the server has set the session cookie
+        // The caller component should handle navigation to the callback URL
         return { ok: true }
       } catch (err) {
         const errorMessage = parseWebAuthnError(err)
