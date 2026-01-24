@@ -68,6 +68,9 @@ model User {
 
   // Shared availability links
   sharedAvailabilities SharedAvailability[]
+
+  // WebAuthn passkeys
+  authenticators       Authenticator[]
 }
 
 model Account {
@@ -95,6 +98,26 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// WebAuthn Authenticators (Passkeys)
+// Stores registered passkey credentials for passwordless authentication
+model Authenticator {
+  id                   String   @id @default(cuid())
+  credentialID         Bytes    @unique
+  credentialPublicKey  Bytes
+  counter              BigInt
+  credentialDeviceType String   // "singleDevice" or "multiDevice"
+  credentialBackedUp   Boolean  // Whether synced across devices (e.g., iCloud Keychain)
+  transports           String?  // JSON array: ["usb", "ble", "nfc", "internal", "hybrid"]
+
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt            DateTime @default(now())
+  name                 String?  // User-friendly name like "MacBook Touch ID"
+
+  @@index([userId])
 }
 
 // API Keys for external integrations (n8n, Zapier, etc.)

@@ -21,6 +21,8 @@ import {
 import { GmailIcon, DiscordIcon } from '@/components/icons/channel-icons'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 import { useTranslation } from '@/lib/i18n'
+import { useWebAuthn } from '@/hooks/use-webauthn'
+import { Fingerprint } from 'lucide-react'
 
 function SignInForm() {
   const { t } = useTranslation()
@@ -28,6 +30,14 @@ function SignInForm() {
   const router = useRouter()
   const callbackUrl = searchParams.get('callbackUrl') || '/app'
   const error = searchParams.get('error')
+
+  // WebAuthn/Passkey state
+  const {
+    authenticateWithPasskey,
+    isSupported: isPasskeySupported,
+    isLoading: isPasskeyLoading,
+    error: passkeyError,
+  } = useWebAuthn()
 
   // Email/Password login state
   const [email, setEmail] = React.useState('')
@@ -76,6 +86,13 @@ function SignInForm() {
     } catch {
       setAuthError(t('auth.errors.generic'))
       setIsLoading(false)
+    }
+  }
+
+  const handlePasskeySignIn = async () => {
+    const result = await authenticateWithPasskey()
+    if (result?.ok) {
+      router.push(callbackUrl)
     }
   }
 
@@ -149,6 +166,41 @@ function SignInForm() {
                 </span>
               </AlertDescription>
             </Alert>
+
+            {/* Passkey Authentication */}
+            {isPasskeySupported && (
+              <>
+                <div className="space-y-3">
+                  <Button
+                    onClick={handlePasskeySignIn}
+                    variant="outline"
+                    className="w-full h-12 justify-center gap-3 bg-gradient-to-r from-teal-50 to-cyan-50 dark:from-teal-900/30 dark:to-cyan-900/30 border-teal-200 dark:border-teal-700 hover:from-teal-100 hover:to-cyan-100 dark:hover:from-teal-900/50 dark:hover:to-cyan-900/50 hover:border-teal-300 dark:hover:border-teal-600 transition-all"
+                    disabled={isPasskeyLoading || isLoading}
+                  >
+                    <Fingerprint className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                    <span className="text-slate-700 dark:text-gray-200 font-medium">
+                      {isPasskeyLoading ? t('auth.signIn.passkeyLoading') : t('auth.signIn.passkeyButton')}
+                    </span>
+                  </Button>
+                  {passkeyError && (
+                    <p className="text-sm text-red-600 dark:text-red-400 text-center">
+                      {passkeyError}
+                    </p>
+                  )}
+                </div>
+
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="bg-slate-200 dark:bg-gray-700" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white dark:bg-gray-900 px-2 text-slate-400 dark:text-gray-500">
+                      {t('common.or')}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
 
             <Tabs defaultValue="email" className="w-full">
               <TabsList className="grid w-full grid-cols-2 bg-slate-100 dark:bg-gray-800/50 p-1 rounded-xl">
