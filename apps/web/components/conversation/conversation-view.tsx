@@ -435,8 +435,44 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           let isEncryptedMedia = false
           let encryptionInfo: Message['encryptionInfo'] | undefined
 
-          if (msgtype === 'm.image' || msgtype === 'm.file' || msgtype === 'm.video' || msgtype === 'm.audio') {
-            mediaType = msgtype as Message['mediaType']
+          // Debug: Log content structure for potential media messages
+          if (content?.body && /\.(png|jpg|jpeg|gif|webp|mp4|mov|pdf)$/i.test(content.body)) {
+            log.log(' Potential media message detected:', {
+              body: content.body,
+              msgtype: content.msgtype,
+              hasUrl: !!content.url,
+              hasFile: !!content.file,
+              fileUrl: content.file?.url,
+              contentKeys: Object.keys(content || {}),
+              mimeType: content?.info?.mimetype,
+            })
+          }
+
+          // Detect media type - check msgtype first, then infer from MIME type or file extension
+          let detectedMediaType: string | undefined = msgtype
+
+          // If msgtype is missing but we have media info, try to infer it
+          if (!detectedMediaType && (content?.url || content?.file?.url)) {
+            const mimeType = content?.info?.mimetype || ''
+            if (mimeType.startsWith('image/')) {
+              detectedMediaType = 'm.image'
+            } else if (mimeType.startsWith('video/')) {
+              detectedMediaType = 'm.video'
+            } else if (mimeType.startsWith('audio/')) {
+              detectedMediaType = 'm.audio'
+            } else if (content?.body && /\.(png|jpg|jpeg|gif|webp|svg|bmp)$/i.test(content.body)) {
+              detectedMediaType = 'm.image'
+            } else if (content?.body && /\.(mp4|mov|avi|webm|mkv)$/i.test(content.body)) {
+              detectedMediaType = 'm.video'
+            } else if (content?.body && /\.(mp3|ogg|wav|m4a|flac)$/i.test(content.body)) {
+              detectedMediaType = 'm.audio'
+            } else if (content?.url || content?.file?.url) {
+              detectedMediaType = 'm.file'
+            }
+          }
+
+          if (detectedMediaType === 'm.image' || detectedMediaType === 'm.file' || detectedMediaType === 'm.video' || detectedMediaType === 'm.audio') {
+            mediaType = detectedMediaType as Message['mediaType']
             // Matrix uses 'url' for unencrypted, 'file' for encrypted media
             if (content?.file?.url) {
               // Encrypted media - need to decrypt
@@ -451,11 +487,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 url: content.file.url,
                 hasKey: !!content.file.key,
                 hasIv: !!content.file.iv,
+                detectedType: detectedMediaType,
               })
             } else if (content?.url) {
               // Unencrypted media
               mediaUrl = content.url
-              log.log(' Unencrypted media:', content.url)
+              log.log(' Unencrypted media:', { url: content.url, type: detectedMediaType })
             }
             mediaMimeType = content?.info?.mimetype
             mediaInfo = content?.info ? {
