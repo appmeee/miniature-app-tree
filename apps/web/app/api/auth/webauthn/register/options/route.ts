@@ -72,7 +72,7 @@ export async function POST() {
     const cookieStore = await cookies();
     cookieStore.set('webauthn-challenge', options.challenge, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production' || process.env.NEXTAUTH_URL?.startsWith('https://'),
       sameSite: 'strict',
       maxAge: 5 * 60, // 5 minutes
       path: '/',
