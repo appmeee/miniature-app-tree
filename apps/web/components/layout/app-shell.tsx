@@ -42,6 +42,8 @@ interface AppShellProps {
   onAgentApproveAll?: () => void
   onAgentDismiss?: () => void
   onNotificationsClick?: () => void
+  onOpenNotificationSettings?: () => void
+  onSelectNotification?: (notification: { id: string; conversationId?: string }) => void
   // Full panel openers (optional - for "View All" in peek cards)
   onOpenFullCalendar?: () => void
   onOpenFullContacts?: () => void
@@ -71,6 +73,8 @@ export function AppShell({
   onAgentApproveAll,
   onAgentDismiss,
   onNotificationsClick,
+  onOpenNotificationSettings,
+  onSelectNotification,
   onOpenFullCalendar,
   onOpenFullContacts,
   onSelectContact,
@@ -96,6 +100,8 @@ export function AppShell({
         onCommandPaletteClick={onCommandPaletteClick}
         onAgentClick={onAgentClick}
         onNotificationsClick={onNotificationsClick}
+        onOpenNotificationSettings={onOpenNotificationSettings}
+        onSelectNotification={onSelectNotification}
         onOpenFullCalendar={onOpenFullCalendar}
         onOpenFullContacts={onOpenFullContacts}
         onSelectContact={onSelectContact}

@@ -131,6 +131,31 @@ const categoryConfig = {
 // Alias for backwards compatibility - uses safe DOM-based HTML stripping from utils
 const stripHtmlForPreview = htmlToText
 
+// Patterns for detecting decryption errors in message content
+const DECRYPTION_ERROR_PATTERNS = [
+  /\*{0,2}\s*Unable to decrypt/i,
+  /DecryptionError/i,
+  /\[Unable to decrypt.*?\]/i,
+  /\[Encrypted message\]/i,
+  /encryption keys unavailable/i,
+  /This message was sent when we were not a member/i,
+]
+
+// Check if message content contains a decryption error
+function isDecryptionError(content: string): boolean {
+  if (!content || typeof content !== 'string') return false
+  return DECRYPTION_ERROR_PATTERNS.some(pattern => pattern.test(content))
+}
+
+// Sanitize message content to replace technical decryption errors with user-friendly text
+function sanitizeMessagePreview(content: string): string {
+  if (!content || typeof content !== 'string') return content
+  if (isDecryptionError(content)) {
+    return 'Message unavailable'
+  }
+  return content
+}
+
 // Contextual time formatting with i18n support
 function getContextualTime(date: Date | string, t: TimeTranslator): string {
   const d = new Date(date)
@@ -168,6 +193,61 @@ function mxcToHttp(
     return `${baseUrl}&access_token=${encodeURIComponent(accessToken)}`
   }
   return baseUrl
+}
+
+// Check if a display name is valid (not empty, not just punctuation, not a bridge ID pattern)
+function isValidDisplayName(name: string | undefined): boolean {
+  if (!name) return false
+  const trimmed = name.trim()
+  // Invalid if: empty, just punctuation/whitespace, or matches bridge ID pattern
+  if (!trimmed || trimmed.length === 0) return false
+  // Just a period, dots, or other minimal punctuation
+  if (/^[\s.,:;!?-]+$/.test(trimmed)) return false
+  // Matches bridge user ID patterns like "@whatsapp_1234567890:server" or "whatsapp_1234567890"
+  if (/^@?(discord|slack|whatsapp|signal|imessage|telegram)_[\d:@]+/i.test(trimmed)) return false
+  return true
+}
+
+// Extract a fallback name from a Matrix user ID
+// "@whatsapp_15551234567:appmeee.com" -> "+1 555 123 4567" (formatted phone)
+// "@discord_123456789:appmeee.com" -> "User 123456789"
+function extractFallbackNameFromUserId(userId: string): string {
+  if (!userId) return 'Unknown Contact'
+
+  // Extract the local part before the server
+  const localPart = userId.replace(/:.*$/, '').replace(/^@/, '')
+
+  // Try to extract phone number from WhatsApp user ID
+  const whatsappMatch = localPart.match(/^whatsapp_(\d+)$/i)
+  if (whatsappMatch) {
+    const phone = whatsappMatch[1]
+    // Format as phone number if it looks like one (10+ digits)
+    if (phone.length >= 10) {
+      // Simple formatting: +X XXX XXX XXXX for US numbers
+      if (phone.length === 11 && phone.startsWith('1')) {
+        return `+1 ${phone.slice(1, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}`
+      }
+      // Generic international format
+      return `+${phone.slice(0, phone.length - 10)} ${phone.slice(-10, -7)} ${phone.slice(-7, -4)} ${phone.slice(-4)}`
+    }
+    return `+${phone}`
+  }
+
+  // For other bridges, extract the ID portion
+  const bridgeMatch = localPart.match(/^(discord|slack|signal|imessage|telegram)_(.+)$/i)
+  if (bridgeMatch) {
+    const [, bridge, id] = bridgeMatch
+    // Try to decode any encoded characters (e.g., =40 for @)
+    const decodedId = id.replace(/=40/g, '@').replace(/=([0-9A-Fa-f]{2})/g, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16))
+    )
+    // If it looks like an email, return it
+    if (decodedId.includes('@')) return decodedId
+    // Otherwise return a generic label
+    return `${bridge.charAt(0).toUpperCase() + bridge.slice(1)} User`
+  }
+
+  return 'Unknown Contact'
 }
 
 // Replace Matrix puppet user IDs with display names in message content
@@ -512,26 +592,36 @@ export const Inbox = React.memo(function Inbox({
 
       // Filter for actual message events (not state events, reactions, etc.)
       // Look for m.room.message events from newest to oldest
+      // Skip messages with decryption errors to find the last readable message
       let lastMessageEvent = null
       for (let i = events.length - 1; i >= 0; i--) {
         const event = events[i]
         const eventType = event?.getType?.()
+        const body = event?.getContent?.()?.body
+
+        // Skip if this event is a decryption failure
+        if (event.isDecryptionFailure?.()) continue
+
+        // Skip if body contains decryption error text
+        if (body && isDecryptionError(body)) continue
+
         // Only consider message events that have a body
-        if (eventType === 'm.room.message' && event?.getContent?.()?.body) {
+        if (eventType === 'm.room.message' && body) {
           lastMessageEvent = event
           break
         }
         // Also handle decrypted messages (m.room.encrypted that was decrypted)
-        if (eventType === 'm.room.encrypted' && event?.getContent?.()?.body) {
+        if (eventType === 'm.room.encrypted' && body) {
           lastMessageEvent = event
           break
         }
       }
 
       // Get message body and replace mentions with display names
+      // Apply sanitization as a safety net for any errors that slip through
       let lastMessage = lastMessageEvent?.getContent?.()?.body || 'No messages yet'
       if (lastMessage !== 'No messages yet') {
-        lastMessage = replaceMentionsWithDisplayNames(lastMessage, room)
+        lastMessage = sanitizeMessagePreview(replaceMentionsWithDisplayNames(lastMessage, room))
       }
       const timestamp = lastMessageEvent?.getDate?.() || room.timeline?.[room.timeline?.length - 1]?.getDate?.() || new Date()
       const roomAvatarMxc = room.getMxcAvatarUrl?.() || room.getAvatarUrl?.()
@@ -615,11 +705,15 @@ export const Inbox = React.memo(function Inbox({
               userId.includes('@signal_') || userId.includes('@telegram_')) {
             if (!contactMemberId) {
               contactMemberId = userId
-              // Use member's display name, or extract from userId
-              contactDisplayName = member.name || member.rawDisplayName ||
-                userId.replace(/@(imessage|whatsapp|discord|slack|signal|telegram)_/, '')
-                      .replace(/:.*$/, '')
-                      .replace(/=40/g, '@') // Decode email @ symbol
+              // Use member's display name if valid, otherwise extract from userId
+              // This handles cases where name is empty, just ".", or a bridge ID pattern
+              const memberName = member.name || member.rawDisplayName
+              if (isValidDisplayName(memberName)) {
+                contactDisplayName = memberName
+              } else {
+                // Extract a meaningful fallback from the user ID (phone number, etc.)
+                contactDisplayName = extractFallbackNameFromUserId(userId)
+              }
             } else {
               otherContactCount++
             }
@@ -630,17 +724,24 @@ export const Inbox = React.memo(function Inbox({
       }
 
       // Compute proper room name: prefer Slack channel name, then room name, then contact name
-      let displayName = room.name || 'Matrix Room'
+      // Start with room name, but validate it's meaningful (not just "." or empty)
+      let displayName = isValidDisplayName(room.name) ? room.name : 'Unknown Contact'
 
       // For Slack: Use channel name from bridge state if available
       if (bridgeType === 'Slack' && bridgeState.channelName) {
         const slackChannel = bridgeState.channelName
         displayName = slackChannel.startsWith('#') ? slackChannel : `#${slackChannel}`
-      } else if (contactDisplayName) {
+      } else if (contactDisplayName && isValidDisplayName(contactDisplayName)) {
         // For DMs or when no channel name: use contact display name
         displayName = otherContactCount > 0
           ? `${contactDisplayName} and ${otherContactCount} other${otherContactCount > 1 ? 's' : ''}`
           : contactDisplayName
+      } else if (contactMemberId) {
+        // Fallback: extract meaningful name from user ID if we have a contact member
+        displayName = extractFallbackNameFromUserId(contactMemberId)
+        if (otherContactCount > 0) {
+          displayName = `${displayName} and ${otherContactCount} other${otherContactCount > 1 ? 's' : ''}`
+        }
       } else if (displayName.includes('appmeee_')) {
         // SDK computed name includes user's ID - try to clean it up
         displayName = displayName.replace(/appmeee_[a-f0-9_]+\s*(and\s*)?/gi, '').trim()
@@ -1539,7 +1640,7 @@ function MessageRow({
               ? "text-slate-500 dark:text-gray-400"
               : "text-slate-600 dark:text-gray-300"
           )}>
-            {stripHtmlForPreview(message.content)}
+            {sanitizeMessagePreview(stripHtmlForPreview(message.content))}
           </p>
 
           {/* Bottom row: category, AI priority, tags, attachments */}

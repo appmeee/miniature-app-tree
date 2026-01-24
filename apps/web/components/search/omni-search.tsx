@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
+import { cn, htmlToText } from '@/lib/utils'
 import {
   CuteSearchIcon,
   CuteSparklesIcon,
@@ -383,7 +383,7 @@ export function OmniSearch({
         type: 'email' as const,
         title: m.subject || 'No Subject',
         subtitle: m.from?.name || m.from?.email || 'Unknown',
-        content: m.content?.substring(0, 100),
+        content: m.content ? htmlToText(m.content, 100) : undefined,
         icon: GmailIcon,
         platform: 'gmail',
         timestamp: new Date(m.timestamp),
@@ -405,7 +405,7 @@ export function OmniSearch({
         type: 'message' as const,
         title: m.from?.name || 'Unknown',
         subtitle: m.platform,
-        content: m.content?.substring(0, 100),
+        content: m.content ? htmlToText(m.content, 100) : undefined,
         icon: getChannelIcon(m.platform),
         platform: m.platform.toLowerCase(),
         timestamp: new Date(m.timestamp),

@@ -10,6 +10,7 @@
 
 import { useCallback, useRef } from 'react';
 import { MATRIX_CONFIG } from '@/lib/matrix/client';
+import { configureMatrixLogger } from '@/lib/matrix/logger-config';
 import { SYNC_STORE_NAME, CRYPTO_STORE_NAME, generateStoragePassword } from '../constants';
 import type { MatrixClient } from '../types';
 
@@ -47,9 +48,15 @@ export function useMatrixClient(): UseMatrixClientReturn {
 
   /**
    * Dynamically load the Matrix SDK (code-splitting)
+   * Also configures the Matrix logger for reduced verbosity in production
    */
   const loadSdk = useCallback(async () => {
     if (sdkRef.current) return sdkRef.current;
+
+    // Configure logger before loading SDK to suppress noisy logs
+    // (e.g., PerSessionKeyBackupDownloader making 10k+ 404 requests)
+    await configureMatrixLogger();
+
     const sdk = await import('matrix-js-sdk');
     sdkRef.current = sdk;
     return sdk;

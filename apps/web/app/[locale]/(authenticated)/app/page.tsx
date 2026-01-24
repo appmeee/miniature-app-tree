@@ -386,6 +386,16 @@ export default function Home() {
         }}
         onOpenFullCalendar={() => setCalendarModalOpen(true)}
         onOpenFullContacts={() => setContactsModalOpen(true)}
+        onOpenNotificationSettings={() => {
+          setSettingsTab('notifications')
+          setSettingsOpen(true)
+        }}
+        onSelectNotification={(notification) => {
+          // Navigate to the conversation from the notification
+          if (notification.conversationId) {
+            setSelectedConversation(notification.conversationId)
+          }
+        }}
         onSelectContact={async (contact) => {
           // Handle contact selection - find and open their conversation
           const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
