@@ -50,6 +50,7 @@ import {
 } from '@/stores/app-store'
 import { FaceTimeProvider } from '@/components/facetime'
 import { useBackgroundSync } from '@/hooks/use-background-sync'
+import { PersistentVoiceIndicator } from '@/components/discord'
 
 // Font imports for distinctive typography
 import { JetBrains_Mono, Archivo } from 'next/font/google'
@@ -1492,6 +1493,9 @@ export default function Home() {
             )}
           </AnimatePresence>
         </LayoutGroup>
+
+        {/* Persistent Voice Indicator - shows when in Discord voice call */}
+        <PersistentVoiceIndicator />
 
         {/* Global Styles */}
         <style jsx global>{`
