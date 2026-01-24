@@ -101,13 +101,13 @@ export interface SmartReply {
 
 /**
  * Prioritize messages based on content and context
- * Limited to 30 messages for performance
+ * Limited to 20 messages to avoid response truncation
  */
 export async function prioritizeMessages(messages: Message[]): Promise<MessagePriority[]> {
   if (messages.length === 0) return [];
 
-  // Limit to 30 messages to avoid timeout and token limits
-  const limitedMessages = messages.slice(0, 30);
+  // Limit to 20 messages to avoid timeout and response truncation
+  const limitedMessages = messages.slice(0, 20);
   const messageType = detectMessageType(limitedMessages);
 
   const prompt = `Analyze these ${messageType} and assign priority levels. Consider urgency, action requirements, and importance.
@@ -143,8 +143,31 @@ Return only valid JSON array, no markdown code blocks.`;
     // Strip markdown code blocks if present
     response = response.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
 
-    // Extract JSON from response
-    const jsonMatch = response.match(/\[[\s\S]*\]/);
+    // Extract JSON from response - try complete array first
+    let jsonMatch = response.match(/\[[\s\S]*\]/);
+
+    // If no complete array found, try to salvage partial response
+    if (!jsonMatch) {
+      // Check if response starts with [ but was truncated
+      const partialMatch = response.match(/^\s*\[[\s\S]*/);
+      if (partialMatch) {
+        // Try to repair truncated JSON by finding last complete object
+        let partialJson = partialMatch[0];
+        // Find the last complete object (ends with })
+        const lastCompleteObject = partialJson.lastIndexOf('}');
+        if (lastCompleteObject > 0) {
+          partialJson = partialJson.substring(0, lastCompleteObject + 1) + ']';
+          try {
+            const salvaged = JSON.parse(partialJson);
+            console.log(`[Prioritize] Salvaged ${salvaged.length} items from truncated response`);
+            jsonMatch = [partialJson];
+          } catch {
+            // Couldn't salvage, will fall through to default
+          }
+        }
+      }
+    }
+
     if (!jsonMatch) {
       console.error('Failed to parse priority response:', response.substring(0, 500));
       return limitedMessages.map(m => ({
