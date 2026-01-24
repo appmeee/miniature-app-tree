@@ -6,8 +6,10 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from 'react';
+import { useSession } from 'next-auth/react';
 
 interface FocusModeContextValue {
   /** Whether focus mode is currently active */
@@ -16,6 +18,8 @@ interface FocusModeContextValue {
   toggleFocusMode: () => void;
   /** Set focus mode to a specific value */
   setFocusMode: (enabled: boolean) => void;
+  /** Whether preferences are syncing with the server */
+  isSyncing: boolean;
 }
 
 const FocusModeContext = createContext<FocusModeContextValue | undefined>(
@@ -24,9 +28,58 @@ const FocusModeContext = createContext<FocusModeContextValue | undefined>(
 
 const STORAGE_KEY = 'appmeee-focus-mode';
 
+/**
+ * Fetches user preferences from the API
+ */
+async function fetchPreferences(): Promise<{
+  focusModeEnabled: boolean | null;
+} | null> {
+  try {
+    const response = await fetch('/api/user/preferences');
+    if (!response.ok) {
+      console.error('[FocusMode] Failed to fetch preferences:', response.status);
+      return null;
+    }
+    return await response.json();
+  } catch (error) {
+    console.error('[FocusMode] Error fetching preferences:', error);
+    return null;
+  }
+}
+
+/**
+ * Updates user preferences via the API
+ */
+async function updatePreferences(data: {
+  focusModeEnabled?: boolean;
+}): Promise<boolean> {
+  try {
+    const response = await fetch('/api/user/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      console.error('[FocusMode] Failed to update preferences:', response.status);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('[FocusMode] Error updating preferences:', error);
+    return false;
+  }
+}
+
 export function FocusModeProvider({ children }: { children: ReactNode }) {
+  const { data: session, status: sessionStatus } = useSession();
   const [isFocusMode, setIsFocusModeState] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  // Track if we've loaded from API to avoid overwriting with localStorage
+  const hasLoadedFromApi = useRef(false);
+
+  const isAuthenticated = sessionStatus === 'authenticated' && !!session?.user;
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -36,6 +89,31 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
       setIsFocusModeState(saved === 'true');
     }
   }, []);
+
+  // Fetch from API when authenticated (after initial localStorage load)
+  useEffect(() => {
+    if (!mounted || !isAuthenticated || hasLoadedFromApi.current) {
+      return;
+    }
+
+    const loadFromApi = async () => {
+      setIsSyncing(true);
+      const preferences = await fetchPreferences();
+      setIsSyncing(false);
+
+      if (preferences) {
+        hasLoadedFromApi.current = true;
+
+        // Update state if API has a value (API takes precedence over localStorage)
+        if (preferences.focusModeEnabled !== null && preferences.focusModeEnabled !== undefined) {
+          setIsFocusModeState(preferences.focusModeEnabled);
+          localStorage.setItem(STORAGE_KEY, String(preferences.focusModeEnabled));
+        }
+      }
+    };
+
+    loadFromApi();
+  }, [mounted, isAuthenticated]);
 
   // Apply data attribute to body for CSS targeting
   useEffect(() => {
@@ -64,6 +142,12 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
         setIsFocusModeState((prev) => {
           const newValue = !prev;
           localStorage.setItem(STORAGE_KEY, String(newValue));
+
+          // Sync to API if authenticated (fire and forget)
+          if (isAuthenticated) {
+            updatePreferences({ focusModeEnabled: newValue });
+          }
+
           return newValue;
         });
       }
@@ -71,24 +155,35 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
-  }, [mounted]);
+  }, [mounted, isAuthenticated]);
 
   const toggleFocusMode = useCallback(() => {
     setIsFocusModeState((prev) => {
       const newValue = !prev;
       localStorage.setItem(STORAGE_KEY, String(newValue));
+
+      // Sync to API if authenticated (fire and forget)
+      if (isAuthenticated) {
+        updatePreferences({ focusModeEnabled: newValue });
+      }
+
       return newValue;
     });
-  }, []);
+  }, [isAuthenticated]);
 
   const setFocusMode = useCallback((enabled: boolean) => {
     setIsFocusModeState(enabled);
     localStorage.setItem(STORAGE_KEY, String(enabled));
-  }, []);
+
+    // Sync to API if authenticated (fire and forget)
+    if (isAuthenticated) {
+      updatePreferences({ focusModeEnabled: enabled });
+    }
+  }, [isAuthenticated]);
 
   return (
     <FocusModeContext.Provider
-      value={{ isFocusMode, toggleFocusMode, setFocusMode }}
+      value={{ isFocusMode, toggleFocusMode, setFocusMode, isSyncing }}
     >
       {children}
     </FocusModeContext.Provider>
@@ -123,7 +218,8 @@ export function useFocusMode(): FocusModeContextValue {
  * - Hides sidebar and secondary panels
  * - Expands main content area
  * - Keyboard shortcut: Cmd/Ctrl + Shift + F
- * - Persists preference to localStorage
+ * - Persists preference to localStorage and syncs to database for authenticated users
+ * - Syncs across devices for authenticated users
  *
  * Usage:
  * 1. Wrap app with FocusModeProvider
