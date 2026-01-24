@@ -31,21 +31,65 @@ export function extractUrls(text: string): string[] {
 }
 
 /**
+ * Check if an IP address is private/internal (SSRF protection)
+ */
+function isPrivateIP(hostname: string): boolean {
+  // IPv4 private ranges
+  const ipv4Patterns = [
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/,           // 10.0.0.0/8
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/, // 172.16.0.0/12
+    /^192\.168\.\d{1,3}\.\d{1,3}$/,              // 192.168.0.0/16
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/,          // 127.0.0.0/8 (loopback)
+    /^169\.254\.\d{1,3}\.\d{1,3}$/,              // 169.254.0.0/16 (link-local, cloud metadata)
+    /^0\.0\.0\.0$/,                              // 0.0.0.0
+  ];
+
+  // IPv6 private/local addresses
+  const ipv6Patterns = [
+    /^::1$/i,                                    // IPv6 loopback
+    /^fe80:/i,                                   // IPv6 link-local
+    /^fc00:/i,                                   // IPv6 unique local
+    /^fd00:/i,                                   // IPv6 unique local
+    /^\[::1\]$/i,                                // IPv6 loopback with brackets
+    /^\[fe80:/i,                                 // IPv6 link-local with brackets
+  ];
+
+  return (
+    ipv4Patterns.some((pattern) => pattern.test(hostname)) ||
+    ipv6Patterns.some((pattern) => pattern.test(hostname))
+  );
+}
+
+/**
  * Check if a URL is from a domain we should skip previewing
- * (e.g., internal links, known problematic domains)
+ * (e.g., internal links, private IPs, known problematic domains)
+ *
+ * SECURITY: This function is critical for SSRF protection
  */
 export function shouldSkipPreview(url: string): boolean {
   const skipDomains = [
     'localhost',
-    '127.0.0.1',
     'appmeee.com', // Our own domain
   ];
 
   try {
     const urlObj = new URL(url);
+    const hostname = urlObj.hostname;
+
+    // Block private/internal IPs (SSRF protection)
+    if (isPrivateIP(hostname)) {
+      return true;
+    }
+
+    // Block common internal hostnames
+    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+      return true;
+    }
+
+    // Block our own domain and configured skip domains
     return skipDomains.some(
       (domain) =>
-        urlObj.hostname === domain || urlObj.hostname.endsWith(`.${domain}`)
+        hostname === domain || hostname.endsWith(`.${domain}`)
     );
   } catch {
     return true; // Invalid URL, skip it

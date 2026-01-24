@@ -168,14 +168,22 @@ export function LinkPreviews({
   const [urls, setUrls] = useState<string[]>([]);
 
   useEffect(() => {
+    let mounted = true;
+
     // Import dynamically to avoid SSR issues
     import('@/lib/utils/link-preview').then(({ extractUrls, shouldSkipPreview }) => {
+      if (!mounted) return;
+
       const extracted = extractUrls(text);
       const filtered = extracted
         .filter((url) => !shouldSkipPreview(url))
         .slice(0, maxPreviews);
       setUrls(filtered);
     });
+
+    return () => {
+      mounted = false;
+    };
   }, [text, maxPreviews]);
 
   if (urls.length === 0) {
