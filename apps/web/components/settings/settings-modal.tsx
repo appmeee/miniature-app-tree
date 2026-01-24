@@ -22,6 +22,7 @@ import {
   CuteBotIcon,
 } from '@/components/icons/cute-icons'
 import { useTranslation } from '@/lib/i18n'
+import { KeyRound } from 'lucide-react'
 
 // Import tab components
 import {
@@ -30,6 +31,7 @@ import {
   PreferencesTab,
   NotificationsTab,
   SecurityTab,
+  PasskeysTab,
   AutomationTab,
   AgentTab,
 } from './tabs'
@@ -100,6 +102,10 @@ export function SettingsModal({
                 <CuteShieldIcon className="h-4 w-4" />
                 Security
               </TabsTrigger>
+              <TabsTrigger value="passkeys" className="gap-2 whitespace-nowrap">
+                <KeyRound className="h-4 w-4" />
+                Passkeys
+              </TabsTrigger>
               <TabsTrigger value="automation" className="gap-2 whitespace-nowrap">
                 <CuteZapIcon className="h-4 w-4" />
                 Automation
@@ -118,6 +124,7 @@ export function SettingsModal({
               <PreferencesTab />
               <NotificationsTab />
               <SecurityTab />
+              <PasskeysTab />
               <AutomationTab />
               <AgentTab />
             </div>

@@ -19,6 +19,7 @@ export type SettingsTab =
   | 'preferences'
   | 'notifications'
   | 'security'
+  | 'passkeys'
   | 'automation'
   | 'agent'
 

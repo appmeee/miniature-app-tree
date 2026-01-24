@@ -152,7 +152,9 @@
       "showPassword": "Passwort anzeigen",
       "hidePassword": "Passwort verbergen",
       "newToAppMeee": "Neu bei AppMeee?",
-      "createAccount": "Konto erstellen"
+      "createAccount": "Konto erstellen",
+      "passkeyButton": "Mit Passkey anmelden",
+      "passkeyLoading": "Authentifizierung..."
     },
     "signUp": {
       "title": "Holen Sie sich Ihren KI-Assistenten",
