@@ -902,14 +902,25 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         setUploadProgress(progress)
       })
 
-      // Optimistically add attachment message to UI
+      // Optimistically add attachment message to UI with local preview
+      const isImage = selectedFile.type.startsWith('image/')
+      const isVideo = selectedFile.type.startsWith('video/')
+      const isAudio = selectedFile.type.startsWith('audio/')
+
+      // Create local blob URL for immediate preview
+      const localBlobUrl = URL.createObjectURL(selectedFile)
+
       const optimisticMessage: Message = {
         id: `temp-${Date.now()}`,
         from: 'You',
-        content: `📎 ${selectedFile.name}`,
+        content: selectedFile.name,
         sentAt: new Date().toISOString(),
         isRead: true,
         direction: 'OUTBOUND',
+        // Add media fields for proper rendering
+        mediaUrl: localBlobUrl,
+        mediaType: isImage ? 'm.image' : isVideo ? 'm.video' : isAudio ? 'm.audio' : 'm.file',
+        mediaMimeType: selectedFile.type,
       }
       setMessages(prev => [...prev, optimisticMessage])
       setSelectedFile(null)
@@ -1673,9 +1684,21 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                       )}
                     >
                       {msg.mediaUrl && msg.mediaType === 'm.image' ? (
-                        <div className="space-y-1">
-                          {/* Render image with mxc:// URL conversion */}
+                        <div>
+                          {/* Render image - handle blob URLs, mxc URLs, and encrypted media */}
                           {(() => {
+                            // Local blob URL (optimistic outbound message)
+                            if (msg.mediaUrl.startsWith('blob:')) {
+                              return (
+                                <img
+                                  src={msg.mediaUrl}
+                                  alt={msg.content || 'Image'}
+                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain"
+                                  loading="lazy"
+                                />
+                              )
+                            }
+
                             // Encrypted media - decrypt and display
                             if (msg.isEncryptedMedia && msg.encryptionInfo && msg.mediaUrl) {
                               return (
@@ -1701,16 +1724,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                                     className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer"
                                     onClick={() => window.open(httpUrl, '_blank')}
                                     loading="lazy"
-                                    onError={(e) => {
-                                      const target = e.target as HTMLImageElement
-                                      target.style.display = 'none'
-                                      target.parentElement?.querySelector('.fallback-text')?.classList.remove('hidden')
-                                    }}
                                   />
                                 )
                               }
                             }
-                            // Fallback: manual URL conversion
+
+                            // Fallback: manual URL conversion for mxc:// URLs
                             const mxcMatch = msg.mediaUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/)
                             if (mxcMatch) {
                               const [, serverName, mediaId] = mxcMatch
@@ -1726,9 +1745,10 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                                 />
                               )
                             }
-                            return <span className="break-all">{msg.content}</span>
+
+                            // Final fallback - show filename
+                            return <span className="text-xs opacity-70">{msg.content}</span>
                           })()}
-                          <span className="fallback-text hidden text-xs opacity-70">{msg.content}</span>
                         </div>
                       ) : msg.mediaUrl && (msg.mediaType === 'm.file' || msg.mediaType === 'm.video' || msg.mediaType === 'm.audio') ? (
                         <div className="flex items-center gap-2">

@@ -680,7 +680,7 @@ model DiscordGuild {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// USER PREFERENCES - Email automation settings
+// USER PREFERENCES - App-wide and email automation settings
 // ═══════════════════════════════════════════════════════════════════════════
 
 model UserPreferences {
@@ -689,9 +689,36 @@ model UserPreferences {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // User timezone (IANA format, e.g., "America/Los_Angeles")
-  // null = use browser detection
-  timezone String?
+  // ─────────────────────────────────────────────────────────────────────────
+  // APP-WIDE PREFERENCES
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Appearance
+  theme        String  @default("system") // light, dark, system
+  ambientMode  String  @default("flow") // flow, focus, zen
+  highContrast Boolean @default(false)
+
+  // Sound & Sync
+  soundEnabled Boolean @default(true)
+  autoSync     Boolean @default(true)
+  syncInterval Int     @default(5) // minutes
+
+  // Localization
+  language String? // Locale code (e.g., "en", "es", "fr") - null = browser default
+  timezone String? // IANA format (e.g., "America/Los_Angeles") - null = browser detection
+
+  // Notification Preferences (JSON blob for flexibility)
+  // Structure: { enabled, soundEnabled, notifyFor: { allMessages, directMessages, mentions, priority },
+  //              doNotDisturb: { enabled, startTime, endTime }, channels: { [channelId]: boolean } }
+  notificationPreferences Json?
+
+  // Privacy Settings
+  // Structure: { readReceipts: boolean, dataCollection: boolean, messageHistory: number (days, 0=forever) }
+  privacySettings Json?
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // EMAIL AUTOMATION SETTINGS
+  // ─────────────────────────────────────────────────────────────────────────
 
   // Auto Bcc - CRM integration
   autoBccEnabled        Boolean  @default(false)

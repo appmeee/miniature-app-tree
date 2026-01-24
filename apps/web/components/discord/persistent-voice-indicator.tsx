@@ -2,10 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVoiceConnection } from '@/hooks/use-voice-connection';
-import {
-  useLocalParticipant,
-  useRemoteParticipants,
-} from '@/stores/voice-connection-store';
+import { useRemoteParticipants } from '@/stores/voice-connection-store';
 import { cn } from '@/lib/utils';
 import {
   CuteMicIcon,
@@ -35,16 +32,12 @@ interface PersistentVoiceIndicatorProps {
 export function PersistentVoiceIndicator({ className }: PersistentVoiceIndicatorProps) {
   const voiceServerUrl = process.env.NEXT_PUBLIC_VOICE_SERVER_URL || '';
   const voice = useVoiceConnection({ voiceServerUrl });
-  const localParticipant = useLocalParticipant();
   const remoteParticipants = useRemoteParticipants();
 
   // Don't render if not connected
   if (!voice.isConnected && !voice.isConnecting) {
     return null;
   }
-
-  const speakingCount = remoteParticipants.filter(p => p.isSpeaking).length;
-  const isSelfSpeaking = localParticipant?.isSpeaking ?? false;
 
   return (
     <AnimatePresence>
@@ -54,68 +47,41 @@ export function PersistentVoiceIndicator({ className }: PersistentVoiceIndicator
         exit={{ y: 100, opacity: 0 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
         className={cn(
-          'fixed bottom-4 left-1/2 -translate-x-1/2 z-50',
-          'flex items-center gap-3 px-4 py-2.5 rounded-full',
-          'bg-background/95 backdrop-blur-lg border shadow-lg',
-          'dark:bg-gray-900/95 dark:border-gray-700',
+          'fixed bottom-2 left-1/2 -translate-x-1/2 z-50',
+          'flex items-center gap-1.5 px-2 py-1 rounded-full',
+          'bg-white/40 dark:bg-black/30 backdrop-blur-md',
+          'border border-white/20 dark:border-white/10 shadow-sm',
           className
         )}
       >
         {/* Connection status indicator */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <div
             className={cn(
-              'w-2.5 h-2.5 rounded-full',
+              'w-1.5 h-1.5 rounded-full',
               voice.isConnecting
                 ? 'bg-amber-500 animate-pulse'
                 : 'bg-emerald-500'
             )}
           />
-          <div className="flex flex-col">
-            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              {voice.isConnecting ? 'Connecting...' : 'Voice Connected'}
-            </span>
-            {voice.roomName && (
-              <span className="text-[10px] text-muted-foreground truncate max-w-[120px]">
-                {voice.roomName}
-              </span>
-            )}
-          </div>
+          <span className="text-[9px] font-medium text-foreground/70">
+            {voice.isConnecting ? '...' : 'Voice'}
+          </span>
         </div>
 
-        {/* Participants indicator */}
-        {voice.isConnected && (
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-muted/50">
-            {/* Self speaking indicator */}
-            <div
-              className={cn(
-                'w-1.5 h-1.5 rounded-full transition-colors',
-                isSelfSpeaking ? 'bg-emerald-500 animate-pulse' : 'bg-muted-foreground/40'
-              )}
-              title={isSelfSpeaking ? 'You are speaking' : 'You'}
-            />
-            {/* Others speaking indicator */}
-            {remoteParticipants.length > 0 && (
-              <div
-                className={cn(
-                  'w-1.5 h-1.5 rounded-full transition-colors',
-                  speakingCount > 0 ? 'bg-blue-500 animate-pulse' : 'bg-muted-foreground/40'
-                )}
-                title={speakingCount > 0 ? `${speakingCount} speaking` : 'Others'}
-              />
-            )}
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {remoteParticipants.length + 1} in call
-            </span>
-          </div>
+        {/* Only show count if there are other real users (exclude bots) */}
+        {voice.isConnected && remoteParticipants.filter(p => !p.name?.includes('discord-voice')).length > 0 && (
+          <span className="text-[9px] tabular-nums text-foreground/50">
+            +{remoteParticipants.filter(p => !p.name?.includes('discord-voice')).length}
+          </span>
         )}
 
         {/* Separator */}
-        <div className="w-px h-6 bg-border" />
+        <div className="w-px h-3 bg-foreground/10" />
 
         {/* Controls */}
         {voice.isConnected && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {/* Mute button */}
             <Tooltip>
               <TooltipTrigger asChild>
@@ -123,15 +89,15 @@ export function PersistentVoiceIndicator({ className }: PersistentVoiceIndicator
                   variant="ghost"
                   size="icon"
                   className={cn(
-                    'h-8 w-8 rounded-full',
-                    voice.localMuted && 'text-red-500 bg-red-500/10 hover:bg-red-500/20'
+                    'h-5 w-5 rounded-full',
+                    voice.localMuted ? 'text-red-500/80' : 'text-foreground/50 hover:text-foreground/70'
                   )}
                   onClick={voice.toggleMute}
                 >
                   {voice.localMuted ? (
-                    <CuteMicOffIcon className="h-4 w-4" />
+                    <CuteMicOffIcon className="h-3 w-3" />
                   ) : (
-                    <CuteMicIcon className="h-4 w-4" />
+                    <CuteMicIcon className="h-3 w-3" />
                   )}
                 </Button>
               </TooltipTrigger>
@@ -147,15 +113,15 @@ export function PersistentVoiceIndicator({ className }: PersistentVoiceIndicator
                   variant="ghost"
                   size="icon"
                   className={cn(
-                    'h-8 w-8 rounded-full',
-                    voice.localDeafened && 'text-red-500 bg-red-500/10 hover:bg-red-500/20'
+                    'h-5 w-5 rounded-full',
+                    voice.localDeafened ? 'text-red-500/80' : 'text-foreground/50 hover:text-foreground/70'
                   )}
                   onClick={voice.toggleDeafen}
                 >
                   {voice.localDeafened ? (
-                    <CuteHeadphonesOffIcon className="h-4 w-4" />
+                    <CuteHeadphonesOffIcon className="h-3 w-3" />
                   ) : (
-                    <CuteHeadphonesIcon className="h-4 w-4" />
+                    <CuteHeadphonesIcon className="h-3 w-3" />
                   )}
                 </Button>
               </TooltipTrigger>
@@ -170,13 +136,13 @@ export function PersistentVoiceIndicator({ className }: PersistentVoiceIndicator
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full text-red-500 hover:bg-red-500/10"
+                  className="h-5 w-5 rounded-full text-red-500/70 hover:text-red-500"
                   onClick={voice.leave}
                 >
-                  <CuteCallEndIcon className="h-4 w-4" />
+                  <CuteCallEndIcon className="h-3 w-3" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Leave Call</TooltipContent>
+              <TooltipContent>Leave</TooltipContent>
             </Tooltip>
           </div>
         )}

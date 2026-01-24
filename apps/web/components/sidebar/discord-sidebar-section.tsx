@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useMatrixBridges } from '@/components/providers/matrix';
 import type { DiscordGuildInfo, DiscordCategoryInfo } from '@/components/providers/matrix/types';
-import { VoiceSection, VoiceControls } from '@/components/discord';
+import { VoiceSection } from '@/components/discord';
 import { useVoiceConnection } from '@/hooks/use-voice-connection';
 
 interface DiscordGuild {
@@ -743,20 +743,7 @@ export function DiscordSidebarSection({
                 onJoinVoice={handleJoinVoice}
               />
 
-              {/* Voice controls bar - shows when connected to voice */}
-              {(voice.isConnected || voice.isConnecting) && (
-                <VoiceControls
-                  isConnected={voice.isConnected}
-                  isConnecting={voice.isConnecting}
-                  participants={voice.participants}
-                  localMuted={voice.localMuted}
-                  localDeafened={voice.localDeafened}
-                  onToggleMute={voice.toggleMute}
-                  onToggleDeafen={voice.toggleDeafen}
-                  onLeave={voice.leave}
-                  channelName={voice.roomName || 'Voice Channel'}
-                />
-              )}
+              {/* Voice controls moved to PersistentVoiceIndicator (global floating panel) */}
 
               {/* Manage servers link */}
               {onManageServers && (
