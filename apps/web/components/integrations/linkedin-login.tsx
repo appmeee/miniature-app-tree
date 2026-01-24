@@ -89,7 +89,17 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     // Handle successful login
     const successCleanup = window.electronAPI.linkedin.onLoginSuccess((data) => {
       console.log('[LinkedInLogin] Electron login success');
-      setPendingCredentials({ li_at: data.li_at, JSESSIONID: data.JSESSIONID });
+      // Validate credentials before setting
+      if (data.li_at && data.JSESSIONID) {
+        setPendingCredentials({ li_at: data.li_at, JSESSIONID: data.JSESSIONID });
+      } else {
+        console.error('[LinkedInLogin] Invalid credentials received:', {
+          hasLiAt: !!data.li_at,
+          hasJSessionId: !!data.JSESSIONID
+        });
+        setState({ status: 'error', error: 'Invalid credentials received from login' });
+        onErrorRef.current('Invalid credentials received from login');
+      }
     });
     if (successCleanup) cleanups.push(successCleanup);
 
@@ -226,15 +236,17 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
     (async () => {
       try {
-        // mautrix-linkedin expects cookies in format: li_at=value; JSESSIONID=value
-        // Or as separate login-cookie commands
-        const cookieString = `li_at=${credentials.li_at}; JSESSIONID=${credentials.JSESSIONID}`;
+        // mautrix-linkedin expects a JSON object with cookies directly
+        // Format: {"li_at": "value", "JSESSIONID": "value"}
+        const cookiesJson = JSON.stringify({
+          li_at: credentials.li_at,
+          JSESSIONID: credentials.JSESSIONID,
+        });
 
-        // Send the login command with cookies
-        // The mautrix-linkedin bridge accepts cookies via the `login` command
+        // Send the cookies JSON directly (no command prefix needed)
         const bridgeResponse = await sendBridgeCommandRef.current(
           'linkedin',
-          cookieString
+          cookiesJson
         );
 
         console.log('[LinkedInLogin] Bridge response:', bridgeResponse);

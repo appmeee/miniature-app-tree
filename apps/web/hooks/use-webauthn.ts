@@ -90,9 +90,14 @@ function parseWebAuthnError(error: unknown): string {
       return 'This passkey is already registered'
     }
 
-    // Security error
+    // Security error - usually means origin mismatch or non-HTTPS
     if (name === 'securityerror') {
-      return 'Security error. Ensure you are using HTTPS.'
+      // Check if we're on HTTPS
+      if (typeof window !== 'undefined' && window.location.protocol !== 'https:') {
+        return 'Passkeys require HTTPS. Please use a secure connection.'
+      }
+      // Otherwise it's likely an RP ID mismatch
+      return 'Security error. The domain may not match the configured passkey settings.'
     }
 
     // Return the original message if we don't have a specific handler
