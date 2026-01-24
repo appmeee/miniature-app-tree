@@ -42,10 +42,14 @@ export async function POST(request: NextRequest) {
     const expectedChallenge = challengeCookie.value;
 
     // 3. Parse the registration response from the request body
+    // The client sends { response: registrationResponse, name?: string }
     let registrationResponse: RegistrationResponseJSON;
+    let passKeyName: string | undefined;
     try {
       const body = await request.json();
+      // Extract the nested response object sent by the client
       registrationResponse = body.response;
+      passKeyName = body.name;
     } catch {
       return NextResponse.json(
         { error: 'Invalid request body' },
@@ -54,7 +58,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Basic validation of the response structure
-    if (!registrationResponse.id || !registrationResponse.rawId || !registrationResponse.response) {
+    if (!registrationResponse?.id || !registrationResponse?.rawId || !registrationResponse?.response) {
       return NextResponse.json(
         { error: 'Invalid registration response format' },
         { status: 400 }
@@ -89,8 +93,8 @@ export async function POST(request: NextRequest) {
     const transports = registrationResponse.response.transports;
     const serializedTransports = serializeTransports(transports);
 
-    // Generate a default name based on device type
-    const defaultName = getDeviceTypeLabel(
+    // Use provided name or generate a default name based on device type
+    const authenticatorName = passKeyName?.trim() || getDeviceTypeLabel(
       registrationInfo.credentialDeviceType,
       transports ?? null
     );
@@ -104,7 +108,7 @@ export async function POST(request: NextRequest) {
         credentialBackedUp: registrationInfo.credentialBackedUp,
         transports: serializedTransports,
         userId,
-        name: defaultName,
+        name: authenticatorName,
       },
       select: {
         id: true,
