@@ -248,14 +248,14 @@ export function MatrixBridgesProvider({
     console.log(`[Matrix] Cleaned up ${orphanRooms.length} orphan ${bridgeType} rooms`);
   }, [client]);
 
-  // Load stored statuses when connected, then refresh from room state
+  // Load stored statuses when connected, then verify "connected" bridges
   // Only runs once when first connected (hasLoadedStatusesRef prevents loops)
   useEffect(() => {
     if (isConnected && client && !hasLoadedStatusesRef.current) {
       hasLoadedStatusesRef.current = true;
 
-      // Load stored statuses first, THEN refresh from room state
-      // This ensures database status is loaded before room state detection runs
+      // Load stored statuses first, THEN verify connected bridges
+      // This ensures database status is loaded before verification runs
       const initBridgeStatuses = async () => {
         // loadStoredBridgeStatuses returns the statuses for immediate use
         // (state update via setBridgeStatuses is async and won't be available yet)
@@ -277,12 +277,38 @@ export function MatrixBridgesProvider({
           }
         }
 
-        // NOTE: We no longer auto-refresh bridge statuses on init
-        // The database-stored status is used instead
-        // refreshStatus now sends ping commands to the bridge bot, which would
-        // interfere with active login flows and cause duplicate QR codes
-        // Status is only refreshed when explicitly requested by the user
-        log.log(' Using database-stored bridge statuses (no auto-refresh)');
+        // Verify bridges that database says are "connected"
+        // This catches stale database state (e.g., bridge disconnected but DB wasn't updated)
+        // Only verify "connected" bridges - don't ping disconnected ones as it could
+        // interfere with active login flows
+        log.log(' Verifying connected bridge statuses...');
+        const verifyPromises: Promise<void>[] = [];
+
+        for (const bridgeType of bridgeTypes) {
+          const status = loadedStatuses[bridgeType];
+          if (status?.connected) {
+            log.log(` Queuing verification for ${bridgeType} (database says connected)`);
+            // Small delay between verifications to avoid overwhelming the bridges
+            const delay = verifyPromises.length * 500;
+            verifyPromises.push(
+              new Promise(resolve => setTimeout(resolve, delay)).then(() => {
+                log.log(` Verifying ${bridgeType} connection status...`);
+                return bridgeRefreshRef.current[bridgeType]?.();
+              })
+            );
+          }
+        }
+
+        if (verifyPromises.length > 0) {
+          // Run verifications in background - don't block UI
+          Promise.all(verifyPromises).then(() => {
+            log.log(' Bridge status verification complete');
+          }).catch(err => {
+            log.warn(' Some bridge verifications failed:', err);
+          });
+        } else {
+          log.log(' No connected bridges to verify');
+        }
       };
 
       initBridgeStatuses();
