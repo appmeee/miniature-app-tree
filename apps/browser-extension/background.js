@@ -7,7 +7,8 @@ const api = typeof browser !== 'undefined' ? browser : chrome;
 // Pending credentials storage (in memory, cleared when extension restarts)
 let pendingCredentials = {
   slack: null,
-  discord: null
+  discord: null,
+  linkedin: null
 };
 
 // Security: Generate cryptographically random nonce for credential retrieval
@@ -176,6 +177,37 @@ async function getDiscordToken() {
   return cookies2.length > 0 ? cookies2[0].value : null;
 }
 
+// Get LinkedIn cookies (li_at and JSESSIONID) - required by mautrix-linkedin bridge
+async function getLinkedInCookies() {
+  // Try .linkedin.com domain first (most common)
+  let liAt = null;
+  let jsessionId = null;
+
+  // Get li_at cookie (authentication token)
+  const liAtCookies = await api.cookies.getAll({ domain: '.linkedin.com', name: 'li_at' });
+  if (liAtCookies.length > 0) {
+    liAt = liAtCookies[0].value;
+  } else {
+    const liAtCookies2 = await api.cookies.getAll({ domain: 'linkedin.com', name: 'li_at' });
+    if (liAtCookies2.length > 0) liAt = liAtCookies2[0].value;
+  }
+
+  // Get JSESSIONID cookie
+  const jsessionCookies = await api.cookies.getAll({ domain: '.linkedin.com', name: 'JSESSIONID' });
+  if (jsessionCookies.length > 0) {
+    jsessionId = jsessionCookies[0].value;
+  } else {
+    const jsessionCookies2 = await api.cookies.getAll({ domain: 'linkedin.com', name: 'JSESSIONID' });
+    if (jsessionCookies2.length > 0) jsessionId = jsessionCookies2[0].value;
+  }
+
+  if (!liAt || !jsessionId) {
+    return null;
+  }
+
+  return { li_at: liAt, JSESSIONID: jsessionId };
+}
+
 // Handle messages from content scripts
 api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Close the sender's tab (called after successful credential send)
@@ -287,6 +319,30 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })();
     return true;
   }
+
+  // LinkedIn connection AND notify AppMeee tab
+  if (message.type === 'CONNECT_LINKEDIN_AND_NOTIFY') {
+    (async () => {
+      const cookies = await getLinkedInCookies();
+
+      if (!cookies) {
+        sendResponse({ success: false, error: 'Could not find LinkedIn cookies. Make sure you are logged in.' });
+        return;
+      }
+
+      // Generate a nonce for secure credential retrieval
+      const nonce = generateNonce();
+      const credentials = { ...cookies, timestamp: Date.now(), nonce };
+
+      // Store credentials (fallback if direct message fails)
+      pendingCredentials.linkedin = credentials;
+
+      // Notify the existing AppMeee tab (include nonce for verification)
+      const result = await notifyAppMeeeTab('linkedin', { ...credentials, nonce });
+      sendResponse({ success: true, method: result.method, nonce });
+    })();
+    return true;
+  }
 });
 
 // Handle messages from AppMeee web pages (via externally_connectable)
@@ -344,6 +400,28 @@ api.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // Get pending LinkedIn credentials (requires nonce verification)
+  if (message.type === 'GET_LINKEDIN_CREDENTIALS') {
+    if (!pendingCredentials.linkedin) {
+      sendResponse({ success: false, error: 'No pending LinkedIn credentials' });
+      return true;
+    }
+
+    // Security: Verify nonce matches to prevent replay attacks
+    if (!message.nonce || message.nonce !== pendingCredentials.linkedin.nonce) {
+      console.warn('[AppMeee Extension] LinkedIn credential request rejected: nonce mismatch');
+      sendResponse({ success: false, error: 'Invalid nonce' });
+      return true;
+    }
+
+    const creds = pendingCredentials.linkedin;
+    pendingCredentials.linkedin = null; // One-time use
+    // Don't return the nonce in the response
+    const { nonce: _, ...safeCreds } = creds;
+    sendResponse({ success: true, ...safeCreds });
+    return true;
+  }
+
   // Check if extension is installed (for feature detection) - PING is safe, no credentials
   if (message.type === 'PING') {
     sendResponse({ success: true, version: api.runtime.getManifest().version });
@@ -361,5 +439,8 @@ setInterval(() => {
   }
   if (pendingCredentials.discord && now - pendingCredentials.discord.timestamp > maxAge) {
     pendingCredentials.discord = null;
+  }
+  if (pendingCredentials.linkedin && now - pendingCredentials.linkedin.timestamp > maxAge) {
+    pendingCredentials.linkedin = null;
   }
 }, 60000);

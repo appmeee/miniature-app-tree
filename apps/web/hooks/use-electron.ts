@@ -181,6 +181,16 @@ interface ElectronAPI {
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
+  // LinkedIn Browser Login (mautrix-linkedin bridge)
+  linkedin: {
+    startBrowserLogin: () => Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
   // Mautrix iMessage Bridge (native macOS)
   mautrixImessage: {
     isAvailable: () => Promise<{

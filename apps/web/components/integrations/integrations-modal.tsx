@@ -44,6 +44,7 @@ import { DiscordLogin } from '@/components/integrations/discord-login';
 import { SlackLogin } from '@/components/integrations/slack-login';
 import { WhatsAppLogin } from '@/components/integrations/whatsapp-login';
 import { IMessageLogin } from '@/components/integrations/imessage-login';
+import { LinkedInLogin } from '@/components/integrations/linkedin-login';
 
 // Platform configuration
 interface Platform {
@@ -712,6 +713,22 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
               />
             )}
 
+            {/* LinkedIn uses browser extension + Matrix bridge */}
+            {selectedPlatform.id === 'linkedin' && (
+              <LinkedInLogin
+                onSuccess={() => {
+                  toast.success('LinkedIn connected', {
+                    description: 'Your messages are now syncing.',
+                  });
+                  if (selectedPlatform.bridgeType) {
+                    refreshBridgeStatus(selectedPlatform.bridgeType);
+                  }
+                  setTimeout(() => onOpenChange(false), 1500);
+                }}
+                onError={(err) => setError(err)}
+              />
+            )}
+
             {/* Gmail uses OAuth redirect */}
             {selectedPlatform.id === 'gmail' && (
               <Button
@@ -785,7 +802,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
             )}
 
             {/* Other platforms use OAuth redirect */}
-            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && selectedPlatform.id !== 'outlook' && selectedPlatform.id !== 'teams' && (
+            {selectedPlatform.authType === 'oauth' && selectedPlatform.id !== 'discord' && selectedPlatform.id !== 'slack' && selectedPlatform.id !== 'gmail' && selectedPlatform.id !== 'outlook' && selectedPlatform.id !== 'teams' && selectedPlatform.id !== 'linkedin' && (
               <Button
                 className="w-full h-12 text-base"
                 onClick={() => handleOAuthLogin(selectedPlatform)}

@@ -424,6 +424,10 @@ export class DiscordSyncService {
         mentions: discordMessage.mentions,
         replyTo: discordMessage.replyTo,
         editedAt: discordMessage.editedAt,
+        // Thread information
+        isInThread: discordMessage.isInThread,
+        threadId: discordMessage.threadId,
+        threadName: discordMessage.threadName,
       },
     };
 
