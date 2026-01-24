@@ -152,7 +152,9 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "newToAppMeee": "New to AppMeee?",
-      "createAccount": "Create an account"
+      "createAccount": "Create an account",
+      "passkeyButton": "Sign in with Passkey",
+      "passkeyLoading": "Authenticating..."
     },
     "signUp": {
       "title": "Get Your AI Assistant",
