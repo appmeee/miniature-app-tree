@@ -65,6 +65,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
+    // The client sends { response: authenticationResponse }, so extract it
+    const authResponse = body.response ?? body;
+
     // Get challenge from cookie
     const cookieStore = await cookies();
     const challenge = cookieStore.get(CHALLENGE_COOKIE_NAME)?.value;
@@ -81,21 +84,21 @@ export async function POST(request: NextRequest) {
 
     // Extract credential ID from the response
     // The response.id is base64url encoded
-    if (!body.id || !body.rawId || !body.response) {
+    if (!authResponse.id || !authResponse.rawId || !authResponse.response) {
       return NextResponse.json(
         { error: 'Invalid authentication response format' },
         { status: 400 }
       );
     }
 
-    // Convert base64url credential ID to Buffer for database lookup
-    // Using Buffer instead of Uint8Array for consistency with registration
-    const credentialIDBuffer = base64urlToBuffer(body.id);
+    // Convert base64url credential ID to Uint8Array for database lookup
+    const credentialIDBuffer = base64urlToBuffer(authResponse.id);
+    const credentialIDUint8 = new Uint8Array(credentialIDBuffer);
 
     // Find the authenticator by credential ID
     const authenticator = await prisma.authenticator.findFirst({
       where: {
-        credentialID: credentialIDBuffer,
+        credentialID: credentialIDUint8,
       },
     });
 
@@ -126,7 +129,7 @@ export async function POST(request: NextRequest) {
     // Verify the authentication response
     // Convert Uint8Array (Prisma Bytes) to Buffer for webauthn lib
     const verification = await verifyPasskeyAuthentication(
-      body,
+      authResponse,
       challenge,
       {
         credentialID: Buffer.from(authenticator.credentialID),
@@ -154,6 +157,7 @@ export async function POST(request: NextRequest) {
     // Create session token using NextAuth's JWT encoding
     // Include 'sub' claim (JWT standard for subject) to ensure proper token structure
     // and compatibility with NextAuth's session callback processing
+    const sessionCookie = getSessionCookieConfig();
     const token = await encode({
       token: {
         sub: user.id, // JWT 'sub' claim - identifies the subject of the token
@@ -162,11 +166,10 @@ export async function POST(request: NextRequest) {
         name: user.name,
       },
       secret: process.env.NEXTAUTH_SECRET!,
-      salt: getSessionCookieConfig().name,
+      salt: sessionCookie.name,
     });
 
     // Set the session cookie with the same configuration as NextAuth
-    const sessionCookie = getSessionCookieConfig();
     cookieStore.set(sessionCookie.name, token, {
       ...sessionCookie.options,
       // JWT sessions don't have a fixed expiry in the database,
