@@ -43,9 +43,10 @@ class WindowManager {
 
   private constructor() {
     this.isDev = process.env.NODE_ENV !== 'production';
-    this.webAppUrl = this.isDev
+    // Default to hardcoded URLs, but can be overridden with setWebAppUrl()
+    this.webAppUrl = process.env.APP_URL || (this.isDev
       ? 'https://local.appmeee.com:3000'
-      : 'https://www.appmeee.com';
+      : 'https://www.appmeee.com');
 
     this.store = new Store<WindowManagerStoreSchema>({
       name: 'window-manager',
@@ -60,6 +61,21 @@ class WindowManager {
       WindowManager.instance = new WindowManager();
     }
     return WindowManager.instance;
+  }
+
+  /**
+   * Set the web app URL (used for loading conversation windows)
+   * Can be used to configure custom deployments, staging environments, etc.
+   */
+  setWebAppUrl(url: string): void {
+    this.webAppUrl = url;
+  }
+
+  /**
+   * Get the currently configured web app URL
+   */
+  getWebAppUrl(): string {
+    return this.webAppUrl;
   }
 
   /**
