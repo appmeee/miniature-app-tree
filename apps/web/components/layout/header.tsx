@@ -14,6 +14,7 @@ import { useTranslation } from '@/lib/i18n'
 import { AppMeeeIcon } from '@/components/icons/channel-icons'
 import { useElectron } from '@/hooks/use-electron'
 import { NotificationIcon, AgentIcon, ThemeIcon } from '@/components/icons/feature-icons'
+import { NotificationsPeek } from '@/components/header/notifications-peek'
 import { useFocusMode } from '@/contexts/focus-mode-context'
 import { CalendarPeek } from '@/components/header/calendar-peek'
 import { ContactsPeek } from '@/components/header/contacts-peek'
@@ -37,6 +38,8 @@ interface HeaderProps {
   onCommandPaletteClick?: () => void
   onAgentClick?: () => void
   onNotificationsClick?: () => void
+  onOpenNotificationSettings?: () => void
+  onSelectNotification?: (notification: { id: string; conversationId?: string }) => void
   // Full panel openers (optional - for "View All" in peek cards)
   onOpenFullCalendar?: () => void
   onOpenFullContacts?: () => void
@@ -55,6 +58,8 @@ export function Header({
   onCommandPaletteClick,
   onAgentClick,
   onNotificationsClick,
+  onOpenNotificationSettings,
+  onSelectNotification,
   onOpenFullCalendar,
   onOpenFullContacts,
   onSelectContact,
@@ -133,15 +138,10 @@ export function Header({
         </Button>
 
         {/* Notifications */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden sm:flex h-9 w-9"
-          onClick={onNotificationsClick}
-          aria-label={t('common.notifications')}
-        >
-          <NotificationIcon size={20} />
-        </Button>
+        <NotificationsPeek
+          onOpenSettings={onOpenNotificationSettings}
+          onSelectNotification={onSelectNotification}
+        />
 
         {/* Contacts Peek - compact popover instead of full panel */}
         <ContactsPeek
