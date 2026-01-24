@@ -84,7 +84,18 @@ export function useDeviceVerification(
       if (!devices || devices.size <= 1) {
         console.log('[Matrix Verification] No other devices to verify with')
         // If no other devices, we can use bootstrapCrossSigning to self-verify
+        // But first check if we have the secret storage key loaded
         try {
+          // Check cross-signing status first
+          const csStatus = await crypto.getCrossSigningStatus()
+          console.log('[Matrix Verification] Cross-signing status:', csStatus)
+
+          // If keys exist but we don't have private keys, user needs to restore first
+          if (csStatus.publicKeysOnDevice && !csStatus.privateKeysCachedLocally) {
+            console.warn('[Matrix Verification] Cross-signing keys exist but private keys not loaded')
+            throw new Error('Please restore your security key first to verify this device')
+          }
+
           await crypto.bootstrapCrossSigning({
             setupNewCrossSigning: false, // NEVER create new keys - only load existing
           })
@@ -100,8 +111,17 @@ export function useDeviceVerification(
           })
           return
         } catch (bootstrapErr) {
+          const errMsg = (bootstrapErr as Error)?.message || ''
           console.warn('[Matrix Verification] Bootstrap failed:', bootstrapErr)
-          throw new Error('No other verified devices available')
+
+          // Give a helpful error message based on the failure
+          if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
+            throw new Error('Please enter your recovery key first to unlock encryption')
+          } else if (errMsg.includes('security key') || errMsg.includes('restore')) {
+            throw bootstrapErr // Pass through the helpful message
+          } else {
+            throw new Error('No other verified devices available. Try restoring with your recovery key.')
+          }
         }
       }
 
