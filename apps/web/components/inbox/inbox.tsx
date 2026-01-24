@@ -518,7 +518,18 @@ export const Inbox = React.memo(function Inbox({
       const messageId = `matrix:${room.roomId}`
       // Check if locally marked as read, otherwise use Matrix SDK's unread count
       const isLocallyRead = locallyReadIdsRef.current.has(messageId)
-      const isMatrixRead = (room.getUnreadNotificationCount?.() || 0) === 0
+      const unreadCount = room.getUnreadNotificationCount?.() || 0
+      const isMatrixRead = unreadCount === 0
+
+      // Debug logging for WhatsApp/Slack unread count investigation
+      if (bridgeType && (bridgeType.toLowerCase() === 'whatsapp' || bridgeType.toLowerCase() === 'slack')) {
+        console.log(`[Inbox Unread Debug] ${bridgeType} room "${room.name || room.roomId}":`, {
+          unreadCount,
+          isMatrixRead,
+          isLocallyRead,
+          willBeMarkedAsRead: isLocallyRead || isMatrixRead,
+        })
+      }
 
       // Extract primary contact member and compute proper display name
       // Excludes bridge bots and our own user from the display
@@ -718,10 +729,22 @@ export const Inbox = React.memo(function Inbox({
   useEffect(() => {
     if (onChannelCountsChange && allMessages.length > 0) {
       const counts: Record<string, number> = {}
+      const platformStats: Record<string, { total: number; unread: number }> = {}
       allMessages.forEach((msg) => {
+        // Track stats per platform
+        if (!platformStats[msg.platform]) {
+          platformStats[msg.platform] = { total: 0, unread: 0 }
+        }
+        platformStats[msg.platform].total++
+
         if (!msg.isRead) {
           counts[msg.platform] = (counts[msg.platform] || 0) + 1
+          platformStats[msg.platform].unread++
         }
+      })
+      console.log('[Inbox Unread Debug] Channel counts calculation:', {
+        counts,
+        platformStats,
       })
       onChannelCountsChange(counts)
     }
@@ -970,10 +993,22 @@ export const Inbox = React.memo(function Inbox({
   }, [allMessages, updateMessage, t])
 
   // Mark as read
-  const markAsRead = useCallback((messageId: string) => {
+  const markAsRead = useCallback((messageId: string, platform?: string) => {
     // Track locally so it persists even when Matrix SDK reports unread
     locallyReadIdsRef.current.add(messageId)
     updateMessage(messageId, { isRead: true })
+
+    // For Gmail messages, sync read state with server (which syncs with Gmail API)
+    // Matrix messages don't have a server-side read state to sync (handled by SDK)
+    if (platform === 'gmail' && !messageId.startsWith('matrix:')) {
+      fetch(`/api/conversations/${messageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isRead: true }),
+      }).catch(err => {
+        console.error('[Gmail] Failed to sync read state:', err)
+      })
+    }
   }, [updateMessage])
 
   // Keyboard navigation
@@ -985,7 +1020,7 @@ export const Inbox = React.memo(function Inbox({
       case 'Enter':
       case ' ':
         e.preventDefault()
-        markAsRead(message.id)
+        markAsRead(message.id, message.platform)
         onSelectConversation?.(message.id)
         break
       case 'ArrowDown':
@@ -1220,7 +1255,7 @@ export const Inbox = React.memo(function Inbox({
                           isSelected={selectedId === message.id}
                           isFocused={focusedIndex === globalIndex}
                           onSelect={() => {
-                            markAsRead(message.id)
+                            markAsRead(message.id, message.platform)
                             onSelectConversation?.(message.id)
                           }}
                           onStar={(e) => toggleStar(message.id, e)}
@@ -1243,7 +1278,7 @@ export const Inbox = React.memo(function Inbox({
                   isSelected={selectedId === message.id}
                   isFocused={focusedIndex === index}
                   onSelect={() => {
-                    markAsRead(message.id)
+                    markAsRead(message.id, message.platform)
                     onSelectConversation?.(message.id)
                   }}
                   onStar={(e) => toggleStar(message.id, e)}
