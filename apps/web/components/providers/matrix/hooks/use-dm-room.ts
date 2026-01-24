@@ -11,7 +11,7 @@
 import { useCallback, useRef } from 'react';
 import type { MatrixClient, Room } from '../types';
 
-const BRIDGE_BOT_PREFIXES = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:'];
+const BRIDGE_BOT_PREFIXES = ['@discordbot:', '@whatsappbot:', '@slackbot:', '@signalbot:', '@telegrambot:', '@imessagebot:', '@gmessagesbot:', '@gvoicebot:', '@linkedinbot:'];
 
 export interface UseDMRoomReturn {
   getOrCreateDMRoom: (client: MatrixClient, targetUserId: string, loadSdk: () => Promise<typeof import('matrix-js-sdk')>) => Promise<string>;

@@ -460,6 +460,19 @@ export const Inbox = React.memo(function Inbox({
     return { bridgeType: null }
   }
 
+  // Create a lookup map for starred/archived state from database conversations
+  // This allows Matrix SDK messages to inherit persisted user preferences
+  const matrixRoomStateMap = useMemo(() => {
+    const map = new Map<string, { isStarred: boolean; isArchived: boolean }>()
+    for (const msg of messages) {
+      const roomId = (msg.metadata as { matrixRoomId?: string })?.matrixRoomId
+      if (roomId) {
+        map.set(roomId, { isStarred: msg.isStarred ?? false, isArchived: msg.isArchived ?? false })
+      }
+    }
+    return map
+  }, [messages])
+
   // Convert Matrix rooms to messages
   const matrixMessages = useMemo(() => {
     if (!matrixConnected || !rooms) return []
@@ -598,8 +611,8 @@ export const Inbox = React.memo(function Inbox({
         category: 'social' as const,
         priority: 3 as const,
         tags,
-        isStarred: false,
-        isArchived: false,
+        isStarred: matrixRoomStateMap.get(room.roomId)?.isStarred ?? false,
+        isArchived: matrixRoomStateMap.get(room.roomId)?.isArchived ?? false,
         attachments: 0,
         metadata: {
           matrixRoomId: room.roomId,
@@ -612,7 +625,7 @@ export const Inbox = React.memo(function Inbox({
         }
       }
     })
-  }, [rooms, matrixConnected, accessToken])
+  }, [rooms, matrixConnected, accessToken, matrixRoomStateMap])
 
   // Merge all messages
   const allMessages = useMemo(() => {
