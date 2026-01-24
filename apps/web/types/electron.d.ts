@@ -124,6 +124,44 @@ interface ElectronAPI {
     declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
     onCallEvent: (callback: (event: FaceTimeCallEvent) => void) => () => void;
   };
+
+  // Quick Compose (global hotkey)
+  quickCompose: {
+    show: () => Promise<boolean>;
+    onOpen: (callback: () => void) => () => void;
+  };
+
+  // Window Management (Multi-Window Mode - Business+ tier)
+  windows: {
+    openConversation: (conversationId: string, title: string) => Promise<{
+      success: boolean;
+      windowId?: number;
+      conversationId?: string;
+      error?: string;
+    }>;
+    closeConversation: (conversationId: string) => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    focusConversation: (conversationId: string) => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    listOpen: () => Promise<OpenConversationWindow[]>;
+    isOpen: (conversationId: string) => Promise<boolean>;
+    closeAllConversations: () => Promise<{
+      success: boolean;
+      error?: string;
+    }>;
+    getCount: () => Promise<number>;
+  };
+}
+
+// Open conversation window info
+interface OpenConversationWindow {
+  conversationId: string;
+  title: string;
+  createdAt: number;
 }
 
 // FaceTime call types

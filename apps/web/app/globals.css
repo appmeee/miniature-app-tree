@@ -538,3 +538,77 @@ html, body {
   overflow-wrap: break-word !important;
   word-break: break-word !important;
 }
+
+/* ============================================
+   FOCUS MODE STYLES
+   Distraction-free reading/composing mode (Pro+)
+   ============================================ */
+
+/* Hide sidebar when focus mode is active */
+[data-focus-mode="true"] .sidebar-container {
+  display: none;
+}
+
+/* Hide secondary/right panels when focus mode is active */
+[data-focus-mode="true"] .secondary-panel {
+  display: none;
+}
+
+/* Alternative selectors for common sidebar patterns */
+[data-focus-mode="true"] [data-sidebar="true"],
+[data-focus-mode="true"] aside.sidebar,
+[data-focus-mode="true"] nav.sidebar {
+  display: none;
+}
+
+/* Expand main content to full width in focus mode */
+[data-focus-mode="true"] .main-content,
+[data-focus-mode="true"] [data-main-content] {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Smooth transitions for focus mode elements */
+.sidebar-container,
+.secondary-panel,
+[data-sidebar="true"],
+aside.sidebar,
+nav.sidebar,
+.main-content,
+[data-main-content] {
+  transition: all 0.3s ease-out;
+}
+
+/* Focus mode header styling - semi-transparent until hovered */
+[data-focus-mode="true"] header:not(:hover),
+[data-focus-mode="true"] [role="banner"]:not(:hover) {
+  opacity: 0.6;
+}
+
+[data-focus-mode="true"] header,
+[data-focus-mode="true"] [role="banner"] {
+  transition: opacity 0.2s ease-out;
+}
+
+/* Focus mode visual indicator - subtle border glow */
+[data-focus-mode="true"] {
+  position: relative;
+}
+
+[data-focus-mode="true"]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  border: 2px solid transparent;
+  border-image: linear-gradient(
+    135deg,
+    rgba(20, 184, 166, 0.2) 0%,
+    transparent 50%,
+    rgba(20, 184, 166, 0.2) 100%
+  ) 1;
+  opacity: 0.5;
+}

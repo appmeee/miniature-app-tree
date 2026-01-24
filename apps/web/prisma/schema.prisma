@@ -695,8 +695,13 @@ model UserPreferences {
 
   // Appearance
   theme        String  @default("system") // light, dark, system
+  premiumTheme String? // Premium theme id: nord, dracula, monokai, solarized
+  accentColor  String? // Custom accent color in HSL format
   ambientMode  String  @default("flow") // flow, focus, zen
   highContrast Boolean @default(false)
+
+  // Focus Mode (Desktop Premium)
+  focusModeEnabled Boolean @default(false)
 
   // Sound & Sync
   soundEnabled Boolean @default(true)
