@@ -6,7 +6,7 @@ import { z } from 'zod';
 /**
  * User Preferences API
  *
- * Handles fetching and updating user preferences including premium themes and accent colors.
+ * Handles fetching and updating user preferences including premium themes, accent colors, and focus mode.
  * These preferences sync across devices for authenticated users.
  */
 
@@ -14,12 +14,13 @@ import { z } from 'zod';
 const updatePreferencesSchema = z.object({
   premiumTheme: z.string().nullable().optional(),
   accentColor: z.string().nullable().optional(),
+  focusModeEnabled: z.boolean().optional(),
 });
 
 /**
  * GET /api/user/preferences
  *
- * Fetch user preferences (premiumTheme, accentColor).
+ * Fetch user preferences (premiumTheme, accentColor, focusModeEnabled).
  * Returns null values if user has no preferences saved yet.
  */
 export async function GET() {
@@ -34,6 +35,7 @@ export async function GET() {
       select: {
         premiumTheme: true,
         accentColor: true,
+        focusModeEnabled: true,
       },
     });
 
@@ -41,6 +43,7 @@ export async function GET() {
     return NextResponse.json({
       premiumTheme: preferences?.premiumTheme ?? null,
       accentColor: preferences?.accentColor ?? null,
+      focusModeEnabled: preferences?.focusModeEnabled ?? false,
     });
   } catch (error) {
     console.error('[Preferences API] GET error:', error);
@@ -54,7 +57,7 @@ export async function GET() {
 /**
  * PATCH /api/user/preferences
  *
- * Update user preferences (premiumTheme, accentColor).
+ * Update user preferences (premiumTheme, accentColor, focusModeEnabled).
  * Creates the UserPreferences record if it doesn't exist.
  */
 export async function PATCH(request: Request) {
@@ -74,15 +77,18 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const { premiumTheme, accentColor } = result.data;
+    const { premiumTheme, accentColor, focusModeEnabled } = result.data;
 
     // Build update data only with provided fields
-    const updateData: { premiumTheme?: string | null; accentColor?: string | null } = {};
+    const updateData: { premiumTheme?: string | null; accentColor?: string | null; focusModeEnabled?: boolean } = {};
     if (premiumTheme !== undefined) {
       updateData.premiumTheme = premiumTheme;
     }
     if (accentColor !== undefined) {
       updateData.accentColor = accentColor;
+    }
+    if (focusModeEnabled !== undefined) {
+      updateData.focusModeEnabled = focusModeEnabled;
     }
 
     // Upsert preferences - create if doesn't exist, update if it does
@@ -96,12 +102,14 @@ export async function PATCH(request: Request) {
       select: {
         premiumTheme: true,
         accentColor: true,
+        focusModeEnabled: true,
       },
     });
 
     return NextResponse.json({
       premiumTheme: preferences.premiumTheme,
       accentColor: preferences.accentColor,
+      focusModeEnabled: preferences.focusModeEnabled,
     });
   } catch (error) {
     console.error('[Preferences API] PATCH error:', error);
