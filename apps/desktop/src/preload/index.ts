@@ -499,6 +499,42 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // ============================================================
+  // LinkedIn Browser Login API
+  // ============================================================
+  linkedin: {
+    // Start LinkedIn browser login (opens LinkedIn in a window for user to log in)
+    // Returns li_at and JSESSIONID cookies for mautrix-linkedin bridge
+    startBrowserLogin: () =>
+      ipcRenderer.invoke('linkedin:startBrowserLogin') as Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>,
+
+    // Cancel ongoing login
+    cancelLogin: () => ipcRenderer.invoke('linkedin:cancelLogin'),
+
+    // Clear LinkedIn session data
+    clearSession: () => ipcRenderer.invoke('linkedin:clearSession'),
+
+    // Check if we have a stored LinkedIn session
+    hasStoredSession: () => ipcRenderer.invoke('linkedin:hasStoredSession') as Promise<boolean>,
+
+    // Events
+    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => {
+      const handler = (_: unknown, data: { li_at: string; JSESSIONID: string }) => callback(data);
+      ipcRenderer.on('linkedin:login-success', handler);
+      return () => ipcRenderer.removeListener('linkedin:login-success', handler);
+    },
+    onLoginError: (callback: (data: { error: string }) => void) => {
+      const handler = (_: unknown, data: { error: string }) => callback(data);
+      ipcRenderer.on('linkedin:login-error', handler);
+      return () => ipcRenderer.removeListener('linkedin:login-error', handler);
+    },
+    onLoginCancelled: (callback: () => void) => {
+      const handler = () => callback();
+      ipcRenderer.on('linkedin:login-cancelled', handler);
+      return () => ipcRenderer.removeListener('linkedin:login-cancelled', handler);
+    },
+  },
+
+  // ============================================================
   // FaceTime API (macOS only)
   // ============================================================
   facetime: {
@@ -739,6 +775,17 @@ export interface ElectronAPI {
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
     onLoginSuccess: (callback: (data: { token: string; teamId?: string }) => void) => () => void;
+    onLoginError: (callback: (data: { error: string }) => void) => () => void;
+    onLoginCancelled: (callback: () => void) => () => void;
+  };
+
+  // LinkedIn Browser Login (mautrix-linkedin bridge)
+  linkedin: {
+    startBrowserLogin: () => Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>;
+    cancelLogin: () => Promise<void>;
+    clearSession: () => Promise<void>;
+    hasStoredSession: () => Promise<boolean>;
+    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };

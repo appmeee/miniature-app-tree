@@ -10,10 +10,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const serverUrl = document.getElementById('server-url');
   const slackButton = document.getElementById('platform-slack');
   const discordButton = document.getElementById('platform-discord');
+  const linkedinButton = document.getElementById('platform-linkedin');
 
   // Platform URLs
   const SLACK_URL = 'https://app.slack.com/client';
   const DISCORD_URL = 'https://discord.com/channels/@me';
+  const LINKEDIN_URL = 'https://www.linkedin.com/messaging/';
 
   // Get auto-detected URL from background script
   // Use Promise-based API for cross-browser compatibility
@@ -54,5 +56,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   discordButton.addEventListener('click', () => {
     api.tabs.create({ url: DISCORD_URL });
+  });
+
+  linkedinButton.addEventListener('click', () => {
+    api.tabs.create({ url: LINKEDIN_URL });
   });
 });

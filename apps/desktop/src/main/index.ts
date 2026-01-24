@@ -8,6 +8,7 @@ import { getEncryptionService } from './services/matrix/encryption-service';
 import { getDiscordLoginService, DiscordLoginService } from './services/discord-login';
 import { getDiscordVoiceService, DiscordVoiceService } from './services/discord-voice';
 import { getSlackLoginService, SlackLoginService } from './services/slack-login';
+import { getLinkedInLoginService, LinkedInLoginService } from './services/linkedin-login';
 import { getMautrixImessageService, MautrixImessageService } from './services/matrix/mautrix-imessage-service';
 import { getNotificationService, NotificationService } from './services/notification-service';
 import { getFaceTimeService, FaceTimeService } from './services/facetime-service';
@@ -28,6 +29,7 @@ let imessageBridge: IMessageBridge | null = null;
 let discordLoginService: DiscordLoginService | null = null;
 let discordVoiceService: DiscordVoiceService | null = null;
 let slackLoginService: SlackLoginService | null = null;
+let linkedInLoginService: LinkedInLoginService | null = null;
 let mautrixImessageService: MautrixImessageService | null = null;
 let notificationService: NotificationService | null = null;
 let faceTimeService: FaceTimeService | null = null;
@@ -889,6 +891,48 @@ ipcMain.handle('slack:hasStoredSession', async () => {
     slackLoginService = getSlackLoginService();
   }
   return slackLoginService.hasStoredSession();
+});
+
+// ============================================================
+// IPC Handlers - LinkedIn Browser Login
+// ============================================================
+
+ipcMain.handle('linkedin:startBrowserLogin', async () => {
+  linkedInLoginService = getLinkedInLoginService();
+
+  // Set up event forwarding to renderer
+  linkedInLoginService.on('login-success', (li_at, JSESSIONID) => {
+    mainWindow?.webContents.send('linkedin:login-success', { li_at, JSESSIONID });
+  });
+
+  linkedInLoginService.on('login-error', (error) => {
+    mainWindow?.webContents.send('linkedin:login-error', { error });
+  });
+
+  linkedInLoginService.on('login-cancelled', () => {
+    mainWindow?.webContents.send('linkedin:login-cancelled');
+  });
+
+  const result = await linkedInLoginService.startBrowserLogin();
+
+  // Return the result - the renderer will handle sending to bridge
+  // (credentials are passed directly, never stored)
+  return result;
+});
+
+ipcMain.handle('linkedin:cancelLogin', async () => {
+  linkedInLoginService?.cancel();
+});
+
+ipcMain.handle('linkedin:clearSession', async () => {
+  await linkedInLoginService?.clearSession();
+});
+
+ipcMain.handle('linkedin:hasStoredSession', async () => {
+  if (!linkedInLoginService) {
+    linkedInLoginService = getLinkedInLoginService();
+  }
+  return linkedInLoginService.hasStoredSession();
 });
 
 // ============================================================

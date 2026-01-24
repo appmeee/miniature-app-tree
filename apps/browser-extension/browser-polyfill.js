@@ -30,29 +30,30 @@
       };
     }
 
-    // Create browser namespace
+    // Create browser namespace with null checks for each API
+    // Not all APIs are available in all contexts (e.g., content scripts lack tabs API)
     const browser = {
-      runtime: {
+      runtime: chrome.runtime ? {
         sendMessage: promisify(chrome.runtime.sendMessage, chrome.runtime),
         onMessage: chrome.runtime.onMessage,
         onMessageExternal: chrome.runtime.onMessageExternal,
         getManifest: () => chrome.runtime.getManifest(),
         lastError: chrome.runtime.lastError,
         id: chrome.runtime.id,
-      },
-      tabs: {
+      } : undefined,
+      tabs: chrome.tabs ? {
         query: promisify(chrome.tabs.query, chrome.tabs),
         sendMessage: promisify(chrome.tabs.sendMessage, chrome.tabs),
         update: promisify(chrome.tabs.update, chrome.tabs),
         create: promisify(chrome.tabs.create, chrome.tabs),
         remove: promisify(chrome.tabs.remove, chrome.tabs),
-      },
-      windows: {
+      } : undefined,
+      windows: chrome.windows ? {
         update: promisify(chrome.windows.update, chrome.windows),
-      },
-      cookies: {
+      } : undefined,
+      cookies: chrome.cookies ? {
         getAll: promisify(chrome.cookies.getAll, chrome.cookies),
-      },
+      } : undefined,
       scripting: chrome.scripting ? {
         executeScript: promisify(chrome.scripting.executeScript, chrome.scripting),
       } : undefined,
