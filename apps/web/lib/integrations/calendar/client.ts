@@ -418,7 +418,7 @@ export class CalendarClient {
     const slots: Array<{ start: Date; end: Date }> = [];
     const durationMs = duration * 60 * 1000;
 
-    let current = new Date(timeMin);
+    const current = new Date(timeMin);
     current.setMinutes(0, 0, 0);
 
     while (current < timeMax) {
