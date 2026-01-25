@@ -242,3 +242,77 @@ export type {
   TelemetryStatistics,
   EarlyTelemetry,
 } from './telemetry';
+
+// =============================================================================
+// ANALYTICS
+// =============================================================================
+
+export {
+  AutocompleteAnalytics,
+  autocompleteAnalytics,
+  createAutocompleteAnalytics,
+  computeModificationPercentage,
+  determineModificationType,
+  durationToMs,
+  hours,
+  days,
+  minutes,
+  DEFAULT_ANALYTICS_CONFIG,
+} from './analytics';
+
+export type {
+  ChannelType,
+  Duration,
+  SuggestionLifecycleState,
+  SuggestionShownEvent,
+  SuggestionAcceptedEvent,
+  SuggestionModifiedEvent,
+  SuggestionRejectedEvent,
+  SuggestionLifecycleEvent,
+  AcceptanceMetrics,
+  LatencyMetrics,
+  LatencyBucket,
+  DowngradeMetrics,
+  BlockReasonDistribution,
+  ThresholdRecommendation,
+  DowngradeEvent,
+  BlockEvent,
+  DashboardExport,
+  AnalyticsPipeline,
+  AnalyticsConfig,
+} from './analytics';
+
+// =============================================================================
+// LEARNING
+// =============================================================================
+
+export {
+  AutocompleteLearningEngine,
+  learningEngine,
+  createLearningEngine,
+  createTestLearningEngine,
+  getEffectiveThreshold,
+  createCompletionFeedback,
+  calculateEditDistance,
+  applyTemporalDecay,
+  DEFAULT_LEARNING_CONFIG,
+} from './learning';
+
+export type {
+  LearningEngine,
+  LearningEngineConfig,
+  CompletionFeedback,
+  ToneType,
+  LearnedPreferences,
+  RecipientModel,
+  AdaptiveThresholds,
+  AcceptanceMetrics as LearningAcceptanceMetrics,
+  ChannelMetrics as LearningChannelMetrics,
+  ModeMetrics as LearningModeMetrics,
+  ConfidenceBucketMetrics,
+  LearningExport,
+  AggregatedPreferences,
+  RecipientModelSummary,
+  ThresholdHistoryEntry,
+  FeatureImportance,
+} from './learning';
