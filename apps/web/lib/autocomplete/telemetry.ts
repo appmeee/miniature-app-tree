@@ -418,7 +418,12 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
   private requestStartTimes: Map<string, number> = new Map();
 
   constructor(config: Partial<TelemetryConfig> = {}) {
-    this.config = { ...DEFAULT_TELEMETRY_CONFIG, ...config };
+    this.config = {
+      ...DEFAULT_TELEMETRY_CONFIG,
+      ...config,
+      // Deep copy the sinks array to avoid shared mutable state between instances
+      sinks: config.sinks ?? [...DEFAULT_TELEMETRY_CONFIG.sinks],
+    };
 
     // Start flush timer if we have sinks
     if (this.config.enabled && this.config.sinks.length > 0) {
@@ -721,7 +726,9 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
 
     // Flush if buffer is full
     if (this.buffer.length >= this.config.bufferSize) {
-      this.flush();
+      this.flush().catch((err) => {
+        console.error('[Telemetry] Flush error on buffer full:', err);
+      });
     }
   }
 
@@ -755,7 +762,9 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     if (this.flushTimer) return;
 
     this.flushTimer = setInterval(() => {
-      this.flush();
+      this.flush().catch((err) => {
+        console.error('[Telemetry] Flush error on interval:', err);
+      });
     }, this.config.flushIntervalMs);
   }
 
@@ -891,9 +900,14 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
 
 /**
  * Generate a unique request ID.
+ * Uses crypto.randomUUID if available, falls back to timestamp + random for non-standard environments.
  */
 function generateRequestId(): string {
-  return crypto.randomUUID();
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  // Fallback for environments without crypto.randomUUID
+  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
 // =============================================================================
