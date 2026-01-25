@@ -110,7 +110,8 @@ export const PII_PATTERNS: Record<PIIType, RegExp> = {
 
   // Passport numbers: Various formats (US, UK, etc.)
   // US: 9 digits, UK: 9 alphanumeric, etc.
-  passport: /\b(?:Passport[#:\s]*)?[A-Z]{0,2}\d{6,9}\b/gi,
+  // Requires "Passport" prefix to avoid false positives on regular numbers
+  passport: /\bPassport[#:\s]*[A-Z]{0,2}\d{6,9}\b/gi,
 
   // Driver's license: Various state formats (alphanumeric, 5-14 chars)
   // Often preceded by "DL", "Driver's License", etc.
