@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { X } from 'lucide-react';
 import { CuteImageIcon, CuteLoaderIcon, CuteAlertIcon } from '@/components/icons/cute-icons';
 import { useTranslation } from '@/lib/i18n';
+import { createPortal } from 'react-dom';
 
 interface EncryptionInfo {
   key: {
@@ -16,6 +18,69 @@ interface EncryptionInfo {
   hashes: {
     sha256: string;
   };
+}
+
+/**
+ * Fullscreen image preview modal
+ * Can be used for any image preview, not just encrypted media
+ */
+export interface ImagePreviewModalProps {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}
+
+export function ImagePreviewModal({ src, alt, onClose }: ImagePreviewModalProps) {
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    // Prevent body scroll when modal is open
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
+  // Only render on client
+  if (typeof window === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center"
+      onClick={onClose}
+    >
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/90 backdrop-blur-sm" />
+
+      {/* Close button */}
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+        aria-label="Close preview"
+      >
+        <X className="h-6 w-6" />
+      </button>
+
+      {/* Image container */}
+      <div
+        className="relative z-10 max-w-[90vw] max-h-[90vh] p-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <img
+          src={src}
+          alt={alt}
+          className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+        />
+      </div>
+    </div>,
+    document.body
+  );
 }
 
 interface EncryptedMediaProps {
@@ -147,8 +212,13 @@ export function EncryptedMedia({
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
   // Track which URL we've already decrypted to prevent re-decryption loops
   const decryptedUrlRef = useRef<string | null>(null);
+
+  const handleClosePreview = useCallback(() => {
+    setShowPreview(false);
+  }, []);
 
   // Default alt text
   const altText = alt || t('conversation.encryptedMedia.encryptedImage');
@@ -278,12 +348,21 @@ export function EncryptedMedia({
   }
 
   return (
-    <img
-      src={blobUrl}
-      alt={altText}
-      className={`max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer ${className}`}
-      onClick={() => window.open(blobUrl, '_blank')}
-      loading="lazy"
-    />
+    <>
+      <img
+        src={blobUrl}
+        alt={altText}
+        className={`max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity ${className}`}
+        onClick={() => setShowPreview(true)}
+        loading="lazy"
+      />
+      {showPreview && (
+        <ImagePreviewModal
+          src={blobUrl}
+          alt={altText}
+          onClose={handleClosePreview}
+        />
+      )}
+    </>
   );
 }
