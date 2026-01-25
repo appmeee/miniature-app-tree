@@ -13,6 +13,7 @@ import {
   useNudgeFatigue,
   type NudgeActionType,
 } from './use-nudge-fatigue';
+import { useWorldModel } from './use-world-model';
 import type { WorldState } from '@/lib/world-model/types';
 import type {
   ValidatedCandidate,
@@ -272,12 +273,15 @@ export function useAutocomplete(
   // ==========================================================================
 
   const [state, setState] = useState<AutocompleteState>(createInitialState);
-  const [draftText, setDraftText] = useState('');
+  // Note: We keep setDraftText for potential local state needs, but the primary
+  // draft state is managed by worldModel. Using underscore prefix to indicate
+  // the read side is intentionally unused.
+  const [_draftText, setDraftText] = useState('');
   const [, setCursorPosition] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounced draft for triggering completions (used by ghost text hook indirectly)
-  useDebounce(draftText, opts.debounceDelayMs);
+  // The debounce is handled internally by useGhostText, no need for an additional
+  // debounce here that discards its value.
 
   // Refs for tracking
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -289,6 +293,31 @@ export function useAutocomplete(
   // ==========================================================================
 
   const nudgeFatigue = useNudgeFatigue();
+
+  // ==========================================================================
+  // WORLD MODEL HOOK
+  // ==========================================================================
+
+  // Get worldState from the world model hook - this ensures ghost text and
+  // other features have access to the current composition context
+  const worldModel = useWorldModel({
+    userId: opts.userId,
+    threadId: opts.threadId,
+    channel: opts.channel as 'email' | 'slack' | 'discord' | 'whatsapp' | 'imessage' | 'matrix' | undefined,
+  });
+
+  // Sync worldState with local state for components that need it
+  useEffect(() => {
+    if (worldModel.worldState) {
+      setState((prev) => ({
+        ...prev,
+        worldState: worldModel.worldState,
+      }));
+    }
+  }, [worldModel.worldState]);
+
+  // Use the worldModel's worldState for ghost text and other features
+  const currentWorldState = worldModel.worldState ?? state.worldState;
 
   // ==========================================================================
   // COMPLETION FETCHER
@@ -342,7 +371,7 @@ export function useAutocomplete(
   // ==========================================================================
 
   const ghostTextHook = useGhostText(
-    state.worldState,
+    currentWorldState,
     fetchCompletion,
     {
       enabled: opts.enabled,
@@ -464,13 +493,17 @@ export function useAutocomplete(
    */
   const updateDraft = useCallback(
     (text: string, cursor: number) => {
+      // Keep local state in sync for any components that need it
       setDraftText(text);
       setCursorPosition(cursor);
+
+      // Update world model's composition context (triggers state updates)
+      worldModel.setDraftText(text, cursor);
 
       // Update ghost text hook
       ghostTextHook.updateInput(text, cursor);
     },
-    [ghostTextHook]
+    [ghostTextHook, worldModel]
   );
 
   // ==========================================================================
