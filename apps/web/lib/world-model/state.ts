@@ -28,9 +28,29 @@ import type {
   ContactId,
 } from './types';
 
+// Import types from state-machine to avoid duplication
+import type {
+  TransitionResult as StateMachineTransitionResult,
+  StateEffect,
+} from './state-machine';
+
+// Re-export for consumers that expect these from state.ts
+export type { StateEffect };
+
 // =============================================================================
 // TYPE DEFINITIONS
 // =============================================================================
+
+/**
+ * Extended transition result with success/error tracking for the state manager.
+ * Extends the base TransitionResult from state-machine with error handling.
+ */
+export interface TransitionResult extends StateMachineTransitionResult {
+  /** Whether the transition was successful */
+  success: boolean;
+  /** Error message if transition failed */
+  error?: string;
+}
 
 /**
  * Cached state entry with metadata for TTL and dirty tracking
@@ -49,45 +69,16 @@ interface CachedState {
 }
 
 /**
- * Result of applying an event to the state
- */
-export interface TransitionResult {
-  /** The new state after applying the event */
-  state: WorldState;
-  /** Side effects that should be executed */
-  effects: StateEffect[];
-  /** Whether the transition was successful */
-  success: boolean;
-  /** Error message if transition failed */
-  error?: string;
-}
-
-/**
- * Side effect produced by a state transition
- */
-export interface StateEffect {
-  /** Type of effect to execute */
-  type:
-    | 'NOTIFY_USER'
-    | 'SCHEDULE_REMINDER'
-    | 'UPDATE_RECIPIENT'
-    | 'INVALIDATE_INFERENCE'
-    | 'TRIGGER_SYNC';
-  /** Effect payload */
-  payload: unknown;
-}
-
-/**
  * Database projection record
+ * Matches the WorldStateProjection Prisma model
  */
 interface ProjectionRecord {
   id: string;
   userId: string;
   threadId: string;
-  state: string; // JSON serialized WorldState
+  stateVersion: string;
+  projectedState: string; // JSON serialized WorldState
   lastEventId: string;
-  stateHash: string;
-  createdAt: Date;
   updatedAt: Date;
 }
 
@@ -278,12 +269,12 @@ function createInitialState(
   const userPolicy: UserPolicy = {
     rules: {
       defaultSignOff: 'Best regards',
-      preferredMeetingWindows: [],
+      preferredMeetingWindows: [{ start: '09:00', end: '17:00' }],
       maxAssertivenessLevel: 'direct',
       maxSentencesPerCompletion: 3,
     },
     hardConstraints: {
-      noMeetingsOn: [],
+      noMeetingsOn: ['saturday', 'sunday'],
       noMessagesAfter: null,
       neverMention: [],
       requireApprovalFor: [],
@@ -412,8 +403,8 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
         ];
         // Trigger recipient state update
         effects.push({
-          type: 'UPDATE_RECIPIENT',
-          payload: { contactId: payload.senderId },
+          type: 'notify',
+          payload: { type: 'update_recipient', contactId: payload.senderId },
         });
         break;
       }
@@ -574,7 +565,8 @@ async function loadProjection(
   try {
     // Use raw query since WorldStateProjection may not be in schema yet
     const result = await prisma.$queryRaw<ProjectionRecord[]>`
-      SELECT * FROM "WorldStateProjection"
+      SELECT "id", "userId", "threadId", "stateVersion", "projectedState", "lastEventId", "updatedAt"
+      FROM "WorldStateProjection"
       WHERE "userId" = ${userId} AND "threadId" = ${threadId}
       LIMIT 1
     `;
@@ -585,7 +577,7 @@ async function loadProjection(
 
     const record = result[0];
     return {
-      state: deserializeState(record.state),
+      state: deserializeState(record.projectedState),
       lastEventId: record.lastEventId,
     };
   } catch {
@@ -604,18 +596,20 @@ async function saveProjection(
   lastEventId: string
 ): Promise<void> {
   const serializedState = serializeState(state);
-  const stateHash = computeStateHash(state);
+  const stateVersion = getStateVersion(state);
   const now = new Date();
 
   try {
+    // Use upsert pattern with auto-generated ID on insert
+    // The unique constraint on (userId, threadId) handles conflicts
     await prisma.$executeRaw`
-      INSERT INTO "WorldStateProjection" ("id", "userId", "threadId", "state", "lastEventId", "stateHash", "createdAt", "updatedAt")
-      VALUES (${`${userId}:${threadId}`}, ${userId}, ${threadId}, ${serializedState}, ${lastEventId}, ${stateHash}, ${now}, ${now})
+      INSERT INTO "WorldStateProjection" ("id", "userId", "threadId", "stateVersion", "projectedState", "lastEventId", "updatedAt")
+      VALUES (gen_random_uuid()::text, ${userId}, ${threadId}, ${stateVersion}, ${serializedState}::jsonb, ${lastEventId}, ${now})
       ON CONFLICT ("userId", "threadId")
       DO UPDATE SET
-        "state" = ${serializedState},
+        "stateVersion" = ${stateVersion},
+        "projectedState" = ${serializedState}::jsonb,
         "lastEventId" = ${lastEventId},
-        "stateHash" = ${stateHash},
         "updatedAt" = ${now}
     `;
   } catch {
