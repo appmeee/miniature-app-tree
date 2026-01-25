@@ -228,6 +228,8 @@ export function GhostText({
   const autoHideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastCandidateIdRef = useRef<string | null>(null);
   const hasShownTelemetryRef = useRef(false);
+  const lastPrecedingTextRef = useRef<string>(precedingText);
+  const lastIsFocusedRef = useRef<boolean>(isFocused);
 
   // Extract completion text from candidate
   const completionText = candidate?.original.text ?? '';
@@ -306,12 +308,26 @@ export function GhostText({
           handleAccept('tab');
           break;
 
-        case 'ArrowRight':
+        case 'ArrowRight': {
           // Only accept if cursor is at end of text
+          const activeElement = document.activeElement;
+          if (
+            activeElement instanceof HTMLTextAreaElement ||
+            activeElement instanceof HTMLInputElement
+          ) {
+            const isAtEnd =
+              activeElement.selectionStart === activeElement.value.length &&
+              activeElement.selectionEnd === activeElement.value.length;
+            if (!isAtEnd) {
+              // Allow normal cursor movement if not at end
+              return;
+            }
+          }
           event.preventDefault();
           event.stopPropagation();
           handleAccept('arrow_right');
           break;
+        }
 
         case 'Escape':
           event.preventDefault();
@@ -366,15 +382,26 @@ export function GhostText({
     if (!shouldShow) {
       // If we were visible and now shouldn't be, emit dismissal
       if (isVisible && candidateId) {
-        emitTelemetry({
-          type: 'dismissed',
-          candidateId,
-          reason: 'typing',
-        });
+        // Determine actual reason for dismissal based on what changed
+        const textChanged = precedingText !== lastPrecedingTextRef.current;
+        // Only emit 'typing' dismissal when the user actually typed
+        // Don't emit for focus loss or other non-typing changes
+        if (textChanged) {
+          emitTelemetry({
+            type: 'dismissed',
+            candidateId,
+            reason: 'typing',
+          });
+        }
+        // Note: Focus loss and other dismissals don't trigger telemetry
+        // since they're not user-initiated typing actions
       }
       setIsVisible(false);
       setDisplayedText('');
       hasShownTelemetryRef.current = false;
+      // Update refs for next comparison
+      lastPrecedingTextRef.current = precedingText;
+      lastIsFocusedRef.current = isFocused;
       return;
     }
 
@@ -414,6 +441,10 @@ export function GhostText({
         }, config.autoHideMs);
       }
     }, isNewCandidate ? config.debounceMs : 0);
+
+    // Update refs for next comparison
+    lastPrecedingTextRef.current = precedingText;
+    lastIsFocusedRef.current = isFocused;
 
     return () => {
       if (debounceTimeoutRef.current) {

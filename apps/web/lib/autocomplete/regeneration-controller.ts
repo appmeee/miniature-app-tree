@@ -618,10 +618,12 @@ export class GhostTextRegenerationController {
   resetBackoff(editorId: string = 'default'): void {
     const state = this.editorStates.get(editorId);
     if (state) {
+      // Store previous backoff before mutating state
+      const previousBackoff = state.currentBackoffMs;
       state.currentBackoffMs = 0;
       state.isBlocked = false;
       this.emitTelemetry('backoff_reset', editorId, {
-        previousBackoff: state.currentBackoffMs,
+        previousBackoff,
       });
     }
   }
