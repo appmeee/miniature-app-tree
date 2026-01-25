@@ -200,10 +200,45 @@ export {
 export type {
   GhostTextDismissalReason,
   DismissalEvent,
-  TelemetryEventType,
-  TelemetryEvent,
+  TelemetryEventType as RegenerationTelemetryEventType,
+  TelemetryEvent as RegenerationTelemetryEvent,
   TelemetryCallback,
   GhostTextRegenerationConfig,
   EditorState,
   RegenerationCheckResult,
 } from './regeneration-controller';
+
+// =============================================================================
+// TELEMETRY
+// =============================================================================
+
+export {
+  AutocompleteTelemetry,
+  autocompleteTelemetry,
+  createAutocompleteTelemetry,
+  createProductionTelemetry,
+  createNoopTelemetry,
+  ConsoleTelemetrySink,
+  ApiTelemetrySink,
+  NoopTelemetrySink,
+  aggregateStatistics,
+  DEFAULT_TELEMETRY_CONFIG,
+} from './telemetry';
+
+export type {
+  TelemetryConfig,
+  TelemetrySink,
+  TelemetryEvent,
+  TelemetryEventType,
+  AutocompleteTelemetryEvent,
+  RequestStartedEvent,
+  RequestCompletedEvent,
+  RequestCancelledEvent,
+  RequestErrorEvent,
+  ResponseReceivedEvent,
+  ResponseDiscardedEvent,
+  ValidationCompletedEvent,
+  ModeSelectedEvent,
+  TelemetryStatistics,
+  EarlyTelemetry,
+} from './telemetry';
