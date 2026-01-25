@@ -543,7 +543,7 @@ export function Nudge({
             )}
             <button
               type="button"
-              onClick={() => handleDismiss('click_outside')}
+              onClick={() => handleDismiss('escape')}
               className={cn(
                 'p-1 rounded hover:bg-muted/50 transition-colors',
                 'text-muted-foreground hover:text-foreground'

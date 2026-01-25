@@ -691,17 +691,21 @@ export function useDisplayCandidates(
       const intentLabel =
         (candidate.original as { intent?: string }).intent ?? defaultIntent;
 
-      // Detect tone from text content
+      // Detect tone from text content using word boundaries to avoid false positives
+      // (e.g., "hey" shouldn't match in "they")
       let toneIndicator: ToneIndicator | undefined;
       if (detectTone) {
         const text = candidate.original.text.toLowerCase();
-        if (text.includes('dear') || text.includes('sincerely') || text.includes('regards')) {
+        // Use word boundary regex for accurate matching
+        const matchesWord = (word: string) => new RegExp(`\\b${word}\\b`).test(text);
+
+        if (matchesWord('dear') || matchesWord('sincerely') || matchesWord('regards')) {
           toneIndicator = 'formal';
-        } else if (text.includes('hey') || text.includes('!') || text.includes('awesome')) {
+        } else if (matchesWord('hey') || text.includes('!') || matchesWord('awesome')) {
           toneIndicator = 'casual';
-        } else if (text.includes('thank') || text.includes('appreciate')) {
+        } else if (matchesWord('thank') || matchesWord('appreciate')) {
           toneIndicator = 'friendly';
-        } else if (text.includes('please') || text.includes('would be')) {
+        } else if (matchesWord('please') || text.includes('would be')) {
           toneIndicator = 'professional';
         }
       }

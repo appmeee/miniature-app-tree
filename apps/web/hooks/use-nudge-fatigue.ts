@@ -55,6 +55,32 @@ export type NudgeDismissalReason =
   | 'other';
 
 /**
+ * Nudge component's dismiss reason type (from nudge.tsx).
+ * Used to map between component-level and hook-level reason types.
+ */
+export type NudgeComponentDismissReason = 'timeout' | 'escape' | 'click_outside' | 'action';
+
+/**
+ * Maps Nudge component dismiss reasons to fatigue tracking reasons.
+ * Call this when bridging Nudge's onDismiss callback to trackNudgeDismissed.
+ */
+export function mapDismissReason(componentReason: NudgeComponentDismissReason): NudgeDismissalReason {
+  switch (componentReason) {
+    case 'timeout':
+      return 'timeout';
+    case 'escape':
+      return 'user_dismissed';
+    case 'click_outside':
+      return 'user_clicked_away';
+    case 'action':
+      // Action taken means the nudge served its purpose, not really a dismissal
+      return 'other';
+    default:
+      return 'other';
+  }
+}
+
+/**
  * Action taken on a nudge.
  */
 export type NudgeActionType =
@@ -348,6 +374,10 @@ export function useNudgeFatigue(
   // Track last nudge per thread for cooldown
   const lastNudgeByThread = useRef<Map<string, NudgeDisplayRecord>>(new Map());
 
+  // Track display timestamps immediately (refs) to prevent race conditions
+  // State updates are async, but these refs are updated synchronously in trackNudgeShown
+  const displayTimestampsRef = useRef<number[]>([]);
+
   // Persist settings whenever they change
   useEffect(() => {
     savePersistedSettings(persistedSettings);
@@ -358,16 +388,19 @@ export function useNudgeFatigue(
     saveSessionData(sessionData);
   }, [sessionData]);
 
-  // Build thread cooldown map from session data on mount
+  // Build thread cooldown map and display timestamps from session data on mount
   useEffect(() => {
     const map = new Map<string, NudgeDisplayRecord>();
+    const timestamps: number[] = [];
     for (const record of sessionData.displayRecords) {
       const existing = map.get(record.threadId);
       if (!existing || record.timestamp > existing.timestamp) {
         map.set(record.threadId, record);
       }
+      timestamps.push(record.timestamp);
     }
     lastNudgeByThread.current = map;
+    displayTimestampsRef.current = timestamps;
   }, [sessionData.displayRecords]);
 
   /**
@@ -394,16 +427,15 @@ export function useNudgeFatigue(
         }
       }
 
-      // Check per-session cap
-      if (sessionData.displayRecords.length >= config.maxNudgesPerSession) {
+      // Check per-session cap using ref (prevents race condition with async state updates)
+      const currentTimestamps = displayTimestampsRef.current;
+      if (currentTimestamps.length >= config.maxNudgesPerSession) {
         return false;
       }
 
-      // Check per-hour cap
+      // Check per-hour cap using ref (prevents race condition with async state updates)
       const oneHourAgo = now - 60 * 60 * 1000;
-      const nudgesLastHour = sessionData.displayRecords.filter(
-        (r) => r.timestamp > oneHourAgo
-      ).length;
+      const nudgesLastHour = currentTimestamps.filter((ts) => ts > oneHourAgo).length;
       if (nudgesLastHour >= config.maxNudgesPerHour) {
         return false;
       }
@@ -416,7 +448,8 @@ export function useNudgeFatigue(
       config.perThreadCooldownMinutes,
       persistedSettings.autoDisabledTypes,
       persistedSettings.userDisabledTypes,
-      sessionData.displayRecords,
+      // Note: We don't depend on sessionData.displayRecords here
+      // because we use displayTimestampsRef for immediate consistency
     ]
   );
 
@@ -425,16 +458,21 @@ export function useNudgeFatigue(
    */
   const trackNudgeShown = useCallback(
     (threadId: string, nudgeType: NudgeVariant): void => {
+      const timestamp = Date.now();
       const record: NudgeDisplayRecord = {
         threadId,
         nudgeType,
-        timestamp: Date.now(),
+        timestamp,
       };
 
-      // Update thread cooldown map
+      // Update thread cooldown map (synchronous - prevents race condition)
       lastNudgeByThread.current.set(threadId, record);
 
-      // Add to session records
+      // Update display timestamps ref immediately (synchronous - prevents race condition)
+      // This ensures canShowNudge sees the updated count before async state update completes
+      displayTimestampsRef.current = [...displayTimestampsRef.current, timestamp];
+
+      // Add to session records (async - for persistence)
       setSessionData((prev) => ({
         ...prev,
         displayRecords: [...prev.displayRecords, record],
