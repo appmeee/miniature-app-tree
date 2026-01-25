@@ -50,3 +50,47 @@ export {
   getStateVersion,
   computeStateHash,
 } from './state';
+
+// Observers (Phase 2)
+export {
+  MessageObserver,
+  messageObserver,
+  initializeMessageObserver,
+  CalendarObserver,
+  calendarObserver,
+  initializeCalendarObserver,
+  TypingObserver,
+  typingObserver,
+  initializeTypingObserver,
+  initializeAllObservers,
+  disposeAllObservers,
+} from './observers';
+export type {
+  MessageObserverConfig,
+  CalendarObserverConfig,
+  CalendarSyncResult,
+  AvailabilityWindow,
+  TypingObserverConfig,
+} from './observers';
+
+// Normalizers (Phase 2)
+export {
+  normalizeMessage,
+  denormalizeMessage,
+  normalizeMessages,
+  getNormalizer,
+  hasNormalizer,
+  getSupportedChannels,
+  SlackNormalizer,
+  EmailNormalizer,
+  DiscordNormalizer,
+  IMessageNormalizer,
+  MatrixNormalizer,
+} from './normalizers';
+export type {
+  NormalizedMessage,
+  MessageNormalizer,
+  MessageParticipant,
+  MessageAttachment,
+  MessageContent,
+} from './normalizers';
