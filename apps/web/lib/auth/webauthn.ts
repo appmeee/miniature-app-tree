@@ -39,18 +39,29 @@ export function getWebAuthnConfig() {
 
   // Parse the URL to extract hostname for rpID
   let parsedHost = 'localhost';
+  let parsedProtocol = 'https:';
   try {
     const url = new URL(baseUrl);
     parsedHost = url.hostname;
+    parsedProtocol = url.protocol;
   } catch {
     // Fall back to localhost if URL parsing fails
   }
 
-  const rpID = process.env.WEBAUTHN_RP_ID || parsedHost;
+  // rpID should be the base domain without www for maximum compatibility
+  // This allows passkeys to work on both www.example.com and example.com
+  const baseHostname = parsedHost.replace(/^www\./, '');
+  const rpID = process.env.WEBAUTHN_RP_ID || baseHostname;
   const rpName = process.env.WEBAUTHN_RP_NAME || 'AppMeee';
-  const origin = baseUrl;
 
-  return { rpID, rpName, origin };
+  // Allow both www and non-www origins for flexibility
+  // Users may access from either URL variant
+  const origins: string[] = [`${parsedProtocol}//${baseHostname}`];
+  if (!baseHostname.startsWith('localhost') && !baseHostname.includes(':')) {
+    origins.push(`${parsedProtocol}//www.${baseHostname}`);
+  }
+
+  return { rpID, rpName, origins };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -154,12 +165,12 @@ export async function verifyPasskeyRegistration(
   response: RegistrationResponseJSON,
   expectedChallenge: string
 ) {
-  const { rpID, origin } = getWebAuthnConfig();
+  const { rpID, origins } = getWebAuthnConfig();
 
   const options: VerifyRegistrationResponseOpts = {
     response,
     expectedChallenge,
-    expectedOrigin: origin,
+    expectedOrigin: origins,
     expectedRPID: rpID,
     requireUserVerification: false, // We set "preferred", so don't require
   };
@@ -216,12 +227,12 @@ export async function verifyPasskeyAuthentication(
     counter: bigint;
   }
 ) {
-  const { rpID, origin } = getWebAuthnConfig();
+  const { rpID, origins } = getWebAuthnConfig();
 
   const options: VerifyAuthenticationResponseOpts = {
     response,
     expectedChallenge,
-    expectedOrigin: origin,
+    expectedOrigin: origins,
     expectedRPID: rpID,
     credential: {
       id: bufferToBase64url(authenticator.credentialID),

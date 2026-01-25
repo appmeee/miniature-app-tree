@@ -18,6 +18,9 @@ import {
   WhatsAppIcon,
   IMessageIcon,
   OutlookIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
 } from '@/components/icons/channel-icons'
 import { WorkspaceFlowIcon } from '@/components/icons/custom-icons'
 import {
@@ -42,6 +45,9 @@ const defaultChannels: NavItem[] = [
   { id: 'discord', name: 'Discord', icon: DiscordIcon },
   { id: 'whatsapp', name: 'WhatsApp', icon: WhatsAppIcon },
   { id: 'imessage', name: 'iMessage', icon: IMessageIcon },
+  { id: 'googlemessages', name: 'Messages', icon: GoogleMessagesIcon },
+  { id: 'googlevoice', name: 'Voice', icon: GoogleVoiceIcon },
+  { id: 'linkedin', name: 'LinkedIn', icon: LinkedInIcon },
 ]
 
 interface NavRailProps {

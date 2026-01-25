@@ -421,7 +421,7 @@ async function extractDiscordContacts(userId: string): Promise<ContactSource[]> 
   const contacts: ContactSource[] = []
 
   try {
-    // Extract from Discord conversations (DMs)
+    // Extract from Discord conversations (DMs only - not servers or groups)
     const conversations = await prisma.conversation.findMany({
       where: {
         userId,
@@ -438,19 +438,39 @@ async function extractDiscordContacts(userId: string): Promise<ContactSource[]> 
     })
 
     for (const conv of conversations) {
-      // Skip guild channels (not contacts)
+      if (!conv.title) continue
+
       const metadata = conv.metadata as Record<string, unknown> | null
+      const title = conv.title.trim()
+
+      // Skip guild channels and text channels
       if (metadata?.type === 'guild' || metadata?.type === 'text') continue
 
-      if (conv.title && !conv.title.startsWith('#')) {
-        contacts.push({
-          platform: ChannelType.DISCORD,
-          email: null,
-          name: conv.title,
-          avatar: (metadata?.avatarUrl as string) || null,
-          lastInteraction: conv.lastMessageAt,
-        })
-      }
+      // Skip if metadata indicates this is NOT a DM
+      if (metadata?.isDirect === false) continue
+
+      // Skip channel-style names (start with #)
+      if (title.startsWith('#')) continue
+
+      // Skip group DMs (usually have metadata indicating multiple members)
+      const memberCount = metadata?.memberCount as number | undefined
+      if (memberCount && memberCount > 2) continue
+
+      // Skip server/guild-like names - these typically have:
+      // - Emojis in the name (servers often have decorative names)
+      // - Common server naming patterns
+      if (isLikelyServerOrGroup(title)) continue
+
+      // Skip bridge admin/bot rooms
+      if (isBridgeAdminRoom(title)) continue
+
+      contacts.push({
+        platform: ChannelType.DISCORD,
+        email: null,
+        name: title,
+        avatar: (metadata?.avatarUrl as string) || null,
+        lastInteraction: conv.lastMessageAt,
+      })
     }
   } catch (error) {
     console.error('Failed to extract Discord contacts:', error)
@@ -545,45 +565,12 @@ async function extractIMessageContacts(userId: string): Promise<ContactSource[]>
   return contacts
 }
 
-async function extractMatrixContacts(userId: string): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
-
-  try {
-    const conversations = await prisma.conversation.findMany({
-      where: {
-        userId,
-        channel: {
-          type: ChannelType.MATRIX,
-          isActive: true,
-        },
-      },
-      select: {
-        title: true,
-        metadata: true,
-        lastMessageAt: true,
-      },
-    })
-
-    for (const conv of conversations) {
-      if (!conv.title) continue
-
-      // Skip Matrix rooms (groups)
-      const metadata = conv.metadata as Record<string, unknown> | null
-      if (metadata?.isDirect === false) continue
-
-      contacts.push({
-        platform: ChannelType.MATRIX,
-        email: null,
-        name: conv.title,
-        avatar: (metadata?.avatarUrl as string) || null,
-        lastInteraction: conv.lastMessageAt,
-      })
-    }
-  } catch (error) {
-    console.error('Failed to extract Matrix contacts:', error)
-  }
-
-  return contacts
+async function extractMatrixContacts(_userId: string): Promise<ContactSource[]> {
+  // Matrix is the underlying transport protocol for bridges (Discord, WhatsApp, etc.)
+  // Contacts from bridged platforms are already synced under their respective platforms.
+  // We don't sync "Matrix contacts" separately as it would create duplicates
+  // and Matrix rooms don't represent direct user relationships in this context.
+  return []
 }
 
 async function extractGenericContacts(
@@ -610,14 +597,29 @@ async function extractGenericContacts(
     })
 
     for (const conv of conversations) {
-      if (!conv.title || conv.title.startsWith('#')) continue
+      if (!conv.title) continue
 
       const metadata = conv.metadata as Record<string, unknown> | null
+      const title = conv.title.trim()
+
+      // Skip channel-style names
+      if (title.startsWith('#')) continue
+
+      // Only include direct messages
+      if (metadata?.isDirect === false) continue
+
+      // Skip groups with multiple members
+      const memberCount = metadata?.memberCount as number | undefined
+      if (memberCount && memberCount > 2) continue
+
+      // Skip server/group-like names and bridge admin rooms
+      if (isLikelyServerOrGroup(title)) continue
+      if (isBridgeAdminRoom(title)) continue
 
       contacts.push({
         platform,
         email: null,
-        name: conv.title,
+        name: title,
         avatar: (metadata?.avatarUrl as string) || null,
         lastInteraction: conv.lastMessageAt,
       })
@@ -632,6 +634,58 @@ async function extractGenericContacts(
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Check if a room name looks like a server, guild, or group chat
+ * rather than an individual person's name
+ */
+function isLikelyServerOrGroup(name: string): boolean {
+  // Skip names that are too short (likely not valid contact names anyway)
+  if (name.length < 2) return true
+
+  // Names with multiple emojis are likely servers (decorative names)
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu
+  const emojiMatches = name.match(emojiRegex)
+  if (emojiMatches && emojiMatches.length >= 2) return true
+
+  // Common server/group naming patterns (case insensitive)
+  const serverPatterns = [
+    /\b(server|guild|community|club|group|team|squad|gang|crew)\b/i,
+    /\b(official|hub|lounge|cafe|zone|central|hq)\b/i,
+    /\b(discord|chat|room|channel)\b/i,
+    /\|\s*\w+/i,           // "Name | Something" format common in servers
+    /『.*』/,              // Japanese-style brackets often used in server names
+    /【.*】/,              // Chinese-style brackets
+    /\[.*\]/,              // Bracketed tags like "[EN]" or "[Gaming]"
+  ]
+
+  for (const pattern of serverPatterns) {
+    if (pattern.test(name)) return true
+  }
+
+  return false
+}
+
+/**
+ * Check if a room name indicates a bridge admin/bot room
+ * These are system rooms for managing bridges, not actual contacts
+ */
+function isBridgeAdminRoom(name: string): boolean {
+  const adminPatterns = [
+    /bridge\s*(bot|admin|status|room)?/i,
+    /\b(admin|system|status|bot)\s*(room|chat)?\b/i,
+    /^(whatsapp|telegram|signal|slack|discord)\s+bridge/i,
+    /management\s*room/i,
+    /^\s*@?[a-z]+bot\s*$/i,                    // Names like "whatsappbot" or "@telegrambot"
+    /^(matrix|element|synapse)\s+(admin|help)/i,
+  ]
+
+  for (const pattern of adminPatterns) {
+    if (pattern.test(name)) return true
+  }
+
+  return false
+}
 
 async function saveContact(
   userId: string,
