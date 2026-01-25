@@ -90,7 +90,7 @@ export async function analyzeRecipientEngagement(
   const hourCounts: Record<number, { opens: number; total: number }> = {};
   const dayCounts: Record<number, { opens: number; total: number }> = {};
   let totalOpens = 0;
-  let totalReplies = 0;
+  const totalReplies = 0;
   let totalResponseTime = 0;
   let responseCount = 0;
 

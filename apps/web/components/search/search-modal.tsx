@@ -164,7 +164,7 @@ export function SearchModal({ open, onOpenChange, onSelectConversation }: Search
 
         // Primary: Client-side Matrix search (privacy-first)
         let matrixMessages: SearchResult[] = []
-        let matrixConversations: ConversationResult[] = []
+        const matrixConversations: ConversationResult[] = []
 
         if (matrixConnected && rooms?.length > 0) {
           for (const room of rooms) {
