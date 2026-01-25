@@ -59,8 +59,7 @@ interface DetectionPattern {
 
 // Question patterns - detect questions in text
 const QUESTION_PATTERNS: DetectionPattern[] = [
-  // Direct questions ending with ?
-  { pattern: /\?$/, confidence: 0.95, category: 'direct_question' },
+  // Direct questions ending with ? (including optional trailing whitespace)
   { pattern: /\?\s*$/, confidence: 0.95, category: 'direct_question' },
 
   // Polite requests

@@ -365,7 +365,7 @@ const INTRODUCTION_PATTERNS: SlotPattern[] = [
     patterns: [
       /\bintroduc(?:e|ing)\s+(\w+)\s+(?:to|and)\s+(\w+)/i,
       /\bconnect(?:ing)?\s+(\w+)\s+with\s+(\w+)/i,
-      /\bmeet\s+(\w+)/i,
+      /\bmeet\s+(\w+)(?:\s+(?:and|&)\s+(\w+))?/i,
     ],
     extractor: (match) => [match[1], match[2]].filter(Boolean),
   },

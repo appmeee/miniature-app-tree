@@ -138,10 +138,11 @@ function calculateRecencyScore(position: number, totalLength: number): number {
 }
 
 /**
- * Find entity position in text
+ * Find entity position in text (last occurrence for recency bias)
  */
 function findEntityPosition(text: string, surfaceForm: string): number {
-  const index = text.toLowerCase().indexOf(surfaceForm.toLowerCase());
+  // Use lastIndexOf to get the most recent mention for recency-based resolution
+  const index = text.toLowerCase().lastIndexOf(surfaceForm.toLowerCase());
   return index >= 0 ? index : 0;
 }
 
