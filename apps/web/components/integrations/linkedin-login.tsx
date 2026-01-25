@@ -236,17 +236,25 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
     (async () => {
       try {
-        // mautrix-linkedin expects a JSON object with cookies directly
-        // Format: {"li_at": "value", "JSESSIONID": "value"}
-        const cookiesJson = JSON.stringify({
-          li_at: credentials.li_at,
-          JSESSIONID: credentials.JSESSIONID,
+        // mautrix-linkedin bridge uses mautrix-bridgev2 login flow
+        // It expects JSON with specific field names matching the login step parameters
+        // The field name is "fi.mau.linkedin.login.cookie_header" for the Cookie header
+        // Format the JSESSIONID with quotes as LinkedIn uses "ajax:xxx" format
+        const jsessionValue = credentials.JSESSIONID.startsWith('"')
+          ? credentials.JSESSIONID
+          : `"${credentials.JSESSIONID}"`;
+        const cookieHeaderValue = `li_at=${credentials.li_at}; JSESSIONID=${jsessionValue}`;
+
+        // Build JSON with the correct field names for mautrix-bridgev2 login flow
+        // The bridge may also want x_li_track and x_li_page_instance but try without first
+        const loginData = JSON.stringify({
+          'fi.mau.linkedin.login.cookie_header': cookieHeaderValue,
         });
 
-        // Send the cookies JSON directly (no command prefix needed)
+        // Send the login data JSON
         const bridgeResponse = await sendBridgeCommandRef.current(
           'linkedin',
-          cookiesJson
+          loginData
         );
 
         console.log('[LinkedInLogin] Bridge response:', bridgeResponse);
