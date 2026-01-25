@@ -180,3 +180,30 @@ export type {
   ModeSelectorDiagnostics,
   ConditionCheck,
 } from './mode-selector';
+
+// =============================================================================
+// GHOST TEXT REGENERATION CONTROLLER
+// =============================================================================
+
+export {
+  GhostTextRegenerationController,
+  ghostTextRegenerationController,
+  createGhostTextRegenerationController,
+  isUserRejection,
+  isSuccessfulCompletion,
+  isErrorDismissal,
+  calculateAcceptanceRate,
+  summarizeDismissals,
+  DEFAULT_GHOST_TEXT_REGENERATION_CONFIG,
+} from './regeneration-controller';
+
+export type {
+  GhostTextDismissalReason,
+  DismissalEvent,
+  TelemetryEventType,
+  TelemetryEvent,
+  TelemetryCallback,
+  GhostTextRegenerationConfig,
+  EditorState,
+  RegenerationCheckResult,
+} from './regeneration-controller';
