@@ -203,6 +203,8 @@ function isValidDisplayName(name: string | undefined): boolean {
   if (!trimmed || trimmed.length === 0) return false
   // Just a period, dots, or other minimal punctuation
   if (/^[\s.,:;!?-]+$/.test(trimmed)) return false
+  // "Empty room" is a Matrix SDK fallback when no name is available
+  if (trimmed.toLowerCase() === 'empty room') return false
   // Matches bridge user ID patterns like "@whatsapp_1234567890:server" or "whatsapp_1234567890"
   if (/^@?(discord|slack|whatsapp|signal|imessage|telegram|linkedin|gmessages|gvoice)_[\d:@]+/i.test(trimmed)) return false
   return true
@@ -691,12 +693,16 @@ export const Inbox = React.memo(function Inbox({
       let contactMemberId: string | undefined
       let contactDisplayName: string | undefined
       let otherContactCount = 0
+      let bridgeBotMember: { userId: string; name?: string; rawDisplayName?: string } | undefined
       try {
         const members = room.getJoinedMembers?.() || []
         for (const member of members) {
           const userId = member.userId || ''
-          // Skip bridge bots (e.g., @imessagebot:appmeee.local)
-          if (userId.includes('bot:')) continue
+          // Track bridge bots for fallback (e.g., @linkedinbot:appmeee.com)
+          if (userId.includes('bot:')) {
+            bridgeBotMember = member
+            continue
+          }
           // Skip our own user (don't show in room name)
           if (userId.startsWith('@appmeee_')) continue
           // Found a bridged contact
@@ -718,6 +724,21 @@ export const Inbox = React.memo(function Inbox({
               }
             } else {
               otherContactCount++
+            }
+          }
+        }
+        // If no contact found but there's a bridge bot, this is a bridge management room
+        // Use the bot's display name (e.g., "LinkedIn bridge bot")
+        if (!contactMemberId && bridgeBotMember) {
+          const botName = bridgeBotMember.name || bridgeBotMember.rawDisplayName
+          if (botName && isValidDisplayName(botName)) {
+            contactDisplayName = botName
+          } else {
+            // Extract bridge type from bot user ID (e.g., @linkedinbot:server -> LinkedIn bridge bot)
+            const botMatch = bridgeBotMember.userId.match(/@([a-z]+)bot:/i)
+            if (botMatch) {
+              const bridgeName = botMatch[1].charAt(0).toUpperCase() + botMatch[1].slice(1)
+              contactDisplayName = `${bridgeName} bridge bot`
             }
           }
         }
