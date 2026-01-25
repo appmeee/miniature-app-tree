@@ -111,15 +111,22 @@ export function useBridgeBase({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cryptoBackend = crypto as any;
 
-    // First try the standard registration
-    try {
-      await ensureRoomCryptoRegistered(room);
-      return;
-    } catch {
-      // Standard registration failed, try force registration
+    // Check if room already has encryption state
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hasEncryptionState = (room as any).hasEncryptionStateEvent?.();
+
+    if (hasEncryptionState) {
+      // Room has encryption state, use standard registration
+      try {
+        await ensureRoomCryptoRegistered(room);
+        return;
+      } catch {
+        // Standard registration failed despite having encryption state
+        // Fall through to force registration
+      }
     }
 
-    // If room doesn't have encryption state event yet, manually create one
+    // Room doesn't have encryption state event yet, manually create one
     // This can happen for newly created rooms before sync completes
     if (typeof cryptoBackend.onCryptoEvent !== 'function') {
       console.warn(`[Matrix] Cannot force register room - onCryptoEvent not available`);
