@@ -659,31 +659,28 @@ export const Inbox = React.memo(function Inbox({
       if (notificationCount > 0) {
         // If notification count works, use it
         isMatrixRead = false
-      } else if (lastMessageEvent) {
+      } else if (lastMessageEvent && bridgeType) {
         // For bridged rooms: check if last message is from someone else (not us)
-        // and if we haven't explicitly read this room
+        // Only mark as unread if the message is RECENT
+        // IMPORTANT: getAge() returns time since event was RECEIVED in this session, not actual age
+        // Use the actual message timestamp instead to determine real age
         const senderId = lastMessageEvent?.getSender?.() || ''
         const isOurMessage = senderId.startsWith('@appmeee_')
 
-        // Check if room has unread messages using read receipt comparison
-        // The room is unread if the last message is not ours and we haven't locally marked it read
-        if (!isOurMessage && bridgeType) {
-          // For bridged rooms without notification count, treat as unread unless locally marked
+        // Calculate actual age from message timestamp vs current time
+        const messageTimestamp = lastMessageEvent?.getDate?.()
+        const actualAgeMs = messageTimestamp
+          ? Date.now() - messageTimestamp.getTime()
+          : Infinity
+        const ONE_HOUR_MS = 60 * 60 * 1000
+
+        // Only mark as potentially unread if:
+        // 1. Last message is not from us
+        // 2. Message was actually sent within the last hour (not just received)
+        // Old conversations should default to "read" to avoid inflated counts
+        if (!isOurMessage && actualAgeMs < ONE_HOUR_MS) {
           isMatrixRead = false
         }
-      }
-
-      // Debug logging for WhatsApp/Slack unread count investigation
-      if (bridgeType && (bridgeType.toLowerCase() === 'whatsapp' || bridgeType.toLowerCase() === 'slack')) {
-        const senderId = lastMessageEvent?.getSender?.() || 'unknown'
-        console.log(`[Inbox Unread Debug] ${bridgeType} room "${room.name || room.roomId}":`, {
-          notificationCount,
-          isMatrixRead,
-          isLocallyRead,
-          lastMessageSender: senderId,
-          isOurMessage: senderId.startsWith('@appmeee_'),
-          finalIsRead: isLocallyRead || isMatrixRead,
-        })
       }
 
       // Extract primary contact member and compute proper display name
@@ -813,13 +810,19 @@ export const Inbox = React.memo(function Inbox({
 
     for (const msg of matrixMessages) {
       const name = msg.from?.name || ''
-      const metadata = msg.metadata as { contactMemberId?: string } | undefined
+      const metadata = msg.metadata as { contactMemberId?: string; matrixRoomId?: string } | undefined
 
       // Use Matrix member ID as primary key, falling back to room name patterns
+      // IMPORTANT: Fall back to room ID to prevent merging different contacts with same generic name
       const memberId = metadata?.contactMemberId
       const phoneMatch = name.match(/^\+?\d+/)
       const emailMatch = name.match(/^[\w.+-]+@[\w.-]+/)
-      const contactId = memberId || phoneMatch?.[0] || emailMatch?.[0] || name
+      const roomId = metadata?.matrixRoomId || msg.id
+
+      // Don't deduplicate rooms with generic names like "Discord User" or "Unknown Contact"
+      // These could be different people who just don't have display names yet
+      const isGenericName = /^(Discord|Slack|WhatsApp|Signal|Matrix|Unknown)\s*(User|Contact)$/i.test(name)
+      const contactId = memberId || phoneMatch?.[0] || emailMatch?.[0] || (isGenericName ? roomId : name)
 
       // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
       if (!memberId && /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot$/i.test(name)) {
