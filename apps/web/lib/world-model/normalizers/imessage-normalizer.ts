@@ -139,7 +139,7 @@ export class IMessageNormalizer implements MessageNormalizer {
     }
 
     const mentions: string[] = [];
-    let cleanText = text;
+    const cleanText = text;
 
     // iMessage mentions are typically inline with no special markup in plain text
     // They're stored in the attributed body, so we just return the text as-is

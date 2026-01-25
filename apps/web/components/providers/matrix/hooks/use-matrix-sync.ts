@@ -164,7 +164,7 @@ export function useMatrixSync(): UseMatrixSyncReturn {
 
       if (myMembership === 'invite') {
         // Check who invited us by looking at the invite event
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const inviteEvent = room.currentState?.getMember?.(myUserId || '')?.events?.member;
         const inviter = inviteEvent?.getSender?.() || '';
 

@@ -48,7 +48,7 @@ export function useDeviceVerification(
    */
   const updatePhase = useCallback((
     phase: VerificationPhase,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     extras?: Partial<VerificationRequest>
   ) => {
     setVerificationRequest(prev => prev ? { ...prev, phase, ...extras } : null)
