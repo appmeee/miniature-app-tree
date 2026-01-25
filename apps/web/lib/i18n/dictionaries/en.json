@@ -1561,7 +1561,14 @@
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
-      "remind": "Remind"
+      "remind": "Remind",
+      "setReminder": "Set follow-up reminder",
+      "shareAvailability": "Share calendar availability",
+      "makeIntro": "Make an introduction",
+      "discardDraft": "Discard draft",
+      "scheduleSend": "Schedule send",
+      "sendEmail": "Send email",
+      "noEmailChannel": "No email channel connected. Please connect Gmail first."
     },
     "signature": {
       "title": "Signature",
