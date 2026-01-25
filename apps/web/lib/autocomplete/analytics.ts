@@ -1243,10 +1243,11 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     }
 
     // Add overflow bucket
+    // Use MAX_SAFE_INTEGER instead of Infinity to ensure valid JSON serialization
     const overflowCount = latencies.filter((l) => l > prevBoundary).length;
     distribution.push({
       from: prevBoundary,
-      to: Infinity,
+      to: Number.MAX_SAFE_INTEGER,
       count: overflowCount,
       percentage: latencies.length > 0 ? (overflowCount / latencies.length) * 100 : 0,
     });

@@ -1100,11 +1100,11 @@ export class AutocompleteLearningEngine implements LearningEngine {
       modeData.totalShown++;
       if (f.accepted) {
         modeData.totalAccepted++;
-        if (f.modifiedAfterAccept) {
-          modeData.modificationRate =
-            (modeData.modificationRate * (modeData.totalAccepted - 1) + 1) /
-            modeData.totalAccepted;
-        }
+        // Update modification rate for all accepted items, not just modified ones
+        const modified = f.modifiedAfterAccept ? 1 : 0;
+        modeData.modificationRate =
+          (modeData.modificationRate * (modeData.totalAccepted - 1) + modified) /
+          modeData.totalAccepted;
       }
     }
 
