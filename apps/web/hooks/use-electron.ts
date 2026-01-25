@@ -182,12 +182,23 @@ interface ElectronAPI {
     onLoginCancelled: (callback: () => void) => () => void;
   };
   // LinkedIn Browser Login (mautrix-linkedin bridge)
+  // Returns full headers required by the bridge: cookie_header, x_li_track, x_li_page_instance
   linkedin: {
-    startBrowserLogin: () => Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>;
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      cookie_header?: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+      error?: string;
+    }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => () => void;
+    onLoginSuccess: (callback: (data: {
+      cookie_header: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+    }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };

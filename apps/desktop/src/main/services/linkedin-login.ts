@@ -3,14 +3,15 @@ import { EventEmitter } from 'events';
 
 export interface LinkedInLoginResult {
   success: boolean;
-  li_at?: string;        // LinkedIn authentication token cookie
-  JSESSIONID?: string;   // Session ID cookie
+  cookie_header?: string;      // Full cookie header for mautrix-linkedin
+  x_li_track?: string;         // X-LI-Track header
+  x_li_page_instance?: string; // X-LI-Page-Instance header
   error?: string;
 }
 
 export interface LinkedInLoginEvents {
   'login-started': () => void;
-  'login-success': (li_at: string, JSESSIONID: string) => void;
+  'login-success': (cookie_header: string, x_li_track: string, x_li_page_instance: string) => void;
   'login-error': (error: string) => void;
   'login-cancelled': () => void;
 }
@@ -19,11 +20,12 @@ export interface LinkedInLoginEvents {
  * LinkedIn Browser Login Service
  *
  * Opens a BrowserWindow to LinkedIn's login page, allows the user to log in normally,
- * then extracts the authentication cookies from the browser session.
+ * then extracts the authentication cookies and required headers from the browser session.
  *
- * Required cookies for mautrix-linkedin bridge:
- * - li_at: Authentication token cookie
- * - JSESSIONID: Session ID cookie
+ * Required fields for mautrix-linkedin bridge:
+ * - cookie_header: Full cookie string (must contain li_at and JSESSIONID)
+ * - x_li_track: X-LI-Track header from LinkedIn API requests
+ * - x_li_page_instance: X-LI-Page-Instance header from LinkedIn API requests
  *
  * NOTE: Credentials are captured in-memory only and passed directly to the caller.
  * They are NOT persisted to disk.
@@ -32,8 +34,9 @@ export class LinkedInLoginService extends EventEmitter {
   private loginWindow: BrowserWindow | null = null;
   private isLoggingIn = false;
   private loginTimeout: NodeJS.Timeout | null = null;
-  private capturedLiAt: string | null = null;
-  private capturedJSessionId: string | null = null;
+  private capturedCookieHeader: string | null = null;
+  private capturedXLiTrack: string | null = null;
+  private capturedXLiPageInstance: string | null = null;
   private resolveLogin: ((result: LinkedInLoginResult) => void) | null = null;
 
   // LinkedIn session partition - keeps LinkedIn login isolated
@@ -41,7 +44,7 @@ export class LinkedInLoginService extends EventEmitter {
 
   /**
    * Start the LinkedIn browser login flow
-   * Captures cookies after successful login
+   * Captures cookies and required headers after successful login
    */
   async startBrowserLogin(): Promise<LinkedInLoginResult> {
     if (this.isLoggingIn) {
@@ -49,8 +52,9 @@ export class LinkedInLoginService extends EventEmitter {
     }
 
     this.isLoggingIn = true;
-    this.capturedLiAt = null;
-    this.capturedJSessionId = null;
+    this.capturedCookieHeader = null;
+    this.capturedXLiTrack = null;
+    this.capturedXLiPageInstance = null;
     this.emit('login-started');
 
     return new Promise(async (resolve) => {
@@ -78,6 +82,26 @@ export class LinkedInLoginService extends EventEmitter {
           });
           callback({ responseHeaders });
         });
+
+        // Capture X-LI-Track and X-LI-Page-Instance headers from outgoing requests
+        linkedInSession.webRequest.onSendHeaders(
+          { urls: ['https://*.linkedin.com/*'] },
+          (details) => {
+            if (!details.requestHeaders) return;
+
+            const headers = details.requestHeaders;
+            for (const [name, value] of Object.entries(headers)) {
+              const lowerName = name.toLowerCase();
+              if (lowerName === 'x-li-track' && value) {
+                console.log('[LinkedIn Login] Captured X-LI-Track header');
+                this.capturedXLiTrack = value;
+              } else if (lowerName === 'x-li-page-instance' && value) {
+                console.log('[LinkedIn Login] Captured X-LI-Page-Instance header');
+                this.capturedXLiPageInstance = value;
+              }
+            }
+          }
+        );
 
         // Create browser window for LinkedIn login
         this.loginWindow = new BrowserWindow({
@@ -112,7 +136,7 @@ export class LinkedInLoginService extends EventEmitter {
         // Handle window closed by user
         this.loginWindow.on('closed', () => {
           if (this.isLoggingIn && this.resolveLogin) {
-            if (this.capturedLiAt && this.capturedJSessionId) {
+            if (this.capturedCookieHeader) {
               this.finishLogin();
             } else {
               this.cleanup();
@@ -190,36 +214,41 @@ export class LinkedInLoginService extends EventEmitter {
   }
 
   /**
-   * Try to extract li_at and JSESSIONID cookies from the session
+   * Try to extract cookies and build cookie_header from the session
    */
   private async tryExtractCookies(linkedInSession: Electron.Session): Promise<void> {
-    if (this.capturedLiAt && this.capturedJSessionId) return; // Already have both
+    if (this.capturedCookieHeader) return; // Already have it
 
     try {
       const cookies = await linkedInSession.cookies.get({ domain: '.linkedin.com' });
 
-      // Look for li_at cookie
-      const liAtCookie = cookies.find(c => c.name === 'li_at');
-      if (liAtCookie && liAtCookie.value) {
-        console.log('[LinkedIn Login] li_at cookie found!');
-        this.capturedLiAt = liAtCookie.value;
-      }
+      // Check for required cookies
+      const hasLiAt = cookies.some(c => c.name === 'li_at' && c.value);
+      const hasJSessionId = cookies.some(c => c.name === 'JSESSIONID' && c.value);
 
-      // Look for JSESSIONID cookie
-      const jsessionCookie = cookies.find(c => c.name === 'JSESSIONID');
-      if (jsessionCookie && jsessionCookie.value) {
-        console.log('[LinkedIn Login] JSESSIONID cookie found!');
-        // JSESSIONID may be quoted, remove quotes if present
-        this.capturedJSessionId = jsessionCookie.value.replace(/^"|"$/g, '');
-      }
+      if (hasLiAt && hasJSessionId) {
+        // Build full cookie header string
+        const cookieHeader = cookies
+          .filter(c => c.value) // Only include cookies with values
+          .map(c => {
+            // JSESSIONID may be quoted, remove quotes if present
+            const value = c.name === 'JSESSIONID' ? c.value.replace(/^"|"$/g, '') : c.value;
+            return `${c.name}=${value}`;
+          })
+          .join('; ');
 
-      // If we have both, finish
-      if (this.capturedLiAt && this.capturedJSessionId) {
-        console.log('[LinkedIn Login] Both cookies captured!');
-        // Small delay to let page stabilize
-        setTimeout(() => this.finishLogin(), 1000);
+        console.log('[LinkedIn Login] Cookie header built!');
+        this.capturedCookieHeader = cookieHeader;
+
+        // Small delay to let more requests fire and capture headers
+        setTimeout(() => {
+          if (this.capturedCookieHeader) {
+            console.log(`[LinkedIn Login] Ready to finish - headers captured: X-LI-Track=${!!this.capturedXLiTrack}, X-LI-Page-Instance=${!!this.capturedXLiPageInstance}`);
+            this.finishLogin();
+          }
+        }, 2000); // Longer delay to capture headers from API requests
       } else {
-        console.log(`[LinkedIn Login] Still waiting - li_at: ${!!this.capturedLiAt}, JSESSIONID: ${!!this.capturedJSessionId}`);
+        console.log(`[LinkedIn Login] Still waiting - li_at: ${hasLiAt}, JSESSIONID: ${hasJSessionId}`);
       }
     } catch (err) {
       console.log('[LinkedIn Login] Cookie extraction failed:', err);
@@ -230,17 +259,19 @@ export class LinkedInLoginService extends EventEmitter {
    * Complete the login process
    */
   private finishLogin(): void {
-    if (!this.capturedLiAt || !this.capturedJSessionId || !this.resolveLogin) return;
+    if (!this.capturedCookieHeader || !this.resolveLogin) return;
 
-    const li_at = this.capturedLiAt;
-    const JSESSIONID = this.capturedJSessionId;
+    const cookie_header = this.capturedCookieHeader;
+    const x_li_track = this.capturedXLiTrack || '';
+    const x_li_page_instance = this.capturedXLiPageInstance || '';
 
     this.cleanup();
-    this.emit('login-success', li_at, JSESSIONID);
+    this.emit('login-success', cookie_header, x_li_track, x_li_page_instance);
     this.resolveLogin({
       success: true,
-      li_at,
-      JSESSIONID,
+      cookie_header,
+      x_li_track,
+      x_li_page_instance,
     });
     this.resolveLogin = null;
   }
@@ -307,6 +338,7 @@ export class LinkedInLoginService extends EventEmitter {
     try {
       const linkedInSession = session.fromPartition(this.LINKEDIN_PARTITION);
       linkedInSession.webRequest.onHeadersReceived(null);
+      linkedInSession.webRequest.onSendHeaders(null);
     } catch {
       // Ignore errors during cleanup
     }

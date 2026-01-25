@@ -28,7 +28,13 @@ function isElectron(): boolean {
 }
 
 // SECURITY: Retrieve credentials via MessageChannel (private point-to-point communication)
-function retrieveCredentialsSecurely(nonce: string): Promise<{ li_at?: string; JSESSIONID?: string; error?: string }> {
+// Returns full headers required by mautrix-linkedin bridge
+function retrieveCredentialsSecurely(nonce: string): Promise<{
+  cookie_header?: string;
+  x_li_track?: string;
+  x_li_page_instance?: string;
+  error?: string;
+}> {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const timeout = setTimeout(() => {
@@ -62,7 +68,12 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     error: null,
   });
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
-  const [pendingCredentials, setPendingCredentials] = useState<{ li_at: string; JSESSIONID: string } | null>(null);
+  // LinkedIn credentials with full headers required by mautrix-linkedin bridge
+  const [pendingCredentials, setPendingCredentials] = useState<{
+    cookie_header: string;
+    x_li_track: string;
+    x_li_page_instance: string;
+  } | null>(null);
   const [inElectron, setInElectron] = useState<boolean | null>(null);
 
   // Store callback refs to avoid triggering effect on every render
@@ -89,14 +100,15 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     // Handle successful login
     const successCleanup = window.electronAPI.linkedin.onLoginSuccess((data) => {
       console.log('[LinkedInLogin] Electron login success');
-      // Validate credentials before setting
-      if (data.li_at && data.JSESSIONID) {
-        setPendingCredentials({ li_at: data.li_at, JSESSIONID: data.JSESSIONID });
-      } else {
-        console.error('[LinkedInLogin] Invalid credentials received:', {
-          hasLiAt: !!data.li_at,
-          hasJSessionId: !!data.JSESSIONID
+      // Validate credentials - need cookie_header at minimum
+      if (data.cookie_header) {
+        setPendingCredentials({
+          cookie_header: data.cookie_header,
+          x_li_track: data.x_li_track || '',
+          x_li_page_instance: data.x_li_page_instance || '',
         });
+      } else {
+        console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
         setState({ status: 'error', error: 'Invalid credentials received from login' });
         onErrorRef.current('Invalid credentials received from login');
       }
@@ -178,9 +190,15 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
       try {
         const response = await retrieveCredentialsSecurely(nonce);
-        if (response.li_at && response.JSESSIONID) {
+        if (response.cookie_header) {
           console.log('[LinkedInLogin] Credentials retrieved successfully');
-          setPendingCredentials({ li_at: response.li_at, JSESSIONID: response.JSESSIONID });
+          setPendingCredentials({
+            cookie_header: response.cookie_header,
+            x_li_track: response.x_li_track || '',
+            x_li_page_instance: response.x_li_page_instance || '',
+          });
+        } else {
+          console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
         }
       } catch (err) {
         console.error('[LinkedInLogin] Secure credential retrieval failed:', err);
@@ -214,8 +232,14 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
       try {
         const response = await retrieveCredentialsSecurely(nonce);
-        if (response.li_at && response.JSESSIONID) {
-          setPendingCredentials({ li_at: response.li_at, JSESSIONID: response.JSESSIONID });
+        if (response.cookie_header) {
+          setPendingCredentials({
+            cookie_header: response.cookie_header,
+            x_li_track: response.x_li_track || '',
+            x_li_page_instance: response.x_li_page_instance || '',
+          });
+        } else {
+          console.error('[LinkedInLogin] Invalid credentials - missing cookie_header');
         }
       } catch (err) {
         console.error('[LinkedInLogin] Secure credential retrieval failed:', err);
@@ -236,17 +260,29 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
 
     (async () => {
       try {
-        // mautrix-linkedin expects a JSON object with cookies directly
-        // Format: {"li_at": "value", "JSESSIONID": "value"}
-        const cookiesJson = JSON.stringify({
-          li_at: credentials.li_at,
-          JSESSIONID: credentials.JSESSIONID,
+        // mautrix-linkedin bridge uses mautrix-bridgev2 login flow
+        // It expects JSON with specific field names matching the login step parameters:
+        // - fi.mau.linkedin.login.cookie_header (required)
+        // - fi.mau.linkedin.login.x_li_track (required)
+        // - fi.mau.linkedin.login.x_li_page_instance (required)
+
+        // Build JSON with the correct field names for mautrix-bridgev2 login flow
+        const loginData = JSON.stringify({
+          'fi.mau.linkedin.login.cookie_header': credentials.cookie_header,
+          'fi.mau.linkedin.login.x_li_track': credentials.x_li_track,
+          'fi.mau.linkedin.login.x_li_page_instance': credentials.x_li_page_instance,
         });
 
-        // Send the cookies JSON directly (no command prefix needed)
+        console.log('[LinkedInLogin] Sending login data with headers:', {
+          hasCookieHeader: !!credentials.cookie_header,
+          hasXLiTrack: !!credentials.x_li_track,
+          hasXLiPageInstance: !!credentials.x_li_page_instance,
+        });
+
+        // Send the login data JSON
         const bridgeResponse = await sendBridgeCommandRef.current(
           'linkedin',
-          cookiesJson
+          loginData
         );
 
         console.log('[LinkedInLogin] Bridge response:', bridgeResponse);
@@ -277,10 +313,13 @@ export function LinkedInLogin({ onSuccess, onError }: LinkedInLoginProps) {
     setState({ status: 'connecting', error: null });
     try {
       const result = await window.electronAPI.linkedin.startBrowserLogin();
-      if (result.success && result.li_at && result.JSESSIONID) {
-        // Credentials will be handled by the event listener
-        // or we can set them directly here
-        setPendingCredentials({ li_at: result.li_at, JSESSIONID: result.JSESSIONID });
+      if (result.success && result.cookie_header) {
+        // Credentials returned directly - new format with headers
+        setPendingCredentials({
+          cookie_header: result.cookie_header,
+          x_li_track: result.x_li_track || '',
+          x_li_page_instance: result.x_li_page_instance || '',
+        });
       } else if (!result.success && result.error) {
         setState({ status: 'error', error: result.error });
         onErrorRef.current(result.error);

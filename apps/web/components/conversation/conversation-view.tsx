@@ -44,7 +44,7 @@ import {
   DisappearingMessagesSettings,
   formatDisappearingTimer
 } from '@/components/conversation/disappearing-messages'
-import { EncryptedMedia } from '@/components/conversation/encrypted-media'
+import { EncryptedMedia, ImagePreviewModal } from '@/components/conversation/encrypted-media'
 import { TypingIndicator } from '@/components/conversation/typing-indicator'
 import { ReactionBar } from '@/components/conversation/reaction-bar'
 import { ReactionPicker } from '@/components/conversation/reaction-picker'
@@ -152,6 +152,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const [loading, setLoading] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [displayLimit, setDisplayLimit] = useState(INITIAL_MESSAGE_LIMIT) // Pagination for messages
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null)
   const scrollAreaRef = React.useRef<HTMLDivElement>(null)
   const messagesContainerRef = React.useRef<HTMLDivElement>(null)
 
@@ -305,6 +306,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       const isEmptyRoom = !room.name || room.name === 'Empty room'
 
       if (isEmptyRoom || isRawBridgeId) {
+        // First try to find a real contact (non-bot, non-bridge member)
         const otherMember = members.find((m: any) =>
           !m.userId?.includes('appmeee') &&
           !m.userId?.includes('bot') &&
@@ -317,8 +319,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           } else {
             displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} User`
           }
-        } else if (isRawBridgeId) {
-          displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} Conversation`
+        } else {
+          // No real contact found - check for bridge bot (management room)
+          const botMember = members.find((m: any) => m.userId?.includes('bot:'))
+          if (botMember) {
+            const botName = botMember.name || botMember.rawDisplayName
+            if (botName && botName !== 'Empty room') {
+              displayName = botName
+            } else {
+              // Use the raw userId (e.g., @linkedinbot:appmeee.com)
+              displayName = botMember.userId
+            }
+          } else if (isRawBridgeId) {
+            displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} Conversation`
+          }
         }
       }
 
@@ -1715,11 +1729,13 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           {(() => {
                             // Local blob URL (optimistic outbound message)
                             if (msg.mediaUrl.startsWith('blob:')) {
+                              const blobUrl = msg.mediaUrl
                               return (
                                 <img
-                                  src={msg.mediaUrl}
+                                  src={blobUrl}
                                   alt={msg.content || 'Image'}
-                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain"
+                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                  onClick={() => setPreviewImage({ src: blobUrl, alt: msg.content || 'Image' })}
                                   loading="lazy"
                                 />
                               )
@@ -1747,8 +1763,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                                   <img
                                     src={httpUrl}
                                     alt={msg.content || 'Image'}
-                                    className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer"
-                                    onClick={() => window.open(httpUrl, '_blank')}
+                                    className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                    onClick={() => setPreviewImage({ src: httpUrl, alt: msg.content || 'Image' })}
                                     loading="lazy"
                                   />
                                 )
@@ -1765,8 +1781,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                                 <img
                                   src={httpUrl}
                                   alt={msg.content || 'Image'}
-                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer"
-                                  onClick={() => window.open(httpUrl, '_blank')}
+                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                  onClick={() => setPreviewImage({ src: httpUrl, alt: msg.content || 'Image' })}
                                   loading="lazy"
                                 />
                               )
@@ -2156,6 +2172,15 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           )}
         </div>
       </div>
+
+      {/* Image preview modal */}
+      {previewImage && (
+        <ImagePreviewModal
+          src={previewImage.src}
+          alt={previewImage.alt}
+          onClose={() => setPreviewImage(null)}
+        />
+      )}
     </div>
   )
 }
