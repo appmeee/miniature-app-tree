@@ -327,12 +327,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             if (botName && botName !== 'Empty room') {
               displayName = botName
             } else {
-              // Extract bridge type from bot user ID (e.g., @linkedinbot:server -> LinkedIn bridge bot)
-              const botMatch = botMember.userId?.match(/@([a-z]+)bot:/i)
-              if (botMatch) {
-                const bridgeName = botMatch[1].charAt(0).toUpperCase() + botMatch[1].slice(1)
-                displayName = `${bridgeName} bridge bot`
-              }
+              // Use the raw userId (e.g., @linkedinbot:appmeee.com)
+              displayName = botMember.userId
             }
           } else if (isRawBridgeId) {
             displayName = `${channelType.charAt(0).toUpperCase() + channelType.slice(1)} Conversation`
