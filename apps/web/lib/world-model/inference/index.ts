@@ -171,9 +171,13 @@ export interface FullInferenceResult {
  *   "msg-123"
  * );
  *
- * console.log(result.intent.value.detectedGoal); // 'request_action'
- * console.log(result.openLoops.value.length); // 1
- * console.log(result.commitments.value.length); // 1
+ * // Note: Different modules use different field names:
+ * // - entities: uses .value
+ * // - intent/grounding: uses .result
+ * // - openLoops/commitments: uses .data
+ * console.log(result.intent.result.detectedGoal); // 'request_action'
+ * console.log(result.openLoops.data.length); // 1
+ * console.log(result.commitments.data.length); // 1
  * ```
  */
 export function runInference(

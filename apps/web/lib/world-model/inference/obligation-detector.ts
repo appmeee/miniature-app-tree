@@ -430,7 +430,7 @@ function getEndOfWeekTimestamp(referenceTime: Timestamp): Timestamp {
 function getNextWeekTimestamp(referenceTime: Timestamp): Timestamp {
   const date = new Date(referenceTime);
   const daysUntilMonday = ((1 - date.getDay()) + 7) % 7 || 7;
-  date.setDate(date.getDate() + daysUntilMonday + 6); // End of next week
+  date.setDate(date.getDate() + daysUntilMonday); // Start of next week (Monday)
   date.setHours(23, 59, 59, 999);
   return date.getTime();
 }
