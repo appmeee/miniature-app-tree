@@ -204,7 +204,7 @@ function isValidDisplayName(name: string | undefined): boolean {
   // Just a period, dots, or other minimal punctuation
   if (/^[\s.,:;!?-]+$/.test(trimmed)) return false
   // Matches bridge user ID patterns like "@whatsapp_1234567890:server" or "whatsapp_1234567890"
-  if (/^@?(discord|slack|whatsapp|signal|imessage|telegram)_[\d:@]+/i.test(trimmed)) return false
+  if (/^@?(discord|slack|whatsapp|signal|imessage|telegram|linkedin|gmessages|gvoice)_[\d:@]+/i.test(trimmed)) return false
   return true
 }
 
@@ -259,11 +259,11 @@ function replaceMentionsWithDisplayNames(
   if (!text || !room) return text
 
   // Match Matrix user IDs like @discord_123:server or @slack_456:server
-  const mentionPattern = /@(discord|slack|whatsapp|signal|imessage)_\d+:[a-z0-9.-]+/gi
+  const mentionPattern = /@(discord|slack|whatsapp|signal|imessage|linkedin|gmessages|gvoice)_\d+:[a-z0-9.-]+/gi
 
   return text.replace(mentionPattern, (match) => {
     const member = room.getMember?.(match)
-    if (member?.name && !member.name.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
+    if (member?.name && !member.name.match(/^@?(discord|slack|whatsapp|signal|linkedin|gmessages|gvoice)_\d+$/i)) {
       return `@${member.name}`
     }
     if (member?.rawDisplayName && !member.rawDisplayName.match(/^@?(discord|slack|whatsapp|signal)_\d+$/i)) {
@@ -561,6 +561,9 @@ export const Inbox = React.memo(function Inbox({
         if (userId.includes('@signalbot:') || userId.includes('@signal_')) return { bridgeType: 'Signal' }
         if (userId.includes('@telegrambot:') || userId.includes('@telegram_')) return { bridgeType: 'Telegram' }
         if (userId.includes('@imessagebot:') || userId.includes('@imessage_')) return { bridgeType: 'iMessage' }
+        if (userId.includes('@linkedinbot:') || userId.includes('@linkedin_')) return { bridgeType: 'LinkedIn' }
+        if (userId.includes('@gmessagesbot:') || userId.includes('@gmessages_')) return { bridgeType: 'Messages' }
+        if (userId.includes('@gvoicebot:') || userId.includes('@gvoice_')) return { bridgeType: 'Voice' }
       }
     } catch {
       // Ignore errors
@@ -699,7 +702,9 @@ export const Inbox = React.memo(function Inbox({
           // Found a bridged contact
           if (userId.includes('@imessage_') || userId.includes('@whatsapp_') ||
               userId.includes('@discord_') || userId.includes('@slack_') ||
-              userId.includes('@signal_') || userId.includes('@telegram_')) {
+              userId.includes('@signal_') || userId.includes('@telegram_') ||
+              userId.includes('@linkedin_') || userId.includes('@gmessages_') ||
+              userId.includes('@gvoice_')) {
             if (!contactMemberId) {
               contactMemberId = userId
               // Use member's display name if valid, otherwise extract from userId
@@ -835,7 +840,7 @@ export const Inbox = React.memo(function Inbox({
         : (memberId || phoneMatch?.[0] || emailMatch?.[0] || (isGenericName ? roomId : name))
 
       // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
-      if (!memberId && /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot$/i.test(name)) {
+      if (!memberId && /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot$/i.test(name)) {
         continue
       }
 
@@ -955,8 +960,8 @@ export const Inbox = React.memo(function Inbox({
 
     // Bridge bot duplicates and admin rooms - only show in Matrix channel
     const bridgeBotPatterns = [
-      /and\s+(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge/i,  // Duplicates like "+1234 and iMessage bridge bot"
-      /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot/i, // Admin rooms like "iMessage bridge bot" or "iMessage bridge bot and 2 others"
+      /and\s+(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge/i,  // Duplicates like "+1234 and iMessage bridge bot"
+      /^(imessage|whatsapp|discord|slack|signal|telegram|linkedin|googlemessages|googlevoice)\s*bridge\s*bot/i, // Admin rooms like "iMessage bridge bot" or "iMessage bridge bot and 2 others"
     ]
     const isBridgeBotRoom = (name: string) => bridgeBotPatterns.some(pattern => pattern.test(name))
 
