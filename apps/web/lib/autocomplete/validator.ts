@@ -11,7 +11,7 @@ import type { GenerationSpec, ForbiddenElement, RequiredElement } from './genera
 import type {
   LLMResponse as BaseLLMResponse,
   CompletionCandidate as BaseCompletionCandidate,
-} from './request-controller';
+} from './llm-client';
 import { containsPII } from './privacy-filter';
 
 // =============================================================================
@@ -20,9 +20,10 @@ import { containsPII } from './privacy-filter';
 
 /**
  * Extended completion candidate with LLM-reported metadata that must NOT be trusted.
- * Extends the base CompletionCandidate from request-controller.
+ * Extends the base CompletionCandidate from llm-client, overriding _llmReported to be optional
+ * since the validator recomputes all values independently.
  */
-export interface CompletionCandidateWithLLMReported extends BaseCompletionCandidate {
+export interface CompletionCandidateWithLLMReported extends Omit<BaseCompletionCandidate, '_llmReported'> {
   /** Optional rationale for this completion */
   rationale?: string;
   /** Proposed action, if any */
@@ -34,14 +35,17 @@ export interface CompletionCandidateWithLLMReported extends BaseCompletionCandid
   /**
    * LLM-reported metadata.
    * WARNING: These values are UNTRUSTED and will be recomputed by the validator.
+   * Optional since the validator doesn't rely on these values.
    */
   _llmReported?: {
     isContinuation?: boolean;
     confidence?: number;
     elementsPresent?: string[];
+    elementsIncluded?: string[];  // Alias for compatibility with llm-client
     forbiddenContentFound?: string[];
     needsUserInput?: boolean;
     userInputNeeded?: string[];
+    riskFlags?: Array<{ type: string; description: string; severity: string }>;
   };
 }
 
@@ -931,19 +935,27 @@ export class OutputValidator {
   }
 
   /**
+   * Escapes special regex characters in a string.
+   */
+  private escapeRegex(str: string): string {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /**
    * Checks if a slot appears to be filled in the text.
    * A slot is considered filled if it's followed by specific content.
    */
   private isSlotFilled(text: string, slot: string): boolean {
-    const slotLower = slot.toLowerCase();
+    // Escape regex special characters to prevent injection
+    const slotEscaped = this.escapeRegex(slot.toLowerCase());
     const textLower = text.toLowerCase();
 
     // Check for patterns like "slot: value" or "slot is value"
     const filledPatterns = [
-      new RegExp(`${slotLower}:\\s*\\S+`, 'i'),
-      new RegExp(`${slotLower}\\s+is\\s+\\S+`, 'i'),
-      new RegExp(`${slotLower}\\s+will be\\s+\\S+`, 'i'),
-      new RegExp(`the ${slotLower}\\s+is\\s+\\S+`, 'i'),
+      new RegExp(`${slotEscaped}:\\s*\\S+`, 'i'),
+      new RegExp(`${slotEscaped}\\s+is\\s+\\S+`, 'i'),
+      new RegExp(`${slotEscaped}\\s+will be\\s+\\S+`, 'i'),
+      new RegExp(`the ${slotEscaped}\\s+is\\s+\\S+`, 'i'),
     ];
 
     return filledPatterns.some((p) => p.test(textLower));
@@ -979,8 +991,9 @@ export class OutputValidator {
    * @returns A unique, stable candidate ID
    */
   generateCandidateId(requestId: string, index: number, hash: string): string {
-    // Use first 8 chars of hash for brevity while maintaining uniqueness
-    const shortHash = hash.slice(0, 8);
+    // Use first 16 chars of hash (64 bits) for collision resistance while maintaining brevity
+    // 8 chars (32 bits) had insufficient collision resistance: ~50% probability at 65k candidates
+    const shortHash = hash.slice(0, 16);
     return `${requestId}-${index}-${shortHash}`;
   }
 }

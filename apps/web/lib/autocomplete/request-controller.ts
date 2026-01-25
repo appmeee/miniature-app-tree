@@ -688,7 +688,7 @@ export interface PendingRequest {
 export class RequestQueue {
   private maxConcurrent: number;
   private queue: PendingRequest[] = [];
-  private processing: Set<string> = new Set();
+  private processing: Map<string, PendingRequest> = new Map();
 
   constructor(maxConcurrent: number = 1) {
     this.maxConcurrent = maxConcurrent;
@@ -722,7 +722,7 @@ export class RequestQueue {
 
     const request = this.queue.shift();
     if (request) {
-      this.processing.add(request.requestId);
+      this.processing.set(request.requestId, request);
     }
     return request;
   }
@@ -742,6 +742,10 @@ export class RequestQueue {
   cancelAll(): void {
     // Notify all queued requests of cancellation
     for (const request of this.queue) {
+      request.onCancelled?.();
+    }
+    // Notify all processing requests of cancellation
+    for (const request of this.processing.values()) {
       request.onCancelled?.();
     }
     this.queue = [];
@@ -765,8 +769,10 @@ export class RequestQueue {
     }
 
     // Check if it's being processed
-    if (this.processing.has(requestId)) {
+    const processingRequest = this.processing.get(requestId);
+    if (processingRequest) {
       this.processing.delete(requestId);
+      processingRequest.onCancelled?.();
       return true;
     }
 
@@ -784,7 +790,7 @@ export class RequestQueue {
    * Get all pending requests (in queue and processing).
    */
   getPending(): PendingRequest[] {
-    return [...this.queue];
+    return [...this.queue, ...this.processing.values()];
   }
 
   /**
