@@ -147,3 +147,36 @@ export type {
   ActionProposal,
   PartialResponse,
 } from './llm-client';
+
+// =============================================================================
+// MODE SELECTOR
+// =============================================================================
+
+export {
+  ModeSelector,
+  modeSelector,
+  createModeSelector,
+  selectUIMode,
+  shouldShowGhostText,
+  getGhostTextBlockReason,
+  hasDisplayableResult,
+  getBestCandidate,
+  DEFAULT_MODE_SELECTOR_CONFIG,
+} from './mode-selector';
+
+export type {
+  ModeSelectorConfig,
+  UIModeType,
+  DropdownVariant,
+  NudgeVariant,
+  GhostTextMode,
+  DropdownMode,
+  NudgeMode,
+  NoneMode,
+  UIMode,
+  NudgeAction,
+  AmbiguousEntity,
+  ModeSelectorResult,
+  ModeSelectorDiagnostics,
+  ConditionCheck,
+} from './mode-selector';
