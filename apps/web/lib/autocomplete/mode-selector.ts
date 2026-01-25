@@ -306,6 +306,7 @@ function getAssumptions(
 ): Array<{ description: string; needsConfirmation: boolean }> {
   const original = candidate.original;
   if ('assumptions' in original && Array.isArray(original.assumptions)) {
+    return original.assumptions;
     // Map Assumption { field, assumption, confidence, needsConfirmation }
     // to { description, needsConfirmation }
     return original.assumptions.map((a: { assumption?: string; field?: string; needsConfirmation?: boolean }) => ({
