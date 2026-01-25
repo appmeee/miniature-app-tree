@@ -71,6 +71,10 @@ model User {
 
   // WebAuthn passkeys
   authenticators       Authenticator[]
+
+  // World Model (event-sourced state for intelligent auto-complete)
+  worldEvents            WorldEvent[]
+  worldStateProjections  WorldStateProjection[]
 }
 
 model Account {
@@ -1670,4 +1674,68 @@ model SharedAvailability {
   @@index([userId])
   @@index([shareSlug])
   @@index([expiresAt])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WORLD MODEL - Event-sourced state for intelligent auto-complete
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Unified event table (observation + inference in single stream)
+model WorldEvent {
+  id              String    @id @default(cuid())
+  userId          String
+  threadId        String?
+  eventType       String
+  kind            String    // 'observation' | 'inference'
+  payload         Json
+  schemaVersion   Int       @default(1) // For payload migrations
+  timestamp       DateTime  @default(now())
+
+  // Inference-specific fields (nullable for observations)
+  modelVersion         String?
+  confidence           Float?
+  invalidatedByEventId String?
+  invalidatedAt        DateTime?
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invalidatedBy WorldEvent?  @relation("EventInvalidation", fields: [invalidatedByEventId], references: [id])
+  invalidates   WorldEvent[] @relation("EventInvalidation")
+
+  // Relations for inference source tracking
+  asInferenceEvent InferenceSourceEvent[] @relation("InferenceEvent")
+  asSourceEvent    InferenceSourceEvent[] @relation("SourceEvent")
+
+  @@index([userId, threadId, timestamp])
+  @@index([userId, kind, timestamp])
+  @@index([eventType])
+}
+
+// Join table for inference source events (enforces referential integrity)
+model InferenceSourceEvent {
+  id               String @id @default(cuid())
+  inferenceEventId String
+  sourceEventId    String
+
+  inferenceEvent WorldEvent @relation("InferenceEvent", fields: [inferenceEventId], references: [id], onDelete: Cascade)
+  sourceEvent    WorldEvent @relation("SourceEvent", fields: [sourceEventId], references: [id], onDelete: Cascade)
+
+  @@unique([inferenceEventId, sourceEventId])
+  @@index([inferenceEventId])
+  @@index([sourceEventId])
+}
+
+// Per-thread materialized state snapshot (for <10ms state computation)
+model WorldStateProjection {
+  id             String   @id @default(cuid())
+  userId         String
+  threadId       String
+  stateVersion   String
+  projectedState Json
+  lastEventId    String
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, threadId])
+  @@index([userId, threadId])
 }
