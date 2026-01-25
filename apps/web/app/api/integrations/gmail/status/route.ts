@@ -33,6 +33,7 @@ export async function GET() {
 
     return NextResponse.json({
       connected: true,
+      channelId: channel.id,
       username: channel.accountId,
       name: channel.name,
       lastSyncAt: channel.lastSyncAt,

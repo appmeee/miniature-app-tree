@@ -1562,7 +1562,14 @@
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
-      "remind": "Remind"
+      "remind": "Remind",
+      "setReminder": "フォローアップリマインダーを設定",
+      "shareAvailability": "カレンダーの空き状況を共有",
+      "makeIntro": "紹介を作成",
+      "discardDraft": "下書きを破棄",
+      "scheduleSend": "送信をスケジュール",
+      "sendEmail": "メールを送信",
+      "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。"
     },
     "signature": {
       "title": "Signature",

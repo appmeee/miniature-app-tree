@@ -1562,7 +1562,14 @@
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
-      "remind": "Remind"
+      "remind": "Remind",
+      "setReminder": "Establecer recordatorio de seguimiento",
+      "shareAvailability": "Compartir disponibilidad del calendario",
+      "makeIntro": "Hacer una introducción",
+      "discardDraft": "Descartar borrador",
+      "scheduleSend": "Programar envío",
+      "sendEmail": "Enviar correo electrónico",
+      "noEmailChannel": "No hay canal de correo conectado. Por favor, conecte Gmail primero."
     },
     "signature": {
       "title": "Signature",

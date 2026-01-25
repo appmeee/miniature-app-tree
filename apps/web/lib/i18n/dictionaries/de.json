@@ -1561,7 +1561,14 @@
       "useTemplate": "Vorlage verwenden",
       "availability": "Verfügbarkeit",
       "intro": "Intro",
-      "remind": "Erinnern"
+      "remind": "Erinnern",
+      "setReminder": "Folgeerinnerung festlegen",
+      "shareAvailability": "Kalenderverfügbarkeit teilen",
+      "makeIntro": "Eine Vorstellung machen",
+      "discardDraft": "Entwurf verwerfen",
+      "scheduleSend": "Senden planen",
+      "sendEmail": "E-Mail senden",
+      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail."
     },
     "signature": {
       "title": "Signatur",
