@@ -422,7 +422,7 @@ export class IntentClassifier {
     const secondBestMatch = matches[1];
 
     // Determine confidence based on score gap
-    let confidence = bestMatch ? this.calculateConfidence(bestMatch, secondBestMatch) : 0;
+    const confidence = bestMatch ? this.calculateConfidence(bestMatch, secondBestMatch) : 0;
 
     const detectedGoal = bestMatch?.intent ?? 'unknown';
 

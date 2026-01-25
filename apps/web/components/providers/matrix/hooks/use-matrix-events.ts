@@ -192,7 +192,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         const messageBody = content.body?.toLowerCase() || '';
 
         // Check m.mentions standard (MSC3952) - Matrix standard mention format
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const mentions = content['m.mentions'] as { user_ids?: string[] } | undefined;
         const hasMentionsField = mentions?.user_ids?.includes(myUserId);
 
