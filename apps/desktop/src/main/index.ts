@@ -930,8 +930,8 @@ ipcMain.handle('linkedin:startBrowserLogin', async () => {
   linkedInLoginService = getLinkedInLoginService();
 
   // Set up event forwarding to renderer
-  linkedInLoginService.on('login-success', (li_at, JSESSIONID) => {
-    mainWindow?.webContents.send('linkedin:login-success', { li_at, JSESSIONID });
+  linkedInLoginService.on('login-success', (cookie_header, x_li_track, x_li_page_instance) => {
+    mainWindow?.webContents.send('linkedin:login-success', { cookie_header, x_li_track, x_li_page_instance });
   });
 
   linkedInLoginService.on('login-error', (error) => {
