@@ -78,6 +78,7 @@ export type OutcomePreviewTelemetryEvent =
   | 'preview_dismissed'
   | 'warning_ignored'
   | 'warning_fixed'
+  | 'warning_fix_triggered'
   | 'element_added'
   | 'send_clicked'
   | 'send_anyway_clicked'
@@ -903,16 +904,27 @@ export function OutcomePreview({
 }: OutcomePreviewProps) {
   const [ignoredWarnings, setIgnoredWarnings] = React.useState<Set<string>>(new Set());
 
+  // Callback for buildWarnings to set up onFix handlers
+  // This enables the fix button functionality for warnings that support it
+  const handleWarningFixTrigger = React.useCallback(
+    (warningId: string) => {
+      onTelemetry?.('warning_fix_triggered', { warningId });
+      // Future: could trigger specific fix actions based on warningId
+      // (e.g., scroll to problematic text, suggest edits)
+    },
+    [onTelemetry]
+  );
+
   // Track preview shown
   React.useEffect(() => {
     if (isVisible) {
       onTelemetry?.('preview_shown', {
         isMobile,
-        warningCount: buildWarnings(validationResult, worldState).length,
+        warningCount: buildWarnings(validationResult, worldState, handleWarningFixTrigger).length,
         checklistCount: buildChecklist(validationResult, worldState).length,
       });
     }
-  }, [isVisible, isMobile, validationResult, worldState, onTelemetry]);
+  }, [isVisible, isMobile, validationResult, worldState, onTelemetry, handleWarningFixTrigger]);
 
   // Build data
   const checklist = React.useMemo(
@@ -921,8 +933,8 @@ export function OutcomePreview({
   );
 
   const allWarnings = React.useMemo(
-    () => buildWarnings(validationResult, worldState),
-    [validationResult, worldState]
+    () => buildWarnings(validationResult, worldState, handleWarningFixTrigger),
+    [validationResult, worldState, handleWarningFixTrigger]
   );
 
   // Filter out ignored warnings
@@ -1044,9 +1056,13 @@ export function useOutcomePreview(options?: {
   const sendButtonRef = React.useRef<HTMLButtonElement | null>(null);
 
   const show = React.useCallback((buttonRef?: React.RefObject<HTMLButtonElement | null>) => {
-    if (buttonRef?.current) {
-      sendButtonRef.current = buttonRef.current;
-      const rect = buttonRef.current.getBoundingClientRect();
+    // Use provided buttonRef or fall back to previously cached ref
+    const targetRef = buttonRef?.current || sendButtonRef.current;
+    if (targetRef) {
+      if (buttonRef?.current) {
+        sendButtonRef.current = buttonRef.current;
+      }
+      const rect = targetRef.getBoundingClientRect();
       setPosition({
         x: rect.left - 8,
         y: rect.top,
