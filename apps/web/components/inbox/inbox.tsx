@@ -810,7 +810,7 @@ export const Inbox = React.memo(function Inbox({
 
     for (const msg of matrixMessages) {
       const name = msg.from?.name || ''
-      const metadata = msg.metadata as { contactMemberId?: string; matrixRoomId?: string } | undefined
+      const metadata = msg.metadata as { contactMemberId?: string; matrixRoomId?: string; guildId?: string } | undefined
 
       // Use Matrix member ID as primary key, falling back to room name patterns
       // IMPORTANT: Fall back to room ID to prevent merging different contacts with same generic name
@@ -819,10 +819,20 @@ export const Inbox = React.memo(function Inbox({
       const emailMatch = name.match(/^[\w.+-]+@[\w.-]+/)
       const roomId = metadata?.matrixRoomId || msg.id
 
+      // Server channels (rooms with guildId) should NOT be deduplicated by contact
+      // They represent different conversations even if the same user is in multiple channels
+      // Only DMs (no guildId) should be deduplicated by contactMemberId
+      const isServerChannel = !!metadata?.guildId
+
       // Don't deduplicate rooms with generic names like "Discord User" or "Unknown Contact"
       // These could be different people who just don't have display names yet
       const isGenericName = /^(Discord|Slack|WhatsApp|Signal|Matrix|Unknown)\s*(User|Contact)$/i.test(name)
-      const contactId = memberId || phoneMatch?.[0] || emailMatch?.[0] || (isGenericName ? roomId : name)
+
+      // For server channels, always use roomId to keep them separate
+      // For DMs, use contactMemberId to deduplicate same-contact conversations
+      const contactId = isServerChannel
+        ? roomId
+        : (memberId || phoneMatch?.[0] || emailMatch?.[0] || (isGenericName ? roomId : name))
 
       // Skip bridge bot admin rooms (rooms with ONLY the bridge bot, no real contact)
       if (!memberId && /^(imessage|whatsapp|discord|slack|signal|telegram)\s*bridge\s*bot$/i.test(name)) {
