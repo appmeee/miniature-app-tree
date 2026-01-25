@@ -499,13 +499,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
 
   // ============================================================
-  // LinkedIn Browser Login API
+  // LinkedIn Browser Login API (mautrix-linkedin bridge)
+  // Returns full headers required by the bridge: cookie_header, x_li_track, x_li_page_instance
   // ============================================================
   linkedin: {
     // Start LinkedIn browser login (opens LinkedIn in a window for user to log in)
-    // Returns li_at and JSESSIONID cookies for mautrix-linkedin bridge
     startBrowserLogin: () =>
-      ipcRenderer.invoke('linkedin:startBrowserLogin') as Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>,
+      ipcRenderer.invoke('linkedin:startBrowserLogin') as Promise<{
+        success: boolean;
+        cookie_header?: string;
+        x_li_track?: string;
+        x_li_page_instance?: string;
+        error?: string;
+      }>,
 
     // Cancel ongoing login
     cancelLogin: () => ipcRenderer.invoke('linkedin:cancelLogin'),
@@ -517,8 +523,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     hasStoredSession: () => ipcRenderer.invoke('linkedin:hasStoredSession') as Promise<boolean>,
 
     // Events
-    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => {
-      const handler = (_: unknown, data: { li_at: string; JSESSIONID: string }) => callback(data);
+    onLoginSuccess: (callback: (data: {
+      cookie_header: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+    }) => void) => {
+      const handler = (_: unknown, data: {
+        cookie_header: string;
+        x_li_track?: string;
+        x_li_page_instance?: string;
+      }) => callback(data);
       ipcRenderer.on('linkedin:login-success', handler);
       return () => ipcRenderer.removeListener('linkedin:login-success', handler);
     },
@@ -847,12 +861,23 @@ export interface ElectronAPI {
   };
 
   // LinkedIn Browser Login (mautrix-linkedin bridge)
+  // Returns full headers required by the bridge: cookie_header, x_li_track, x_li_page_instance
   linkedin: {
-    startBrowserLogin: () => Promise<{ success: boolean; li_at?: string; JSESSIONID?: string; error?: string }>;
+    startBrowserLogin: () => Promise<{
+      success: boolean;
+      cookie_header?: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+      error?: string;
+    }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (callback: (data: { li_at: string; JSESSIONID: string }) => void) => () => void;
+    onLoginSuccess: (callback: (data: {
+      cookie_header: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+    }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };

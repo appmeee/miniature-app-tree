@@ -7,7 +7,8 @@
     "cookies",
     "storage",
     "tabs",
-    "scripting"
+    "scripting",
+    "webRequest"
   ],
   "host_permissions": [
     "https://*.slack.com/*",
