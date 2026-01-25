@@ -448,14 +448,21 @@ export class DiscordNormalizer implements MessageNormalizer {
       tts: (metadata?.tts as boolean) || false,
     };
 
-    // Add channel ID
+    // Add channel ID - prefer metadata, then extract from threadId
     if (metadata?.channelId) {
       discordMessage.channel_id = metadata.channelId;
     } else {
-      // Extract from threadId if possible
+      // Try to extract channel ID from threadId
       const channelMatch = normalized.threadId.match(/discord_channel_(\d+)/);
       if (channelMatch) {
         discordMessage.channel_id = channelMatch[1];
+      } else {
+        // For thread messages (discord_thread_*), extract thread ID as the target
+        const threadMatch = normalized.threadId.match(/discord_thread_(\d+)/);
+        if (threadMatch) {
+          // Thread ID is the target channel for thread replies
+          discordMessage.channel_id = threadMatch[1];
+        }
       }
     }
 

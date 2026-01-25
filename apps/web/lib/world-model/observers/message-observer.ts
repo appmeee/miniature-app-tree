@@ -20,16 +20,18 @@ import type {
   CompositionContext,
   Timestamp,
 } from '../types';
+import type { NormalizedMessage as NormalizerMessage } from '../normalizers';
 
 // =============================================================================
-// NORMALIZED MESSAGE TYPE
+// INTERNAL NORMALIZED MESSAGE TYPE
 // =============================================================================
 
 /**
- * Normalized message structure that all platforms map to.
- * This is the common format used within the world model.
+ * Internal normalized message structure for the observer layer.
+ * This is a simplified format used within the observer before
+ * creating world model events.
  */
-export interface NormalizedMessage {
+export interface ObserverNormalizedMessage {
   /** Unique identifier for the message */
   messageId: string;
 
@@ -55,18 +57,22 @@ export interface NormalizedMessage {
   metadata?: Record<string, unknown>;
 }
 
+// Re-export for backwards compatibility
+export type { NormalizerMessage as NormalizedMessage };
+
 // =============================================================================
 // NORMALIZER INTERFACE
 // =============================================================================
 
 /**
- * Normalizes a raw platform-specific message to NormalizedMessage format.
- * Each platform should implement this interface.
+ * Normalizes a raw platform-specific message to ObserverNormalizedMessage format.
+ * This is a function-based normalizer for use with the observer.
+ * For class-based normalizers, see ../normalizers/index.ts
  */
 export type MessageNormalizer = (
   channel: string,
   rawMessage: unknown
-) => NormalizedMessage;
+) => ObserverNormalizedMessage;
 
 /**
  * Default normalizer that attempts to extract common fields from raw messages.
@@ -75,7 +81,7 @@ export type MessageNormalizer = (
 function defaultNormalizer(
   channel: string,
   rawMessage: unknown
-): NormalizedMessage {
+): ObserverNormalizedMessage {
   const msg = rawMessage as Record<string, unknown>;
 
   return {
@@ -386,7 +392,7 @@ export class MessageObserver {
   private normalizeMessage(
     channel: string,
     rawMessage: unknown
-  ): NormalizedMessage {
+  ): ObserverNormalizedMessage {
     const normalizer = this.normalizers.get(channel) ?? defaultNormalizer;
     return normalizer(channel, rawMessage);
   }

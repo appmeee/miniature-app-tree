@@ -376,10 +376,15 @@ export class EmailNormalizer implements MessageNormalizer {
 
     // Build recipient addresses
     const toAddresses = normalized.to.map((r) => {
-      if (r.name) {
-        return `"${r.name}" <${r.email}>`;
+      // Ensure we have a valid email address
+      const email = r.email || (r.id.includes('@') ? r.id : undefined);
+      if (!email) {
+        throw new Error(`Cannot denormalize: recipient ${r.id} has no valid email address`);
       }
-      return r.email || r.id;
+      if (r.name) {
+        return `"${r.name}" <${email}>`;
+      }
+      return email;
     });
 
     // Build CC addresses if present
