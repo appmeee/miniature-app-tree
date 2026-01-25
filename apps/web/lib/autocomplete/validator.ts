@@ -12,6 +12,7 @@ import type {
   LLMResponse as BaseLLMResponse,
   CompletionCandidate as BaseCompletionCandidate,
 } from './request-controller';
+import type { Assumption } from './llm-client';
 import { containsPII } from './privacy-filter';
 
 // =============================================================================
@@ -30,6 +31,9 @@ export interface CompletionCandidateWithLLMReported extends BaseCompletionCandid
     type: string;
     parameters: Record<string, unknown>;
   };
+
+  /** Assumptions made by the LLM to generate this completion */
+  assumptions?: Assumption[];
 
   /**
    * LLM-reported metadata.

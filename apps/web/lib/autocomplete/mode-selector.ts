@@ -299,13 +299,19 @@ function hasAssumptions(candidate: ValidatedCandidate): boolean {
 
 /**
  * Get assumptions from the candidate.
+ * Maps the LLM Assumption type to the mode-selector expected shape.
  */
 function getAssumptions(
   candidate: ValidatedCandidate
 ): Array<{ description: string; needsConfirmation: boolean }> {
   const original = candidate.original;
   if ('assumptions' in original && Array.isArray(original.assumptions)) {
-    return original.assumptions;
+    // Map Assumption { field, assumption, confidence, needsConfirmation }
+    // to { description, needsConfirmation }
+    return original.assumptions.map((a: { assumption?: string; field?: string; needsConfirmation?: boolean }) => ({
+      description: a.assumption || a.field || '',
+      needsConfirmation: a.needsConfirmation ?? true, // Default to true if not specified
+    }));
   }
   return [];
 }

@@ -28,6 +28,8 @@ export interface Assumption {
   field: string;
   assumption: string;
   confidence: number;
+  /** Whether this assumption needs user confirmation before proceeding */
+  needsConfirmation: boolean;
 }
 
 /**
@@ -501,6 +503,8 @@ function parseAssumptions(assumptions: unknown): Assumption[] {
       field: String(a.field || ''),
       assumption: String(a.assumption || ''),
       confidence: clamp(Number(a.confidence) || 0.5, 0, 1),
+      // Default to true if not specified - safer to confirm assumptions
+      needsConfirmation: a.needsConfirmation !== false,
     }));
 }
 
