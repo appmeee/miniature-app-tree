@@ -605,7 +605,14 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     // Listen for new timeline events at the CLIENT level for this room
     // This is more reliable than room.on() since the room reference can change
     const handleTimeline = (event: any, eventRoom: any) => {
+      const eventType = event?.getType?.()
+      const isMessage = eventType === 'm.room.message' || eventType === 'm.room.encrypted'
       if (eventRoom?.roomId === matrixRoomId) {
+        log.log(' [ConversationView] Room.timeline event received for current room', {
+          eventType,
+          isMessage,
+          roomId: matrixRoomId.substring(0, 30) + '...',
+        })
         loadMatrixMessages()
       }
     }
@@ -642,10 +649,17 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         onFn.call(matrixClient, 'Room.timeline', handleTimeline)
         onFn.call(matrixClient, 'Event.decrypted', handleDecrypted)
         listenersAttached = true;
+        log.log(' [ConversationView] Real-time listeners attached for room', matrixRoomId.substring(0, 30) + '...')
       } catch (e) {
-        // Only log once - this error happens when matrixClient is in a partial state
-        // It's not critical since messages still load via polling
+        log.warn(' [ConversationView] Failed to attach real-time listeners:', e)
       }
+    } else {
+      log.warn(' [ConversationView] Cannot attach real-time listeners - matrixClient missing event emitter', {
+        hasClient: !!matrixClient,
+        hasOn: typeof onFn === 'function',
+        hasOff: typeof offFn === 'function',
+        hasGetRoom: typeof getRoomFn === 'function',
+      })
     }
 
     return () => {
