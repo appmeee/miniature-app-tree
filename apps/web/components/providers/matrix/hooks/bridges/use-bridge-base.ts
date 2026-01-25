@@ -61,6 +61,95 @@ export function useBridgeBase({
   const botUserId = BRIDGE_BOTS[bridge];
   const status = bridgeStatuses[bridge];
 
+  // Wait for room to be available and have encryption state
+  const waitForRoomWithEncryption = useCallback(async (
+    roomId: string,
+    maxWaitMs: number = 5000
+  ): Promise<{ room: unknown; hasEncryption: boolean }> => {
+    if (!client) throw new Error('Not connected to Matrix');
+
+    const startTime = Date.now();
+    const pollInterval = 200;
+
+    while (Date.now() - startTime < maxWaitMs) {
+      const room = client.getRoom(roomId);
+      if (room) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const hasEncryption = (room as any).hasEncryptionStateEvent?.();
+        if (hasEncryption) {
+          console.log(`[Matrix] Room ${roomId} ready with encryption state`);
+          return { room, hasEncryption: true };
+        }
+        // Room exists but no encryption state yet - wait a bit more
+        console.log(`[Matrix] Room ${roomId} exists but waiting for encryption state...`);
+      } else {
+        console.log(`[Matrix] Waiting for room ${roomId} to sync...`);
+      }
+      await new Promise(resolve => setTimeout(resolve, pollInterval));
+    }
+
+    // Final check after timeout
+    const room = client.getRoom(roomId);
+    if (!room) {
+      throw new Error(`Room ${roomId} not found after ${maxWaitMs}ms`);
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hasEncryption = (room as any).hasEncryptionStateEvent?.();
+    console.log(`[Matrix] Room ${roomId} available (hasEncryption=${hasEncryption}) after wait`);
+    return { room, hasEncryption };
+  }, [client]);
+
+  // Force register room with crypto for encryption
+  const forceRegisterRoomCrypto = useCallback(async (room: unknown, roomId: string) => {
+    if (!client) return;
+
+    const crypto = client.getCrypto();
+    if (!crypto) return;
+
+    const sdk = await loadSdk();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cryptoBackend = crypto as any;
+
+    // First try the standard registration
+    try {
+      await ensureRoomCryptoRegistered(room);
+      return;
+    } catch {
+      // Standard registration failed, try force registration
+    }
+
+    // If room doesn't have encryption state event yet, manually create one
+    // This can happen for newly created rooms before sync completes
+    if (typeof cryptoBackend.onCryptoEvent !== 'function') {
+      console.warn(`[Matrix] Cannot force register room - onCryptoEvent not available`);
+      return;
+    }
+
+    try {
+      // Create a synthetic encryption event to register the room
+      const MatrixEvent = sdk.MatrixEvent;
+      const syntheticEvent = new MatrixEvent({
+        type: 'm.room.encryption',
+        state_key: '',
+        room_id: roomId,
+        content: {
+          algorithm: 'm.megolm.v1.aes-sha2',
+        },
+      });
+
+      console.log(`[Matrix] Force registering room ${roomId} with crypto...`);
+      await cryptoBackend.onCryptoEvent(room, syntheticEvent);
+      console.log(`[Matrix] Room ${roomId} force registered with crypto`);
+    } catch (err: unknown) {
+      const error = err as Error;
+      // Ignore "already registered" errors
+      if (!error?.message?.includes('already')) {
+        console.warn(`[Matrix] Failed to force register room:`, err);
+      }
+    }
+  }, [client, loadSdk, ensureRoomCryptoRegistered]);
+
   // Send a command to this bridge with automatic retry on auth errors
   const sendCommand = useCallback(async (command: string, isRetry = false): Promise<string> => {
     if (!client) throw new Error('Not connected to Matrix');
@@ -90,9 +179,8 @@ export function useBridgeBase({
     }
     console.log(`[Matrix] sendBridgeCommand: roomId=${roomId}`);
 
-    // ALWAYS prepare encryption for bridge rooms - bridges require encrypted messages
-    const room = client.getRoom(roomId);
-    const hasEncryption = room?.hasEncryptionStateEvent();
+    // Wait for room to be available and ideally have encryption state
+    const { room, hasEncryption } = await waitForRoomWithEncryption(roomId);
     console.log(`[Matrix] Room encryption state: hasEncryptionStateEvent=${hasEncryption}, room=${room ? 'exists' : 'null'}`);
 
     // For bridge rooms, we MUST encrypt - the bridge config has require: true
@@ -105,9 +193,18 @@ export function useBridgeBase({
     if (room) {
       try {
         console.log(`[Matrix] Preparing encryption for room ${roomId}...`);
-        await ensureRoomCryptoRegistered(room);
 
-        const members = room.getJoinedMembers();
+        // If room doesn't have encryption state, force register it with crypto
+        if (!hasEncryption) {
+          console.log(`[Matrix] Room lacks encryption state, force registering with crypto...`);
+          await forceRegisterRoomCrypto(room, roomId);
+        } else {
+          await ensureRoomCryptoRegistered(room);
+        }
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const typedRoom = room as any;
+        const members = typedRoom.getJoinedMembers?.() || [];
         const memberIds = members.map((m: { userId: string }) => m.userId);
         console.log(`[Matrix] Downloading device keys for ${memberIds.length} members...`);
         await crypto.getUserDeviceInfo(memberIds, true);
@@ -466,7 +563,7 @@ export function useBridgeBase({
     }
 
     return responsePromise;
-  }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk, reconnect]);
+  }, [client, bridge, botUserId, getOrCreateDMRoom, ensureRoomCryptoRegistered, loadSdk, reconnect, waitForRoomWithEncryption, forceRegisterRoomCrypto]);
 
   // Refresh status for this bridge by asking the bridge bot directly
   // This is more reliable than checking room state, which only shows rooms exist
