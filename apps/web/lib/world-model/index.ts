@@ -94,3 +94,54 @@ export type {
   MessageAttachment,
   MessageContent,
 } from './normalizers';
+
+// Inference (Phase 3)
+export {
+  // Entity extraction
+  EntityExtractor,
+  entityExtractor,
+  extractEntities,
+  // Obligation detection
+  ObligationDetector,
+  obligationDetector,
+  detectOpenLoops,
+  detectCommitments,
+  extractDueDate,
+  detectUrgency,
+  // Intent classification
+  IntentClassifier,
+  intentClassifier,
+  classifyIntent,
+  extractSlots,
+  getSupportedActions,
+  detectIntent,
+  // Grounding (coreference)
+  GroundingResolver,
+  groundingResolver,
+  resolveGrounding,
+  // Rules engine
+  RuleEngine,
+  ruleEngine,
+  applyRules,
+  extractTimeExpressions,
+  parseRelativeTime,
+  extractCommitmentPhrases,
+  hasCommitmentLanguage,
+  hasTimeExpressions,
+  hasSchedulingIntent,
+  extractMeetingTime,
+  // Unified inference pipeline
+  runInference,
+  runLightInference,
+  hasSchedulingContent,
+} from './inference';
+export type {
+  InferenceResult,
+  ConversationContext,
+  FullInferenceResult,
+  TimePattern,
+  TimeExpression,
+  CommitmentPattern,
+  CommitmentPhrase,
+  RuleExtractionResult,
+} from './inference';
