@@ -393,7 +393,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [to, setTo] = useState('')
   const [cc, setCc] = useState('')
   const [bcc, setBcc] = useState('')
-  const [showCcBcc, setShowCcBcc] = useState(false)
+  const [showCcBcc, setShowCcBcc] = useState<false | 'cc' | 'bcc' | 'both'>(false)
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
@@ -594,61 +594,110 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
 
               {/* Form */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                {/* To field */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider">
-                      {t('email.compose.to')}
-                    </label>
-                    {!showCcBcc && (
-                      <button
-                        type="button"
-                        onClick={() => setShowCcBcc(true)}
-                        className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
-                      >
-                        {t('email.compose.ccBcc')}
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    ref={toInputRef}
-                    type="email"
-                    value={to}
-                    onChange={(e) => setTo(e.target.value)}
-                    placeholder={t('email.compose.recipientPlaceholder')}
-                    className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
-                  />
-                </div>
+                {/* Recipients Section - Unified TO/CC/BCC */}
+                <div className="space-y-0">
+                  {/* TO field with inline CC/BCC toggles */}
+                  <div className="relative">
+                    <div className="flex items-center gap-2 rounded-t-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] focus-within:border-teal-500 dark:focus-within:border-teal-500/50 focus-within:ring-1 focus-within:ring-teal-500/20 transition-all overflow-hidden">
+                      <span className="pl-4 text-xs font-medium text-gray-400 dark:text-white/30 uppercase tracking-wider shrink-0 select-none">
+                        {t('email.compose.to')}
+                      </span>
+                      <input
+                        ref={toInputRef}
+                        type="email"
+                        value={to}
+                        onChange={(e) => setTo(e.target.value)}
+                        placeholder={t('email.compose.recipientPlaceholder')}
+                        className="flex-1 py-2.5 pr-2 bg-transparent text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none"
+                      />
+                      {/* Inline CC/BCC toggles */}
+                      <div className="flex items-center gap-0.5 pr-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowCcBcc(prev => prev === 'cc' || prev === 'both' ? (prev === 'both' ? 'bcc' : false) : (prev === 'bcc' ? 'both' : 'cc'))}
+                          className={cn(
+                            "px-2 py-1 text-[10px] font-medium uppercase tracking-wider rounded transition-all",
+                            (showCcBcc === 'cc' || showCcBcc === 'both')
+                              ? "bg-teal-500/15 text-teal-600 dark:text-teal-400"
+                              : "text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
+                          )}
+                        >
+                          Cc
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowCcBcc(prev => prev === 'bcc' || prev === 'both' ? (prev === 'both' ? 'cc' : false) : (prev === 'cc' ? 'both' : 'bcc'))}
+                          className={cn(
+                            "px-2 py-1 text-[10px] font-medium uppercase tracking-wider rounded transition-all",
+                            (showCcBcc === 'bcc' || showCcBcc === 'both')
+                              ? "bg-teal-500/15 text-teal-600 dark:text-teal-400"
+                              : "text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
+                          )}
+                        >
+                          Bcc
+                        </button>
+                      </div>
+                    </div>
 
-                {/* CC/BCC fields - collapsible */}
-                {showCcBcc && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                        {t('email.compose.cc')}
-                      </label>
-                      <input
-                        type="email"
-                        value={cc}
-                        onChange={(e) => setCc(e.target.value)}
-                        placeholder={t('email.compose.ccPlaceholder')}
-                        className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                        {t('email.compose.bcc')}
-                      </label>
-                      <input
-                        type="email"
-                        value={bcc}
-                        onChange={(e) => setBcc(e.target.value)}
-                        placeholder={t('email.compose.bccPlaceholder')}
-                        className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
-                      />
-                    </div>
-                  </>
-                )}
+                    {/* Expandable CC field */}
+                    <AnimatePresence>
+                      {(showCcBcc === 'cc' || showCcBcc === 'both') && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.15, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="flex items-center gap-2 border-x border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02]">
+                            <span className="pl-4 text-xs font-medium text-gray-400 dark:text-white/30 uppercase tracking-wider shrink-0 select-none">
+                              {t('email.compose.cc')}
+                            </span>
+                            <input
+                              type="email"
+                              value={cc}
+                              onChange={(e) => setCc(e.target.value)}
+                              placeholder={t('email.compose.ccPlaceholder')}
+                              className="flex-1 py-2 pr-4 bg-transparent text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none text-sm"
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Expandable BCC field */}
+                    <AnimatePresence>
+                      {(showCcBcc === 'bcc' || showCcBcc === 'both') && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.15, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="flex items-center gap-2 border-x border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02]">
+                            <span className="pl-4 text-xs font-medium text-gray-400 dark:text-white/30 uppercase tracking-wider shrink-0 select-none">
+                              {t('email.compose.bcc')}
+                            </span>
+                            <input
+                              type="email"
+                              value={bcc}
+                              onChange={(e) => setBcc(e.target.value)}
+                              placeholder={t('email.compose.bccPlaceholder')}
+                              className="flex-1 py-2 pr-4 bg-transparent text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none text-sm"
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Bottom border connector */}
+                    <div className={cn(
+                      "h-px transition-colors",
+                      showCcBcc ? "bg-gray-200 dark:bg-white/10" : "bg-transparent"
+                    )} />
+                  </div>
+                </div>
 
                 {/* Subject field */}
                 <div>
