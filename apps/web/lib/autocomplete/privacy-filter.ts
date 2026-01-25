@@ -68,13 +68,14 @@ export interface RecipientRedactionResult {
  * Each pattern is designed to minimize false positives while catching common formats.
  */
 export const PII_PATTERNS: Record<PIIType, RegExp> = {
-  // Email addresses: standard format with common TLDs
-  email: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+  // Email addresses: stricter format - no consecutive dots, no dot after @
+  email: /\b[A-Za-z0-9](?:[A-Za-z0-9._%-]*[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}\b/g,
 
   // Phone numbers: various formats including international
   // Matches: (123) 456-7890, 123-456-7890, +1-123-456-7890, +44 20 7946 0958
+  // Area code is required to avoid matching incomplete 7-digit numbers
   phone:
-    /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}\b|\b\+\d{1,3}[-.\s]?\d{1,4}[-.\s]?\d{1,4}[-.\s]?\d{1,9}\b/g,
+    /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b|\b\+\d{1,3}[-.\s]?\d{1,4}[-.\s]?\d{1,4}[-.\s]?\d{1,9}\b/g,
 
   // Social Security Numbers: XXX-XX-XXXX or XXXXXXXXX
   ssn: /\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/g,
@@ -308,13 +309,26 @@ export function detectPII(text: string): PIIDetectionResult {
 function isValidPIIMatch(type: PIIType, match: string): boolean {
   switch (type) {
     case 'ssn': {
-      // Validate SSN format: not all same digits, not sequential
+      // Validate SSN format according to SSA rules
       const digits = match.replace(/[-\s]/g, '');
       if (digits.length !== 9) return false;
       if (/^(\d)\1{8}$/.test(digits)) return false; // All same digit
       if (digits === '123456789') return false; // Sequential
-      // Valid SSN first digit cannot be 9
-      if (digits.startsWith('9')) return false;
+
+      // Extract area, group, and serial numbers
+      const area = parseInt(digits.substring(0, 3), 10);
+      const group = parseInt(digits.substring(3, 5), 10);
+      const serial = parseInt(digits.substring(5, 9), 10);
+
+      // Area number cannot be 000, 666, or 900-999
+      if (area === 0 || area === 666 || area >= 900) return false;
+
+      // Group number cannot be 00
+      if (group === 0) return false;
+
+      // Serial number cannot be 0000
+      if (serial === 0) return false;
+
       return true;
     }
 
@@ -447,6 +461,7 @@ export function redactPII(text: string): RedactionResult {
 /**
  * Redacts PII from a CompositionContext.
  * Creates a sanitized copy of the context with PII removed from draft text.
+ * Note: Recipient IDs are NOT redacted to preserve lookup capability.
  *
  * @param context - The composition context to redact
  * @returns The redacted context and list of redacted field types
@@ -460,19 +475,23 @@ export function redactCompositionContext(
   const draftRedaction = redactPII(context.draftText);
   redactedFields.push(...draftRedaction.redactedFields);
 
+  // Detect PII in recipient IDs but do NOT redact them
+  // Recipient IDs are used as keys for lookups in the recipients map,
+  // so redacting them would break downstream code that needs to look up recipients.
+  // Instead, we just detect and report that PII is present.
+  for (const id of context.recipientSet) {
+    const idDetection = detectPII(id);
+    if (idDetection.hasPII) {
+      redactedFields.push(...idDetection.detectedTypes);
+    }
+  }
+
   // Create a sanitized copy of the context
+  // Keep recipient IDs unchanged to preserve lookup capability
   const redactedContext: CompositionContext = {
     ...context,
     draftText: draftRedaction.text,
-    // Redact recipient IDs that might be email addresses
-    recipientSet: context.recipientSet.map((id) => {
-      const idRedaction = redactPII(id);
-      if (idRedaction.redactedFields.length > 0) {
-        redactedFields.push(...idRedaction.redactedFields);
-        return idRedaction.text;
-      }
-      return id;
-    }),
+    recipientSet: context.recipientSet,
   };
 
   return {

@@ -168,8 +168,25 @@ export function generateRequestId(): string {
 export async function computeSpecHash(
   spec: Omit<GenerationSpec, 'specHash'>
 ): Promise<string> {
-  // Create a deterministic string representation
-  const content = JSON.stringify(spec, Object.keys(spec).sort());
+  // Create a deterministic string representation with deeply sorted keys
+  function sortObjectKeys(obj: unknown): unknown {
+    if (Array.isArray(obj)) {
+      return obj.map(sortObjectKeys);
+    }
+    if (obj !== null && typeof obj === 'object') {
+      const sorted: Record<string, unknown> = {};
+      Object.keys(obj as Record<string, unknown>)
+        .sort()
+        .forEach((key) => {
+          sorted[key] = sortObjectKeys((obj as Record<string, unknown>)[key]);
+        });
+      return sorted;
+    }
+    return obj;
+  }
+
+  const sortedSpec = sortObjectKeys(spec);
+  const content = JSON.stringify(sortedSpec);
   const encoder = new TextEncoder();
   const data = encoder.encode(content);
 
@@ -515,8 +532,13 @@ function summarizeRecipientContext(
 
 /**
  * Gets the most common value in an array.
+ * @throws Error if the array is empty
  */
 function getMostCommon<T>(arr: T[]): T {
+  if (arr.length === 0) {
+    throw new Error('getMostCommon: cannot get most common value of an empty array');
+  }
+
   const counts = new Map<T, number>();
   for (const item of arr) {
     counts.set(item, (counts.get(item) ?? 0) + 1);
