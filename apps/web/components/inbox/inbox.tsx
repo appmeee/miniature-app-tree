@@ -728,18 +728,14 @@ export const Inbox = React.memo(function Inbox({
           }
         }
         // If no contact found but there's a bridge bot, this is a bridge management room
-        // Use the bot's display name (e.g., "LinkedIn bridge bot")
+        // Use the bot's userId directly (e.g., "@linkedinbot:appmeee.com")
         if (!contactMemberId && bridgeBotMember) {
           const botName = bridgeBotMember.name || bridgeBotMember.rawDisplayName
           if (botName && isValidDisplayName(botName)) {
             contactDisplayName = botName
           } else {
-            // Extract bridge type from bot user ID (e.g., @linkedinbot:server -> LinkedIn bridge bot)
-            const botMatch = bridgeBotMember.userId.match(/@([a-z]+)bot:/i)
-            if (botMatch) {
-              const bridgeName = botMatch[1].charAt(0).toUpperCase() + botMatch[1].slice(1)
-              contactDisplayName = `${bridgeName} bridge bot`
-            }
+            // Use the raw userId (e.g., @linkedinbot:appmeee.com)
+            contactDisplayName = bridgeBotMember.userId
           }
         }
       } catch {
