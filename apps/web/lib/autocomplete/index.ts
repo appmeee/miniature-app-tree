@@ -72,3 +72,78 @@ export type {
   PolicyViolation,
   MergedPolicy,
 } from './policy-engine';
+
+// =============================================================================
+// REQUEST CONTROLLER
+// =============================================================================
+
+export {
+  RequestController,
+  RegenerationController,
+  RequestQueue,
+  requestController,
+  createRequestController,
+  createRegenerationController,
+  createRequestQueue,
+  isResponseStale,
+  computeQuickSpecHash,
+} from './request-controller';
+
+export type {
+  RequestControllerConfig,
+  RequestHandle,
+  PendingRequest,
+  DismissalReason,
+  LLMResponse,
+  LLMResponseMeta,
+  CompletionCandidate,
+} from './request-controller';
+
+// =============================================================================
+// OUTPUT VALIDATOR
+// =============================================================================
+
+export {
+  OutputValidator,
+  outputValidator,
+  validateLLMOutput,
+  scanForForbidden,
+  scanForElements,
+  checkLengthConstraints,
+  detectPIILeak,
+  detectUnverifiedClaims,
+  ERROR_SEVERITY,
+} from './validator';
+
+export type {
+  ValidationResult,
+  ValidationError,
+  ValidationWarning,
+  ValidatedCandidate,
+  ValidatedMetadata,
+  CompletionCandidateWithLLMReported,
+  ErrorCode,
+  ErrorSeverity,
+} from './validator';
+
+// =============================================================================
+// LLM CLIENT
+// =============================================================================
+
+export {
+  LLMClient,
+  llmClient,
+  createLLMClient,
+  buildPrompt,
+  parseResponse,
+} from './llm-client';
+
+export type {
+  LLMClientConfig,
+  GenerationOptions,
+  RiskFlag,
+  Assumption,
+  ActionType,
+  ActionProposal,
+  PartialResponse,
+} from './llm-client';
