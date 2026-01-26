@@ -636,6 +636,51 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     return body.trim()
   }, [body])
 
+  // Check if signature contains HTML tags
+  const signatureHasHtml = useCallback((content: string): boolean => {
+    return /<[a-z][\s\S]*>/i.test(content)
+  }, [])
+
+  // Generate HTML body for emails with HTML signatures
+  const generateHtmlBody = useCallback(() => {
+    if (!selectedSignature || !signatureHasHtml(selectedSignature.content)) {
+      return undefined // No HTML needed
+    }
+
+    const SIGNATURE_SEPARATOR = '\n\n--\n'
+    const plainBody = body.trim()
+
+    // Split body from signature in plain text
+    let bodyWithoutSignature = plainBody
+    if (selectedSignature.content && plainBody.endsWith(selectedSignature.content)) {
+      const signatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
+      if (plainBody.endsWith(signatureBlock)) {
+        bodyWithoutSignature = plainBody.slice(0, -signatureBlock.length).trim()
+      }
+    }
+
+    // Convert plain text body to HTML (preserve line breaks)
+    const htmlContent = bodyWithoutSignature
+      .split('\n\n')
+      .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+      .join('')
+
+    // Combine with HTML signature
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: #333;">
+${htmlContent}
+<br>
+<div style="border-top: 1px solid #e5e5e5; padding-top: 16px; margin-top: 16px;">
+${selectedSignature.content}
+</div>
+</body>
+</html>`
+  }, [body, selectedSignature, signatureHasHtml])
+
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim() || isSending) return
 
@@ -677,6 +722,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
         bcc: bccValidation.valid.length > 0 ? bccValidation.valid.join(', ') : undefined,
         subject: subject.trim(),
         body: getBodyWithSignature(),
+        htmlBody: generateHtmlBody(),
         platform: 'gmail', // Default to Gmail for now
         signatureId: selectedSignature?.id,
       })
