@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "サインインすることで、当社の",
+      "and": "および"
     }
+  },
+  "notifications": {
+    "markAllRead": "すべて既読にする",
+    "empty": "すべて確認済み！",
+    "emptySubtitle": "新しい通知はありません",
+    "settings": "通知設定"
   },
   "inbox": {
     "title": "受信トレイ",
@@ -776,6 +782,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "ツールバーを使用して署名をフォーマットします。動的コンテンツには {name}、{title}、{company} などの変数を挿入してください。",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",
@@ -1958,7 +1965,9 @@
       "discardDraft": "下書きを破棄",
       "scheduleSend": "送信をスケジュール",
       "sendEmail": "メールを送信",
-      "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。"
+      "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。",
+      "invalidEmails": "無効なメール: {{emails}}",
+      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください"
     },
     "signature": {
       "title": "Signature",
@@ -2373,8 +2382,11 @@
       "secondContact": "Second Contact",
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
-      "noContactsWithEmail": "No contacts with email found",
-      "unknown": "Unknown",
+      "noContactsWithEmail": "メールアドレスのある連絡先が見つかりません",
+      "noMatchingContacts": "一致する連絡先がありません",
+      "typeEmailDirectly": "完全なメールアドレスを入力して直接使用できます",
+      "useEmail": "このメールを使用",
+      "unknown": "不明",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",
       "tone": "Tone",

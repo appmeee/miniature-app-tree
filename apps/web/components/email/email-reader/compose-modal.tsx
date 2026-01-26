@@ -77,6 +77,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true) // Start as loading
   const hasAutoSelected = useRef(false)
+  const hasFetched = useRef(false)
 
   // Stable refs for callbacks to avoid stale closures
   const onSelectRef = useRef(onSelect)
@@ -84,6 +85,10 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
 
   // Fetch signatures on mount only
   useEffect(() => {
+    // Prevent double-fetch in StrictMode
+    if (hasFetched.current) return
+    hasFetched.current = true
+
     let isMounted = true
     const controller = new AbortController()
 
@@ -102,7 +107,10 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
             hasAutoSelected.current = true
             const defaultSig = fetchedSignatures.find((s: Signature) => s.isDefault)
             if (defaultSig) {
-              onSelectRef.current(defaultSig)
+              // Use setTimeout to ensure state update happens after render
+              setTimeout(() => {
+                onSelectRef.current(defaultSig)
+              }, 0)
             }
           }
         }
@@ -427,6 +435,31 @@ function SanitizedHtml({ html, className }: { html: string; className?: string }
 // MAIN COMPOSE MODAL COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Email validation helper
+function isValidEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email.trim())
+}
+
+// Parse and validate comma-separated emails
+function parseAndValidateEmails(input: string): { valid: string[]; invalid: string[] } {
+  if (!input.trim()) return { valid: [], invalid: [] }
+
+  const emails = input.split(',').map(e => e.trim()).filter(e => e.length > 0)
+  const valid: string[] = []
+  const invalid: string[] = []
+
+  emails.forEach(email => {
+    if (isValidEmail(email)) {
+      valid.push(email)
+    } else {
+      invalid.push(email)
+    }
+  })
+
+  return { valid, invalid }
+}
+
 export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const { t } = useTranslation()
   const [to, setTo] = useState('')
@@ -441,6 +474,11 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [showTemplates, setShowTemplates] = useState(false)
   const toInputRef = useRef<HTMLInputElement>(null)
 
+  // Email validation state
+  const [toError, setToError] = useState<string | null>(null)
+  const [ccError, setCcError] = useState<string | null>(null)
+  const [bccError, setBccError] = useState<string | null>(null)
+
   // New feature states
   const [scheduledAt, setScheduledAt] = useState<Date | null>(null)
   const [reminderAt, setReminderAt] = useState<Date | null>(null)
@@ -449,19 +487,50 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [isScheduling, setIsScheduling] = useState(false)
   const [gmailChannelId, setGmailChannelId] = useState<string | null>(null)
 
+  // Validate email fields on blur
+  const validateToField = useCallback(() => {
+    if (!to.trim()) {
+      setToError(null)
+      return
+    }
+    const { invalid } = parseAndValidateEmails(to)
+    if (invalid.length > 0) {
+      setToError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+    } else {
+      setToError(null)
+    }
+  }, [to, t])
+
+  const validateCcField = useCallback(() => {
+    if (!cc.trim()) {
+      setCcError(null)
+      return
+    }
+    const { invalid } = parseAndValidateEmails(cc)
+    if (invalid.length > 0) {
+      setCcError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+    } else {
+      setCcError(null)
+    }
+  }, [cc, t])
+
+  const validateBccField = useCallback(() => {
+    if (!bcc.trim()) {
+      setBccError(null)
+      return
+    }
+    const { invalid } = parseAndValidateEmails(bcc)
+    if (invalid.length > 0) {
+      setBccError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+    } else {
+      setBccError(null)
+    }
+  }, [bcc, t])
+
   // Parse recipient emails for Smart Send Time
   const recipientEmails = useMemo(() => {
-    const emails: string[] = []
-    if (to.trim()) {
-      // Simple email parsing - handles comma-separated emails
-      to.split(',').forEach(email => {
-        const trimmed = email.trim()
-        if (trimmed.includes('@')) {
-          emails.push(trimmed)
-        }
-      })
-    }
-    return emails
+    const { valid } = parseAndValidateEmails(to)
+    return valid
   }, [to])
 
   // Auto-focus the To field on mount
@@ -512,14 +581,42 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim() || isSending) return
 
+    // Validate all email fields before sending
+    const toValidation = parseAndValidateEmails(to)
+    const ccValidation = parseAndValidateEmails(cc)
+    const bccValidation = parseAndValidateEmails(bcc)
+
+    // Check for invalid emails
+    if (toValidation.invalid.length > 0) {
+      setToError(t('email.compose.invalidEmails', { emails: toValidation.invalid.join(', ') }))
+      return
+    }
+    if (ccValidation.invalid.length > 0) {
+      setCcError(t('email.compose.invalidEmails', { emails: ccValidation.invalid.join(', ') }))
+      return
+    }
+    if (bccValidation.invalid.length > 0) {
+      setBccError(t('email.compose.invalidEmails', { emails: bccValidation.invalid.join(', ') }))
+      return
+    }
+
+    // Check that we have at least one valid recipient
+    if (toValidation.valid.length === 0) {
+      setToError(t('email.compose.noValidRecipients'))
+      return
+    }
+
     setError(null)
+    setToError(null)
+    setCcError(null)
+    setBccError(null)
     setIsSending(true)
 
     try {
       const result = await onSend({
-        to: to.trim(),
-        cc: cc.trim() || undefined,
-        bcc: bcc.trim() || undefined,
+        to: toValidation.valid.join(', '),
+        cc: ccValidation.valid.length > 0 ? ccValidation.valid.join(', ') : undefined,
+        bcc: bccValidation.valid.length > 0 ? bccValidation.valid.join(', ') : undefined,
         subject: subject.trim(),
         body: getBodyWithSignature(),
         platform: 'gmail', // Default to Gmail for now
@@ -683,12 +780,24 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                   </div>
                   <input
                     ref={toInputRef}
-                    type="email"
+                    type="text"
                     value={to}
-                    onChange={(e) => setTo(e.target.value)}
+                    onChange={(e) => {
+                      setTo(e.target.value)
+                      if (toError) setToError(null) // Clear error on change
+                    }}
+                    onBlur={validateToField}
                     placeholder={t('email.compose.recipientPlaceholder')}
-                    className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
+                    className={cn(
+                      "w-full px-4 py-2.5 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors",
+                      toError
+                        ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
+                        : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                    )}
                   />
+                  {toError && (
+                    <p className="mt-1 text-xs text-red-500 dark:text-red-400">{toError}</p>
+                  )}
                 </div>
 
                 {/* CC/BCC Fields - Compact Side-by-Side */}
@@ -701,44 +810,76 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                       transition={{ duration: 0.2, ease: 'easeOut' }}
                       className="overflow-hidden"
                     >
-                      <div className="flex gap-3">
-                        {/* CC Field */}
-                        <div className="flex-1 min-w-0">
-                          <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
-                            {t('email.compose.cc')}
-                          </label>
-                          <input
-                            type="email"
-                            value={cc}
-                            onChange={(e) => setCc(e.target.value)}
-                            placeholder={t('email.compose.ccPlaceholder')}
-                            className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors text-sm"
-                          />
+                      <div className="space-y-2">
+                        <div className="flex gap-3">
+                          {/* CC Field */}
+                          <div className="flex-1 min-w-0">
+                            <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
+                              {t('email.compose.cc')}
+                            </label>
+                            <input
+                              type="text"
+                              value={cc}
+                              onChange={(e) => {
+                                setCc(e.target.value)
+                                if (ccError) setCcError(null)
+                              }}
+                              onBlur={validateCcField}
+                              placeholder={t('email.compose.ccPlaceholder')}
+                              className={cn(
+                                "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
+                                ccError
+                                  ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
+                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                              )}
+                            />
+                          </div>
+                          {/* BCC Field */}
+                          <div className="flex-1 min-w-0">
+                            <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
+                              {t('email.compose.bcc')}
+                            </label>
+                            <input
+                              type="text"
+                              value={bcc}
+                              onChange={(e) => {
+                                setBcc(e.target.value)
+                                if (bccError) setBccError(null)
+                              }}
+                              onBlur={validateBccField}
+                              placeholder={t('email.compose.bccPlaceholder')}
+                              className={cn(
+                                "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
+                                bccError
+                                  ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
+                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                              )}
+                            />
+                          </div>
+                          {/* Close button */}
+                          <button
+                            type="button"
+                            onClick={() => setShowCcBcc(false)}
+                            className="self-end mb-0.5 p-2 text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/50 transition-colors"
+                            title="Hide Cc/Bcc"
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
                         </div>
-                        {/* BCC Field */}
-                        <div className="flex-1 min-w-0">
-                          <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
-                            {t('email.compose.bcc')}
-                          </label>
-                          <input
-                            type="email"
-                            value={bcc}
-                            onChange={(e) => setBcc(e.target.value)}
-                            placeholder={t('email.compose.bccPlaceholder')}
-                            className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors text-sm"
-                          />
-                        </div>
-                        {/* Close button */}
-                        <button
-                          type="button"
-                          onClick={() => setShowCcBcc(false)}
-                          className="self-end mb-0.5 p-2 text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/50 transition-colors"
-                          title="Hide Cc/Bcc"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
+                        {/* Error messages for CC/BCC */}
+                        {(ccError || bccError) && (
+                          <div className="flex gap-3">
+                            <div className="flex-1 min-w-0">
+                              {ccError && <p className="text-xs text-red-500 dark:text-red-400">{ccError}</p>}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              {bccError && <p className="text-xs text-red-500 dark:text-red-400">{bccError}</p>}
+                            </div>
+                            <div className="w-10" /> {/* Spacer for close button */}
+                          </div>
+                        )}
                       </div>
                     </motion.div>
                   )}
@@ -924,7 +1065,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                           <span>{t('email.compose.later')}</span>
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-80 p-0">
+                      <PopoverContent align="end" className="w-80 p-0 z-[10000]">
                         <div className="p-2">
                           <SendLaterPicker
                             onSelect={handleScheduleSend}
