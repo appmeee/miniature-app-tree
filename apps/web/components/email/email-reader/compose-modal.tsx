@@ -78,33 +78,51 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
   const [isLoading, setIsLoading] = useState(true) // Start as loading
   const hasAutoSelected = useRef(false)
 
-  // Fetch signatures on mount
+  // Stable refs for callbacks to avoid stale closures
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
+
+  // Fetch signatures on mount only
   useEffect(() => {
+    let isMounted = true
+    const controller = new AbortController()
+
     async function fetchSignatures() {
       try {
-        const response = await fetch('/api/settings/signatures')
-        if (response.ok) {
+        const response = await fetch('/api/settings/signatures', {
+          signal: controller.signal,
+        })
+        if (response.ok && isMounted) {
           const data = await response.json()
           const fetchedSignatures = data.signatures || []
           setSignatures(fetchedSignatures)
 
-          // Auto-select default signature only once, if none selected
-          if (!hasAutoSelected.current && !selectedId && fetchedSignatures.length > 0) {
+          // Auto-select default signature only once
+          if (!hasAutoSelected.current && fetchedSignatures.length > 0) {
             hasAutoSelected.current = true
             const defaultSig = fetchedSignatures.find((s: Signature) => s.isDefault)
             if (defaultSig) {
-              onSelect(defaultSig)
+              onSelectRef.current(defaultSig)
             }
           }
         }
       } catch (error) {
-        console.error('Failed to fetch signatures:', error)
+        if (error instanceof Error && error.name !== 'AbortError') {
+          console.error('Failed to fetch signatures:', error)
+        }
       } finally {
-        setIsLoading(false)
+        if (isMounted) {
+          setIsLoading(false)
+        }
       }
     }
     fetchSignatures()
-  }, [onSelect, selectedId])
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, []) // Only run on mount
 
   const selectedSignature = signatures.find(s => s.id === selectedId)
 
@@ -192,29 +210,47 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null)
   const [variableValues, setVariableValues] = useState<Record<string, string>>({})
 
-  // Fetch templates on mount
+  // Fetch templates when search or category changes
   useEffect(() => {
+    let isMounted = true
+    const controller = new AbortController()
+
     async function fetchTemplates() {
       try {
         const params = new URLSearchParams()
         if (search) params.set('search', search)
         if (activeCategory !== 'all') params.set('category', activeCategory)
 
-        const response = await fetch(`/api/templates?${params}`)
+        const response = await fetch(`/api/templates?${params}`, {
+          signal: controller.signal,
+        })
         if (!response.ok) throw new Error('Failed to fetch templates')
 
         const data = await response.json()
-        setTemplates(data.templates || [])
-        setCategories(data.categories || [])
+        if (isMounted) {
+          setTemplates(data.templates || [])
+          setCategories(data.categories || [])
+        }
       } catch (err) {
-        console.error('Failed to fetch templates:', err)
-        setError(t('email.templates.failedToLoad'))
+        if (err instanceof Error && err.name !== 'AbortError') {
+          console.error('Failed to fetch templates:', err)
+          if (isMounted) {
+            setError(t('email.templates.failedToLoad'))
+          }
+        }
       } finally {
-        setIsLoading(false)
+        if (isMounted) {
+          setIsLoading(false)
+        }
       }
     }
     fetchTemplates()
-  }, [search, activeCategory])
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, [search, activeCategory, t])
 
   // Initialize variable values when template is selected
   useEffect(() => {
@@ -435,14 +471,27 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
 
   // Fetch Gmail channel ID for scheduled messages
   useEffect(() => {
-    fetch('/api/integrations/gmail/status')
+    let isMounted = true
+    const controller = new AbortController()
+
+    fetch('/api/integrations/gmail/status', { signal: controller.signal })
       .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (data?.channelId) {
+        if (isMounted && data?.channelId) {
           setGmailChannelId(data.channelId)
         }
       })
-      .catch(() => {})
+      .catch((error) => {
+        // Ignore abort errors
+        if (error?.name !== 'AbortError') {
+          console.error('Failed to fetch Gmail status:', error)
+        }
+      })
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
   }, [])
 
   // Handle template selection
