@@ -1920,6 +1920,9 @@
           "emailLabel": "ईमेल:"
         }
       }
+    },
+    "footer": {
+      "copyright": "© {{year}} Vox Match, Corp. सर्वाधिकार सुरक्षित।"
     }
   },
   "email": {
