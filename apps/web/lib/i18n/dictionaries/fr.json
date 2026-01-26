@@ -1958,7 +1958,9 @@
       "discardDraft": "Supprimer le brouillon",
       "scheduleSend": "Planifier l'envoi",
       "sendEmail": "Envoyer l'e-mail",
-      "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail."
+      "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail.",
+      "invalidEmails": "E-mail(s) invalide(s) : {{emails}}",
+      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide"
     },
     "signature": {
       "title": "Signature",
@@ -2373,8 +2375,11 @@
       "secondContact": "Second Contact",
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
-      "noContactsWithEmail": "No contacts with email found",
-      "unknown": "Unknown",
+      "noContactsWithEmail": "Aucun contact avec email trouvé",
+      "noMatchingContacts": "Aucun contact correspondant",
+      "typeEmailDirectly": "Tapez une adresse email complète pour l'utiliser directement",
+      "useEmail": "Utiliser cet email",
+      "unknown": "Inconnu",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",
       "tone": "Tone",

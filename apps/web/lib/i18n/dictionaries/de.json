@@ -1957,7 +1957,9 @@
       "discardDraft": "Entwurf verwerfen",
       "scheduleSend": "Senden planen",
       "sendEmail": "E-Mail senden",
-      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail."
+      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail.",
+      "invalidEmails": "Ungültige E-Mail(s): {{emails}}",
+      "noValidRecipients": "Bitte geben Sie mindestens eine gültige E-Mail-Adresse ein"
     },
     "signature": {
       "title": "Signatur",
@@ -2373,6 +2375,9 @@
       "selectContact": "Kontakt auswählen",
       "searchContacts": "Kontakte suchen...",
       "noContactsWithEmail": "Keine Kontakte mit E-Mail gefunden",
+      "noMatchingContacts": "Keine passenden Kontakte",
+      "typeEmailDirectly": "Geben Sie eine vollständige E-Mail-Adresse ein, um sie direkt zu verwenden",
+      "useEmail": "Diese E-Mail verwenden",
       "unknown": "Unbekannt",
       "whyIntroducing": "Warum stellen Sie sie vor? (optional)",
       "whyIntroducingPlaceholder": "z.B. Sie arbeiten beide an KI-Tools und ich denke, sie könnten viel teilen...",

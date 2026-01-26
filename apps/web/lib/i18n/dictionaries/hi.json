@@ -1957,7 +1957,9 @@
       "discardDraft": "ड्राफ्ट त्यागें",
       "scheduleSend": "शेड्यूल करें",
       "sendEmail": "ईमेल भेजें",
-      "noEmailChannel": "कोई ईमेल चैनल कनेक्ट नहीं है। कृपया पहले Gmail कनेक्ट करें।"
+      "noEmailChannel": "कोई ईमेल चैनल कनेक्ट नहीं है। कृपया पहले Gmail कनेक्ट करें।",
+      "invalidEmails": "अमान्य ईमेल: {{emails}}",
+      "noValidRecipients": "कृपया कम से कम एक वैध ईमेल पता दर्ज करें"
     },
     "signature": {
       "title": "हस्ताक्षर",
@@ -2373,6 +2375,9 @@
       "selectContact": "संपर्क चुनें",
       "searchContacts": "संपर्क खोजें...",
       "noContactsWithEmail": "ईमेल वाले कोई संपर्क नहीं मिले",
+      "noMatchingContacts": "कोई मेल खाने वाला संपर्क नहीं",
+      "typeEmailDirectly": "सीधे उपयोग करने के लिए पूरा ईमेल पता टाइप करें",
+      "useEmail": "इस ईमेल का उपयोग करें",
       "unknown": "अज्ञात",
       "whyIntroducing": "आप उन्हें क्यों परिचय करा रहे हैं? (वैकल्पिक)",
       "whyIntroducingPlaceholder": "जैसे, दोनों AI टूल्स पर काम कर रहे हैं और मुझे लगता है कि उनके पास साझा करने के लिए बहुत कुछ होगा...",
