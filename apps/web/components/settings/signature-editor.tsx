@@ -342,7 +342,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
             <div className="space-y-2">
               <Label>{t('settings.signatures.applyToChannel')}</Label>
               <Select
-                value={formData.channelId || 'all'}
+                value={formData.channelId && formData.channelId.trim() ? formData.channelId : 'all'}
                 onValueChange={(value) =>
                   setFormData({ ...formData, channelId: value === 'all' ? null : value })
                 }
@@ -352,11 +352,13 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('settings.signatures.allChannelsGlobal')}</SelectItem>
-                  {channels.map((channel) => (
-                    <SelectItem key={channel.id} value={channel.id}>
-                      {channel.name}
-                    </SelectItem>
-                  ))}
+                  {channels
+                    .filter((channel) => channel.id && channel.id.trim())
+                    .map((channel) => (
+                      <SelectItem key={channel.id} value={channel.id}>
+                        {channel.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
