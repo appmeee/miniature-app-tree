@@ -112,9 +112,9 @@ const COLORS = [
   { name: 'Pink', value: '#db2777' },
 ]
 
-// Font families
+// Font families - use 'default' as value instead of empty string to avoid Radix Select error
 const FONTS = [
-  { name: 'Default', value: '' },
+  { name: 'Default', value: 'default' },
   { name: 'Sans Serif', value: 'Inter, ui-sans-serif, system-ui, sans-serif' },
   { name: 'Serif', value: 'Georgia, ui-serif, serif' },
   { name: 'Cursive', value: 'Brush Script MT, Segoe Script, cursive' },
@@ -193,7 +193,7 @@ function EditorToolbar({ editor, showVariables = true }: EditorToolbarProps) {
   }, [editor])
 
   const currentColor = editor.getAttributes('textStyle').color || 'inherit'
-  const currentFont = editor.getAttributes('textStyle').fontFamily || ''
+  const currentFont = editor.getAttributes('textStyle').fontFamily || 'default'
 
   return (
     <div className="flex flex-wrap items-center gap-0.5 p-1.5 border-b bg-muted/30">
@@ -201,7 +201,7 @@ function EditorToolbar({ editor, showVariables = true }: EditorToolbarProps) {
       <Select
         value={currentFont}
         onValueChange={(value) => {
-          if (value) {
+          if (value && value !== 'default') {
             editor.chain().focus().setFontFamily(value).run()
           } else {
             editor.chain().focus().unsetFontFamily().run()
