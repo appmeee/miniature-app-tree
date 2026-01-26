@@ -1921,6 +1921,9 @@
           "emailLabel": "E-mail :"
         }
       }
+    },
+    "footer": {
+      "copyright": "© {{year}} Vox Match, Corp. Tous droits réservés."
     }
   },
   "email": {

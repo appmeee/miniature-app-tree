@@ -1920,6 +1920,9 @@
           "emailLabel": "电子邮件："
         }
       }
+    },
+    "footer": {
+      "copyright": "© {{year}} Vox Match, Corp. 保留所有权利。"
     }
   },
   "email": {

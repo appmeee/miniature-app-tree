@@ -49,7 +49,7 @@ const nextConfig = {
                 drop_console: false,     // Keep console.log for debugging crypto issues
                 drop_debugger: true,     // Remove debugger statements
                 // pure_funcs disabled to keep logs
-                passes: 2,               // Multiple passes for better compression
+                passes: 1,               // Single pass (2 passes doubles build time)
               },
               mangle: {
                 safari10: true,

@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 
+// Skip static generation for all authenticated routes - requires auth, always fresh data
+export const dynamic = 'force-dynamic';
+
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
