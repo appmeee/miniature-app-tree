@@ -1529,11 +1529,397 @@
     "backToApp": "Zurück zu AppMeee",
     "privacy": {
       "title": "Datenschutzrichtlinie",
-      "lastUpdated": "Zuletzt aktualisiert: {{date}}"
+      "lastUpdated": "Zuletzt aktualisiert: {{date}}",
+      "sections": {
+        "introduction": {
+          "title": "1. Einleitung",
+          "content": "AppMeee, betrieben von Vox Match, Corp ('wir', 'unser' oder 'uns'), ist dem Schutz Ihrer Privatsphäre verpflichtet. Diese Datenschutzrichtlinie erläutert, wie wir Ihre Daten erfassen, verwenden, offenlegen und schützen, wenn Sie unsere einheitliche Messaging-Plattform nutzen. Durch die Nutzung von AppMeee stimmen Sie den in dieser Richtlinie beschriebenen Datenpraktiken zu."
+        },
+        "informationWeCollect": {
+          "title": "2. Von uns erfasste Informationen",
+          "accountInfo": {
+            "title": "Kontoinformationen",
+            "content": "Bei der Erstellung eines Kontos erfassen wir Ihre E-Mail-Adresse und Authentifizierungsdaten. Wenn Sie sich mit Google oder Discord anmelden, erhalten wir grundlegende Profilinformationen (Name, E-Mail, Profilbild) von diesen Diensten."
+          },
+          "connectedServices": {
+            "title": "Daten verbundener Dienste",
+            "content": "Um unsere einheitliche Posteingang-Funktion bereitzustellen, fordern wir Zugriff auf Ihre Messaging-Plattformen (Discord, Slack, Gmail, iMessage usw.) an. Wir erfassen:",
+            "items": {
+              "oauthTokens": "OAuth-Tokens (im Ruhezustand verschlüsselt)",
+              "contactInfo": "Kontaktinformationen von verbundenen Diensten",
+              "channelData": "Kanal-/Konversationsmitgliedschaftsdaten"
+            },
+            "important": "Wir speichern KEINE Nachrichteninhalte oder E-Mail-Texte auf unseren Servern. Nachrichten und E-Mails werden in Echtzeit von Ihren verbundenen Plattformen abgerufen und lokal auf Ihrem Gerät angezeigt. Ihre Unterhaltungen verbleiben auf den ursprünglichen Plattformen."
+          },
+          "serverLogs": {
+            "title": "Server-Protokolle und Analysen",
+            "content": "Standard-Server-Protokolle können IP-Adressen und Anfrage-Metadaten zu Sicherheitszwecken erfassen. Wir verwenden Analysedienste von Drittanbietern (wie Google Analytics) für anonymisierte Nutzungsstatistiken zur Verbesserung des Dienstes."
+          },
+          "imessageData": {
+            "title": "iMessage-Daten (Desktop-App)",
+            "content": "Wenn Sie unsere Desktop-Anwendung mit iMessage-Integration nutzen, greifen wir mit Ihrer ausdrücklichen Erlaubnis (Voller Festplattenzugriff) auf Ihre lokale Nachrichten-Datenbank zu. Diese Daten werden lokal verarbeitet und über unsere sichere Matrix-Bridge-Infrastruktur synchronisiert."
+          }
+        },
+        "googleApi": {
+          "title": "3. Google API-Dienste – Offenlegung zur eingeschränkten Nutzung",
+          "intro": "Die Nutzung und Übertragung von Informationen, die AppMeee von Google APIs erhält, entspricht der Google API Services User Data Policy, einschließlich der Anforderungen zur eingeschränkten Nutzung.",
+          "specifically": "Konkret gilt:",
+          "items": {
+            "onlyUse": "Wir verwenden Google-Nutzerdaten nur zur Bereitstellung und Verbesserung der von Ihnen angeforderten einheitlichen Posteingang-Funktionen",
+            "noTransfer": "Wir übertragen Google-Nutzerdaten nicht an Dritte, außer wenn dies für die Bereitstellung und Verbesserung nutzerseitiger Funktionen erforderlich ist, mit Ihrer Zustimmung oder aus rechtlichen/sicherheitsrelevanten Gründen",
+            "noAds": "Wir verwenden Google-Nutzerdaten nicht für Werbezwecke",
+            "noHumanRead": "Wir gestatten Menschen nicht, Ihre Google-Daten zu lesen, es sei denn, Sie erteilen Ihre ausdrückliche Zustimmung, es ist aus Sicherheitsgründen erforderlich, zur Einhaltung von Gesetzen oder die Daten werden für interne Abläufe aggregiert und anonymisiert"
+          },
+          "gmailAccess": "Wir fordern Zugriff zum Lesen Ihrer Gmail-Nachrichten und zum Senden von E-Mails in Ihrem Namen an, wenn Sie über AppMeee antworten. E-Mail-Inhalte und -Texte werden NICHT auf unseren Servern gespeichert – sie werden in Echtzeit abgerufen und lokal auf Ihrem Gerät angezeigt. Wir ändern oder löschen Ihre bestehenden E-Mails nicht."
+        },
+        "howWeUse": {
+          "title": "4. Wie wir Ihre Informationen verwenden",
+          "items": {
+            "provide": "Zur Bereitstellung, Wartung und Verbesserung unseres einheitlichen Messaging-Dienstes",
+            "fetch": "Zum Abrufen und Anzeigen von Nachrichten in Echtzeit von Ihren verbundenen Plattformen (Nachrichten werden nicht auf unseren Servern gespeichert)",
+            "ai": "Zur Generierung KI-gestützter intelligenter Antworten, wenn Sie dies ausdrücklich anfordern (Inhalte werden vorübergehend verarbeitet und nicht gespeichert)",
+            "notifications": "Zum Senden dienstbezogener Benachrichtigungen und Sicherheitswarnungen",
+            "security": "Zur Erkennung, Verhinderung und Behebung technischer Probleme und Sicherheitsbedrohungen",
+            "legal": "Zur Einhaltung rechtlicher Verpflichtungen und Durchsetzung unserer Nutzungsbedingungen"
+          }
+        },
+        "thirdParty": {
+          "title": "5. Drittanbieter-Datenverarbeiter",
+          "intro": "Wir verwenden folgende Kategorien von Drittanbieter-Dienstleistern zur Verarbeitung Ihrer Daten:",
+          "cloudInfra": {
+            "title": "Cloud-Infrastruktur",
+            "content": "Cloud-Hosting- und Datenbankanbieter für Datenspeicherung und -verarbeitung"
+          },
+          "aiServices": {
+            "title": "KI-Dienste",
+            "content": "Wenn Sie KI-Funktionen ausdrücklich nutzen, werden Nachrichteninhalte zur Verarbeitung an KI-Anbieter von Drittanbietern gesendet. Diese Daten werden vorübergehend verarbeitet und weder von uns noch vom KI-Anbieter über die Anfrage hinaus gespeichert."
+          },
+          "matrix": {
+            "title": "Matrix-Protokoll",
+            "content": "Selbst gehosteter Matrix Synapse-Server für sichere Nachrichtenübertragung mit Ende-zu-Ende-Verschlüsselung"
+          }
+        },
+        "dataSecurity": {
+          "title": "6. Datensicherheit",
+          "intro": "Wir implementieren umfassende Sicherheitsmaßnahmen zum Schutz Ihrer Daten:",
+          "items": {
+            "encryptionAtRest": "Alle gespeicherten Anmeldedaten sind verschlüsselt",
+            "encryptionInTransit": "Sichere Verbindungen für alle Netzwerkkommunikationen",
+            "e2e": "Matrix-Protokoll für sichere Nachrichtenübertragung",
+            "accessControls": "Rollenbasierter Zugriff nach dem Prinzip der geringsten Berechtigung",
+            "securityReviews": "Regelmäßige Sicherheitsbewertungen"
+          },
+          "labels": {
+            "encryptionAtRest": "Verschlüsselung im Ruhezustand:",
+            "encryptionInTransit": "Verschlüsselung während der Übertragung:",
+            "e2e": "Ende-zu-Ende-Verschlüsselung:",
+            "accessControls": "Zugriffskontrollen:",
+            "securityReviews": "Regelmäßige Sicherheitsüberprüfungen:"
+          }
+        },
+        "dataRetention": {
+          "title": "7. Datenspeicherung und -löschung",
+          "activeAccounts": "Wir speichern Ihre Kontoinformationen (E-Mail, Präferenzen, verbundene Dienst-Tokens) solange Ihr Konto aktiv ist.",
+          "accountDeletion": "Bei Anforderung der Kontolöschung werden wir Ihre personenbezogenen Daten innerhalb von 30 Tagen löschen, außer wenn wir diese aus rechtlichen oder regulatorischen Gründen aufbewahren müssen.",
+          "messageData": "Wir speichern Ihre Nachrichteninhalte nicht. Nachrichten werden in Echtzeit von Ihren verbundenen Plattformen abgerufen und lokal angezeigt. Wenn Sie einen Dienst trennen, widerrufen wir sofort die Zugriffs-Tokens.",
+          "labels": {
+            "activeAccounts": "Aktive Konten:",
+            "accountDeletion": "Kontolöschung:",
+            "messageData": "Nachrichtendaten:"
+          }
+        },
+        "dataSharing": {
+          "title": "8. Datenweitergabe und Offenlegung",
+          "intro": "Wir verkaufen, vermieten oder handeln nicht mit Ihren personenbezogenen Daten. Wir geben Daten nur unter folgenden Umständen weiter:",
+          "items": {
+            "consent": "Wenn Sie die Weitergabe ausdrücklich genehmigen",
+            "serviceProviders": "An Auftragsverarbeiter, die beim Betrieb unserer Plattform unter strengen Datenschutzvereinbarungen helfen",
+            "legal": "Wenn gesetzlich vorgeschrieben, durch Gerichtsbeschluss oder behördliche Anforderung",
+            "safety": "Zum Schutz der Rechte, Sicherheit und des Eigentums von Vox Match, Corp, unseren Nutzern oder der Öffentlichkeit",
+            "businessTransfers": "Im Zusammenhang mit einer Fusion, Übernahme oder einem Verkauf von Vermögenswerten (mit Benachrichtigung an Sie)"
+          },
+          "labels": {
+            "consent": "Mit Ihrer Zustimmung:",
+            "serviceProviders": "Dienstleister:",
+            "legal": "Rechtliche Einhaltung:",
+            "safety": "Sicherheit:",
+            "businessTransfers": "Unternehmensübertragungen:"
+          }
+        },
+        "internationalTransfers": {
+          "title": "9. Internationale Datenübertragungen",
+          "content": "Ihre Daten können in andere Länder als Ihr Wohnsitzland übertragen und dort verarbeitet werden, einschließlich der Vereinigten Staaten. Diese Länder haben möglicherweise andere Datenschutzgesetze. Bei internationalen Datenübertragungen implementieren wir geeignete Schutzmaßnahmen wie von der Europäischen Kommission genehmigte Standardvertragsklauseln."
+        },
+        "privacyRights": {
+          "title": "10. Ihre Datenschutzrechte",
+          "intro": "Je nach Ihrem Standort haben Sie möglicherweise folgende Rechte:",
+          "items": {
+            "access": "Kopie Ihrer personenbezogenen Daten anfordern",
+            "correction": "Korrektur unrichtiger Daten anfordern",
+            "deletion": "Löschung Ihrer Daten anfordern ('Recht auf Vergessenwerden')",
+            "portability": "Ihre Daten in einem strukturierten, maschinenlesbaren Format erhalten",
+            "restriction": "Einschränkung der Verarbeitung anfordern",
+            "objection": "Der Verarbeitung aufgrund berechtigter Interessen widersprechen",
+            "withdrawConsent": "Einwilligung jederzeit widerrufen, wenn die Verarbeitung auf Einwilligung basiert"
+          },
+          "labels": {
+            "access": "Auskunft:",
+            "correction": "Berichtigung:",
+            "deletion": "Löschung:",
+            "portability": "Datenübertragbarkeit:",
+            "restriction": "Einschränkung:",
+            "objection": "Widerspruch:",
+            "withdrawConsent": "Widerruf der Einwilligung:"
+          },
+          "contact": "Um diese Rechte auszuüben, kontaktieren Sie uns unter"
+        },
+        "ccpa": {
+          "title": "11. Datenschutzrechte für Kalifornien (CCPA)",
+          "intro": "Einwohner Kaliforniens haben nach dem California Consumer Privacy Act (CCPA) zusätzliche Rechte:",
+          "items": {
+            "rightToKnow": "Welche personenbezogenen Daten wir erheben und wie sie verwendet werden",
+            "rightToDelete": "Löschung Ihrer personenbezogenen Daten anfordern",
+            "rightToOptOut": "Wir verkaufen keine personenbezogenen Daten, aber Sie können der Datenweitergabe für Werbezwecke widersprechen",
+            "rightToNonDiscrimination": "Wir werden Sie nicht diskriminieren, wenn Sie Ihre Rechte ausüben"
+          },
+          "labels": {
+            "rightToKnow": "Recht auf Auskunft:",
+            "rightToDelete": "Recht auf Löschung:",
+            "rightToOptOut": "Recht auf Widerspruch:",
+            "rightToNonDiscrimination": "Recht auf Nichtdiskriminierung:"
+          },
+          "submitRequest": "Um einen CCPA-Antrag zu stellen, senden Sie eine E-Mail an {{email}} mit 'CCPA-Antrag' in der Betreffzeile."
+        },
+        "childrensPrivacy": {
+          "title": "12. Datenschutz für Kinder",
+          "content": "AppMeee ist nicht für Kinder unter 13 Jahren (oder 16 Jahren im Europäischen Wirtschaftsraum) oder unter dem Mindestalter in Ihrer Rechtsordnung bestimmt. Wir erheben wissentlich keine personenbezogenen Daten von Kindern unter diesen Altersgrenzen. Wenn Sie ein Elternteil oder Erziehungsberechtigter sind und glauben, dass Ihr Kind uns personenbezogene Daten bereitgestellt hat, kontaktieren Sie uns bitte unter {{email}} und wir werden diese Daten löschen."
+        },
+        "securityIncident": {
+          "title": "13. Reaktion auf Sicherheitsvorfälle",
+          "content": "Im Falle einer Datenschutzverletzung, die Ihre personenbezogenen Daten betrifft, werden wir betroffene Nutzer umgehend per E-Mail und über unseren Dienst benachrichtigen. Wir werden auch die zuständigen Aufsichtsbehörden gemäß geltendem Recht informieren."
+        },
+        "changesToPolicy": {
+          "title": "14. Änderungen dieser Richtlinie",
+          "content": "Wir können diese Datenschutzrichtlinie von Zeit zu Zeit aktualisieren. Wir werden Sie über wesentliche Änderungen informieren, indem wir die neue Richtlinie auf dieser Seite mit einem aktualisierten 'Zuletzt aktualisiert'-Datum veröffentlichen und gegebenenfalls per E-Mail. Ihre fortgesetzte Nutzung von AppMeee nach Änderungen stellt die Annahme der aktualisierten Richtlinie dar."
+        },
+        "contactUs": {
+          "title": "15. Kontakt",
+          "intro": "Wenn Sie Fragen, Bedenken oder Anfragen zu dieser Datenschutzrichtlinie oder unseren Datenpraktiken haben, kontaktieren Sie uns bitte:",
+          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "privacyEmail": "privacy@voxmatch.org",
+          "dpoEmail": "dpo@voxmatch.org",
+          "privacyLabel": "E-Mail:",
+          "dpoLabel": "Datenschutzanfragen:"
+        }
+      },
+      "footer": {
+        "copyright": "© {{year}} Vox Match, Corp (DBA AppMeee). Alle Rechte vorbehalten."
+      }
     },
     "terms": {
       "title": "Nutzungsbedingungen",
-      "lastUpdated": "Zuletzt aktualisiert: {{date}}"
+      "lastUpdated": "Zuletzt aktualisiert: {{date}}",
+      "importantNotice": "BITTE LESEN SIE DIESE BEDINGUNGEN SORGFÄLTIG. DURCH DIE NUTZUNG VON APPMEEE ERKLÄREN SIE SICH MIT DIESEN NUTZUNGSBEDINGUNGEN EINVERSTANDEN. DIESE BEDINGUNGEN ENTHALTEN EINE VERBINDLICHE SCHIEDSKLAUSEL UND EINEN SAMMELKLAGEVERZICHT (ABSCHNITT 15), DIE IHRE RECHTE BETREFFEN.",
+      "sections": {
+        "acceptance": {
+          "title": "1. Annahme der Bedingungen",
+          "content": "Durch den Zugriff auf oder die Nutzung von AppMeee (ein Dienst von Vox Match, Corp, 'Unternehmen', 'wir', 'uns' oder 'unser') stimmen Sie ('Nutzer', 'Sie' oder 'Ihr') diesen Nutzungsbedingungen ('Bedingungen'), unserer Datenschutzrichtlinie und allen geltenden Gesetzen und Vorschriften zu. Wenn Sie diesen Bedingungen nicht zustimmen, dürfen Sie unseren Dienst nicht nutzen. Wir behalten uns das Recht vor, diese Bedingungen jederzeit zu ändern, und Ihre fortgesetzte Nutzung stellt die Annahme etwaiger Änderungen dar."
+        },
+        "descriptionOfService": {
+          "title": "2. Beschreibung des Dienstes",
+          "content": "AppMeee ist eine einheitliche Messaging-Plattform, die Nachrichten von verschiedenen Kommunikationsdiensten einschließlich, aber nicht beschränkt auf Discord, Slack, Gmail, iMessage, WhatsApp, Signal und Matrix in einem einzigen Posteingang zusammenfasst. Der Dienst umfasst KI-gestützte Funktionen wie intelligente Antworten, Nachrichtenpriorisierung und automatisierte Zusammenfassungen. Der Dienst wird auf 'wie verfügbar'-Basis bereitgestellt und Funktionen können ohne Vorankündigung geändert werden."
+        },
+        "eligibility": {
+          "title": "3. Berechtigung",
+          "content": "Sie müssen mindestens 13 Jahre alt oder das gesetzliche Mindestalter in Ihrem Land erreicht haben, um AppMeee zu nutzen. Wenn Sie sich im Europäischen Wirtschaftsraum (EWR) befinden, müssen Sie mindestens 16 Jahre alt sein, um AppMeee zu nutzen. Wenn Sie zwischen dem Mindestalter und 18 Jahren sind, müssen Sie die Zustimmung eines Elternteils oder Erziehungsberechtigten haben, um diesen Dienst zu nutzen. Durch die Nutzung von AppMeee erklären und gewährleisten Sie, dass Sie diese Berechtigungsanforderungen erfüllen und rechtsfähig sind, diese Bedingungen einzugehen."
+        },
+        "userAccounts": {
+          "title": "4. Benutzerkonten",
+          "intro": "Sie sind allein verantwortlich für:",
+          "items": {
+            "credentials": "Die Wahrung der Vertraulichkeit Ihrer Kontodaten",
+            "activities": "Alle Aktivitäten, die unter Ihrem Konto stattfinden, ob autorisiert oder nicht",
+            "notify": "Uns unverzüglich über jeden unbefugten Zugriff oder Sicherheitsverstoß zu informieren",
+            "accuracy": "Die Richtigkeit der bei der Registrierung angegebenen Informationen"
+          },
+          "termination": "Wir behalten uns das Recht vor, Konten zu sperren oder zu kündigen, die gegen diese Bedingungen verstoßen, längere Zeit inaktiv sind oder Sicherheitsrisiken darstellen."
+        },
+        "connectedServices": {
+          "title": "5. Verbundene Drittanbieter-Dienste",
+          "intro": "Wenn Sie Drittanbieter-Dienste (Discord, Slack, Gmail, iMessage usw.) mit AppMeee verbinden:",
+          "items": {
+            "authorize": "Autorisieren Sie uns, auf Ihre Daten auf diesen Plattformen zuzugreifen, soweit dies für die Bereitstellung des Dienstes erforderlich ist",
+            "boundByTerms": "Bleiben Sie an die Nutzungsbedingungen und Datenschutzrichtlinien dieser Plattformen gebunden",
+            "disconnect": "Können Sie jeden Dienst jederzeit über Ihre Kontoeinstellungen trennen",
+            "notResponsible": "Wir sind nicht verantwortlich für die Verfügbarkeit, Genauigkeit oder Funktionalität von Drittanbieter-Diensten",
+            "notLiable": "Wir haften nicht für Datenverlust, Beschädigung oder Probleme, die aus Drittanbieter-Dienst-Integrationen entstehen",
+            "googleApi": "Von Google APIs erhaltene Daten werden gemäß der Google API Services User Data Policy verwendet"
+          },
+          "appleDisclaimer": "AppMeee ist nicht mit Apple Inc. verbunden, wird nicht von Apple unterstützt oder gesponsert. Die iMessage-Integration erfordert macOS und die Berechtigung für vollen Festplattenzugriff. Wir sind nicht verantwortlich für Probleme, die aus Apples Software-Updates oder Richtlinienänderungen entstehen, die die iMessage-Funktionalität beeinträchtigen."
+        },
+        "acceptableUse": {
+          "title": "6. Richtlinie zur akzeptablen Nutzung",
+          "intro": "Sie stimmen zu, AppMeee NICHT zu verwenden, um:",
+          "items": {
+            "violateLaws": "Gegen geltende Gesetze, Vorschriften oder Rechte Dritter zu verstoßen",
+            "spam": "Spam, Phishing-Versuche oder schädliche Inhalte zu versenden",
+            "unauthorized": "Zu versuchen, unbefugten Zugang zu unseren Systemen oder Konten anderer Nutzer zu erlangen",
+            "interfere": "Unsere Infrastruktur zu stören, zu beeinträchtigen oder zu überlasten",
+            "reverseEngineer": "Unsere Software zu reverse-engineeren, zu dekompilieren oder zu disassemblieren",
+            "bots": "Automatisierte Systeme (Bots, Scraper) ohne unsere schriftliche Genehmigung zu verwenden",
+            "harass": "Andere Nutzer zu belästigen, zu beschimpfen oder ihnen zu schaden",
+            "malware": "Viren, Malware oder anderen schädlichen Code zu übertragen",
+            "circumvent": "Sicherheitsfunktionen oder Zugriffskontrollen zu umgehen",
+            "fraudulent": "Den Dienst für betrügerische oder irreführende Zwecke zu nutzen"
+          },
+          "violation": "Ein Verstoß gegen diese Richtlinie kann zur sofortigen Kontokündigung ohne Vorankündigung oder Rückerstattung führen."
+        },
+        "aiFeatures": {
+          "title": "7. KI-Funktionen und generierte Inhalte",
+          "intro": "Unsere KI-gestützten Funktionen (intelligente Antworten, Zusammenfassung, Priorisierung, Dashboard-Generierung) werden nur als unterstützende Werkzeuge bereitgestellt. Sie erkennen an und stimmen zu, dass:",
+          "items": {
+            "errors": "KI-generierte Inhalte können Fehler, Ungenauigkeiten oder unangemessene Vorschläge enthalten",
+            "responsible": "Sie allein für die Überprüfung und Genehmigung aller KI-generierten Inhalte vor dem Versenden verantwortlich sind",
+            "modified": "KI-Funktionen jederzeit geändert, ausgesetzt oder eingestellt werden können",
+            "thirdParty": "Wenn Sie KI-Funktionen ausdrücklich nutzen, werden Nachrichteninhalte zur Verarbeitung an KI-Anbieter von Drittanbietern (z.B. OpenAI) gesendet und von uns nicht gespeichert",
+            "noGuarantee": "Wir garantieren nicht die Genauigkeit, Vollständigkeit oder Angemessenheit von KI-Ausgaben",
+            "notLiable": "Wir haften nicht für Konsequenzen, die aus dem Vertrauen auf KI-generierte Inhalte entstehen"
+          }
+        },
+        "intellectualProperty": {
+          "title": "8. Geistiges Eigentum",
+          "ourProperty": {
+            "label": "Unser Eigentum:",
+            "content": "Der AppMeee-Dienst, einschließlich seines Designs, Codes, seiner Funktionen, Logos, Marken und Dokumentation, ist Eigentum von Vox Match, Corp und durch Gesetze zum Schutz geistigen Eigentums geschützt. Sie dürfen ohne unsere schriftliche Genehmigung keine Kopien anfertigen, Änderungen vornehmen, verbreiten oder abgeleitete Werke erstellen."
+          },
+          "yourContent": {
+            "label": "Ihre Inhalte:",
+            "content": "Sie behalten das volle Eigentum an Ihren Nachrichten und Inhalten. Wir speichern Ihre Nachrichteninhalte nicht auf unseren Servern. Nachrichten werden in Echtzeit von Ihren verbundenen Plattformen abgerufen und lokal angezeigt. Wenn Sie KI-Funktionen nutzen, werden Inhalte vorübergehend verarbeitet und nicht gespeichert. Dieser datenschutzorientierte Ansatz bedeutet, dass Ihre Daten unter Ihrer Kontrolle bleiben."
+          },
+          "feedback": {
+            "label": "Feedback:",
+            "content": "Jedes Feedback, Vorschläge oder Ideen, die Sie zu AppMeee bereitstellen, werden ohne Verpflichtung Ihnen gegenüber unser Eigentum."
+          }
+        },
+        "betaSoftware": {
+          "title": "9. Beta/Vorabversions-Software",
+          "content": "Teile von AppMeee können als 'Alpha', 'Beta' oder 'Vorabversion' gekennzeichnet sein. Solche Funktionen werden WIE BESEHEN zu Testzwecken bereitgestellt und können Fehler, Mängel oder unvollständige Funktionalität enthalten. Wir geben keine Garantien bezüglich Beta-Funktionen und behalten uns das Recht vor, sie ohne Vorankündigung zu ändern oder einzustellen. Die Nutzung von Beta-Funktionen erfolgt auf eigenes Risiko."
+        },
+        "accountTermination": {
+          "title": "10. Kontokündigung",
+          "byYou": {
+            "label": "Durch Sie:",
+            "content": "Sie können Ihr Konto jederzeit über Ihre Kontoeinstellungen oder durch Kontaktaufnahme mit uns kündigen. Bei Kündigung werden wir Ihre Daten gemäß unserer Datenschutzrichtlinie löschen."
+          },
+          "byUs": {
+            "label": "Durch uns:",
+            "content": "Wir können Ihr Konto sofort, ohne vorherige Ankündigung oder Haftung, aus beliebigem Grund sperren oder kündigen, einschließlich, aber nicht beschränkt auf:"
+          },
+          "reasons": {
+            "violation": "Verstoß gegen diese Bedingungen oder geltende Gesetze",
+            "fraudulent": "Verdacht auf betrügerische, missbräuchliche oder illegale Aktivitäten",
+            "inactivity": "Längere Inaktivität",
+            "discontinuation": "Einstellung des Dienstes"
+          },
+          "effect": "Bei Kündigung erlischt Ihr Recht zur Nutzung des Dienstes sofort. Abschnitte dieser Bedingungen, die ihrer Natur nach die Kündigung überdauern sollten, bleiben in Kraft."
+        },
+        "disclaimerOfWarranties": {
+          "title": "11. GEWÄHRLEISTUNGSAUSSCHLUSS",
+          "content": "DER DIENST WIRD 'WIE BESEHEN' UND 'WIE VERFÜGBAR' OHNE JEGLICHE GEWÄHRLEISTUNG BEREITGESTELLT, WEDER AUSDRÜCKLICH NOCH STILLSCHWEIGEND, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF STILLSCHWEIGENDE GEWÄHRLEISTUNGEN DER MARKTGÄNGIGKEIT, EIGNUNG FÜR EINEN BESTIMMTEN ZWECK, RECHTSMÄNGEL UND NICHTVERLETZUNG. WIR GARANTIEREN NICHT, DASS DER DIENST UNTERBRECHUNGSFREI, SICHER, FEHLERFREI ODER FREI VON VIREN ODER ANDEREN SCHÄDLICHEN KOMPONENTEN SEIN WIRD. WIR GEBEN KEINE GEWÄHRLEISTUNGEN BEZÜGLICH DER GENAUIGKEIT, ZUVERLÄSSIGKEIT ODER VOLLSTÄNDIGKEIT VON INHALTEN, EINSCHLIESSLICH KI-GENERIERTER INHALTE. DIE NUTZUNG DES DIENSTES ERFOLGT AUF EIGENES RISIKO. EINIGE RECHTSORDNUNGEN LASSEN DEN AUSSCHLUSS STILLSCHWEIGENDER GEWÄHRLEISTUNGEN NICHT ZU, DAHER GELTEN EINIGE DER OBEN GENANNTEN AUSSCHLÜSSE MÖGLICHERWEISE NICHT FÜR SIE."
+        },
+        "limitationOfLiability": {
+          "title": "12. HAFTUNGSBESCHRÄNKUNG",
+          "intro": "SOWEIT NACH GELTENDEM RECHT ZULÄSSIG, HAFTEN VOXMATCH, SEINE GESCHÄFTSFÜHRER, MITARBEITER, PARTNER, VERTRETER, LIEFERANTEN ODER VERBUNDENEN UNTERNEHMEN IN KEINEM FALL FÜR INDIREKTE, ZUFÄLLIGE, BESONDERE, FOLGE-, STRAF- ODER EXEMPLARISCHE SCHÄDEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF SCHÄDEN DURCH ENTGANGENEN GEWINN, GESCHÄFTSWERT, NUTZUNG, DATEN ODER ANDERE IMMATERIELLE VERLUSTE (SELBST WENN WIR AUF DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDEN), DIE SICH ERGEBEN AUS:",
+          "items": {
+            "access": "IHREM ZUGRIFF AUF ODER IHRER NUTZUNG ODER UNFÄHIGKEIT ZUM ZUGRIFF AUF ODER ZUR NUTZUNG DES DIENSTES",
+            "conduct": "JEGLICHEM VERHALTEN ODER INHALT DRITTER IM DIENST",
+            "content": "JEGLICHEM VOM DIENST ERHALTENEN INHALT, EINSCHLIESSLICH KI-GENERIERTER INHALTE",
+            "unauthorized": "UNBEFUGTEM ZUGRIFF, NUTZUNG ODER ÄNDERUNG IHRER ÜBERTRAGUNGEN ODER INHALTE",
+            "errors": "FEHLERN, IRRTÜMERN ODER UNGENAUIGKEITEN IM DIENST",
+            "injury": "PERSONENSCHÄDEN ODER SACHSCHÄDEN DURCH IHRE NUTZUNG DES DIENSTES",
+            "interruption": "JEDER UNTERBRECHUNG ODER EINSTELLUNG DES DIENSTES",
+            "bugs": "FEHLERN, VIREN ODER ANDEREM SCHÄDLICHEN CODE, DER ÜBER DEN DIENST ÜBERTRAGEN WIRD",
+            "thirdParty": "DRITTANBIETER-DIENST-INTEGRATIONEN ODER DEREN AUSFÄLLEN"
+          },
+          "cap": "UNSERE GESAMTHAFTUNG IHNEN GEGENÜBER FÜR ALLE ANSPRÜCHE ÜBERSTEIGT IN KEINEM FALL DEN GESAMTBETRAG, DEN SIE UNS FÜR DEN DIENST WÄHREND DER ZWÖLF (12) MONATE VOR DEM ANSPRUCH GEZAHLT HABEN.",
+          "jurisdictionNote": "Einige Rechtsordnungen lassen die Beschränkung oder den Ausschluss der Haftung für zufällige oder Folgeschäden nicht zu, daher gelten die oben genannten Beschränkungen möglicherweise nicht für Sie. In solchen Rechtsordnungen wird unsere Haftung auf das gesetzlich zulässige Maximum beschränkt."
+        },
+        "indemnification": {
+          "title": "13. Freistellung",
+          "content": "Sie erklären sich damit einverstanden, Vox Match, Corp, seine leitenden Angestellten, Geschäftsführer, Mitarbeiter, Vertreter, Lizenzgeber und Lieferanten gegen alle Ansprüche, Klagen, Forderungen, Verbindlichkeiten, Schäden, Verluste, Kosten und Ausgaben (einschließlich angemessener Anwaltsgebühren) zu verteidigen, freizustellen und schadlos zu halten, die sich ergeben aus oder in Zusammenhang stehen mit: (a) Ihrer Nutzung des Dienstes; (b) Ihrem Verstoß gegen diese Bedingungen; (c) Ihrem Verstoß gegen Rechte Dritter, einschließlich geistiger Eigentumsrechte oder Datenschutzrechte; (d) Ihren Inhalten oder Daten, die über den Dienst übertragen werden; oder (e) Ihrem fahrlässigen oder rechtswidrigen Verhalten."
+        },
+        "forceMajeure": {
+          "title": "14. Höhere Gewalt",
+          "content": "Wir haften nicht für Versäumnisse oder Verzögerungen bei der Erfüllung unserer Verpflichtungen aus diesen Bedingungen aufgrund von Umständen, die außerhalb unserer zumutbaren Kontrolle liegen, einschließlich, aber nicht beschränkt auf: höhere Gewalt, Naturkatastrophen, Krieg, Terrorismus, Unruhen, Embargos, Handlungen ziviler oder militärischer Behörden, Brände, Überschwemmungen, Epidemien, Pandemien, Streiks, Stromausfälle, Telekommunikationsausfälle, Ausfälle von Internetdienstanbietern, Ausfälle von Drittanbieter-Diensten oder Cyberangriffe."
+        },
+        "disputeResolution": {
+          "title": "15. Streitbeilegung und Schiedsverfahren",
+          "informal": {
+            "label": "Informelle Beilegung:",
+            "content": "Bevor Sie einen formellen Streit einreichen, erklären Sie sich damit einverstanden, uns unter {{email}} zu kontaktieren, um zu versuchen, den Streit mindestens 30 Tage lang informell beizulegen."
+          },
+          "arbitration": {
+            "label": "Verbindliches Schiedsverfahren:",
+            "content": "Jeder Streit, jede Kontroverse oder jeder Anspruch, der sich aus diesen Bedingungen oder dem Dienst ergibt oder damit zusammenhängt und nicht informell beigelegt werden kann, wird durch ein verbindliches Schiedsverfahren gelöst, das von der American Arbitration Association ('AAA') nach ihren Handelsschiedsregeln durchgeführt wird. Das Schiedsverfahren findet in Delaware, USA, statt, sofern nicht anders vereinbart. Die Entscheidung des Schiedsrichters ist endgültig und bindend."
+          },
+          "classActionWaiver": "SAMMELKLAGEVERZICHT: SIE UND VOXMATCH VEREINBAREN, DASS JEDER NUR IN EIGENER EIGENSCHAFT UND NICHT ALS KLÄGER ODER MITGLIED EINER KLASSE IN EINER VERMEINTLICHEN SAMMEL-, KOLLEKTIV- ODER REPRÄSENTATIVKLAGE ANSPRÜCHE GEGEN DEN ANDEREN GELTEND MACHEN KANN. Sofern beide Parteien nicht zustimmen, darf kein Schiedsrichter oder Richter die Ansprüche mehrerer Personen zusammenfassen oder anderweitig ein repräsentatives oder Sammelverfahren leiten.",
+          "exceptions": {
+            "label": "Ausnahmen:",
+            "content": "Jede Partei kann Ansprüche vor einem Amtsgericht geltend machen, wenn die Voraussetzungen erfüllt sind. Jede Partei kann einstweilige Verfügungen oder andere Billigkeitsmaßnahmen bei jedem zuständigen Gericht beantragen, um tatsächliche oder drohende Verletzungen geistiger Eigentumsrechte zu verhindern."
+          },
+          "optOut": {
+            "label": "Widerspruch:",
+            "content": "Sie können dieser Schiedsvereinbarung widersprechen, indem Sie innerhalb von 30 Tagen nach der ersten Annahme dieser Bedingungen eine schriftliche Mitteilung an {{email}} senden. Wenn Sie widersprechen, vereinbaren Sie und wir, Streitigkeiten ausschließlich vor den staatlichen oder bundesstaatlichen Gerichten in Delaware beizulegen."
+          }
+        },
+        "governingLaw": {
+          "title": "16. Anwendbares Recht und Gerichtsstand",
+          "content": "Diese Bedingungen unterliegen den Gesetzen des Staates Delaware, Vereinigte Staaten, und werden gemäß diesen ausgelegt, ohne Berücksichtigung von Kollisionsnormen. Vorbehaltlich der oben genannten Schiedsvereinbarung werden alle rechtlichen Schritte oder Verfahren im Zusammenhang mit diesen Bedingungen ausschließlich vor den staatlichen oder bundesstaatlichen Gerichten in Delaware erhoben, und Sie stimmen der persönlichen Zuständigkeit dieser Gerichte zu."
+        },
+        "exportCompliance": {
+          "title": "17. Exportkonformität",
+          "content": "Sie erklären sich damit einverstanden, alle geltenden Export- und Importgesetze und -vorschriften einzuhalten, einschließlich der U.S. Export Administration Regulations und der vom Office of Foreign Assets Control (OFAC) des U.S. Treasury Department verwalteten Sanktionsprogramme. Sie versichern, dass Sie sich nicht in einem Land befinden, das US-Handelssanktionen unterliegt, und nicht auf einer Liste eingeschränkter Parteien der US-Regierung stehen."
+        },
+        "generalProvisions": {
+          "title": "18. Allgemeine Bestimmungen",
+          "entireAgreement": {
+            "label": "Vollständige Vereinbarung:",
+            "content": "Diese Bedingungen bilden zusammen mit unserer Datenschutzrichtlinie die gesamte Vereinbarung zwischen Ihnen und Vox Match, Corp bezüglich des Dienstes und ersetzen alle früheren Vereinbarungen und Absprachen."
+          },
+          "severability": {
+            "label": "Salvatorische Klausel:",
+            "content": "Sollte eine Bestimmung dieser Bedingungen für ungültig, rechtswidrig oder nicht durchsetzbar befunden werden, bleiben die übrigen Bestimmungen in vollem Umfang wirksam."
+          },
+          "waiver": {
+            "label": "Verzicht:",
+            "content": "Unser Versäumnis, ein Recht oder eine Bestimmung dieser Bedingungen durchzusetzen, stellt keinen Verzicht auf dieses Recht oder diese Bestimmung dar."
+          },
+          "assignment": {
+            "label": "Abtretung:",
+            "content": "Sie dürfen diese Bedingungen oder Ihre Rechte daraus ohne unsere vorherige schriftliche Zustimmung nicht abtreten oder übertragen. Wir können diese Bedingungen ohne Einschränkung abtreten."
+          },
+          "notices": {
+            "label": "Mitteilungen:",
+            "content": "Wir können Ihnen Mitteilungen per E-Mail, durch Veröffentlichung im Dienst oder auf andere angemessene Weise zukommen lassen. Sie können uns Mitteilungen an die unten stehenden Kontaktdaten senden."
+          },
+          "noThirdParty": {
+            "label": "Keine Drittbegünstigten:",
+            "content": "Diese Bedingungen begründen keine Rechte Dritter."
+          }
+        },
+        "changesToTerms": {
+          "title": "19. Änderungen der Bedingungen",
+          "content": "Wir behalten uns das Recht vor, diese Bedingungen jederzeit zu ändern. Wir werden Sie über wesentliche Änderungen per E-Mail oder durch deutliche Mitteilung im Dienst mindestens 30 Tage vor Inkrafttreten der Änderungen informieren. Ihre fortgesetzte Nutzung von AppMeee nach dem Inkrafttreten stellt die Annahme der geänderten Bedingungen dar. Wenn Sie den geänderten Bedingungen nicht zustimmen, müssen Sie die Nutzung des Dienstes einstellen."
+        },
+        "contactInformation": {
+          "title": "20. Kontaktinformationen",
+          "intro": "Bei Fragen, Bedenken oder Mitteilungen zu diesen Bedingungen kontaktieren Sie uns bitte:",
+          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "department": "Rechtsabteilung",
+          "email": "legal@voxmatch.org",
+          "emailLabel": "E-Mail:"
+        }
+      }
     }
   },
   "email": {
@@ -1561,7 +1947,14 @@
       "useTemplate": "Vorlage verwenden",
       "availability": "Verfügbarkeit",
       "intro": "Intro",
-      "remind": "Erinnern"
+      "remind": "Erinnern",
+      "setReminder": "Folgeerinnerung festlegen",
+      "shareAvailability": "Kalenderverfügbarkeit teilen",
+      "makeIntro": "Eine Vorstellung machen",
+      "discardDraft": "Entwurf verwerfen",
+      "scheduleSend": "Senden planen",
+      "sendEmail": "E-Mail senden",
+      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail."
     },
     "signature": {
       "title": "Signatur",

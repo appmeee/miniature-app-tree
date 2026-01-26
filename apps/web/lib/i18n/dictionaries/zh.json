@@ -1,0 +1,2439 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "统一消息平台",
+    "send": "发送",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "close": "关闭",
+    "loading": "加载中...",
+    "error": "错误",
+    "success": "成功",
+    "search": "搜索",
+    "settings": "设置",
+    "profile": "个人资料",
+    "signOut": "退出登录",
+    "signIn": "登录",
+    "signUp": "注册",
+    "starred": "已加星标",
+    "unread": "未读",
+    "all": "全部",
+    "channels": "频道",
+    "addChannel": "添加频道",
+    "connect": "连接",
+    "connected": "已连接",
+    "connecting": "连接中...",
+    "disconnected": "已断开连接",
+    "expand": "展开",
+    "collapse": "收起",
+    "refresh": "刷新",
+    "manage": "管理",
+    "back": "返回",
+    "next": "下一步",
+    "previous": "上一步",
+    "submit": "提交",
+    "confirm": "确认",
+    "or": "或",
+    "and": "和",
+    "comingSoon": "即将推出",
+    "required": "必填",
+    "optional": "选填",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "on": "开启",
+    "off": "关闭",
+    "yes": "是",
+    "no": "否",
+    "retry": "重试",
+    "download": "下载",
+    "uploading": "上传中...",
+    "processing": "处理中...",
+    "notifications": "通知",
+    "toggleTheme": "切换主题",
+    "commandPalette": "命令面板"
+  },
+  "navigation": {
+    "home": "首页",
+    "inbox": "收件箱",
+    "messages": "消息",
+    "allMessages": "所有消息",
+    "contacts": "联系人",
+    "integrations": "集成",
+    "settings": "设置",
+    "download": "下载",
+    "status": "状态",
+    "privacy": "隐私",
+    "terms": "条款",
+    "github": "GitHub",
+    "backToApp": "返回 AppMeee",
+    "mobile": "移动端"
+  },
+  "landing": {
+    "nav": {
+      "pricing": "定价",
+      "status": "状态",
+      "github": "GitHub",
+      "signIn": "登录",
+      "download": "下载",
+      "downloadApp": "下载应用"
+    },
+    "hero": {
+      "title": "所有聊天，一个收件箱",
+      "subtitle": "连接 Discord、Slack、Gmail、iMessage 等平台。告别应用切换，开始高效生活。",
+      "cta": "下载 macOS 版",
+      "secondaryCta": "试用网页版",
+      "webCta": "免费开始使用"
+    },
+    "features": {
+      "unified": {
+        "title": "统一收件箱",
+        "description": "在一个精美界面中查看来自所有平台的消息。"
+      },
+      "smart": {
+        "title": "真正有用的 AI",
+        "description": "AI 智能建议帮助您更快、更有效地回复消息。"
+      },
+      "secure": {
+        "title": "您的数据，您做主",
+        "description": "端到端加密和零信任架构确保您的数据安全。"
+      },
+      "imessage": {
+        "title": "Mac 上的 iMessage",
+        "description": "通过我们的原生 macOS 应用完整支持 iMessage。"
+      }
+    },
+    "sections": {
+      "stopSwitching": "告别应用切换，开始高效生活。",
+      "stopSwitchingDesc": "您的团队用 Slack，朋友用 Discord，家人用 iMessage 发短信，工作邮件堆积在 Gmail。听起来很熟悉吧？",
+      "oneInbox": "一个收件箱，所有平台。",
+      "oneInboxDesc": "AppMeee 将您的所有对话汇集在一起，让您不再错过任何重要消息。",
+      "platforms": "连接您喜爱的平台"
+    },
+    "demo": {
+      "badge": "亲自体验",
+      "title": "观看 AI",
+      "titleHighlight": "实际运行",
+      "description": "看看 AppMeee 如何统一您的消息并自动建议智能回复。"
+    },
+    "desktop": {
+      "welcome": "欢迎使用 AppMeee",
+      "tagline": "您的统一消息指挥中心。在一个精美、强大的收件箱中连接所有对话。",
+      "createAccount": "创建账户"
+    },
+    "cta": {
+      "availableOn": "支持 macOS",
+      "downloadFor": "下载 {{platform}} 版",
+      "tryWeb": "试用网页版"
+    },
+    "footer": {
+      "copyright": "{{year}} AppMeee Inc.",
+      "copyrightDesktop": "{{year}} AppMeee 桌面版",
+      "privacy": "隐私",
+      "terms": "条款"
+    }
+  },
+  "auth": {
+    "welcome": "欢迎使用 AppMeee",
+    "welcomeSubtitle": "登录以访问您的统一消息平台",
+    "signIn": {
+      "title": "欢迎回来",
+      "subtitle": "您的 AI 助手已准备好处理您的消息",
+      "email": "邮箱",
+      "password": "密码",
+      "emailPlaceholder": "you@example.com",
+      "passwordPlaceholder": "••••••••",
+      "forgotPassword": "忘记密码？",
+      "noAccount": "还没有账户？",
+      "continueWith": "使用 {{provider}} 继续",
+      "button": "登录",
+      "buttonLoading": "登录中...",
+      "showPassword": "显示密码",
+      "hidePassword": "隐藏密码",
+      "newToAppMeee": "首次使用 AppMeee？",
+      "createAccount": "创建账户",
+      "passkeyButton": "使用通行密钥登录",
+      "passkeyLoading": "验证中..."
+    },
+    "signUp": {
+      "title": "获取您的 AI 助手",
+      "subtitle": "委托您的收件箱，找回您的时间。",
+      "newUser": "首次使用 AppMeee？创建账户",
+      "name": "姓名",
+      "namePlaceholder": "张三",
+      "email": "邮箱",
+      "emailPlaceholder": "you@example.com",
+      "password": "密码",
+      "passwordPlaceholder": "••••••••",
+      "passwordHint": "密码至少需要8个字符",
+      "confirmPassword": "确认密码",
+      "hasAccount": "已有账户？",
+      "termsPrefix": "创建账户即表示您同意我们的",
+      "termsLink": "服务条款",
+      "privacyLink": "隐私政策",
+      "button": "创建账户",
+      "buttonLoading": "创建账户中..."
+    },
+    "oauth": {
+      "google": "使用 Google 继续",
+      "discord": "使用 Discord 继续",
+      "apple": "使用 Apple 继续",
+      "github": "使用 GitHub 继续"
+    },
+    "errors": {
+      "invalidCredentials": "邮箱或密码无效，请重试。",
+      "sessionExpired": "您的会话已过期，请重新登录。",
+      "accountExists": "该邮箱已注册账户。",
+      "passwordMismatch": "两次输入的密码不一致。",
+      "passwordTooShort": "密码至少需要8个字符。",
+      "invalidEmail": "请输入有效的邮箱地址。",
+      "generic": "发生错误，请重试。",
+      "failedToCreate": "创建账户失败",
+      "signInError": "登录时发生错误，请重试。"
+    },
+    "security": {
+      "zeroTrust": "零信任安全",
+      "zeroTrustDesc": "为确保您的安全，所有会话都会持续验证。"
+    },
+    "tabs": {
+      "email": "邮箱",
+      "oauth": "OAuth"
+    },
+    "footer": {
+      "signingInAgree": "登录即表示您同意我们的",
+      "and": "和"
+    }
+  },
+  "inbox": {
+    "title": "收件箱",
+    "empty": "暂无消息",
+    "emptySubtitle": "连接您的账户以开始接收消息",
+    "emptyStarred": "没有加星标的消息",
+    "emptyStarredSubtitle": "给消息加星标以便稍后快速找到",
+    "compose": "撰写",
+    "markRead": "标记为已读",
+    "markUnread": "标记为未读",
+    "markSpam": "标记为垃圾邮件",
+    "archive": "归档",
+    "archived": "已归档",
+    "delete": "删除",
+    "star": "加星标",
+    "unstar": "取消星标",
+    "starred": "已加星标",
+    "unstarred": "已取消星标",
+    "starError": "加星标失败",
+    "starNotPersisted": "已加星标（刷新后会重置 - 请先同步房间）",
+    "unarchive": "取消归档",
+    "unarchived": "已取消归档",
+    "archiveError": "归档失败",
+    "archivedNotPersisted": "已归档（刷新后会重置 - 请先同步房间）",
+    "unarchivedNotPersisted": "已取消归档（刷新后会重置 - 请先同步房间）",
+    "moreActions": "更多操作",
+    "loadingMessages": "加载消息中...",
+    "messageFrom": "来自 {{name}} 的消息",
+    "attachments": "个附件",
+    "selectConversation": "选择一个对话",
+    "selectConversationSubtitle": "从收件箱中选择以开始聊天",
+    "snooze": "稍后提醒",
+    "categories": {
+      "important": "重要",
+      "updates": "更新",
+      "social": "社交",
+      "promotions": "促销",
+      "forums": "论坛"
+    },
+    "time": {
+      "justNow": "刚刚",
+      "momentsAgo": "片刻前",
+      "minutesAgo": "{{count}}分钟前",
+      "hoursAgo": "{{count}}小时前",
+      "yesterday": "昨天"
+    },
+    "filters": {
+      "all": "全部",
+      "unread": "未读",
+      "priority": "优先",
+      "archived": "已归档",
+      "hideEmpty": "隐藏空的"
+    },
+    "actionOverlay": {
+      "title": "待办事项",
+      "description": "AI 分析了您的对话并识别出 {{count}} 个需要处理的任务。",
+      "due": "截止日期 {{deadline}}",
+      "assignee": "负责人：{{name}}",
+      "accept": "接受",
+      "dismiss": "忽略"
+    },
+    "recentOpens": {
+      "title": "最近打开",
+      "enableNotifications": "启用通知",
+      "disableNotifications": "禁用通知",
+      "refresh": "刷新",
+      "noSubject": "无主题",
+      "never": "从未",
+      "viewConversation": "查看对话",
+      "emptyTitle": "暂无打开记录",
+      "emptyDescription": "当收件人打开您追踪的邮件时，会显示在这里"
+    },
+    "snoozePopover": {
+      "title": "稍后提醒",
+      "in1Hour": "1小时后",
+      "in3Hours": "3小时后",
+      "tomorrowMorning": "明天早上",
+      "nextWeek": "下周",
+      "pickDateTime": "选择日期和时间",
+      "chooseCustomTime": "选择自定义时间",
+      "onlyRemindIfNoReply": "仅在未收到回复时提醒",
+      "date": "日期",
+      "time": "时间",
+      "remindAt": "提醒时间",
+      "setReminder": "设置提醒"
+    },
+    "sections": {
+      "all": "全部",
+      "addSection": "添加分区",
+      "editSection": "编辑分区",
+      "showSection": "显示分区",
+      "hideSection": "隐藏分区",
+      "deleteSection": "删除分区"
+    },
+    "tracking": {
+      "openedTimes": "已打开 {{count}} 次",
+      "openedTimesPlural": "已打开 {{count}} 次",
+      "notOpenedYet": "尚未打开",
+      "uniqueOpens": "{{count}} 次独立打开",
+      "uniqueOpensPlural": "{{count}} 次独立打开",
+      "firstOpened": "首次打开：",
+      "lastOpened": "最后打开："
+    }
+  },
+  "conversation": {
+    "typeMessage": "输入消息...",
+    "send": "发送",
+    "smartReply": "智能回复",
+    "smartReplies": "智能回复",
+    "generatingReplies": "生成回复中...",
+    "generating": "生成回复中...",
+    "noMessages": "暂无消息",
+    "loadingMessages": "加载消息中...",
+    "failedToLoad": "加载消息失败",
+    "failedToSend": "发送消息失败",
+    "selectConversation": "选择一个对话",
+    "selectConversationDesc": "从收件箱中选择以开始聊天",
+    "replyingTo": "回复 {{name}}",
+    "cancelReply": "取消回复",
+    "encrypted": "加密消息",
+    "unableToDecrypt": "无法解密消息",
+    "dropFileToAttach": "拖放文件以添加附件",
+    "supportedFileTypes": "支持图片、视频、音频、PDF",
+    "editingMessage": "编辑消息",
+    "loadOlderMessages": "加载 {{count}} 条更早的消息",
+    "remainingMessages": "（还有 {{count}} 条）",
+    "unsupportedFileType": "不支持的文件类型",
+    "readyToSend": "准备发送：{{filename}}",
+    "uploadingProgress": "上传中... {{progress}}%",
+    "attachments": {
+      "fileTooLarge": "文件太大。最大允许 {{size}}MB。",
+      "cannotSend": "此对话不支持发送附件",
+      "sentSuccess": "文件发送成功",
+      "uploading": "上传文件中...",
+      "notSupportedRetry": "此处不支持附件。再次点击发送以发送您的消息。",
+      "failedToSend": "发送文件失败"
+    },
+    "voice": {
+      "sent": "语音消息已发送",
+      "failedToSend": "发送语音消息失败",
+      "cannotSend": "此对话不支持发送语音消息",
+      "sending": "发送中...",
+      "recordTitle": "录制语音消息",
+      "cancelTitle": "取消录制",
+      "sendTitle": "发送语音消息",
+      "microphoneDenied": "麦克风访问被拒绝。请允许麦克风访问。",
+      "microphoneFailed": "无法访问麦克风"
+    },
+    "edit": {
+      "success": "消息已编辑",
+      "failed": "编辑消息失败"
+    },
+    "unsend": {
+      "success": "消息已撤回",
+      "failed": "撤回消息失败"
+    },
+    "reaction": {
+      "failed": "更新表情回应失败"
+    },
+    "mute": {
+      "success": "对话已静音至 {{time}}",
+      "successForever": "对话已永久静音",
+      "failed": "静音对话失败"
+    },
+    "quote": {
+      "added": "引用已添加到消息"
+    },
+    "labels": {
+      "updateFailed": "更新标签失败",
+      "created": "已创建标签\"{{name}}\""
+    },
+    "insights": {
+      "analyzeFailed": "分析对话失败"
+    },
+    "facetime": {
+      "audioStarting": "正在发起语音通话...",
+      "audioFailed": "发起语音通话失败",
+      "videoStarting": "正在发起视频通话...",
+      "videoFailed": "发起视频通话失败"
+    },
+    "calendar": {
+      "notConnected": "日历未连接",
+      "connectDescription": "连接 Gmail 以使用日历功能。",
+      "connect": "连接",
+      "eventCreated": "日程已创建！",
+      "eventAddedToCalendar": "{{title}} 已添加到您的日历",
+      "view": "查看",
+      "createFailed": "创建日程失败",
+      "noDateTime": "未检测到日期/时间。请编辑会议详情。"
+    },
+    "meeting": {
+      "detected": "检测到会议",
+      "confidence": "{{percent}}% 置信度",
+      "eventCreated": "日历事件已创建",
+      "addToCalendar": "添加到日历",
+      "creating": "创建中...",
+      "edit": "编辑",
+      "editTitle": "编辑会议详情",
+      "editDescription": "在添加到日历之前调整会议详情。",
+      "title": "标题",
+      "titlePlaceholder": "会议标题",
+      "dateTime": "日期和时间",
+      "duration": "时长（分钟）",
+      "location": "地点（选填）",
+      "locationPlaceholder": "办公室、咖啡厅等",
+      "addGoogleMeet": "添加 Google Meet 链接",
+      "addGoogleMeetDescription": "自动创建视频会议链接",
+      "attendees": "参与者",
+      "attendee": "{{count}} 位参与者",
+      "attendeesPlural": "{{count}} 位参与者",
+      "createEvent": "创建日程",
+      "timeNotDetected": "未检测到时间"
+    },
+    "typing": {
+      "isTyping": "{{name}} 正在输入",
+      "twoTyping": "{{name1}} 和 {{name2}} 正在输入",
+      "manyTyping": "{{name1}}、{{name2}} 和另外 {{count}} 人正在输入"
+    },
+    "quickQuote": {
+      "quote": "引用",
+      "quoteAndReply": "引用选中内容并回复",
+      "copyText": "复制文本",
+      "copied": "已复制！",
+      "dismiss": "取消"
+    },
+    "encryptedMedia": {
+      "decrypting": "解密中...",
+      "decryptFailed": "解密图片失败",
+      "encryptedImage": "加密图片",
+      "invalidUrl": "无效的媒体链接"
+    },
+    "disappearingMessages": {
+      "title": "阅后即焚",
+      "description": "消息将在设定时间后对所有人删除",
+      "notAvailable": "桥接对话不支持此功能",
+      "notConnected": "未连接到 Matrix",
+      "off": "关闭",
+      "24hours": "24小时",
+      "7days": "7天",
+      "90days": "90天",
+      "descriptionOff": "消息不会消失",
+      "description24hours": "消息将在1天后消失",
+      "description7days": "消息将在一周后消失",
+      "description90days": "消息将在3个月后消失",
+      "footer": "启用后，此聊天中发送的新消息将在选定的时间后消失。此设置适用于所有参与者。",
+      "notSupported": "此聊天不支持此功能",
+      "na": "不适用",
+      "timerLabel": "阅后即焚计时器"
+    },
+    "muteDialog": {
+      "mute": "静音",
+      "thread": "会话",
+      "sender": "发送者",
+      "muteAllFrom": "静音来自 {{name}} 的所有对话",
+      "for1Hour": "1小时",
+      "until1Hour": "直到 {{time}}",
+      "for8Hours": "8小时",
+      "until8Hours": "直到 {{time}}",
+      "for24Hours": "24小时",
+      "until24Hours": "直到 {{time}}",
+      "for1Week": "1周",
+      "until1Week": "直到 {{date}}",
+      "for1Month": "1个月",
+      "until1Month": "直到 {{date}}",
+      "forever": "永久",
+      "untilUnmute": "直到取消静音",
+      "pickDateTime": "选择日期和时间",
+      "chooseCustomTime": "选择自定义时间",
+      "date": "日期",
+      "time": "时间",
+      "muteUntil": "静音至",
+      "muteSender": "静音发送者",
+      "muteThread": "静音会话"
+    },
+    "messageActions": {
+      "reply": "回复",
+      "addReaction": "添加表情",
+      "edit": "编辑",
+      "unsend": "撤回",
+      "unsendTitle": "撤回此消息？",
+      "unsendDescription": "此消息将从对话中移除。收件人可能已经看到了。",
+      "unsendDescriptionShort": "此消息将从对话中移除。",
+      "react": "表情"
+    },
+    "reactionPicker": {
+      "addReaction": "添加表情",
+      "love": "爱心",
+      "like": "点赞",
+      "dislike": "踩",
+      "laugh": "大笑",
+      "emphasis": "强调",
+      "question": "疑问"
+    }
+  },
+  "integrations": {
+    "title": "集成",
+    "subtitle": "连接您的消息平台",
+    "connectAccounts": "连接您的账户",
+    "addAccount": "添加账户",
+    "connect": "连接",
+    "disconnect": "断开连接",
+    "connected": "已连接",
+    "connectedAs": "已作为 {{name}} 连接",
+    "lastSynced": "上次同步 {{time}}",
+    "cloudNote": "此集成在云端运行并自动同步。",
+    "desktopRequired": "需要桌面应用",
+    "refreshing": "刷新中...",
+    "discord": {
+      "name": "Discord",
+      "description": "连接您的 Discord 账户以接收和发送消息"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "连接您的 Slack 工作区以进行团队沟通"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "连接您的 Gmail 收件箱以集成邮件"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "通过桌面应用连接 iMessage"
+    },
+    "whatsapp": {
+      "name": "WhatsApp",
+      "description": "连接您的 WhatsApp 账户"
+    },
+    "signal": {
+      "name": "Signal",
+      "description": "连接您的 Signal 账户"
+    },
+    "matrix": {
+      "name": "Matrix",
+      "description": "连接到 Matrix 服务器"
+    },
+    "teams": {
+      "name": "Microsoft Teams",
+      "description": "连接您的 Microsoft Teams 工作区"
+    },
+    "telegram": {
+      "name": "Telegram",
+      "description": "连接您的 Telegram 账户"
+    },
+    "errors": {
+      "failedToConnect": "连接 {{platform}} 失败",
+      "failedToDisconnect": "断开 {{platform}} 连接失败",
+      "loginFailed": "登录失败，请重试。",
+      "noToken": "登录未收到令牌",
+      "browserLogin": "浏览器登录需要桌面应用"
+    },
+    "success": {
+      "connected": "{{platform}} 连接成功",
+      "disconnected": "{{platform}} 已断开连接",
+      "accountLinked": "您的账户已成功关联"
+    }
+  },
+  "channels": {
+    "title": "连接您的频道",
+    "subtitle": "添加消息平台以将所有对话统一在一处",
+    "available": "可用频道",
+    "connectedTab": "已连接",
+    "noConnected": "没有已连接的频道",
+    "noConnectedDesc": "连接您的第一个频道以开始接收消息",
+    "browseAvailable": "浏览可用频道",
+    "secureIntegration": "安全集成",
+    "secureIntegrationDesc": "我们使用 OAuth 2.0 进行安全认证。您的凭据永远不会被存储。",
+    "dataEncrypted": "您的数据已加密且安全",
+    "features": {
+      "emailSync": "邮件同步",
+      "smartReplies": "智能回复",
+      "attachments": "附件支持",
+      "realtime": "实时消息",
+      "threads": "会话支持",
+      "reactions": "表情回应"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "description": "管理您的账户设置、已连接频道和偏好设置。",
+    "general": "通用",
+    "appearance": "外观",
+    "notifications": "通知",
+    "privacy": "隐私与安全",
+    "language": "语言",
+    "preferences": "偏好设置",
+    "security": "安全",
+    "automation": "自动化",
+    "agent": "智能助手",
+    "savePreferences": "保存偏好设置",
+    "theme": {
+      "title": "主题",
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统"
+    },
+    "channels": "频道",
+    "profile": {
+      "title": "个人资料",
+      "accountSettings": "账户设置",
+      "language": "语言",
+      "languageDescription": "选择您的首选语言",
+      "timezone": "时区",
+      "timezoneDescription": "设置您的本地时区",
+      "user": "用户"
+    },
+    "apiKeys": {
+      "title": "API 密钥",
+      "description": "API 密钥允许 n8n 和 Zapier 等外部服务访问您的账户。",
+      "createKey": "创建密钥",
+      "noKeysYet": "暂无 API 密钥",
+      "createToEnable": "创建一个以启用外部集成",
+      "scopes": "{{count}} 个权限",
+      "lastUsed": "上次使用 {{date}}",
+      "neverUsed": "从未使用",
+      "expires": "过期时间 {{date}}",
+      "never": "永不",
+      "keyCreated": "API 密钥已创建",
+      "createApiKey": "创建 API 密钥",
+      "copyKeyNow": "请立即复制您的密钥。之后将无法再次查看。",
+      "createDescription": "为外部集成创建新的 API 密钥。",
+      "saveThisKey": "保存此密钥",
+      "saveKeyWarning": "这是您唯一一次看到此密钥的机会。请妥善保管。",
+      "yourApiKey": "您的 API 密钥",
+      "keyName": "密钥名称",
+      "keyNamePlaceholder": "例如：n8n 生产环境",
+      "expiration": "过期时间",
+      "neverExpires": "永不过期",
+      "permissions": "权限",
+      "creating": "创建中...",
+      "done": "完成",
+      "toast": {
+        "created": "API 密钥已创建",
+        "revoked": "API 密钥已撤销",
+        "copied": "已复制到剪贴板",
+        "enterName": "请输入密钥名称",
+        "selectScope": "请至少选择一个权限",
+        "failedCreate": "创建 API 密钥失败",
+        "failedRevoke": "撤销 API 密钥失败"
+      },
+      "scopeGroups": {
+        "messages": "消息",
+        "conversations": "对话",
+        "contacts": "联系人",
+        "agent": "智能助手",
+        "system": "系统"
+      },
+      "scopeLabels": {
+        "messagesRead": "读取消息",
+        "messagesWrite": "发送消息",
+        "messagesDelete": "删除消息",
+        "conversationsRead": "列出对话",
+        "conversationsWrite": "创建对话",
+        "contactsRead": "读取联系人",
+        "contactsWrite": "创建/更新联系人",
+        "agentRead": "查看待处理操作",
+        "agentApprove": "批准操作",
+        "agentReject": "拒绝操作",
+        "agentSettings": "修改设置",
+        "syncTrigger": "触发同步",
+        "webhooksManage": "管理 Webhook"
+      },
+      "expirations": {
+        "never": "永不过期",
+        "30d": "30天",
+        "90d": "90天",
+        "1y": "1年"
+      }
+    },
+    "webhooks": {
+      "title": "Webhook",
+      "description": "Webhook 在您的账户发生事件时通知外部服务。",
+      "addWebhook": "添加 Webhook",
+      "noWebhooksConfigured": "未配置 Webhook",
+      "addToReceive": "添加 Webhook 以接收实时通知",
+      "events": "{{count}} 个事件",
+      "lastTriggered": "上次触发 {{date}}",
+      "neverTriggered": "从未触发",
+      "lastError": "上次错误：{{error}}",
+      "failures": "{{count}} 次失败",
+      "active": "活动",
+      "disabled": "已禁用",
+      "webhookCreated": "Webhook 已创建",
+      "copySecretNow": "请立即复制签名密钥。之后将无法再次查看。",
+      "configureEndpoint": "配置 Webhook 端点以接收事件通知。",
+      "saveThisSecret": "保存此密钥",
+      "verifySecretWarning": "使用此密钥验证 Webhook 签名。它不会再次显示。",
+      "signingSecret": "签名密钥",
+      "verifyingSignatures": "验证签名",
+      "verifyInstructions": "使用此密钥计算原始请求正文的 HMAC-SHA256。与 X-Webhook-Signature 头进行比较。",
+      "webhookName": "Webhook 名称",
+      "webhookNamePlaceholder": "例如：n8n 工作流",
+      "endpointUrl": "端点 URL",
+      "endpointUrlPlaceholder": "https://your-n8n.example.com/webhook/...",
+      "eventsLabel": "事件",
+      "creating": "创建中...",
+      "createWebhook": "创建 Webhook",
+      "toast": {
+        "created": "Webhook 已创建",
+        "deleted": "Webhook 已删除",
+        "enabled": "Webhook 已启用",
+        "disabled": "Webhook 已禁用",
+        "testSent": "测试 Webhook 发送成功",
+        "testFailed": "测试 Webhook 失败",
+        "copied": "已复制到剪贴板",
+        "enterName": "请输入 Webhook 名称",
+        "enterUrl": "请输入 Webhook URL",
+        "selectEvent": "请至少选择一个事件",
+        "invalidUrl": "请输入有效的 URL",
+        "failedCreate": "创建 Webhook 失败",
+        "failedDelete": "删除 Webhook 失败",
+        "failedUpdate": "更新 Webhook 失败",
+        "failedTest": "发送测试 Webhook 失败"
+      },
+      "eventGroups": {
+        "messages": "消息",
+        "agent": "智能助手",
+        "conversations": "对话",
+        "contacts": "联系人",
+        "sync": "同步"
+      },
+      "eventLabels": {
+        "messageReceived": "收到消息",
+        "messageReceivedDesc": "新的入站消息",
+        "messageSent": "消息已发送",
+        "messageSentDesc": "出站消息已送达",
+        "actionPending": "操作待处理",
+        "actionPendingDesc": "新操作等待批准",
+        "actionApproved": "操作已批准",
+        "actionApprovedDesc": "操作已被批准",
+        "actionRejected": "操作已拒绝",
+        "actionRejectedDesc": "操作已被拒绝",
+        "actionExecuted": "操作已执行",
+        "actionExecutedDesc": "操作已被执行",
+        "actionExpired": "操作已过期",
+        "actionExpiredDesc": "操作在未做决定的情况下过期",
+        "conversationCreated": "对话已创建",
+        "conversationCreatedDesc": "新对话已开始",
+        "conversationUpdated": "对话已更新",
+        "conversationUpdatedDesc": "对话已被更新",
+        "contactCreated": "联系人已创建",
+        "contactCreatedDesc": "新联系人已添加",
+        "contactUpdated": "联系人已更新",
+        "contactUpdatedDesc": "联系人已被更新",
+        "syncCompleted": "同步完成",
+        "syncCompletedDesc": "平台同步已完成",
+        "syncFailed": "同步失败",
+        "syncFailedDesc": "平台同步失败"
+      }
+    },
+    "signatures": {
+      "title": "邮件签名",
+      "description": "创建和管理您的邮件签名。您可以为每个邮箱账户设置不同的签名。",
+      "manageDescription": "为您的邮箱账户创建和管理签名。设置每个频道的默认签名。",
+      "newSignature": "新建签名",
+      "noSignaturesYet": "暂无签名",
+      "createFirstSignature": "创建您的第一个签名",
+      "default": "默认",
+      "channel": "频道：{{name}}",
+      "setAsDefault": "设为默认",
+      "editSignature": "编辑签名",
+      "createSignature": "创建签名",
+      "updateDescription": "更新您的邮件签名设置。",
+      "createDescription": "创建新的邮件签名，将附加到您的邮件中。",
+      "signatureName": "签名名称",
+      "signatureNamePlaceholder": "例如：工作签名、个人签名",
+      "applyToChannel": "应用到频道",
+      "allChannelsGlobal": "所有频道（全局）",
+      "channelOverrideNote": "特定频道的签名将覆盖全局默认设置。",
+      "signatureContent": "签名内容",
+      "preview": "预览",
+      "htmlSupported": "支持 HTML 格式。使用变量如 {name}、{title}、{company} 来动态生成内容。",
+      "setDefault": "设为默认",
+      "defaultForChannel": "这将成为所选频道的默认签名。",
+      "defaultForAll": "这将成为所有未设置特定签名的频道的默认签名。",
+      "saving": "保存中...",
+      "update": "更新",
+      "create": "创建",
+      "enterHtmlPlaceholder": "输入您的签名（支持 HTML）...",
+      "toast": {
+        "created": "签名已创建",
+        "updated": "签名已更新",
+        "deleted": "签名已删除",
+        "defaultUpdated": "默认签名已更新",
+        "enterName": "请输入签名名称",
+        "enterContent": "请输入签名内容"
+      }
+    },
+    "autoBcc": {
+      "title": "自动密送",
+      "enableAutoBcc": "启用自动密送",
+      "description": "自动密送外发邮件到 CRM",
+      "fullDescription": "自动将外发邮件密送到您的 CRM",
+      "crmEmailAddress": "CRM 邮箱地址",
+      "crmEmailPlaceholder": "crm@your-company.com",
+      "allOutgoingBcc": "所有外发邮件将密送到此地址",
+      "excludeDomains": "排除域名",
+      "excludeDomainsPlaceholder": "internal-domain.com",
+      "excludeEmails": "排除特定邮箱",
+      "excludeEmailsPlaceholder": "no-reply@example.com",
+      "toast": {
+        "validDomain": "请输入有效的域名",
+        "domainAdded": "域名已添加",
+        "emailAdded": "邮箱已添加"
+      }
+    },
+    "autoBccRules": {
+      "title": "自动密送规则",
+      "description": "自动将外发邮件密送到 CRM、合规部门或团队成员",
+      "addRule": "添加规则",
+      "noRules": "没有自动密送规则",
+      "noRulesDescription": "创建规则以根据收件人域名、主题关键词或联系人标签自动密送外发邮件。",
+      "createFirstRule": "创建您的第一条规则",
+      "bccTo": "密送到：{{emails}}",
+      "conditions": "条件：",
+      "appliesToAll": "适用于所有外发邮件",
+      "editRule": "编辑规则",
+      "createRule": "创建自动密送规则",
+      "updateRuleDescription": "更新以下规则设置。",
+      "createRuleDescription": "创建规则以根据条件自动密送邮件。",
+      "ruleName": "规则名称",
+      "ruleNamePlaceholder": "例如：CRM 集成",
+      "bccAddresses": "密送地址",
+      "bccEmailPlaceholder": "email@example.com",
+      "conditionsOptional": "条件（可选）",
+      "addCondition": "添加条件",
+      "noConditionsNote": "不设置条件意味着此规则将适用于所有外发邮件。",
+      "allConditionsMatch": "所有条件必须匹配（AND 逻辑）",
+      "enableRule": "启用规则",
+      "disabledRulesNote": "禁用的规则不会应用于外发邮件",
+      "updateRule": "更新规则",
+      "deleteRule": "删除规则",
+      "deleteRuleConfirm": "确定要删除此规则吗？此操作无法撤销。",
+      "deleting": "删除中...",
+      "toast": {
+        "created": "规则已创建",
+        "updated": "规则已更新",
+        "deleted": "规则已删除",
+        "enabled": "规则已启用",
+        "disabled": "规则已禁用",
+        "failedLoad": "加载规则失败",
+        "failedSave": "保存规则失败",
+        "failedUpdate": "更新规则失败",
+        "failedDelete": "删除规则失败",
+        "enterRuleName": "请输入规则名称",
+        "addBccEmail": "请至少添加一个密送邮箱地址",
+        "fillConditions": "请填写所有条件值",
+        "validEmail": "请输入有效的邮箱地址",
+        "emailAdded": "邮箱已添加"
+      },
+      "conditionTypes": {
+        "domain": "域名匹配",
+        "domainDesc": "匹配收件人邮箱域名",
+        "keyword": "关键词",
+        "keywordDesc": "匹配主题或地址中的文本",
+        "label": "联系人标签",
+        "labelDesc": "匹配具有特定标签的联系人"
+      },
+      "conditionFields": {
+        "to": "收件人",
+        "cc": "抄送",
+        "subject": "主题",
+        "from": "发件人"
+      },
+      "conditionOperators": {
+        "contains": "包含",
+        "equals": "等于",
+        "startsWith": "开头是",
+        "endsWith": "结尾是",
+        "matches": "匹配（正则）",
+        "notContains": "不包含"
+      },
+      "conditionPlaceholders": {
+        "domain": "例如：example.com",
+        "keyword": "例如：提案、合同",
+        "label": "例如：VIP、客户"
+      }
+    },
+    "autoLabels": {
+      "title": "自动标签",
+      "enableAutoLabels": "启用自动标签",
+      "description": "自动对邮件进行分类",
+      "fullDescription": "自动对收到的邮件进行分类",
+      "builtInLabels": "内置标签",
+      "customAiLabels": "自定义 AI 标签",
+      "addLabel": "添加标签",
+      "add": "添加",
+      "labelNamePlaceholder": "标签名称",
+      "aiPromptPlaceholder": "AI 提示词：例如，'应用于关于发票的邮件'",
+      "toast": {
+        "fillAllFields": "请填写所有字段"
+      },
+      "labels": {
+        "marketing": "营销",
+        "marketingDesc": "新闻通讯、促销和营销邮件",
+        "news": "新闻",
+        "newsDesc": "新闻更新、提醒和摘要",
+        "pitch": "推销",
+        "pitchDesc": "销售推销和商业提案",
+        "social": "社交",
+        "socialDesc": "社交媒体通知"
+      }
+    },
+    "autoReminders": {
+      "title": "自动提醒",
+      "enableAutoReminders": "启用自动提醒",
+      "description": "获得跟进提醒",
+      "fullDescription": "获得已发送邮件的跟进提醒",
+      "defaultReminderTime": "默认提醒时间",
+      "remindAfter": "提醒时间",
+      "daysAfterSending": "天后（发送后）",
+      "daysWithoutReply": "天（无回复）",
+      "reminderExplanation": "如果在此时间内未收到回复，您将收到跟进提醒",
+      "proTip": "小贴士：",
+      "proTipText": "您可以在撰写邮件时使用\"提醒我\"选项为个别邮件覆盖此设置。"
+    },
+    "autoDrafts": {
+      "title": "自动草稿",
+      "enableAutoDrafts": "启用自动草稿",
+      "description": "AI 生成的跟进草稿",
+      "writingStyle": "写作风格",
+      "emailSignature": "邮件签名",
+      "loadingSignatures": "加载签名中...",
+      "noSignaturesYet": "暂无签名",
+      "noSignaturesDescription": "在设置 - 邮件签名中创建签名以用于自动草稿邮件。",
+      "noSignature": "无签名",
+      "selectSignaturePreview": "预览",
+      "customSignature": "自定义签名",
+      "customSignaturePlaceholder": "您的自动草稿邮件签名...",
+      "howItWorks": "工作原理：",
+      "howItWorksText": "AI 将为未收到回复的对话起草跟进邮件。发送前您始终可以审核。",
+      "styles": {
+        "professional": "专业",
+        "professionalDesc": "清晰且适合商务场合",
+        "casual": "随意",
+        "casualDesc": "友好且对话式",
+        "formal": "正式",
+        "formalDesc": "传统且结构化"
+      }
+    },
+    "emailAutomation": {
+      "title": "邮件自动化",
+      "description": "配置自动邮件标签、草稿写作风格和自定义标签规则。",
+      "tabs": {
+        "autoBcc": "自动密送",
+        "autoLabels": "自动标签",
+        "autoReminders": "自动提醒",
+        "autoDrafts": "自动草稿"
+      }
+    },
+    "toast": {
+      "settingsSaved": "设置已保存",
+      "failedToSave": "保存设置失败"
+    }
+  },
+  "sidebar": {
+    "unifiedMessaging": "统一消息",
+    "expandSidebar": "展开侧边栏",
+    "collapseSidebar": "收起侧边栏"
+  },
+  "download": {
+    "title": "下载 AppMeee",
+    "subtitle": "使用 AppMeee 的最佳方式。原生性能，集成 iMessage。",
+    "button": "下载 macOS 版",
+    "features": {
+      "imessage": "原生 iMessage 集成",
+      "encryption": "通过 Matrix 实现端到端加密",
+      "performance": "原生 macOS 性能",
+      "sync": "与网页版无缝同步"
+    },
+    "requirements": {
+      "title": "系统要求",
+      "macos": "macOS 12+",
+      "chip": "Apple Silicon 或 Intel"
+    },
+    "page": {
+      "title": "AppMeee 桌面版",
+      "subtitle": "您的 AI 通讯助手。让它处理您的消息，您专注于重要的事情。",
+      "backToApp": "返回 AppMeee",
+      "comingSoon": "即将推出",
+      "earlyAccess": {
+        "title": "获取早期访问权限",
+        "description": "成为第一批将收件箱委托给 AI 的用户。等待名单成员优先获得早期访问权限。",
+        "emailPlaceholder": "your@email.com",
+        "namePlaceholder": "您的姓名（选填）",
+        "joinButton": "加入等待名单",
+        "joiningButton": "加入中...",
+        "privacyNote": "我们只会发送 AppMeee 更新邮件。绝不发送垃圾邮件。"
+      },
+      "success": {
+        "title": "您已加入名单！",
+        "description": "感谢您对 AppMeee 的关注。一旦准备好发布，我们会立即通知您。",
+        "position": "您是等待名单第 #{{position}} 位"
+      },
+      "platforms": {
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux"
+      },
+      "whatsComingTitle": "即将推出的功能",
+      "whatsComingFeatures": {
+        "aiHandles": "AI 为您处理日常消息",
+        "smartPrioritization": "智能优先级排序学习什么对您重要",
+        "unifiedPlatforms": "iMessage、Discord、Slack、Gmail 统一在一起",
+        "encryption": "通过 Matrix 实现端到端加密",
+        "styleMatched": "风格匹配的回复听起来像您本人",
+        "fullControl": "完全控制：观察、建议或委托"
+      },
+      "cantWait": "等不及了？",
+      "tryWebVersion": "试用网页版"
+    }
+  },
+  "status": {
+    "title": "系统状态",
+    "allOperational": "所有系统正常运行",
+    "someIssues": "部分系统遇到问题",
+    "operational": "正常运行",
+    "degraded": "性能下降",
+    "outage": "服务中断",
+    "checking": "检查中...",
+    "responseTime": "响应时间",
+    "services": {
+      "api": {
+        "name": "API 服务器",
+        "description": "主应用程序 API"
+      },
+      "database": {
+        "name": "数据库",
+        "description": "PostgreSQL 数据库"
+      },
+      "auth": {
+        "name": "身份验证",
+        "description": "登录和会话管理"
+      },
+      "matrix": {
+        "name": "Matrix 主服务器",
+        "description": "实时消息基础设施"
+      },
+      "whatsappBridge": {
+        "name": "WhatsApp 桥接",
+        "description": "WhatsApp 集成服务"
+      },
+      "discordBridge": {
+        "name": "Discord 桥接",
+        "description": "Discord 集成服务"
+      },
+      "slackBridge": {
+        "name": "Slack 桥接",
+        "description": "Slack 集成服务"
+      }
+    }
+  },
+  "disappearingMessages": {
+    "title": "阅后即焚",
+    "description": "消息将在设定时间后对所有人删除",
+    "footer": "启用后，此聊天中发送的新消息将在选定的时间后消失。",
+    "timer": "阅后即焚计时器",
+    "options": {
+      "off": "关闭",
+      "24hours": "24小时",
+      "7days": "7天",
+      "90days": "90天"
+    },
+    "descriptions": {
+      "off": "消息不会消失",
+      "24hours": "消息将在1天后消失",
+      "7days": "消息将在1周后消失",
+      "90days": "消息将在3个月后消失"
+    }
+  },
+  "desktop": {
+    "title": "桌面连接",
+    "connected": "已连接",
+    "disconnected": "已断开连接",
+    "permissions": "权限",
+    "fullDiskAccess": "完全磁盘访问权限",
+    "messagesAutomation": "信息自动化",
+    "permissionsRequired": "需要权限",
+    "permissionsRequiredDesc": "请在系统偏好设置中授予所需权限以启用所有功能。",
+    "appRequired": "需要桌面应用",
+    "appRequiredDesc": "请下载并运行 AppMeee 桌面版配套应用以访问此功能。",
+    "refreshMessages": "刷新消息",
+    "loadingMessages": "加载消息中..."
+  },
+  "smartReply": {
+    "title": "智能回复",
+    "generating": "生成建议中...",
+    "failed": "生成建议失败",
+    "tones": {
+      "professional": "专业",
+      "friendly": "友好",
+      "casual": "随意",
+      "formal": "正式"
+    },
+    "lengths": {
+      "short": "简短",
+      "medium": "中等",
+      "long": "详细"
+    }
+  },
+  "search": {
+    "title": "搜索",
+    "placeholder": "搜索消息...",
+    "placeholderFull": "搜索消息、联系人、电话号码...",
+    "placeholderEverything": "搜索所有内容...（/ 用于 AI，> 用于命令）",
+    "placeholderPeople": "搜索联系人...",
+    "noResults": "未找到结果",
+    "noResultsFor": "未找到\"{{query}}\"的结果",
+    "noMessagesFor": "未找到\"{{query}}\"的消息",
+    "noConversationsFor": "未找到\"{{query}}\"的对话",
+    "noContactsFor": "未找到\"{{query}}\"的联系人",
+    "noMatchingCommands": "没有匹配的命令",
+    "noMatches": "没有匹配",
+    "noMatchesFor": "未找到匹配",
+    "noMatchesTip": "尝试其他搜索词",
+    "noContactsYet": "暂无联系人",
+    "noContactsTip": "开始聊天以添加联系人",
+    "tryAI": "尝试 {{command}} 使用 AI",
+    "searchContacts": "搜索联系人...",
+    "filters": {
+      "all": "全部",
+      "messages": "消息",
+      "files": "文件",
+      "contacts": "联系人",
+      "conversations": "对话"
+    },
+    "channels": {
+      "all": "所有频道",
+      "gmail": "Gmail",
+      "slack": "Slack",
+      "discord": "Discord",
+      "imessage": "iMessage",
+      "whatsapp": "WhatsApp",
+      "matrix": "Matrix"
+    },
+    "dateRange": {
+      "anyTime": "任何时间",
+      "today": "今天",
+      "thisWeek": "本周",
+      "thisMonth": "本月"
+    },
+    "hasAttachments": "有附件",
+    "attachment": "附件",
+    "results": "{{count}} 个结果",
+    "viewAllMessages": "查看全部 {{count}} 条消息",
+    "viewAllConversations": "查看全部 {{count}} 个对话",
+    "viewAllContacts": "查看全部 {{count}} 个联系人",
+    "recentSearches": "最近搜索",
+    "clearAll": "清除全部",
+    "searchTips": "搜索技巧",
+    "tips": {
+      "phone": "按电话号码搜索 iMessage 联系人",
+      "people": "按姓名或邮箱搜索联系人",
+      "conversations": "搜索对话名称",
+      "dateFilter": "使用筛选器按日期搜索",
+      "aiCommands": "输入 / 使用 AI 命令",
+      "navigation": "输入 > 进行导航",
+      "general": "或直接搜索消息、邮件、联系人..."
+    },
+    "modes": {
+      "aiCommands": "AI 命令",
+      "aiCommandsHint": "输入命令名称或按 Enter",
+      "navigationCommands": "导航命令",
+      "navigationHint": "输入以筛选"
+    },
+    "quickActions": "快捷操作",
+    "keyboard": {
+      "navigate": "导航",
+      "select": "选择",
+      "open": "打开",
+      "close": "关闭",
+      "searchAnytime": "按 {{key}} 随时搜索"
+    }
+  },
+  "errors": {
+    "generic": "出了点问题。请重试。",
+    "network": "网络错误。请检查您的连接。",
+    "unauthorized": "您必须登录才能访问此页面。",
+    "notFound": "页面未找到。",
+    "loadFailed": "加载消息失败",
+    "sessionExpired": "会话已过期。请刷新页面并重新登录。",
+    "permissionDenied": "权限被拒绝。",
+    "serverError": "服务器错误。请稍后重试。",
+    "timeout": "请求超时。请重试。",
+    "unknown": "未知错误",
+    "page": {
+      "title": "出了点问题",
+      "description": "抱歉，发生了意外错误。请重试。",
+      "errorId": "错误 ID：{{digest}}",
+      "tryAgain": "重试",
+      "goHome": "返回首页"
+    },
+    "hooks": {
+      "preferences": {
+        "fetchFailed": "获取偏好设置失败",
+        "updateFailed": "更新偏好设置失败"
+      },
+      "signatures": {
+        "fetchFailed": "获取签名失败",
+        "createFailed": "创建签名失败",
+        "updateFailed": "更新签名失败",
+        "deleteFailed": "删除签名失败"
+      },
+      "ai": {
+        "prioritizeFailed": "消息优先级排序失败",
+        "prioritizationFailed": "优先级排序失败",
+        "summarizeFailed": "对话摘要生成失败",
+        "summarizationFailed": "摘要生成失败",
+        "extractFailed": "提取待办事项失败",
+        "extractionFailed": "提取失败",
+        "replyFailed": "生成回复失败",
+        "replyGenerationFailed": "回复生成失败",
+        "dashboardFailed": "生成仪表盘失败",
+        "dashboardGenerationFailed": "仪表盘生成失败"
+      },
+      "sync": {
+        "failed": "同步失败",
+        "gmailFailed": "Gmail 同步失败",
+        "contactsFailed": "联系人同步失败"
+      },
+      "meeting": {
+        "detectionFailed": "检测失败"
+      },
+      "agent": {
+        "fetchSettingsFailed": "获取智能助手设置失败",
+        "updateSettingsFailed": "更新设置失败",
+        "updateFeatureFailed": "更新功能失败",
+        "pauseFailed": "暂停智能助手失败",
+        "resumeFailed": "恢复智能助手失败",
+        "initializeFailed": "初始化智能助手设置失败",
+        "fetchActivityFailed": "获取智能助手活动失败",
+        "fetchPendingFailed": "获取待处理操作失败",
+        "approveFailed": "批准操作失败",
+        "rejectFailed": "拒绝操作失败",
+        "batchApproveFailed": "批量批准失败",
+        "batchRejectFailed": "批量拒绝失败"
+      },
+      "recoveryKey": {
+        "checkFailed": "检查恢复密钥状态失败",
+        "saveFailed": "保存恢复密钥失败",
+        "retrieveFailed": "获取恢复密钥失败",
+        "deleteFailed": "删除恢复密钥失败",
+        "invalidPassphrase": "密码短语无效",
+        "notFound": "服务器上未找到恢复密钥"
+      },
+      "calendar": {
+        "fetchEventsFailed": "获取日程失败",
+        "fetchCalendarsFailed": "获取日历失败",
+        "createEventFailed": "创建日程失败",
+        "updateEventFailed": "更新日程失败",
+        "deleteEventFailed": "删除日程失败"
+      },
+      "facetime": {
+        "notAvailable": "FaceTime 不可用",
+        "createLinkFailed": "创建 FaceTime 链接失败",
+        "startCallFailed": "发起 FaceTime 通话失败",
+        "acceptCallFailed": "接听来电失败",
+        "declineCallFailed": "拒接来电失败"
+      },
+      "discord": {
+        "fetchVoiceChannelsFailed": "获取语音频道失败",
+        "fetchVoiceStateFailed": "获取语音状态失败",
+        "joinVoiceFailed": "加入语音频道失败"
+      },
+      "voice": {
+        "joinFailed": "加入语音失败"
+      },
+      "mentions": {
+        "fetchFailed": "获取团队成员失败",
+        "fetchMembersFailed": "获取失败"
+      },
+      "snippets": {
+        "fetchFailed": "获取快捷短语失败"
+      },
+      "subscription": {
+        "fetchFailed": "获取订阅信息失败"
+      },
+      "matrix": {
+        "clientNotInitialized": "Matrix 客户端未初始化"
+      },
+      "electron": {
+        "matrixApiNotAvailable": "Matrix API 不可用",
+        "bridgesApiNotAvailable": "桥接 API 不可用",
+        "qrLoginApiNotAvailable": "二维码登录 API 不可用",
+        "logoutApiNotAvailable": "登出 API 不可用"
+      }
+    }
+  },
+  "accessibility": {
+    "messageInbox": "消息收件箱",
+    "messageList": "消息列表",
+    "messageActions": "消息操作",
+    "navigation": "导航",
+    "mainContent": "主要内容",
+    "closeModal": "关闭弹窗",
+    "openMenu": "打开菜单",
+    "toggleTheme": "切换主题",
+    "searchAndCommands": "搜索和命令",
+    "syncContacts": "从消息同步联系人",
+    "closePanel": "关闭面板",
+    "searchContacts": "搜索联系人",
+    "filterContacts": "按类别筛选联系人",
+    "loadingContacts": "加载联系人中",
+    "contactsGrouped": "联系人按类别分组",
+    "multiplePlatforms": "支持多个平台",
+    "priorityPulse": "优先脉冲",
+    "threadConnection": "会话连接",
+    "ambientMode": "环境模式",
+    "smartReply": "智能回复",
+    "workspaceFlow": "工作区流程",
+    "serverOwner": "服务器所有者",
+    "highPriority": "高优先级"
+  },
+  "placeholders": {
+    "searchGifs": "搜索 GIF...",
+    "searchEmojis": "搜索表情...",
+    "searchMessages": "搜索消息...",
+    "searchContacts": "搜索联系人...",
+    "deleteAccount": "删除我的账户",
+    "labelName": "标签名称",
+    "aiPrompt": "AI 提示词：例如，'应用于关于发票的邮件'",
+    "emailSignature": "您的自动草稿邮件签名...",
+    "eventTitle": "日程标题",
+    "addLocation": "添加地点",
+    "addEmail": "添加邮箱地址",
+    "addDescription": "添加描述或备注",
+    "enterPassphrase": "输入强密码短语",
+    "confirmPassphrase": "确认您的密码短语",
+    "enterRecoveryKey": "输入您的恢复密钥或密码短语",
+    "status": "状态",
+    "action": "操作"
+  },
+  "tooltips": {
+    "sendTestWebhook": "发送测试 Webhook",
+    "openGoogleCalendar": "打开 Google 日历",
+    "showSystemContacts": "显示系统联系人（机器人、短号码）",
+    "composeEmail": "撰写新邮件",
+    "attachFile": "添加附件",
+    "aiAssist": "AI 辅助",
+    "recordVoice": "录制语音消息"
+  },
+  "insights": {
+    "summary": "摘要",
+    "keyPoints": "要点",
+    "actionItems": "待办事项",
+    "signals": "信号",
+    "suggestedActions": "建议操作",
+    "extracted": "已提取",
+    "decisionsMade": "已做决定",
+    "topics": "主题"
+  },
+  "searchResults": {
+    "messages": "消息",
+    "conversations": "对话",
+    "contacts": "联系人"
+  },
+  "time": {
+    "now": "现在",
+    "today": "今天",
+    "yesterday": "昨天",
+    "daysAgo": "{{count}} 天前",
+    "weeksAgo": "{{count}} 周前",
+    "monthsAgo": "{{count}} 个月前",
+    "yearsAgo": "{{count}} 年前"
+  },
+  "agent": {
+    "title": "AI 智能助手",
+    "idle": "空闲",
+    "active": "活跃",
+    "processing": "处理中...",
+    "actionReady": "个操作就绪",
+    "actionsReady": "个操作就绪",
+    "review": "审核",
+    "approveAll": "全部批准",
+    "reject": "拒绝",
+    "dismiss": "忽略",
+    "approved": "已批准",
+    "rejected": "已拒绝",
+    "pendingActions": "待处理操作",
+    "noActions": "没有待处理的操作"
+  },
+  "footer": {
+    "copyright": "© {{year}} AppMeee. 保留所有权利。"
+  },
+  "pricing": {
+    "hero": {
+      "badge": "邮件 + 消息，统一管理",
+      "title": "一个收件箱，管理",
+      "titleHighlight": "所有通讯",
+      "subtitle": "Gmail、Outlook、Slack、Discord、iMessage、WhatsApp——全部集中在一处。每个计划都包含 AI 驱动的优先级排序和智能回复。"
+    },
+    "billing": {
+      "monthly": "月付",
+      "yearly": "年付",
+      "discount": "-30%",
+      "saveYearly": "年付节省 {{percentage}}%",
+      "billedYearly": "按年计费 ${{amount}}/年",
+      "perMonth": "/月"
+    },
+    "plans": {
+      "free": "免费",
+      "custom": "自定义",
+      "contactSales": "联系销售",
+      "getStartedFree": "免费开始",
+      "comingSoon": "即将推出",
+      "releaseDate": "预计3月(?)发布"
+    },
+    "trustBadges": {
+      "encrypted": {
+        "label": "端到端加密",
+        "desc": "您的数据保持私密"
+      },
+      "realtime": {
+        "label": "实时同步",
+        "desc": "即时消息同步"
+      },
+      "ai": {
+        "label": "AI 原生",
+        "desc": "内置智能自动化"
+      },
+      "zdr": {
+        "label": "ZDR 政策",
+        "desc": "零数据保留"
+      }
+    },
+    "comparison": {
+      "title": "比较所有功能",
+      "subtitle": "每个计划包含的所有功能",
+      "features": "功能",
+      "soon": "即将推出",
+      "unlimited": "无限制"
+    },
+    "categories": {
+      "platformConnections": "平台连接",
+      "messaging": "消息",
+      "calendarScheduling": "日历和日程",
+      "email": "邮件（Gmail 和 Outlook）",
+      "aiFeatures": "AI 功能",
+      "dataHistory": "数据和历史",
+      "teamIntegrations": "团队和集成",
+      "desktopApp": "桌面应用",
+      "support": "支持"
+    },
+    "features": {
+      "totalConnections": "总连接数",
+      "accountsPerPlatform": "每平台账户数",
+      "discordServers": "Discord 服务器",
+      "discordAccounts": "Discord 账户",
+      "whatsappAccounts": "WhatsApp 账户",
+      "signalAccounts": "Signal 账户",
+      "imessage": "iMessage（仅限 macOS）",
+      "slackWorkspaces": "Slack 工作区",
+      "teamsAccounts": "Teams 账户",
+      "googleMessages": "Google Messages",
+      "googleVoice": "Google Voice",
+      "linkedinMessaging": "LinkedIn 消息",
+      "googleCalendar": "Google 日历",
+      "calcom": "Cal.com",
+      "meetingScheduling": "从收件箱安排会议",
+      "calendarAvailability": "回复中显示日历空闲时间",
+      "unifiedEmailInbox": "统一邮件收件箱",
+      "unifiedSearch": "跨账户统一搜索",
+      "autoLabels": "自动标签和智能分类",
+      "autoArchive": "自动归档和自动提醒",
+      "splitInbox": "分栏收件箱视图",
+      "snooze": "稍后提醒和跟进提醒",
+      "sendLater": "定时发送/计划发送",
+      "emailTemplates": "邮件模板和快捷短语",
+      "readReceipts": "已读回执和打开追踪",
+      "oneClickUnsubscribe": "一键退订",
+      "threadSummarization": "会话摘要（AI）",
+      "smartBcc": "智能密送追踪",
+      "aiAnalysesPerDay": "每日 AI 分析次数",
+      "smartRepliesPerDay": "每日智能回复次数",
+      "autoReply": "自动回复",
+      "conversationSummaries": "对话摘要",
+      "customRulesFilters": "自定义规则和筛选器",
+      "messageHistory": "消息历史",
+      "discordSyncHistory": "Discord 同步历史",
+      "teamMembers": "团队成员",
+      "webhooks": "Webhook（n8n、Zapier）",
+      "apiAccess": "API 访问",
+      "ssoSaml": "SSO/SAML",
+      "onPremise": "本地部署",
+      "premiumThemes": "高级主题",
+      "customAccentColors": "自定义强调色",
+      "focusMode": "专注模式",
+      "messageScheduling": "消息定时发送",
+      "messageTemplates": "消息模板",
+      "quickComposeHotkey": "快速撰写快捷键",
+      "multiWindowMode": "多窗口模式",
+      "prioritySync": "优先同步",
+      "communitySupport": "社区支持",
+      "emailSupport": "邮件支持",
+      "prioritySupport": "优先支持",
+      "dedicatedAccountManager": "专属客户经理",
+      "customSlas": "自定义 SLA",
+      "featurePrioritization": "功能优先开发"
+    },
+    "timeValues": {
+      "30days": "30天",
+      "90days": "90天",
+      "1year": "1年",
+      "7days": "7天"
+    },
+    "cta": {
+      "title": "准备好统一您的通讯了吗？",
+      "subtitle": "不再在 Gmail、Outlook、Slack 和消息应用之间切换。一个智能收件箱管理一切。",
+      "startFreeTrial": "开始免费试用",
+      "talkToSales": "联系销售",
+      "disclaimer": "无需信用卡 • 14天免费试用 • 随时取消"
+    },
+    "nav": {
+      "signIn": "登录",
+      "getStarted": "开始使用"
+    },
+    "footer": {
+      "privacy": "隐私",
+      "terms": "条款",
+      "home": "首页"
+    }
+  },
+  "legal": {
+    "backToApp": "返回 AppMeee",
+    "privacy": {
+      "title": "隐私政策",
+      "lastUpdated": "最后更新：{{date}}",
+      "sections": {
+        "introduction": {
+          "title": "1. 引言",
+          "content": "AppMeee 由 Vox Match, Corp（以下简称「我们」或「本公司」）运营，致力于保护您的隐私。本隐私政策说明我们在您使用我们的统一消息平台时如何收集、使用、披露和保护您的信息。使用 AppMeee 即表示您同意本政策所述的数据处理方式。"
+        },
+        "informationWeCollect": {
+          "title": "2. 我们收集的信息",
+          "accountInfo": {
+            "title": "账户信息",
+            "content": "当您创建账户时，我们会收集您的电子邮件地址和身份验证凭据。如果您使用 Google 或 Discord 登录，我们会从这些服务获取基本的个人资料信息（姓名、电子邮件、头像）。"
+          },
+          "connectedServices": {
+            "title": "关联服务数据",
+            "content": "为了提供统一收件箱功能，我们会请求访问您的消息平台（Discord、Slack、Gmail、iMessage 等）。我们收集：",
+            "items": {
+              "oauthTokens": "OAuth 令牌（静态加密存储）",
+              "contactInfo": "来自关联服务的联系人信息",
+              "channelData": "频道/对话成员数据"
+            },
+            "important": "我们不会在服务器上存储您的消息内容或邮件正文。消息和邮件是从您关联的平台实时获取并在您的设备上本地显示的。您的对话仍保留在原始平台上。"
+          },
+          "serverLogs": {
+            "title": "服务器日志和分析",
+            "content": "标准服务器日志可能会出于安全目的记录 IP 地址和请求元数据。我们使用第三方分析服务（如 Google Analytics）进行匿名使用统计，以帮助改进服务。"
+          },
+          "imessageData": {
+            "title": "iMessage 数据（桌面应用）",
+            "content": "如果您使用我们的桌面应用程序与 iMessage 集成，我们会在您明确授权（完全磁盘访问权限）的情况下访问您本地的消息数据库。这些数据在本地处理，并通过我们安全的 Matrix 桥接基础设施进行同步。"
+          }
+        },
+        "googleApi": {
+          "title": "3. Google API 服务 - 有限使用声明",
+          "intro": "AppMeee 对从 Google API 获取的信息的使用和传输遵守 Google API 服务用户数据政策，包括有限使用要求。",
+          "specifically": "具体而言，我们：",
+          "items": {
+            "onlyUse": "仅将 Google 用户数据用于提供和改进您所请求的统一收件箱功能",
+            "noTransfer": "除非为提供和改进面向用户的功能所必需、经用户同意或出于法律/安全原因，否则不会将 Google 用户数据传输给第三方",
+            "noAds": "不会将 Google 用户数据用于投放广告",
+            "noHumanRead": "除非您提供明确同意、出于安全目的所必需、遵守法律要求，或数据已汇总和匿名化用于内部运营，否则不允许人工阅读您的 Google 数据"
+          },
+          "gmailAccess": "当您通过 AppMeee 回复邮件时，我们会请求读取您的 Gmail 邮件和代表您发送邮件的权限。邮件内容和正文不会存储在我们的服务器上——它们是实时获取并在您的设备上本地显示的。我们不会修改或删除您现有的邮件。"
+        },
+        "howWeUse": {
+          "title": "4. 我们如何使用您的信息",
+          "items": {
+            "provide": "提供、维护和改进我们的统一消息服务",
+            "fetch": "从您关联的平台实时获取和显示消息（消息不存储在我们的服务器上）",
+            "ai": "在您明确请求时生成 AI 智能回复建议（内容仅临时处理，不会保留）",
+            "notifications": "发送与服务相关的通知和安全警报",
+            "security": "检测、预防和解决技术问题和安全威胁",
+            "legal": "遵守法律义务并执行我们的服务条款"
+          }
+        },
+        "thirdParty": {
+          "title": "5. 第三方数据处理者",
+          "intro": "我们使用以下类别的第三方服务提供商来处理您的数据：",
+          "cloudInfra": {
+            "title": "云基础设施",
+            "content": "用于数据存储和处理的云托管和数据库提供商"
+          },
+          "aiServices": {
+            "title": "AI 服务",
+            "content": "当您明确使用 AI 功能时，消息内容会发送给第三方 AI 提供商进行处理。这些数据仅临时处理，我们或 AI 提供商不会在请求之外存储这些数据。"
+          },
+          "matrix": {
+            "title": "Matrix 协议",
+            "content": "自托管的 Matrix Synapse 服务器，用于端到端加密的安全消息桥接"
+          }
+        },
+        "dataSecurity": {
+          "title": "6. 数据安全",
+          "intro": "我们实施全面的安全措施来保护您的数据：",
+          "items": {
+            "encryptionAtRest": "所有存储的凭据都经过加密",
+            "encryptionInTransit": "所有网络通信均使用安全连接",
+            "e2e": "使用 Matrix 协议进行安全消息桥接",
+            "accessControls": "基于角色的访问控制，遵循最小权限原则",
+            "securityReviews": "定期安全评估"
+          },
+          "labels": {
+            "encryptionAtRest": "静态加密：",
+            "encryptionInTransit": "传输加密：",
+            "e2e": "端到端加密：",
+            "accessControls": "访问控制：",
+            "securityReviews": "定期安全审查："
+          }
+        },
+        "dataRetention": {
+          "title": "7. 数据保留和删除",
+          "activeAccounts": "只要您的账户处于活动状态，我们就会保留您的账户信息（电子邮件、偏好设置、关联服务令牌）。",
+          "accountDeletion": "收到账户删除请求后，我们将在 30 天内删除您的个人数据，除非我们因法律或监管目的需要保留这些数据。",
+          "messageData": "我们不存储您的消息内容。消息是从您关联的平台实时获取并在本地显示的。当您断开某项服务的连接时，我们会立即撤销访问令牌。",
+          "labels": {
+            "activeAccounts": "活动账户：",
+            "accountDeletion": "账户删除：",
+            "messageData": "消息数据："
+          }
+        },
+        "dataSharing": {
+          "title": "8. 数据共享和披露",
+          "intro": "我们不会出售、出租或交易您的个人信息。我们仅在以下情况下共享数据：",
+          "items": {
+            "consent": "当您明确授权共享时",
+            "serviceProviders": "与在严格数据保护协议下协助运营我们平台的处理者共享",
+            "legal": "当法律、法院命令或政府要求时",
+            "safety": "为保护 Vox Match, Corp、我们的用户或公众的权利、安全和财产",
+            "businessTransfers": "与合并、收购或资产出售相关（会提前通知您）"
+          },
+          "labels": {
+            "consent": "经您同意：",
+            "serviceProviders": "服务提供商：",
+            "legal": "法律合规：",
+            "safety": "安全保护：",
+            "businessTransfers": "业务转让："
+          }
+        },
+        "internationalTransfers": {
+          "title": "9. 国际数据传输",
+          "content": "您的信息可能会被传输到您居住国以外的国家/地区（包括美国）进行处理。这些国家/地区的数据保护法可能有所不同。当我们进行国际数据传输时，我们会实施适当的保障措施，例如欧盟委员会批准的标准合同条款。"
+        },
+        "privacyRights": {
+          "title": "10. 您的隐私权利",
+          "intro": "根据您所在的地区，您可能享有以下权利：",
+          "items": {
+            "access": "请求获取您个人数据的副本",
+            "correction": "请求更正不准确的数据",
+            "deletion": "请求删除您的数据（「被遗忘权」）",
+            "portability": "以结构化、机器可读的格式接收您的数据",
+            "restriction": "请求限制数据处理",
+            "objection": "反对基于合法利益的数据处理",
+            "withdrawConsent": "在处理基于同意的情况下随时撤回同意"
+          },
+          "labels": {
+            "access": "访问权：",
+            "correction": "更正权：",
+            "deletion": "删除权：",
+            "portability": "数据可携权：",
+            "restriction": "限制处理权：",
+            "objection": "反对权：",
+            "withdrawConsent": "撤回同意权："
+          },
+          "contact": "如需行使这些权利，请通过以下方式联系我们："
+        },
+        "ccpa": {
+          "title": "11. 加利福尼亚州隐私权（CCPA）",
+          "intro": "加利福尼亚州居民根据《加利福尼亚消费者隐私法》（CCPA）享有额外权利：",
+          "items": {
+            "rightToKnow": "了解我们收集哪些个人信息以及如何使用",
+            "rightToDelete": "请求删除您的个人信息",
+            "rightToOptOut": "我们不出售个人信息，但您可以选择退出用于广告目的的数据共享",
+            "rightToNonDiscrimination": "我们不会因您行使权利而对您进行歧视"
+          },
+          "labels": {
+            "rightToKnow": "知情权：",
+            "rightToDelete": "删除权：",
+            "rightToOptOut": "退出权：",
+            "rightToNonDiscrimination": "不受歧视权："
+          },
+          "submitRequest": "如需提交 CCPA 请求，请发送电子邮件至 {{email}}，并在主题行注明「CCPA 请求」。"
+        },
+        "childrensPrivacy": {
+          "title": "12. 儿童隐私",
+          "content": "AppMeee 不面向 13 岁以下（或欧洲经济区 16 岁以下）的儿童，或低于您所在司法管辖区最低法定年龄的用户。我们不会故意收集这些年龄以下儿童的个人信息。如果您是家长或监护人，并认为您的孩子向我们提供了个人信息，请通过 {{email}} 联系我们，我们将删除这些信息。"
+        },
+        "securityIncident": {
+          "title": "13. 安全事件响应",
+          "content": "如果发生影响您个人信息的数据泄露事件，我们将通过电子邮件和我们的服务及时通知受影响的用户。我们还将按照适用法律的要求通知相关监管机构。"
+        },
+        "changesToPolicy": {
+          "title": "14. 政策变更",
+          "content": "我们可能会不时更新本隐私政策。我们将通过在本页面发布新政策并更新「最后更新」日期来通知您重大变更，并在适当情况下通过电子邮件通知。在变更后继续使用 AppMeee 即表示您接受更新后的政策。"
+        },
+        "contactUs": {
+          "title": "15. 联系我们",
+          "intro": "如果您对本隐私政策或我们的数据处理方式有任何疑问、顾虑或请求，请联系我们：",
+          "companyName": "Vox Match, Corp（商号 AppMeee）",
+          "privacyEmail": "privacy@voxmatch.org",
+          "dpoEmail": "dpo@voxmatch.org",
+          "privacyLabel": "电子邮件：",
+          "dpoLabel": "数据保护咨询："
+        }
+      },
+      "footer": {
+        "copyright": "© {{year}} Vox Match, Corp（商号 AppMeee）。保留所有权利。"
+      }
+    },
+    "terms": {
+      "title": "服务条款",
+      "lastUpdated": "最后更新：{{date}}",
+      "importantNotice": "请仔细阅读这些条款。使用 APPMEEE 即表示您同意受这些服务条款的约束。这些条款包含具有约束力的仲裁条款和集体诉讼弃权条款（第 15 条），这些条款会影响您的法律权利。",
+      "sections": {
+        "acceptance": {
+          "title": "1. 条款接受",
+          "content": "访问或使用 AppMeee（Vox Match, Corp 公司的一项服务，以下简称「公司」、「我们」）即表示您（「用户」、「您」）同意受这些服务条款（「条款」）、我们的隐私政策以及所有适用法律法规的约束。如果您不同意这些条款，您不得使用我们的服务。我们保留随时修改这些条款的权利，您的继续使用即构成对任何修改的接受。"
+        },
+        "descriptionOfService": {
+          "title": "2. 服务描述",
+          "content": "AppMeee 是一个统一消息平台，可将来自各种通信服务（包括但不限于 Discord、Slack、Gmail、iMessage、WhatsApp、Signal 和 Matrix）的消息聚合到单一收件箱中。该服务包括 AI 驱动的功能，如智能回复、消息优先级排序和自动摘要。服务按「现有」基础提供，功能可能在不另行通知的情况下发生变化。"
+        },
+        "eligibility": {
+          "title": "3. 使用资格",
+          "content": "您必须年满 13 岁或达到您所在国家或司法管辖区的最低法定年龄才能使用 AppMeee。如果您位于欧洲经济区（EEA），您必须年满 16 岁才能使用 AppMeee。如果您的年龄介于最低年龄和 18 岁之间，您必须获得父母或监护人的同意才能使用本服务。使用 AppMeee 即表示您声明并保证您符合这些资格要求，并具有签订这些条款的法律行为能力。"
+        },
+        "userAccounts": {
+          "title": "4. 用户账户",
+          "intro": "您对以下事项承担全部责任：",
+          "items": {
+            "credentials": "维护账户凭据的保密性",
+            "activities": "在您账户下发生的所有活动，无论是否经过授权",
+            "notify": "在发生任何未经授权的访问或安全漏洞时立即通知我们",
+            "accuracy": "确保注册时提供的信息准确无误"
+          },
+          "termination": "我们保留暂停或终止违反这些条款、长期处于非活动状态或存在安全风险的账户的权利。"
+        },
+        "connectedServices": {
+          "title": "5. 关联的第三方服务",
+          "intro": "当您将第三方服务（Discord、Slack、Gmail、iMessage 等）连接到 AppMeee 时：",
+          "items": {
+            "authorize": "您授权我们根据提供服务的需要访问这些平台上的数据",
+            "boundByTerms": "您仍受这些平台的服务条款和隐私政策的约束",
+            "disconnect": "您可以随时通过账户设置断开任何服务的连接",
+            "notResponsible": "我们不对第三方服务的可用性、准确性或功能负责",
+            "notLiable": "我们不对因第三方服务集成而导致的任何数据丢失、损坏或问题承担责任",
+            "googleApi": "从 Google API 获取的数据将按照 Google API 服务用户数据政策使用"
+          },
+          "appleDisclaimer": "AppMeee 与 Apple Inc. 没有关联，也未获得其认可或赞助。iMessage 集成需要 macOS 和完全磁盘访问权限。我们不对因 Apple 软件更新或影响 iMessage 功能的政策变更而引起的任何问题负责。"
+        },
+        "acceptableUse": {
+          "title": "6. 可接受使用政策",
+          "intro": "您同意不使用 AppMeee 进行以下活动：",
+          "items": {
+            "violateLaws": "违反任何适用法律、法规或第三方权利",
+            "spam": "发送垃圾邮件、钓鱼攻击或恶意内容",
+            "unauthorized": "试图未经授权访问我们的系统或其他用户的账户",
+            "interfere": "干扰、破坏或过度加载我们的基础设施",
+            "reverseEngineer": "对我们的软件进行逆向工程、反编译或反汇编",
+            "bots": "未经我们书面同意使用自动化系统（机器人、爬虫）",
+            "harass": "骚扰、虐待或伤害其他用户",
+            "malware": "传播病毒、恶意软件或其他有害代码",
+            "circumvent": "规避安全功能或访问控制",
+            "fraudulent": "将服务用于任何欺诈或欺骗目的"
+          },
+          "violation": "违反本政策可能导致账户立即终止，恕不另行通知或退款。"
+        },
+        "aiFeatures": {
+          "title": "7. AI 功能和生成内容",
+          "intro": "我们的 AI 驱动功能（智能回复、摘要、优先级排序、仪表板生成）仅作为辅助工具提供。您承认并同意：",
+          "items": {
+            "errors": "AI 生成的内容可能包含错误、不准确或不当建议",
+            "responsible": "您对在发送前审查和批准任何 AI 生成的内容承担全部责任",
+            "modified": "AI 功能可能随时被修改、暂停或停止",
+            "thirdParty": "当您明确使用 AI 功能时，消息内容会发送给第三方 AI 提供商（例如 OpenAI）进行处理，我们不会存储这些内容",
+            "noGuarantee": "我们不保证 AI 输出的准确性、完整性或适当性",
+            "notLiable": "我们不对因依赖 AI 生成内容而产生的任何后果承担责任"
+          }
+        },
+        "intellectualProperty": {
+          "title": "8. 知识产权",
+          "ourProperty": {
+            "label": "我们的财产：",
+            "content": "AppMeee 服务，包括其设计、代码、功能、徽标、商标和文档，均为 Vox Match, Corp 所有，并受知识产权法保护。未经我们书面许可，您不得复制、修改、分发或创作衍生作品。"
+          },
+          "yourContent": {
+            "label": "您的内容：",
+            "content": "您保留对消息和内容的完全所有权。我们不会在服务器上存储您的消息内容。消息是从您关联的平台实时访问并在本地显示的。当您使用 AI 功能时，内容仅临时处理，不会保留。这种隐私优先的方法意味着您的数据始终在您的控制之下。"
+          },
+          "feedback": {
+            "label": "反馈：",
+            "content": "您提供的关于 AppMeee 的任何反馈、建议或想法将成为我们的财产，我们对您不承担任何义务。"
+          }
+        },
+        "betaSoftware": {
+          "title": "9. 测试版/预发布软件",
+          "content": "AppMeee 的部分功能可能被标记为「alpha」、「beta」或「预发布」。此类功能按原样提供，仅供测试目的，可能包含错误、缺陷或不完整的功能。我们对测试版功能不作任何保证，并保留在不另行通知的情况下修改或停止这些功能的权利。您使用测试版功能的风险由您自行承担。"
+        },
+        "accountTermination": {
+          "title": "10. 账户终止",
+          "byYou": {
+            "label": "由您终止：",
+            "content": "您可以随时通过账户设置或联系我们来终止您的账户。终止后，我们将按照隐私政策删除您的数据。"
+          },
+          "byUs": {
+            "label": "由我们终止：",
+            "content": "我们可能会在不事先通知或承担责任的情况下，出于任何原因立即暂停或终止您的账户，包括但不限于："
+          },
+          "reasons": {
+            "violation": "违反这些条款或适用法律",
+            "fraudulent": "涉嫌欺诈、滥用或非法活动",
+            "inactivity": "长期不活动",
+            "discontinuation": "服务停止"
+          },
+          "effect": "终止后，您使用服务的权利立即终止。这些条款中按其性质应在终止后继续有效的条款将继续有效。"
+        },
+        "disclaimerOfWarranties": {
+          "title": "11. 免责声明",
+          "content": "本服务按「原样」和「现有」基础提供，不作任何明示或暗示的保证，包括但不限于对适销性、特定用途适用性、所有权和不侵权的暗示保证。我们不保证服务将不间断、安全、无错误或不含病毒或其他有害组件。我们不对任何内容（包括 AI 生成的内容）的准确性、可靠性或完整性作出保证。您使用本服务的风险完全由您自行承担。某些司法管辖区不允许排除暗示保证，因此上述部分排除可能不适用于您。"
+        },
+        "limitationOfLiability": {
+          "title": "12. 责任限制",
+          "intro": "在适用法律允许的最大范围内，VOXMATCH 及其董事、员工、合作伙伴、代理人、供应商或关联公司在任何情况下均不对以下原因造成的任何间接、附带、特殊、后果性、惩罚性或惩戒性损害承担责任，包括但不限于利润、商誉、使用、数据或其他无形损失（即使我们已被告知可能发生此类损害）：",
+          "items": {
+            "access": "您访问或使用或无法访问或使用本服务",
+            "conduct": "服务上任何第三方的任何行为或内容",
+            "content": "从服务获取的任何内容，包括 AI 生成的内容",
+            "unauthorized": "未经授权访问、使用或更改您的传输或内容",
+            "errors": "服务中的错误、失误或不准确",
+            "injury": "因您使用服务而导致的人身伤害或财产损失",
+            "interruption": "服务的任何中断或停止",
+            "bugs": "通过服务传输的任何错误、病毒或其他有害代码",
+            "thirdParty": "第三方服务集成或其故障"
+          },
+          "cap": "在任何情况下，我们对您因所有索赔而承担的总责任不超过您在索赔前十二（12）个月内为服务支付的总金额。",
+          "jurisdictionNote": "某些司法管辖区不允许限制或排除附带或后果性损害的责任，因此上述限制可能不适用于您。在此类司法管辖区，我们的责任将在法律允许的最大范围内受到限制。"
+        },
+        "indemnification": {
+          "title": "13. 赔偿",
+          "content": "您同意为 Vox Match, Corp 及其高管、董事、员工、代理人、许可方和供应商进行辩护、赔偿并使其免受因以下原因引起的或与之相关的任何索赔、诉讼、要求、责任、损害、损失、成本和费用（包括合理的律师费）：(a) 您对服务的使用；(b) 您违反这些条款；(c) 您侵犯任何第三方权利，包括知识产权或隐私权；(d) 您通过服务传输的内容或数据；或 (e) 您的疏忽或不当行为。"
+        },
+        "forceMajeure": {
+          "title": "14. 不可抗力",
+          "content": "对于因超出我们合理控制范围的情况而导致的履行这些条款下义务的任何失败或延迟，我们不承担责任，包括但不限于：天灾、自然灾害、战争、恐怖主义、暴乱、禁运、民事或军事当局的行为、火灾、洪水、流行病、大流行病、罢工、停电、电信故障、互联网服务提供商故障、第三方服务中断或网络攻击。"
+        },
+        "disputeResolution": {
+          "title": "15. 争议解决和仲裁",
+          "informal": {
+            "label": "非正式解决：",
+            "content": "在提出任何正式争议之前，您同意通过 {{email}} 联系我们，尝试非正式解决争议至少 30 天。"
+          },
+          "arbitration": {
+            "label": "约束性仲裁：",
+            "content": "任何无法非正式解决的、因这些条款或服务引起的或与之相关的争议、争论或索赔，应通过美国仲裁协会（「AAA」）根据其商业仲裁规则管理的约束性仲裁解决。除非双方另有约定，仲裁应在美国特拉华州进行。仲裁员的决定为最终决定并具有约束力。"
+          },
+          "classActionWaiver": "集体诉讼弃权：您和 VOXMATCH 同意，双方只能以个人身份而非作为任何声称的集体、集体或代表性诉讼中的原告或集体成员向对方提出索赔。除非双方同意，否则任何仲裁员或法官不得合并多人的索赔或以其他方式主持任何形式的代表性或集体诉讼。",
+          "exceptions": {
+            "label": "例外情况：",
+            "content": "如果符合条件，任何一方都可以在小额索赔法院提出索赔。任何一方都可以在任何有管辖权的法院寻求禁令或其他衡平法救济，以防止实际或威胁性的知识产权侵权。"
+          },
+          "optOut": {
+            "label": "退出选择：",
+            "content": "您可以在首次接受这些条款后 30 天内向 {{email}} 发送书面通知来退出本仲裁协议。如果您选择退出，您和我们同意仅在位于特拉华州的州或联邦法院解决争议。"
+          }
+        },
+        "governingLaw": {
+          "title": "16. 适用法律和管辖权",
+          "content": "这些条款应受美国特拉华州法律管辖并据其解释，不考虑其法律冲突条款。在上述仲裁协议的约束下，与这些条款相关的任何法律诉讼或程序应专属于位于特拉华州的州或联邦法院提起，您同意该等法院的属人管辖权。"
+        },
+        "exportCompliance": {
+          "title": "17. 出口合规",
+          "content": "您同意遵守所有适用的出口和进口法律法规，包括美国出口管理条例和美国财政部外国资产控制办公室（OFAC）管理的制裁计划。您声明您不位于、不是居民或国民于任何受美国贸易制裁的国家，也不在任何美国政府限制方名单上。"
+        },
+        "generalProvisions": {
+          "title": "18. 一般条款",
+          "entireAgreement": {
+            "label": "完整协议：",
+            "content": "这些条款连同我们的隐私政策，构成您与 Vox Match, Corp 之间关于服务的完整协议，并取代所有先前的协议和理解。"
+          },
+          "severability": {
+            "label": "可分割性：",
+            "content": "如果这些条款的任何条款被认定为无效、非法或不可执行，其余条款应继续完全有效。"
+          },
+          "waiver": {
+            "label": "弃权：",
+            "content": "我们未能执行这些条款的任何权利或条款，不构成对该权利或条款的放弃。"
+          },
+          "assignment": {
+            "label": "转让：",
+            "content": "未经我们事先书面同意，您不得转让或转移这些条款或您在此项下的权利。我们可以不受限制地转让这些条款。"
+          },
+          "notices": {
+            "label": "通知：",
+            "content": "我们可以通过电子邮件、在服务上发布或其他合理方式向您发送通知。您可以通过以下联系信息向我们发送通知。"
+          },
+          "noThirdParty": {
+            "label": "无第三方受益人：",
+            "content": "这些条款不创建任何第三方受益人权利。"
+          }
+        },
+        "changesToTerms": {
+          "title": "19. 条款变更",
+          "content": "我们保留随时修改这些条款的权利。我们将在变更生效前至少 30 天通过电子邮件或在服务上显著通知您重大变更。在生效日期后继续使用 AppMeee 即构成对修改后条款的接受。如果您不同意修改后的条款，您必须停止使用服务。"
+        },
+        "contactInformation": {
+          "title": "20. 联系信息",
+          "intro": "如有关于这些条款的问题、顾虑或通知，请联系我们：",
+          "companyName": "Vox Match, Corp（商号 AppMeee）",
+          "department": "法务部",
+          "email": "legal@voxmatch.org",
+          "emailLabel": "电子邮件："
+        }
+      }
+    }
+  },
+  "email": {
+    "compose": {
+      "newMessage": "新邮件",
+      "to": "收件人",
+      "cc": "抄送",
+      "bcc": "密送",
+      "ccBcc": "抄送/密送",
+      "subject": "主题",
+      "message": "正文",
+      "writeYourMessage": "撰写您的邮件...",
+      "whatsThisAbout": "邮件主题是什么？",
+      "recipientPlaceholder": "recipient@example.com",
+      "ccPlaceholder": "cc@example.com",
+      "bccPlaceholder": "bcc@example.com",
+      "toSend": "发送",
+      "discard": "放弃",
+      "later": "稍后",
+      "send": "发送",
+      "sending": "发送中...",
+      "failedToSend": "发送邮件失败",
+      "failedToSchedule": "定时发送设置失败",
+      "templates": "模板",
+      "useTemplate": "使用模板",
+      "availability": "空闲时间",
+      "intro": "介绍",
+      "remind": "提醒",
+      "setReminder": "设置跟进提醒",
+      "shareAvailability": "分享日历空闲时间",
+      "makeIntro": "进行介绍",
+      "discardDraft": "放弃草稿",
+      "scheduleSend": "定时发送",
+      "sendEmail": "发送邮件",
+      "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。"
+    },
+    "signature": {
+      "title": "签名",
+      "noSignature": "无签名",
+      "default": "默认",
+      "preview": "签名预览"
+    },
+    "templates": {
+      "title": "模板",
+      "searchPlaceholder": "搜索模板...",
+      "all": "全部",
+      "failedToLoad": "加载模板失败",
+      "noTemplatesMatch": "没有匹配的模板",
+      "noTemplatesYet": "暂无模板",
+      "fillInVariables": "填写变量：",
+      "useTemplate": "使用模板"
+    },
+    "reader": {
+      "back": "返回",
+      "star": "加星标",
+      "archive": "归档",
+      "delete": "删除",
+      "messages": "{{count}} 条消息",
+      "aiSummary": "AI 摘要",
+      "reply": "回复",
+      "replyAll": "回复全部",
+      "forward": "转发",
+      "replyTo": "回复 {{name}}",
+      "replyAllTo": "回复全部给 {{names}}",
+      "forwardTo": "转发给...",
+      "writeYourReply": "撰写您的回复...",
+      "pressRToReply": "按 r 回复...",
+      "sendFunctionalityNotConfigured": "发送功能未配置",
+      "failedToSendMessage": "发送消息失败"
+    },
+    "actions": {
+      "attachFile": "添加附件",
+      "aiAssist": "AI 辅助"
+    },
+    "list": {
+      "inbox": "收件箱",
+      "unread": "{{count}} 封未读",
+      "compose": "撰写",
+      "composeNewEmail": "撰写新邮件 (c)"
+    },
+    "emptyState": {
+      "goodMorning": "早上好",
+      "goodAfternoon": "下午好",
+      "goodEvening": "晚上好",
+      "unread": "{{count}} 封未读",
+      "starred": "{{count}} 封已加星标",
+      "needsAttention": "需要关注",
+      "moreUnread": "收件箱中还有 +{{count}} 封未读邮件",
+      "allCaughtUp": "您已处理完所有邮件",
+      "noUnreadOrStarred": "没有未读或已加星标的邮件"
+    },
+    "comments": {
+      "teamDiscussion": "团队讨论",
+      "noCommentsYet": "暂无评论",
+      "beFirstToDiscuss": "成为第一个开始讨论的人",
+      "addComment": "添加评论...（@ 提及）",
+      "replyingToComment": "回复评论",
+      "reply": "回复",
+      "replies": "{{count}} 条回复",
+      "replySingular": "1 条回复",
+      "edited": "（已编辑）",
+      "edit": "编辑",
+      "save": "保存",
+      "mentionSomeone": "提及某人",
+      "toSend": "发送"
+    },
+    "share": {
+      "title": "分享邮件会话",
+      "description": "与您的团队分享此邮件以进行内部讨论",
+      "noSubject": "无主题",
+      "from": "发件人：",
+      "permissions": "权限",
+      "allowComments": "允许评论",
+      "teamCanDiscuss": "团队可以讨论此邮件",
+      "linkExpiration": "链接过期时间",
+      "createShareLink": "创建分享链接",
+      "shareLink": "分享链接",
+      "copied": "已复制",
+      "copy": "复制",
+      "comments": "评论",
+      "enabled": "已启用",
+      "disabled": "已禁用",
+      "activity": "活动",
+      "commentsCount": "{{count}} 条评论",
+      "expires": "过期时间",
+      "never": "永不",
+      "open": "打开",
+      "revoke": "撤销",
+      "expiryOptions": {
+        "1h": "1小时",
+        "24h": "24小时",
+        "7d": "7天",
+        "30d": "30天",
+        "never": "永不"
+      }
+    },
+    "sharedDraft": {
+      "title": "共享草稿",
+      "status": {
+        "draft": "草稿",
+        "reviewing": "待审核",
+        "approved": "已批准",
+        "sent": "已发送"
+      },
+      "submitForReview": "提交审核",
+      "approve": "批准",
+      "reviewers": "审核人",
+      "comments": "评论",
+      "author": "作者",
+      "addReviewer": "添加审核人（用户 ID）",
+      "userIdPlaceholder": "用户 ID",
+      "reviewersCount": "审核人（{{count}}）",
+      "noReviewersYet": "暂无审核人。请在上方添加团队成员。",
+      "reviewer": "审核人",
+      "addCommentPlaceholder": "添加评论...",
+      "addComment": "添加评论",
+      "noCommentsYet": "暂无评论。在上方开始讨论。",
+      "line": "第 {{number}} 行",
+      "unknown": "未知"
+    },
+    "toast": {
+      "emailSent": "邮件发送成功",
+      "emailScheduled": "邮件已定时",
+      "failedToSend": "发送邮件失败",
+      "failedToSchedule": "定时邮件失败",
+      "failedToArchive": "归档邮件失败",
+      "failedToStar": "加星标失败",
+      "failedToDelete": "删除邮件失败",
+      "linkCopied": "链接已复制到剪贴板",
+      "shareCreated": "分享链接已创建",
+      "shareRevoked": "分享链接已撤销"
+    }
+  },
+  "header": {
+    "calendar": {
+      "title": "日历",
+      "todaysSchedule": "今日日程",
+      "viewCalendar": "查看日历",
+      "viewFullCalendar": "查看完整日历",
+      "viewDayAriaLabel": "日历日视图",
+      "viewWeekAriaLabel": "日历周视图",
+      "previousDay": "前一天",
+      "previousWeek": "上一周",
+      "nextDay": "后一天",
+      "nextWeek": "下一周",
+      "day": "日",
+      "week": "周",
+      "today": "今天",
+      "allDay": "全天",
+      "allClear": "一切顺利！",
+      "noEventsToday": "今天没有日程安排",
+      "noEventsForDate": "{{date}} 没有日程安排",
+      "noMoreEventsToday": "今天没有更多日程了",
+      "noEvents": "没有日程",
+      "eventStatus": {
+        "now": "进行中",
+        "soon": "即将开始",
+        "happeningNow": "正在进行"
+      },
+      "joinCall": "加入通话",
+      "joinMeeting": "加入会议",
+      "joinVideoCall": "加入 {{event}} 的视频通话",
+      "createEvent": "创建日程",
+      "openInGoogleCalendar": "在 Google 日历中打开",
+      "connectCalendar": "连接日历",
+      "calendarNotConnected": "Google 日历未连接",
+      "unableToConnect": "无法连接",
+      "failedToLoad": "加载失败",
+      "loadingCalendarEvents": "加载日历事件中",
+      "todaysEvents": "今日日程",
+      "thisWeeksEvents": "本周日程",
+      "ariaDescription": "查看和管理您的日历事件。使用 Cmd/Ctrl + 方向键导航日期。",
+      "closeCalendar": "关闭日历",
+      "members": "{{count}} 位成员"
+    },
+    "contacts": {
+      "title": "联系人",
+      "viewContacts": "查看联系人",
+      "viewAllContacts": "查看所有联系人",
+      "searchContacts": "搜索联系人...",
+      "sortBy": {
+        "recent": "最近",
+        "name": "姓名",
+        "frequent": "常用"
+      },
+      "matchingSearch": "匹配\"{{query}}\"",
+      "contact": "位联系人",
+      "contacts": "位联系人",
+      "recentContacts": "{{count}} 位最近联系人",
+      "frequentContact": "常用联系人",
+      "showingOf": "显示 {{shown}}/{{total}} 位联系人",
+      "selected": "已选择：{{name}}",
+      "unknown": "未知",
+      "chat": "次聊天",
+      "chats": "次聊天",
+      "noContactsYet": "暂无联系人",
+      "noContactsTip": "开始聊天以添加联系人",
+      "unableToLoad": "无法加载联系人",
+      "loadingContacts": "加载联系人中",
+      "ariaDescription": "浏览和搜索您的联系人。使用方向键导航，Enter 选择。",
+      "ariaLabel": "{{name}}。{{platforms}}。最后活跃 {{lastActive}}",
+      "useArrowKeys": "使用方向键导航联系人，Enter 选择",
+      "closeContacts": "关闭联系人",
+      "platforms": {
+        "email": "邮件",
+        "slack": "Slack",
+        "discord": "Discord",
+        "imessage": "iMessage"
+      }
+    }
+  },
+  "commands": {
+    "ai": {
+      "prioritize": "优先排序消息并自动为重要消息加星标",
+      "summarize": "总结对话内容",
+      "actions": "从消息中提取待办事项",
+      "reply": "生成智能回复建议",
+      "star": "自动为重要消息加星标",
+      "dashboard": "从您的数据生成 AI 驱动的仪表盘",
+      "snippets": "打开快捷短语面板以插入保存的文本",
+      "opens": "查看最近的邮件打开和追踪数据",
+      "activity": "查看 AI 智能助手活动和操作"
+    },
+    "navigation": {
+      "systemStatus": "系统状态",
+      "systemStatusDesc": "查看服务健康状况和桥接状态",
+      "settings": "设置",
+      "settingsDesc": "管理您的账户和偏好设置",
+      "profile": "个人资料",
+      "profileDesc": "查看和编辑您的个人资料",
+      "todaysSchedule": "今日日程",
+      "todaysScheduleDesc": "打开日历日视图",
+      "weekView": "周视图",
+      "weekViewDesc": "打开日历周视图",
+      "newEvent": "新建日程",
+      "newEventDesc": "创建日历事件",
+      "viewContacts": "查看联系人",
+      "viewContactsDesc": "浏览所有联系人",
+      "findContact": "查找联系人",
+      "findContactDesc": "搜索特定的人"
+    }
+  },
+  "compose": {
+    "reminder": {
+      "title": "设置跟进提醒",
+      "subtitle": "如果未收到回复则提醒",
+      "remindMe": "提醒我",
+      "clearReminder": "清除提醒",
+      "currentlySetFor": "当前设置为 {{date}}",
+      "infoText": "只有在此日期前未收到回复时才会提醒您。",
+      "pickDateTime": "选择日期和时间",
+      "chooseCustomTime": "选择自定义时间",
+      "remindAt": "提醒时间",
+      "setReminder": "设置提醒",
+      "dateLabel": "日期",
+      "timeLabel": "时间",
+      "presets": {
+        "in2Days": "2天后",
+        "in1Week": "1周后",
+        "in2Weeks": "2周后",
+        "in1Month": "1个月后"
+      },
+      "errors": {
+        "failedToCreate": "创建提醒失败",
+        "failedToCancel": "取消提醒失败",
+        "failedToFetch": "获取提醒失败"
+      }
+    },
+    "sendLater": {
+      "title": "定时发送",
+      "schedule": "定时",
+      "scheduled": "已定时",
+      "scheduleForThisTime": "设定此时间发送",
+      "scheduleSend": "定时发送",
+      "sendAt": "发送时间",
+      "chooseWhenToSend": "选择发送此消息的时间",
+      "infoText": "消息将在预定时间发送，即使您离线也会发送。",
+      "customTime": "自定义时间",
+      "cancel": "取消",
+      "noScheduledMessages": "没有定时消息",
+      "cancelScheduledMessage": "取消",
+      "proRequired": "专业版功能",
+      "proRequiredDescription": "定时发送消息需要专业版或更高订阅。",
+      "upgradeToPro": "升级到专业版",
+      "presets": {
+        "in1Hour": "1小时后",
+        "in2Hours": "2小时后",
+        "tomorrow8AM": "明天上午8点",
+        "tomorrow9AM": "明天上午9点",
+        "monday9AM": "周一上午9点"
+      },
+      "validation": {
+        "selectFutureTime": "请选择未来的时间"
+      },
+      "errors": {
+        "failedToSchedule": "定时消息失败",
+        "failedToCancel": "取消定时消息失败",
+        "failedToUpdate": "更新定时消息失败",
+        "failedToFetch": "获取定时消息失败"
+      }
+    },
+    "scheduled": {
+      "title": "定时消息",
+      "to": "收件人",
+      "subject": "主题",
+      "preview": "预览",
+      "more": "更多",
+      "retry": "重试",
+      "status": {
+        "pending": "待发送",
+        "sent": "已发送",
+        "cancelled": "已取消",
+        "failed": "失败"
+      },
+      "groups": {
+        "pending": "待发送",
+        "sent": "已发送",
+        "cancelled": "已取消",
+        "failed": "失败"
+      },
+      "actions": {
+        "view": "查看",
+        "edit": "编辑",
+        "cancel": "取消"
+      },
+      "empty": {
+        "title": "没有定时消息",
+        "description": "设置定时发送的消息将显示在这里。",
+        "pendingDescription": "您没有待发送的定时消息。"
+      }
+    },
+    "shareAvailability": {
+      "title": "分享空闲时间",
+      "subtitle": "选择您有空的时间",
+      "generateLink": "生成预约链接",
+      "linkDescription": "收件人可以直接从链接选择时间",
+      "meetingPurpose": "会议目的（可选）",
+      "meetingPurposePlaceholder": "例如：快速同步、项目讨论",
+      "timezone": "时区",
+      "selectedTimes": "已选时间",
+      "slotsSelected": "已选择 {{count}} 个时段",
+      "slotsSelectedPlural": "已选择 {{count}} 个时段",
+      "clearAll": "清除全部",
+      "continue": "继续",
+      "configureAvailability": "配置空闲时间",
+      "copyText": "复制文本",
+      "insert": "插入",
+      "noAvailability": "此时段没有空闲时间",
+      "connectCalendar": "连接您的日历或查看其他周",
+      "errors": {
+        "failedToLoad": "加载日历失败",
+        "failedToGenerate": "生成空闲时间失败",
+        "failedToCreateLink": "创建分享链接失败"
+      }
+    },
+    "smartSend": {
+      "analyzing": "分析最佳发送时间中...",
+      "bestTimeToSend": "最佳发送时间",
+      "openRate": "{{percentage}}% 打开率",
+      "confidence": "{{percentage}}% 置信度",
+      "schedule": "定时",
+      "dismiss": "忽略",
+      "showDetails": "显示详情",
+      "hideDetails": "隐藏详情",
+      "whyThisTime": "为什么是这个时间？",
+      "expectedOpenRate": "预期打开率",
+      "expectedResponse": "预期回复",
+      "recipientActiveHours": "收件人活跃时间",
+      "alternativeTimes": "备选时间"
+    },
+    "crossPlatform": {
+      "title": "跨平台操作",
+      "subtitle": "告诉我您想做什么",
+      "placeholder": "例如：回复 John 关于提案的邮件...",
+      "go": "执行",
+      "analyzing": "分析您的请求中...",
+      "error": "错误",
+      "from": "来自",
+      "confidence": "置信度：{{percentage}}%",
+      "people": "相关人员：{{names}}",
+      "summary": "摘要",
+      "composeOn": "在以下平台撰写",
+      "toLabel": "收件人",
+      "subjectLabel": "主题",
+      "messageLabel": "消息",
+      "attachmentsLabel": "附件",
+      "actionsLabel": "操作",
+      "sendingVia": "通过 {{platform}} 发送",
+      "send": "发送",
+      "examples": {
+        "replyToJohn": "回复 John 的邮件",
+        "summarizeSlack": "总结 Slack 会话",
+        "forwardToSarah": "转发给 Sarah"
+      },
+      "errors": {
+        "failedToProcess": "处理请求失败",
+        "failedToSend": "发送消息失败",
+        "anErrorOccurred": "发生错误"
+      }
+    },
+    "instantIntro": {
+      "title": "进行介绍",
+      "selectContacts": "选择两位要介绍的联系人",
+      "addContext": "添加背景信息并生成介绍",
+      "reviewAndSend": "审核并发送您的介绍",
+      "firstContact": "第一位联系人",
+      "secondContact": "第二位联系人",
+      "selectContact": "选择联系人",
+      "searchContacts": "搜索联系人...",
+      "noContactsWithEmail": "未找到有邮箱的联系人",
+      "unknown": "未知",
+      "whyIntroducing": "您为什么要介绍他们？（可选）",
+      "whyIntroducingPlaceholder": "例如：他们都在做 AI 工具，我觉得他们会有很多可以交流的...",
+      "tone": "语气",
+      "continue": "继续",
+      "back": "返回",
+      "generating": "生成中...",
+      "generateIntroduction": "生成介绍",
+      "toLabel": "收件人：",
+      "subjectLabel": "主题",
+      "messageLabel": "消息",
+      "aiReasoning": "AI 推理：{{reasoning}}",
+      "regenerate": "重新生成",
+      "copy": "复制",
+      "copied": "已复制",
+      "edit": "编辑",
+      "done": "完成",
+      "sending": "发送中...",
+      "sendIntroduction": "发送介绍",
+      "success": {
+        "introSent": "介绍已发送！",
+        "emailSentTo": "邮件已发送给 {{name1}} 和 {{name2}}",
+        "copiedToClipboard": "已复制到剪贴板"
+      },
+      "errors": {
+        "failedToLoad": "加载联系人失败",
+        "failedToGenerate": "生成介绍失败",
+        "failedToSend": "发送介绍失败",
+        "failedToSendEmail": "发送邮件失败"
+      }
+    },
+    "templatePicker": {
+      "title": "邮件模板",
+      "searchPlaceholder": "搜索模板...",
+      "all": "全部",
+      "variables": "变量",
+      "preview": "预览",
+      "subjectLabel": "主题",
+      "bodyLabel": "正文",
+      "useTemplate": "使用模板",
+      "fillVariables": "填写 {{count}} 个变量",
+      "fillVariablesPlural": "填写 {{count}} 个变量",
+      "selectToPreview": "选择模板以预览",
+      "noTemplatesMatch": "没有匹配的模板",
+      "noTemplatesYet": "暂无模板",
+      "errors": {
+        "failedToLoad": "加载模板失败"
+      }
+    },
+    "snippetAutocomplete": {
+      "snippetsMatching": "匹配的快捷短语",
+      "noSnippetsFound": "未找到快捷短语",
+      "tabOrEnter": "按 Tab 或 Enter 插入"
+    },
+    "tones": {
+      "professional": "专业",
+      "professionalDesc": "清晰且适合商务场合",
+      "friendly": "友好",
+      "friendlyDesc": "温暖且有亲和力",
+      "casual": "随意",
+      "casualDesc": "轻松且非正式",
+      "formal": "正式",
+      "formalDesc": "结构化且庄重"
+    },
+    "templates": "模板"
+  }
+}

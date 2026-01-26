@@ -75,33 +75,54 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
   const { t } = useTranslation()
   const [signatures, setSignatures] = useState<Signature[]>([])
   const [isOpen, setIsOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true) // Start as loading
+  const hasAutoSelected = useRef(false)
 
-  // Fetch signatures on mount
+  // Stable refs for callbacks to avoid stale closures
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
+
+  // Fetch signatures on mount only
   useEffect(() => {
+    let isMounted = true
+    const controller = new AbortController()
+
     async function fetchSignatures() {
-      setIsLoading(true)
       try {
-        const response = await fetch('/api/settings/signatures')
-        if (response.ok) {
+        const response = await fetch('/api/settings/signatures', {
+          signal: controller.signal,
+        })
+        if (response.ok && isMounted) {
           const data = await response.json()
-          setSignatures(data.signatures || [])
-          // Auto-select default signature if none selected
-          if (!selectedId) {
-            const defaultSig = data.signatures?.find((s: Signature) => s.isDefault)
+          const fetchedSignatures = data.signatures || []
+          setSignatures(fetchedSignatures)
+
+          // Auto-select default signature only once
+          if (!hasAutoSelected.current && fetchedSignatures.length > 0) {
+            hasAutoSelected.current = true
+            const defaultSig = fetchedSignatures.find((s: Signature) => s.isDefault)
             if (defaultSig) {
-              onSelect(defaultSig)
+              onSelectRef.current(defaultSig)
             }
           }
         }
       } catch (error) {
-        console.error('Failed to fetch signatures:', error)
+        if (error instanceof Error && error.name !== 'AbortError') {
+          console.error('Failed to fetch signatures:', error)
+        }
       } finally {
-        setIsLoading(false)
+        if (isMounted) {
+          setIsLoading(false)
+        }
       }
     }
     fetchSignatures()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, []) // Only run on mount
 
   const selectedSignature = signatures.find(s => s.id === selectedId)
 
@@ -189,29 +210,47 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
   const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null)
   const [variableValues, setVariableValues] = useState<Record<string, string>>({})
 
-  // Fetch templates on mount
+  // Fetch templates when search or category changes
   useEffect(() => {
+    let isMounted = true
+    const controller = new AbortController()
+
     async function fetchTemplates() {
       try {
         const params = new URLSearchParams()
         if (search) params.set('search', search)
         if (activeCategory !== 'all') params.set('category', activeCategory)
 
-        const response = await fetch(`/api/templates?${params}`)
+        const response = await fetch(`/api/templates?${params}`, {
+          signal: controller.signal,
+        })
         if (!response.ok) throw new Error('Failed to fetch templates')
 
         const data = await response.json()
-        setTemplates(data.templates || [])
-        setCategories(data.categories || [])
+        if (isMounted) {
+          setTemplates(data.templates || [])
+          setCategories(data.categories || [])
+        }
       } catch (err) {
-        console.error('Failed to fetch templates:', err)
-        setError(t('email.templates.failedToLoad'))
+        if (err instanceof Error && err.name !== 'AbortError') {
+          console.error('Failed to fetch templates:', err)
+          if (isMounted) {
+            setError(t('email.templates.failedToLoad'))
+          }
+        }
       } finally {
-        setIsLoading(false)
+        if (isMounted) {
+          setIsLoading(false)
+        }
       }
     }
     fetchTemplates()
-  }, [search, activeCategory])
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, [search, activeCategory, t])
 
   // Initialize variable values when template is selected
   useEffect(() => {
@@ -408,6 +447,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [showSendLater, setShowSendLater] = useState(false)
   const [showInstantIntro, setShowInstantIntro] = useState(false)
   const [isScheduling, setIsScheduling] = useState(false)
+  const [gmailChannelId, setGmailChannelId] = useState<string | null>(null)
 
   // Parse recipient emails for Smart Send Time
   const recipientEmails = useMemo(() => {
@@ -427,6 +467,31 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   // Auto-focus the To field on mount
   useEffect(() => {
     setTimeout(() => toInputRef.current?.focus(), 50)
+  }, [])
+
+  // Fetch Gmail channel ID for scheduled messages
+  useEffect(() => {
+    let isMounted = true
+    const controller = new AbortController()
+
+    fetch('/api/integrations/gmail/status', { signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (isMounted && data?.channelId) {
+          setGmailChannelId(data.channelId)
+        }
+      })
+      .catch((error) => {
+        // Ignore abort errors
+        if (error?.name !== 'AbortError') {
+          console.error('Failed to fetch Gmail status:', error)
+        }
+      })
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
   }, [])
 
   // Handle template selection
@@ -477,6 +542,11 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const handleScheduleSend = async (scheduledTime: Date) => {
     if (!to.trim() || !subject.trim() || !body.trim()) return
 
+    if (!gmailChannelId) {
+      setError(t('email.compose.noEmailChannel'))
+      return
+    }
+
     setError(null)
     setIsScheduling(true)
 
@@ -485,6 +555,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          channelId: gmailChannelId,
           to: to.split(',').map(e => e.trim()).filter(e => e.includes('@')),
           cc: cc ? cc.split(',').map(e => e.trim()).filter(e => e.includes('@')) : [],
           bcc: bcc ? bcc.split(',').map(e => e.trim()).filter(e => e.includes('@')) : [],
@@ -748,8 +819,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                         : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
                     )}
                     title={t('email.compose.useTemplate')}
+                    aria-label={t('email.compose.useTemplate')}
+                    aria-expanded={showTemplates}
                   >
-                    <CuteFileTextIcon className="w-3.5 h-3.5" />
+                    <CuteFileTextIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('email.compose.templates')}</span>
                   </button>
 
@@ -775,9 +848,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                             ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                             : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
                         )}
-                        title="Set follow-up reminder"
+                        title={t('email.compose.setReminder')}
+                        aria-label={t('email.compose.setReminder')}
                       >
-                        <CuteBellIcon className="w-3.5 h-3.5" />
+                        <CuteBellIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{reminderAt ? format(reminderAt, 'MMM d') : t('email.compose.remind')}</span>
                       </button>
                     }
@@ -790,9 +864,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                       <button
                         type="button"
                         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                        title="Share calendar availability"
+                        title={t('email.compose.shareAvailability')}
+                        aria-label={t('email.compose.shareAvailability')}
                       >
-                        <CuteCalendarIcon className="w-3.5 h-3.5" />
+                        <CuteCalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t('email.compose.availability')}</span>
                       </button>
                     }
@@ -803,9 +878,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                     type="button"
                     onClick={() => setShowInstantIntro(true)}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                    title="Make an introduction"
+                    title={t('email.compose.makeIntro')}
+                    aria-label={t('email.compose.makeIntro')}
                   >
-                    <CuteUsersIcon className="w-3.5 h-3.5" />
+                    <CuteUsersIcon className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('email.compose.intro')}</span>
                   </button>
                 </div>
@@ -823,6 +899,8 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                       onClick={onClose}
                       disabled={isSending || isScheduling}
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/50 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
+                      title={t('email.compose.discardDraft')}
+                      aria-label={t('email.compose.discardDraft')}
                     >
                       {t('email.compose.discard')}
                     </button>
@@ -839,8 +917,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                               ? "bg-gray-100 dark:bg-white/5 text-gray-400 dark:text-white/30 cursor-not-allowed"
                               : "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-white/70 hover:bg-gray-200 dark:hover:bg-white/15"
                           )}
+                          title={t('email.compose.scheduleSend')}
+                          aria-label={t('email.compose.scheduleSend')}
                         >
-                          <CuteClockIcon className="w-3.5 h-3.5" />
+                          <CuteClockIcon className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{t('email.compose.later')}</span>
                         </button>
                       </PopoverTrigger>
@@ -865,6 +945,9 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
                           ? "bg-teal-500/50 cursor-not-allowed"
                           : "bg-teal-500 hover:bg-teal-400"
                       )}
+                      title={t('email.compose.sendEmail')}
+                      aria-label={t('email.compose.sendEmail')}
+                      aria-busy={isSending}
                     >
                       {isSending ? (
                         <span className="flex items-center gap-2">
