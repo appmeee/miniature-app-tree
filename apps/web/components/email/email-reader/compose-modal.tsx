@@ -417,14 +417,32 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
 // ═══════════════════════════════════════════════════════════════════════════
 
 function SanitizedHtml({ html, className }: { html: string; className?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
   // Sanitize HTML content with DOMPurify to prevent XSS attacks
   const sanitizedHtml = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'a', 'span', 'div'],
-    ALLOWED_ATTR: ['href', 'target', 'style'],
+    ALLOWED_ATTR: ['href', 'target', 'style', 'rel'],
   })
+
+  // Force all links to open in new tab and prevent navigation within the app
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const links = containerRef.current.querySelectorAll('a')
+    links.forEach(link => {
+      link.setAttribute('target', '_blank')
+      link.setAttribute('rel', 'noopener noreferrer')
+      // Prevent click from bubbling up and causing navigation issues
+      link.addEventListener('click', (e) => {
+        e.stopPropagation()
+      })
+    })
+  }, [sanitizedHtml])
 
   return (
     <div
+      ref={containerRef}
       className={className}
       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
