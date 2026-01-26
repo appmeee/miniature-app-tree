@@ -782,6 +782,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "ツールバーを使用して署名をフォーマットします。動的コンテンツには {name}、{title}、{company} などの変数を挿入してください。",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",

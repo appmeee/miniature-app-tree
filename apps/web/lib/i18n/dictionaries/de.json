@@ -781,6 +781,7 @@
       "signatureContent": "Signaturinhalt",
       "preview": "Vorschau",
       "htmlSupported": "Unterstützt HTML-Formatierung. Verwenden Sie Variablen wie {name}, {title}, {company} für dynamische Inhalte.",
+      "richTextSupported": "Verwenden Sie die Symbolleiste, um Ihre Signatur zu formatieren. Fügen Sie Variablen wie {name}, {title}, {company} für dynamische Inhalte ein.",
       "setDefault": "Als Standard festlegen",
       "defaultForChannel": "Dies wird der Standard für den ausgewählten Kanal sein.",
       "defaultForAll": "Dies wird der Standard für alle Kanäle ohne spezifische Signatur sein.",
