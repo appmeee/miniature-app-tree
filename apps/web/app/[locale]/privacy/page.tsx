@@ -26,218 +26,284 @@ export default function PrivacyPage() {
         <p className="text-slate-500 dark:text-gray-400 mb-12">{t('legal.privacy.lastUpdated', { date: 'December 2025' })}</p>
 
         <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
+          {/* Section 1: Introduction */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">1. Introduction</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.introduction.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              AppMeee, operated by VoxMatch (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our unified messaging platform. By using AppMeee, you consent to the data practices described in this policy.
+              {t('legal.privacy.sections.introduction.content')}
             </p>
           </section>
 
+          {/* Section 2: Information We Collect */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">2. Information We Collect</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.informationWeCollect.title')}
+            </h2>
             <div className="space-y-4 text-slate-600 dark:text-gray-300">
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Account Information</h3>
-                <p className="leading-relaxed">When you create an account, we collect your email address and authentication credentials. If you sign in with Google or Discord, we receive basic profile information (name, email, profile picture) from those services.</p>
-              </div>
-              <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Connected Services Data</h3>
-                <p className="leading-relaxed">To provide our unified inbox feature, we request access to your messaging platforms (Discord, Slack, Gmail, iMessage, etc.). We collect:</p>
-                <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
-                  <li>OAuth tokens (encrypted at rest)</li>
-                  <li>Contact information from connected services</li>
-                  <li>Channel/conversation membership data</li>
-                </ul>
-                <p className="leading-relaxed mt-3 text-sm bg-green-50 dark:bg-green-950/30 p-3 rounded-lg border border-green-200 dark:border-green-800">
-                  <strong>Important:</strong> We do NOT store your message content or email bodies on our servers. Messages and emails are fetched in real-time from your connected platforms and displayed locally on your device. Your conversations remain on the original platforms.
+                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                  {t('legal.privacy.sections.informationWeCollect.accountInfo.title')}
+                </h3>
+                <p className="leading-relaxed">
+                  {t('legal.privacy.sections.informationWeCollect.accountInfo.content')}
                 </p>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">Server Logs and Analytics</h3>
-                <p className="leading-relaxed">Standard server logs may capture IP addresses and request metadata for security purposes. We use third-party analytics services (such as Google Analytics) for anonymized usage statistics to help improve the service.</p>
+                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                  {t('legal.privacy.sections.informationWeCollect.connectedServices.title')}
+                </h3>
+                <p className="leading-relaxed">
+                  {t('legal.privacy.sections.informationWeCollect.connectedServices.content')}
+                </p>
+                <ul className="list-disc list-inside space-y-1 mt-2 ml-4">
+                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.oauthTokens')}</li>
+                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.contactInfo')}</li>
+                  <li>{t('legal.privacy.sections.informationWeCollect.connectedServices.items.channelData')}</li>
+                </ul>
+                <p className="leading-relaxed mt-3 text-sm bg-green-50 dark:bg-green-950/30 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                  <strong>Important:</strong> {t('legal.privacy.sections.informationWeCollect.connectedServices.important')}
+                </p>
               </div>
               <div>
-                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">iMessage Data (Desktop App)</h3>
-                <p className="leading-relaxed">If you use our desktop application with iMessage integration, we access your local Messages database with your explicit permission (Full Disk Access). This data is processed locally and synced via our secure Matrix bridge infrastructure.</p>
+                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                  {t('legal.privacy.sections.informationWeCollect.serverLogs.title')}
+                </h3>
+                <p className="leading-relaxed">
+                  {t('legal.privacy.sections.informationWeCollect.serverLogs.content')}
+                </p>
+              </div>
+              <div>
+                <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
+                  {t('legal.privacy.sections.informationWeCollect.imessageData.title')}
+                </h3>
+                <p className="leading-relaxed">
+                  {t('legal.privacy.sections.informationWeCollect.imessageData.content')}
+                </p>
               </div>
             </div>
           </section>
 
-          {/* Google API Limited Use Disclosure - Required for Google OAuth verification */}
+          {/* Section 3: Google API Limited Use Disclosure */}
           <section className="bg-blue-50 dark:bg-blue-950/30 p-6 rounded-xl border border-blue-200 dark:border-blue-800">
-            <h2 className="text-2xl font-semibold mb-4 text-blue-700 dark:text-blue-400">3. Google API Services - Limited Use Disclosure</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-blue-700 dark:text-blue-400">
+              {t('legal.privacy.sections.googleApi.title')}
+            </h2>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
-              AppMeee&apos;s use and transfer of information received from Google APIs adheres to the{' '}
+              {t('legal.privacy.sections.googleApi.intro')}{' '}
               <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-blue-600 hover:underline font-medium" target="_blank" rel="noopener noreferrer">
                 Google API Services User Data Policy
-              </a>, including the Limited Use requirements.
+              </a>.
             </p>
             <div className="space-y-3 text-slate-700 dark:text-gray-300">
-              <p className="font-medium text-slate-900 dark:text-white">Specifically, we:</p>
+              <p className="font-medium text-slate-900 dark:text-white">{t('legal.privacy.sections.googleApi.specifically')}</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong>Only use Google user data</strong> to provide and improve the unified inbox features you have requested</li>
-                <li><strong>Do not transfer Google user data</strong> to third parties except as necessary to provide and improve user-facing features, with user consent, or for legal/security reasons</li>
-                <li><strong>Do not use Google user data</strong> for serving advertisements</li>
-                <li><strong>Do not allow humans to read</strong> your Google data unless you provide affirmative consent, it is necessary for security purposes, to comply with law, or the data is aggregated and anonymized for internal operations</li>
+                <li><strong>{t('legal.privacy.sections.googleApi.items.onlyUse')}</strong></li>
+                <li><strong>{t('legal.privacy.sections.googleApi.items.noTransfer')}</strong></li>
+                <li><strong>{t('legal.privacy.sections.googleApi.items.noAds')}</strong></li>
+                <li><strong>{t('legal.privacy.sections.googleApi.items.noHumanRead')}</strong></li>
               </ul>
               <p className="mt-4 text-sm bg-blue-100 dark:bg-blue-900/50 p-3 rounded-lg">
-                <strong>Gmail Access:</strong> We request access to read your Gmail messages and send emails on your behalf when you reply through AppMeee. <strong>Email content and bodies are NOT stored on our servers</strong> - they are fetched in real-time and displayed locally on your device. We do not modify or delete your existing emails.
+                <strong>Gmail Access:</strong> {t('legal.privacy.sections.googleApi.gmailAccess')}
               </p>
             </div>
           </section>
 
+          {/* Section 4: How We Use Your Information */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">4. How We Use Your Information</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.howWeUse.title')}
+            </h2>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li>To provide, maintain, and improve our unified messaging service</li>
-              <li>To fetch and display messages in real-time from your connected platforms (messages are not stored on our servers)</li>
-              <li>To generate AI-powered smart replies when you explicitly request them (content is processed transiently and not retained)</li>
-              <li>To send service-related notifications and security alerts</li>
-              <li>To detect, prevent, and address technical issues and security threats</li>
-              <li>To comply with legal obligations and enforce our Terms of Service</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.provide')}</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.fetch')}</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.ai')}</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.notifications')}</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.security')}</li>
+              <li>{t('legal.privacy.sections.howWeUse.items.legal')}</li>
             </ul>
           </section>
 
+          {/* Section 5: Third-Party Data Processors */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">5. Third-Party Data Processors</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.thirdParty.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              We use the following categories of third-party service providers to process your data:
+              {t('legal.privacy.sections.thirdParty.intro')}
             </p>
             <div className="space-y-3 text-slate-600 dark:text-gray-300">
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">Cloud Infrastructure</h4>
-                <p className="text-sm mt-1">Cloud hosting and database providers for data storage and processing</p>
+                <h4 className="font-medium text-slate-900 dark:text-white">
+                  {t('legal.privacy.sections.thirdParty.cloudInfra.title')}
+                </h4>
+                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.cloudInfra.content')}</p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">AI Services</h4>
-                <p className="text-sm mt-1">When you explicitly use AI features, message content is sent to third-party AI providers for processing. This data is processed transiently and not stored by us or the AI provider beyond the request.</p>
+                <h4 className="font-medium text-slate-900 dark:text-white">
+                  {t('legal.privacy.sections.thirdParty.aiServices.title')}
+                </h4>
+                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.aiServices.content')}</p>
               </div>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg">
-                <h4 className="font-medium text-slate-900 dark:text-white">Matrix Protocol</h4>
-                <p className="text-sm mt-1">Self-hosted Matrix Synapse server for secure message bridging with end-to-end encryption</p>
+                <h4 className="font-medium text-slate-900 dark:text-white">
+                  {t('legal.privacy.sections.thirdParty.matrix.title')}
+                </h4>
+                <p className="text-sm mt-1">{t('legal.privacy.sections.thirdParty.matrix.content')}</p>
               </div>
             </div>
           </section>
 
+          {/* Section 6: Data Security */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">6. Data Security</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.dataSecurity.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              We implement comprehensive security measures to protect your data:
+              {t('legal.privacy.sections.dataSecurity.intro')}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>Encryption at Rest:</strong> All stored credentials are encrypted</li>
-              <li><strong>Encryption in Transit:</strong> Secure connections for all network communications</li>
-              <li><strong>End-to-End Encryption:</strong> Matrix protocol for secure message bridging</li>
-              <li><strong>Access Controls:</strong> Role-based access with principle of least privilege</li>
-              <li><strong>Regular Security Reviews:</strong> Periodic security assessments</li>
+              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.encryptionAtRest')}</strong> {t('legal.privacy.sections.dataSecurity.items.encryptionAtRest')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.encryptionInTransit')}</strong> {t('legal.privacy.sections.dataSecurity.items.encryptionInTransit')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.e2e')}</strong> {t('legal.privacy.sections.dataSecurity.items.e2e')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.accessControls')}</strong> {t('legal.privacy.sections.dataSecurity.items.accessControls')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSecurity.labels.securityReviews')}</strong> {t('legal.privacy.sections.dataSecurity.items.securityReviews')}</li>
             </ul>
           </section>
 
+          {/* Section 7: Data Retention and Deletion */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">7. Data Retention and Deletion</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.dataRetention.title')}
+            </h2>
             <div className="space-y-4 text-slate-600 dark:text-gray-300">
               <p className="leading-relaxed">
-                <strong>Active Accounts:</strong> We retain your account information (email, preferences, connected service tokens) for as long as your account is active.
+                <strong>{t('legal.privacy.sections.dataRetention.labels.activeAccounts')}</strong> {t('legal.privacy.sections.dataRetention.activeAccounts')}
               </p>
               <p className="leading-relaxed">
-                <strong>Account Deletion:</strong> Upon account deletion request, we will delete your personal data within 30 days, except where we are required to retain it for legal or regulatory purposes.
+                <strong>{t('legal.privacy.sections.dataRetention.labels.accountDeletion')}</strong> {t('legal.privacy.sections.dataRetention.accountDeletion')}
               </p>
               <p className="leading-relaxed">
-                <strong>Message Data:</strong> We do not store your message content. Messages are fetched in real-time from your connected platforms and displayed locally. When you disconnect a service, we revoke access tokens immediately.
+                <strong>{t('legal.privacy.sections.dataRetention.labels.messageData')}</strong> {t('legal.privacy.sections.dataRetention.messageData')}
               </p>
             </div>
           </section>
 
+          {/* Section 8: Data Sharing and Disclosure */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">8. Data Sharing and Disclosure</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.dataSharing.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              We do not sell, rent, or trade your personal information. We may share data only in these circumstances:
+              {t('legal.privacy.sections.dataSharing.intro')}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>With Your Consent:</strong> When you explicitly authorize sharing</li>
-              <li><strong>Service Providers:</strong> With processors who assist in operating our platform under strict data protection agreements</li>
-              <li><strong>Legal Compliance:</strong> When required by law, court order, or government request</li>
-              <li><strong>Safety:</strong> To protect the rights, safety, and property of VoxMatch, our users, or the public</li>
-              <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets (with notice to you)</li>
+              <li><strong>{t('legal.privacy.sections.dataSharing.labels.consent')}</strong> {t('legal.privacy.sections.dataSharing.items.consent')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSharing.labels.serviceProviders')}</strong> {t('legal.privacy.sections.dataSharing.items.serviceProviders')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSharing.labels.legal')}</strong> {t('legal.privacy.sections.dataSharing.items.legal')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSharing.labels.safety')}</strong> {t('legal.privacy.sections.dataSharing.items.safety')}</li>
+              <li><strong>{t('legal.privacy.sections.dataSharing.labels.businessTransfers')}</strong> {t('legal.privacy.sections.dataSharing.items.businessTransfers')}</li>
             </ul>
           </section>
 
+          {/* Section 9: International Data Transfers */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">9. International Data Transfers</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.internationalTransfers.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              Your information may be transferred to and processed in countries other than your country of residence, including the United States. These countries may have different data protection laws. When we transfer data internationally, we implement appropriate safeguards such as Standard Contractual Clauses approved by the European Commission.
+              {t('legal.privacy.sections.internationalTransfers.content')}
             </p>
           </section>
 
+          {/* Section 10: Your Privacy Rights */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">10. Your Privacy Rights</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.privacyRights.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed mb-4">
-              Depending on your location, you may have the following rights:
+              {t('legal.privacy.sections.privacyRights.intro')}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 dark:text-gray-300">
-              <li><strong>Access:</strong> Request a copy of your personal data</li>
-              <li><strong>Correction:</strong> Request correction of inaccurate data</li>
-              <li><strong>Deletion:</strong> Request deletion of your data (&quot;right to be forgotten&quot;)</li>
-              <li><strong>Portability:</strong> Receive your data in a structured, machine-readable format</li>
-              <li><strong>Restriction:</strong> Request limitation of processing</li>
-              <li><strong>Objection:</strong> Object to processing based on legitimate interests</li>
-              <li><strong>Withdraw Consent:</strong> Withdraw consent at any time where processing is based on consent</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.access')}</strong> {t('legal.privacy.sections.privacyRights.items.access')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.correction')}</strong> {t('legal.privacy.sections.privacyRights.items.correction')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.deletion')}</strong> {t('legal.privacy.sections.privacyRights.items.deletion')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.portability')}</strong> {t('legal.privacy.sections.privacyRights.items.portability')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.restriction')}</strong> {t('legal.privacy.sections.privacyRights.items.restriction')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.objection')}</strong> {t('legal.privacy.sections.privacyRights.items.objection')}</li>
+              <li><strong>{t('legal.privacy.sections.privacyRights.labels.withdrawConsent')}</strong> {t('legal.privacy.sections.privacyRights.items.withdrawConsent')}</li>
             </ul>
             <p className="text-slate-600 dark:text-gray-300 mt-4">
-              To exercise these rights, contact us at{' '}
+              {t('legal.privacy.sections.privacyRights.contact')}{' '}
               <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>.
             </p>
           </section>
 
+          {/* Section 11: California Privacy Rights (CCPA) */}
           <section className="bg-amber-50 dark:bg-amber-950/30 p-6 rounded-xl border border-amber-200 dark:border-amber-800">
-            <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">11. California Privacy Rights (CCPA)</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-amber-700 dark:text-amber-400">
+              {t('legal.privacy.sections.ccpa.title')}
+            </h2>
             <p className="text-slate-700 dark:text-gray-300 leading-relaxed mb-4">
-              California residents have additional rights under the California Consumer Privacy Act (CCPA):
+              {t('legal.privacy.sections.ccpa.intro')}
             </p>
             <ul className="list-disc list-inside space-y-2 text-slate-700 dark:text-gray-300">
-              <li><strong>Right to Know:</strong> What personal information we collect and how it is used</li>
-              <li><strong>Right to Delete:</strong> Request deletion of your personal information</li>
-              <li><strong>Right to Opt-Out:</strong> We do not sell personal information, but you can opt out of data sharing for advertising purposes</li>
-              <li><strong>Right to Non-Discrimination:</strong> We will not discriminate against you for exercising your rights</li>
+              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToKnow')}</strong> {t('legal.privacy.sections.ccpa.items.rightToKnow')}</li>
+              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToDelete')}</strong> {t('legal.privacy.sections.ccpa.items.rightToDelete')}</li>
+              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToOptOut')}</strong> {t('legal.privacy.sections.ccpa.items.rightToOptOut')}</li>
+              <li><strong>{t('legal.privacy.sections.ccpa.labels.rightToNonDiscrimination')}</strong> {t('legal.privacy.sections.ccpa.items.rightToNonDiscrimination')}</li>
             </ul>
             <p className="text-slate-700 dark:text-gray-300 mt-4 text-sm">
-              To submit a CCPA request, email <a href="mailto:privacy@voxmatch.org" className="text-amber-600 hover:underline">privacy@voxmatch.org</a> with &quot;CCPA Request&quot; in the subject line.
+              {t('legal.privacy.sections.ccpa.submitRequest', { email: '' })}
+              <a href="mailto:privacy@voxmatch.org" className="text-amber-600 hover:underline">privacy@voxmatch.org</a>
             </p>
           </section>
 
+          {/* Section 12: Children's Privacy */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">12. Children&apos;s Privacy</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.childrensPrivacy.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              AppMeee is not intended for children under 13 years of age (or 16 years of age in the European Economic Area), or below the minimum legal age in your jurisdiction. We do not knowingly collect personal information from children under these age thresholds. If you are a parent or guardian and believe your child has provided us with personal information, please contact us at{' '}
-              <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>{' '}
-              and we will delete such information.
+              {t('legal.privacy.sections.childrensPrivacy.content', { email: '' })}
+              <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a>
             </p>
           </section>
 
+          {/* Section 13: Security Incident Response */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">13. Security Incident Response</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.securityIncident.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              In the event of a data breach affecting your personal information, we will promptly notify affected users via email and through our service. We will also notify relevant supervisory authorities as required by applicable law.
+              {t('legal.privacy.sections.securityIncident.content')}
             </p>
           </section>
 
+          {/* Section 14: Changes to This Policy */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">14. Changes to This Policy</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.changesToPolicy.title')}
+            </h2>
             <p className="text-slate-600 dark:text-gray-300 leading-relaxed">
-              We may update this Privacy Policy from time to time. We will notify you of material changes by posting the new policy on this page with an updated &quot;Last updated&quot; date and, where appropriate, via email. Your continued use of AppMeee after changes constitutes acceptance of the updated policy.
+              {t('legal.privacy.sections.changesToPolicy.content')}
             </p>
           </section>
 
+          {/* Section 15: Contact Us */}
           <section>
-            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">15. Contact Us</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-teal-600 dark:text-teal-400">
+              {t('legal.privacy.sections.contactUs.title')}
+            </h2>
             <div className="text-slate-600 dark:text-gray-300 space-y-2">
               <p className="leading-relaxed">
-                If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:
+                {t('legal.privacy.sections.contactUs.intro')}
               </p>
               <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-lg mt-4">
-                <p><strong>VoxMatch (DBA AppMeee)</strong></p>
-                <p>Email: <a href="mailto:privacy@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">privacy@voxmatch.org</a></p>
-                <p>Data Protection Inquiries: <a href="mailto:dpo@voxmatch.org" className="text-teal-600 dark:text-teal-400 hover:underline">dpo@voxmatch.org</a></p>
+                <p><strong>{t('legal.privacy.sections.contactUs.companyName')}</strong></p>
+                <p>{t('legal.privacy.sections.contactUs.privacyLabel')} <a href={`mailto:${t('legal.privacy.sections.contactUs.privacyEmail')}`} className="text-teal-600 dark:text-teal-400 hover:underline">{t('legal.privacy.sections.contactUs.privacyEmail')}</a></p>
+                <p>{t('legal.privacy.sections.contactUs.dpoLabel')} <a href={`mailto:${t('legal.privacy.sections.contactUs.dpoEmail')}`} className="text-teal-600 dark:text-teal-400 hover:underline">{t('legal.privacy.sections.contactUs.dpoEmail')}</a></p>
               </div>
             </div>
           </section>
@@ -247,7 +313,7 @@ export default function PrivacyPage() {
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-white/5 py-8 mt-12">
         <div className="max-w-4xl mx-auto px-4 text-center text-sm text-slate-500 dark:text-gray-600">
-          <p>&copy; {new Date().getFullYear()} VoxMatch (DBA AppMeee). All rights reserved.</p>
+          <p>{t('legal.footer.copyright', { year: new Date().getFullYear().toString() })}</p>
         </div>
       </footer>
     </div>

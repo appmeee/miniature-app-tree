@@ -11,6 +11,8 @@ const dictionaries = {
   fr: () => import('./dictionaries/fr.json').then((module) => module.default),
   de: () => import('./dictionaries/de.json').then((module) => module.default),
   jpn: () => import('./dictionaries/jpn.json').then((module) => module.default),
+  zh: () => import('./dictionaries/zh.json').then((module) => module.default),
+  hi: () => import('./dictionaries/hi.json').then((module) => module.default),
 }
 
 export async function getDictionary(locale: Locale): Promise<Dictionary> {
