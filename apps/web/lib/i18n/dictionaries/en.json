@@ -781,6 +781,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "Use the toolbar to format your signature. Insert variables like {name}, {title}, {company} for dynamic content.",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",

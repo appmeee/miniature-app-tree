@@ -781,6 +781,7 @@
       "signatureContent": "签名内容",
       "preview": "预览",
       "htmlSupported": "支持 HTML 格式。使用变量如 {name}、{title}、{company} 来动态生成内容。",
+      "richTextSupported": "使用工具栏格式化您的签名。插入如 {name}、{title}、{company} 等变量以获取动态内容。",
       "setDefault": "设为默认",
       "defaultForChannel": "这将成为所选频道的默认签名。",
       "defaultForAll": "这将成为所有未设置特定签名的频道的默认签名。",
