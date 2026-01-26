@@ -469,6 +469,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
+  const previousSignatureRef = useRef<string | null>(null) // Track previously inserted signature content
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showTemplates, setShowTemplates] = useState(false)
@@ -563,20 +564,59 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     }
   }, [])
 
-  // Handle template selection
+  // Auto-insert signature into body when signature is selected or changed
+  useEffect(() => {
+    const SIGNATURE_SEPARATOR = '\n\n--\n'
+    const previousContent = previousSignatureRef.current
+
+    // Remove previous signature if it exists
+    if (previousContent) {
+      const previousSignatureBlock = SIGNATURE_SEPARATOR + previousContent
+      setBody(currentBody => {
+        if (currentBody.endsWith(previousSignatureBlock)) {
+          return currentBody.slice(0, -previousSignatureBlock.length)
+        }
+        // Try to find and remove it if body was modified
+        const separatorIndex = currentBody.lastIndexOf(SIGNATURE_SEPARATOR)
+        if (separatorIndex !== -1) {
+          return currentBody.slice(0, separatorIndex)
+        }
+        return currentBody
+      })
+    }
+
+    // Add new signature if one is selected
+    if (selectedSignature) {
+      previousSignatureRef.current = selectedSignature.content
+      setBody(currentBody => {
+        const trimmedBody = currentBody.trim()
+        // Don't add if signature is already there
+        if (trimmedBody.endsWith(selectedSignature.content)) {
+          return currentBody
+        }
+        return trimmedBody + SIGNATURE_SEPARATOR + selectedSignature.content
+      })
+    } else {
+      previousSignatureRef.current = null
+    }
+  }, [selectedSignature])
+
+  // Handle template selection - include signature if one is selected
   const handleTemplateSelect = useCallback((templateSubject: string, templateBody: string) => {
     setSubject(templateSubject)
-    setBody(templateBody)
+    // If a signature is selected, append it to the template body
+    if (selectedSignature) {
+      setBody(templateBody.trim() + '\n\n--\n' + selectedSignature.content)
+    } else {
+      setBody(templateBody)
+    }
     setShowTemplates(false)
-  }, [])
+  }, [selectedSignature])
 
-  // Compose final body with signature
+  // Get final body (signature is now auto-inserted into body state)
   const getBodyWithSignature = useCallback(() => {
-    if (!selectedSignature) return body.trim()
-
-    // Add signature with separator
-    return `${body.trim()}\n\n--\n${selectedSignature.content}`
-  }, [body, selectedSignature])
+    return body.trim()
+  }, [body])
 
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim() || isSending) return
