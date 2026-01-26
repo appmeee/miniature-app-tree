@@ -1,0 +1,2439 @@
+{
+  "common": {
+    "appName": "AppMeee",
+    "tagline": "एकीकृत संदेश प्लेटफ़ॉर्म",
+    "send": "भेजें",
+    "cancel": "रद्द करें",
+    "save": "सहेजें",
+    "delete": "हटाएं",
+    "edit": "संपादित करें",
+    "close": "बंद करें",
+    "loading": "लोड हो रहा है...",
+    "error": "त्रुटि",
+    "success": "सफल",
+    "search": "खोजें",
+    "settings": "सेटिंग्स",
+    "profile": "प्रोफ़ाइल",
+    "signOut": "साइन आउट",
+    "signIn": "साइन इन",
+    "signUp": "साइन अप",
+    "starred": "तारांकित",
+    "unread": "अपठित",
+    "all": "सभी",
+    "channels": "चैनल",
+    "addChannel": "चैनल जोड़ें",
+    "connect": "कनेक्ट करें",
+    "connected": "कनेक्ट हो गया",
+    "connecting": "कनेक्ट हो रहा है...",
+    "disconnected": "डिस्कनेक्ट हो गया",
+    "expand": "विस्तार करें",
+    "collapse": "संक्षिप्त करें",
+    "refresh": "रीफ्रेश करें",
+    "manage": "प्रबंधित करें",
+    "back": "वापस",
+    "next": "अगला",
+    "previous": "पिछला",
+    "submit": "सबमिट करें",
+    "confirm": "पुष्टि करें",
+    "or": "या",
+    "and": "और",
+    "comingSoon": "जल्द आ रहा है",
+    "required": "आवश्यक",
+    "optional": "वैकल्पिक",
+    "enabled": "सक्षम",
+    "disabled": "अक्षम",
+    "on": "चालू",
+    "off": "बंद",
+    "yes": "हां",
+    "no": "नहीं",
+    "retry": "पुनः प्रयास करें",
+    "download": "डाउनलोड करें",
+    "uploading": "अपलोड हो रहा है...",
+    "processing": "प्रोसेस हो रहा है...",
+    "notifications": "सूचनाएं",
+    "toggleTheme": "थीम बदलें",
+    "commandPalette": "कमांड पैलेट"
+  },
+  "navigation": {
+    "home": "होम",
+    "inbox": "इनबॉक्स",
+    "messages": "संदेश",
+    "allMessages": "सभी संदेश",
+    "contacts": "संपर्क",
+    "integrations": "इंटीग्रेशन",
+    "settings": "सेटिंग्स",
+    "download": "डाउनलोड",
+    "status": "स्थिति",
+    "privacy": "गोपनीयता",
+    "terms": "शर्तें",
+    "github": "GitHub",
+    "backToApp": "AppMeee पर वापस जाएं",
+    "mobile": "मोबाइल"
+  },
+  "landing": {
+    "nav": {
+      "pricing": "मूल्य निर्धारण",
+      "status": "स्थिति",
+      "github": "GitHub",
+      "signIn": "साइन इन",
+      "download": "डाउनलोड",
+      "downloadApp": "ऐप डाउनलोड करें"
+    },
+    "hero": {
+      "title": "आपकी सभी चैट के लिए एक इनबॉक्स",
+      "subtitle": "Discord, Slack, Gmail, iMessage और अधिक को कनेक्ट करें। ऐप्स बदलना बंद करें। जीना शुरू करें।",
+      "cta": "macOS के लिए डाउनलोड करें",
+      "secondaryCta": "वेब वर्जन आज़माएं",
+      "webCta": "मुफ्त शुरू करें"
+    },
+    "features": {
+      "unified": {
+        "title": "एकीकृत इनबॉक्स",
+        "description": "हर प्लेटफ़ॉर्म से अपने सभी संदेश एक सुंदर इंटरफ़ेस में देखें।"
+      },
+      "smart": {
+        "title": "AI जो वास्तव में मदद करता है",
+        "description": "AI-संचालित सुझाव आपको तेज़ी से और प्रभावी ढंग से जवाब देने में मदद करते हैं।"
+      },
+      "secure": {
+        "title": "आपका डेटा, आपका नियंत्रण",
+        "description": "एंड-टू-एंड एन्क्रिप्शन और ज़ीरो-ट्रस्ट आर्किटेक्चर आपके डेटा को सुरक्षित रखते हैं।"
+      },
+      "imessage": {
+        "title": "Mac पर iMessage",
+        "description": "हमारे नेटिव macOS ऐप के साथ पूर्ण iMessage समर्थन।"
+      }
+    },
+    "sections": {
+      "stopSwitching": "ऐप स्विचिंग बंद करें। जीना शुरू करें।",
+      "stopSwitchingDesc": "आपकी टीम Slack का उपयोग करती है। आपके दोस्त Discord का। आपका परिवार iMessage पर टेक्स्ट करता है। आपके काम के ईमेल Gmail में जमा होते हैं। पहचाना?",
+      "oneInbox": "एक इनबॉक्स। हर प्लेटफ़ॉर्म।",
+      "oneInboxDesc": "AppMeee आपकी सभी बातचीत को एक साथ लाता है, ताकि आप कभी भी महत्वपूर्ण चीज़ें न चूकें।",
+      "platforms": "अपने पसंदीदा प्लेटफ़ॉर्म कनेक्ट करें"
+    },
+    "demo": {
+      "badge": "खुद देखें",
+      "title": "AI को देखें",
+      "titleHighlight": "एक्शन में",
+      "description": "देखें कि AppMeee कैसे आपके संदेशों को एकीकृत करता है और स्वचालित रूप से स्मार्ट जवाब सुझाता है।"
+    },
+    "desktop": {
+      "welcome": "AppMeee में आपका स्वागत है",
+      "tagline": "आपका एकीकृत मैसेजिंग कमांड सेंटर। अपनी सभी बातचीत को एक सुंदर, शक्तिशाली इनबॉक्स में कनेक्ट करें।",
+      "createAccount": "अकाउंट बनाएं"
+    },
+    "cta": {
+      "availableOn": "macOS पर उपलब्ध",
+      "downloadFor": "{{platform}} के लिए डाउनलोड करें",
+      "tryWeb": "वेब वर्जन आज़माएं"
+    },
+    "footer": {
+      "copyright": "{{year}} AppMeee Inc.",
+      "copyrightDesktop": "{{year}} AppMeee Desktop",
+      "privacy": "गोपनीयता",
+      "terms": "शर्तें"
+    }
+  },
+  "auth": {
+    "welcome": "AppMeee में आपका स्वागत है",
+    "welcomeSubtitle": "अपने एकीकृत मैसेजिंग प्लेटफ़ॉर्म तक पहुंचने के लिए साइन इन करें",
+    "signIn": {
+      "title": "वापसी पर स्वागत है",
+      "subtitle": "आपका AI असिस्टेंट आपके संदेशों को संभालने के लिए तैयार है",
+      "email": "ईमेल",
+      "password": "पासवर्ड",
+      "emailPlaceholder": "you@example.com",
+      "passwordPlaceholder": "••••••••",
+      "forgotPassword": "पासवर्ड भूल गए?",
+      "noAccount": "खाता नहीं है?",
+      "continueWith": "{{provider}} के साथ जारी रखें",
+      "button": "साइन इन करें",
+      "buttonLoading": "साइन इन हो रहा है...",
+      "showPassword": "पासवर्ड दिखाएं",
+      "hidePassword": "पासवर्ड छुपाएं",
+      "newToAppMeee": "AppMeee में नए हैं?",
+      "createAccount": "खाता बनाएं",
+      "passkeyButton": "Passkey से साइन इन करें",
+      "passkeyLoading": "प्रमाणित हो रहा है..."
+    },
+    "signUp": {
+      "title": "अपना AI असिस्टेंट पाएं",
+      "subtitle": "अपना इनबॉक्स सौंपें। अपना समय वापस लें।",
+      "newUser": "AppMeee में नए हैं? खाता बनाएं",
+      "name": "पूरा नाम",
+      "namePlaceholder": "जॉन डो",
+      "email": "ईमेल",
+      "emailPlaceholder": "you@example.com",
+      "password": "पासवर्ड",
+      "passwordPlaceholder": "••••••••",
+      "passwordHint": "कम से कम 8 अक्षर होने चाहिए",
+      "confirmPassword": "पासवर्ड की पुष्टि करें",
+      "hasAccount": "पहले से खाता है?",
+      "termsPrefix": "खाता बनाकर, आप हमारी",
+      "termsLink": "सेवा की शर्तों",
+      "privacyLink": "गोपनीयता नीति",
+      "button": "खाता बनाएं",
+      "buttonLoading": "खाता बन रहा है..."
+    },
+    "oauth": {
+      "google": "Google के साथ जारी रखें",
+      "discord": "Discord के साथ जारी रखें",
+      "apple": "Apple के साथ जारी रखें",
+      "github": "GitHub के साथ जारी रखें"
+    },
+    "errors": {
+      "invalidCredentials": "अमान्य ईमेल या पासवर्ड। कृपया पुनः प्रयास करें।",
+      "sessionExpired": "आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।",
+      "accountExists": "इस ईमेल से एक खाता पहले से मौजूद है।",
+      "passwordMismatch": "पासवर्ड मेल नहीं खाते।",
+      "passwordTooShort": "पासवर्ड कम से कम 8 अक्षर का होना चाहिए।",
+      "invalidEmail": "कृपया एक वैध ईमेल पता दर्ज करें।",
+      "generic": "एक त्रुटि हुई। कृपया पुनः प्रयास करें।",
+      "failedToCreate": "खाता बनाने में विफल",
+      "signInError": "साइन इन के दौरान एक त्रुटि हुई। कृपया पुनः प्रयास करें।"
+    },
+    "security": {
+      "zeroTrust": "ज़ीरो ट्रस्ट सुरक्षा",
+      "zeroTrustDesc": "आपकी सुरक्षा के लिए सभी सत्रों की लगातार जांच की जाती है।"
+    },
+    "tabs": {
+      "email": "ईमेल",
+      "oauth": "OAuth"
+    },
+    "footer": {
+      "signingInAgree": "साइन इन करके, आप हमारी सहमति देते हैं",
+      "and": "और"
+    }
+  },
+  "inbox": {
+    "title": "इनबॉक्स",
+    "empty": "अभी तक कोई संदेश नहीं",
+    "emptySubtitle": "संदेश प्राप्त करना शुरू करने के लिए अपने खाते कनेक्ट करें",
+    "emptyStarred": "कोई तारांकित संदेश नहीं",
+    "emptyStarredSubtitle": "बाद में जल्दी खोजने के लिए संदेशों को तारांकित करें",
+    "compose": "लिखें",
+    "markRead": "पढ़ा हुआ मार्क करें",
+    "markUnread": "अपठित मार्क करें",
+    "markSpam": "स्पैम मार्क करें",
+    "archive": "आर्काइव करें",
+    "archived": "आर्काइव किया गया",
+    "delete": "हटाएं",
+    "star": "संदेश तारांकित करें",
+    "unstar": "तारा हटाएं",
+    "starred": "संदेश तारांकित किया गया",
+    "unstarred": "तारा हटाया गया",
+    "starError": "संदेश तारांकित करने में विफल",
+    "starNotPersisted": "तारांकित (रीफ्रेश पर रीसेट होगा - पहले रूम सिंक करें)",
+    "unarchive": "अनआर्काइव करें",
+    "unarchived": "संदेश अनआर्काइव किया गया",
+    "archiveError": "संदेश आर्काइव करने में विफल",
+    "archivedNotPersisted": "आर्काइव किया गया (रीफ्रेश पर रीसेट होगा - पहले रूम सिंक करें)",
+    "unarchivedNotPersisted": "अनआर्काइव किया गया (रीफ्रेश पर रीसेट होगा - पहले रूम सिंक करें)",
+    "moreActions": "अधिक कार्रवाइयां",
+    "loadingMessages": "संदेश लोड हो रहे हैं...",
+    "messageFrom": "{{name}} से संदेश",
+    "attachments": "अटैचमेंट",
+    "selectConversation": "एक वार्तालाप चुनें",
+    "selectConversationSubtitle": "मैसेजिंग शुरू करने के लिए अपने इनबॉक्स से चुनें",
+    "snooze": "स्नूज़ करें",
+    "categories": {
+      "important": "महत्वपूर्ण",
+      "updates": "अपडेट",
+      "social": "सोशल",
+      "promotions": "प्रमोशन",
+      "forums": "फोरम"
+    },
+    "time": {
+      "justNow": "अभी",
+      "momentsAgo": "कुछ क्षण पहले",
+      "minutesAgo": "{{count}} मिनट पहले",
+      "hoursAgo": "{{count}} घंटे पहले",
+      "yesterday": "कल"
+    },
+    "filters": {
+      "all": "सभी",
+      "unread": "अपठित",
+      "priority": "प्राथमिकता",
+      "archived": "आर्काइव किए गए",
+      "hideEmpty": "खाली छुपाएं"
+    },
+    "actionOverlay": {
+      "title": "एक्शन आइटम",
+      "description": "AI ने आपकी बातचीत का विश्लेषण किया और {{count}} कार्यों की पहचान की जिन पर ध्यान देने की आवश्यकता है।",
+      "due": "{{deadline}} तक",
+      "assignee": "असाइनी: {{name}}",
+      "accept": "स्वीकार करें",
+      "dismiss": "खारिज करें"
+    },
+    "recentOpens": {
+      "title": "हाल के ओपन",
+      "enableNotifications": "सूचनाएं सक्षम करें",
+      "disableNotifications": "सूचनाएं अक्षम करें",
+      "refresh": "रीफ्रेश करें",
+      "noSubject": "कोई विषय नहीं",
+      "never": "कभी नहीं",
+      "viewConversation": "वार्तालाप देखें",
+      "emptyTitle": "अभी तक कोई ओपन नहीं",
+      "emptyDescription": "जब प्राप्तकर्ता आपके ट्रैक किए गए ईमेल खोलते हैं, तो वे यहां दिखाई देंगे"
+    },
+    "snoozePopover": {
+      "title": "स्नूज़ करें",
+      "in1Hour": "1 घंटे में",
+      "in3Hours": "3 घंटे में",
+      "tomorrowMorning": "कल सुबह",
+      "nextWeek": "अगले सप्ताह",
+      "pickDateTime": "दिनांक और समय चुनें",
+      "chooseCustomTime": "कस्टम समय चुनें",
+      "onlyRemindIfNoReply": "केवल याद दिलाएं अगर कोई जवाब नहीं",
+      "date": "दिनांक",
+      "time": "समय",
+      "remindAt": "याद दिलाएं",
+      "setReminder": "रिमाइंडर सेट करें"
+    },
+    "sections": {
+      "all": "सभी",
+      "addSection": "सेक्शन जोड़ें",
+      "editSection": "सेक्शन संपादित करें",
+      "showSection": "सेक्शन दिखाएं",
+      "hideSection": "सेक्शन छुपाएं",
+      "deleteSection": "सेक्शन हटाएं"
+    },
+    "tracking": {
+      "openedTimes": "{{count}} बार खोला गया",
+      "openedTimesPlural": "{{count}} बार खोला गया",
+      "notOpenedYet": "अभी तक नहीं खोला गया",
+      "uniqueOpens": "{{count}} अद्वितीय ओपन",
+      "uniqueOpensPlural": "{{count}} अद्वितीय ओपन",
+      "firstOpened": "पहली बार खोला:",
+      "lastOpened": "आखिरी बार खोला:"
+    }
+  },
+  "conversation": {
+    "typeMessage": "एक संदेश टाइप करें...",
+    "send": "भेजें",
+    "smartReply": "स्मार्ट जवाब",
+    "smartReplies": "स्मार्ट जवाब",
+    "generatingReplies": "जवाब तैयार हो रहे हैं...",
+    "generating": "जवाब तैयार हो रहा है...",
+    "noMessages": "अभी तक कोई संदेश नहीं",
+    "loadingMessages": "संदेश लोड हो रहे हैं...",
+    "failedToLoad": "संदेश लोड करने में विफल",
+    "failedToSend": "संदेश भेजने में विफल",
+    "selectConversation": "एक वार्तालाप चुनें",
+    "selectConversationDesc": "मैसेजिंग शुरू करने के लिए अपने इनबॉक्स से चुनें",
+    "replyingTo": "{{name}} को जवाब दे रहे हैं",
+    "cancelReply": "जवाब रद्द करें",
+    "encrypted": "एन्क्रिप्टेड संदेश",
+    "unableToDecrypt": "संदेश डिक्रिप्ट करने में असमर्थ",
+    "dropFileToAttach": "अटैच करने के लिए फ़ाइल छोड़ें",
+    "supportedFileTypes": "इमेज, वीडियो, ऑडियो, PDF",
+    "editingMessage": "संदेश संपादित हो रहा है",
+    "loadOlderMessages": "{{count}} पुराने संदेश लोड करें",
+    "remainingMessages": "({{count}} शेष)",
+    "unsupportedFileType": "असमर्थित फ़ाइल प्रकार",
+    "readyToSend": "भेजने के लिए तैयार: {{filename}}",
+    "uploadingProgress": "अपलोड हो रहा है... {{progress}}%",
+    "attachments": {
+      "fileTooLarge": "फ़ाइल बहुत बड़ी है। अधिकतम आकार {{size}}MB है।",
+      "cannotSend": "इस वार्तालाप में अटैचमेंट नहीं भेज सकते",
+      "sentSuccess": "फ़ाइल सफलतापूर्वक भेजी गई",
+      "uploading": "फ़ाइल अपलोड हो रही है...",
+      "notSupportedRetry": "यहां अटैचमेंट समर्थित नहीं हैं। अपना संदेश भेजने के लिए फिर से सेंड पर क्लिक करें।",
+      "failedToSend": "फ़ाइल भेजने में विफल"
+    },
+    "voice": {
+      "sent": "वॉइस संदेश भेजा गया",
+      "failedToSend": "वॉइस संदेश भेजने में विफल",
+      "cannotSend": "इस वार्तालाप में वॉइस संदेश नहीं भेज सकते",
+      "sending": "भेज रहा है...",
+      "recordTitle": "वॉइस संदेश रिकॉर्ड करें",
+      "cancelTitle": "रिकॉर्डिंग रद्द करें",
+      "sendTitle": "वॉइस संदेश भेजें",
+      "microphoneDenied": "माइक्रोफ़ोन एक्सेस अस्वीकृत। कृपया माइक्रोफ़ोन एक्सेस की अनुमति दें।",
+      "microphoneFailed": "माइक्रोफ़ोन एक्सेस करने में विफल"
+    },
+    "edit": {
+      "success": "संदेश संपादित किया गया",
+      "failed": "संदेश संपादित करने में विफल"
+    },
+    "unsend": {
+      "success": "संदेश वापस लिया गया",
+      "failed": "संदेश वापस लेने में विफल"
+    },
+    "reaction": {
+      "failed": "रिएक्शन अपडेट करने में विफल"
+    },
+    "mute": {
+      "success": "वार्तालाप {{time}} तक म्यूट किया गया",
+      "successForever": "वार्तालाप हमेशा के लिए म्यूट किया गया",
+      "failed": "वार्तालाप म्यूट करने में विफल"
+    },
+    "quote": {
+      "added": "संदेश में उद्धरण जोड़ा गया"
+    },
+    "labels": {
+      "updateFailed": "लेबल अपडेट करने में विफल",
+      "created": "लेबल \"{{name}}\" बनाया गया"
+    },
+    "insights": {
+      "analyzeFailed": "वार्तालाप का विश्लेषण करने में विफल"
+    },
+    "facetime": {
+      "audioStarting": "ऑडियो कॉल शुरू हो रही है...",
+      "audioFailed": "ऑडियो कॉल शुरू करने में विफल",
+      "videoStarting": "वीडियो कॉल शुरू हो रही है...",
+      "videoFailed": "वीडियो कॉल शुरू करने में विफल"
+    },
+    "calendar": {
+      "notConnected": "कैलेंडर कनेक्ट नहीं है",
+      "connectDescription": "कैलेंडर फीचर्स का उपयोग करने के लिए Gmail कनेक्ट करें।",
+      "connect": "कनेक्ट करें",
+      "eventCreated": "इवेंट बनाया गया!",
+      "eventAddedToCalendar": "{{title}} आपके कैलेंडर में जोड़ा गया",
+      "view": "देखें",
+      "createFailed": "इवेंट बनाने में विफल",
+      "noDateTime": "कोई दिनांक/समय नहीं मिला। कृपया मीटिंग विवरण संपादित करें।"
+    },
+    "meeting": {
+      "detected": "मीटिंग का पता चला",
+      "confidence": "{{percent}}% विश्वास",
+      "eventCreated": "कैलेंडर इवेंट बनाया गया",
+      "addToCalendar": "कैलेंडर में जोड़ें",
+      "creating": "बना रहे हैं...",
+      "edit": "संपादित करें",
+      "editTitle": "मीटिंग विवरण संपादित करें",
+      "editDescription": "कैलेंडर में जोड़ने से पहले मीटिंग विवरण समायोजित करें।",
+      "title": "शीर्षक",
+      "titlePlaceholder": "मीटिंग का शीर्षक",
+      "dateTime": "दिनांक और समय",
+      "duration": "अवधि (मिनट)",
+      "location": "स्थान (वैकल्पिक)",
+      "locationPlaceholder": "ऑफिस, कॉफी शॉप, आदि।",
+      "addGoogleMeet": "Google Meet लिंक जोड़ें",
+      "addGoogleMeetDescription": "स्वचालित रूप से वीडियो कॉन्फ्रेंस लिंक बनाएं",
+      "attendees": "उपस्थितगण",
+      "attendee": "{{count}} उपस्थित",
+      "attendeesPlural": "{{count}} उपस्थित",
+      "createEvent": "इवेंट बनाएं",
+      "timeNotDetected": "समय का पता नहीं चला"
+    },
+    "typing": {
+      "isTyping": "{{name}} टाइप कर रहे हैं",
+      "twoTyping": "{{name1}} और {{name2}} टाइप कर रहे हैं",
+      "manyTyping": "{{name1}}, {{name2}} और {{count}} अन्य टाइप कर रहे हैं"
+    },
+    "quickQuote": {
+      "quote": "उद्धरण",
+      "quoteAndReply": "चयन उद्धृत करें और जवाब दें",
+      "copyText": "टेक्स्ट कॉपी करें",
+      "copied": "कॉपी किया गया!",
+      "dismiss": "खारिज करें"
+    },
+    "encryptedMedia": {
+      "decrypting": "डिक्रिप्ट हो रहा है...",
+      "decryptFailed": "इमेज डिक्रिप्ट करने में विफल",
+      "encryptedImage": "एन्क्रिप्टेड इमेज",
+      "invalidUrl": "अमान्य मीडिया URL"
+    },
+    "disappearingMessages": {
+      "title": "गायब होने वाले संदेश",
+      "description": "निर्धारित समय के बाद संदेश सभी के लिए हटा दिए जाएंगे",
+      "notAvailable": "ब्रिज्ड वार्तालापों के लिए उपलब्ध नहीं",
+      "notConnected": "Matrix से कनेक्ट नहीं है",
+      "off": "बंद",
+      "24hours": "24 घंटे",
+      "7days": "7 दिन",
+      "90days": "90 दिन",
+      "descriptionOff": "संदेश गायब नहीं होंगे",
+      "description24hours": "संदेश 1 दिन बाद गायब हो जाएंगे",
+      "description7days": "संदेश एक सप्ताह बाद गायब हो जाएंगे",
+      "description90days": "संदेश 3 महीने बाद गायब हो जाएंगे",
+      "footer": "सक्षम होने पर, इस चैट में भेजे गए नए संदेश चयनित समय के बाद गायब हो जाएंगे। यह सेटिंग सभी प्रतिभागियों पर लागू होती है।",
+      "notSupported": "इस चैट के लिए समर्थित नहीं",
+      "na": "लागू नहीं",
+      "timerLabel": "गायब होने वाले संदेश टाइमर"
+    },
+    "muteDialog": {
+      "mute": "म्यूट करें",
+      "thread": "थ्रेड",
+      "sender": "प्रेषक",
+      "muteAllFrom": "{{name}} से सभी वार्तालाप म्यूट करें",
+      "for1Hour": "1 घंटे के लिए",
+      "until1Hour": "{{time}} तक",
+      "for8Hours": "8 घंटे के लिए",
+      "until8Hours": "{{time}} तक",
+      "for24Hours": "24 घंटे के लिए",
+      "until24Hours": "{{time}} तक",
+      "for1Week": "1 सप्ताह के लिए",
+      "until1Week": "{{date}} तक",
+      "for1Month": "1 महीने के लिए",
+      "until1Month": "{{date}} तक",
+      "forever": "हमेशा के लिए",
+      "untilUnmute": "जब तक आप अनम्यूट न करें",
+      "pickDateTime": "दिनांक और समय चुनें",
+      "chooseCustomTime": "कस्टम समय चुनें",
+      "date": "दिनांक",
+      "time": "समय",
+      "muteUntil": "म्यूट करें तक",
+      "muteSender": "प्रेषक को म्यूट करें",
+      "muteThread": "थ्रेड म्यूट करें"
+    },
+    "messageActions": {
+      "reply": "जवाब दें",
+      "addReaction": "रिएक्शन जोड़ें",
+      "edit": "संपादित करें",
+      "unsend": "वापस लें",
+      "unsendTitle": "इस संदेश को वापस लें?",
+      "unsendDescription": "यह संदेश वार्तालाप से हटा दिया जाएगा। प्राप्तकर्ता ने इसे पहले ही देख लिया हो सकता है।",
+      "unsendDescriptionShort": "यह संदेश वार्तालाप से हटा दिया जाएगा।",
+      "react": "रिएक्ट करें"
+    },
+    "reactionPicker": {
+      "addReaction": "रिएक्शन जोड़ें",
+      "love": "प्यार",
+      "like": "पसंद",
+      "dislike": "नापसंद",
+      "laugh": "हंसी",
+      "emphasis": "जोर",
+      "question": "प्रश्न"
+    }
+  },
+  "integrations": {
+    "title": "इंटीग्रेशन",
+    "subtitle": "अपने मैसेजिंग प्लेटफ़ॉर्म कनेक्ट करें",
+    "connectAccounts": "अपने खाते कनेक्ट करें",
+    "addAccount": "एक खाता जोड़ें",
+    "connect": "कनेक्ट करें",
+    "disconnect": "डिस्कनेक्ट करें",
+    "connected": "कनेक्ट हो गया",
+    "connectedAs": "{{name}} के रूप में कनेक्ट है",
+    "lastSynced": "अंतिम सिंक {{time}}",
+    "cloudNote": "यह इंटीग्रेशन क्लाउड पर चलता है और स्वचालित रूप से सिंक होता है।",
+    "desktopRequired": "डेस्कटॉप ऐप आवश्यक है",
+    "refreshing": "रीफ्रेश हो रहा है...",
+    "discord": {
+      "name": "Discord",
+      "description": "संदेश प्राप्त करने और भेजने के लिए अपना Discord खाता कनेक्ट करें"
+    },
+    "slack": {
+      "name": "Slack",
+      "description": "टीम संचार के लिए अपना Slack वर्कस्पेस कनेक्ट करें"
+    },
+    "gmail": {
+      "name": "Gmail",
+      "description": "ईमेल इंटीग्रेशन के लिए अपना Gmail इनबॉक्स कनेक्ट करें"
+    },
+    "imessage": {
+      "name": "iMessage",
+      "description": "डेस्कटॉप ऐप के माध्यम से iMessage कनेक्ट करें"
+    },
+    "whatsapp": {
+      "name": "WhatsApp",
+      "description": "अपना WhatsApp खाता कनेक्ट करें"
+    },
+    "signal": {
+      "name": "Signal",
+      "description": "अपना Signal खाता कनेक्ट करें"
+    },
+    "matrix": {
+      "name": "Matrix",
+      "description": "Matrix सर्वर से कनेक्ट करें"
+    },
+    "teams": {
+      "name": "Microsoft Teams",
+      "description": "अपना Microsoft Teams वर्कस्पेस कनेक्ट करें"
+    },
+    "telegram": {
+      "name": "Telegram",
+      "description": "अपना Telegram खाता कनेक्ट करें"
+    },
+    "errors": {
+      "failedToConnect": "{{platform}} से कनेक्ट करने में विफल",
+      "failedToDisconnect": "{{platform}} से डिस्कनेक्ट करने में विफल",
+      "loginFailed": "लॉगिन विफल। कृपया पुनः प्रयास करें।",
+      "noToken": "लॉगिन से कोई टोकन प्राप्त नहीं हुआ",
+      "browserLogin": "ब्राउज़र लॉगिन के लिए डेस्कटॉप ऐप आवश्यक है"
+    },
+    "success": {
+      "connected": "{{platform}} सफलतापूर्वक कनेक्ट हो गया",
+      "disconnected": "{{platform}} डिस्कनेक्ट हो गया",
+      "accountLinked": "आपका खाता सफलतापूर्वक लिंक हो गया है"
+    }
+  },
+  "channels": {
+    "title": "अपने चैनल कनेक्ट करें",
+    "subtitle": "अपनी सभी बातचीत को एक जगह एकीकृत करने के लिए मैसेजिंग प्लेटफ़ॉर्म जोड़ें",
+    "available": "उपलब्ध चैनल",
+    "connectedTab": "कनेक्ट किए गए",
+    "noConnected": "कोई कनेक्टेड चैनल नहीं",
+    "noConnectedDesc": "संदेश प्राप्त करना शुरू करने के लिए अपना पहला चैनल कनेक्ट करें",
+    "browseAvailable": "उपलब्ध चैनल ब्राउज़ करें",
+    "secureIntegration": "सुरक्षित इंटीग्रेशन",
+    "secureIntegrationDesc": "हम सुरक्षित प्रमाणीकरण के लिए OAuth 2.0 का उपयोग करते हैं। आपकी क्रेडेंशियल्स कभी संग्रहीत नहीं होतीं।",
+    "dataEncrypted": "आपका डेटा एन्क्रिप्टेड और सुरक्षित है",
+    "features": {
+      "emailSync": "ईमेल सिंक",
+      "smartReplies": "स्मार्ट जवाब",
+      "attachments": "अटैचमेंट समर्थन",
+      "realtime": "रीयल-टाइम मैसेजिंग",
+      "threads": "थ्रेड समर्थन",
+      "reactions": "रिएक्शन"
+    }
+  },
+  "settings": {
+    "title": "सेटिंग्स",
+    "description": "अपनी खाता सेटिंग्स, कनेक्टेड चैनल और प्राथमिकताएं प्रबंधित करें।",
+    "general": "सामान्य",
+    "appearance": "दिखावट",
+    "notifications": "सूचनाएं",
+    "privacy": "गोपनीयता और सुरक्षा",
+    "language": "भाषा",
+    "preferences": "प्राथमिकताएं",
+    "security": "सुरक्षा",
+    "automation": "ऑटोमेशन",
+    "autoBcc": {
+      "title": "ऑटो Bcc",
+      "enableAutoBcc": "ऑटो Bcc सक्षम करें",
+      "description": "आउटगोइंग ईमेल पर अपने CRM को BCC करें",
+      "fullDescription": "आउटगोइंग ईमेल पर स्वचालित रूप से अपने CRM को BCC करें",
+      "crmEmailAddress": "CRM ईमेल पता",
+      "crmEmailPlaceholder": "crm@your-company.com",
+      "allOutgoingBcc": "सभी आउटगोइंग ईमेल इस पते पर BCC की जाएंगी",
+      "excludeDomains": "डोमेन बाहर करें",
+      "excludeDomainsPlaceholder": "internal-domain.com",
+      "excludeEmails": "विशिष्ट ईमेल बाहर करें",
+      "excludeEmailsPlaceholder": "no-reply@example.com",
+      "toast": {
+        "validDomain": "कृपया एक वैध डोमेन दर्ज करें",
+        "domainAdded": "डोमेन पहले से जोड़ा गया है",
+        "emailAdded": "ईमेल पहले से जोड़ा गया है"
+      }
+    },
+    "autoBccRules": {
+      "title": "ऑटो-BCC नियम",
+      "description": "आउटगोइंग ईमेल को CRM, अनुपालन, या टीम के सदस्यों को स्वचालित रूप से BCC करें",
+      "addRule": "नियम जोड़ें",
+      "noRules": "कोई ऑटो-BCC नियम नहीं",
+      "noRulesDescription": "प्राप्तकर्ता डोमेन, विषय कीवर्ड, या संपर्क लेबल के आधार पर आउटगोइंग ईमेल को स्वचालित रूप से BCC करने के लिए नियम बनाएं।",
+      "createFirstRule": "अपना पहला नियम बनाएं",
+      "bccTo": "BCC करें: {{emails}}",
+      "conditions": "शर्तें:",
+      "appliesToAll": "सभी आउटगोइंग ईमेल पर लागू होता है",
+      "editRule": "नियम संपादित करें",
+      "createRule": "ऑटो-BCC नियम बनाएं",
+      "updateRuleDescription": "नीचे नियम सेटिंग्स अपडेट करें।",
+      "createRuleDescription": "शर्तों के आधार पर ईमेल को स्वचालित रूप से BCC करने के लिए एक नियम बनाएं।",
+      "ruleName": "नियम का नाम",
+      "ruleNamePlaceholder": "जैसे, CRM इंटीग्रेशन",
+      "bccAddresses": "BCC पते",
+      "bccEmailPlaceholder": "email@example.com",
+      "conditionsOptional": "शर्तें (वैकल्पिक)",
+      "addCondition": "शर्त जोड़ें",
+      "noConditionsNote": "कोई शर्त नहीं होने का मतलब है कि यह नियम सभी आउटगोइंग ईमेल पर लागू होगा।",
+      "allConditionsMatch": "सभी शर्तें मेल खानी चाहिए (AND लॉजिक)",
+      "enableRule": "नियम सक्षम करें",
+      "disabledRulesNote": "अक्षम नियम आउटगोइंग ईमेल पर लागू नहीं होंगे",
+      "updateRule": "नियम अपडेट करें",
+      "deleteRule": "नियम हटाएं",
+      "deleteRuleConfirm": "क्या आप वाकई इस नियम को हटाना चाहते हैं? यह क्रिया पूर्ववत नहीं की जा सकती।",
+      "deleting": "हटा रहा है...",
+      "toast": {
+        "created": "नियम बनाया गया",
+        "updated": "नियम अपडेट किया गया",
+        "deleted": "नियम हटाया गया",
+        "enabled": "नियम सक्षम किया गया",
+        "disabled": "नियम अक्षम किया गया",
+        "failedLoad": "नियम लोड करने में विफल",
+        "failedSave": "नियम सहेजने में विफल",
+        "failedUpdate": "नियम अपडेट करने में विफल",
+        "failedDelete": "नियम हटाने में विफल",
+        "enterRuleName": "कृपया नियम का नाम दर्ज करें",
+        "addBccEmail": "कृपया कम से कम एक BCC ईमेल पता जोड़ें",
+        "fillConditions": "कृपया सभी शर्त मान भरें",
+        "validEmail": "कृपया एक वैध ईमेल पता दर्ज करें",
+        "emailAdded": "ईमेल पहले से जोड़ा गया है"
+      },
+      "conditionTypes": {
+        "domain": "डोमेन मिलान",
+        "domainDesc": "प्राप्तकर्ता ईमेल डोमेन से मिलान करें",
+        "keyword": "कीवर्ड",
+        "keywordDesc": "विषय या पतों में टेक्स्ट मिलान करें",
+        "label": "संपर्क लेबल",
+        "labelDesc": "विशिष्ट लेबल वाले संपर्कों से मिलान करें"
+      },
+      "conditionFields": {
+        "to": "प्रति",
+        "cc": "CC",
+        "subject": "विषय",
+        "from": "प्रेषक"
+      },
+      "conditionOperators": {
+        "contains": "शामिल है",
+        "equals": "बराबर है",
+        "startsWith": "से शुरू होता है",
+        "endsWith": "से समाप्त होता है",
+        "matches": "मिलान करता है (regex)",
+        "notContains": "शामिल नहीं है"
+      },
+      "conditionPlaceholders": {
+        "domain": "जैसे, example.com",
+        "keyword": "जैसे, प्रस्ताव, अनुबंध",
+        "label": "जैसे, VIP, क्लाइंट"
+      }
+    },
+    "autoDrafts": {
+      "title": "ऑटो ड्राफ्ट",
+      "enableAutoDrafts": "ऑटो ड्राफ्ट सक्षम करें",
+      "description": "AI-जनित फॉलो-अप ड्राफ्ट",
+      "writingStyle": "लेखन शैली",
+      "emailSignature": "ईमेल हस्ताक्षर",
+      "loadingSignatures": "हस्ताक्षर लोड हो रहे हैं...",
+      "noSignaturesYet": "अभी तक कोई हस्ताक्षर नहीं",
+      "noSignaturesDescription": "ऑटो-ड्राफ्ट ईमेल के साथ उपयोग करने के लिए सेटिंग्स - ईमेल हस्ताक्षर में एक ईमेल हस्ताक्षर बनाएं।",
+      "noSignature": "कोई हस्ताक्षर नहीं",
+      "selectSignaturePreview": "पूर्वावलोकन",
+      "customSignature": "कस्टम हस्ताक्षर",
+      "customSignaturePlaceholder": "ऑटो-ड्राफ्ट ईमेल के लिए आपका हस्ताक्षर...",
+      "howItWorks": "यह कैसे काम करता है:",
+      "howItWorksText": "AI बिना उत्तर वाली वार्तालापों के लिए फॉलो-अप ईमेल ड्राफ्ट करेगा। भेजने से पहले आप हमेशा समीक्षा करेंगे।",
+      "styles": {
+        "professional": "पेशेवर",
+        "professionalDesc": "स्पष्ट और व्यापार-उपयुक्त",
+        "casual": "अनौपचारिक",
+        "casualDesc": "मित्रवत और संवादात्मक",
+        "formal": "औपचारिक",
+        "formalDesc": "पारंपरिक और संरचित"
+      }
+    },
+    "autoLabels": {
+      "title": "ऑटो लेबल",
+      "enableAutoLabels": "ऑटो लेबल सक्षम करें",
+      "description": "ईमेल को स्वचालित रूप से वर्गीकृत करें",
+      "fullDescription": "आने वाले ईमेल को स्वचालित रूप से वर्गीकृत करें",
+      "builtInLabels": "बिल्ट-इन लेबल",
+      "customAiLabels": "कस्टम AI लेबल",
+      "addLabel": "लेबल जोड़ें",
+      "add": "जोड़ें",
+      "labelNamePlaceholder": "लेबल का नाम",
+      "aiPromptPlaceholder": "AI प्रॉम्प्ट: जैसे, 'इनवॉइस के बारे में ईमेल पर लागू करें'",
+      "toast": {
+        "fillAllFields": "कृपया सभी फ़ील्ड भरें"
+      },
+      "labels": {
+        "marketing": "मार्केटिंग",
+        "marketingDesc": "न्यूज़लेटर, प्रमोशन, और मार्केटिंग ईमेल",
+        "news": "समाचार",
+        "newsDesc": "समाचार अपडेट, अलर्ट, और डाइजेस्ट",
+        "pitch": "पिच",
+        "pitchDesc": "सेल्स पिच और व्यापार प्रस्ताव",
+        "social": "सोशल",
+        "socialDesc": "सोशल मीडिया नोटिफिकेशन"
+      }
+    },
+    "autoReminders": {
+      "title": "ऑटो रिमाइंडर",
+      "enableAutoReminders": "ऑटो रिमाइंडर सक्षम करें",
+      "description": "फॉलो-अप के लिए रिमाइंड किया जाए",
+      "fullDescription": "भेजे गए ईमेल पर फॉलो-अप के लिए रिमाइंड किया जाए",
+      "defaultReminderTime": "डिफ़ॉल्ट रिमाइंडर समय",
+      "remindAfter": "के बाद रिमाइंड करें",
+      "daysAfterSending": "भेजने के बाद दिन",
+      "daysWithoutReply": "बिना उत्तर के दिन",
+      "reminderExplanation": "यदि आपको इस समय के भीतर उत्तर नहीं मिलता है, तो आपको फॉलो-अप के लिए एक रिमाइंडर मिलेगा",
+      "proTip": "प्रो टिप:",
+      "proTipText": "आप कंपोज़ करते समय \"मुझे रिमाइंड करें\" विकल्प का उपयोग करके व्यक्तिगत ईमेल के लिए इसे ओवरराइड कर सकते हैं।"
+    },
+    "emailAutomation": {
+      "title": "ईमेल ऑटोमेशन",
+      "description": "स्वचालित ईमेल लेबलिंग, ड्राफ्ट लेखन शैली, और कस्टम लेबल नियम कॉन्फ़िगर करें।",
+      "tabs": {
+        "autoBcc": "ऑटो Bcc",
+        "autoLabels": "ऑटो लेबल",
+        "autoReminders": "ऑटो रिमाइंडर",
+        "autoDrafts": "ऑटो ड्राफ्ट"
+      }
+    },
+    "agent": "एजेंट",
+    "savePreferences": "प्राथमिकताएं सहेजें",
+    "theme": {
+      "title": "थीम",
+      "light": "लाइट",
+      "dark": "डार्क",
+      "system": "सिस्टम"
+    },
+    "channels": "चैनल",
+    "profile": {
+      "title": "प्रोफ़ाइल जानकारी",
+      "accountSettings": "खाता सेटिंग्स",
+      "language": "भाषा",
+      "languageDescription": "अपनी पसंदीदा भाषा चुनें",
+      "timezone": "टाइमज़ोन",
+      "timezoneDescription": "अपना स्थानीय टाइमज़ोन सेट करें",
+      "user": "उपयोगकर्ता"
+    },
+    "apiKeys": {
+      "title": "API कुंजियां",
+      "description": "API कुंजियां n8n और Zapier जैसी बाहरी सेवाओं को आपके खाते तक पहुंचने की अनुमति देती हैं।",
+      "createKey": "कुंजी बनाएं",
+      "noKeysYet": "अभी तक कोई API कुंजी नहीं",
+      "createToEnable": "बाहरी इंटीग्रेशन सक्षम करने के लिए एक बनाएं",
+      "scopes": "{{count}} स्कोप",
+      "lastUsed": "अंतिम उपयोग {{date}}",
+      "neverUsed": "कभी उपयोग नहीं किया",
+      "expires": "समाप्ति {{date}}",
+      "never": "कभी नहीं",
+      "keyCreated": "API कुंजी बनाई गई",
+      "createApiKey": "API कुंजी बनाएं",
+      "copyKeyNow": "अभी अपनी कुंजी कॉपी करें। आप इसे फिर से नहीं देख पाएंगे।",
+      "createDescription": "बाहरी इंटीग्रेशन के लिए एक नई API कुंजी बनाएं।",
+      "saveThisKey": "इस कुंजी को सहेजें",
+      "saveKeyWarning": "यह एकमात्र बार है जब आप इस कुंजी को देखेंगे। इसे सुरक्षित रूप से संग्रहीत करें।",
+      "yourApiKey": "आपकी API कुंजी",
+      "keyName": "कुंजी का नाम",
+      "keyNamePlaceholder": "जैसे, n8n प्रोडक्शन",
+      "expiration": "समाप्ति",
+      "neverExpires": "कभी समाप्त नहीं होता",
+      "permissions": "अनुमतियां",
+      "creating": "बना रहा है...",
+      "done": "हो गया",
+      "toast": {
+        "created": "API कुंजी बनाई गई",
+        "revoked": "API कुंजी रद्द की गई",
+        "copied": "क्लिपबोर्ड पर कॉपी किया गया",
+        "enterName": "कृपया कुंजी के लिए एक नाम दर्ज करें",
+        "selectScope": "कृपया कम से कम एक स्कोप चुनें",
+        "failedCreate": "API कुंजी बनाने में विफल",
+        "failedRevoke": "API कुंजी रद्द करने में विफल"
+      },
+      "scopeGroups": {
+        "messages": "संदेश",
+        "conversations": "वार्तालाप",
+        "contacts": "संपर्क",
+        "agent": "एजेंट",
+        "system": "सिस्टम"
+      },
+      "scopeLabels": {
+        "messagesRead": "संदेश पढ़ें",
+        "messagesWrite": "संदेश भेजें",
+        "messagesDelete": "संदेश हटाएं",
+        "conversationsRead": "वार्तालाप सूचीबद्ध करें",
+        "conversationsWrite": "वार्तालाप बनाएं",
+        "contactsRead": "संपर्क पढ़ें",
+        "contactsWrite": "संपर्क बनाएं/अपडेट करें",
+        "agentRead": "लंबित कार्रवाइयां देखें",
+        "agentApprove": "कार्रवाइयां स्वीकृत करें",
+        "agentReject": "कार्रवाइयां अस्वीकार करें",
+        "agentSettings": "सेटिंग्स संशोधित करें",
+        "syncTrigger": "सिंक ट्रिगर करें",
+        "webhooksManage": "वेबहुक प्रबंधित करें"
+      },
+      "expirations": {
+        "never": "कभी समाप्त नहीं होता",
+        "30d": "30 दिन",
+        "90d": "90 दिन",
+        "1y": "1 वर्ष"
+      }
+    },
+    "signatures": {
+      "title": "ईमेल हस्ताक्षर",
+      "description": "अपने ईमेल हस्ताक्षर बनाएं और प्रबंधित करें। आप प्रत्येक ईमेल खाते के लिए अलग-अलग हस्ताक्षर सेट कर सकते हैं।",
+      "manageDescription": "अपने ईमेल खातों के लिए हस्ताक्षर बनाएं और प्रबंधित करें। प्रति चैनल डिफ़ॉल्ट सेट करें।",
+      "newSignature": "नया हस्ताक्षर",
+      "noSignaturesYet": "अभी तक कोई हस्ताक्षर नहीं",
+      "createFirstSignature": "अपना पहला हस्ताक्षर बनाएं",
+      "default": "डिफ़ॉल्ट",
+      "channel": "चैनल: {{name}}",
+      "setAsDefault": "डिफ़ॉल्ट के रूप में सेट करें",
+      "editSignature": "हस्ताक्षर संपादित करें",
+      "createSignature": "हस्ताक्षर बनाएं",
+      "updateDescription": "अपनी ईमेल हस्ताक्षर सेटिंग्स अपडेट करें।",
+      "createDescription": "एक नया ईमेल हस्ताक्षर बनाएं जो आपके ईमेल में जोड़ा जाएगा।",
+      "signatureName": "हस्ताक्षर का नाम",
+      "signatureNamePlaceholder": "जैसे, कार्य हस्ताक्षर, व्यक्तिगत",
+      "applyToChannel": "चैनल पर लागू करें",
+      "allChannelsGlobal": "सभी चैनल (ग्लोबल)",
+      "channelOverrideNote": "चैनल-विशिष्ट हस्ताक्षर ग्लोबल डिफ़ॉल्ट को ओवरराइड करते हैं।",
+      "signatureContent": "हस्ताक्षर सामग्री",
+      "preview": "पूर्वावलोकन",
+      "htmlSupported": "HTML फ़ॉर्मेटिंग समर्थित है। डायनामिक सामग्री के लिए {name}, {title}, {company} जैसे वेरिएबल का उपयोग करें।",
+      "setDefault": "डिफ़ॉल्ट के रूप में सेट करें",
+      "defaultForChannel": "यह चयनित चैनल के लिए डिफ़ॉल्ट होगा।",
+      "defaultForAll": "यह बिना विशिष्ट हस्ताक्षर वाले सभी चैनलों के लिए डिफ़ॉल्ट होगा।",
+      "saving": "सहेज रहा है...",
+      "update": "अपडेट करें",
+      "create": "बनाएं",
+      "enterHtmlPlaceholder": "अपना हस्ताक्षर दर्ज करें (HTML समर्थित)...",
+      "toast": {
+        "created": "हस्ताक्षर बनाया गया",
+        "updated": "हस्ताक्षर अपडेट किया गया",
+        "deleted": "हस्ताक्षर हटाया गया",
+        "defaultUpdated": "डिफ़ॉल्ट हस्ताक्षर अपडेट किया गया",
+        "enterName": "कृपया हस्ताक्षर के लिए एक नाम दर्ज करें",
+        "enterContent": "कृपया हस्ताक्षर के लिए सामग्री दर्ज करें"
+      }
+    },
+    "webhooks": {
+      "title": "वेबहुक",
+      "description": "वेबहुक आपके खाते में इवेंट होने पर बाहरी सेवाओं को सूचित करते हैं।",
+      "addWebhook": "वेबहुक जोड़ें",
+      "noWebhooksConfigured": "कोई वेबहुक कॉन्फ़िगर नहीं",
+      "addToReceive": "रीयल-टाइम सूचनाएं प्राप्त करने के लिए वेबहुक जोड़ें",
+      "events": "{{count}} इवेंट",
+      "lastTriggered": "अंतिम ट्रिगर {{date}}",
+      "neverTriggered": "कभी ट्रिगर नहीं हुआ",
+      "lastError": "अंतिम त्रुटि: {{error}}",
+      "failures": "{{count}} विफलताएं",
+      "active": "सक्रिय",
+      "disabled": "अक्षम",
+      "webhookCreated": "वेबहुक बनाया गया",
+      "copySecretNow": "अभी साइनिंग सीक्रेट कॉपी करें। आप इसे फिर से नहीं देख पाएंगे।",
+      "configureEndpoint": "इवेंट सूचनाएं प्राप्त करने के लिए वेबहुक एंडपॉइंट कॉन्फ़िगर करें।",
+      "saveThisSecret": "इस सीक्रेट को सहेजें",
+      "verifySecretWarning": "वेबहुक हस्ताक्षरों को सत्यापित करने के लिए इस सीक्रेट का उपयोग करें। इसे फिर से नहीं दिखाया जाएगा।",
+      "signingSecret": "साइनिंग सीक्रेट",
+      "verifyingSignatures": "हस्ताक्षर सत्यापित करना",
+      "verifyInstructions": "इस सीक्रेट का उपयोग करके रॉ रिक्वेस्ट बॉडी का HMAC-SHA256 कंप्यूट करें। X-Webhook-Signature हेडर के साथ तुलना करें।",
+      "webhookName": "वेबहुक का नाम",
+      "webhookNamePlaceholder": "जैसे, n8n वर्कफ़्लो",
+      "endpointUrl": "एंडपॉइंट URL",
+      "endpointUrlPlaceholder": "https://your-n8n.example.com/webhook/...",
+      "eventsLabel": "इवेंट",
+      "creating": "बना रहा है...",
+      "createWebhook": "वेबहुक बनाएं",
+      "toast": {
+        "created": "वेबहुक बनाया गया",
+        "deleted": "वेबहुक हटाया गया",
+        "enabled": "वेबहुक सक्षम किया गया",
+        "disabled": "वेबहुक अक्षम किया गया",
+        "testSent": "टेस्ट वेबहुक सफलतापूर्वक भेजा गया",
+        "testFailed": "टेस्ट वेबहुक विफल",
+        "copied": "क्लिपबोर्ड पर कॉपी किया गया",
+        "enterName": "कृपया वेबहुक के लिए एक नाम दर्ज करें",
+        "enterUrl": "कृपया वेबहुक URL दर्ज करें",
+        "selectEvent": "कृपया कम से कम एक इवेंट चुनें",
+        "invalidUrl": "कृपया एक वैध URL दर्ज करें",
+        "failedCreate": "वेबहुक बनाने में विफल",
+        "failedDelete": "वेबहुक हटाने में विफल",
+        "failedUpdate": "वेबहुक अपडेट करने में विफल",
+        "failedTest": "टेस्ट वेबहुक भेजने में विफल"
+      },
+      "eventGroups": {
+        "messages": "संदेश",
+        "agent": "एजेंट",
+        "conversations": "वार्तालाप",
+        "contacts": "संपर्क",
+        "sync": "सिंक"
+      },
+      "eventLabels": {
+        "messageReceived": "संदेश प्राप्त",
+        "messageReceivedDesc": "नया इनबाउंड संदेश",
+        "messageSent": "संदेश भेजा गया",
+        "messageSentDesc": "आउटबाउंड संदेश डिलीवर हुआ",
+        "actionPending": "कार्रवाई लंबित",
+        "actionPendingDesc": "नई कार्रवाई स्वीकृति की प्रतीक्षा में",
+        "actionApproved": "कार्रवाई स्वीकृत",
+        "actionApprovedDesc": "कार्रवाई स्वीकृत की गई",
+        "actionRejected": "कार्रवाई अस्वीकृत",
+        "actionRejectedDesc": "कार्रवाई अस्वीकार की गई",
+        "actionExecuted": "कार्रवाई निष्पादित",
+        "actionExecutedDesc": "कार्रवाई निष्पादित की गई",
+        "actionExpired": "कार्रवाई समाप्त",
+        "actionExpiredDesc": "कार्रवाई बिना निर्णय के समाप्त हो गई",
+        "conversationCreated": "वार्तालाप बनाया गया",
+        "conversationCreatedDesc": "नया वार्तालाप शुरू हुआ",
+        "conversationUpdated": "वार्तालाप अपडेट हुआ",
+        "conversationUpdatedDesc": "वार्तालाप अपडेट किया गया",
+        "contactCreated": "संपर्क बनाया गया",
+        "contactCreatedDesc": "नया संपर्क जोड़ा गया",
+        "contactUpdated": "संपर्क अपडेट हुआ",
+        "contactUpdatedDesc": "संपर्क अपडेट किया गया",
+        "syncCompleted": "सिंक पूर्ण",
+        "syncCompletedDesc": "प्लेटफ़ॉर्म सिंक पूर्ण हुआ",
+        "syncFailed": "सिंक विफल",
+        "syncFailedDesc": "प्लेटफ़ॉर्म सिंक विफल"
+      }
+    },
+    "toast": {
+      "settingsSaved": "सेटिंग्स सहेजी गईं",
+      "failedToSave": "सेटिंग्स सहेजने में विफल"
+    }
+  },
+  "sidebar": {
+    "unifiedMessaging": "एकीकृत मैसेजिंग",
+    "expandSidebar": "साइडबार विस्तृत करें",
+    "collapseSidebar": "साइडबार संक्षिप्त करें"
+  },
+  "download": {
+    "title": "AppMeee डाउनलोड करें",
+    "subtitle": "AppMeee का सबसे अच्छा तरीका। iMessage इंटीग्रेशन के साथ नेटिव प्रदर्शन।",
+    "button": "macOS के लिए डाउनलोड करें",
+    "features": {
+      "imessage": "नेटिव iMessage इंटीग्रेशन",
+      "encryption": "Matrix के माध्यम से एंड-टू-एंड एन्क्रिप्शन",
+      "performance": "नेटिव macOS प्रदर्शन",
+      "sync": "वेब के साथ सहज सिंक"
+    },
+    "requirements": {
+      "title": "सिस्टम आवश्यकताएं",
+      "macos": "macOS 12+",
+      "chip": "Apple Silicon या Intel"
+    },
+    "page": {
+      "title": "AppMeee Desktop",
+      "subtitle": "आपका AI कम्युनिकेशन असिस्टेंट। इसे अपने संदेशों को संभालने दें जबकि आप महत्वपूर्ण चीजों पर ध्यान दें।",
+      "backToApp": "AppMeee पर वापस जाएं",
+      "comingSoon": "जल्द आ रहा है",
+      "earlyAccess": {
+        "title": "अर्ली एक्सेस पाएं",
+        "description": "अपना इनबॉक्स AI को सौंपने वाले पहले बनें। वेटलिस्ट सदस्यों के लिए अर्ली एक्सेस।",
+        "emailPlaceholder": "your@email.com",
+        "namePlaceholder": "आपका नाम (वैकल्पिक)",
+        "joinButton": "वेटलिस्ट में शामिल हों",
+        "joiningButton": "शामिल हो रहे हैं...",
+        "privacyNote": "हम आपको केवल AppMeee अपडेट के बारे में ईमेल करेंगे। कोई स्पैम नहीं।"
+      },
+      "success": {
+        "title": "आप सूची में हैं!",
+        "description": "AppMeee में आपकी रुचि के लिए धन्यवाद। जैसे ही हम लॉन्च करने के लिए तैयार होंगे, हम आपको सूचित करेंगे।",
+        "position": "वेटलिस्ट में #{{position}}"
+      },
+      "platforms": {
+        "macos": "macOS",
+        "windows": "Windows",
+        "linux": "Linux"
+      },
+      "whatsComingTitle": "क्या आ रहा है",
+      "whatsComingFeatures": {
+        "aiHandles": "AI आपके लिए नियमित संदेश संभालता है",
+        "smartPrioritization": "स्मार्ट प्राथमिकता सीखती है कि क्या मायने रखता है",
+        "unifiedPlatforms": "iMessage, Discord, Slack, Gmail एकीकृत",
+        "encryption": "Matrix के माध्यम से एंड-टू-एंड एन्क्रिप्शन",
+        "styleMatched": "स्टाइल-मैच्ड जवाब जो आपकी तरह लगते हैं",
+        "fullControl": "पूर्ण नियंत्रण: देखें, सुझाव दें, या सौंपें"
+      },
+      "cantWait": "इंतजार नहीं कर सकते?",
+      "tryWebVersion": "वेब वर्जन आज़माएं"
+    }
+  },
+  "status": {
+    "title": "सिस्टम स्थिति",
+    "allOperational": "सभी सिस्टम चालू हैं",
+    "someIssues": "कुछ सिस्टम में समस्याएं आ रही हैं",
+    "operational": "चालू",
+    "degraded": "गिरावट",
+    "outage": "आउटेज",
+    "checking": "जांच हो रही है...",
+    "responseTime": "प्रतिक्रिया समय",
+    "services": {
+      "api": {
+        "name": "API सर्वर",
+        "description": "मुख्य एप्लिकेशन API"
+      },
+      "database": {
+        "name": "डेटाबेस",
+        "description": "PostgreSQL डेटाबेस"
+      },
+      "auth": {
+        "name": "प्रमाणीकरण",
+        "description": "लॉगिन और सत्र प्रबंधन"
+      },
+      "matrix": {
+        "name": "Matrix होमसर्वर",
+        "description": "रीयल-टाइम मैसेजिंग इंफ्रास्ट्रक्चर"
+      },
+      "whatsappBridge": {
+        "name": "WhatsApp ब्रिज",
+        "description": "WhatsApp इंटीग्रेशन सर्विस"
+      },
+      "discordBridge": {
+        "name": "Discord ब्रिज",
+        "description": "Discord इंटीग्रेशन सर्विस"
+      },
+      "slackBridge": {
+        "name": "Slack ब्रिज",
+        "description": "Slack इंटीग्रेशन सर्विस"
+      }
+    }
+  },
+  "disappearingMessages": {
+    "title": "गायब होने वाले संदेश",
+    "description": "निर्धारित समय के बाद संदेश सभी के लिए हटा दिए जाएंगे",
+    "footer": "सक्षम होने पर, इस चैट में भेजे गए नए संदेश चयनित समयावधि के बाद गायब हो जाएंगे।",
+    "timer": "गायब होने वाले संदेश टाइमर",
+    "options": {
+      "off": "बंद",
+      "24hours": "24 घंटे",
+      "7days": "7 दिन",
+      "90days": "90 दिन"
+    },
+    "descriptions": {
+      "off": "संदेश गायब नहीं होंगे",
+      "24hours": "संदेश 1 दिन बाद गायब हो जाएंगे",
+      "7days": "संदेश 1 सप्ताह बाद गायब हो जाएंगे",
+      "90days": "संदेश 3 महीने बाद गायब हो जाएंगे"
+    }
+  },
+  "desktop": {
+    "title": "डेस्कटॉप कनेक्शन",
+    "connected": "कनेक्ट है",
+    "disconnected": "डिस्कनेक्ट है",
+    "permissions": "अनुमतियां",
+    "fullDiskAccess": "पूर्ण डिस्क एक्सेस",
+    "messagesAutomation": "Messages ऑटोमेशन",
+    "permissionsRequired": "अनुमतियां आवश्यक",
+    "permissionsRequiredDesc": "कृपया सभी सुविधाओं को सक्षम करने के लिए सिस्टम प्राथमिकताओं में आवश्यक अनुमतियां प्रदान करें।",
+    "appRequired": "डेस्कटॉप ऐप आवश्यक",
+    "appRequiredDesc": "इस सुविधा तक पहुंचने के लिए कृपया AppMeee Desktop companion ऐप डाउनलोड करें और चलाएं।",
+    "refreshMessages": "संदेश रीफ्रेश करें",
+    "loadingMessages": "संदेश लोड हो रहे हैं..."
+  },
+  "smartReply": {
+    "title": "स्मार्ट जवाब",
+    "generating": "सुझाव तैयार हो रहे हैं...",
+    "failed": "सुझाव तैयार करने में विफल",
+    "tones": {
+      "professional": "पेशेवर",
+      "friendly": "मित्रवत",
+      "casual": "अनौपचारिक",
+      "formal": "औपचारिक"
+    },
+    "lengths": {
+      "short": "छोटा",
+      "medium": "मध्यम",
+      "long": "लंबा"
+    }
+  },
+  "time": {
+    "now": "अभी",
+    "today": "आज",
+    "yesterday": "कल",
+    "daysAgo": "{{count}} दिन पहले",
+    "weeksAgo": "{{count}} सप्ताह पहले",
+    "monthsAgo": "{{count}} महीने पहले",
+    "yearsAgo": "{{count}} वर्ष पहले"
+  },
+  "agent": {
+    "title": "AI एजेंट",
+    "idle": "निष्क्रिय",
+    "active": "सक्रिय",
+    "processing": "प्रोसेस हो रहा है...",
+    "actionReady": "कार्रवाई तैयार",
+    "actionsReady": "कार्रवाइयां तैयार",
+    "review": "समीक्षा करें",
+    "approveAll": "सभी स्वीकृत करें",
+    "reject": "अस्वीकार करें",
+    "dismiss": "खारिज करें",
+    "approved": "स्वीकृत",
+    "rejected": "अस्वीकृत",
+    "pendingActions": "लंबित कार्रवाइयां",
+    "noActions": "कोई लंबित कार्रवाई नहीं"
+  },
+  "footer": {
+    "copyright": "© {{year}} AppMeee. सर्वाधिकार सुरक्षित।"
+  },
+  "search": {
+    "title": "खोजें",
+    "placeholder": "संदेश खोजें...",
+    "placeholderFull": "संदेश, लोग, फोन नंबर खोजें...",
+    "placeholderEverything": "सब कुछ खोजें... (AI के लिए /, कमांड के लिए >)",
+    "placeholderPeople": "लोग खोजें...",
+    "noResults": "कोई परिणाम नहीं मिला",
+    "noResultsFor": "\"{{query}}\" के लिए कोई परिणाम नहीं",
+    "noMessagesFor": "\"{{query}}\" के लिए कोई संदेश नहीं मिला",
+    "noConversationsFor": "\"{{query}}\" के लिए कोई वार्तालाप नहीं मिला",
+    "noContactsFor": "\"{{query}}\" के लिए कोई संपर्क नहीं मिला",
+    "noMatchingCommands": "कोई मेल खाती कमांड नहीं",
+    "noMatches": "कोई मेल नहीं",
+    "noMatchesFor": "कोई मेल नहीं मिला",
+    "noMatchesTip": "कोई अलग खोज शब्द आज़माएं",
+    "noContactsYet": "अभी तक कोई संपर्क नहीं",
+    "noContactsTip": "संपर्क जोड़ने के लिए मैसेजिंग शुरू करें",
+    "tryAI": "AI का उपयोग करने के लिए {{command}} आज़माएं",
+    "searchContacts": "संपर्क खोजें...",
+    "filters": {
+      "all": "सभी",
+      "messages": "संदेश",
+      "files": "फ़ाइलें",
+      "contacts": "संपर्क",
+      "conversations": "वार्तालाप"
+    },
+    "channels": {
+      "all": "सभी चैनल",
+      "gmail": "Gmail",
+      "slack": "Slack",
+      "discord": "Discord",
+      "imessage": "iMessage",
+      "whatsapp": "WhatsApp",
+      "matrix": "Matrix"
+    },
+    "dateRange": {
+      "anyTime": "कभी भी",
+      "today": "आज",
+      "thisWeek": "इस सप्ताह",
+      "thisMonth": "इस महीने"
+    },
+    "hasAttachments": "अटैचमेंट हैं",
+    "attachment": "अटैचमेंट",
+    "results": "{{count}} परिणाम",
+    "viewAllMessages": "सभी {{count}} संदेश देखें",
+    "viewAllConversations": "सभी {{count}} वार्तालाप देखें",
+    "viewAllContacts": "सभी {{count}} संपर्क देखें",
+    "recentSearches": "हाल की खोजें",
+    "clearAll": "सभी साफ करें",
+    "searchTips": "खोज टिप्स",
+    "tips": {
+      "phone": "iMessage संपर्कों के लिए फोन नंबर से खोजें",
+      "people": "नाम या ईमेल से लोगों को खोजें",
+      "conversations": "वार्तालाप नाम खोजें",
+      "dateFilter": "दिनांक के अनुसार खोजने के लिए फिल्टर का उपयोग करें",
+      "aiCommands": "AI कमांड के लिए / टाइप करें",
+      "navigation": "नेविगेशन के लिए > टाइप करें",
+      "general": "या बस संदेश, ईमेल, संपर्क खोजें..."
+    },
+    "modes": {
+      "aiCommands": "AI कमांड",
+      "aiCommandsHint": "कमांड नाम टाइप करें या Enter दबाएं",
+      "navigationCommands": "नेविगेशन कमांड",
+      "navigationHint": "फिल्टर करने के लिए टाइप करें"
+    },
+    "quickActions": "त्वरित कार्रवाइयां",
+    "keyboard": {
+      "navigate": "नेविगेट करें",
+      "select": "चुनें",
+      "open": "खोलें",
+      "close": "बंद करें",
+      "searchAnytime": "कभी भी खोजने के लिए {{key}} दबाएं"
+    }
+  },
+  "errors": {
+    "generic": "कुछ गलत हो गया। कृपया पुनः प्रयास करें।",
+    "network": "नेटवर्क त्रुटि। कृपया अपना कनेक्शन जांचें।",
+    "unauthorized": "इस पृष्ठ तक पहुंचने के लिए आपको साइन इन होना चाहिए।",
+    "notFound": "पृष्ठ नहीं मिला।",
+    "loadFailed": "संदेश लोड करने में विफल",
+    "sessionExpired": "सत्र समाप्त हो गया। कृपया पृष्ठ रीफ्रेश करें और फिर से साइन इन करें।",
+    "permissionDenied": "अनुमति अस्वीकृत।",
+    "serverError": "सर्वर त्रुटि। कृपया बाद में पुनः प्रयास करें।",
+    "timeout": "अनुरोध का समय समाप्त हो गया। कृपया पुनः प्रयास करें।",
+    "unknown": "अज्ञात त्रुटि",
+    "page": {
+      "title": "कुछ गलत हो गया",
+      "description": "हमें खेद है, लेकिन कुछ अप्रत्याशित हुआ। कृपया पुनः प्रयास करें।",
+      "errorId": "त्रुटि ID: {{digest}}",
+      "tryAgain": "पुनः प्रयास करें",
+      "goHome": "होम जाएं"
+    },
+    "hooks": {
+      "preferences": {
+        "fetchFailed": "प्राथमिकताएं लाने में विफल",
+        "updateFailed": "प्राथमिकताएं अपडेट करने में विफल"
+      },
+      "signatures": {
+        "fetchFailed": "हस्ताक्षर लाने में विफल",
+        "createFailed": "हस्ताक्षर बनाने में विफल",
+        "updateFailed": "हस्ताक्षर अपडेट करने में विफल",
+        "deleteFailed": "हस्ताक्षर हटाने में विफल"
+      },
+      "ai": {
+        "prioritizeFailed": "संदेशों को प्राथमिकता देने में विफल",
+        "prioritizationFailed": "प्राथमिकता देना विफल",
+        "summarizeFailed": "वार्तालाप सारांशित करने में विफल",
+        "summarizationFailed": "सारांशीकरण विफल",
+        "extractFailed": "कार्रवाई आइटम निकालने में विफल",
+        "extractionFailed": "निष्कर्षण विफल",
+        "replyFailed": "जवाब तैयार करने में विफल",
+        "replyGenerationFailed": "जवाब निर्माण विफल",
+        "dashboardFailed": "डैशबोर्ड बनाने में विफल",
+        "dashboardGenerationFailed": "डैशबोर्ड निर्माण विफल"
+      },
+      "sync": {
+        "failed": "सिंक विफल",
+        "gmailFailed": "Gmail सिंक विफल",
+        "contactsFailed": "संपर्क सिंक विफल"
+      },
+      "meeting": {
+        "detectionFailed": "पता लगाना विफल"
+      },
+      "agent": {
+        "fetchSettingsFailed": "एजेंट सेटिंग्स लाने में विफल",
+        "updateSettingsFailed": "सेटिंग्स अपडेट करने में विफल",
+        "updateFeatureFailed": "फीचर अपडेट करने में विफल",
+        "pauseFailed": "एजेंट रोकने में विफल",
+        "resumeFailed": "एजेंट पुनः शुरू करने में विफल",
+        "initializeFailed": "एजेंट सेटिंग्स इनिशियलाइज़ करने में विफल",
+        "fetchActivityFailed": "एजेंट गतिविधि लाने में विफल",
+        "fetchPendingFailed": "लंबित कार्रवाइयां लाने में विफल",
+        "approveFailed": "कार्रवाई स्वीकृत करने में विफल",
+        "rejectFailed": "कार्रवाई अस्वीकार करने में विफल",
+        "batchApproveFailed": "बैच स्वीकृति विफल",
+        "batchRejectFailed": "बैच अस्वीकृति विफल"
+      },
+      "recoveryKey": {
+        "checkFailed": "रिकवरी कुंजी स्थिति जांचने में विफल",
+        "saveFailed": "रिकवरी कुंजी सहेजने में विफल",
+        "retrieveFailed": "रिकवरी कुंजी प्राप्त करने में विफल",
+        "deleteFailed": "रिकवरी कुंजी हटाने में विफल",
+        "invalidPassphrase": "अमान्य पासफ्रेज़",
+        "notFound": "सर्वर पर कोई रिकवरी कुंजी नहीं मिली"
+      },
+      "calendar": {
+        "fetchEventsFailed": "इवेंट लाने में विफल",
+        "fetchCalendarsFailed": "कैलेंडर लाने में विफल",
+        "createEventFailed": "इवेंट बनाने में विफल",
+        "updateEventFailed": "इवेंट अपडेट करने में विफल",
+        "deleteEventFailed": "इवेंट हटाने में विफल"
+      },
+      "facetime": {
+        "notAvailable": "FaceTime उपलब्ध नहीं",
+        "createLinkFailed": "FaceTime लिंक बनाने में विफल",
+        "startCallFailed": "FaceTime कॉल शुरू करने में विफल",
+        "acceptCallFailed": "कॉल स्वीकार करने में विफल",
+        "declineCallFailed": "कॉल अस्वीकार करने में विफल"
+      },
+      "discord": {
+        "fetchVoiceChannelsFailed": "वॉइस चैनल लाने में विफल",
+        "fetchVoiceStateFailed": "वॉइस स्थिति लाने में विफल",
+        "joinVoiceFailed": "वॉइस चैनल में शामिल होने में विफल"
+      },
+      "voice": {
+        "joinFailed": "वॉइस में शामिल होने में विफल"
+      },
+      "mentions": {
+        "fetchFailed": "टीम सदस्यों को लाने में विफल",
+        "fetchMembersFailed": "लाने में विफल"
+      },
+      "snippets": {
+        "fetchFailed": "स्निपेट लाने में विफल"
+      },
+      "subscription": {
+        "fetchFailed": "सब्सक्रिप्शन लाने में विफल"
+      },
+      "matrix": {
+        "clientNotInitialized": "Matrix क्लाइंट इनिशियलाइज़ नहीं हुआ"
+      },
+      "electron": {
+        "matrixApiNotAvailable": "Matrix API उपलब्ध नहीं",
+        "bridgesApiNotAvailable": "Bridges API उपलब्ध नहीं",
+        "qrLoginApiNotAvailable": "QR Login API उपलब्ध नहीं",
+        "logoutApiNotAvailable": "Logout API उपलब्ध नहीं"
+      }
+    }
+  },
+  "accessibility": {
+    "messageInbox": "संदेश इनबॉक्स",
+    "messageList": "संदेश",
+    "messageActions": "संदेश कार्रवाइयां",
+    "navigation": "नेविगेशन",
+    "mainContent": "मुख्य सामग्री",
+    "closeModal": "मोडल बंद करें",
+    "openMenu": "मेनू खोलें",
+    "toggleTheme": "थीम बदलें",
+    "searchAndCommands": "खोजें और कमांड",
+    "syncContacts": "संदेशों से संपर्क सिंक करें",
+    "closePanel": "पैनल बंद करें",
+    "searchContacts": "संपर्क खोजें",
+    "filterContacts": "श्रेणी के अनुसार संपर्क फिल्टर करें",
+    "loadingContacts": "संपर्क लोड हो रहे हैं",
+    "contactsGrouped": "श्रेणी के अनुसार समूहित संपर्क",
+    "multiplePlatforms": "कई प्लेटफ़ॉर्म पर उपलब्ध",
+    "priorityPulse": "प्राथमिकता पल्स",
+    "threadConnection": "थ्रेड कनेक्शन",
+    "ambientMode": "एम्बिएंट मोड",
+    "smartReply": "स्मार्ट जवाब",
+    "workspaceFlow": "वर्कस्पेस फ्लो",
+    "serverOwner": "सर्वर मालिक",
+    "highPriority": "उच्च प्राथमिकता"
+  },
+  "placeholders": {
+    "searchGifs": "GIF खोजें...",
+    "searchEmojis": "इमोजी खोजें...",
+    "searchMessages": "संदेश खोजें...",
+    "searchContacts": "संपर्क खोजें...",
+    "deleteAccount": "मेरा खाता हटाएं",
+    "labelName": "लेबल का नाम",
+    "aiPrompt": "AI प्रॉम्प्ट: जैसे, 'इनवॉइस के बारे में ईमेल पर लागू करें'",
+    "emailSignature": "ऑटो-ड्राफ्ट ईमेल के लिए आपका हस्ताक्षर...",
+    "eventTitle": "इवेंट शीर्षक",
+    "addLocation": "स्थान जोड़ें",
+    "addEmail": "ईमेल पता जोड़ें",
+    "addDescription": "विवरण या नोट्स जोड़ें",
+    "enterPassphrase": "एक मजबूत पासफ्रेज़ दर्ज करें",
+    "confirmPassphrase": "अपना पासफ्रेज़ पुष्टि करें",
+    "enterRecoveryKey": "अपनी रिकवरी कुंजी या पासफ्रेज़ दर्ज करें",
+    "status": "स्थिति",
+    "action": "कार्रवाई"
+  },
+  "tooltips": {
+    "sendTestWebhook": "टेस्ट वेबहुक भेजें",
+    "openGoogleCalendar": "Google Calendar खोलें",
+    "showSystemContacts": "सिस्टम संपर्क दिखाएं (बॉट्स, शॉर्ट कोड)",
+    "composeEmail": "नया ईमेल लिखें",
+    "attachFile": "फ़ाइल अटैच करें",
+    "aiAssist": "AI सहायता",
+    "recordVoice": "वॉइस संदेश रिकॉर्ड करें"
+  },
+  "insights": {
+    "summary": "सारांश",
+    "keyPoints": "मुख्य बिंदु",
+    "actionItems": "कार्रवाई आइटम",
+    "signals": "संकेत",
+    "suggestedActions": "सुझाए गए कार्रवाइयां",
+    "extracted": "निकाला गया",
+    "decisionsMade": "लिए गए निर्णय",
+    "topics": "विषय"
+  },
+  "searchResults": {
+    "messages": "संदेश",
+    "conversations": "वार्तालाप",
+    "contacts": "संपर्क"
+  },
+  "pricing": {
+    "hero": {
+      "badge": "ईमेल + मैसेजिंग, एकीकृत",
+      "title": "आपके सभी संचारों के लिए",
+      "titleHighlight": " एक इनबॉक्स",
+      "subtitle": "Gmail, Outlook, Slack, Discord, iMessage, WhatsApp—सब एक जगह। AI-संचालित प्राथमिकता और स्मार्ट जवाब हर प्लान में शामिल।"
+    },
+    "billing": {
+      "monthly": "मासिक",
+      "yearly": "वार्षिक",
+      "discount": "-30%",
+      "saveYearly": "वार्षिक में {{percentage}}% बचाएं",
+      "billedYearly": "${{amount}}/वर्ष बिल किया जाता है",
+      "perMonth": "/माह"
+    },
+    "plans": {
+      "free": "मुफ्त",
+      "custom": "कस्टम",
+      "contactSales": "सेल्स से संपर्क करें",
+      "getStartedFree": "मुफ्त शुरू करें",
+      "comingSoon": "जल्द आ रहा है",
+      "releaseDate": "मार्च(?) में रिलीज़ निर्धारित"
+    },
+    "trustBadges": {
+      "encrypted": {
+        "label": "E2E एन्क्रिप्टेड",
+        "desc": "आपका डेटा निजी रहता है"
+      },
+      "realtime": {
+        "label": "रीयल टाइम",
+        "desc": "तत्काल संदेश सिंक"
+      },
+      "ai": {
+        "label": "AI नेटिव",
+        "desc": "स्मार्ट ऑटोमेशन बिल्ट-इन"
+      },
+      "zdr": {
+        "label": "ZDR पॉलिसी",
+        "desc": "ज़ीरो डेटा रिटेंशन"
+      }
+    },
+    "comparison": {
+      "title": "सभी फीचर्स की तुलना करें",
+      "subtitle": "हर प्लान में आपको जो मिलता है",
+      "features": "फीचर्स",
+      "soon": "जल्द",
+      "unlimited": "असीमित"
+    },
+    "categories": {
+      "platformConnections": "प्लेटफ़ॉर्म कनेक्शन",
+      "messaging": "मैसेजिंग",
+      "calendarScheduling": "कैलेंडर और शेड्यूलिंग",
+      "email": "ईमेल (Gmail और Outlook)",
+      "aiFeatures": "AI फीचर्स",
+      "dataHistory": "डेटा और इतिहास",
+      "teamIntegrations": "टीम और इंटीग्रेशन",
+      "desktopApp": "डेस्कटॉप ऐप",
+      "support": "सपोर्ट"
+    },
+    "features": {
+      "totalConnections": "कुल कनेक्शन",
+      "accountsPerPlatform": "प्रति प्लेटफ़ॉर्म खाते",
+      "discordServers": "Discord सर्वर",
+      "discordAccounts": "Discord खाते",
+      "whatsappAccounts": "WhatsApp खाते",
+      "signalAccounts": "Signal खाते",
+      "imessage": "iMessage (केवल macOS)",
+      "slackWorkspaces": "Slack वर्कस्पेस",
+      "teamsAccounts": "Teams खाते",
+      "googleMessages": "Google Messages",
+      "googleVoice": "Google Voice",
+      "linkedinMessaging": "LinkedIn मैसेजिंग",
+      "googleCalendar": "Google Calendar",
+      "calcom": "Cal.com",
+      "meetingScheduling": "इनबॉक्स से मीटिंग शेड्यूलिंग",
+      "calendarAvailability": "जवाबों में कैलेंडर उपलब्धता",
+      "unifiedEmailInbox": "एकीकृत ईमेल इनबॉक्स",
+      "unifiedSearch": "खातों में एकीकृत खोज",
+      "autoLabels": "ऑटो-लेबल और स्मार्ट श्रेणीकरण",
+      "autoArchive": "ऑटो-आर्काइव और ऑटो-रिमाइंडर",
+      "splitInbox": "स्प्लिट इनबॉक्स व्यू",
+      "snooze": "स्नूज़ और फॉलो-अप रिमाइंडर",
+      "sendLater": "बाद में भेजें / शेड्यूलिंग",
+      "emailTemplates": "ईमेल टेम्पलेट और स्निपेट",
+      "readReceipts": "पठन रसीदें और ओपन ट्रैकिंग",
+      "oneClickUnsubscribe": "एक-क्लिक अनसब्सक्राइब",
+      "threadSummarization": "थ्रेड सारांशीकरण (AI)",
+      "smartBcc": "स्मार्ट BCC ट्रैकिंग",
+      "aiAnalysesPerDay": "प्रति दिन AI विश्लेषण",
+      "smartRepliesPerDay": "प्रति दिन स्मार्ट जवाब",
+      "autoReply": "ऑटो-जवाब",
+      "conversationSummaries": "वार्तालाप सारांश",
+      "customRulesFilters": "कस्टम नियम और फिल्टर",
+      "messageHistory": "संदेश इतिहास",
+      "discordSyncHistory": "Discord सिंक इतिहास",
+      "teamMembers": "टीम सदस्य",
+      "webhooks": "वेबहुक (n8n, Zapier)",
+      "apiAccess": "API एक्सेस",
+      "ssoSaml": "SSO/SAML",
+      "onPremise": "ऑन-प्रेमाइस डिप्लॉयमेंट",
+      "premiumThemes": "प्रीमियम थीम",
+      "customAccentColors": "कस्टम एक्सेंट रंग",
+      "focusMode": "फोकस मोड",
+      "messageScheduling": "संदेश शेड्यूलिंग",
+      "messageTemplates": "संदेश टेम्पलेट",
+      "quickComposeHotkey": "क्विक कंपोज़ हॉटकी",
+      "multiWindowMode": "मल्टी-विंडो मोड",
+      "prioritySync": "प्राथमिकता सिंक",
+      "communitySupport": "कम्युनिटी सपोर्ट",
+      "emailSupport": "ईमेल सपोर्ट",
+      "prioritySupport": "प्राथमिकता सपोर्ट",
+      "dedicatedAccountManager": "समर्पित खाता प्रबंधक",
+      "customSlas": "कस्टम SLA",
+      "featurePrioritization": "फीचर प्राथमिकता"
+    },
+    "timeValues": {
+      "30days": "30 दिन",
+      "90days": "90 दिन",
+      "1year": "1 वर्ष",
+      "7days": "7 दिन"
+    },
+    "cta": {
+      "title": "अपने संचार को केंद्रीकृत करने के लिए तैयार हैं?",
+      "subtitle": "Gmail, Outlook, Slack और मैसेजिंग ऐप्स के बीच स्विच करना बंद करें। सब कुछ के लिए एक बुद्धिमान इनबॉक्स।",
+      "startFreeTrial": "मुफ्त ट्रायल शुरू करें",
+      "talkToSales": "सेल्स से बात करें",
+      "disclaimer": "क्रेडिट कार्ड आवश्यक नहीं • 14-दिन मुफ्त ट्रायल • कभी भी रद्द करें"
+    },
+    "nav": {
+      "signIn": "साइन इन",
+      "getStarted": "शुरू करें"
+    },
+    "footer": {
+      "privacy": "गोपनीयता",
+      "terms": "शर्तें",
+      "home": "होम"
+    }
+  },
+  "legal": {
+    "backToApp": "AppMeee पर वापस जाएं",
+    "privacy": {
+      "title": "गोपनीयता नीति",
+      "lastUpdated": "अंतिम अपडेट: {{date}}",
+      "sections": {
+        "introduction": {
+          "title": "1. परिचय",
+          "content": "Vox Match, Corp (\"हम\", \"हमारा\", या \"हमें\") द्वारा संचालित AppMeee आपकी गोपनीयता की सुरक्षा के लिए प्रतिबद्ध है। यह गोपनीयता नीति बताती है कि जब आप हमारे एकीकृत मैसेजिंग प्लेटफॉर्म का उपयोग करते हैं तो हम आपकी जानकारी कैसे एकत्र, उपयोग, प्रकट और सुरक्षित करते हैं। AppMeee का उपयोग करके, आप इस नीति में वर्णित डेटा प्रथाओं से सहमत होते हैं।"
+        },
+        "informationWeCollect": {
+          "title": "2. हम जो जानकारी एकत्र करते हैं",
+          "accountInfo": {
+            "title": "खाता जानकारी",
+            "content": "जब आप एक खाता बनाते हैं, तो हम आपका ईमेल पता और प्रमाणीकरण क्रेडेंशियल्स एकत्र करते हैं। यदि आप Google या Discord से साइन इन करते हैं, तो हम उन सेवाओं से बुनियादी प्रोफ़ाइल जानकारी (नाम, ईमेल, प्रोफ़ाइल चित्र) प्राप्त करते हैं।"
+          },
+          "connectedServices": {
+            "title": "कनेक्टेड सेवाओं का डेटा",
+            "content": "हमारी एकीकृत इनबॉक्स सुविधा प्रदान करने के लिए, हम आपके मैसेजिंग प्लेटफॉर्म (Discord, Slack, Gmail, iMessage, आदि) तक पहुंच का अनुरोध करते हैं। हम एकत्र करते हैं:",
+            "items": {
+              "oauthTokens": "OAuth टोकन (आराम पर एन्क्रिप्टेड)",
+              "contactInfo": "कनेक्टेड सेवाओं से संपर्क जानकारी",
+              "channelData": "चैनल/वार्तालाप सदस्यता डेटा"
+            },
+            "important": "हम आपके संदेश सामग्री या ईमेल बॉडी को अपने सर्वर पर संग्रहीत नहीं करते। संदेश और ईमेल आपके कनेक्टेड प्लेटफॉर्म से रीयल-टाइम में प्राप्त किए जाते हैं और आपके डिवाइस पर स्थानीय रूप से प्रदर्शित होते हैं। आपकी बातचीत मूल प्लेटफॉर्म पर ही रहती है।"
+          },
+          "serverLogs": {
+            "title": "सर्वर लॉग और एनालिटिक्स",
+            "content": "मानक सर्वर लॉग सुरक्षा उद्देश्यों के लिए IP पते और अनुरोध मेटाडेटा कैप्चर कर सकते हैं। हम सेवा को बेहतर बनाने में मदद करने के लिए अनाम उपयोग आंकड़ों के लिए तृतीय-पक्ष एनालिटिक्स सेवाओं (जैसे Google Analytics) का उपयोग करते हैं।"
+          },
+          "imessageData": {
+            "title": "iMessage डेटा (डेस्कटॉप ऐप)",
+            "content": "यदि आप iMessage एकीकरण के साथ हमारे डेस्कटॉप एप्लिकेशन का उपयोग करते हैं, तो हम आपकी स्पष्ट अनुमति (पूर्ण डिस्क एक्सेस) के साथ आपके स्थानीय Messages डेटाबेस तक पहुंचते हैं। यह डेटा स्थानीय रूप से प्रोसेस किया जाता है और हमारे सुरक्षित Matrix ब्रिज इंफ्रास्ट्रक्चर के माध्यम से सिंक किया जाता है।"
+          }
+        },
+        "googleApi": {
+          "title": "3. Google API सेवाएं - सीमित उपयोग प्रकटीकरण",
+          "intro": "Google API से प्राप्त जानकारी का AppMeee का उपयोग और हस्तांतरण सीमित उपयोग आवश्यकताओं सहित Google API सेवाएं उपयोगकर्ता डेटा नीति का पालन करता है।",
+          "specifically": "विशेष रूप से, हम:",
+          "items": {
+            "onlyUse": "केवल आपके द्वारा अनुरोधित एकीकृत इनबॉक्स सुविधाओं को प्रदान करने और सुधारने के लिए Google उपयोगकर्ता डेटा का उपयोग करते हैं",
+            "noTransfer": "उपयोगकर्ता-सामना करने वाली सुविधाओं को प्रदान करने और सुधारने के लिए आवश्यक होने के अलावा, उपयोगकर्ता की सहमति के साथ, या कानूनी/सुरक्षा कारणों से तृतीय पक्षों को Google उपयोगकर्ता डेटा हस्तांतरित नहीं करते",
+            "noAds": "विज्ञापन प्रदर्शित करने के लिए Google उपयोगकर्ता डेटा का उपयोग नहीं करते",
+            "noHumanRead": "मनुष्यों को आपका Google डेटा पढ़ने की अनुमति नहीं देते जब तक कि आप सकारात्मक सहमति प्रदान नहीं करते, यह सुरक्षा उद्देश्यों के लिए आवश्यक नहीं है, कानून का पालन करना नहीं है, या डेटा आंतरिक संचालन के लिए एकत्रित और अनाम नहीं किया गया है"
+          },
+          "gmailAccess": "हम AppMeee के माध्यम से आपके जवाब देने पर आपके Gmail संदेश पढ़ने और आपकी ओर से ईमेल भेजने की पहुंच का अनुरोध करते हैं। ईमेल सामग्री और बॉडी हमारे सर्वर पर संग्रहीत नहीं होते - वे रीयल-टाइम में प्राप्त किए जाते हैं और आपके डिवाइस पर स्थानीय रूप से प्रदर्शित होते हैं। हम आपके मौजूदा ईमेल को संशोधित या हटाते नहीं हैं।"
+        },
+        "howWeUse": {
+          "title": "4. हम आपकी जानकारी का उपयोग कैसे करते हैं",
+          "items": {
+            "provide": "हमारी एकीकृत मैसेजिंग सेवा प्रदान करने, बनाए रखने और सुधारने के लिए",
+            "fetch": "आपके कनेक्टेड प्लेटफॉर्म से रीयल-टाइम में संदेश प्राप्त और प्रदर्शित करने के लिए (संदेश हमारे सर्वर पर संग्रहीत नहीं होते)",
+            "ai": "जब आप स्पष्ट रूप से अनुरोध करते हैं तो AI-संचालित स्मार्ट जवाब उत्पन्न करने के लिए (सामग्री क्षणिक रूप से प्रोसेस की जाती है और बनाए नहीं रखी जाती)",
+            "notifications": "सेवा-संबंधित सूचनाएं और सुरक्षा अलर्ट भेजने के लिए",
+            "security": "तकनीकी समस्याओं और सुरक्षा खतरों का पता लगाने, रोकने और उन्हें संबोधित करने के लिए",
+            "legal": "कानूनी दायित्वों का पालन करने और हमारी सेवा की शर्तों को लागू करने के लिए"
+          }
+        },
+        "thirdParty": {
+          "title": "5. तृतीय-पक्ष डेटा प्रोसेसर",
+          "intro": "हम आपके डेटा को प्रोसेस करने के लिए तृतीय-पक्ष सेवा प्रदाताओं की निम्नलिखित श्रेणियों का उपयोग करते हैं:",
+          "cloudInfra": {
+            "title": "क्लाउड इंफ्रास्ट्रक्चर",
+            "content": "डेटा भंडारण और प्रसंस्करण के लिए क्लाउड होस्टिंग और डेटाबेस प्रदाता"
+          },
+          "aiServices": {
+            "title": "AI सेवाएं",
+            "content": "जब आप स्पष्ट रूप से AI सुविधाओं का उपयोग करते हैं, तो संदेश सामग्री प्रसंस्करण के लिए तृतीय-पक्ष AI प्रदाताओं को भेजी जाती है। यह डेटा क्षणिक रूप से प्रोसेस किया जाता है और अनुरोध से परे हमारे या AI प्रदाता द्वारा संग्रहीत नहीं किया जाता।"
+          },
+          "matrix": {
+            "title": "Matrix प्रोटोकॉल",
+            "content": "एंड-टू-एंड एन्क्रिप्शन के साथ सुरक्षित संदेश ब्रिजिंग के लिए सेल्फ-होस्टेड Matrix Synapse सर्वर"
+          }
+        },
+        "dataSecurity": {
+          "title": "6. डेटा सुरक्षा",
+          "intro": "हम आपके डेटा की सुरक्षा के लिए व्यापक सुरक्षा उपाय लागू करते हैं:",
+          "items": {
+            "encryptionAtRest": "सभी संग्रहीत क्रेडेंशियल्स एन्क्रिप्टेड हैं",
+            "encryptionInTransit": "सभी नेटवर्क संचार के लिए सुरक्षित कनेक्शन",
+            "e2e": "सुरक्षित संदेश ब्रिजिंग के लिए Matrix प्रोटोकॉल",
+            "accessControls": "न्यूनतम विशेषाधिकार के सिद्धांत के साथ भूमिका-आधारित पहुंच",
+            "securityReviews": "आवधिक सुरक्षा आकलन"
+          },
+          "labels": {
+            "encryptionAtRest": "आराम पर एन्क्रिप्शन:",
+            "encryptionInTransit": "ट्रांज़िट में एन्क्रिप्शन:",
+            "e2e": "एंड-टू-एंड एन्क्रिप्शन:",
+            "accessControls": "पहुंच नियंत्रण:",
+            "securityReviews": "नियमित सुरक्षा समीक्षा:"
+          }
+        },
+        "dataRetention": {
+          "title": "7. डेटा प्रतिधारण और हटाना",
+          "activeAccounts": "जब तक आपका खाता सक्रिय है तब तक हम आपकी खाता जानकारी (ईमेल, प्राथमिकताएं, कनेक्टेड सेवा टोकन) बनाए रखते हैं।",
+          "accountDeletion": "खाता हटाने के अनुरोध पर, हम 30 दिनों के भीतर आपका व्यक्तिगत डेटा हटा देंगे, सिवाय जहां कानूनी या नियामक उद्देश्यों के लिए इसे बनाए रखना आवश्यक है।",
+          "messageData": "हम आपकी संदेश सामग्री संग्रहीत नहीं करते। संदेश आपके कनेक्टेड प्लेटफॉर्म से रीयल-टाइम में प्राप्त किए जाते हैं और स्थानीय रूप से प्रदर्शित होते हैं। जब आप किसी सेवा को डिस्कनेक्ट करते हैं, तो हम तुरंत एक्सेस टोकन रद्द कर देते हैं।",
+          "labels": {
+            "activeAccounts": "सक्रिय खाते:",
+            "accountDeletion": "खाता हटाना:",
+            "messageData": "संदेश डेटा:"
+          }
+        },
+        "dataSharing": {
+          "title": "8. डेटा साझाकरण और प्रकटीकरण",
+          "intro": "हम आपकी व्यक्तिगत जानकारी बेचते, किराए पर देते या व्यापार नहीं करते। हम केवल इन परिस्थितियों में डेटा साझा कर सकते हैं:",
+          "items": {
+            "consent": "जब आप स्पष्ट रूप से साझा करने की अनुमति देते हैं",
+            "serviceProviders": "सख्त डेटा सुरक्षा समझौतों के तहत हमारे प्लेटफॉर्म को संचालित करने में सहायता करने वाले प्रोसेसर के साथ",
+            "legal": "जब कानून, न्यायालय आदेश, या सरकारी अनुरोध द्वारा आवश्यक हो",
+            "safety": "Vox Match, Corp, हमारे उपयोगकर्ताओं, या जनता के अधिकारों, सुरक्षा और संपत्ति की रक्षा के लिए",
+            "businessTransfers": "विलय, अधिग्रहण, या संपत्तियों की बिक्री के संबंध में (आपको सूचना के साथ)"
+          },
+          "labels": {
+            "consent": "आपकी सहमति से:",
+            "serviceProviders": "सेवा प्रदाता:",
+            "legal": "कानूनी अनुपालन:",
+            "safety": "सुरक्षा:",
+            "businessTransfers": "व्यावसायिक हस्तांतरण:"
+          }
+        },
+        "internationalTransfers": {
+          "title": "9. अंतर्राष्ट्रीय डेटा हस्तांतरण",
+          "content": "आपकी जानकारी संयुक्त राज्य अमेरिका सहित आपके निवास देश के अलावा अन्य देशों में स्थानांतरित और प्रोसेस की जा सकती है। इन देशों में अलग-अलग डेटा सुरक्षा कानून हो सकते हैं। जब हम अंतरराष्ट्रीय स्तर पर डेटा स्थानांतरित करते हैं, तो हम यूरोपीय आयोग द्वारा अनुमोदित मानक संविदात्मक खंडों जैसे उचित सुरक्षा उपाय लागू करते हैं।"
+        },
+        "privacyRights": {
+          "title": "10. आपके गोपनीयता अधिकार",
+          "intro": "आपके स्थान के आधार पर, आपके पास निम्नलिखित अधिकार हो सकते हैं:",
+          "items": {
+            "access": "अपने व्यक्तिगत डेटा की एक प्रति का अनुरोध करें",
+            "correction": "गलत डेटा के सुधार का अनुरोध करें",
+            "deletion": "अपने डेटा को हटाने का अनुरोध करें (\"भूल जाने का अधिकार\")",
+            "portability": "अपना डेटा संरचित, मशीन-पठनीय प्रारूप में प्राप्त करें",
+            "restriction": "प्रसंस्करण की सीमा का अनुरोध करें",
+            "objection": "वैध हितों के आधार पर प्रसंस्करण पर आपत्ति",
+            "withdrawConsent": "जहां प्रसंस्करण सहमति पर आधारित है वहां किसी भी समय सहमति वापस लें"
+          },
+          "labels": {
+            "access": "पहुंच:",
+            "correction": "सुधार:",
+            "deletion": "हटाना:",
+            "portability": "पोर्टेबिलिटी:",
+            "restriction": "प्रतिबंध:",
+            "objection": "आपत्ति:",
+            "withdrawConsent": "सहमति वापस लेना:"
+          },
+          "contact": "इन अधिकारों का प्रयोग करने के लिए, हमसे संपर्क करें"
+        },
+        "ccpa": {
+          "title": "11. कैलिफोर्निया गोपनीयता अधिकार (CCPA)",
+          "intro": "कैलिफोर्निया निवासियों के पास कैलिफोर्निया उपभोक्ता गोपनीयता अधिनियम (CCPA) के तहत अतिरिक्त अधिकार हैं:",
+          "items": {
+            "rightToKnow": "हम कौन सी व्यक्तिगत जानकारी एकत्र करते हैं और इसका उपयोग कैसे किया जाता है",
+            "rightToDelete": "अपनी व्यक्तिगत जानकारी को हटाने का अनुरोध करें",
+            "rightToOptOut": "हम व्यक्तिगत जानकारी नहीं बेचते, लेकिन आप विज्ञापन उद्देश्यों के लिए डेटा साझाकरण से बाहर निकल सकते हैं",
+            "rightToNonDiscrimination": "हम आपके अधिकारों का प्रयोग करने के लिए आपके साथ भेदभाव नहीं करेंगे"
+          },
+          "labels": {
+            "rightToKnow": "जानने का अधिकार:",
+            "rightToDelete": "हटाने का अधिकार:",
+            "rightToOptOut": "ऑप्ट-आउट का अधिकार:",
+            "rightToNonDiscrimination": "गैर-भेदभाव का अधिकार:"
+          },
+          "submitRequest": "CCPA अनुरोध जमा करने के लिए, {{email}} पर \"CCPA अनुरोध\" विषय पंक्ति के साथ ईमेल करें।"
+        },
+        "childrensPrivacy": {
+          "title": "12. बच्चों की गोपनीयता",
+          "content": "AppMeee 13 वर्ष से कम आयु के बच्चों (या यूरोपीय आर्थिक क्षेत्र में 16 वर्ष की आयु), या आपके क्षेत्राधिकार में न्यूनतम कानूनी आयु से कम के लिए नहीं है। हम जानबूझकर इन आयु सीमाओं से कम उम्र के बच्चों से व्यक्तिगत जानकारी एकत्र नहीं करते। यदि आप माता-पिता या अभिभावक हैं और मानते हैं कि आपके बच्चे ने हमें व्यक्तिगत जानकारी प्रदान की है, तो कृपया {{email}} पर हमसे संपर्क करें और हम ऐसी जानकारी हटा देंगे।"
+        },
+        "securityIncident": {
+          "title": "13. सुरक्षा घटना प्रतिक्रिया",
+          "content": "आपकी व्यक्तिगत जानकारी को प्रभावित करने वाले डेटा उल्लंघन की स्थिति में, हम प्रभावित उपयोगकर्ताओं को ईमेल के माध्यम से और हमारी सेवा के माध्यम से तुरंत सूचित करेंगे। हम लागू कानून द्वारा आवश्यक संबंधित पर्यवेक्षी प्राधिकरणों को भी सूचित करेंगे।"
+        },
+        "changesToPolicy": {
+          "title": "14. इस नीति में परिवर्तन",
+          "content": "हम समय-समय पर इस गोपनीयता नीति को अपडेट कर सकते हैं। हम आपको इस पृष्ठ पर अपडेटेड \"अंतिम अपडेट\" तारीख के साथ नई नीति पोस्ट करके और जहां उचित हो, ईमेल के माध्यम से सामग्री परिवर्तनों की सूचना देंगे। परिवर्तनों के बाद AppMeee का आपका निरंतर उपयोग अपडेटेड नीति की स्वीकृति माना जाएगा।"
+        },
+        "contactUs": {
+          "title": "15. हमसे संपर्क करें",
+          "intro": "यदि आपके इस गोपनीयता नीति या हमारी डेटा प्रथाओं के बारे में प्रश्न, चिंताएं या अनुरोध हैं, तो कृपया हमसे संपर्क करें:",
+          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "privacyEmail": "privacy@voxmatch.org",
+          "dpoEmail": "dpo@voxmatch.org",
+          "privacyLabel": "ईमेल:",
+          "dpoLabel": "डेटा सुरक्षा पूछताछ:"
+        }
+      },
+      "footer": {
+        "copyright": "© {{year}} Vox Match, Corp (DBA AppMeee)। सर्वाधिकार सुरक्षित।"
+      }
+    },
+    "terms": {
+      "title": "सेवा की शर्तें",
+      "lastUpdated": "अंतिम अपडेट: {{date}}",
+      "importantNotice": "कृपया इन शर्तों को ध्यान से पढ़ें। APPMEEE का उपयोग करके, आप इन सेवा की शर्तों से बाध्य होने के लिए सहमत होते हैं। इन शर्तों में एक बाध्यकारी मध्यस्थता खंड और वर्ग कार्रवाई छूट (धारा 15) शामिल है जो आपके कानूनी अधिकारों को प्रभावित करते हैं।",
+      "sections": {
+        "acceptance": {
+          "title": "1. शर्तों की स्वीकृति",
+          "content": "AppMeee (Vox Match, Corp की एक सेवा, \"कंपनी,\" \"हम,\" \"हमें,\" या \"हमारा\") को एक्सेस करके या उपयोग करके, आप (\"उपयोगकर्ता,\" \"आप,\" या \"आपका\") इन सेवा की शर्तों (\"शर्तें\"), हमारी गोपनीयता नीति और सभी लागू कानूनों और विनियमों से बाध्य होने के लिए सहमत होते हैं। यदि आप इन शर्तों से सहमत नहीं हैं, तो आपको हमारी सेवा का उपयोग नहीं करना चाहिए। हम किसी भी समय इन शर्तों को संशोधित करने का अधिकार सुरक्षित रखते हैं, और आपका निरंतर उपयोग किसी भी संशोधन की स्वीकृति माना जाएगा।"
+        },
+        "descriptionOfService": {
+          "title": "2. सेवा का विवरण",
+          "content": "AppMeee एक एकीकृत मैसेजिंग प्लेटफॉर्म है जो Discord, Slack, Gmail, iMessage, WhatsApp, Signal और Matrix सहित विभिन्न संचार सेवाओं के संदेशों को एक एकल इनबॉक्स में एकत्रित करता है। सेवा में स्मार्ट जवाब, संदेश प्राथमिकता और स्वचालित सारांश जैसी AI-संचालित सुविधाएं शामिल हैं। सेवा \"उपलब्धता के अनुसार\" आधार पर प्रदान की जाती है और सुविधाएं बिना सूचना के बदल सकती हैं।"
+        },
+        "eligibility": {
+          "title": "3. पात्रता",
+          "content": "AppMeee का उपयोग करने के लिए आपकी आयु कम से कम 13 वर्ष या आपके देश या क्षेत्राधिकार में न्यूनतम कानूनी आयु होनी चाहिए। यदि आप यूरोपीय आर्थिक क्षेत्र (EEA) में स्थित हैं, तो AppMeee का उपयोग करने के लिए आपकी आयु कम से कम 16 वर्ष होनी चाहिए। यदि आप न्यूनतम आयु और 18 वर्ष के बीच हैं, तो इस सेवा का उपयोग करने के लिए आपके पास माता-पिता या अभिभावक की सहमति होनी चाहिए। AppMeee का उपयोग करके, आप प्रतिनिधित्व करते हैं और वारंट करते हैं कि आप इन पात्रता आवश्यकताओं को पूरा करते हैं और इन शर्तों में प्रवेश करने की कानूनी क्षमता रखते हैं।"
+        },
+        "userAccounts": {
+          "title": "4. उपयोगकर्ता खाते",
+          "intro": "आप पूरी तरह से जिम्मेदार हैं:",
+          "items": {
+            "credentials": "अपने खाता क्रेडेंशियल्स की गोपनीयता बनाए रखने के लिए",
+            "activities": "आपके खाते के तहत होने वाली सभी गतिविधियों के लिए, चाहे अधिकृत हो या नहीं",
+            "notify": "किसी भी अनधिकृत पहुंच या सुरक्षा उल्लंघन के बारे में हमें तुरंत सूचित करने के लिए",
+            "accuracy": "पंजीकरण के दौरान प्रदान की गई जानकारी की सटीकता सुनिश्चित करने के लिए"
+          },
+          "termination": "हम उन खातों को निलंबित या समाप्त करने का अधिकार सुरक्षित रखते हैं जो इन शर्तों का उल्लंघन करते हैं, लंबे समय से निष्क्रिय हैं, या सुरक्षा जोखिम पैदा करते हैं।"
+        },
+        "connectedServices": {
+          "title": "5. कनेक्टेड तृतीय-पक्ष सेवाएं",
+          "intro": "जब आप तृतीय-पक्ष सेवाओं (Discord, Slack, Gmail, iMessage, आदि) को AppMeee से कनेक्ट करते हैं:",
+          "items": {
+            "authorize": "आप हमें सेवा प्रदान करने के लिए आवश्यक उन प्लेटफॉर्मों पर आपके डेटा तक पहुंचने का अधिकार देते हैं",
+            "boundByTerms": "आप उन प्लेटफॉर्मों की सेवा की शर्तों और गोपनीयता नीतियों से बंधे रहते हैं",
+            "disconnect": "आप किसी भी समय अपनी खाता सेटिंग्स के माध्यम से किसी भी सेवा को डिस्कनेक्ट कर सकते हैं",
+            "notResponsible": "हम तृतीय-पक्ष सेवाओं की उपलब्धता, सटीकता या कार्यक्षमता के लिए जिम्मेदार नहीं हैं",
+            "notLiable": "हम तृतीय-पक्ष सेवा एकीकरण से उत्पन्न किसी भी डेटा हानि, भ्रष्टाचार या समस्याओं के लिए उत्तरदायी नहीं हैं",
+            "googleApi": "Google APIs से प्राप्त डेटा का उपयोग Google API सेवाएं उपयोगकर्ता डेटा नीति के अनुसार किया जाएगा"
+          },
+          "appleDisclaimer": "AppMeee Apple Inc. से संबद्ध, समर्थित या प्रायोजित नहीं है। iMessage एकीकरण के लिए macOS और पूर्ण डिस्क एक्सेस अनुमति की आवश्यकता होती है। iMessage कार्यक्षमता को प्रभावित करने वाले Apple के सॉफ्टवेयर अपडेट या नीति परिवर्तनों से उत्पन्न किसी भी समस्या के लिए हम जिम्मेदार नहीं हैं।"
+        },
+        "acceptableUse": {
+          "title": "6. स्वीकार्य उपयोग नीति",
+          "intro": "आप AppMeee का उपयोग निम्नलिखित के लिए नहीं करने के लिए सहमत हैं:",
+          "items": {
+            "violateLaws": "किसी भी लागू कानून, विनियमन या तृतीय-पक्ष अधिकारों का उल्लंघन करना",
+            "spam": "स्पैम, फ़िशिंग प्रयास या दुर्भावनापूर्ण सामग्री भेजना",
+            "unauthorized": "हमारे सिस्टम या अन्य उपयोगकर्ताओं के खातों तक अनधिकृत पहुंच प्राप्त करने का प्रयास करना",
+            "interfere": "हमारे इंफ्रास्ट्रक्चर में हस्तक्षेप करना, बाधित करना या ओवरलोड करना",
+            "reverseEngineer": "हमारे सॉफ्टवेयर को रिवर्स इंजीनियर, डीकंपाइल या डिसअसेंबल करना",
+            "bots": "हमारी लिखित सहमति के बिना स्वचालित सिस्टम (बॉट्स, स्क्रेपर्स) का उपयोग करना",
+            "harass": "अन्य उपयोगकर्ताओं को परेशान करना, दुर्व्यवहार करना या नुकसान पहुंचाना",
+            "malware": "वायरस, मैलवेयर या अन्य हानिकारक कोड प्रेषित करना",
+            "circumvent": "सुरक्षा सुविधाओं या पहुंच नियंत्रणों को दरकिनार करना",
+            "fraudulent": "किसी भी धोखाधड़ी या भ्रामक उद्देश्य के लिए सेवा का उपयोग करना"
+          },
+          "violation": "इस नीति का उल्लंघन बिना सूचना या धनवापसी के तत्काल खाता समाप्ति का परिणाम हो सकता है।"
+        },
+        "aiFeatures": {
+          "title": "7. AI सुविधाएं और जनित सामग्री",
+          "intro": "हमारी AI-संचालित सुविधाएं (स्मार्ट जवाब, सारांश, प्राथमिकता, डैशबोर्ड जनरेशन) केवल सहायक उपकरण के रूप में प्रदान की जाती हैं। आप स्वीकार करते हैं और सहमत होते हैं कि:",
+          "items": {
+            "errors": "AI-जनित सामग्री में त्रुटियां, अशुद्धियां या अनुचित सुझाव हो सकते हैं",
+            "responsible": "भेजने से पहले किसी भी AI-जनित सामग्री की समीक्षा और अनुमोदन के लिए आप पूरी तरह से जिम्मेदार हैं",
+            "modified": "AI सुविधाओं को किसी भी समय संशोधित, निलंबित या बंद किया जा सकता है",
+            "thirdParty": "जब आप स्पष्ट रूप से AI सुविधाओं का उपयोग करते हैं, तो संदेश सामग्री प्रसंस्करण के लिए तृतीय-पक्ष AI प्रदाताओं (जैसे, OpenAI) को भेजी जाती है और हमारे द्वारा संग्रहीत नहीं की जाती",
+            "noGuarantee": "हम AI आउटपुट की सटीकता, पूर्णता या उपयुक्तता की गारंटी नहीं देते",
+            "notLiable": "हम AI-जनित सामग्री पर निर्भरता से उत्पन्न किसी भी परिणाम के लिए उत्तरदायी नहीं हैं"
+          }
+        },
+        "intellectualProperty": {
+          "title": "8. बौद्धिक संपदा",
+          "ourProperty": {
+            "label": "हमारी संपत्ति:",
+            "content": "AppMeee सेवा, इसके डिज़ाइन, कोड, सुविधाओं, लोगो, ट्रेडमार्क और दस्तावेज़ीकरण सहित, Vox Match, Corp के स्वामित्व में है और बौद्धिक संपदा कानूनों द्वारा संरक्षित है। आप हमारी लिखित अनुमति के बिना कॉपी, संशोधित, वितरित या व्युत्पन्न कार्य नहीं बना सकते।"
+          },
+          "yourContent": {
+            "label": "आपकी सामग्री:",
+            "content": "आप अपने संदेशों और सामग्री का पूर्ण स्वामित्व बनाए रखते हैं। हम आपकी संदेश सामग्री को अपने सर्वर पर संग्रहीत नहीं करते। संदेश आपके कनेक्टेड प्लेटफॉर्म से रीयल-टाइम में एक्सेस किए जाते हैं और स्थानीय रूप से प्रदर्शित होते हैं। जब आप AI सुविधाओं का उपयोग करते हैं, तो सामग्री क्षणिक रूप से प्रोसेस की जाती है और बनाए नहीं रखी जाती। यह गोपनीयता-प्रथम दृष्टिकोण का अर्थ है कि आपका डेटा आपके नियंत्रण में रहता है।"
+          },
+          "feedback": {
+            "label": "फीडबैक:",
+            "content": "AppMeee के बारे में आपके द्वारा प्रदान की गई कोई भी प्रतिक्रिया, सुझाव या विचार आपके प्रति बिना किसी दायित्व के हमारी संपत्ति बन जाते हैं।"
+          }
+        },
+        "betaSoftware": {
+          "title": "9. बीटा/प्री-रिलीज़ सॉफ्टवेयर",
+          "content": "AppMeee के कुछ हिस्से \"अल्फा,\" \"बीटा,\" या \"प्री-रिलीज़\" के रूप में नामित किए जा सकते हैं। ऐसी सुविधाएं परीक्षण उद्देश्यों के लिए जैसी-हैं प्रदान की जाती हैं और इनमें बग, त्रुटियां या अपूर्ण कार्यक्षमता हो सकती है। हम बीटा सुविधाओं के संबंध में कोई वारंटी नहीं देते और बिना सूचना के उन्हें संशोधित या बंद करने का अधिकार सुरक्षित रखते हैं। बीटा सुविधाओं का आपका उपयोग आपके अपने जोखिम पर है।"
+        },
+        "accountTermination": {
+          "title": "10. खाता समाप्ति",
+          "byYou": {
+            "label": "आपके द्वारा:",
+            "content": "आप किसी भी समय अपनी खाता सेटिंग्स के माध्यम से या हमसे संपर्क करके अपना खाता समाप्त कर सकते हैं। समाप्ति पर, हम हमारी गोपनीयता नीति के अनुसार आपका डेटा हटा देंगे।"
+          },
+          "byUs": {
+            "label": "हमारे द्वारा:",
+            "content": "हम किसी भी कारण से, तत्काल, बिना पूर्व सूचना या देयता के, आपके खाते को निलंबित या समाप्त कर सकते हैं, जिसमें शामिल है लेकिन इन्हीं तक सीमित नहीं है:"
+          },
+          "reasons": {
+            "violation": "इन शर्तों या लागू कानूनों का उल्लंघन",
+            "fraudulent": "संदिग्ध धोखाधड़ी, दुर्व्यवहार या अवैध गतिविधि",
+            "inactivity": "विस्तारित निष्क्रियता",
+            "discontinuation": "सेवा की समाप्ति"
+          },
+          "effect": "समाप्ति पर, सेवा का उपयोग करने का आपका अधिकार तुरंत समाप्त हो जाता है। इन शर्तों के वे अनुभाग जो अपनी प्रकृति से समाप्ति के बाद भी जारी रहने चाहिए, जारी रहेंगे।"
+        },
+        "disclaimerOfWarranties": {
+          "title": "11. वारंटियों का अस्वीकरण",
+          "content": "सेवा \"जैसी है\" और \"उपलब्धता के अनुसार\" प्रदान की जाती है, किसी भी प्रकार की वारंटी के बिना, चाहे व्यक्त या निहित, जिसमें व्यापारिकता, किसी विशेष उद्देश्य के लिए फिटनेस, शीर्षक और गैर-उल्लंघन की निहित वारंटियां शामिल हैं लेकिन इन्हीं तक सीमित नहीं हैं। हम वारंट नहीं करते कि सेवा निर्बाध, सुरक्षित, त्रुटि-मुक्त, या वायरस या अन्य हानिकारक घटकों से मुक्त होगी। हम AI-जनित सामग्री सहित किसी भी सामग्री की सटीकता, विश्वसनीयता या पूर्णता के संबंध में कोई वारंटी नहीं देते। सेवा का आपका उपयोग पूरी तरह से आपके अपने जोखिम पर है। कुछ क्षेत्राधिकार निहित वारंटियों के बहिष्करण की अनुमति नहीं देते, इसलिए उपरोक्त में से कुछ बहिष्करण आप पर लागू नहीं हो सकते।"
+        },
+        "limitationOfLiability": {
+          "title": "12. देयता की सीमा",
+          "intro": "लागू कानून द्वारा अनुमत अधिकतम सीमा तक, किसी भी स्थिति में VOXMATCH, उसके निदेशक, कर्मचारी, भागीदार, एजेंट, आपूर्तिकर्ता या सहयोगी किसी भी अप्रत्यक्ष, आकस्मिक, विशेष, परिणामी, दंडात्मक या अनुकरणीय नुकसान के लिए उत्तरदायी नहीं होंगे, जिसमें लाभ, सद्भावना, उपयोग, डेटा, या अन्य अमूर्त हानियों के लिए नुकसान शामिल है लेकिन इन्हीं तक सीमित नहीं है (भले ही हमें ऐसे नुकसान की संभावना के बारे में सूचित किया गया हो), जो निम्नलिखित से उत्पन्न होते हैं:",
+          "items": {
+            "access": "सेवा तक आपकी पहुंच या उपयोग या पहुंच या उपयोग करने में असमर्थता",
+            "conduct": "सेवा पर किसी तृतीय पक्ष का कोई आचरण या सामग्री",
+            "content": "सेवा से प्राप्त कोई भी सामग्री, AI-जनित सामग्री सहित",
+            "unauthorized": "आपके प्रसारण या सामग्री तक अनधिकृत पहुंच, उपयोग या परिवर्तन",
+            "errors": "सेवा में त्रुटियां, गलतियां या अशुद्धियां",
+            "injury": "सेवा के आपके उपयोग से उत्पन्न व्यक्तिगत चोट या संपत्ति क्षति",
+            "interruption": "सेवा में कोई भी रुकावट या समाप्ति",
+            "bugs": "सेवा के माध्यम से प्रेषित कोई भी बग, वायरस या अन्य हानिकारक कोड",
+            "thirdParty": "तृतीय-पक्ष सेवा एकीकरण या उनकी विफलताएं"
+          },
+          "cap": "किसी भी स्थिति में सभी दावों के लिए आपके प्रति हमारी कुल देयता दावे से पहले के बारह (12) महीनों के दौरान सेवा के लिए आपके द्वारा हमें भुगतान की गई कुल राशि से अधिक नहीं होगी।",
+          "jurisdictionNote": "कुछ क्षेत्राधिकार आकस्मिक या परिणामी नुकसान के लिए देयता की सीमा या बहिष्करण की अनुमति नहीं देते, इसलिए उपरोक्त सीमाएं आप पर लागू नहीं हो सकती हैं। ऐसे क्षेत्राधिकारों में, हमारी देयता कानून द्वारा अनुमत अधिकतम सीमा तक सीमित होगी।"
+        },
+        "indemnification": {
+          "title": "13. क्षतिपूर्ति",
+          "content": "आप Vox Match, Corp, उसके अधिकारियों, निदेशकों, कर्मचारियों, एजेंटों, लाइसेंसधारकों और आपूर्तिकर्ताओं को किसी भी दावों, कार्रवाइयों, मांगों, देयताओं, नुकसान, हानियों, लागतों और खर्चों (उचित वकील शुल्क सहित) के खिलाफ बचाव, क्षतिपूर्ति और हानिरहित रखने के लिए सहमत होते हैं जो निम्नलिखित से उत्पन्न या संबंधित हैं: (क) सेवा का आपका उपयोग; (ख) इन शर्तों का आपका उल्लंघन; (ग) बौद्धिक संपदा या गोपनीयता अधिकारों सहित किसी भी तृतीय-पक्ष अधिकारों का आपका उल्लंघन; (घ) सेवा के माध्यम से प्रेषित आपकी सामग्री या डेटा; या (ङ) आपका लापरवाह या गलत आचरण।"
+        },
+        "forceMajeure": {
+          "title": "14. अप्रत्याशित घटना",
+          "content": "हम इन शर्तों के तहत अपने दायित्वों को पूरा करने में किसी भी विफलता या देरी के लिए उत्तरदायी नहीं होंगे जो हमारे उचित नियंत्रण से परे परिस्थितियों के कारण होती है, जिसमें शामिल है लेकिन इन्हीं तक सीमित नहीं है: ईश्वरीय कृत्य, प्राकृतिक आपदाएं, युद्ध, आतंकवाद, दंगे, प्रतिबंध, नागरिक या सैन्य अधिकारियों के कृत्य, आग, बाढ़, महामारी, वैश्विक महामारी, हड़ताल, बिजली कटौती, दूरसंचार विफलताएं, इंटरनेट सेवा प्रदाता विफलताएं, तृतीय-पक्ष सेवा आउटेज, या साइबर हमले।"
+        },
+        "disputeResolution": {
+          "title": "15. विवाद समाधान और मध्यस्थता",
+          "informal": {
+            "label": "अनौपचारिक समाधान:",
+            "content": "कोई भी औपचारिक विवाद दायर करने से पहले, आप कम से कम 30 दिनों के लिए विवाद को अनौपचारिक रूप से हल करने का प्रयास करने के लिए {{email}} पर हमसे संपर्क करने के लिए सहमत होते हैं।"
+          },
+          "arbitration": {
+            "label": "बाध्यकारी मध्यस्थता:",
+            "content": "इन शर्तों या सेवा से उत्पन्न या संबंधित कोई भी विवाद, विवाद या दावा जो अनौपचारिक रूप से हल नहीं किया जा सकता है, अमेरिकन आर्बिट्रेशन एसोसिएशन (\"AAA\") द्वारा इसके वाणिज्यिक मध्यस्थता नियमों के तहत प्रशासित बाध्यकारी मध्यस्थता द्वारा हल किया जाएगा। मध्यस्थता डेलावेयर, यूएसए में होगी, जब तक कि आपसी सहमति न हो। मध्यस्थ का निर्णय अंतिम और बाध्यकारी होगा।"
+          },
+          "classActionWaiver": "वर्ग कार्रवाई छूट: आप और VOXMATCH सहमत होते हैं कि प्रत्येक दूसरे के खिलाफ केवल आपकी या इसकी व्यक्तिगत क्षमता में दावे ला सकता है न कि किसी कथित वर्ग, सामूहिक या प्रतिनिधि कार्रवाई में वादी या वर्ग सदस्य के रूप में। जब तक दोनों पक्ष सहमत न हों, कोई भी मध्यस्थ या न्यायाधीश एक से अधिक व्यक्तियों के दावों को समेकित नहीं कर सकता है या अन्यथा किसी प्रतिनिधि या वर्ग कार्यवाही की अध्यक्षता नहीं कर सकता है।",
+          "exceptions": {
+            "label": "अपवाद:",
+            "content": "कोई भी पक्ष पात्र होने पर छोटे दावों की अदालत में दावे ला सकता है। कोई भी पक्ष बौद्धिक संपदा अधिकारों के वास्तविक या धमकी भरे उल्लंघन को रोकने के लिए किसी भी सक्षम क्षेत्राधिकार की अदालत में निषेधाज्ञा या अन्य न्यायसंगत राहत मांग सकता है।"
+          },
+          "optOut": {
+            "label": "ऑप्ट-आउट:",
+            "content": "आप इन शर्तों को पहली बार स्वीकार करने के 30 दिनों के भीतर {{email}} पर लिखित सूचना भेजकर इस मध्यस्थता समझौते से बाहर निकल सकते हैं। यदि आप ऑप्ट आउट करते हैं, तो आप और हम विशेष रूप से डेलावेयर में स्थित राज्य या संघीय अदालतों में विवादों को हल करने के लिए सहमत होते हैं।"
+          }
+        },
+        "governingLaw": {
+          "title": "16. शासी कानून और क्षेत्राधिकार",
+          "content": "इन शर्तों को संयुक्त राज्य अमेरिका के डेलावेयर राज्य के कानूनों के अनुसार शासित और व्याख्यायित किया जाएगा, इसके कानूनों के टकराव के प्रावधानों की परवाह किए बिना। उपरोक्त मध्यस्थता समझौते के अधीन, इन शर्तों से संबंधित कोई भी कानूनी कार्रवाई या कार्यवाही विशेष रूप से डेलावेयर में स्थित राज्य या संघीय अदालतों में लाई जाएगी, और आप ऐसी अदालतों के व्यक्तिगत क्षेत्राधिकार से सहमत होते हैं।"
+        },
+        "exportCompliance": {
+          "title": "17. निर्यात अनुपालन",
+          "content": "आप यू.एस. निर्यात प्रशासन विनियमों और यू.एस. ट्रेजरी विभाग के विदेशी संपत्ति नियंत्रण कार्यालय (OFAC) द्वारा प्रशासित प्रतिबंध कार्यक्रमों सहित सभी लागू निर्यात और आयात कानूनों और विनियमों का पालन करने के लिए सहमत होते हैं। आप प्रतिनिधित्व करते हैं कि आप यू.एस. व्यापार प्रतिबंधों के अधीन किसी भी देश में स्थित नहीं हैं, या निवासी या राष्ट्रीय नहीं हैं, और किसी भी यू.एस. सरकार प्रतिबंधित पार्टियों की सूची में नहीं हैं।"
+        },
+        "generalProvisions": {
+          "title": "18. सामान्य प्रावधान",
+          "entireAgreement": {
+            "label": "संपूर्ण समझौता:",
+            "content": "ये शर्तें, हमारी गोपनीयता नीति के साथ, सेवा के संबंध में आपके और Vox Match, Corp के बीच संपूर्ण समझौता बनाती हैं और सभी पूर्व समझौतों और समझ को प्रतिस्थापित करती हैं।"
+          },
+          "severability": {
+            "label": "पृथक्करणीयता:",
+            "content": "यदि इन शर्तों का कोई प्रावधान अमान्य, अवैध या अप्रवर्तनीय पाया जाता है, तो शेष प्रावधान पूर्ण बल और प्रभाव में जारी रहेंगे।"
+          },
+          "waiver": {
+            "label": "छूट:",
+            "content": "इन शर्तों के किसी भी अधिकार या प्रावधान को लागू करने में हमारी विफलता ऐसे अधिकार या प्रावधान की छूट नहीं मानी जाएगी।"
+          },
+          "assignment": {
+            "label": "असाइनमेंट:",
+            "content": "आप हमारी पूर्व लिखित सहमति के बिना इन शर्तों या इसके तहत अपने अधिकारों को असाइन या हस्तांतरित नहीं कर सकते। हम बिना किसी प्रतिबंध के इन शर्तों को असाइन कर सकते हैं।"
+          },
+          "notices": {
+            "label": "सूचनाएं:",
+            "content": "हम आपको ईमेल, सेवा पर पोस्टिंग, या अन्य उचित माध्यमों से सूचनाएं प्रदान कर सकते हैं। आप नीचे दी गई संपर्क जानकारी पर हमें सूचनाएं प्रदान कर सकते हैं।"
+          },
+          "noThirdParty": {
+            "label": "कोई तृतीय-पक्ष लाभार्थी नहीं:",
+            "content": "ये शर्तें कोई तृतीय-पक्ष लाभार्थी अधिकार नहीं बनाती हैं।"
+          }
+        },
+        "changesToTerms": {
+          "title": "19. शर्तों में परिवर्तन",
+          "content": "हम किसी भी समय इन शर्तों को संशोधित करने का अधिकार सुरक्षित रखते हैं। परिवर्तन प्रभावी होने से कम से कम 30 दिन पहले हम आपको सेवा पर प्रमुख सूचना के माध्यम से या ईमेल द्वारा सामग्री परिवर्तनों की सूचना देंगे। प्रभावी तिथि के बाद AppMeee का आपका निरंतर उपयोग संशोधित शर्तों की स्वीकृति माना जाएगा। यदि आप संशोधित शर्तों से सहमत नहीं हैं, तो आपको सेवा का उपयोग बंद करना होगा।"
+        },
+        "contactInformation": {
+          "title": "20. संपर्क जानकारी",
+          "intro": "इन शर्तों के बारे में प्रश्नों, चिंताओं या सूचनाओं के लिए, कृपया हमसे संपर्क करें:",
+          "companyName": "Vox Match, Corp (DBA AppMeee)",
+          "department": "कानूनी विभाग",
+          "email": "legal@voxmatch.org",
+          "emailLabel": "ईमेल:"
+        }
+      }
+    }
+  },
+  "email": {
+    "compose": {
+      "newMessage": "नया संदेश",
+      "to": "प्रति",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "ccBcc": "Cc/Bcc",
+      "subject": "विषय",
+      "message": "संदेश",
+      "writeYourMessage": "अपना संदेश लिखें...",
+      "whatsThisAbout": "यह किस बारे में है?",
+      "recipientPlaceholder": "recipient@example.com",
+      "ccPlaceholder": "cc@example.com",
+      "bccPlaceholder": "bcc@example.com",
+      "toSend": "भेजने के लिए",
+      "discard": "त्यागें",
+      "later": "बाद में",
+      "send": "भेजें",
+      "sending": "भेज रहा है...",
+      "failedToSend": "ईमेल भेजने में विफल",
+      "failedToSchedule": "संदेश शेड्यूल करने में विफल",
+      "templates": "टेम्पलेट",
+      "useTemplate": "टेम्पलेट का उपयोग करें",
+      "availability": "उपलब्धता",
+      "intro": "परिचय",
+      "remind": "याद दिलाएं",
+      "setReminder": "फॉलो-अप रिमाइंडर सेट करें",
+      "shareAvailability": "कैलेंडर उपलब्धता साझा करें",
+      "makeIntro": "परिचय कराएं",
+      "discardDraft": "ड्राफ्ट त्यागें",
+      "scheduleSend": "शेड्यूल करें",
+      "sendEmail": "ईमेल भेजें",
+      "noEmailChannel": "कोई ईमेल चैनल कनेक्ट नहीं है। कृपया पहले Gmail कनेक्ट करें।"
+    },
+    "signature": {
+      "title": "हस्ताक्षर",
+      "noSignature": "कोई हस्ताक्षर नहीं",
+      "default": "डिफ़ॉल्ट",
+      "preview": "हस्ताक्षर पूर्वावलोकन"
+    },
+    "templates": {
+      "title": "टेम्पलेट",
+      "searchPlaceholder": "टेम्पलेट खोजें...",
+      "all": "सभी",
+      "failedToLoad": "टेम्पलेट लोड करने में विफल",
+      "noTemplatesMatch": "आपकी खोज से कोई टेम्पलेट मेल नहीं खाता",
+      "noTemplatesYet": "अभी तक कोई टेम्पलेट नहीं",
+      "fillInVariables": "वेरिएबल भरें:",
+      "useTemplate": "टेम्पलेट का उपयोग करें"
+    },
+    "reader": {
+      "back": "वापस",
+      "star": "तारांकित करें",
+      "archive": "आर्काइव करें",
+      "delete": "हटाएं",
+      "messages": "{{count}} संदेश",
+      "aiSummary": "AI सारांश",
+      "reply": "जवाब दें",
+      "replyAll": "सभी को जवाब दें",
+      "forward": "आगे भेजें",
+      "replyTo": "{{name}} को जवाब दें",
+      "replyAllTo": "{{names}} को सभी को जवाब दें",
+      "forwardTo": "को आगे भेजें...",
+      "writeYourReply": "अपना जवाब लिखें...",
+      "pressRToReply": "जवाब देने के लिए r दबाएं...",
+      "sendFunctionalityNotConfigured": "भेजने की कार्यक्षमता कॉन्फ़िगर नहीं है",
+      "failedToSendMessage": "संदेश भेजने में विफल"
+    },
+    "actions": {
+      "attachFile": "फ़ाइल अटैच करें",
+      "aiAssist": "AI सहायता"
+    },
+    "list": {
+      "inbox": "इनबॉक्स",
+      "unread": "{{count}} अपठित",
+      "compose": "लिखें",
+      "composeNewEmail": "नया ईमेल लिखें (c)"
+    },
+    "emptyState": {
+      "goodMorning": "सुप्रभात",
+      "goodAfternoon": "शुभ दोपहर",
+      "goodEvening": "शुभ संध्या",
+      "unread": "{{count}} अपठित",
+      "starred": "{{count}} तारांकित",
+      "needsAttention": "ध्यान देने की आवश्यकता है",
+      "moreUnread": "+{{count}} और अपठित आपके इनबॉक्स में",
+      "allCaughtUp": "आप सब कुछ पढ़ चुके हैं",
+      "noUnreadOrStarred": "कोई अपठित या तारांकित ईमेल नहीं"
+    },
+    "comments": {
+      "teamDiscussion": "टीम चर्चा",
+      "noCommentsYet": "अभी तक कोई टिप्पणी नहीं",
+      "beFirstToDiscuss": "चर्चा शुरू करने वाले पहले बनें",
+      "addComment": "टिप्पणी जोड़ें... (मेंशन के लिए @)",
+      "replyingToComment": "टिप्पणी का जवाब दे रहे हैं",
+      "reply": "जवाब दें",
+      "replies": "{{count}} जवाब",
+      "replySingular": "1 जवाब",
+      "edited": "(संपादित)",
+      "edit": "संपादित करें",
+      "save": "सहेजें",
+      "mentionSomeone": "किसी को मेंशन करें",
+      "toSend": "भेजने के लिए"
+    },
+    "share": {
+      "title": "ईमेल थ्रेड साझा करें",
+      "description": "आंतरिक चर्चा के लिए इस ईमेल को अपनी टीम के साथ साझा करें",
+      "noSubject": "कोई विषय नहीं",
+      "from": "से:",
+      "permissions": "अनुमतियां",
+      "allowComments": "टिप्पणियों की अनुमति दें",
+      "teamCanDiscuss": "टीम इस ईमेल पर चर्चा कर सकती है",
+      "linkExpiration": "लिंक समाप्ति",
+      "createShareLink": "शेयर लिंक बनाएं",
+      "shareLink": "शेयर लिंक",
+      "copied": "कॉपी किया गया",
+      "copy": "कॉपी करें",
+      "comments": "टिप्पणियां",
+      "enabled": "सक्षम",
+      "disabled": "अक्षम",
+      "activity": "गतिविधि",
+      "commentsCount": "{{count}} टिप्पणियां",
+      "expires": "समाप्त होता है",
+      "never": "कभी नहीं",
+      "open": "खोलें",
+      "revoke": "रद्द करें",
+      "expiryOptions": {
+        "1h": "1 घंटा",
+        "24h": "24 घंटे",
+        "7d": "7 दिन",
+        "30d": "30 दिन",
+        "never": "कभी नहीं"
+      }
+    },
+    "sharedDraft": {
+      "title": "साझा ड्राफ्ट",
+      "status": {
+        "draft": "ड्राफ्ट",
+        "reviewing": "समीक्षा लंबित",
+        "approved": "स्वीकृत",
+        "sent": "भेजा गया"
+      },
+      "submitForReview": "समीक्षा के लिए जमा करें",
+      "approve": "स्वीकृत करें",
+      "reviewers": "समीक्षक",
+      "comments": "टिप्पणियां",
+      "author": "लेखक",
+      "addReviewer": "समीक्षक जोड़ें (यूजर ID)",
+      "userIdPlaceholder": "यूजर ID",
+      "reviewersCount": "समीक्षक ({{count}})",
+      "noReviewersYet": "अभी तक कोई समीक्षक नहीं। ऊपर टीम सदस्य जोड़ें।",
+      "reviewer": "समीक्षक",
+      "addCommentPlaceholder": "टिप्पणी जोड़ें...",
+      "addComment": "टिप्पणी जोड़ें",
+      "noCommentsYet": "अभी तक कोई टिप्पणी नहीं। ऊपर चर्चा शुरू करें।",
+      "line": "लाइन {{number}}",
+      "unknown": "अज्ञात"
+    },
+    "toast": {
+      "emailSent": "ईमेल सफलतापूर्वक भेजा गया",
+      "emailScheduled": "ईमेल शेड्यूल किया गया",
+      "failedToSend": "ईमेल भेजने में विफल",
+      "failedToSchedule": "ईमेल शेड्यूल करने में विफल",
+      "failedToArchive": "ईमेल आर्काइव करने में विफल",
+      "failedToStar": "ईमेल तारांकित करने में विफल",
+      "failedToDelete": "ईमेल हटाने में विफल",
+      "linkCopied": "लिंक क्लिपबोर्ड पर कॉपी किया गया",
+      "shareCreated": "शेयर लिंक बनाया गया",
+      "shareRevoked": "शेयर लिंक रद्द किया गया"
+    }
+  },
+  "header": {
+    "calendar": {
+      "title": "कैलेंडर",
+      "todaysSchedule": "आज का शेड्यूल",
+      "viewCalendar": "कैलेंडर देखें",
+      "viewFullCalendar": "पूर्ण कैलेंडर देखें",
+      "viewDayAriaLabel": "कैलेंडर दिन दृश्य",
+      "viewWeekAriaLabel": "कैलेंडर सप्ताह दृश्य",
+      "previousDay": "पिछला दिन",
+      "previousWeek": "पिछला सप्ताह",
+      "nextDay": "अगला दिन",
+      "nextWeek": "अगला सप्ताह",
+      "day": "दिन",
+      "week": "सप्ताह",
+      "today": "आज",
+      "allDay": "पूरे दिन",
+      "allClear": "सब खाली!",
+      "noEventsToday": "आज के लिए कोई इवेंट शेड्यूल नहीं",
+      "noEventsForDate": "{{date}} के लिए कोई इवेंट शेड्यूल नहीं",
+      "noMoreEventsToday": "आज के लिए और कोई इवेंट शेड्यूल नहीं",
+      "noEvents": "कोई इवेंट नहीं",
+      "eventStatus": {
+        "now": "अभी",
+        "soon": "जल्द",
+        "happeningNow": "अभी हो रहा है"
+      },
+      "joinCall": "कॉल में शामिल हों",
+      "joinMeeting": "मीटिंग में शामिल हों",
+      "joinVideoCall": "{{event}} के लिए वीडियो कॉल में शामिल हों",
+      "createEvent": "इवेंट बनाएं",
+      "openInGoogleCalendar": "Google Calendar में खोलें",
+      "connectCalendar": "कैलेंडर कनेक्ट करें",
+      "calendarNotConnected": "Google Calendar कनेक्ट नहीं है",
+      "unableToConnect": "कनेक्ट करने में असमर्थ",
+      "failedToLoad": "लोड करने में विफल",
+      "loadingCalendarEvents": "कैलेंडर इवेंट लोड हो रहे हैं",
+      "todaysEvents": "आज के इवेंट",
+      "thisWeeksEvents": "इस सप्ताह के इवेंट",
+      "ariaDescription": "अपने कैलेंडर इवेंट देखें और प्रबंधित करें। दिनांक नेविगेट करने के लिए Cmd/Ctrl के साथ एरो कुंजियों का उपयोग करें।",
+      "closeCalendar": "कैलेंडर बंद करें",
+      "members": "{{count}} सदस्य"
+    },
+    "contacts": {
+      "title": "संपर्क",
+      "viewContacts": "संपर्क देखें",
+      "viewAllContacts": "सभी संपर्क देखें",
+      "searchContacts": "संपर्क खोजें...",
+      "sortBy": {
+        "recent": "हाल का",
+        "name": "नाम",
+        "frequent": "बार-बार"
+      },
+      "matchingSearch": "\"{{query}}\" से मेल खाते हुए",
+      "contact": "संपर्क",
+      "contacts": "संपर्क",
+      "recentContacts": "{{count}} हाल के",
+      "frequentContact": "बार-बार का संपर्क",
+      "showingOf": "{{total}} में से {{shown}} संपर्क दिखा रहे हैं",
+      "selected": "चयनित: {{name}}",
+      "unknown": "अज्ञात",
+      "chat": "चैट",
+      "chats": "चैट्स",
+      "noContactsYet": "अभी तक कोई संपर्क नहीं",
+      "noContactsTip": "संपर्क जोड़ने के लिए मैसेजिंग शुरू करें",
+      "unableToLoad": "संपर्क लोड करने में असमर्थ",
+      "loadingContacts": "संपर्क लोड हो रहे हैं",
+      "ariaDescription": "अपने संपर्क ब्राउज़ करें और खोजें। नेविगेट करने के लिए एरो कुंजियां, चुनने के लिए Enter।",
+      "ariaLabel": "{{name}}. {{platforms}}. अंतिम सक्रिय {{lastActive}}",
+      "useArrowKeys": "संपर्कों में नेविगेट करने के लिए एरो कुंजियां, चुनने के लिए Enter",
+      "closeContacts": "संपर्क बंद करें",
+      "platforms": {
+        "email": "ईमेल",
+        "slack": "Slack",
+        "discord": "Discord",
+        "imessage": "iMessage"
+      }
+    }
+  },
+  "commands": {
+    "ai": {
+      "prioritize": "संदेशों को प्राथमिकता दें और महत्वपूर्ण को ऑटो-स्टार करें",
+      "summarize": "वार्तालापों का सारांश बनाएं",
+      "actions": "संदेशों से कार्रवाई आइटम निकालें",
+      "reply": "स्मार्ट जवाब सुझाव तैयार करें",
+      "star": "महत्वपूर्ण संदेशों को ऑटो-स्टार करें",
+      "dashboard": "अपने डेटा से AI-संचालित डैशबोर्ड बनाएं",
+      "snippets": "सहेजे गए टेक्स्ट डालने के लिए स्निपेट पैनल खोलें",
+      "opens": "हाल के ईमेल ओपन और ट्रैकिंग डेटा देखें",
+      "activity": "AI एजेंट गतिविधि और कार्रवाइयां देखें"
+    },
+    "navigation": {
+      "systemStatus": "सिस्टम स्थिति",
+      "systemStatusDesc": "सेवा स्वास्थ्य और ब्रिज स्थिति देखें",
+      "settings": "सेटिंग्स",
+      "settingsDesc": "अपना खाता और प्राथमिकताएं प्रबंधित करें",
+      "profile": "प्रोफ़ाइल",
+      "profileDesc": "अपनी प्रोफ़ाइल देखें और संपादित करें",
+      "todaysSchedule": "आज का शेड्यूल",
+      "todaysScheduleDesc": "कैलेंडर दिन दृश्य खोलें",
+      "weekView": "सप्ताह दृश्य",
+      "weekViewDesc": "कैलेंडर सप्ताह दृश्य खोलें",
+      "newEvent": "नया इवेंट",
+      "newEventDesc": "कैलेंडर इवेंट बनाएं",
+      "viewContacts": "संपर्क देखें",
+      "viewContactsDesc": "सभी संपर्क ब्राउज़ करें",
+      "findContact": "संपर्क खोजें",
+      "findContactDesc": "किसी विशिष्ट व्यक्ति को खोजें"
+    }
+  },
+  "compose": {
+    "reminder": {
+      "title": "फॉलो-अप रिमाइंडर सेट करें",
+      "subtitle": "अगर कोई जवाब नहीं तो याद दिलाएं",
+      "remindMe": "मुझे याद दिलाएं",
+      "clearReminder": "रिमाइंडर साफ करें",
+      "currentlySetFor": "वर्तमान में {{date}} के लिए सेट है",
+      "infoText": "आपको केवल तभी याद दिलाया जाएगा जब इस तारीख तक कोई जवाब नहीं मिला।",
+      "pickDateTime": "दिनांक और समय चुनें",
+      "chooseCustomTime": "कस्टम समय चुनें",
+      "remindAt": "याद दिलाएं",
+      "setReminder": "रिमाइंडर सेट करें",
+      "dateLabel": "दिनांक",
+      "timeLabel": "समय",
+      "presets": {
+        "in2Days": "2 दिन में",
+        "in1Week": "1 सप्ताह में",
+        "in2Weeks": "2 सप्ताह में",
+        "in1Month": "1 महीने में"
+      },
+      "errors": {
+        "failedToCreate": "रिमाइंडर बनाने में विफल",
+        "failedToCancel": "रिमाइंडर रद्द करने में विफल",
+        "failedToFetch": "रिमाइंडर लाने में विफल"
+      }
+    },
+    "sendLater": {
+      "title": "शेड्यूल भेजें",
+      "schedule": "शेड्यूल करें",
+      "scheduled": "शेड्यूल किया गया",
+      "scheduleForThisTime": "इस समय के लिए शेड्यूल करें",
+      "scheduleSend": "शेड्यूल भेजें",
+      "sendAt": "भेजें",
+      "chooseWhenToSend": "चुनें कि यह संदेश कब भेजना है",
+      "infoText": "संदेश निर्धारित समय पर भेजे जाते हैं, भले ही आप ऑफ़लाइन हों।",
+      "customTime": "कस्टम समय",
+      "cancel": "रद्द करें",
+      "noScheduledMessages": "कोई शेड्यूल किए गए संदेश नहीं",
+      "cancelScheduledMessage": "रद्द करें",
+      "proRequired": "Pro फीचर",
+      "proRequiredDescription": "Pro या उच्चतर सब्सक्रिप्शन के साथ बाद में भेजने के लिए संदेश शेड्यूल करें।",
+      "upgradeToPro": "Pro में अपग्रेड करें",
+      "presets": {
+        "in1Hour": "1 घंटे में",
+        "in2Hours": "2 घंटे में",
+        "tomorrow8AM": "कल सुबह 8 बजे",
+        "tomorrow9AM": "कल सुबह 9 बजे",
+        "monday9AM": "सोमवार सुबह 9 बजे"
+      },
+      "validation": {
+        "selectFutureTime": "कृपया भविष्य का समय चुनें"
+      },
+      "errors": {
+        "failedToSchedule": "संदेश शेड्यूल करने में विफल",
+        "failedToCancel": "शेड्यूल किया गया संदेश रद्द करने में विफल",
+        "failedToUpdate": "शेड्यूल किया गया संदेश अपडेट करने में विफल",
+        "failedToFetch": "शेड्यूल किए गए संदेश लाने में विफल"
+      }
+    },
+    "scheduled": {
+      "title": "शेड्यूल किए गए संदेश",
+      "to": "प्रति",
+      "subject": "विषय",
+      "preview": "पूर्वावलोकन",
+      "more": "और",
+      "retry": "पुनः प्रयास करें",
+      "status": {
+        "pending": "शेड्यूल किया गया",
+        "sent": "भेजा गया",
+        "cancelled": "रद्द किया गया",
+        "failed": "विफल"
+      },
+      "groups": {
+        "pending": "लंबित",
+        "sent": "भेजा गया",
+        "cancelled": "रद्द किया गया",
+        "failed": "विफल"
+      },
+      "actions": {
+        "view": "देखें",
+        "edit": "संपादित करें",
+        "cancel": "रद्द करें"
+      },
+      "empty": {
+        "title": "कोई शेड्यूल किए गए संदेश नहीं",
+        "description": "बाद में भेजने के लिए एक संदेश शेड्यूल करें और यह यहां दिखाई देगा।",
+        "pendingDescription": "आपके पास कोई लंबित शेड्यूल किए गए संदेश नहीं हैं।"
+      }
+    },
+    "shareAvailability": {
+      "title": "उपलब्धता साझा करें",
+      "subtitle": "जब आप फ्री हों वो समय चुनें",
+      "generateLink": "शेड्यूलिंग लिंक बनाएं",
+      "linkDescription": "प्राप्तकर्ता सीधे लिंक से समय चुन सकते हैं",
+      "meetingPurpose": "मीटिंग का उद्देश्य (वैकल्पिक)",
+      "meetingPurposePlaceholder": "जैसे, त्वरित सिंक, प्रोजेक्ट चर्चा",
+      "timezone": "टाइमज़ोन",
+      "selectedTimes": "चयनित समय",
+      "slotsSelected": "{{count}} स्लॉट चयनित",
+      "slotsSelectedPlural": "{{count}} स्लॉट चयनित",
+      "clearAll": "सभी साफ करें",
+      "continue": "जारी रखें",
+      "configureAvailability": "उपलब्धता कॉन्फ़िगर करें",
+      "copyText": "टेक्स्ट कॉपी करें",
+      "insert": "डालें",
+      "noAvailability": "इस अवधि के लिए कोई उपलब्धता नहीं मिली",
+      "connectCalendar": "अपना कैलेंडर कनेक्ट करें या कोई अलग सप्ताह देखें",
+      "errors": {
+        "failedToLoad": "कैलेंडर लोड करने में विफल",
+        "failedToGenerate": "उपलब्धता तैयार करने में विफल",
+        "failedToCreateLink": "शेयर लिंक बनाने में विफल"
+      }
+    },
+    "smartSend": {
+      "analyzing": "सबसे अच्छे भेजने के समय का विश्लेषण हो रहा है...",
+      "bestTimeToSend": "भेजने का सबसे अच्छा समय",
+      "openRate": "{{percentage}}% ओपन रेट",
+      "confidence": "{{percentage}}% विश्वास",
+      "schedule": "शेड्यूल करें",
+      "dismiss": "खारिज करें",
+      "showDetails": "विवरण दिखाएं",
+      "hideDetails": "विवरण छुपाएं",
+      "whyThisTime": "यह समय क्यों?",
+      "expectedOpenRate": "अपेक्षित ओपन रेट",
+      "expectedResponse": "अपेक्षित प्रतिक्रिया",
+      "recipientActiveHours": "प्राप्तकर्ता सक्रिय घंटे",
+      "alternativeTimes": "वैकल्पिक समय"
+    },
+    "crossPlatform": {
+      "title": "क्रॉस-प्लेटफ़ॉर्म कार्रवाई",
+      "subtitle": "बताएं कि आप क्या करना चाहते हैं",
+      "placeholder": "जैसे, प्रस्ताव के बारे में जॉन के ईमेल का जवाब दें...",
+      "go": "जाएं",
+      "analyzing": "आपका अनुरोध विश्लेषित हो रहा है...",
+      "error": "त्रुटि",
+      "from": "से",
+      "confidence": "विश्वास: {{percentage}}%",
+      "people": "लोग: {{names}}",
+      "summary": "सारांश",
+      "composeOn": "पर लिखें",
+      "toLabel": "प्रति",
+      "subjectLabel": "विषय",
+      "messageLabel": "संदेश",
+      "attachmentsLabel": "अटैचमेंट",
+      "actionsLabel": "कार्रवाइयां",
+      "sendingVia": "{{platform}} के माध्यम से भेज रहा है",
+      "send": "भेजें",
+      "examples": {
+        "replyToJohn": "जॉन के ईमेल का जवाब दें",
+        "summarizeSlack": "Slack थ्रेड सारांशित करें",
+        "forwardToSarah": "सारा को आगे भेजें"
+      },
+      "errors": {
+        "failedToProcess": "अनुरोध प्रोसेस करने में विफल",
+        "failedToSend": "संदेश भेजने में विफल",
+        "anErrorOccurred": "एक त्रुटि हुई"
+      }
+    },
+    "instantIntro": {
+      "title": "परिचय कराएं",
+      "selectContacts": "परिचय कराने के लिए दो संपर्क चुनें",
+      "addContext": "संदर्भ जोड़ें और परिचय तैयार करें",
+      "reviewAndSend": "समीक्षा करें और अपना परिचय भेजें",
+      "firstContact": "पहला संपर्क",
+      "secondContact": "दूसरा संपर्क",
+      "selectContact": "संपर्क चुनें",
+      "searchContacts": "संपर्क खोजें...",
+      "noContactsWithEmail": "ईमेल वाले कोई संपर्क नहीं मिले",
+      "unknown": "अज्ञात",
+      "whyIntroducing": "आप उन्हें क्यों परिचय करा रहे हैं? (वैकल्पिक)",
+      "whyIntroducingPlaceholder": "जैसे, दोनों AI टूल्स पर काम कर रहे हैं और मुझे लगता है कि उनके पास साझा करने के लिए बहुत कुछ होगा...",
+      "tone": "टोन",
+      "continue": "जारी रखें",
+      "back": "वापस",
+      "generating": "तैयार हो रहा है...",
+      "generateIntroduction": "परिचय तैयार करें",
+      "toLabel": "प्रति:",
+      "subjectLabel": "विषय",
+      "messageLabel": "संदेश",
+      "aiReasoning": "AI तर्क: {{reasoning}}",
+      "regenerate": "पुनः तैयार करें",
+      "copy": "कॉपी करें",
+      "copied": "कॉपी किया गया",
+      "edit": "संपादित करें",
+      "done": "हो गया",
+      "sending": "भेज रहा है...",
+      "sendIntroduction": "परिचय भेजें",
+      "success": {
+        "introSent": "परिचय भेजा गया!",
+        "emailSentTo": "{{name1}} और {{name2}} को ईमेल भेजा गया",
+        "copiedToClipboard": "क्लिपबोर्ड पर कॉपी किया गया"
+      },
+      "errors": {
+        "failedToLoad": "संपर्क लोड करने में विफल",
+        "failedToGenerate": "परिचय तैयार करने में विफल",
+        "failedToSend": "परिचय भेजने में विफल",
+        "failedToSendEmail": "ईमेल भेजने में विफल"
+      }
+    },
+    "templatePicker": {
+      "title": "ईमेल टेम्पलेट",
+      "searchPlaceholder": "टेम्पलेट खोजें...",
+      "all": "सभी",
+      "variables": "वेरिएबल",
+      "preview": "पूर्वावलोकन",
+      "subjectLabel": "विषय",
+      "bodyLabel": "बॉडी",
+      "useTemplate": "टेम्पलेट का उपयोग करें",
+      "fillVariables": "{{count}} वेरिएबल भरें",
+      "fillVariablesPlural": "{{count}} वेरिएबल भरें",
+      "selectToPreview": "पूर्वावलोकन के लिए एक टेम्पलेट चुनें",
+      "noTemplatesMatch": "आपकी खोज से कोई टेम्पलेट मेल नहीं खाता",
+      "noTemplatesYet": "अभी तक कोई टेम्पलेट नहीं",
+      "errors": {
+        "failedToLoad": "टेम्पलेट लोड करने में विफल"
+      }
+    },
+    "snippetAutocomplete": {
+      "snippetsMatching": "मेल खाते स्निपेट",
+      "noSnippetsFound": "कोई स्निपेट नहीं मिला",
+      "tabOrEnter": "डालने के लिए Tab या Enter"
+    },
+    "tones": {
+      "professional": "पेशेवर",
+      "professionalDesc": "स्पष्ट और व्यापार-उपयुक्त",
+      "friendly": "मित्रवत",
+      "friendlyDesc": "गर्म और व्यक्तिगत",
+      "casual": "अनौपचारिक",
+      "casualDesc": "आराम से और अनौपचारिक",
+      "formal": "औपचारिक",
+      "formalDesc": "संरचित और सम्मानजनक"
+    },
+    "templates": "टेम्पलेट"
+  }
+}
