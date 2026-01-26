@@ -2413,7 +2413,8 @@
         "failedToLoad": "Failed to load contacts",
         "failedToGenerate": "Failed to generate intro",
         "failedToSend": "Failed to send introduction",
-        "failedToSendEmail": "Failed to send email"
+        "failedToSendEmail": "Failed to send email",
+        "noEmailChannel": "No email channel connected. Please connect Gmail first."
       }
     },
     "templatePicker": {

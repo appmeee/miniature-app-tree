@@ -2414,7 +2414,8 @@
         "failedToLoad": "Failed to load contacts",
         "failedToGenerate": "Failed to generate intro",
         "failedToSend": "Failed to send introduction",
-        "failedToSendEmail": "Failed to send email"
+        "failedToSendEmail": "Failed to send email",
+        "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail."
       }
     },
     "templatePicker": {

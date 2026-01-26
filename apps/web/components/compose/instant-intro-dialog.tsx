@@ -143,6 +143,9 @@ export function InstantIntroDialog({
   const [selectingFor, setSelectingFor] = useState<1 | 2 | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Gmail channel for sending
+  const [gmailChannelId, setGmailChannelId] = useState<string | null>(null);
+
   // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
@@ -159,6 +162,32 @@ export function InstantIntroDialog({
       setSelectingFor(null);
     }
   }, [open, initialContact1, initialContact2]);
+
+  // Fetch Gmail channel ID for sending
+  useEffect(() => {
+    if (!open) return;
+
+    let isMounted = true;
+    const controller = new AbortController();
+
+    fetch('/api/integrations/gmail/status', { signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (isMounted && data?.channelId) {
+          setGmailChannelId(data.channelId);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          console.error('Failed to fetch Gmail status:', error);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [open]);
 
   // Fetch contacts
   const fetchContacts = useCallback(async (query: string) => {
@@ -279,20 +308,28 @@ export function InstantIntroDialog({
           body: isEditing ? editedBody : intro?.body || '',
         });
       } else {
+        // Check if we have a Gmail channel
+        if (!gmailChannelId) {
+          toast.error(t('compose.instantIntro.errors.noEmailChannel'));
+          setIsSending(false);
+          return;
+        }
+
         // Default: send via email API
         const response = await fetch('/api/messages/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            channelId: gmailChannelId,
             to: [contact1.email, contact2.email],
             subject: isEditing ? editedSubject : intro?.subject,
             body: isEditing ? editedBody : intro?.body,
-            targetPlatform: 'gmail',
           }),
         });
 
         if (!response.ok) {
-          throw new Error('Failed to send email');
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || 'Failed to send email');
         }
       }
 
@@ -302,7 +339,7 @@ export function InstantIntroDialog({
       onOpenChange(false);
     } catch (error) {
       console.error('Send intro error:', error);
-      toast.error(t('compose.instantIntro.errors.failedToSend'));
+      toast.error(error instanceof Error ? error.message : t('compose.instantIntro.errors.failedToSend'));
     } finally {
       setIsSending(false);
     }

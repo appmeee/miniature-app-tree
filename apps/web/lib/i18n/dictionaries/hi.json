@@ -2413,7 +2413,8 @@
         "failedToLoad": "संपर्क लोड करने में विफल",
         "failedToGenerate": "परिचय तैयार करने में विफल",
         "failedToSend": "परिचय भेजने में विफल",
-        "failedToSendEmail": "ईमेल भेजने में विफल"
+        "failedToSendEmail": "ईमेल भेजने में विफल",
+        "noEmailChannel": "कोई ईमेल चैनल कनेक्ट नहीं है। कृपया पहले Gmail कनेक्ट करें।"
       }
     },
     "templatePicker": {

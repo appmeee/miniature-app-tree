@@ -2413,7 +2413,8 @@
         "failedToLoad": "加载联系人失败",
         "failedToGenerate": "生成介绍失败",
         "failedToSend": "发送介绍失败",
-        "failedToSendEmail": "发送邮件失败"
+        "failedToSendEmail": "发送邮件失败",
+        "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。"
       }
     },
     "templatePicker": {

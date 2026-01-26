@@ -2413,7 +2413,8 @@
         "failedToLoad": "Kontakte konnten nicht geladen werden",
         "failedToGenerate": "Vorstellung konnte nicht generiert werden",
         "failedToSend": "Vorstellung konnte nicht gesendet werden",
-        "failedToSendEmail": "E-Mail konnte nicht gesendet werden"
+        "failedToSendEmail": "E-Mail konnte nicht gesendet werden",
+        "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail."
       }
     },
     "templatePicker": {
