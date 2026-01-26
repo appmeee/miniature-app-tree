@@ -1920,6 +1920,9 @@
           "emailLabel": "E-Mail:"
         }
       }
+    },
+    "footer": {
+      "copyright": "© {{year}} Vox Match, Corp. Alle Rechte vorbehalten."
     }
   },
   "email": {

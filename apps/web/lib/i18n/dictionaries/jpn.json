@@ -1921,6 +1921,9 @@
           "emailLabel": "メール："
         }
       }
+    },
+    "footer": {
+      "copyright": "© {{year}} Vox Match, Corp. All rights reserved."
     }
   },
   "email": {

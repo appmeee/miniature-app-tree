@@ -1,6 +1,7 @@
 {
   "installCommand": "cd ../.. && pnpm install",
   "buildCommand": "pnpm db:generate && pnpm build",
+  "ignoreCommand": "git diff HEAD^ HEAD --quiet -- . ':!*.md' ':!docs/' ':!*.txt' ':!.github/'",
   "regions": ["iad1"],
   "redirects": [
     {
