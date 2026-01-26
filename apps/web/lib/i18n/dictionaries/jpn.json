@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "サインインすることで、当社の",
+      "and": "および"
     }
+  },
+  "notifications": {
+    "markAllRead": "すべて既読にする",
+    "empty": "すべて確認済み！",
+    "emptySubtitle": "新しい通知はありません",
+    "settings": "通知設定"
   },
   "inbox": {
     "title": "受信トレイ",

@@ -205,6 +205,12 @@
       "and": "and"
     }
   },
+  "notifications": {
+    "markAllRead": "Mark all read",
+    "empty": "All caught up!",
+    "emptySubtitle": "No new notifications",
+    "settings": "Notification settings"
+  },
   "inbox": {
     "title": "Inbox",
     "empty": "No messages yet",
