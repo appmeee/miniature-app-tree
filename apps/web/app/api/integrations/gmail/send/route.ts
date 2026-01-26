@@ -10,6 +10,7 @@ const sendEmailSchema = z.object({
   bcc: z.string().email().optional(),
   subject: z.string().min(1),
   body: z.string().min(1),
+  htmlBody: z.string().optional(),
 });
 
 // Schema for reply to thread
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
         parsed.data.to,
         parsed.data.subject,
         parsed.data.body,
-        { cc: parsed.data.cc, bcc: parsed.data.bcc }
+        { cc: parsed.data.cc, bcc: parsed.data.bcc, htmlBody: parsed.data.htmlBody }
       );
 
       return NextResponse.json({

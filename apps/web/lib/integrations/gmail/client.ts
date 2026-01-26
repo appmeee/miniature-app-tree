@@ -356,27 +356,70 @@ export class GmailClient {
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string }
+    options?: { cc?: string; bcc?: string; htmlBody?: string }
   ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
 
-    const headers = [
-      'Content-Type: text/plain; charset=utf-8',
-      'MIME-Version: 1.0',
-      `To: ${to}`,
-    ];
+    let message: string;
 
-    if (options?.cc) {
-      headers.push(`Cc: ${options.cc}`);
+    if (options?.htmlBody) {
+      // Create multipart/alternative message with both plain text and HTML
+      const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+
+      const headers = [
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        `To: ${to}`,
+      ];
+
+      if (options?.cc) {
+        headers.push(`Cc: ${options.cc}`);
+      }
+      if (options?.bcc) {
+        headers.push(`Bcc: ${options.bcc}`);
+      }
+
+      headers.push(`Subject: ${subject}`);
+
+      // Build multipart body with plain text and HTML alternatives
+      const multipartBody = [
+        '',
+        `--${boundary}`,
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: quoted-printable',
+        '',
+        body,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset=utf-8',
+        'Content-Transfer-Encoding: quoted-printable',
+        '',
+        options.htmlBody,
+        '',
+        `--${boundary}--`,
+      ].join('\r\n');
+
+      message = [...headers, multipartBody].join('\r\n');
+    } else {
+      // Plain text only
+      const headers = [
+        'Content-Type: text/plain; charset=utf-8',
+        'MIME-Version: 1.0',
+        `To: ${to}`,
+      ];
+
+      if (options?.cc) {
+        headers.push(`Cc: ${options.cc}`);
+      }
+      if (options?.bcc) {
+        headers.push(`Bcc: ${options.bcc}`);
+      }
+
+      headers.push(`Subject: ${subject}`);
+
+      message = [...headers, '', body].join('\n');
     }
-    if (options?.bcc) {
-      headers.push(`Bcc: ${options.bcc}`);
-    }
-
-    headers.push(`Subject: ${subject}`);
-
-    const message = [...headers, '', body].join('\n');
 
     const encodedMessage = Buffer.from(message)
       .toString('base64')
