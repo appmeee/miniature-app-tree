@@ -205,6 +205,12 @@
       "and": "und"
     }
   },
+  "notifications": {
+    "markAllRead": "Alle als gelesen markieren",
+    "empty": "Alles erledigt!",
+    "emptySubtitle": "Keine neuen Benachrichtigungen",
+    "settings": "Benachrichtigungseinstellungen"
+  },
   "inbox": {
     "title": "Posteingang",
     "empty": "Noch keine Nachrichten",

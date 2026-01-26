@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "Al iniciar sesión, aceptas nuestros",
+      "and": "y"
     }
+  },
+  "notifications": {
+    "markAllRead": "Marcar todo como leído",
+    "empty": "¡Todo al día!",
+    "emptySubtitle": "No hay notificaciones nuevas",
+    "settings": "Configuración de notificaciones"
   },
   "inbox": {
     "title": "Bandeja de entrada",

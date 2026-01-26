@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "En vous connectant, vous acceptez nos",
+      "and": "et"
     }
+  },
+  "notifications": {
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Tout est à jour !",
+    "emptySubtitle": "Aucune nouvelle notification",
+    "settings": "Paramètres des notifications"
   },
   "inbox": {
     "title": "Boîte de réception",
