@@ -223,9 +223,34 @@ export function NotificationsPeek({
     onSelectNotification?.(notification)
   }
 
-  const handleMarkAllRead = useCallback(() => {
+  const updateMessage = useInboxStore((state) => state.updateMessage)
+
+  const handleMarkAllRead = useCallback(async () => {
+    // Get all unread notification IDs
+    const unreadNotifications = notifications.filter(n => !n.isRead)
+
+    // Update local state immediately for responsiveness
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
-  }, [])
+
+    // Update inbox store and persist to database
+    await Promise.all(
+      unreadNotifications.map(async (notification) => {
+        // Update the inbox store
+        updateMessage(notification.id, { isRead: true })
+
+        // Persist to database
+        try {
+          await fetch(`/api/messages/${notification.id}/read`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isRead: true }),
+          })
+        } catch (error) {
+          console.error('Failed to mark message as read:', error)
+        }
+      })
+    )
+  }, [notifications, updateMessage])
 
   const unreadCount = notifications.filter(n => !n.isRead).length
 

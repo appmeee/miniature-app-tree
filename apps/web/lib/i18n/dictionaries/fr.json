@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "En vous connectant, vous acceptez nos",
+      "and": "et"
     }
+  },
+  "notifications": {
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Tout est à jour !",
+    "emptySubtitle": "Aucune nouvelle notification",
+    "settings": "Paramètres des notifications"
   },
   "inbox": {
     "title": "Boîte de réception",
@@ -776,6 +782,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "Utilisez la barre d'outils pour formater votre signature. Insérez des variables comme {name}, {title}, {company} pour le contenu dynamique.",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",
@@ -1958,7 +1965,9 @@
       "discardDraft": "Supprimer le brouillon",
       "scheduleSend": "Planifier l'envoi",
       "sendEmail": "Envoyer l'e-mail",
-      "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail."
+      "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail.",
+      "invalidEmails": "E-mail(s) invalide(s) : {{emails}}",
+      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide"
     },
     "signature": {
       "title": "Signature",
@@ -2373,8 +2382,11 @@
       "secondContact": "Second Contact",
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
-      "noContactsWithEmail": "No contacts with email found",
-      "unknown": "Unknown",
+      "noContactsWithEmail": "Aucun contact avec email trouvé",
+      "noMatchingContacts": "Aucun contact correspondant",
+      "typeEmailDirectly": "Tapez une adresse email complète pour l'utiliser directement",
+      "useEmail": "Utiliser cet email",
+      "unknown": "Inconnu",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",
       "tone": "Tone",

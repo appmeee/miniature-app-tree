@@ -205,6 +205,12 @@
       "and": "and"
     }
   },
+  "notifications": {
+    "markAllRead": "Mark all read",
+    "empty": "All caught up!",
+    "emptySubtitle": "No new notifications",
+    "settings": "Notification settings"
+  },
   "inbox": {
     "title": "Inbox",
     "empty": "No messages yet",
@@ -775,6 +781,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "Use the toolbar to format your signature. Insert variables like {name}, {title}, {company} for dynamic content.",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",
@@ -1957,7 +1964,9 @@
       "discardDraft": "Discard draft",
       "scheduleSend": "Schedule send",
       "sendEmail": "Send email",
-      "noEmailChannel": "No email channel connected. Please connect Gmail first."
+      "noEmailChannel": "No email channel connected. Please connect Gmail first.",
+      "invalidEmails": "Invalid email(s): {{emails}}",
+      "noValidRecipients": "Please enter at least one valid email address"
     },
     "signature": {
       "title": "Signature",
@@ -2373,6 +2382,9 @@
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
       "noContactsWithEmail": "No contacts with email found",
+      "noMatchingContacts": "No matching contacts",
+      "typeEmailDirectly": "Type a full email address to use it directly",
+      "useEmail": "Use this email",
       "unknown": "Unknown",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",

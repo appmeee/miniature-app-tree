@@ -205,6 +205,12 @@
       "and": "und"
     }
   },
+  "notifications": {
+    "markAllRead": "Alle als gelesen markieren",
+    "empty": "Alles erledigt!",
+    "emptySubtitle": "Keine neuen Benachrichtigungen",
+    "settings": "Benachrichtigungseinstellungen"
+  },
   "inbox": {
     "title": "Posteingang",
     "empty": "Noch keine Nachrichten",
@@ -775,6 +781,7 @@
       "signatureContent": "Signaturinhalt",
       "preview": "Vorschau",
       "htmlSupported": "Unterstützt HTML-Formatierung. Verwenden Sie Variablen wie {name}, {title}, {company} für dynamische Inhalte.",
+      "richTextSupported": "Verwenden Sie die Symbolleiste, um Ihre Signatur zu formatieren. Fügen Sie Variablen wie {name}, {title}, {company} für dynamische Inhalte ein.",
       "setDefault": "Als Standard festlegen",
       "defaultForChannel": "Dies wird der Standard für den ausgewählten Kanal sein.",
       "defaultForAll": "Dies wird der Standard für alle Kanäle ohne spezifische Signatur sein.",
@@ -1957,7 +1964,9 @@
       "discardDraft": "Entwurf verwerfen",
       "scheduleSend": "Senden planen",
       "sendEmail": "E-Mail senden",
-      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail."
+      "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail.",
+      "invalidEmails": "Ungültige E-Mail(s): {{emails}}",
+      "noValidRecipients": "Bitte geben Sie mindestens eine gültige E-Mail-Adresse ein"
     },
     "signature": {
       "title": "Signatur",
@@ -2373,6 +2382,9 @@
       "selectContact": "Kontakt auswählen",
       "searchContacts": "Kontakte suchen...",
       "noContactsWithEmail": "Keine Kontakte mit E-Mail gefunden",
+      "noMatchingContacts": "Keine passenden Kontakte",
+      "typeEmailDirectly": "Geben Sie eine vollständige E-Mail-Adresse ein, um sie direkt zu verwenden",
+      "useEmail": "Diese E-Mail verwenden",
       "unknown": "Unbekannt",
       "whyIntroducing": "Warum stellen Sie sie vor? (optional)",
       "whyIntroducingPlaceholder": "z.B. Sie arbeiten beide an KI-Tools und ich denke, sie könnten viel teilen...",

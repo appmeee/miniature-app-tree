@@ -4,7 +4,7 @@ import React from 'react'
 import DOMPurify from 'dompurify'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import {
@@ -327,7 +327,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
               </p>
             </div>
 
-            {/* Content */}
+            {/* Content - Rich Text Editor with WYSIWYG formatting */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="sig-content">{t('settings.signatures.signatureContent')}</Label>
@@ -343,24 +343,22 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
 
               {showPreview ? (
                 <div className="min-h-[150px] p-4 rounded-lg border bg-white dark:bg-zinc-900">
-                  {/* Content is sanitized using DOMPurify before rendering */}
                   <div
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(formData.content) }}
                     className="prose prose-sm dark:prose-invert max-w-none"
                   />
                 </div>
               ) : (
-                <Textarea
-                  id="sig-content"
-                  placeholder={t('settings.signatures.enterHtmlPlaceholder')}
+                <RichTextEditor
                   value={formData.content}
-                  onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  rows={6}
-                  className="font-mono text-sm"
+                  onChange={(html) => setFormData({ ...formData, content: html })}
+                  placeholder={t('settings.signatures.enterHtmlPlaceholder')}
+                  minHeight="150px"
+                  showVariables={true}
                 />
               )}
               <p className="text-xs text-muted-foreground">
-                {t('settings.signatures.htmlSupported')}
+                {t('settings.signatures.richTextSupported')}
               </p>
             </div>
 

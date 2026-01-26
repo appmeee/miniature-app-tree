@@ -202,9 +202,15 @@
       "oauth": "OAuth"
     },
     "footer": {
-      "signingInAgree": "By signing in, you agree to our",
-      "and": "and"
+      "signingInAgree": "Al iniciar sesión, aceptas nuestros",
+      "and": "y"
     }
+  },
+  "notifications": {
+    "markAllRead": "Marcar todo como leído",
+    "empty": "¡Todo al día!",
+    "emptySubtitle": "No hay notificaciones nuevas",
+    "settings": "Configuración de notificaciones"
   },
   "inbox": {
     "title": "Bandeja de entrada",
@@ -776,6 +782,7 @@
       "signatureContent": "Signature Content",
       "preview": "Preview",
       "htmlSupported": "Supports HTML formatting. Use variables like {name}, {title}, {company} for dynamic content.",
+      "richTextSupported": "Usa la barra de herramientas para dar formato a tu firma. Inserta variables como {name}, {title}, {company} para contenido dinámico.",
       "setDefault": "Set as Default",
       "defaultForChannel": "This will be the default for the selected channel.",
       "defaultForAll": "This will be the default for all channels without a specific signature.",
@@ -1958,7 +1965,9 @@
       "discardDraft": "Descartar borrador",
       "scheduleSend": "Programar envío",
       "sendEmail": "Enviar correo electrónico",
-      "noEmailChannel": "No hay canal de correo conectado. Por favor, conecte Gmail primero."
+      "noEmailChannel": "No hay canal de correo conectado. Por favor, conecte Gmail primero.",
+      "invalidEmails": "Correo(s) inválido(s): {{emails}}",
+      "noValidRecipients": "Por favor, ingrese al menos una dirección de correo válida"
     },
     "signature": {
       "title": "Signature",
@@ -2373,8 +2382,11 @@
       "secondContact": "Second Contact",
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
-      "noContactsWithEmail": "No contacts with email found",
-      "unknown": "Unknown",
+      "noContactsWithEmail": "No se encontraron contactos con correo electrónico",
+      "noMatchingContacts": "No hay contactos coincidentes",
+      "typeEmailDirectly": "Escribe una dirección de correo completa para usarla directamente",
+      "useEmail": "Usar este correo",
+      "unknown": "Desconocido",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",
       "tone": "Tone",

@@ -5,7 +5,7 @@ import { authConfig } from './auth.config'
 
 // i18n Configuration (inline to avoid import issues in Edge runtime)
 // Note: Must match lib/i18n/config.ts - duplicated here because Edge runtime can't import
-const locales = ['en', 'es', 'fr', 'de', 'jpn'] as const
+const locales = ['en', 'es', 'fr', 'de', 'jpn', 'zh', 'hi'] as const
 type Locale = (typeof locales)[number]
 const defaultLocale: Locale = 'en'
 

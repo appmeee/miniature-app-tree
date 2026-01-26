@@ -205,6 +205,12 @@
       "and": "和"
     }
   },
+  "notifications": {
+    "markAllRead": "全部标为已读",
+    "empty": "已全部处理！",
+    "emptySubtitle": "没有新通知",
+    "settings": "通知设置"
+  },
   "inbox": {
     "title": "收件箱",
     "empty": "暂无消息",
@@ -775,6 +781,7 @@
       "signatureContent": "签名内容",
       "preview": "预览",
       "htmlSupported": "支持 HTML 格式。使用变量如 {name}、{title}、{company} 来动态生成内容。",
+      "richTextSupported": "使用工具栏格式化您的签名。插入如 {name}、{title}、{company} 等变量以获取动态内容。",
       "setDefault": "设为默认",
       "defaultForChannel": "这将成为所选频道的默认签名。",
       "defaultForAll": "这将成为所有未设置特定签名的频道的默认签名。",
@@ -1957,7 +1964,9 @@
       "discardDraft": "放弃草稿",
       "scheduleSend": "定时发送",
       "sendEmail": "发送邮件",
-      "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。"
+      "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。",
+      "invalidEmails": "无效邮箱：{{emails}}",
+      "noValidRecipients": "请输入至少一个有效的邮箱地址"
     },
     "signature": {
       "title": "签名",
@@ -2373,6 +2382,9 @@
       "selectContact": "选择联系人",
       "searchContacts": "搜索联系人...",
       "noContactsWithEmail": "未找到有邮箱的联系人",
+      "noMatchingContacts": "没有匹配的联系人",
+      "typeEmailDirectly": "输入完整的电子邮箱地址直接使用",
+      "useEmail": "使用此邮箱",
       "unknown": "未知",
       "whyIntroducing": "您为什么要介绍他们？（可选）",
       "whyIntroducingPlaceholder": "例如：他们都在做 AI 工具，我觉得他们会有很多可以交流的...",
