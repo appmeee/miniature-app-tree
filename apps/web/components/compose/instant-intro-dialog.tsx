@@ -203,17 +203,43 @@ export function InstantIntroDialog({
 
     setIsLoading(true);
     try {
+      // Check if either contact is a manual entry (not from database)
+      const isContact1Manual = contact1.id.startsWith('manual-');
+      const isContact2Manual = contact2.id.startsWith('manual-');
+
+      // If either contact is manual, use inline contact mode
+      // The API supports inline contacts for non-database contacts
+      const requestBody = (isContact1Manual || isContact2Manual)
+        ? {
+            contact1: {
+              name: contact1.name || contact1.email || '',
+              email: contact1.email!,
+              company: contact1.metadata?.company,
+              role: contact1.metadata?.role,
+            },
+            contact2: {
+              name: contact2.name || contact2.email || '',
+              email: contact2.email!,
+              company: contact2.metadata?.company,
+              role: contact2.metadata?.role,
+            },
+            context: context || undefined,
+            tone,
+            senderName,
+          }
+        : {
+            contactId1: contact1.id,
+            contactId2: contact2.id,
+            context: context || undefined,
+            tone,
+            senderName,
+            includeConversationContext: true,
+          };
+
       const response = await fetch('/api/ai/instant-intro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contactId1: contact1.id,
-          contactId2: contact2.id,
-          context: context || undefined,
-          tone,
-          senderName,
-          includeConversationContext: true,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
@@ -411,14 +437,61 @@ export function InstantIntroDialog({
 
                       {/* Contact List */}
                       <ScrollArea className="h-48">
+                        {/* Manual email entry option - show when valid email is typed */}
+                        {(() => {
+                          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                          const isValidEmail = emailRegex.test(searchQuery.trim());
+                          const emailAlreadyExists = availableContacts.some(
+                            c => c.email?.toLowerCase() === searchQuery.trim().toLowerCase()
+                          );
+
+                          if (isValidEmail && !emailAlreadyExists) {
+                            return (
+                              <button
+                                onClick={() => {
+                                  const manualContact: Contact = {
+                                    id: `manual-${Date.now()}`,
+                                    name: null,
+                                    email: searchQuery.trim(),
+                                    avatarUrl: null,
+                                    metadata: null,
+                                  };
+                                  handleSelectContact(manualContact);
+                                }}
+                                className="w-full flex items-center gap-3 p-3 hover:bg-teal-50 dark:hover:bg-teal-500/10 transition-colors text-left border-b border-gray-100 dark:border-zinc-800 bg-teal-50/50 dark:bg-teal-500/5"
+                              >
+                                <div className="h-9 w-9 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center">
+                                  <Mail className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-teal-700 dark:text-teal-300">
+                                    {t('compose.instantIntro.useEmail')}
+                                  </p>
+                                  <p className="text-xs text-teal-600 dark:text-teal-400 truncate">
+                                    {searchQuery.trim()}
+                                  </p>
+                                </div>
+                                <CuteArrowRightIcon className="w-4 h-4 text-teal-500" />
+                              </button>
+                            );
+                          }
+                          return null;
+                        })()}
+
                         {loadingContacts ? (
                           <div className="flex items-center justify-center py-8">
                             <CuteLoaderIcon className="w-5 h-5 animate-spin text-gray-400" />
                           </div>
-                        ) : availableContacts.length === 0 ? (
+                        ) : availableContacts.length === 0 && !searchQuery.trim() ? (
                           <div className="flex flex-col items-center justify-center py-8 text-gray-500">
                             <Mail className="w-8 h-8 mb-2 opacity-50" />
                             <p className="text-sm">{t('compose.instantIntro.noContactsWithEmail')}</p>
+                          </div>
+                        ) : availableContacts.length === 0 && searchQuery.trim() ? (
+                          <div className="flex flex-col items-center justify-center py-8 text-gray-500">
+                            <Mail className="w-8 h-8 mb-2 opacity-50" />
+                            <p className="text-sm">{t('compose.instantIntro.noMatchingContacts')}</p>
+                            <p className="text-xs mt-1">{t('compose.instantIntro.typeEmailDirectly')}</p>
                           </div>
                         ) : (
                           <div className="divide-y divide-gray-100 dark:divide-zinc-800">

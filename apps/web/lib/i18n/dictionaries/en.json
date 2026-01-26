@@ -1957,7 +1957,9 @@
       "discardDraft": "Discard draft",
       "scheduleSend": "Schedule send",
       "sendEmail": "Send email",
-      "noEmailChannel": "No email channel connected. Please connect Gmail first."
+      "noEmailChannel": "No email channel connected. Please connect Gmail first.",
+      "invalidEmails": "Invalid email(s): {{emails}}",
+      "noValidRecipients": "Please enter at least one valid email address"
     },
     "signature": {
       "title": "Signature",
@@ -2373,6 +2375,9 @@
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
       "noContactsWithEmail": "No contacts with email found",
+      "noMatchingContacts": "No matching contacts",
+      "typeEmailDirectly": "Type a full email address to use it directly",
+      "useEmail": "Use this email",
       "unknown": "Unknown",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",

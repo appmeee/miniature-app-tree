@@ -1957,7 +1957,9 @@
       "discardDraft": "放弃草稿",
       "scheduleSend": "定时发送",
       "sendEmail": "发送邮件",
-      "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。"
+      "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。",
+      "invalidEmails": "无效邮箱：{{emails}}",
+      "noValidRecipients": "请输入至少一个有效的邮箱地址"
     },
     "signature": {
       "title": "签名",
@@ -2373,6 +2375,9 @@
       "selectContact": "选择联系人",
       "searchContacts": "搜索联系人...",
       "noContactsWithEmail": "未找到有邮箱的联系人",
+      "noMatchingContacts": "没有匹配的联系人",
+      "typeEmailDirectly": "输入完整的电子邮箱地址直接使用",
+      "useEmail": "使用此邮箱",
       "unknown": "未知",
       "whyIntroducing": "您为什么要介绍他们？（可选）",
       "whyIntroducingPlaceholder": "例如：他们都在做 AI 工具，我觉得他们会有很多可以交流的...",

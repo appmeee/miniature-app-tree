@@ -1958,7 +1958,9 @@
       "discardDraft": "下書きを破棄",
       "scheduleSend": "送信をスケジュール",
       "sendEmail": "メールを送信",
-      "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。"
+      "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。",
+      "invalidEmails": "無効なメール: {{emails}}",
+      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください"
     },
     "signature": {
       "title": "Signature",
@@ -2373,8 +2375,11 @@
       "secondContact": "Second Contact",
       "selectContact": "Select contact",
       "searchContacts": "Search contacts...",
-      "noContactsWithEmail": "No contacts with email found",
-      "unknown": "Unknown",
+      "noContactsWithEmail": "メールアドレスのある連絡先が見つかりません",
+      "noMatchingContacts": "一致する連絡先がありません",
+      "typeEmailDirectly": "完全なメールアドレスを入力して直接使用できます",
+      "useEmail": "このメールを使用",
+      "unknown": "不明",
       "whyIntroducing": "Why are you introducing them? (optional)",
       "whyIntroducingPlaceholder": "e.g., They're both working on AI tools and I think they'd have a lot to share...",
       "tone": "Tone",
