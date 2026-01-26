@@ -417,14 +417,32 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
 // ═══════════════════════════════════════════════════════════════════════════
 
 function SanitizedHtml({ html, className }: { html: string; className?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
   // Sanitize HTML content with DOMPurify to prevent XSS attacks
   const sanitizedHtml = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'a', 'span', 'div'],
-    ALLOWED_ATTR: ['href', 'target', 'style'],
+    ALLOWED_ATTR: ['href', 'target', 'style', 'rel'],
   })
+
+  // Force all links to open in new tab and prevent navigation within the app
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const links = containerRef.current.querySelectorAll('a')
+    links.forEach(link => {
+      link.setAttribute('target', '_blank')
+      link.setAttribute('rel', 'noopener noreferrer')
+      // Prevent click from bubbling up and causing navigation issues
+      link.addEventListener('click', (e) => {
+        e.stopPropagation()
+      })
+    })
+  }, [sanitizedHtml])
 
   return (
     <div
+      ref={containerRef}
       className={className}
       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
@@ -469,6 +487,7 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
+  const previousSignatureRef = useRef<string | null>(null) // Track previously inserted signature content
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showTemplates, setShowTemplates] = useState(false)
@@ -563,20 +582,59 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     }
   }, [])
 
-  // Handle template selection
+  // Auto-insert signature into body when signature is selected or changed
+  // Uses single setBody call to avoid state batching race conditions
+  useEffect(() => {
+    const SIGNATURE_SEPARATOR = '\n\n--\n'
+    const previousContent = previousSignatureRef.current
+    const newContent = selectedSignature?.content ?? null
+
+    // Update ref first
+    previousSignatureRef.current = newContent
+
+    // Single atomic update to handle both removal and addition
+    setBody(currentBody => {
+      let workingBody = currentBody
+
+      // Step 1: Remove previous signature only if we can verify it's there
+      if (previousContent) {
+        const previousSignatureBlock = SIGNATURE_SEPARATOR + previousContent
+        // Only remove if the exact previous signature block is at the end
+        if (workingBody.endsWith(previousSignatureBlock)) {
+          workingBody = workingBody.slice(0, -previousSignatureBlock.length)
+        }
+        // Don't use lastIndexOf fallback - it destroys user content
+      }
+
+      // Step 2: Add new signature if one is selected
+      if (newContent) {
+        const trimmedBody = workingBody.trim()
+        // Don't add if this exact signature is already at the end
+        if (!trimmedBody.endsWith(newContent)) {
+          workingBody = trimmedBody + SIGNATURE_SEPARATOR + newContent
+        }
+      }
+
+      return workingBody
+    })
+  }, [selectedSignature])
+
+  // Handle template selection - include signature if one is selected
   const handleTemplateSelect = useCallback((templateSubject: string, templateBody: string) => {
     setSubject(templateSubject)
-    setBody(templateBody)
+    // If a signature is selected, append it to the template body
+    if (selectedSignature) {
+      setBody(templateBody.trim() + '\n\n--\n' + selectedSignature.content)
+    } else {
+      setBody(templateBody)
+    }
     setShowTemplates(false)
-  }, [])
+  }, [selectedSignature])
 
-  // Compose final body with signature
+  // Get final body (signature is now auto-inserted into body state)
   const getBodyWithSignature = useCallback(() => {
-    if (!selectedSignature) return body.trim()
-
-    // Add signature with separator
-    return `${body.trim()}\n\n--\n${selectedSignature.content}`
-  }, [body, selectedSignature])
+    return body.trim()
+  }, [body])
 
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim() || isSending) return
@@ -682,9 +740,26 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     await handleScheduleSend(suggestedTime)
   }
 
-  // Insert availability text into body
+  // Insert availability text into body (before signature if present)
   const handleInsertAvailability = (text: string) => {
-    setBody(prev => prev ? `${prev}\n\n${text}` : text)
+    const SIGNATURE_SEPARATOR = '\n\n--\n'
+    setBody(prev => {
+      if (!prev) return text
+
+      // Check if there's a signature at the end
+      const signatureContent = previousSignatureRef.current
+      if (signatureContent) {
+        const signatureBlock = SIGNATURE_SEPARATOR + signatureContent
+        if (prev.endsWith(signatureBlock)) {
+          // Insert availability before the signature
+          const bodyWithoutSignature = prev.slice(0, -signatureBlock.length).trim()
+          return bodyWithoutSignature + '\n\n' + text + signatureBlock
+        }
+      }
+
+      // No signature found, just append
+      return `${prev}\n\n${text}`
+    })
   }
 
   // Handle keyboard shortcuts

@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import React, { useRef, useEffect } from 'react'
 import DOMPurify from 'dompurify'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,6 +57,43 @@ function sanitizeHtml(html: string): string {
     ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'class', 'target', 'rel', 'width', 'height'],
     ALLOW_DATA_ATTR: false,
   })
+}
+
+/**
+ * Renders HTML content in a non-interactive preview mode.
+ * All links are disabled (cannot be clicked) to prevent navigation.
+ */
+function NonClickableHtmlPreview({ html, className }: { html: string; className?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const sanitizedHtml = sanitizeHtml(html)
+
+  // Prevent all link clicks in the preview
+  useEffect(() => {
+    if (!containerRef.current) return
+
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'A' || target.closest('a')) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+
+    const container = containerRef.current
+    container.addEventListener('click', handleClick, true)
+
+    return () => {
+      container.removeEventListener('click', handleClick, true)
+    }
+  }, [sanitizedHtml])
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(className, '[&_a]:cursor-default [&_a]:no-underline [&_a]:pointer-events-none')}
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+    />
+  )
 }
 
 export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
@@ -305,7 +342,7 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
             <div className="space-y-2">
               <Label>{t('settings.signatures.applyToChannel')}</Label>
               <Select
-                value={formData.channelId || 'all'}
+                value={formData.channelId && formData.channelId.trim() ? formData.channelId : 'all'}
                 onValueChange={(value) =>
                   setFormData({ ...formData, channelId: value === 'all' ? null : value })
                 }
@@ -315,11 +352,13 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">{t('settings.signatures.allChannelsGlobal')}</SelectItem>
-                  {channels.map((channel) => (
-                    <SelectItem key={channel.id} value={channel.id}>
-                      {channel.name}
-                    </SelectItem>
-                  ))}
+                  {channels
+                    .filter((channel) => channel.id && channel.id.trim())
+                    .map((channel) => (
+                      <SelectItem key={channel.id} value={channel.id}>
+                        {channel.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
@@ -343,8 +382,8 @@ export function SignatureEditor({ channels = [] }: SignatureEditorProps) {
 
               {showPreview ? (
                 <div className="min-h-[150px] p-4 rounded-lg border bg-white dark:bg-zinc-900">
-                  <div
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(formData.content) }}
+                  <NonClickableHtmlPreview
+                    html={formData.content}
                     className="prose prose-sm dark:prose-invert max-w-none"
                   />
                 </div>
