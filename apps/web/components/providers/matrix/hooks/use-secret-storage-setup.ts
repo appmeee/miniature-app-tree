@@ -262,8 +262,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       console.log('[Matrix Crypto] Checking secret storage and key backup status...');
 
       const hasSecretStorage = await client.secretStorage.hasKey();
-      const storageKey = `appmeee_recovery_key_${matrixUserId}`;
-      const cachedRecoveryKey = localStorage.getItem(storageKey);
+      // CRITICAL FIX: Use getCachedRecoveryKey() which decrypts the stored key
+      // Previously was using localStorage.getItem() which returned the encrypted value
+      // The SDK's decodeRecoveryKey() expects plain format like "EsRT..." not "encrypted:..."
+      const cachedRecoveryKey = await getCachedRecoveryKey(matrixUserId);
 
       console.log('[Matrix Crypto] Secret storage exists:', hasSecretStorage);
       console.log('[Matrix Crypto] Cached recovery key exists:', !!cachedRecoveryKey);
