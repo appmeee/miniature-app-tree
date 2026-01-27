@@ -729,6 +729,22 @@ export function useAutocomplete(
   }, [state.dropdownCandidates]);
 
   // ==========================================================================
+  // CANDIDATE MAP FOR O(1) LOOKUPS
+  // ==========================================================================
+
+  /**
+   * Map of candidate ID to candidate for O(1) lookups in feedback reporting.
+   * Avoids O(n) Array.find() operations on each feedback call.
+   */
+  const candidateMap = useMemo(() => {
+    const map = new Map<string, ValidatedCandidate>();
+    for (const candidate of state.dropdownCandidates) {
+      map.set(candidate.candidateId, candidate);
+    }
+    return map;
+  }, [state.dropdownCandidates]);
+
+  // ==========================================================================
   // NUDGE ACTIONS
   // ==========================================================================
 
@@ -797,9 +813,8 @@ export function useAutocomplete(
 
   const reportAccepted = useCallback(
     (candidateId: string, modified: boolean, finalText?: string) => {
-      const candidate = state.dropdownCandidates.find(
-        (c) => c.candidateId === candidateId
-      ) || ghostTextHook.candidate;
+      // O(1) lookup using candidateMap instead of O(n) Array.find()
+      const candidate = candidateMap.get(candidateId) || ghostTextHook.candidate;
 
       if (!candidate) return;
 
@@ -838,7 +853,7 @@ export function useAutocomplete(
       );
     },
     [
-      state.dropdownCandidates,
+      candidateMap,
       state.lastAcceptedText,
       state.uiMode,
       ghostTextHook.candidate,
@@ -850,9 +865,8 @@ export function useAutocomplete(
 
   const reportRejected = useCallback(
     (candidateId: string, reason: string) => {
-      const candidate = state.dropdownCandidates.find(
-        (c) => c.candidateId === candidateId
-      ) || ghostTextHook.candidate;
+      // O(1) lookup using candidateMap instead of O(n) Array.find()
+      const candidate = candidateMap.get(candidateId) || ghostTextHook.candidate;
 
       if (!candidate) return;
 
@@ -875,7 +889,7 @@ export function useAutocomplete(
       );
     },
     [
-      state.dropdownCandidates,
+      candidateMap,
       state.uiMode,
       ghostTextHook.candidate,
       opts.channel,

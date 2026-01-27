@@ -595,35 +595,62 @@ export function useNudgeFatigue(
     [persistedSettings.autoDisabledTypes, persistedSettings.userDisabledTypes]
   );
 
+  // ==========================================================================
+  // PRE-COMPUTED STATS BY TYPE FOR O(1) LOOKUPS
+  // ==========================================================================
+
   /**
-   * Get comprehensive statistics.
+   * All nudge types for iteration.
    */
-  const getNudgeStats = useCallback((): NudgeStats => {
-    const now = Date.now();
-    const oneHourAgo = now - 60 * 60 * 1000;
+  const allNudgeTypes: NudgeVariant[] = useMemo(
+    () => ['missing_element', 'confirm_assumption', 'tone_drift', 'slot_needed'],
+    []
+  );
 
-    const allTypes: NudgeVariant[] = [
-      'missing_element',
-      'confirm_assumption',
-      'tone_drift',
-      'slot_needed',
-    ];
+  /**
+   * Pre-computed counts grouped by nudge type.
+   * Avoids repeated O(n) Array.filter() operations on each getNudgeStats call.
+   */
+  const preComputedStatsByType = useMemo(() => {
+    // Initialize counts for each type
+    const shownByType = new Map<NudgeVariant, number>();
+    const dismissedByType = new Map<NudgeVariant, number>();
+    const actionedByType = new Map<NudgeVariant, number>();
 
+    for (const type of allNudgeTypes) {
+      shownByType.set(type, 0);
+      dismissedByType.set(type, 0);
+      actionedByType.set(type, 0);
+    }
+
+    // Single pass through display records
+    for (const record of sessionData.displayRecords) {
+      const current = shownByType.get(record.nudgeType) ?? 0;
+      shownByType.set(record.nudgeType, current + 1);
+    }
+
+    // Single pass through dismissal records
+    for (const record of sessionData.dismissalRecords) {
+      const current = dismissedByType.get(record.nudgeType) ?? 0;
+      dismissedByType.set(record.nudgeType, current + 1);
+    }
+
+    // Single pass through action records
+    for (const record of sessionData.actionRecords) {
+      const current = actionedByType.get(record.nudgeType) ?? 0;
+      actionedByType.set(record.nudgeType, current + 1);
+    }
+
+    // Build the stats record
     const byType: Record<NudgeVariant, NudgeTypeStats> = {} as Record<
       NudgeVariant,
       NudgeTypeStats
     >;
 
-    for (const type of allTypes) {
-      const shown = sessionData.displayRecords.filter(
-        (r) => r.nudgeType === type
-      ).length;
-      const dismissed = sessionData.dismissalRecords.filter(
-        (r) => r.nudgeType === type
-      ).length;
-      const actioned = sessionData.actionRecords.filter(
-        (r) => r.nudgeType === type
-      ).length;
+    for (const type of allNudgeTypes) {
+      const shown = shownByType.get(type) ?? 0;
+      const dismissed = dismissedByType.get(type) ?? 0;
+      const actioned = actionedByType.get(type) ?? 0;
 
       byType[type] = {
         shown,
@@ -634,8 +661,24 @@ export function useNudgeFatigue(
       };
     }
 
+    return byType;
+  }, [
+    allNudgeTypes,
+    sessionData.displayRecords,
+    sessionData.dismissalRecords,
+    sessionData.actionRecords,
+  ]);
+
+  /**
+   * Get comprehensive statistics.
+   * Uses pre-computed stats for O(1) access instead of filtering on each call.
+   */
+  const getNudgeStats = useCallback((): NudgeStats => {
+    const now = Date.now();
+    const oneHourAgo = now - 60 * 60 * 1000;
+
     const dismissalCountsByType: NudgeVariantCounts = {};
-    for (const type of allTypes) {
+    for (const type of allNudgeTypes) {
       dismissalCountsByType[type] =
         persistedSettings.cumulativeDismissalCounts[type] ?? 0;
     }
@@ -645,19 +688,19 @@ export function useNudgeFatigue(
       totalShownLastHour: sessionData.displayRecords.filter(
         (r) => r.timestamp > oneHourAgo
       ).length,
-      byType,
+      byType: preComputedStatsByType,
       disabledTypes: [...persistedSettings.userDisabledTypes],
       autoDisabledTypes: [...persistedSettings.autoDisabledTypes],
       sessionStartedAt: sessionData.startedAt,
       dismissalCountsByType,
     };
   }, [
+    allNudgeTypes,
     persistedSettings.autoDisabledTypes,
     persistedSettings.cumulativeDismissalCounts,
     persistedSettings.userDisabledTypes,
-    sessionData.actionRecords,
+    preComputedStatsByType,
     sessionData.displayRecords,
-    sessionData.dismissalRecords,
     sessionData.startedAt,
   ]);
 

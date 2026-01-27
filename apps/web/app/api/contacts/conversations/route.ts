@@ -89,11 +89,40 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ conversations: [], contact })
     }
 
-    // Find matching conversations (filter by platform post-query for type safety)
+    // Build platform filter conditions at database level
+    const platformConditions: Array<Record<string, unknown>> = []
+    if (platforms?.length) {
+      // Include native platform matches (non-Matrix channels)
+      platformConditions.push({
+        channel: { type: { in: platforms } },
+      })
+      // Include Matrix-bridged conversations with matching bridgeType in metadata
+      // Use JSON path filtering for bridgeType
+      for (const platform of platforms) {
+        platformConditions.push({
+          channel: { type: 'MATRIX' },
+          metadata: { path: ['bridgeType'], string_contains: platform.toLowerCase() },
+        })
+      }
+    }
+
+    // Find matching conversations with filters at database level
     const conversations = await prisma.conversation.findMany({
       where: {
         userId: session.user.id,
         OR: orConditions,
+        // Exclude system/bot conversations at database level
+        AND: [
+          // Exclude bridge bot rooms
+          { NOT: { title: { contains: 'bridge bot', mode: 'insensitive' } } },
+          { NOT: { title: { contains: 'bridgebot', mode: 'insensitive' } } },
+          // Exclude system room titles (exact matches, case-insensitive)
+          { NOT: { title: { equals: 'discord', mode: 'insensitive' } } },
+          { NOT: { title: { equals: 'direct messages', mode: 'insensitive' } } },
+          { NOT: { title: { equals: 'whatsapp', mode: 'insensitive' } } },
+          // Apply platform filter if specified
+          ...(platformConditions.length > 0 ? [{ OR: platformConditions }] : []),
+        ],
       },
       include: {
         channel: {
@@ -121,50 +150,29 @@ export async function GET(request: NextRequest) {
       return conv.channel.type
     }
 
-    // Filter out system/bot conversations and prioritize platform matches
-    const filteredConversations = conversations.filter(conv => {
-      const title = conv.title?.toLowerCase() || ''
-      // Skip bridge bot rooms
-      if (title.includes('bridge bot') || title.includes('bridgebot')) return false
-      // Skip system rooms
-      if (title === 'discord' || title === 'direct messages' || title === 'whatsapp') return false
+    // Sort by platform priority if platforms specified
+    // Sorting requires application-level logic for complex prioritization
+    const sortedConversations = platforms?.length
+      ? [...conversations].sort((a, b) => {
+          // Prioritize native platform over bridged
+          const aIsNative = a.channel.type !== 'MATRIX' && platforms.includes(a.channel.type)
+          const bIsNative = b.channel.type !== 'MATRIX' && platforms.includes(b.channel.type)
 
-      // If contact has platforms, only include matching conversations
-      if (platforms?.length) {
-        const effectivePlatform = getEffectivePlatform(conv)
-        // Include if platform matches (native or bridged)
-        return platforms.includes(effectivePlatform)
-      }
+          if (aIsNative && !bIsNative) return -1
+          if (!aIsNative && bIsNative) return 1
 
-      return true
-    })
+          // Then by platform match
+          const aPlatform = getEffectivePlatform(a)
+          const bPlatform = getEffectivePlatform(b)
+          const aMatches = platforms.includes(aPlatform)
+          const bMatches = platforms.includes(bPlatform)
 
-    // If platforms specified, prioritize:
-    // 1. Native platform conversations (e.g., DISCORD channel type)
-    // 2. Matrix-bridged conversations with matching bridgeType
-    // 3. Other conversations
-    const sortedConversations = filteredConversations.sort((a, b) => {
-      if (!platforms?.length) return 0
+          if (aMatches && !bMatches) return -1
+          if (!aMatches && bMatches) return 1
 
-      const aPlatform = getEffectivePlatform(a)
-      const bPlatform = getEffectivePlatform(b)
-
-      const aMatches = platforms.includes(aPlatform)
-      const bMatches = platforms.includes(bPlatform)
-
-      // Prioritize native platform over bridged
-      const aIsNative = a.channel.type !== 'MATRIX' && platforms.includes(a.channel.type)
-      const bIsNative = b.channel.type !== 'MATRIX' && platforms.includes(b.channel.type)
-
-      if (aIsNative && !bIsNative) return -1
-      if (!aIsNative && bIsNative) return 1
-
-      // Then by platform match
-      if (aMatches && !bMatches) return -1
-      if (!aMatches && bMatches) return 1
-
-      return 0
-    })
+          return 0
+        })
+      : conversations
 
     return NextResponse.json({
       conversations: sortedConversations.map(conv => {
