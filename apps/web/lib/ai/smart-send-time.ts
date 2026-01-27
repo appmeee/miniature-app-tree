@@ -175,10 +175,16 @@ export class SmartSendTimeService {
       .filter((m: Message) => m.direction === 'OUTBOUND')
       .map((m: Message) => m.id);
 
-    // Analyze open patterns
+    // Build O(1) lookup map: trackingId -> messageId
+    const trackingToMessageMap = new Map<string, string>();
+    for (const tracking of trackingRecords) {
+      trackingToMessageMap.set(tracking.trackingId, tracking.messageId);
+    }
+
+    // Analyze open patterns with O(1) lookups
     const totalSent = outboundMessageIds.length;
     const uniqueMessageOpens = new Set(
-      opens.map((o: EmailOpen) => trackingRecords.find((t: EmailTracking) => t.trackingId === o.trackingId)?.messageId)
+      opens.map((o: EmailOpen) => trackingToMessageMap.get(o.trackingId))
     ).size;
     const openRate = totalSent > 0 ? uniqueMessageOpens / totalSent : 0;
 
@@ -186,15 +192,37 @@ export class SmartSendTimeService {
     const outboundMessages = messages.filter((m: Message) => m.direction === 'OUTBOUND');
     const inboundMessages = messages.filter((m: Message) => m.direction === 'INBOUND');
 
+    // Sort inbound messages by sentAt for O(n log n) instead of O(n²)
+    const sortedInbound = [...inboundMessages].sort(
+      (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime()
+    );
+
     const responseTimes: number[] = [];
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
     for (const outbound of outboundMessages) {
-      const response = inboundMessages.find(
-        (inb: Message) => new Date(inb.sentAt) > new Date(outbound.sentAt) &&
-               new Date(inb.sentAt).getTime() - new Date(outbound.sentAt).getTime() < 7 * 24 * 60 * 60 * 1000
-      );
-      if (response) {
-        const diff = new Date(response.sentAt).getTime() - new Date(outbound.sentAt).getTime();
-        responseTimes.push(diff / (1000 * 60)); // Convert to minutes
+      const outboundTime = new Date(outbound.sentAt).getTime();
+
+      // Binary search for first inbound message after outbound
+      let left = 0;
+      let right = sortedInbound.length;
+      while (left < right) {
+        const mid = Math.floor((left + right) / 2);
+        if (new Date(sortedInbound[mid].sentAt).getTime() <= outboundTime) {
+          left = mid + 1;
+        } else {
+          right = mid;
+        }
+      }
+
+      // Check if the found message is within 7 days
+      if (left < sortedInbound.length) {
+        const response = sortedInbound[left];
+        const responseTime = new Date(response.sentAt).getTime();
+        const diff = responseTime - outboundTime;
+        if (diff < SEVEN_DAYS_MS) {
+          responseTimes.push(diff / (1000 * 60)); // Convert to minutes
+        }
       }
     }
     const averageResponseTimeMinutes = responseTimes.length > 0
