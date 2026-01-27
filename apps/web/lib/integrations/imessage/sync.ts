@@ -118,16 +118,19 @@ export class IMessageSyncService {
             });
           }
 
-          for (const update of toUpdate) {
-            await tx.conversation.update({
-              where: { id: update.id },
-              data: {
-                title: update.title,
-                lastMessageAt: update.lastMessageAt,
-                metadata: update.metadata,
-              },
-            });
-          }
+          // Execute updates in parallel for better performance
+          await Promise.all(
+            toUpdate.map((update) =>
+              tx.conversation.update({
+                where: { id: update.id },
+                data: {
+                  title: update.title,
+                  lastMessageAt: update.lastMessageAt,
+                  metadata: update.metadata,
+                },
+              })
+            )
+          );
         });
 
         result.conversations = chats.length;
@@ -318,20 +321,23 @@ export class IMessageSyncService {
           });
         }
 
-        for (const update of toUpdate) {
-          await tx.message.update({
-            where: { id: update.id },
-            data: {
-              from: update.from,
-              content: update.content,
-              direction: update.direction,
-              isRead: update.isRead,
-              platformIsRead: update.platformIsRead,
-              sentAt: update.sentAt,
-              metadata: update.metadata,
-            },
-          });
-        }
+        // Execute updates in parallel for better performance
+        await Promise.all(
+          toUpdate.map((update) =>
+            tx.message.update({
+              where: { id: update.id },
+              data: {
+                from: update.from,
+                content: update.content,
+                direction: update.direction,
+                isRead: update.isRead,
+                platformIsRead: update.platformIsRead,
+                sentAt: update.sentAt,
+                metadata: update.metadata,
+              },
+            })
+          )
+        );
       });
 
       result.synced = messagesToSave.length;
