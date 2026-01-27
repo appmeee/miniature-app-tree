@@ -820,6 +820,7 @@ ${selectedSignature.content}
           bcc: bcc ? bcc.split(',').map(e => e.trim()).filter(e => e.includes('@')) : [],
           subject: subject.trim(),
           body: getBodyWithSignature(),
+          htmlBody: generateHtmlBody(),
           scheduledAt: scheduledTime.toISOString(),
         }),
       })
