@@ -688,11 +688,33 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     // Replace HTML signature with plain text version
     const SIGNATURE_SEPARATOR = '\n\n--\n'
     const htmlSignatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
+    const plainTextSignature = stripHtmlToPlainText(selectedSignature.content)
 
     if (trimmedBody.endsWith(htmlSignatureBlock)) {
+      // Full match with separator
       const bodyWithoutSignature = trimmedBody.slice(0, -htmlSignatureBlock.length).trim()
-      const plainTextSignature = stripHtmlToPlainText(selectedSignature.content)
       return bodyWithoutSignature + SIGNATURE_SEPARATOR + plainTextSignature
+    } else if (trimmedBody.endsWith(selectedSignature.content)) {
+      // Fallback: match just the signature content
+      let bodyWithoutSignature = trimmedBody.slice(0, -selectedSignature.content.length).trim()
+      // Also remove trailing separator if present
+      if (bodyWithoutSignature.endsWith('\n--') || bodyWithoutSignature.endsWith('\n\n--')) {
+        const sepIndex = bodyWithoutSignature.lastIndexOf('\n--')
+        if (sepIndex !== -1) {
+          bodyWithoutSignature = bodyWithoutSignature.slice(0, sepIndex).trim()
+        }
+      }
+      return bodyWithoutSignature + SIGNATURE_SEPARATOR + plainTextSignature
+    }
+
+    // Last resort: if we detect raw HTML in the body, try to extract and convert it
+    // This handles edge cases where the signature format differs slightly
+    if (/<[a-z][\s\S]*>/i.test(trimmedBody)) {
+      const sepIndex = trimmedBody.lastIndexOf('\n--')
+      if (sepIndex !== -1) {
+        const bodyPart = trimmedBody.slice(0, sepIndex).trim()
+        return bodyPart + SIGNATURE_SEPARATOR + plainTextSignature
+      }
     }
 
     return trimmedBody
@@ -708,11 +730,22 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     const plainBody = body.trim()
 
     // Split body from signature in plain text
+    // The signature was auto-inserted as: body + separator + content
     let bodyWithoutSignature = plainBody
-    if (selectedSignature.content && plainBody.endsWith(selectedSignature.content)) {
-      const signatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
-      if (plainBody.endsWith(signatureBlock)) {
-        bodyWithoutSignature = plainBody.slice(0, -signatureBlock.length).trim()
+    const signatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
+
+    if (plainBody.endsWith(signatureBlock)) {
+      // Full match with separator
+      bodyWithoutSignature = plainBody.slice(0, -signatureBlock.length).trim()
+    } else if (plainBody.endsWith(selectedSignature.content)) {
+      // Fallback: match just the signature content (in case separator format differs)
+      bodyWithoutSignature = plainBody.slice(0, -selectedSignature.content.length).trim()
+      // Also remove trailing separator if present
+      if (bodyWithoutSignature.endsWith('\n--') || bodyWithoutSignature.endsWith('\n\n--')) {
+        const sepIndex = bodyWithoutSignature.lastIndexOf('\n--')
+        if (sepIndex !== -1) {
+          bodyWithoutSignature = bodyWithoutSignature.slice(0, sepIndex).trim()
+        }
       }
     }
 

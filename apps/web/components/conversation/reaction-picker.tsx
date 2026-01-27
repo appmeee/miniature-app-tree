@@ -87,6 +87,7 @@ export function ReactionPicker({
                 'text-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
               )}
               title={t(`conversation.reactionPicker.${labelKey}`)}
+              aria-label={t(`conversation.reactionPicker.${labelKey}`)}
             >
               {emoji}
             </button>
@@ -127,6 +128,7 @@ export function InlineReactionPicker({ onSelect, className }: InlineReactionPick
             'text-lg focus:outline-none focus:ring-2 focus:ring-ring'
           )}
           title={t(`conversation.reactionPicker.${labelKey}`)}
+          aria-label={t(`conversation.reactionPicker.${labelKey}`)}
         >
           {emoji}
         </button>
