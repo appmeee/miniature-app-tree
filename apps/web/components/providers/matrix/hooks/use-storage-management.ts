@@ -8,6 +8,7 @@ import { CRYPTO_STORE_NAME } from '../constants';
 export interface UseStorageManagementReturn {
   clearStores: (excludeDeviceId?: string, forceAll?: boolean) => Promise<void>;
   checkCryptoStoreExists: (deviceId: string) => Promise<boolean>;
+  clearDeviceIdFromLocalStorage: (userId?: string) => void;
 }
 
 export function useStorageManagement(): UseStorageManagementReturn {
@@ -68,8 +69,34 @@ export function useStorageManagement(): UseStorageManagementReturn {
     }
   }, []);
 
+  const clearDeviceIdFromLocalStorage = useCallback((userId?: string) => {
+    try {
+      const keyPrefix = userId ? `matrix_device_id_${userId}` : 'matrix_device_id';
+      const keysToRemove: string[] = [];
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(keyPrefix)) {
+          keysToRemove.push(key);
+        }
+      }
+
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key);
+        console.log(`[Matrix] Removed localStorage key: ${key}`);
+      }
+
+      if (keysToRemove.length === 0) {
+        console.log(`[Matrix] No localStorage keys found with prefix: ${keyPrefix}`);
+      }
+    } catch (err) {
+      console.warn('[Matrix] Failed to clear device ID from localStorage:', err);
+    }
+  }, []);
+
   return {
     clearStores,
     checkCryptoStoreExists,
+    clearDeviceIdFromLocalStorage,
   };
 }
