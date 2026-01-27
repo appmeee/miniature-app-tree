@@ -37,7 +37,7 @@ import type {
   MatrixCoreContextValue,
   SecuritySetupPhase,
 } from './types';
-import { verifyAndSignDevice } from './helpers/crypto-helpers';
+import { verifyAndSignDevice, waitForSelfSigningKeyCache } from './helpers/crypto-helpers';
 import { cacheRecoveryKey } from './utils/storage';
 import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
@@ -662,19 +662,33 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           } catch (err: unknown) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
-            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-              await makeRequest({
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
-                password: matrixPasswordRef.current,
-                session: uiaErr?.data?.session,
-              });
+            if (uiaErr?.data?.flows) {
+              if (matrixPasswordRef.current && userId) {
+                log.log('[UIA] Authenticating with password...');
+                await makeRequest({
+                  type: 'm.login.password',
+                  identifier: { type: 'm.id.user', user: userId },
+                  password: matrixPasswordRef.current,
+                  session: uiaErr?.data?.session,
+                });
+                log.log('[UIA] Authentication successful');
+              } else {
+                log.error('[UIA] Password required but not available');
+                throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
+              }
             } else {
               throw err;
             }
           }
         },
       });
+
+      // FIX: Wait for OlmMachine cache to populate after creating new keys
+      log.log('[Create/Passphrase] Waiting for self-signing key cache...');
+      const passphraseKeysCached = await waitForSelfSigningKeyCache(crypto);
+      if (!passphraseKeysCached) {
+        log.warn('[Create/Passphrase] Self-signing key not cached - device signing may fail');
+      }
 
       await crypto.bootstrapSecretStorage({
         setupNewSecretStorage: true,
@@ -818,19 +832,33 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           } catch (err: unknown) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
-            if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-              await makeRequest({
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
-                password: matrixPasswordRef.current,
-                session: uiaErr?.data?.session,
-              });
+            if (uiaErr?.data?.flows) {
+              if (matrixPasswordRef.current && userId) {
+                log.log('[UIA] Authenticating with password...');
+                await makeRequest({
+                  type: 'm.login.password',
+                  identifier: { type: 'm.id.user', user: userId },
+                  password: matrixPasswordRef.current,
+                  session: uiaErr?.data?.session,
+                });
+                log.log('[UIA] Authentication successful');
+              } else {
+                log.error('[UIA] Password required but not available');
+                throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
+              }
             } else {
               throw err;
             }
           }
         },
       });
+
+      // FIX: Wait for OlmMachine cache to populate after creating new keys
+      log.log('[Create/GeneratedKey] Waiting for self-signing key cache...');
+      const generatedKeysCached = await waitForSelfSigningKeyCache(crypto);
+      if (!generatedKeysCached) {
+        log.warn('[Create/GeneratedKey] Self-signing key not cached - device signing may fail');
+      }
 
       await crypto.bootstrapSecretStorage({
         setupNewSecretStorage: true,
@@ -941,6 +969,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       // Try to load existing cross-signing keys first
+      // FIX: Auth handler must throw error when UIA required but password unavailable
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const authHandler = async (makeRequest: any) => {
         try {
@@ -948,17 +977,28 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         } catch (err: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
-          if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-            await makeRequest({
-              type: 'm.login.password',
-              identifier: { type: 'm.id.user', user: userId },
-              password: matrixPasswordRef.current,
-              session: uiaErr?.data?.session,
-            });
+          if (uiaErr?.data?.flows) {
+            if (matrixPasswordRef.current && userId) {
+              log.log('[UIA] Authenticating with password...');
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+              log.log('[UIA] Authentication successful');
+            } else {
+              // FIX: Do not silently swallow - throw to surface the auth failure
+              log.error('[UIA] Password required but not available (OAuth user?)');
+              throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
+            }
+          } else {
+            throw err;
           }
         }
       };
 
+      let didUpgradeKeys = false;
       try {
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: false, // Try to load existing keys first
@@ -975,9 +1015,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             setupNewCrossSigning: true, // Upgrade keys with new algorithm
             authUploadDeviceSigningKeys: authHandler,
           });
+          didUpgradeKeys = true;
           log.log('[Restore] Cross-signing keys upgraded successfully');
         } else {
           throw crossSignErr;
+        }
+      }
+
+      // FIX: After upgrading keys, wait for OlmMachine cache to populate
+      // The SDK returns before the cache is updated
+      if (didUpgradeKeys) {
+        log.log('[Restore] Waiting for self-signing key cache...');
+        const keysCached = await waitForSelfSigningKeyCache(crypto);
+        if (!keysCached) {
+          log.warn('[Restore] Self-signing key not cached after upgrade');
         }
       }
 
@@ -1060,6 +1111,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       // Try to load existing cross-signing keys first
+      // FIX: Auth handler must throw error when UIA required but password unavailable
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const passphraseAuthHandler = async (makeRequest: any) => {
         try {
@@ -1067,17 +1119,28 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         } catch (err: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
-          if (uiaErr?.data?.flows && matrixPasswordRef.current && userId) {
-            await makeRequest({
-              type: 'm.login.password',
-              identifier: { type: 'm.id.user', user: userId },
-              password: matrixPasswordRef.current,
-              session: uiaErr?.data?.session,
-            });
+          if (uiaErr?.data?.flows) {
+            if (matrixPasswordRef.current && userId) {
+              log.log('[UIA] Authenticating with password...');
+              await makeRequest({
+                type: 'm.login.password',
+                identifier: { type: 'm.id.user', user: userId },
+                password: matrixPasswordRef.current,
+                session: uiaErr?.data?.session,
+              });
+              log.log('[UIA] Authentication successful');
+            } else {
+              // FIX: Do not silently swallow - throw to surface the auth failure
+              log.error('[UIA] Password required but not available (OAuth user?)');
+              throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
+            }
+          } else {
+            throw err;
           }
         }
       };
 
+      let didUpgradeKeysPassphrase = false;
       try {
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: false, // Try to load existing keys first
@@ -1094,9 +1157,20 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             setupNewCrossSigning: true, // Upgrade keys with new algorithm
             authUploadDeviceSigningKeys: passphraseAuthHandler,
           });
+          didUpgradeKeysPassphrase = true;
           log.log('[Restore] Cross-signing keys upgraded successfully');
         } else {
           throw crossSignErr;
+        }
+      }
+
+      // FIX: After upgrading keys, wait for OlmMachine cache to populate
+      // The SDK returns before the cache is updated
+      if (didUpgradeKeysPassphrase) {
+        log.log('[Restore] Waiting for self-signing key cache...');
+        const keysCached = await waitForSelfSigningKeyCache(crypto);
+        if (!keysCached) {
+          log.warn('[Restore] Self-signing key not cached after upgrade');
         }
       }
 
