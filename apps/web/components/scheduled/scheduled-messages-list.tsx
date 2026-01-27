@@ -156,25 +156,26 @@ function MailIcon({ className }: { className?: string }) {
   );
 }
 
-// Format countdown for scheduled messages
-function useCountdown(targetDate: Date): string {
-  const [countdown, setCountdown] = React.useState(() =>
-    formatCountdown(targetDate)
-  );
+// Shared clock hook - single interval for entire list
+function useSharedClock(): number {
+  const [now, setNow] = React.useState(() => Date.now());
 
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCountdown(formatCountdown(targetDate));
+      setNow(Date.now());
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [targetDate]);
+  }, []);
 
-  return countdown;
+  return now;
 }
 
-function formatCountdown(targetDate: Date): string {
-  const now = new Date();
+// Context to share the clock across all message cards
+const SharedClockContext = React.createContext<number>(Date.now());
+
+function formatCountdown(targetDate: Date, nowTimestamp: number): string {
+  const now = new Date(nowTimestamp);
   const diffInSeconds = differenceInSeconds(targetDate, now);
 
   if (diffInSeconds <= 0) {
@@ -239,9 +240,13 @@ function StatusBadge({ status }: { status: ScheduledMessage['status'] }) {
   );
 }
 
-// Countdown component with live updates
+// Countdown component - pure computation using shared clock
 function Countdown({ scheduledAt }: { scheduledAt: string }) {
-  const countdown = useCountdown(new Date(scheduledAt));
+  const now = React.useContext(SharedClockContext);
+  const countdown = React.useMemo(
+    () => formatCountdown(new Date(scheduledAt), now),
+    [scheduledAt, now]
+  );
 
   return (
     <span className="font-mono text-xs bg-brand-500/10 text-brand-500 px-2 py-0.5 rounded">
@@ -531,6 +536,9 @@ export function ScheduledMessagesList({
     refetch,
   } = useScheduledMessages(status);
 
+  // Single shared clock for all countdown components - 1 interval instead of N
+  const now = useSharedClock();
+
   const handleCancel = async (id: string) => {
     await cancelMessage(id);
   };
@@ -574,113 +582,117 @@ export function ScheduledMessagesList({
 
   if (grouped && groupedMessages) {
     return (
-      <div className={cn('space-y-6', className)}>
-        {/* Pending */}
-        {groupedMessages.pending.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
-              <ClockIcon className="w-4 h-4" />
-              {t('scheduled.groups.pending')} ({groupedMessages.pending.length})
-            </h3>
-            <div className="space-y-3">
-              <AnimatePresence mode="popLayout">
-                {groupedMessages.pending.map((message) => (
-                  <ScheduledMessageCard
-                    key={message.id}
-                    message={message}
-                    onCancel={handleCancel}
-                    onEdit={onEdit}
-                    onView={onView}
-                  />
-                ))}
-              </AnimatePresence>
+      <SharedClockContext.Provider value={now}>
+        <div className={cn('space-y-6', className)}>
+          {/* Pending */}
+          {groupedMessages.pending.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                <ClockIcon className="w-4 h-4" />
+                {t('scheduled.groups.pending')} ({groupedMessages.pending.length})
+              </h3>
+              <div className="space-y-3">
+                <AnimatePresence mode="popLayout">
+                  {groupedMessages.pending.map((message) => (
+                    <ScheduledMessageCard
+                      key={message.id}
+                      message={message}
+                      onCancel={handleCancel}
+                      onEdit={onEdit}
+                      onView={onView}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Sent */}
-        {groupedMessages.sent.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
-              <CheckCircleIcon className="w-4 h-4" />
-              {t('scheduled.groups.sent')} ({groupedMessages.sent.length})
-            </h3>
-            <div className="space-y-3">
-              <AnimatePresence mode="popLayout">
-                {groupedMessages.sent.map((message) => (
-                  <ScheduledMessageCard
-                    key={message.id}
-                    message={message}
-                    onCancel={handleCancel}
-                    onView={onView}
-                  />
-                ))}
-              </AnimatePresence>
+          {/* Sent */}
+          {groupedMessages.sent.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                <CheckCircleIcon className="w-4 h-4" />
+                {t('scheduled.groups.sent')} ({groupedMessages.sent.length})
+              </h3>
+              <div className="space-y-3">
+                <AnimatePresence mode="popLayout">
+                  {groupedMessages.sent.map((message) => (
+                    <ScheduledMessageCard
+                      key={message.id}
+                      message={message}
+                      onCancel={handleCancel}
+                      onView={onView}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Failed */}
-        {groupedMessages.failed.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
-              <AlertCircleIcon className="w-4 h-4" />
-              {t('scheduled.groups.failed')} ({groupedMessages.failed.length})
-            </h3>
-            <div className="space-y-3">
-              <AnimatePresence mode="popLayout">
-                {groupedMessages.failed.map((message) => (
-                  <ScheduledMessageCard
-                    key={message.id}
-                    message={message}
-                    onCancel={handleCancel}
-                    onView={onView}
-                  />
-                ))}
-              </AnimatePresence>
+          {/* Failed */}
+          {groupedMessages.failed.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                <AlertCircleIcon className="w-4 h-4" />
+                {t('scheduled.groups.failed')} ({groupedMessages.failed.length})
+              </h3>
+              <div className="space-y-3">
+                <AnimatePresence mode="popLayout">
+                  {groupedMessages.failed.map((message) => (
+                    <ScheduledMessageCard
+                      key={message.id}
+                      message={message}
+                      onCancel={handleCancel}
+                      onView={onView}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Cancelled */}
-        {groupedMessages.cancelled.length > 0 && (
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
-              <XCircleIcon className="w-4 h-4" />
-              {t('scheduled.groups.cancelled')} ({groupedMessages.cancelled.length})
-            </h3>
-            <div className="space-y-3">
-              <AnimatePresence mode="popLayout">
-                {groupedMessages.cancelled.map((message) => (
-                  <ScheduledMessageCard
-                    key={message.id}
-                    message={message}
-                    onCancel={handleCancel}
-                    onView={onView}
-                  />
-                ))}
-              </AnimatePresence>
+          {/* Cancelled */}
+          {groupedMessages.cancelled.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                <XCircleIcon className="w-4 h-4" />
+                {t('scheduled.groups.cancelled')} ({groupedMessages.cancelled.length})
+              </h3>
+              <div className="space-y-3">
+                <AnimatePresence mode="popLayout">
+                  {groupedMessages.cancelled.map((message) => (
+                    <ScheduledMessageCard
+                      key={message.id}
+                      message={message}
+                      onCancel={handleCancel}
+                      onView={onView}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      </SharedClockContext.Provider>
     );
   }
 
   return (
-    <div className={cn('space-y-3', className)}>
-      <AnimatePresence mode="popLayout">
-        {displayMessages.map((message) => (
-          <ScheduledMessageCard
-            key={message.id}
-            message={message}
-            onCancel={handleCancel}
-            onEdit={onEdit}
-            onView={onView}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
+    <SharedClockContext.Provider value={now}>
+      <div className={cn('space-y-3', className)}>
+        <AnimatePresence mode="popLayout">
+          {displayMessages.map((message) => (
+            <ScheduledMessageCard
+              key={message.id}
+              message={message}
+              onCancel={handleCancel}
+              onEdit={onEdit}
+              onView={onView}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
+    </SharedClockContext.Provider>
   );
 }
 

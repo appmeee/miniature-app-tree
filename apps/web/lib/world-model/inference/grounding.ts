@@ -241,8 +241,10 @@ export class GroundingResolver {
     }
 
     // Update entities with ambiguity information
+    // Use Map for O(1) lookups instead of O(n) find() calls
+    const enrichedMap = new Map(allEntities.map((e) => [e.surfaceForm, e]));
     const updatedEntities = entities.map((entity) => {
-      const enriched = allEntities.find((e) => e.surfaceForm === entity.surfaceForm);
+      const enriched = enrichedMap.get(entity.surfaceForm);
       if (enriched && enriched.candidates.length > 1) {
         return this.markAmbiguous(entity, enriched.candidates);
       }

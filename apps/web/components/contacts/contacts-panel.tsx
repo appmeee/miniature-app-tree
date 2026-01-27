@@ -104,39 +104,51 @@ const platformColors: Record<string, string> = {
   MATRIX: '#0dbd8b',
 }
 
-// Patterns to identify system entries that should be hidden
-const SYSTEM_PATTERNS = [
-  // Bridge bots
-  /@.*bot:/i,
-  /^bridge$/i,
-  /^system$/i,
-  /bridge bot$/i,
-  /bridgebot$/i,
-  // Generic platform names (not actual contacts)
-  /^discord$/i,
-  /^whatsapp$/i,
-  /^slack$/i,
-  /^imessage$/i,
-  /^direct messages$/i,
-  // Matrix system users
-  /^appmeee_[a-f0-9]+$/i,
-  // Generic group names
-  /^the house bunch/i,
-]
+// Compiled regex patterns at module level for O(1) system contact detection
+// Combined into single regex to avoid O(n*m) pattern matching
+const COMBINED_SYSTEM_PATTERN = new RegExp(
+  [
+    // Bridge bots
+    '@.*bot:',
+    '^bridge$',
+    '^system$',
+    'bridge bot$',
+    'bridgebot$',
+    // Generic platform names (not actual contacts)
+    '^discord$',
+    '^whatsapp$',
+    '^slack$',
+    '^imessage$',
+    '^direct messages$',
+    // Matrix system users
+    '^appmeee_[a-f0-9]+$',
+    // Generic group names
+    '^the house bunch',
+  ].join('|'),
+  'i'
+)
 const SHORT_CODE_PATTERN = /^\d{4,6}$/
+const DISCORD_ID_PATTERN = /^discord_\d{15,}$/i
+
+// Phone detection patterns - compiled once at module level
+const PHONE_PATTERN = /^\+?\d[\d\s\-()]{7,}/
+const PHONE_FALLBACK_PATTERN = /^\+?\d[\d\s-]{7,}$/
+const IMESSAGE_HINT_PATTERN = /\(imessage\)/i
+const WHATSAPP_HINT_PATTERN = /\(whatsapp\)/i
+const WA_HINT_PATTERN = /\(wa\)/i
 
 function isSystemContact(contact: Contact): boolean {
   const name = contact.name || ''
   const email = contact.email || ''
 
-  // Check against system patterns
-  if (SYSTEM_PATTERNS.some(p => p.test(name) || p.test(email))) return true
+  // Single regex test for all system patterns - O(1) instead of O(n)
+  if (COMBINED_SYSTEM_PATTERN.test(name) || COMBINED_SYSTEM_PATTERN.test(email)) return true
 
   // Check for short codes (e.g., 22000, 242733)
   if (SHORT_CODE_PATTERN.test(name)) return true
 
   // Discord IDs without real names (discord_1234567890)
-  if (/^discord_\d{15,}$/i.test(name)) return true
+  if (DISCORD_ID_PATTERN.test(name)) return true
 
   return false
 }
@@ -154,11 +166,13 @@ function categorizeContact(contact: Contact): CategoryKey {
   if (platforms.length === 1 && platforms.includes('GMAIL')) return 'system'
 
   // Check if name looks like a phone number (e.g., "+12012561564", "+1 201 256 1564")
-  const looksLikePhone = /^\+?\d[\d\s\-()]{7,}/.test(name)
+  // Using module-level compiled pattern for performance
+  const looksLikePhone = PHONE_PATTERN.test(name)
 
   // Check if name contains platform hint (e.g., "(iMessage)", "(WhatsApp)", "(WA)")
-  const hasIMessageHint = /\(imessage\)/i.test(name)
-  const hasWhatsAppHint = /\(whatsapp\)/i.test(name) || /\(wa\)/i.test(name)
+  // Using module-level compiled patterns for performance
+  const hasIMessageHint = IMESSAGE_HINT_PATTERN.test(name)
+  const hasWhatsAppHint = WHATSAPP_HINT_PATTERN.test(name) || WA_HINT_PATTERN.test(name)
 
   // Phone-based contacts - check this FIRST before other categories
   // This catches contacts like "+12012561564 (iMessage)" that might not have metadata.phone
@@ -183,7 +197,8 @@ function categorizeContact(contact: Contact): CategoryKey {
   if (platforms.includes('SLACK')) return 'slack'
 
   // Fallback based on name pattern - if looks like phone number
-  if (/^\+?\d[\d\s-]{7,}$/.test(name)) return 'phone'
+  // Using module-level compiled pattern for performance
+  if (PHONE_FALLBACK_PATTERN.test(name)) return 'phone'
 
   // Everything else goes to system (hidden by default)
   return 'system'

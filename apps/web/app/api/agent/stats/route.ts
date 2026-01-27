@@ -27,69 +27,114 @@ export async function GET() {
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    // Get all history for this user
-    const history = await prisma.agentActionHistory.findMany({
-      where: { agentSettingsId: settings.id },
-      select: {
-        action: true,
-        status: true,
-        confidence: true,
-        wasModified: true,
-        undoneAt: true,
-        proposedAt: true,
-        platform: true,
-      },
-    });
+    // Run all database queries in parallel for maximum efficiency
+    const [
+      statusCounts,
+      actionStatusBreakdown,
+      platformStatusBreakdown,
+      aggregates,
+      modifiedCount,
+      undoneCount,
+      last24HoursCount,
+      last7DaysCount,
+      last30DaysCount,
+    ] = await Promise.all([
+      // Count by status
+      prisma.agentActionHistory.groupBy({
+        by: ['status'],
+        where: { agentSettingsId: settings.id },
+        _count: { status: true },
+      }),
 
-    // Calculate totals
-    const totalActionsProposed = history.length;
-    const totalActionsApproved = history.filter(
-      (h) => h.status === 'APPROVED'
-    ).length;
-    const totalActionsRejected = history.filter(
-      (h) => h.status === 'REJECTED'
-    ).length;
-    const totalActionsAuto = history.filter((h) => h.status === 'AUTO').length;
+      // Breakdown by action and status
+      prisma.agentActionHistory.groupBy({
+        by: ['action', 'status'],
+        where: { agentSettingsId: settings.id },
+        _count: true,
+      }),
 
-    // Calculate averages
-    const averageConfidence =
-      history.length > 0
-        ? history.reduce((sum, h) => sum + h.confidence, 0) / history.length
-        : 0;
+      // Breakdown by platform and status
+      prisma.agentActionHistory.groupBy({
+        by: ['platform', 'status'],
+        where: { agentSettingsId: settings.id },
+        _count: true,
+      }),
 
-    const approvedOrAuto = history.filter(
-      (h) => h.status === 'APPROVED' || h.status === 'AUTO'
+      // Get average confidence and total count
+      prisma.agentActionHistory.aggregate({
+        where: { agentSettingsId: settings.id },
+        _avg: { confidence: true },
+        _count: true,
+      }),
+
+      // Count modified approved actions
+      prisma.agentActionHistory.count({
+        where: {
+          agentSettingsId: settings.id,
+          status: 'APPROVED',
+          wasModified: true,
+        },
+      }),
+
+      // Count undone actions (approved or auto)
+      prisma.agentActionHistory.count({
+        where: {
+          agentSettingsId: settings.id,
+          status: { in: ['APPROVED', 'AUTO'] },
+          undoneAt: { not: null },
+        },
+      }),
+
+      // Time-based counts
+      prisma.agentActionHistory.count({
+        where: {
+          agentSettingsId: settings.id,
+          proposedAt: { gte: last24Hours },
+        },
+      }),
+
+      prisma.agentActionHistory.count({
+        where: {
+          agentSettingsId: settings.id,
+          proposedAt: { gte: last7Days },
+        },
+      }),
+
+      prisma.agentActionHistory.count({
+        where: {
+          agentSettingsId: settings.id,
+          proposedAt: { gte: last30Days },
+        },
+      }),
+    ]);
+
+    // Process status counts
+    const statusCountMap = new Map(
+      statusCounts.map((s) => [s.status, s._count.status])
     );
+    const totalActionsProposed = aggregates._count;
+    const totalActionsApproved = statusCountMap.get('APPROVED') ?? 0;
+    const totalActionsRejected = statusCountMap.get('REJECTED') ?? 0;
+    const totalActionsAuto = statusCountMap.get('AUTO') ?? 0;
+
+    // Calculate rates
+    const approvedOrAutoCount = totalActionsApproved + totalActionsAuto;
+    const averageConfidence = aggregates._avg.confidence ?? 0;
     const approvalRate =
       totalActionsProposed > 0
-        ? (approvedOrAuto.length / totalActionsProposed) * 100
+        ? (approvedOrAutoCount / totalActionsProposed) * 100
         : 0;
-
     const modificationRate =
       totalActionsApproved > 0
-        ? (history.filter((h) => h.status === 'APPROVED' && h.wasModified)
-          .length /
-          totalActionsApproved) *
-        100
+        ? (modifiedCount / totalActionsApproved) * 100
         : 0;
-
     const undoRate =
-      approvedOrAuto.length > 0
-        ? (approvedOrAuto.filter((h) => h.undoneAt !== null).length /
-          approvedOrAuto.length) *
-        100
-        : 0;
+      approvedOrAutoCount > 0 ? (undoneCount / approvedOrAutoCount) * 100 : 0;
 
-    // Breakdown by action type
+    // Build byAction breakdown
     const byAction = Object.values(AgentAction).reduce(
       (acc, action) => {
-        const actionHistory = history.filter((h) => h.action === action);
-        acc[action] = {
-          proposed: actionHistory.length,
-          approved: actionHistory.filter((h) => h.status === 'APPROVED').length,
-          rejected: actionHistory.filter((h) => h.status === 'REJECTED').length,
-          auto: actionHistory.filter((h) => h.status === 'AUTO').length,
-        };
+        acc[action] = { proposed: 0, approved: 0, rejected: 0, auto: 0 };
         return acc;
       },
       {} as Record<
@@ -98,17 +143,24 @@ export async function GET() {
       >
     );
 
-    // Breakdown by platform
+    for (const item of actionStatusBreakdown) {
+      const actionStats = byAction[item.action];
+      if (actionStats) {
+        actionStats.proposed += item._count;
+        if (item.status === 'APPROVED') {
+          actionStats.approved = item._count;
+        } else if (item.status === 'REJECTED') {
+          actionStats.rejected = item._count;
+        } else if (item.status === 'AUTO') {
+          actionStats.auto = item._count;
+        }
+      }
+    }
+
+    // Build byPlatform breakdown
     const byPlatform = Object.values(ChannelType).reduce(
       (acc, platform) => {
-        const platformHistory = history.filter((h) => h.platform === platform);
-        acc[platform] = {
-          proposed: platformHistory.length,
-          approved: platformHistory.filter((h) => h.status === 'APPROVED')
-            .length,
-          rejected: platformHistory.filter((h) => h.status === 'REJECTED')
-            .length,
-        };
+        acc[platform] = { proposed: 0, approved: 0, rejected: 0 };
         return acc;
       },
       {} as Record<
@@ -117,16 +169,18 @@ export async function GET() {
       >
     );
 
-    // Time-based metrics
-    const actionsLast24Hours = history.filter(
-      (h) => h.proposedAt >= last24Hours
-    ).length;
-    const actionsLast7Days = history.filter(
-      (h) => h.proposedAt >= last7Days
-    ).length;
-    const actionsLast30Days = history.filter(
-      (h) => h.proposedAt >= last30Days
-    ).length;
+    for (const item of platformStatusBreakdown) {
+      if (item.platform === null) continue;
+      const platformStats = byPlatform[item.platform];
+      if (platformStats) {
+        platformStats.proposed += item._count;
+        if (item.status === 'APPROVED') {
+          platformStats.approved = item._count;
+        } else if (item.status === 'REJECTED') {
+          platformStats.rejected = item._count;
+        }
+      }
+    }
 
     const stats = {
       totalActionsProposed,
@@ -139,9 +193,9 @@ export async function GET() {
       undoRate: Math.round(undoRate * 10) / 10,
       byAction,
       byPlatform,
-      actionsLast24Hours,
-      actionsLast7Days,
-      actionsLast30Days,
+      actionsLast24Hours: last24HoursCount,
+      actionsLast7Days: last7DaysCount,
+      actionsLast30Days: last30DaysCount,
     };
 
     return NextResponse.json({ stats });
