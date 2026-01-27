@@ -2,6 +2,11 @@ import { prisma } from '@/lib/db/prisma';
 import type { Message } from '@prisma/client';
 import { complete } from './provider';
 import { getCachedSmartReplyPrompt } from './system-prompt-cache';
+import {
+  scanContent,
+  validateOutput,
+  type ContentScanResult,
+} from './security';
 
 interface SmartReplyOptions {
   tone?: 'professional' | 'friendly' | 'casual' | 'formal';
@@ -130,6 +135,22 @@ export interface GeneratedReply {
   suggestion: string;
   confidence: number;
   reasoning?: string;
+  securityWarnings?: string[];
+}
+
+// Security result that wraps generated replies with scan information
+export interface SecureRepliesResult {
+  replies: GeneratedReply[];
+  inputScan: {
+    isClean: boolean;
+    riskScore: number;
+    warnings: string[];
+    threatCategories: string[];
+  };
+  outputValidation?: {
+    hadViolations: boolean;
+    sanitizedCount: number;
+  };
 }
 
 export class SmartReplyService {
@@ -159,6 +180,34 @@ export class SmartReplyService {
         throw new Error('Message not found or unauthorized');
       }
 
+      // ═══════════════════════════════════════════════════════════════════════
+      // SECURITY: Scan incoming content for prompt injection attacks
+      // ═══════════════════════════════════════════════════════════════════════
+      const channelType = message.conversation.channel.type;
+      // Extract subject from metadata if available (stored in JSON for emails)
+      const messageMetadata = (message.metadata as Record<string, unknown>) || {};
+      const messageSubject = typeof messageMetadata.subject === 'string' ? messageMetadata.subject : undefined;
+
+      const scanResult = scanContent({
+        subject: messageSubject,
+        body: message.content,
+        sender: {
+          name: message.from || undefined,
+          email: message.from || undefined,
+        },
+        platform: this.mapChannelToPlatform(channelType),
+      });
+
+      // Block processing if critical threat detected
+      if (scanResult.riskScore >= 80) {
+        console.warn('[SECURITY] Blocked smart reply generation - high risk content detected', {
+          messageId,
+          riskScore: scanResult.riskScore,
+          threats: scanResult.threats.map(t => t.category),
+        });
+        throw new Error('Content flagged for security review - smart replies blocked');
+      }
+
       // Get conversation context if requested
       let contextMessages: Message[] = [];
       if (options.includeContext !== false) {
@@ -168,9 +217,13 @@ export class SmartReplyService {
         );
       }
 
-      // Build the prompt
+      // Build the prompt with security-aware content
+      // Use sanitized content if available, otherwise original
+      const safeContent = scanResult.sanitizedContent || message.content;
+      const safeMessage = { ...message, content: safeContent };
+
       const prompt = this.buildPrompt(
-        message,
+        safeMessage,
         contextMessages,
         message.conversation.channel,
         options
@@ -184,10 +237,27 @@ export class SmartReplyService {
         jsonMode: true,
       });
 
+      // ═══════════════════════════════════════════════════════════════════════
+      // SECURITY: Validate AI output before returning
+      // ═══════════════════════════════════════════════════════════════════════
+      const outputValidation = validateOutput(responseText, message.content);
+
+      if (!outputValidation.isValid) {
+        console.warn('[SECURITY] AI output validation failed', {
+          messageId,
+          violations: outputValidation.violations.map(v => v.type),
+        });
+        // Use sanitized output if available, otherwise block
+        if (!outputValidation.sanitizedOutput) {
+          throw new Error('AI response failed security validation');
+        }
+      }
+
+      const safeResponseText = outputValidation.sanitizedOutput || responseText;
       const replies: GeneratedReply[] = [];
 
       try {
-        const parsed = JSON.parse(responseText);
+        const parsed = JSON.parse(safeResponseText);
         const suggestionsArray = parsed.replies || [parsed];
 
         // Filter valid suggestions first
@@ -212,20 +282,25 @@ export class SmartReplyService {
           for (let i = 0; i < createdReplies.length; i++) {
             const createdReply = createdReplies[i];
             const originalSuggestion = validSuggestions[i];
+
+            // Add security warnings if content had medium-risk threats
+            const securityWarnings = scanResult.riskScore >= 40 ? scanResult.warnings : undefined;
+
             replies.push({
               id: createdReply.id,
               suggestion: createdReply.suggestion,
               confidence: createdReply.confidence,
               reasoning: originalSuggestion.reasoning,
+              securityWarnings,
             });
           }
         }
       } catch (error) {
         console.error('Error parsing AI response:', error);
-        console.error('Raw response:', responseText?.substring(0, 500));
+        console.error('Raw response:', safeResponseText?.substring(0, 500));
 
         // Fallback: Try to extract any usable reply from the response
-        const fallbackReply = this.extractFallbackReply(responseText);
+        const fallbackReply = this.extractFallbackReply(safeResponseText);
         if (fallbackReply) {
           replies.push(fallbackReply);
         }
@@ -236,6 +311,25 @@ export class SmartReplyService {
       console.error('Error generating smart replies:', error);
       throw error;
     }
+  }
+
+  /**
+   * Map channel type to security platform type
+   */
+  private mapChannelToPlatform(channelType: string): 'gmail' | 'outlook' | 'slack' | 'discord' | 'imessage' | 'matrix' | 'unknown' {
+    const mapping: Record<string, 'gmail' | 'outlook' | 'slack' | 'discord' | 'imessage' | 'matrix' | 'unknown'> = {
+      'GMAIL': 'gmail',
+      'OUTLOOK': 'outlook',
+      'SLACK': 'slack',
+      'DISCORD': 'discord',
+      'IMESSAGE': 'imessage',
+      'MATRIX': 'matrix',
+      'TEAMS': 'slack', // Similar patterns
+      'WHATSAPP': 'imessage', // Similar patterns
+      'TELEGRAM': 'discord', // Similar patterns
+      'SIGNAL': 'imessage', // Similar patterns
+    };
+    return mapping[channelType.toUpperCase()] || 'unknown';
   }
 
   private async getConversationContext(
@@ -377,15 +471,59 @@ Important guidelines:
     options: SmartReplyOptions = {}
   ): Promise<GeneratedReply[]> {
     try {
+      // ═══════════════════════════════════════════════════════════════════════
+      // SECURITY: Scan incoming content for prompt injection attacks
+      // ═══════════════════════════════════════════════════════════════════════
+      const platform = this.mapChannelToPlatform(options.platform || 'unknown');
+
+      const scanResult = scanContent({
+        body: messageContent,
+        sender: { name: senderName },
+        platform,
+        conversationContext: conversationContext.map(m => m.content),
+      });
+
+      // Also scan context messages individually for context manipulation attacks
+      const contextScanResults: ContentScanResult[] = [];
+      for (const msg of conversationContext) {
+        const ctxScan = scanContent({
+          body: msg.content,
+          sender: { name: msg.sender },
+          platform,
+        });
+        contextScanResults.push(ctxScan);
+      }
+
+      // Calculate combined risk from main message and context
+      const maxContextRisk = Math.max(0, ...contextScanResults.map(r => r.riskScore));
+      const combinedRiskScore = Math.max(scanResult.riskScore, maxContextRisk * 0.7);
+
+      // Block processing if critical threat detected
+      if (combinedRiskScore >= 80) {
+        console.warn('[SECURITY] Blocked smart reply generation - high risk content detected', {
+          messageRisk: scanResult.riskScore,
+          contextRisk: maxContextRisk,
+          combinedRisk: combinedRiskScore,
+          threats: scanResult.threats.map(t => t.category),
+        });
+        throw new Error('Content flagged for security review - smart replies blocked');
+      }
+
+      // Use sanitized content if available
+      const safeContent = scanResult.sanitizedContent || messageContent;
+
       // Build prompt from direct content
       let prompt = '';
 
-      // Add conversation context if available
+      // Add conversation context if available (using sanitized versions)
       if (conversationContext.length > 0) {
         prompt += 'Recent Conversation History:\n';
-        for (const msg of conversationContext) {
+        for (let i = 0; i < conversationContext.length; i++) {
+          const msg = conversationContext[i];
           const direction = msg.isFromMe ? 'ME' : 'THEM';
-          prompt += `[${direction}] ${msg.sender}: ${msg.content}\n`;
+          // Use sanitized version if context was flagged
+          const safeCtxContent = contextScanResults[i]?.sanitizedContent || msg.content;
+          prompt += `[${direction}] ${msg.sender}: ${safeCtxContent}\n`;
         }
         prompt += '\n';
       }
@@ -393,7 +531,7 @@ Important guidelines:
       // Add the message to reply to
       prompt += `Message to reply to:\n`;
       prompt += `From: ${senderName}\n`;
-      prompt += `Content: ${messageContent}\n\n`;
+      prompt += `Content: ${safeContent}\n\n`;
 
       // Add reply preferences
       prompt += `Reply Preferences:\n`;
@@ -409,30 +547,50 @@ Important guidelines:
         jsonMode: true,
       });
 
+      // ═══════════════════════════════════════════════════════════════════════
+      // SECURITY: Validate AI output before returning
+      // ═══════════════════════════════════════════════════════════════════════
+      const outputValidation = validateOutput(responseText, messageContent);
+
+      if (!outputValidation.isValid) {
+        console.warn('[SECURITY] AI output validation failed', {
+          violations: outputValidation.violations.map(v => v.type),
+        });
+        // Use sanitized output if available, otherwise block
+        if (!outputValidation.sanitizedOutput) {
+          throw new Error('AI response failed security validation');
+        }
+      }
+
+      const safeResponseText = outputValidation.sanitizedOutput || responseText;
       const replies: GeneratedReply[] = [];
 
       try {
-        const parsed = JSON.parse(responseText);
+        const parsed = JSON.parse(safeResponseText);
         const suggestionsArray = parsed.replies || [parsed];
 
         for (let i = 0; i < suggestionsArray.length; i++) {
           const suggestion = suggestionsArray[i];
           if (!suggestion.reply) continue;
 
+          // Add security warnings if content had medium-risk threats
+          const securityWarnings = combinedRiskScore >= 40 ? scanResult.warnings : undefined;
+
           replies.push({
             id: `temp-${Date.now()}-${i}`,
             suggestion: suggestion.reply,
             confidence: suggestion.confidence || 0.8,
             reasoning: suggestion.reasoning,
+            securityWarnings,
           });
         }
       } catch (error) {
         console.error('Error parsing AI response:', error);
-        console.error('Raw response:', responseText?.substring(0, 500));
+        console.error('Raw response:', safeResponseText?.substring(0, 500));
 
         // Fallback: Try to extract any usable reply from the response
         // This handles cases where the AI returns slightly malformed JSON
-        const fallbackReply = this.extractFallbackReply(responseText);
+        const fallbackReply = this.extractFallbackReply(safeResponseText);
         if (fallbackReply) {
           replies.push(fallbackReply);
         }
