@@ -53,6 +53,29 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;')
 }
 
+/**
+ * Strip HTML tags and convert to plain text for email plain text parts
+ */
+function stripHtmlToPlainText(html: string): string {
+  return html
+    // Replace <br> and <br/> with newlines
+    .replace(/<br\s*\/?>/gi, '\n')
+    // Replace </p> and </div> with double newlines (paragraph breaks)
+    .replace(/<\/(p|div)>/gi, '\n\n')
+    // Remove all remaining HTML tags
+    .replace(/<[^>]*>/g, '')
+    // Decode common HTML entities
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    // Collapse multiple newlines into max 2
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
@@ -647,15 +670,33 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     setShowTemplates(false)
   }, [selectedSignature])
 
-  // Get final body (signature is now auto-inserted into body state)
-  const getBodyWithSignature = useCallback(() => {
-    return body.trim()
-  }, [body])
-
   // Check if signature contains HTML tags
   const signatureHasHtml = useCallback((content: string): boolean => {
     return /<[a-z][\s\S]*>/i.test(content)
   }, [])
+
+  // Get final body for plain text email part
+  // If signature contains HTML, convert it to plain text to avoid raw HTML in plain text email
+  const getBodyWithSignature = useCallback(() => {
+    const trimmedBody = body.trim()
+
+    // If no HTML signature, return as-is
+    if (!selectedSignature || !signatureHasHtml(selectedSignature.content)) {
+      return trimmedBody
+    }
+
+    // Replace HTML signature with plain text version
+    const SIGNATURE_SEPARATOR = '\n\n--\n'
+    const htmlSignatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
+
+    if (trimmedBody.endsWith(htmlSignatureBlock)) {
+      const bodyWithoutSignature = trimmedBody.slice(0, -htmlSignatureBlock.length).trim()
+      const plainTextSignature = stripHtmlToPlainText(selectedSignature.content)
+      return bodyWithoutSignature + SIGNATURE_SEPARATOR + plainTextSignature
+    }
+
+    return trimmedBody
+  }, [body, selectedSignature, signatureHasHtml])
 
   // Generate HTML body for emails with HTML signatures
   const generateHtmlBody = useCallback(() => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
-import type { BridgeType, BridgeStatus, MatrixClient, MatrixBridgesContextValue, Room, DiscordGuildInfo, AvailableDiscordGuild, SlackWorkspaceInfo } from '../types';
+import type { BridgeType, BridgeStatus, BridgeCapabilities, MatrixClient, MatrixBridgesContextValue, Room, DiscordGuildInfo, AvailableDiscordGuild, SlackWorkspaceInfo } from '../types';
 import { useBridgeBase } from '../hooks/bridges/use-bridge-base';
 import {
   WhatsAppBridgeContext,
@@ -10,7 +10,47 @@ import {
   SignalBridgeContext,
   IMessageBridgeContext,
 } from '../hooks/bridges';
+import {
+  WHATSAPP_BRIDGE_CAPABILITIES,
+  SIGNAL_BRIDGE_CAPABILITIES,
+  DISCORD_BRIDGE_CAPABILITIES,
+  SLACK_BRIDGE_CAPABILITIES,
+  IMESSAGE_BRIDGE_CAPABILITIES,
+} from '@/lib/integrations/types';
 import { createDebugLogger } from '@/lib/debug';
+
+/**
+ * Default capabilities for bridges that don't have specific capabilities defined.
+ * These are placeholder bridges (Google Messages, Google Voice, LinkedIn) that
+ * may be implemented in the future.
+ */
+const DEFAULT_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ['oauth'],
+  supportsGroups: false,
+  supportsReactions: false,
+  supportsReadReceipts: false,
+  supportsTyping: false,
+  supportsMedia: false,
+  supportsReplies: false,
+  supportsEditing: false,
+  supportsDeletion: false,
+  supportsContactSync: false,
+};
+
+/**
+ * Map of bridge types to their capabilities.
+ */
+const BRIDGE_CAPABILITIES: Record<BridgeType, BridgeCapabilities> = {
+  whatsapp: WHATSAPP_BRIDGE_CAPABILITIES,
+  signal: SIGNAL_BRIDGE_CAPABILITIES,
+  discord: DISCORD_BRIDGE_CAPABILITIES,
+  slack: SLACK_BRIDGE_CAPABILITIES,
+  imessage: IMESSAGE_BRIDGE_CAPABILITIES,
+  // Placeholder bridges - not yet implemented
+  googlemessages: DEFAULT_BRIDGE_CAPABILITIES,
+  googlevoice: DEFAULT_BRIDGE_CAPABILITIES,
+  linkedin: DEFAULT_BRIDGE_CAPABILITIES,
+};
 
 const log = createDebugLogger('MatrixBridges');
 
@@ -51,11 +91,12 @@ export function MatrixBridgesProvider({
   // Track if we've already loaded statuses to prevent loops
   const hasLoadedStatusesRef = useRef(false);
 
-  // Create individual bridge hooks
+  // Create individual bridge hooks with their capabilities
   const whatsappBridge = useBridgeBase({
     bridge: 'whatsapp',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.whatsapp,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -67,6 +108,7 @@ export function MatrixBridgesProvider({
     bridge: 'discord',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.discord,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -78,6 +120,7 @@ export function MatrixBridgesProvider({
     bridge: 'slack',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.slack,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -89,6 +132,7 @@ export function MatrixBridgesProvider({
     bridge: 'signal',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.signal,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -100,6 +144,7 @@ export function MatrixBridgesProvider({
     bridge: 'imessage',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.imessage,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -111,6 +156,7 @@ export function MatrixBridgesProvider({
     bridge: 'googlemessages',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.googlemessages,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -122,6 +168,7 @@ export function MatrixBridgesProvider({
     bridge: 'googlevoice',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.googlevoice,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -133,6 +180,7 @@ export function MatrixBridgesProvider({
     bridge: 'linkedin',
     client,
     bridgeStatuses,
+    capabilities: BRIDGE_CAPABILITIES.linkedin,
     getOrCreateDMRoom,
     ensureRoomCryptoRegistered,
     loadSdk,
@@ -429,6 +477,11 @@ export function MatrixBridgesProvider({
       default: throw new Error(`Unknown bridge type: ${bridge}`);
     }
   }, [whatsappBridge, discordBridge, slackBridge, signalBridge, imessageBridge, googlemessagesBridge, googlevoiceBridge, linkedinBridge]);
+
+  // Get capabilities for a specific bridge type
+  const getBridgeCapabilities = useCallback((bridge: BridgeType) => {
+    return BRIDGE_CAPABILITIES[bridge];
+  }, []);
 
   // Helper to convert mxc:// URL to authenticated HTTP URL (same pattern as inbox)
   const mxcToHttp = useCallback((mxcUrl: string | undefined): string | undefined => {
@@ -781,6 +834,7 @@ export function MatrixBridgesProvider({
     disconnectBridge,
     createBridgeDM,
     recreateBridgeRoom,
+    getBridgeCapabilities,
     getDiscordGuilds,
     fetchAvailableDiscordGuilds,
     bridgeDiscordGuild,

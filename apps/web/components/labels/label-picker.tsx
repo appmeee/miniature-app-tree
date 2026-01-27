@@ -93,7 +93,12 @@ export function LabelPicker({
     }
   }, [open])
 
-  const selectedLabels = labels.filter((l) => selectedLabelIds.includes(l.id))
+  // Use Set for O(1) lookup instead of O(n) array.includes()
+  const selectedIdSet = React.useMemo(() => new Set(selectedLabelIds), [selectedLabelIds])
+  const selectedLabels = React.useMemo(
+    () => labels.filter((l) => selectedIdSet.has(l.id)),
+    [labels, selectedIdSet]
+  )
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -148,7 +153,7 @@ export function LabelPicker({
           {filteredLabels.length > 0 ? (
             <div className="space-y-0.5">
               {filteredLabels.map((label) => {
-                const isSelected = selectedLabelIds.includes(label.id)
+                const isSelected = selectedIdSet.has(label.id)
                 return (
                   <button
                     key={label.id}
@@ -291,8 +296,11 @@ export function LabelPickerInline({
     return labels.some((label) => label.name.toLowerCase() === query)
   }, [labels, searchQuery])
 
+  // Use Set for O(1) lookup instead of O(n) array.includes()
+  const selectedIdSet = React.useMemo(() => new Set(selectedLabelIds), [selectedLabelIds])
+
   const handleToggleLabel = (labelId: string) => {
-    const isSelected = selectedLabelIds.includes(labelId)
+    const isSelected = selectedIdSet.has(labelId)
     if (isSelected) {
       onSelectionChange(selectedLabelIds.filter((id) => id !== labelId))
     } else {
@@ -348,7 +356,7 @@ export function LabelPickerInline({
       {/* Labels list */}
       <div className="space-y-1">
         {filteredLabels.map((label) => {
-          const isSelected = selectedLabelIds.includes(label.id)
+          const isSelected = selectedIdSet.has(label.id)
           return (
             <button
               key={label.id}

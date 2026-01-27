@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
 import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
 
@@ -65,14 +65,28 @@ export interface UseEmailActionsReturn {
 export function useEmailActions(): UseEmailActionsReturn {
   const messages = useInboxStore((state) => state.messages)
 
+  // Build O(1) lookup maps for messages - prevents O(n) searches per action
+  // Map by both id and conversationId for flexible lookups
+  const messageMap = useMemo(() => {
+    const byId = new Map<string, UnifiedMessage>()
+    const byConversationId = new Map<string, UnifiedMessage>()
+    for (const msg of messages) {
+      byId.set(msg.id, msg)
+      if (msg.conversationId) {
+        byConversationId.set(msg.conversationId, msg)
+      }
+    }
+    return { byId, byConversationId }
+  }, [messages])
+
   /**
-   * Find a message by conversation ID or message ID
+   * Find a message by conversation ID or message ID - O(1) lookup
    */
   const findMessage = useCallback(
     (id: string): UnifiedMessage | undefined => {
-      return messages.find((m) => m.conversationId === id || m.id === id)
+      return messageMap.byId.get(id) || messageMap.byConversationId.get(id)
     },
-    [messages]
+    [messageMap]
   )
 
   /**

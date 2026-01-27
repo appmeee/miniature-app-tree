@@ -19,6 +19,7 @@ export interface MatrixClientOptions {
   matrixUserId: string;
   deviceId: string;
   pendingRecoveryKeyRef: React.MutableRefObject<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>;
+  onDeviceReset?: (newCredentials: { accessToken: string; deviceId: string }) => void;
 }
 
 export interface UseMatrixClientReturn {
@@ -243,13 +244,180 @@ export function useMatrixClient(): UseMatrixClientReturn {
   }, [getClientType, setClientDeviceId]);
 
   /**
+   * Check if device needs reset (user cleared IndexedDB but server still has OTKs)
+   *
+   * Checks the Rust crypto store (matrix-js-sdk::matrix-sdk-crypto) which contains
+   * the actual E2E encryption keys. If this store is empty/missing but the device
+   * has been used before (marker in localStorage), we need to reset the device.
+   */
+  const needsDeviceReset = useCallback(async (deviceId: string): Promise<boolean> => {
+    const markerKey = `crypto_initialized_${deviceId}`;
+    const hasMarker = localStorage.getItem(markerKey) === 'true';
+
+    // The Rust crypto store used by matrix-js-sdk
+    const rustCryptoStoreName = 'matrix-js-sdk::matrix-sdk-crypto';
+
+    return new Promise((resolve) => {
+      const request = indexedDB.open(rustCryptoStoreName);
+
+      request.onerror = () => {
+        if (hasMarker) {
+          console.log(`[Matrix] Crypto store inaccessible but marker exists - need device reset`);
+          resolve(true);
+        } else {
+          console.log(`[Matrix] Crypto store inaccessible, no marker - fresh setup`);
+          resolve(false);
+        }
+      };
+
+      request.onsuccess = () => {
+        const db = request.result;
+        const hasStores = db.objectStoreNames.length > 0;
+        db.close();
+
+        if (!hasStores && hasMarker) {
+          console.log(`[Matrix] Crypto store empty but marker exists - IndexedDB was cleared, need reset`);
+          resolve(true);
+        } else if (!hasStores) {
+          console.log(`[Matrix] Crypto store empty, no marker - fresh user setup`);
+          resolve(false);
+        } else {
+          console.log(`[Matrix] Crypto store has data - normal initialization`);
+          resolve(false);
+        }
+      };
+
+      request.onupgradeneeded = (event) => {
+        // Abort to prevent creating an empty phantom database
+        const transaction = (event.target as IDBOpenDBRequest).transaction;
+        if (transaction) {
+          transaction.abort();
+        }
+
+        if (hasMarker) {
+          console.log(`[Matrix] Crypto store being created but marker exists - need reset`);
+          resolve(true);
+        } else {
+          console.log(`[Matrix] New crypto store, no marker - fresh setup`);
+          resolve(false);
+        }
+      };
+    });
+  }, []);
+
+  /**
+   * Mark crypto as successfully initialized for this device
+   * Called after initRustCrypto() succeeds
+   */
+  const markCryptoInitialized = useCallback((deviceId: string): void => {
+    const markerKey = `crypto_initialized_${deviceId}`;
+    localStorage.setItem(markerKey, 'true');
+    console.log(`[Matrix] Marked crypto initialized for device: ${deviceId}`);
+  }, []);
+
+  /**
+   * Reset device on server - clears OTKs while keeping same device ID
+   * Returns result with success flag and error details for proper handling
+   */
+  const resetDeviceOnServer = useCallback(async (): Promise<{
+    success: true;
+    accessToken: string;
+    deviceId: string;
+  } | {
+    success: false;
+    error: string;
+    canRetry: boolean;
+  }> => {
+    const clientType = getClientType();
+    console.log(`[Matrix] Resetting ${clientType} device on server to clear OTKs...`);
+
+    try {
+      const response = await fetch(
+        `/api/matrix/account?clientType=${clientType}&resetDevice=true`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error(`[Matrix] Device reset failed:`, error);
+        return {
+          success: false,
+          error: error.error || error.errorMessage || `HTTP ${response.status}`,
+          canRetry: response.status >= 500 || response.status === 429,
+        };
+      }
+
+      const data = await response.json();
+      console.log(`[Matrix] Device reset successful: ${data.deviceId}`);
+      return {
+        success: true,
+        accessToken: data.accessToken,
+        deviceId: data.deviceId,
+      };
+    } catch (err) {
+      console.error(`[Matrix] Device reset request failed:`, err);
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Network error',
+        canRetry: true,
+      };
+    }
+  }, [getClientType]);
+
+  /**
    * Create a Matrix client with IndexedDB stores
    */
   const createMatrixClient = useCallback(async (options: MatrixClientOptions) => {
-    const { accessToken, matrixUserId, deviceId, pendingRecoveryKeyRef } = options;
+    let { accessToken, matrixUserId, deviceId, pendingRecoveryKeyRef, onDeviceReset } = options;
     const sdk = await loadSdk();
 
     console.log(`[Matrix] Creating client for device: ${deviceId}`);
+
+    // PRE-FLIGHT CHECK: Detect if user cleared IndexedDB but server still has OTKs
+    // This causes OTK conflict errors - the SDK generates new keys with same
+    // sequential IDs but different values, and the server rejects them.
+    const shouldReset = await needsDeviceReset(deviceId);
+
+    if (shouldReset) {
+      console.log(`[Matrix] IndexedDB cleared - resetting device on server to clear OTKs...`);
+
+      // Use UNIFIED cooldown for any device change (reset or new device creation)
+      // This prevents the scenario where pre-flight cooldown leads to reactive new device
+      const deviceChangeCooldownKey = 'matrix_last_device_change';
+      const lastChange = localStorage.getItem(deviceChangeCooldownKey);
+      const now = Date.now();
+
+      if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+        // Cooldown active - skip reset and let normal init proceed
+        // If there's still an OTK conflict, the reactive handler will also be blocked
+        console.warn(`[Matrix] Device change cooldown active, skipping pre-flight reset (last change ${Math.round((now - parseInt(lastChange, 10)) / 1000)}s ago)`);
+      } else {
+        // No cooldown - proceed with device reset
+        localStorage.setItem(deviceChangeCooldownKey, String(now));
+
+        const resetResult = await resetDeviceOnServer();
+
+        if (resetResult.success) {
+          console.log(`[Matrix] Device reset successful, using new credentials`);
+          accessToken = resetResult.accessToken;
+          // deviceId stays the same (that's the point of reset vs forceNew)
+
+          // Notify caller about the credential change
+          if (onDeviceReset) {
+            onDeviceReset({ accessToken: resetResult.accessToken, deviceId: resetResult.deviceId });
+          }
+        } else {
+          // Device reset failed - this will cause OTK conflicts, so we must fail clearly
+          const errorMsg = `Device reset required but failed: ${resetResult.error}. ` +
+            `Please ${resetResult.canRetry ? 'try again or ' : ''}clear your browser data and sign in again.`;
+          console.error(`[Matrix] ${errorMsg}`);
+          throw new Error(errorMsg);
+        }
+      }
+    }
 
     const syncStoreName = `${SYNC_STORE_NAME}-${deviceId}`;
     const cryptoStoreName = `${CRYPTO_STORE_NAME}-${deviceId}`;
@@ -320,8 +488,12 @@ export function useMatrixClient(): UseMatrixClientReturn {
     console.log('[Matrix] Initializing Rust crypto for E2E encryption...');
     await matrixClient.initRustCrypto({ storagePassword });
 
+    // Mark crypto as successfully initialized
+    // This is used to detect if IndexedDB is cleared later
+    markCryptoInitialized(deviceId);
+
     return { client: matrixClient as MatrixClient, indexedDBStore };
-  }, [loadSdk]);
+  }, [loadSdk, needsDeviceReset, resetDeviceOnServer, markCryptoInitialized]);
 
   return {
     loadSdk,

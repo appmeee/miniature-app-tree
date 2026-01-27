@@ -1,8 +1,9 @@
 import type { BridgeType } from '@/lib/matrix/client';
 import type { BridgeStatus } from '@/lib/matrix/bridges';
+import type { BridgeCapabilities } from '@/lib/integrations/types';
 
 // Re-export for convenience
-export type { BridgeType, BridgeStatus };
+export type { BridgeType, BridgeStatus, BridgeCapabilities };
 
 // Define types for the Matrix client (avoid importing sdk at module level)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -218,6 +219,8 @@ export interface MatrixMessageActionsContextValue {
 // Single bridge context (for individual bridge providers)
 export interface BridgeContextValue {
   status: BridgeStatus | null;
+  /** Bridge capabilities (features supported by this bridge) */
+  capabilities: BridgeCapabilities;
   sendCommand: (command: string) => Promise<string>;
   refreshStatus: () => Promise<void>;
   setConnected: (connected: boolean, username?: string) => void;
@@ -297,6 +300,8 @@ export interface MatrixBridgesContextValue {
   disconnectBridge: (bridge: BridgeType) => Promise<boolean>;
   createBridgeDM: (bridge: BridgeType) => Promise<string>;
   recreateBridgeRoom: (bridge: BridgeType) => Promise<string>;
+  /** Get capabilities for a specific bridge type */
+  getBridgeCapabilities: (bridge: BridgeType) => BridgeCapabilities;
   // Get Discord guilds and channels from Matrix room state (fast, no bridge commands)
   getDiscordGuilds: () => DiscordGuildInfo[];
   // Fetch all available Discord guilds via bridge command (includes unbridged)

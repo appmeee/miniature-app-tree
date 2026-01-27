@@ -289,15 +289,15 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       const members = room.getJoinedMembers?.() || []
       const memberIds = members.map((m: any) => m.userId?.toLowerCase() || '')
 
+      // Single-pass O(n) channel type detection instead of O(n²) from multiple .some() calls
       let channelType = 'matrix'
-      if (memberIds.some((id: string) => id.includes('discord'))) {
-        channelType = 'discord'
-      } else if (memberIds.some((id: string) => id.includes('slack'))) {
-        channelType = 'slack'
-      } else if (memberIds.some((id: string) => id.includes('whatsapp'))) {
-        channelType = 'whatsapp'
-      } else if (memberIds.some((id: string) => id.includes('imessage'))) {
-        channelType = 'imessage'
+      const channelKeywords = ['discord', 'slack', 'whatsapp', 'imessage'] as const
+      for (const id of memberIds) {
+        const matchedChannel = channelKeywords.find(keyword => id.includes(keyword))
+        if (matchedChannel) {
+          channelType = matchedChannel
+          break
+        }
       }
 
       // Get room name - try to use other member's name for DMs

@@ -36,48 +36,83 @@ export class SlackSyncService {
       throw new Error('Slack channel not found');
     }
 
-    let syncedCount = 0;
+    if (slackChannels.length === 0) {
+      return 0;
+    }
+
+    // Batch optimization: Query all existing conversations in one call
+    const externalIds = slackChannels.map((c) => c.id);
+    const existingConversations = await prisma.conversation.findMany({
+      where: {
+        channelId: channel.id,
+        externalId: { in: externalIds },
+      },
+      select: { id: true, externalId: true },
+    });
+
+    const existingByExternalId = new Map(
+      existingConversations.map((c) => [c.externalId, c.id])
+    );
+
+    // Separate into creates and updates
+    const toCreate: Array<{
+      userId: string;
+      channelId: string;
+      externalId: string;
+      title: string;
+      metadata: object;
+    }> = [];
+
+    const toUpdate: Array<{
+      id: string;
+      title: string;
+      metadata: object;
+    }> = [];
 
     for (const slackChannel of slackChannels) {
-      try {
-        // Create or update conversation
-        await prisma.conversation.upsert({
-          where: {
-            channelId_externalId: {
-              channelId: channel.id,
-              externalId: slackChannel.id,
-            },
-          },
-          update: {
-            title: this.getChannelName(slackChannel),
-            metadata: {
-              is_private: slackChannel.is_private,
-              is_im: slackChannel.is_im,
-              is_mpim: slackChannel.is_mpim,
-              members: slackChannel.members,
-            },
-          },
-          create: {
-            userId: this.userId,
-            channelId: channel.id,
-            externalId: slackChannel.id,
-            title: this.getChannelName(slackChannel),
-            metadata: {
-              is_private: slackChannel.is_private,
-              is_im: slackChannel.is_im,
-              is_mpim: slackChannel.is_mpim,
-              members: slackChannel.members,
-            },
-          },
-        });
+      const conversationData = {
+        title: this.getChannelName(slackChannel),
+        metadata: {
+          is_private: slackChannel.is_private,
+          is_im: slackChannel.is_im,
+          is_mpim: slackChannel.is_mpim,
+          members: slackChannel.members,
+        },
+      };
 
-        syncedCount++;
-      } catch (error) {
-        console.error(`Error syncing Slack channel ${slackChannel.id}:`, error);
+      const existingId = existingByExternalId.get(slackChannel.id);
+      if (existingId) {
+        toUpdate.push({ id: existingId, ...conversationData });
+      } else {
+        toCreate.push({
+          userId: this.userId,
+          channelId: channel.id,
+          externalId: slackChannel.id,
+          ...conversationData,
+        });
       }
     }
 
-    return syncedCount;
+    // Execute batch operations in a transaction
+    await prisma.$transaction(async (tx) => {
+      // Batch create new conversations
+      if (toCreate.length > 0) {
+        await tx.conversation.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        });
+      }
+
+      // Updates must be individual (Prisma limitation)
+      for (const update of toUpdate) {
+        await tx.conversation.update({
+          where: { id: update.id },
+          data: { title: update.title, metadata: update.metadata },
+        });
+      }
+    });
+
+    return slackChannels.length;
   }
 
   private getChannelName(channel: SlackChannel): string {
@@ -113,10 +148,10 @@ export class SlackSyncService {
         },
       });
 
-      // Sync messages for each conversation
+      // Collect all messages to batch save (per conversation for manageable batch sizes)
       for (const conversation of conversations) {
         try {
-          const options: any = {
+          const options: { limit: number; oldest?: string } = {
             limit: 100,
           };
 
@@ -126,32 +161,47 @@ export class SlackSyncService {
 
           const messages = await this.client.getMessages(conversation.externalId, options);
 
-          for (const slackMessage of messages) {
-            try {
-              await this.saveMessage(slackMessage, conversation.channelId, conversation.id);
-              result.synced++;
+          // Collect all messages (main + thread) for this conversation
+          const messagesToSave: Array<{
+            slackMessage: SlackMessage;
+            channelId: string;
+            conversationId: string;
+          }> = [];
 
-              // If it's a thread parent, sync thread messages too
-              if (slackMessage.threadTimestamp && slackMessage.timestamp === slackMessage.threadTimestamp) {
+          for (const slackMessage of messages) {
+            messagesToSave.push({
+              slackMessage,
+              channelId: conversation.channelId,
+              conversationId: conversation.id,
+            });
+
+            // If it's a thread parent, collect thread messages too
+            if (slackMessage.threadTimestamp && slackMessage.timestamp === slackMessage.threadTimestamp) {
+              try {
                 const threadMessages = await this.client.getThreadMessages(
                   slackMessage.channelId,
                   slackMessage.threadTimestamp
                 );
 
-                for (const threadMsg of threadMessages.slice(1)) { // Skip parent
-                  try {
-                    await this.saveMessage(threadMsg, conversation.channelId, conversation.id);
-                    result.synced++;
-                  } catch (error) {
-                    console.error(`Error saving thread message:`, error);
-                    result.errors++;
-                  }
+                // Add thread replies (skip parent which is already in main messages)
+                for (const threadMsg of threadMessages.slice(1)) {
+                  messagesToSave.push({
+                    slackMessage: threadMsg,
+                    channelId: conversation.channelId,
+                    conversationId: conversation.id,
+                  });
                 }
+              } catch (threadError) {
+                console.error(`Error fetching thread messages:`, threadError);
               }
-            } catch (error) {
-              console.error(`Error saving Slack message ${slackMessage.id}:`, error);
-              result.errors++;
             }
+          }
+
+          // Batch save all messages for this conversation
+          if (messagesToSave.length > 0) {
+            const saveResult = await this.batchSaveMessages(messagesToSave);
+            result.synced += saveResult.synced;
+            result.errors += saveResult.errors;
           }
 
           // Update conversation last message time
@@ -167,9 +217,10 @@ export class SlackSyncService {
               },
             });
           }
-        } catch (error: any) {
+        } catch (error: unknown) {
           // Handle "not_in_channel" errors gracefully
-          if (error?.data?.error === 'not_in_channel') {
+          const slackError = error as { data?: { error?: string } };
+          if (slackError?.data?.error === 'not_in_channel') {
             console.log(`Bot not in channel ${conversation.externalId} (${conversation.title}). Skipping...`);
             // Optionally mark conversation as inaccessible
             await prisma.conversation.update({
@@ -208,79 +259,179 @@ export class SlackSyncService {
     return result;
   }
 
-  private async saveMessage(
-    slackMessage: SlackMessage,
-    channelId: string,
-    conversationId: string
-  ): Promise<void> {
-    // Process message text to replace user mentions with names
-    let processedText = slackMessage.text;
+  /**
+   * Batch save messages to avoid N+1 queries
+   * Was: 2 queries per message (findFirst + update/create)
+   * Now: 1 batch query + 1 transaction for all messages
+   */
+  private async batchSaveMessages(
+    messages: Array<{
+      slackMessage: SlackMessage;
+      channelId: string;
+      conversationId: string;
+    }>
+  ): Promise<{ synced: number; errors: number }> {
+    const result = { synced: 0, errors: 0 };
 
-    // Find all user mentions in the format <@U...>
-    const userMentions = processedText.match(/<@(U[A-Z0-9]+)>/g) || [];
+    if (messages.length === 0) {
+      return result;
+    }
 
-    if (userMentions.length > 0) {
-      // Get user IDs from mentions
-      const userIds = userMentions.map(mention => mention.slice(2, -1));
-
-      // Fetch user info for all mentioned users
-      const userInfo = await this.client.getUsersInfo(userIds);
-
-      // Replace each mention with the user's name
-      for (const mention of userMentions) {
-        const userId = mention.slice(2, -1);
-        const user = userInfo[userId];
-        if (user) {
-          processedText = processedText.replace(
-            mention,
-            `@${user.real_name || user.name}`
-          );
+    try {
+      // Step 1: Collect all user mentions from all messages for batch user lookup
+      const allUserIds = new Set<string>();
+      for (const { slackMessage } of messages) {
+        const userMentions = slackMessage.text.match(/<@(U[A-Z0-9]+)>/g) || [];
+        for (const mention of userMentions) {
+          allUserIds.add(mention.slice(2, -1));
         }
       }
-    }
-    // Check if message already exists
-    const existingMessage = await prisma.message.findFirst({
-      where: {
-        channelId,
-        externalId: slackMessage.id,
-      },
-    });
 
-    const messageData = {
-      from: `${slackMessage.userName} (${slackMessage.userId})`,
-      content: processedText,
-      direction: MessageDirection.INBOUND,
-      isRead: false,
-      platformIsRead: true,
-      sentAt: slackMessage.date,
-      metadata: {
-        userId: slackMessage.userId,
-        userName: slackMessage.userName,
-        timestamp: slackMessage.timestamp,
-        threadTimestamp: slackMessage.threadTimestamp,
-        attachments: slackMessage.attachments,
-        reactions: slackMessage.reactions,
-      },
-    };
+      // Batch fetch user info for all mentions
+      const userInfo =
+        allUserIds.size > 0
+          ? await this.client.getUsersInfo(Array.from(allUserIds))
+          : {};
 
-    if (existingMessage) {
-      // Update existing message
-      await prisma.message.update({
-        where: { id: existingMessage.id },
-        data: messageData,
-      });
-    } else {
-      // Create new message
-      await prisma.message.create({
-        data: {
-          userId: this.userId,
+      // Step 2: Process all messages and collect external IDs
+      const processedMessages: Array<{
+        slackMessage: SlackMessage;
+        channelId: string;
+        conversationId: string;
+        processedText: string;
+      }> = [];
+
+      for (const { slackMessage, channelId, conversationId } of messages) {
+        let processedText = slackMessage.text;
+
+        // Replace user mentions with names
+        const userMentions = processedText.match(/<@(U[A-Z0-9]+)>/g) || [];
+        for (const mention of userMentions) {
+          const userId = mention.slice(2, -1);
+          const user = userInfo[userId];
+          if (user) {
+            processedText = processedText.replace(
+              mention,
+              `@${user.real_name || user.name}`
+            );
+          }
+        }
+
+        processedMessages.push({
+          slackMessage,
           channelId,
           conversationId,
-          externalId: slackMessage.id,
-          ...messageData,
+          processedText,
+        });
+      }
+
+      // Step 3: Batch query for existing messages
+      const externalIds = processedMessages.map((m) => m.slackMessage.id);
+      const channelIds = [...new Set(processedMessages.map((m) => m.channelId))];
+
+      const existingMessages = await prisma.message.findMany({
+        where: {
+          channelId: { in: channelIds },
+          externalId: { in: externalIds },
         },
+        select: { id: true, externalId: true, channelId: true },
       });
+
+      // Create lookup map: channelId-externalId -> id
+      const existingMap = new Map(
+        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id])
+      );
+
+      // Step 4: Separate into creates and updates
+      const toCreate: Array<{
+        userId: string;
+        channelId: string;
+        conversationId: string;
+        externalId: string;
+        from: string;
+        content: string;
+        direction: MessageDirection;
+        isRead: boolean;
+        platformIsRead: boolean;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      const toUpdate: Array<{
+        id: string;
+        from: string;
+        content: string;
+        direction: MessageDirection;
+        isRead: boolean;
+        platformIsRead: boolean;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      for (const { slackMessage, channelId, conversationId, processedText } of processedMessages) {
+        const messageData = {
+          from: `${slackMessage.userName} (${slackMessage.userId})`,
+          content: processedText,
+          direction: MessageDirection.INBOUND,
+          isRead: false,
+          platformIsRead: true,
+          sentAt: slackMessage.date,
+          metadata: {
+            userId: slackMessage.userId,
+            userName: slackMessage.userName,
+            timestamp: slackMessage.timestamp,
+            threadTimestamp: slackMessage.threadTimestamp,
+            attachments: slackMessage.attachments,
+            reactions: slackMessage.reactions,
+          },
+        };
+
+        const existingId = existingMap.get(`${channelId}-${slackMessage.id}`);
+        if (existingId) {
+          toUpdate.push({ id: existingId, ...messageData });
+        } else {
+          toCreate.push({
+            userId: this.userId,
+            channelId,
+            conversationId,
+            externalId: slackMessage.id,
+            ...messageData,
+          });
+        }
+      }
+
+      // Step 5: Execute batch operations in a transaction
+      await prisma.$transaction(async (tx) => {
+        if (toCreate.length > 0) {
+          await tx.message.createMany({
+            data: toCreate,
+            skipDuplicates: true,
+          });
+        }
+
+        for (const update of toUpdate) {
+          await tx.message.update({
+            where: { id: update.id },
+            data: {
+              from: update.from,
+              content: update.content,
+              direction: update.direction,
+              isRead: update.isRead,
+              platformIsRead: update.platformIsRead,
+              sentAt: update.sentAt,
+              metadata: update.metadata,
+            },
+          });
+        }
+      });
+
+      result.synced = processedMessages.length;
+    } catch (error) {
+      console.error('Error batch saving messages:', error);
+      result.errors = messages.length;
     }
+
+    return result;
   }
 
   async startRealtimeSync(): Promise<void> {

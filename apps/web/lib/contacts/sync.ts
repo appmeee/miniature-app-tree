@@ -6,7 +6,7 @@
  */
 
 import { prisma } from '@/lib/db/prisma'
-import { ChannelType } from '@prisma/client'
+import { ChannelType, Prisma } from '@prisma/client'
 import { SlackClient } from '@/lib/integrations/slack/client'
 import { z } from 'zod'
 
@@ -108,18 +108,14 @@ export async function syncContactsFromPlatform(
     // Merge and deduplicate
     const merged = mergeContacts(contacts)
 
-    // Save to database
-    for (const contact of merged) {
-      try {
-        const saveResult = await saveContact(userId, contact)
-        if (saveResult === 'created') result.created++
-        else if (saveResult === 'updated') result.updated++
-        else result.skipped++
-      } catch (error) {
-        console.error(`Failed to save contact:`, error)
-        result.errors++
-      }
-    }
+    // Save contacts using batched operations to avoid N+1
+    // Was: 2-3 queries per contact (findUnique + findFirst + upsert)
+    // Now: 2 batch queries + 1 transaction
+    const saveResults = await batchSaveContacts(userId, merged)
+    result.created = saveResults.created
+    result.updated = saveResults.updated
+    result.skipped = saveResults.skipped
+    result.errors = saveResults.errors
 
     // Update channel last sync timestamp
     await prisma.channel.updateMany({
@@ -687,78 +683,158 @@ function isBridgeAdminRoom(name: string): boolean {
   return false
 }
 
-async function saveContact(
+/**
+ * Batch save contacts to avoid N+1 queries
+ * Was: 2-3 queries per contact (findUnique + findFirst + upsert)
+ * Now: 2 batch queries + 1 transaction for all creates/updates
+ */
+async function batchSaveContacts(
   userId: string,
-  contact: MergedContact
-): Promise<'created' | 'updated' | 'skipped'> {
-  // Skip if no valid name
-  if (!contact.name || contact.name.length < 2) {
-    return 'skipped'
+  contacts: MergedContact[]
+): Promise<{ created: number; updated: number; skipped: number; errors: number }> {
+  const result = { created: 0, updated: 0, skipped: 0, errors: 0 }
+
+  // Filter out invalid contacts first
+  const validContacts = contacts.filter((c) => c.name && c.name.length >= 2)
+  result.skipped = contacts.length - validContacts.length
+
+  if (validContacts.length === 0) {
+    return result
   }
 
-  const metadata = {
-    platforms: Array.from(contact.platforms),
-    phone: contact.phone,
-    lastInteraction: contact.lastInteraction?.toISOString(),
-    autoCreated: true,
-    syncedAt: new Date().toISOString(),
-  }
+  try {
+    // Step 1: Batch fetch existing contacts by email (O(1) lookup per email)
+    const emailsToFind = validContacts
+      .map((c) => c.email)
+      .filter((e): e is string => !!e)
 
-  // Try to find existing contact by email or name
-  let existing = null
-
-  if (contact.email) {
-    existing = await prisma.contact.findUnique({
-      where: {
-        userId_email: {
+    const existingByEmail = new Map<string, { id: string; name: string | null; metadata: unknown; avatarUrl: string | null }>()
+    if (emailsToFind.length > 0) {
+      const emailMatches = await prisma.contact.findMany({
+        where: {
           userId,
+          email: { in: emailsToFind },
+        },
+        select: { id: true, name: true, email: true, metadata: true, avatarUrl: true },
+      })
+      for (const match of emailMatches) {
+        if (match.email) {
+          existingByEmail.set(match.email.toLowerCase(), match)
+        }
+      }
+    }
+
+    // Step 2: Batch fetch existing contacts by name for those not found by email
+    const contactsNeedingNameLookup = validContacts.filter(
+      (c) => !c.email || !existingByEmail.has(c.email.toLowerCase())
+    )
+    const namesToFind = contactsNeedingNameLookup.map((c) => c.name.toLowerCase())
+
+    const existingByName = new Map<string, { id: string; name: string | null; metadata: unknown; avatarUrl: string | null }>()
+    if (namesToFind.length > 0) {
+      // Use raw query for case-insensitive matching in batch
+      const nameMatches = await prisma.contact.findMany({
+        where: {
+          userId,
+          name: { in: namesToFind, mode: 'insensitive' },
+        },
+        select: { id: true, name: true, metadata: true, avatarUrl: true },
+      })
+      for (const match of nameMatches) {
+        if (match.name) {
+          existingByName.set(match.name.toLowerCase(), match)
+        }
+      }
+    }
+
+    // Step 3: Categorize contacts into creates and updates
+    const toCreate: Array<Prisma.ContactCreateManyInput> = []
+
+    const toUpdate: Array<{
+      id: string
+      name: string
+      avatarUrl: string | null
+      metadata: Prisma.InputJsonValue
+    }> = []
+
+    for (const contact of validContacts) {
+      const metadata = {
+        platforms: Array.from(contact.platforms),
+        phone: contact.phone,
+        lastInteraction: contact.lastInteraction?.toISOString(),
+        autoCreated: true,
+        syncedAt: new Date().toISOString(),
+      }
+
+      // Check if exists by email first
+      let existing = contact.email
+        ? existingByEmail.get(contact.email.toLowerCase())
+        : undefined
+
+      // Then check by name
+      if (!existing) {
+        existing = existingByName.get(contact.name.toLowerCase())
+      }
+
+      if (existing) {
+        // Merge platforms and prepare update
+        const existingMeta = (existing.metadata as Record<string, unknown>) || {}
+        const existingPlatforms = new Set<string>((existingMeta.platforms as string[]) || [])
+        contact.platforms.forEach((p) => existingPlatforms.add(p))
+
+        toUpdate.push({
+          id: existing.id,
+          name: contact.name.length > (existing.name?.length || 0) ? contact.name : existing.name!,
+          avatarUrl: contact.avatar || existing.avatarUrl,
+          metadata: {
+            ...existingMeta,
+            platforms: Array.from(existingPlatforms),
+            lastSyncedAt: new Date().toISOString(),
+          } as Prisma.InputJsonValue,
+        })
+      } else {
+        toCreate.push({
+          userId,
+          name: contact.name,
           email: contact.email,
-        },
-      },
+          avatarUrl: contact.avatar,
+          metadata: metadata as Prisma.InputJsonValue,
+        })
+      }
+    }
+
+    // Step 4: Execute all operations in a transaction
+    await prisma.$transaction(async (tx) => {
+      // Batch create
+      if (toCreate.length > 0) {
+        await tx.contact.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        })
+      }
+
+      // Updates must be done individually (Prisma doesn't support batch update with different values)
+      // But we're still saving the 2 lookup queries per contact
+      for (const update of toUpdate) {
+        await tx.contact.update({
+          where: { id: update.id },
+          data: {
+            name: update.name,
+            avatarUrl: update.avatarUrl,
+            metadata: update.metadata,
+          },
+        })
+      }
     })
+
+    result.created = toCreate.length
+    result.updated = toUpdate.length
+  } catch (error) {
+    console.error('Failed to batch save contacts:', error)
+    result.errors = validContacts.length
   }
 
-  if (!existing) {
-    existing = await prisma.contact.findFirst({
-      where: {
-        userId,
-        name: { equals: contact.name, mode: 'insensitive' },
-      },
-    })
-  }
-
-  if (existing) {
-    // Merge platforms and update
-    const existingMeta = (existing.metadata as Record<string, unknown>) || {}
-    const existingPlatforms = new Set<string>((existingMeta.platforms as string[]) || [])
-    contact.platforms.forEach((p) => existingPlatforms.add(p))
-
-    await prisma.contact.update({
-      where: { id: existing.id },
-      data: {
-        name: contact.name.length > (existing.name?.length || 0) ? contact.name : existing.name,
-        avatarUrl: contact.avatar || existing.avatarUrl,
-        metadata: {
-          ...existingMeta,
-          platforms: Array.from(existingPlatforms),
-          lastSyncedAt: new Date().toISOString(),
-        },
-      },
-    })
-    return 'updated'
-  }
-
-  // Create new contact
-  await prisma.contact.create({
-    data: {
-      userId,
-      name: contact.name,
-      email: contact.email,
-      avatarUrl: contact.avatar,
-      metadata,
-    },
-  })
-  return 'created'
+  return result
 }
 
 function parseEmailAddress(from: string): { name: string | null; email: string } {

@@ -926,6 +926,16 @@ export const Inbox = React.memo(function Inbox({
       })
   }, [messages, matrixMessages])
 
+  // Build O(1) lookup map for messages - prevents O(n) searches in callbacks
+  // Used by toggleStar, toggleArchive, and other message operations
+  const messageMap = useMemo(() => {
+    const map = new Map<string, UnifiedMessage>()
+    for (const msg of allMessages) {
+      map.set(msg.id, msg)
+    }
+    return map
+  }, [allMessages])
+
   // Update channel counts when messages change (including Matrix messages)
   useEffect(() => {
     if (onChannelCountsChange && allMessages.length > 0) {
@@ -1122,8 +1132,8 @@ export const Inbox = React.memo(function Inbox({
   // Toggle star
   const toggleStar = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
-    // Search in allMessages (includes both database and Matrix SDK messages)
-    const message = allMessages.find(m => m.id === messageId)
+    // O(1) lookup using messageMap (includes both database and Matrix SDK messages)
+    const message = messageMap.get(messageId)
     const newStarred = !message?.isStarred
 
     // Optimistic update
@@ -1154,13 +1164,13 @@ export const Inbox = React.memo(function Inbox({
       updateMessage(messageId, { isStarred: !newStarred })
       toast.error(t('inbox.starError'))
     }
-  }, [allMessages, updateMessage, t])
+  }, [messageMap, updateMessage, t])
 
   // Toggle archive
   const toggleArchive = useCallback(async (messageId: string, e: React.MouseEvent | React.KeyboardEvent) => {
     e.stopPropagation()
-    // Search in allMessages (includes both database and Matrix SDK messages)
-    const message = allMessages.find(m => m.id === messageId)
+    // O(1) lookup using messageMap (includes both database and Matrix SDK messages)
+    const message = messageMap.get(messageId)
     const newArchived = !message?.isArchived
 
     // Optimistic update
@@ -1191,7 +1201,7 @@ export const Inbox = React.memo(function Inbox({
       updateMessage(messageId, { isArchived: !newArchived })
       toast.error(t('inbox.archiveError'))
     }
-  }, [allMessages, updateMessage, t])
+  }, [messageMap, updateMessage, t])
 
   // Mark as read
   const markAsRead = useCallback((messageId: string, platform?: string) => {
