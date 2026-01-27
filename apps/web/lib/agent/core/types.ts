@@ -86,6 +86,9 @@ export interface AgentContext {
     categories?: string[];
     tags?: string[];
   };
+
+  // Cross-platform context for unified relationship awareness
+  crossPlatform?: CrossPlatformContext;
 }
 
 /**
@@ -98,6 +101,48 @@ export interface ConversationMessage {
   senderName?: string;
   isFromUser: boolean;
   timestamp: Date;
+}
+
+/**
+ * Cross-platform context for unified relationship awareness
+ * Aggregates contact info and conversations across all platforms
+ */
+export interface CrossPlatformContext {
+  contact: {
+    id: string;
+    name: string;
+    email?: string;
+    phone?: string;
+    platforms: ChannelType[];
+  };
+
+  relatedConversations: CrossPlatformConversation[];
+
+  relationshipSignals: RelationshipSignals;
+}
+
+/**
+ * Conversation from another platform with the same contact
+ */
+export interface CrossPlatformConversation {
+  id: string;
+  platform: ChannelType;
+  title?: string;
+  lastMessageAt: Date;
+  messageCount: number;
+  recentMessages: ConversationMessage[];
+}
+
+/**
+ * Aggregated signals about the relationship with this contact
+ */
+export interface RelationshipSignals {
+  totalInteractions: number;
+  lastInteraction?: Date;
+  primaryPlatform?: ChannelType;
+  averageResponseTime?: number;
+  pendingCommitments?: string[];
+  recentTopics?: string[];
 }
 
 /**
