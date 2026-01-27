@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { CuteClockIcon, CuteCheckIcon, CuteChevronRightIcon } from '@/components/icons/cute-icons';
 import { cn } from '@/lib/utils';
@@ -52,13 +52,13 @@ export function DisappearingMessagesSettings({
   const isSupported = isDisappearingSupported(roomId);
   const unsupportedReason = getUnsupportedReason(roomId);
 
-  // Build timer options with translations
-  const DISAPPEARING_TIMERS = [
+  // Build timer options with translations (memoized to avoid array recreation on every render)
+  const DISAPPEARING_TIMERS = useMemo(() => [
     { key: 'off' as const, label: t('conversation.disappearingMessages.off'), value: null, description: t('conversation.disappearingMessages.descriptionOff') },
     { key: '24hours' as const, label: t('conversation.disappearingMessages.24hours'), value: 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description24hours') },
     { key: '7days' as const, label: t('conversation.disappearingMessages.7days'), value: 7 * 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description7days') },
     { key: '90days' as const, label: t('conversation.disappearingMessages.90days'), value: 90 * 24 * 60 * 60 * 1000, description: t('conversation.disappearingMessages.description90days') },
-  ];
+  ], [t]);
 
   const handleSelectTimer = useCallback(async (value: number | null) => {
     if (!isConnected) {

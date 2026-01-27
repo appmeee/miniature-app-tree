@@ -32,6 +32,25 @@ export const BRIDGE_BOTS = {
 
 export type BridgeType = keyof typeof BRIDGE_BOTS;
 
+// Cache for DM room lookups: Map<clientUserId, Map<targetUserId, roomId>>
+// Using clientUserId as outer key to support multiple Matrix clients
+const dmRoomCache = new Map<string, Map<string, string>>();
+
+// Get or create the DM cache for a specific client
+function getDMCacheForClient(clientUserId: string): Map<string, string> {
+  let cache = dmRoomCache.get(clientUserId);
+  if (!cache) {
+    cache = new Map<string, string>();
+    dmRoomCache.set(clientUserId, cache);
+  }
+  return cache;
+}
+
+// Clear DM cache for a client (useful when client reconnects or rooms change)
+export function clearDMCache(clientUserId: string): void {
+  dmRoomCache.delete(clientUserId);
+}
+
 // Login to Matrix homeserver
 export async function matrixLogin(
   username: string,
@@ -106,21 +125,52 @@ export async function getOrCreateDMRoom(
   client: any, // MatrixClient
   targetUserId: string
 ): Promise<string> {
-  // Check for existing DM in client rooms
+  const clientUserId = client.getUserId();
+  const cache = getDMCacheForClient(clientUserId);
+
+  // Check cache first
+  const cachedRoomId = cache.get(targetUserId);
+  if (cachedRoomId) {
+    // Verify room still exists
+    try {
+      const room = client.getRoom(cachedRoomId);
+      if (room) {
+        return cachedRoomId;
+      }
+    } catch {
+      // Room no longer exists, remove from cache
+    }
+    cache.delete(targetUserId);
+  }
+
+  // Build index of all DM rooms (joined and invited)
   const existingRooms = client.getRooms();
   for (const room of existingRooms) {
+    // Check joined members for 2-person DMs
     const members = room.getJoinedMembers();
-    if (members.length === 2 && members.some((m: any) => m.userId === targetUserId)) {
-      return room.roomId;
+    if (members.length === 2) {
+      const otherMember = members.find((m: any) => m.userId !== clientUserId);
+      if (otherMember) {
+        cache.set(otherMember.userId, room.roomId);
+      }
+    }
+
+    // Also index rooms with invited members (not yet joined)
+    const invited = room.getMembersWithMembership('invite');
+    for (const invitedMember of invited) {
+      if (invitedMember.userId !== clientUserId) {
+        // Only cache if not already present (prefer joined rooms)
+        if (!cache.has(invitedMember.userId)) {
+          cache.set(invitedMember.userId, room.roomId);
+        }
+      }
     }
   }
 
-  // Also check rooms with just invited members (not yet joined)
-  for (const room of existingRooms) {
-    const invited = room.getMembersWithMembership('invite');
-    if (invited.some((m: any) => m.userId === targetUserId)) {
-      return room.roomId;
-    }
+  // Check if target user was found in the index
+  const roomId = cache.get(targetUserId);
+  if (roomId) {
+    return roomId;
   }
 
   // Create new encrypted DM room
@@ -138,6 +188,9 @@ export async function getOrCreateDMRoom(
       },
     ],
   });
+
+  // Cache the newly created room
+  cache.set(targetUserId, result.room_id);
 
   console.log(`[Matrix] Created encrypted DM room ${result.room_id} with ${targetUserId}`);
   return result.room_id;
