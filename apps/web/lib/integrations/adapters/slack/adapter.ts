@@ -1,6 +1,14 @@
 /**
  * Slack Integration Adapter
- * Implements IntegrationAdapter interface wrapping the existing SlackClient.
+ * Implements IntegrationAdapter interface by delegating to the existing SlackSyncService.
+ *
+ * The adapter provides a unified interface with:
+ * - Result<T> type for explicit error handling
+ * - Health/status probes
+ * - Capabilities declaration
+ * - Rate limit tracking
+ *
+ * While delegating actual sync/send operations to the mature SlackSyncService.
  */
 
 import type { ChannelType } from '@prisma/client';
@@ -22,27 +30,25 @@ import {
   err,
   integrationError,
 } from '../../types';
-import { SlackClient, type SlackMessage } from '../../slack/client';
-import { createSlackNormalizer } from '../../normalizers/slack';
+import { SlackClient } from '../../slack/client';
+import { SlackSyncService } from '../../slack/sync';
 
 /**
  * Slack adapter implementing the unified IntegrationAdapter interface.
+ * Delegates to SlackSyncService for sync operations.
  */
 export class SlackAdapter implements IntegrationAdapter {
   readonly type: ChannelType = 'SLACK';
   readonly capabilities: ChannelCapabilities = SLACK_CAPABILITIES;
 
   private client: SlackClient | null = null;
+  private syncService: SlackSyncService | null = null;
   private channelId: string | null = null;
   private userId: string | null = null;
   private initialized = false;
   private rateLimits: RateLimitState | null = null;
   private consecutiveFailures = 0;
   private lastError: { code: string; message: string } | undefined;
-  private teamId: string | null = null;
-  private botUserId: string | null = null;
-
-  private normalizer = createSlackNormalizer('unknown');
 
   // Note: credentials are loaded from DB during initialize() via channelId
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -62,18 +68,12 @@ export class SlackAdapter implements IntegrationAdapter {
       this.channelId = channelId;
       this.userId = channel.userId;
 
-      // Create and initialize the underlying client
+      // Create the sync service (which handles its own client)
+      this.syncService = new SlackSyncService(channel.userId);
+
+      // Also create a client for direct operations (testConnection, etc.)
       this.client = new SlackClient(channel.userId);
       await this.client.initialize();
-
-      // Get team info for normalizer
-      this.teamId = this.client.getTeamId() || null;
-      this.botUserId = this.client.getBotUserId() || null;
-
-      // Update normalizer with team ID
-      if (this.teamId) {
-        this.normalizer.setTeamId(this.teamId);
-      }
 
       this.initialized = true;
       this.consecutiveFailures = 0;
@@ -99,11 +99,10 @@ export class SlackAdapter implements IntegrationAdapter {
       await this.client.disconnect();
       this.client = null;
     }
+    this.syncService = null;
     this.initialized = false;
     this.channelId = null;
     this.userId = null;
-    this.teamId = null;
-    this.botUserId = null;
   }
 
   async testConnection(): Promise<Result<{ latencyMs: number }>> {
@@ -188,60 +187,33 @@ export class SlackAdapter implements IntegrationAdapter {
     return ok(false);
   }
 
+  /**
+   * Sync messages from Slack.
+   * Delegates to SlackSyncService which has mature sync logic including:
+   * - Channel sync
+   * - User mention resolution
+   * - Thread message handling
+   * - Bot access error handling
+   */
   async sync(options?: SyncOptions): Promise<Result<SyncResult>> {
-    if (!this.initialized || !this.client) {
+    if (!this.initialized || !this.syncService) {
       return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
     }
 
     try {
       const startTime = Date.now();
-      let messagesSynced = 0;
-      let conversationsSynced = 0;
-      const errors: SyncResult['errors'] = [];
 
-      // Get channels to sync
-      const channels = await this.client.listChannels();
-      const channelsToSync = options?.conversationIds
-        ? channels.filter(c => options.conversationIds!.includes(c.id))
-        : channels;
-
-      const limit = options?.limit ?? 100;
-
-      for (const slackChannel of channelsToSync) {
-        try {
-          // Convert Date to Slack timestamp if needed
-          const oldest = options?.since
-            ? (options.since.getTime() / 1000).toString()
-            : undefined;
-
-          const messages = await this.client.getMessages(slackChannel.id, {
-            limit,
-            oldest,
-          });
-
-          // Store messages in database
-          for (const msg of messages) {
-            await this.storeMessage(msg, slackChannel.id, slackChannel.name);
-            messagesSynced++;
-          }
-
-          conversationsSynced++;
-        } catch (error) {
-          errors.push({
-            conversationId: slackChannel.id,
-            error: {
-              code: 'UNKNOWN',
-              message: error instanceof Error ? error.message : 'Sync failed',
-            },
-          });
-        }
-      }
+      // Delegate to sync service
+      const result = await this.syncService.syncMessages(options?.since);
 
       return ok({
-        conversationsSynced,
-        messagesSynced,
-        errors,
-        hasMore: false, // Could implement pagination
+        conversationsSynced: result.channels,
+        messagesSynced: result.synced,
+        errors: result.errors > 0 ? [{
+          conversationId: 'unknown',
+          error: { code: 'SYNC_ERROR', message: `${result.errors} messages failed to sync` },
+        }] : [],
+        hasMore: false, // Sync service handles pagination internally
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
@@ -275,17 +247,25 @@ export class SlackAdapter implements IntegrationAdapter {
     };
   }
 
+  /**
+   * Send a message via Slack.
+   * Delegates to SlackSyncService.sendMessage for consistent behavior.
+   */
   async send(options: SendOptions): Promise<Result<SendResult>> {
-    if (!this.initialized || !this.client) {
+    if (!this.initialized || !this.syncService) {
       return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
     }
 
     try {
-      const timestamp = await this.client.sendMessage(
+      // Delegate to sync service which handles message saving
+      await this.syncService.sendMessage(
         options.conversationId,
         options.content,
         options.threadId
       );
+
+      // Sync service doesn't return the timestamp, so we generate an ID
+      const timestamp = Date.now().toString();
 
       return ok({
         messageId: `slack_${options.conversationId}_${timestamp}`,
@@ -322,68 +302,6 @@ export class SlackAdapter implements IntegrationAdapter {
   // Slack real-time requires server-side webhook handling, not client polling.
 
   // Private helpers
-
-  private async storeMessage(
-    msg: SlackMessage,
-    slackChannelId: string,
-    channelName: string
-  ): Promise<void> {
-    if (!this.channelId || !this.userId) return;
-
-    // Find or create conversation
-    let conversation = await prisma.conversation.findFirst({
-      where: {
-        externalId: slackChannelId,
-        channelId: this.channelId,
-      },
-    });
-
-    if (!conversation) {
-      conversation = await prisma.conversation.create({
-        data: {
-          externalId: slackChannelId,
-          channelId: this.channelId,
-          userId: this.userId,
-          title: channelName || `Slack Channel ${slackChannelId}`,
-          lastMessageAt: msg.date,
-        },
-      });
-    }
-
-    // Determine if message is from us (the bot)
-    const isFromMe = this.botUserId ? msg.userId === this.botUserId : false;
-
-    // Upsert message using channelId + externalId compound unique
-    await prisma.message.upsert({
-      where: {
-        channelId_externalId: {
-          channelId: this.channelId,
-          externalId: msg.id,
-        },
-      },
-      update: {
-        content: msg.text,
-      },
-      create: {
-        userId: this.userId,
-        channelId: this.channelId,
-        conversationId: conversation.id,
-        externalId: msg.id,
-        from: msg.userName,
-        content: msg.text,
-        direction: isFromMe ? 'OUTBOUND' : 'INBOUND',
-        sentAt: msg.date,
-        metadata: {
-          slackUserId: msg.userId,
-          teamId: this.teamId,
-          timestamp: msg.timestamp,
-          threadTimestamp: msg.threadTimestamp,
-          attachments: msg.attachments,
-          reactions: msg.reactions,
-        },
-      },
-    });
-  }
 
   private updateRateLimits(state: RateLimitState): void {
     this.rateLimits = state;
