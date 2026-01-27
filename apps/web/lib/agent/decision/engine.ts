@@ -14,6 +14,7 @@ import type {
   AgentEvent,
   AgentDecision,
   AgentCapability,
+  CrossPlatformContext,
 } from '../core/types';
 import {
   evaluateModeRules,
@@ -21,6 +22,70 @@ import {
   evaluatePlatformRules,
   getConfidenceThresholds,
 } from './rules';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CROSS-PLATFORM CONTEXT FORMATTING
+// Format cross-platform context for AI prompt to enable unified decision-making
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Format cross-platform context for AI prompt
+ * This gives the AI visibility into conversations on other platforms
+ */
+function formatCrossPlatformContext(
+  crossPlatform?: CrossPlatformContext
+): string {
+  if (!crossPlatform || crossPlatform.relatedConversations.length === 0) {
+    return '';
+  }
+
+  const lines: string[] = [
+    '',
+    '## Cross-Platform Relationship Context',
+    `Contact: ${crossPlatform.contact.name} (${crossPlatform.contact.platforms.join(', ')})`,
+    `Total interactions: ${crossPlatform.relationshipSignals.totalInteractions}`,
+  ];
+
+  if (crossPlatform.relationshipSignals.primaryPlatform) {
+    lines.push(
+      `Primary platform: ${crossPlatform.relationshipSignals.primaryPlatform}`
+    );
+  }
+
+  if (crossPlatform.relationshipSignals.lastInteraction) {
+    const lastDate = new Date(crossPlatform.relationshipSignals.lastInteraction);
+    lines.push(`Last interaction: ${lastDate.toLocaleDateString()}`);
+  }
+
+  if (crossPlatform.relatedConversations.length > 0) {
+    lines.push('');
+    lines.push('### Recent conversations on other platforms:');
+
+    for (const conv of crossPlatform.relatedConversations) {
+      lines.push(
+        `**${conv.platform}** - ${conv.title || 'Untitled'} (${conv.messageCount} messages)`
+      );
+
+      for (const msg of conv.recentMessages) {
+        const sender = msg.isFromUser ? 'You' : msg.sender;
+        const preview =
+          msg.content.substring(0, 100) +
+          (msg.content.length > 100 ? '...' : '');
+        lines.push(`  - ${sender}: ${preview}`);
+      }
+    }
+  }
+
+  if (crossPlatform.relationshipSignals.pendingCommitments?.length) {
+    lines.push('');
+    lines.push('### Pending commitments:');
+    for (const commitment of crossPlatform.relationshipSignals.pendingCommitments) {
+      lines.push(`  - ${commitment}`);
+    }
+  }
+
+  return lines.join('\n');
+}
 
 interface DecisionEngineOptions {
   // Minimum confidence to propose any action
@@ -539,9 +604,25 @@ export class DecisionEngine {
       parts.push(`Categories: ${context.signals.categories.join(', ')}`);
     }
 
+    // Add cross-platform context summary if available
+    if (context.crossPlatform?.relatedConversations.length) {
+      const cp = context.crossPlatform;
+      parts.push(
+        `Cross-platform: ${cp.relatedConversations.length} related conversations on ${cp.contact.platforms.join(', ')}`
+      );
+    }
+
     parts.push(...actionRules.reasons);
 
     return parts.join(' | ');
+  }
+
+  /**
+   * Get formatted cross-platform context for AI prompt enhancement
+   * This is exposed publicly so capabilities can include it in their prompts
+   */
+  getFormattedCrossPlatformContext(context: AgentContext): string {
+    return formatCrossPlatformContext(context.crossPlatform);
   }
 }
 
