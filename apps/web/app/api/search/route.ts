@@ -39,84 +39,87 @@ export async function GET(request: Request) {
         break
     }
 
-    // Search messages - supports phone numbers, names, and content
     // The query can be a phone number like +1234567890 or 1234567890
     const isPhoneNumber = /^[\d+\-\s()]+$/.test(query.replace(/\s/g, ''))
 
-    const messages = await prisma.message.findMany({
-      where: {
-        conversation: {
+    // Run all three search queries in parallel for better performance
+    const [messages, conversations, contacts] = await Promise.all([
+      // Search messages - supports phone numbers, names, and content
+      prisma.message.findMany({
+        where: {
+          conversation: {
+            channel: {
+              userId: session.user.id,
+              ...(channel !== 'all' && { type: channel.toUpperCase() as any })
+            }
+          },
+          OR: [
+            // Search in message content
+            { content: { contains: query, mode: 'insensitive' } },
+            // Search in sender name/email
+            { from: { contains: query, mode: 'insensitive' } },
+            // Search in conversation title (includes phone numbers)
+            {
+              conversation: {
+                OR: [
+                  { title: { contains: query, mode: 'insensitive' } },
+                  // For phone number search, also check externalId which often contains the number
+                  ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
+                ]
+              }
+            }
+          ],
+          ...(dateFilter && { createdAt: { gte: dateFilter } }),
+          ...(hasAttachment && { attachments: { gt: 0 } })
+        },
+        include: {
+          conversation: {
+            include: {
+              channel: true
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limit
+      }),
+
+      // Search conversations - supports phone numbers in title
+      prisma.conversation.findMany({
+        where: {
           channel: {
             userId: session.user.id,
             ...(channel !== 'all' && { type: channel.toUpperCase() as any })
+          },
+          OR: [
+            { title: { contains: query, mode: 'insensitive' } },
+            // Search by external ID (phone numbers for iMessage)
+            ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
+          ]
+        },
+        include: {
+          channel: true,
+          _count: {
+            select: { messages: true }
           }
         },
-        OR: [
-          // Search in message content
-          { content: { contains: query, mode: 'insensitive' } },
-          // Search in sender name/email
-          { from: { contains: query, mode: 'insensitive' } },
-          // Search in conversation title (includes phone numbers)
-          {
-            conversation: {
-              OR: [
-                { title: { contains: query, mode: 'insensitive' } },
-                // For phone number search, also check externalId which often contains the number
-                ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
-              ]
-            }
-          }
-        ],
-        ...(dateFilter && { createdAt: { gte: dateFilter } }),
-        ...(hasAttachment && { attachments: { gt: 0 } })
-      },
-      include: {
-        conversation: {
-          include: {
-            channel: true
-          }
-        }
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit
-    })
+        orderBy: { updatedAt: 'desc' },
+        take: limit
+      }),
 
-    // Search conversations - supports phone numbers in title
-    const conversations = await prisma.conversation.findMany({
-      where: {
-        channel: {
+      // Search contacts
+      prisma.contact.findMany({
+        where: {
           userId: session.user.id,
-          ...(channel !== 'all' && { type: channel.toUpperCase() as any })
+          OR: [
+            { name: { contains: query, mode: 'insensitive' } },
+            { email: { contains: query, mode: 'insensitive' } }
+            // Note: Phone numbers are stored in metadata JSON, searched via conversations
+          ]
         },
-        OR: [
-          { title: { contains: query, mode: 'insensitive' } },
-          // Search by external ID (phone numbers for iMessage)
-          ...(isPhoneNumber ? [{ externalId: { contains: query.replace(/[\s\-()]/g, ''), mode: 'insensitive' as const } }] : [])
-        ]
-      },
-      include: {
-        channel: true,
-        _count: {
-          select: { messages: true }
-        }
-      },
-      orderBy: { updatedAt: 'desc' },
-      take: limit
-    })
-
-    // Search contacts
-    const contacts = await prisma.contact.findMany({
-      where: {
-        userId: session.user.id,
-        OR: [
-          { name: { contains: query, mode: 'insensitive' } },
-          { email: { contains: query, mode: 'insensitive' } }
-          // Note: Phone numbers are stored in metadata JSON, searched via conversations
-        ]
-      },
-      orderBy: { name: 'asc' },
-      take: limit
-    })
+        orderBy: { name: 'asc' },
+        take: limit
+      })
+    ])
 
     // Transform results for the frontend
     const formattedMessages = messages.map(msg => ({

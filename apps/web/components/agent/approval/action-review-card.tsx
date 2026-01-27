@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -60,10 +60,13 @@ export function ActionReviewCard({
   const [editedContent, setEditedContent] = useState(action.proposedContent ?? '');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const confidencePercent = Math.round(action.confidence * 100);
-  const expiresAt = new Date(action.expiresAt);
-  const timeRemaining = Math.max(0, expiresAt.getTime() - Date.now());
-  const minutesRemaining = Math.floor(timeRemaining / 60000);
+  const { confidencePercent, minutesRemaining } = useMemo(() => {
+    const percent = Math.round(action.confidence * 100);
+    const expiresAt = new Date(action.expiresAt);
+    const timeRemaining = Math.max(0, expiresAt.getTime() - Date.now());
+    const minutes = Math.floor(timeRemaining / 60000);
+    return { confidencePercent: percent, minutesRemaining: minutes };
+  }, [action.confidence, action.expiresAt]);
 
   const handleApprove = async () => {
     setIsProcessing(true);

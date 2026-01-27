@@ -291,16 +291,18 @@ export class OutlookSyncService {
           });
         }
 
-        // Update conversation timestamps
-        for (const [conversationId, data] of conversationsToUpdate) {
-          await tx.conversation.update({
-            where: { id: conversationId },
-            data: {
-              lastMessageAt: data.lastMessageAt,
-              isRead: data.isRead,
-            },
-          });
-        }
+        // Update conversation timestamps in parallel
+        await Promise.all(
+          Array.from(conversationsToUpdate.entries()).map(([conversationId, data]) =>
+            tx.conversation.update({
+              where: { id: conversationId },
+              data: {
+                lastMessageAt: data.lastMessageAt,
+                isRead: data.isRead,
+              },
+            })
+          )
+        );
       });
 
       result.synced = toCreate.length + toUpdate.length;

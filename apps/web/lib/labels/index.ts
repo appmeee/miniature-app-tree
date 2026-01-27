@@ -157,39 +157,26 @@ export async function addLabelToConversation(
   labelId: string,
   userId: string
 ): Promise<ConversationLabel> {
-  // Verify label ownership
-  const label = await prisma.label.findFirst({
-    where: {
-      id: labelId,
-      userId,
-    },
-  })
+  // Verify ownership and check existing in parallel
+  const [label, conversation, existing] = await Promise.all([
+    prisma.label.findFirst({
+      where: { id: labelId, userId },
+    }),
+    prisma.conversation.findFirst({
+      where: { id: conversationId, userId },
+    }),
+    prisma.conversationLabel.findUnique({
+      where: { conversationId_labelId: { conversationId, labelId } },
+    }),
+  ])
 
   if (!label) {
     throw new Error('Label not found')
   }
 
-  // Verify conversation ownership
-  const conversation = await prisma.conversation.findFirst({
-    where: {
-      id: conversationId,
-      userId,
-    },
-  })
-
   if (!conversation) {
     throw new Error('Conversation not found')
   }
-
-  // Check if already applied
-  const existing = await prisma.conversationLabel.findUnique({
-    where: {
-      conversationId_labelId: {
-        conversationId,
-        labelId,
-      },
-    },
-  })
 
   if (existing) {
     return existing
@@ -214,25 +201,19 @@ export async function removeLabelFromConversation(
   labelId: string,
   userId: string
 ): Promise<void> {
-  // Verify label ownership
-  const label = await prisma.label.findFirst({
-    where: {
-      id: labelId,
-      userId,
-    },
-  })
+  // Verify ownership in parallel
+  const [label, conversation] = await Promise.all([
+    prisma.label.findFirst({
+      where: { id: labelId, userId },
+    }),
+    prisma.conversation.findFirst({
+      where: { id: conversationId, userId },
+    }),
+  ])
 
   if (!label) {
     throw new Error('Label not found')
   }
-
-  // Verify conversation ownership
-  const conversation = await prisma.conversation.findFirst({
-    where: {
-      id: conversationId,
-      userId,
-    },
-  })
 
   if (!conversation) {
     throw new Error('Conversation not found')

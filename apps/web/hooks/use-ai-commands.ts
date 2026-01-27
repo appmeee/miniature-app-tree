@@ -1,10 +1,33 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo } from 'react'
 import { toast } from 'sonner'
 import { useInboxStore } from '@/stores/inbox-store'
 import type { RadarMode, RadarPriority, RadarAction, RadarSummary } from '@/components/app/priority-radar'
 import type { DashboardConfig } from '@/hooks/use-ai'
+
+// Placeholder patterns for filtering out empty/placeholder messages
+const PLACEHOLDER_PATTERNS = [
+  'no messages yet',
+  'no preview available',
+  'no content available',
+  'no subject',
+  'no message content',
+  'message unavailable',
+  'content unavailable',
+] as const
+
+// Helper to check if content is valid (not empty/placeholder)
+function isValidMessageContent(content: string): boolean {
+  const normalized = content.toLowerCase().trim()
+  // Skip empty content
+  if (!normalized || normalized.length < 10) return false
+  // Skip placeholder content
+  if (PLACEHOLDER_PATTERNS.some(p => normalized.includes(p))) return false
+  // Skip messages that are just whitespace or punctuation
+  if (!/[a-zA-Z0-9]/.test(normalized)) return false
+  return true
+}
 
 // Types for AI hook callbacks
 interface AICallbacks {
@@ -123,53 +146,38 @@ export function useAICommands({
   const [radarActions, setRadarActions] = React.useState<RadarAction[]>([])
   const [radarSummary, setRadarSummary] = React.useState<RadarSummary | null>(null)
 
-  const handleAICommand = React.useCallback(async (command: string, args: string) => {
-    // Get real messages from store
-    const store = useInboxStore.getState()
-    let messages = store.messages
+  // Get messages from store with subscription for reactivity
+  const storeMessages = useInboxStore(state => state.messages)
 
-    // Filter messages based on selected channel
-    if (selectedChannel && selectedChannel !== 'all') {
-      const channelMap: Record<string, string> = {
-        'gmail': 'gmail',
-        'discord': 'discord',
-        'slack': 'slack',
-        'imessage': 'imessage',
-        'whatsapp': 'whatsapp',
-        'matrix': 'matrix',
-      }
-      const platformFilter = channelMap[selectedChannel.toLowerCase()]
-      if (platformFilter) {
-        messages = messages.filter(m => m.platform.toLowerCase() === platformFilter)
-      }
-    }
+  // Channel map for filtering - defined outside to avoid recreation
+  const channelMap: Record<string, string> = React.useMemo(() => ({
+    'gmail': 'gmail',
+    'discord': 'discord',
+    'slack': 'slack',
+    'imessage': 'imessage',
+    'whatsapp': 'whatsapp',
+    'matrix': 'matrix',
+  }), [])
 
-    // Filter out placeholder/empty messages before AI processing
-    const placeholderPatterns = [
-      'no messages yet',
-      'no preview available',
-      'no content available',
-      'no subject',
-      'no message content',
-      'message unavailable',
-      'content unavailable',
-    ]
-    messages = messages.filter(m => {
-      const content = m.content.toLowerCase().trim()
-      // Skip empty content
-      if (!content || content.length < 10) return false
-      // Skip placeholder content
-      if (placeholderPatterns.some(p => content.includes(p))) return false
-      // Skip messages that are just whitespace or punctuation
-      if (!/[a-zA-Z0-9]/.test(content)) return false
-      return true
+  // Memoized filtered messages - single pass filter for channel + validity
+  const filteredMessages = useMemo(() => {
+    const platformFilter = selectedChannel && selectedChannel !== 'all'
+      ? channelMap[selectedChannel.toLowerCase()]
+      : null
+
+    return storeMessages.filter(m => {
+      // Filter by channel if specified
+      if (platformFilter && m.platform.toLowerCase() !== platformFilter) {
+        return false
+      }
+      // Filter out invalid content
+      return isValidMessageContent(m.content)
     })
+  }, [storeMessages, selectedChannel, channelMap])
 
-    // Show which scope is being analyzed
-    const scopeLabel = selectedChannel === 'all' ? 'all messages' : `${selectedChannel} messages`
-
-    // Map to AI format
-    const aiInputMessages: AIMessage[] = messages.map(msg => ({
+  // Memoized AI input messages - derived from filtered messages
+  const aiInputMessages = useMemo((): AIMessage[] => {
+    return filteredMessages.map(msg => ({
       id: msg.id,
       content: msg.content,
       sender: msg.from.email || msg.from.name,
@@ -178,32 +186,41 @@ export function useAICommands({
       channel: msg.platform,
       isFromMe: false,
     }))
+  }, [filteredMessages])
+
+  // Memoized message lookup map for O(1) access during action item mapping
+  const messageContentMap = useMemo(() => {
+    const map = new Map<string, typeof filteredMessages[0]>()
+    for (const msg of filteredMessages) {
+      // Index by content prefix for action source matching
+      const contentPrefix = msg.content.substring(0, 20).toLowerCase()
+      map.set(contentPrefix, msg)
+    }
+    return map
+  }, [filteredMessages])
+
+  // Scope label for toast messages
+  const scopeLabel = useMemo(() => {
+    return selectedChannel === 'all' ? 'all messages' : `${selectedChannel} messages`
+  }, [selectedChannel])
+
+  const handleAICommand = React.useCallback(async (command: string, args: string) => {
+    // Get store for mutations (not for reading messages - we use memoized values)
+    const store = useInboxStore.getState()
 
     try {
       switch (command) {
         case 'prioritize':
-          if (messages.length === 0) {
+          // Use memoized filteredMessages and aiInputMessages - already filtered for valid content
+          if (filteredMessages.length === 0) {
             toast.error(`No ${scopeLabel} to analyze`)
             return
           }
 
-          // Additional filter for AI - only process messages with real content
-          const validAiMessages = aiInputMessages.filter(m =>
-            m.content &&
-            m.content.trim().length > 10 &&
-            !m.content.toLowerCase().includes('no messages yet') &&
-            !m.content.toLowerCase().includes('no preview')
-          )
-
-          if (validAiMessages.length === 0) {
-            toast.error(`No messages with content to analyze in ${scopeLabel}`)
-            return
-          }
-
-          toast.loading(`Analyzing ${validAiMessages.length} ${scopeLabel}...`)
+          toast.loading(`Analyzing ${aiInputMessages.length} ${scopeLabel}...`)
 
           // 1. Call AI Hook (limited to 30 in gemini-service)
-          const priorities = await prioritizeMessages(validAiMessages)
+          const priorities = await prioritizeMessages(aiInputMessages)
 
           // 2. Update Store - set priority AND auto-star important messages
           let starredCount = 0
@@ -212,13 +229,13 @@ export function useAICommands({
           priorities.forEach(p => {
             // AI returns messageId which might be the actual ID or an index
             // Try to find the message by ID first, then fall back to treating it as an index
-            let msg = messages.find(m => m.id === p.messageId)
+            let msg = filteredMessages.find(m => m.id === p.messageId)
 
             // If not found by ID, try treating messageId as an index
             if (!msg && !isNaN(Number(p.messageId))) {
               const index = Number(p.messageId)
-              if (index >= 0 && index < messages.length) {
-                msg = messages[index]
+              if (index >= 0 && index < filteredMessages.length) {
+                msg = filteredMessages[index]
               }
             }
 
@@ -270,11 +287,11 @@ export function useAICommands({
           break
 
         case 'summarize':
-          if (messages.length === 0) {
+          if (filteredMessages.length === 0) {
             toast.error(`No ${scopeLabel} to summarize`)
             return
           }
-          toast.loading(`Summarizing ${messages.length} ${scopeLabel}...`)
+          toast.loading(`Summarizing ${filteredMessages.length} ${scopeLabel}...`)
           const summary = await summarizeConversation(aiInputMessages.slice(0, 20))
           toast.dismiss()
 
@@ -292,17 +309,19 @@ export function useAICommands({
           break
 
         case 'actions':
-          if (messages.length === 0) {
+          if (filteredMessages.length === 0) {
             toast.error(`No ${scopeLabel} to analyze`)
             return
           }
-          toast.loading(`Extracting tasks from ${messages.length} ${scopeLabel}...`)
+          toast.loading(`Extracting tasks from ${filteredMessages.length} ${scopeLabel}...`)
           // 1. Call AI extraction
           const extractedActions = await extractActionItems(aiInputMessages.slice(0, 20))
 
-          // 2. Map actions to include source platform from message
+          // 2. Map actions to include source platform from message using memoized lookup
           const mappedActions = extractedActions.map(action => {
-            const sourceMsg = messages.find(m => m.content.includes(action.source.substring(0, 20)))
+            // Use memoized content map for O(1) lookup instead of O(n) find
+            const sourcePrefix = action.source.substring(0, 20).toLowerCase()
+            const sourceMsg = messageContentMap.get(sourcePrefix)
             return {
               ...action,
               source: action.source,
@@ -470,7 +489,10 @@ export function useAICommands({
     generateSmartReplies,
     generateDashboard,
     selectedConversation,
-    selectedChannel,
+    filteredMessages,
+    aiInputMessages,
+    messageContentMap,
+    scopeLabel,
     onSetPriorityPanelOpen,
     onSetSnippetsPanelOpen,
     onSetRecentOpensOpen,

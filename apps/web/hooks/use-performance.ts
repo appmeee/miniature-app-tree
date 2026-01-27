@@ -108,12 +108,19 @@ export function usePerformance(componentName: string) {
     const entries = entriesRef.current
     const totalDuration = performance.now() - startTimeRef.current
 
+    // Single pass: compute breakdown and collect slow operations
     const breakdown: Record<string, number> = {}
+    const slowOps: ClientPerfEntry[] = []
     for (const entry of entries) {
       if (entry.duration) {
         breakdown[entry.category] = (breakdown[entry.category] || 0) + entry.duration
+        if (entry.duration > SLOW_THRESHOLDS[entry.category]) {
+          slowOps.push(entry)
+        }
       }
     }
+    // Sort slow ops by duration descending
+    slowOps.sort((a, b) => (b.duration || 0) - (a.duration || 0))
 
     console.log('\n%c═══════════════════════════════════════════════════════════', 'color: gray')
     console.log(`%c📊 ${componentName} Performance Report`, 'font-weight: bold; font-size: 14px')
@@ -129,10 +136,6 @@ export function usePerformance(componentName: string) {
       const percentage = ((duration / totalDuration) * 100).toFixed(1)
       console.log(`  ${category}: ${duration.toFixed(2)}ms (${percentage}%)`)
     }
-
-    const slowOps = entries
-      .filter(e => e.duration && e.duration > SLOW_THRESHOLDS[e.category])
-      .sort((a, b) => (b.duration || 0) - (a.duration || 0))
 
     if (slowOps.length > 0) {
       console.log('\n%c⚠️ Slow Operations:', 'font-weight: bold; color: red')
