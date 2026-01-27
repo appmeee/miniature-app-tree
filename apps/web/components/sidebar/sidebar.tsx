@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import React, { useMemo } from 'react'
 import {
   CutePlusIcon,
   CuteSettingsIcon,
@@ -220,9 +220,12 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   const connectedChannels = channels.map(ch => ch.id)
 
   // Calculate total message count (excluding Gmail since emails are separate from messages)
-  const totalCount = Object.entries(channelCounts)
-    .filter(([key]) => key.toLowerCase() !== 'gmail')
-    .reduce((sum, [, count]) => sum + count, 0)
+  // Memoized to avoid O(n) recalculation on every render
+  const totalCount = useMemo(() => {
+    return Object.entries(channelCounts)
+      .filter(([key]) => key.toLowerCase() !== 'gmail')
+      .reduce((sum, [, count]) => sum + count, 0)
+  }, [channelCounts])
 
   return (
     <TooltipProvider delayDuration={0}>

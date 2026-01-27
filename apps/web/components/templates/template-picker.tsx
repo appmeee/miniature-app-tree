@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useTemplates, type Template } from '@/hooks/use-templates';
 import {
   extractVariables,
@@ -113,22 +113,29 @@ export function TemplatePicker({
     }
   }, [isOpen]);
 
-  // Get unique categories
-  const categories = [...new Set(templates.map((t) => t.category).filter(Boolean))] as string[];
+  // Get unique categories - memoized to avoid recalculation on every render
+  const categories = useMemo(
+    () => [...new Set(templates.map((t) => t.category).filter(Boolean))] as string[],
+    [templates]
+  );
 
-  // Filter templates
-  const filteredTemplates = templates.filter((t) => {
-    if (selectedCategory && t.category !== selectedCategory) return false;
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      return (
-        t.name.toLowerCase().includes(query) ||
-        t.content.toLowerCase().includes(query) ||
-        (t.shortcut?.toLowerCase().includes(query) ?? false)
-      );
-    }
-    return true;
-  });
+  // Filter templates - memoized to avoid recalculation on every render
+  const filteredTemplates = useMemo(
+    () =>
+      templates.filter((t) => {
+        if (selectedCategory && t.category !== selectedCategory) return false;
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          return (
+            t.name.toLowerCase().includes(query) ||
+            t.content.toLowerCase().includes(query) ||
+            (t.shortcut?.toLowerCase().includes(query) ?? false)
+          );
+        }
+        return true;
+      }),
+    [templates, selectedCategory, searchQuery]
+  );
 
   // Handle template selection
   const handleSelectTemplate = useCallback(
