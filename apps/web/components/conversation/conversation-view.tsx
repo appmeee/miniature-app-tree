@@ -418,6 +418,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       })
       log.log(' Message/encrypted events found:', messageEvents.length)
 
+      // Build a Map for O(1) event lookup by ID (used for reply resolution)
+      const eventById = new Map(events.map((e: any) => [e.getId?.(), e]))
+
       const matrixMessages: Message[] = messageEvents
         .map((event: any) => {
           const content = event.getContent?.()
@@ -539,7 +542,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           const relatesTo = content?.['m.relates_to']
           if (relatesTo?.['m.in_reply_to']?.event_id) {
             const replyEventId = relatesTo['m.in_reply_to'].event_id
-            const replyEvent = events.find((e: any) => e.getId?.() === replyEventId)
+            const replyEvent = replyEventId ? eventById.get(replyEventId) as any : undefined
             if (replyEvent) {
               // Resolve reply sender to display name (not raw Matrix puppet ID like @discord_123:server)
               const replySenderId = replyEvent.getSender?.() || ''

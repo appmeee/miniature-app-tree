@@ -86,6 +86,14 @@ export function ShareAvailability({
   const [meetingTitle, setMeetingTitle] = React.useState('');
   const [generateLink, setGenerateLink] = React.useState(false);
 
+  // Helper for O(1) slot lookup - creates unique key from slot timestamps
+  const slotKey = (slot: TimeSlot): string =>
+    `${slot.start.getTime()}-${slot.end.getTime()}`;
+  const selectedSlotKeys = React.useMemo(
+    () => new Set(selectedSlots.map(slotKey)),
+    [selectedSlots]
+  );
+
   // Fetch availability when popover opens or week changes
   React.useEffect(() => {
     if (!open) return;
@@ -213,34 +221,20 @@ export function ShareAvailability({
     return slots;
   };
 
-  // Toggle slot selection
+  // Toggle slot selection - O(1) lookup using Set
   const toggleSlot = (slot: TimeSlot) => {
-    setSelectedSlots((prev) => {
-      const exists = prev.some(
-        (s) =>
-          s.start.getTime() === slot.start.getTime() &&
-          s.end.getTime() === slot.end.getTime()
-      );
-
-      if (exists) {
-        return prev.filter(
-          (s) =>
-            s.start.getTime() !== slot.start.getTime() ||
-            s.end.getTime() !== slot.end.getTime()
-        );
-      } else {
-        return [...prev, slot];
-      }
-    });
+    const key = slotKey(slot);
+    const isSelected = selectedSlotKeys.has(key);
+    setSelectedSlots(
+      isSelected
+        ? selectedSlots.filter((s) => slotKey(s) !== key)
+        : [...selectedSlots, slot]
+    );
   };
 
-  // Check if a slot is selected
+  // Check if a slot is selected - O(1) lookup using Set
   const isSlotSelected = (slot: TimeSlot): boolean => {
-    return selectedSlots.some(
-      (s) =>
-        s.start.getTime() === slot.start.getTime() &&
-        s.end.getTime() === slot.end.getTime()
-    );
+    return selectedSlotKeys.has(slotKey(slot));
   };
 
   // Navigate weeks

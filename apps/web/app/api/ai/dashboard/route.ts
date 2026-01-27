@@ -59,6 +59,24 @@ export async function POST(req: Request) {
         const generateHeuristicDashboard = () => {
             const lowerQuery = query.toLowerCase();
 
+            // Single pass categorization for priority grouping
+            let highPriorityCount = 0;
+            const todo: typeof typedMessages = [];
+            const inProgress: typeof typedMessages = [];
+            const done: typeof typedMessages = [];
+
+            for (const m of typedMessages) {
+                if (m.priority === 1) highPriorityCount++;
+
+                if (m.priority <= 2) {
+                    todo.push(m);
+                } else if (m.priority === 3) {
+                    inProgress.push(m);
+                } else {
+                    done.push(m);
+                }
+            }
+
             // METRICS DASHBOARD
             if (lowerQuery.includes('stat') || lowerQuery.includes('metric') || lowerQuery.includes('count') || lowerQuery.includes('overview')) {
                 return {
@@ -68,7 +86,7 @@ export async function POST(req: Request) {
                     data: {
                         metrics: [
                             { label: 'Total Messages', value: typedMessages.length, trend: 'up' as const, change: 12 },
-                            { label: 'Urgent Items', value: typedMessages.filter((m) => m.priority === 1).length, trend: 'down' as const, change: 5, color: 'text-red-500' },
+                            { label: 'Urgent Items', value: highPriorityCount, trend: 'down' as const, change: 5, color: 'text-red-500' },
                             { label: 'Action Items', value: Math.floor(typedMessages.length * 0.3), trend: 'up' as const, change: 8 },
                             { label: 'Response Rate', value: '94%', trend: 'neutral' as const, change: 0 }
                         ]
@@ -77,11 +95,6 @@ export async function POST(req: Request) {
             }
 
             // KANBAN DASHBOARD (Default)
-            // Group by either inferred status or just source
-            const todo = typedMessages.filter((m) => m.priority <= 2);
-            const inProgress = typedMessages.filter((m) => m.priority === 3);
-            const done = typedMessages.filter((m) => m.priority > 3);
-
             return {
                 type: 'kanban' as const,
                 title: 'Priority Kanban',
