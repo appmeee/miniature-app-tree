@@ -76,6 +76,8 @@ export interface SendNewEmailParams {
   bcc?: string
   subject: string
   body: string
+  // HTML body for rich content (signatures with formatting)
+  htmlBody?: string
   platform?: 'gmail' | 'outlook' | 'icloud'
   // Template support
   templateId?: string

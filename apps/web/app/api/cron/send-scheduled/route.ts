@@ -15,6 +15,7 @@ async function sendViaGmail(
     bcc: string[];
     subject: string | null;
     body: string;
+    htmlBody: string | null;
     userId: string;
   }
 ): Promise<void> {
@@ -30,6 +31,7 @@ async function sendViaGmail(
   await gmailClient.sendMessage(to, message.subject || '(No Subject)', message.body, {
     cc,
     bcc,
+    htmlBody: message.htmlBody ?? undefined,
   });
 }
 
@@ -123,6 +125,7 @@ async function runSendScheduled() {
             bcc: message.bcc,
             subject: message.subject,
             body: message.body,
+            htmlBody: message.htmlBody,
             userId: message.userId,
           });
         } else if (message.channel.type === 'OUTLOOK') {
