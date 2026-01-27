@@ -1,5 +1,6 @@
 "use client"
 
+import { useCallback, ChangeEvent } from 'react'
 import { TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -28,6 +29,49 @@ export function NotificationsTab() {
     setNotifyFor,
     setDoNotDisturb,
   } = useNotifications()
+
+  // Memoized handlers for "Notify me about" switches
+  const handleAllMessagesChange = useCallback(
+    (checked: boolean) => setNotifyFor('allMessages', checked),
+    [setNotifyFor]
+  )
+
+  const handleDirectMessagesChange = useCallback(
+    (checked: boolean) => setNotifyFor('directMessages', checked),
+    [setNotifyFor]
+  )
+
+  const handleMentionsChange = useCallback(
+    (checked: boolean) => setNotifyFor('mentions', checked),
+    [setNotifyFor]
+  )
+
+  const handlePriorityChange = useCallback(
+    (checked: boolean) => setNotifyFor('priority', checked),
+    [setNotifyFor]
+  )
+
+  // Memoized handlers for Do Not Disturb
+  const handleDndEnabledChange = useCallback(
+    (checked: boolean) => setDoNotDisturb({ enabled: checked }),
+    [setDoNotDisturb]
+  )
+
+  const handleDndStartTimeChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setDoNotDisturb({ startTime: e.target.value }),
+    [setDoNotDisturb]
+  )
+
+  const handleDndEndTimeChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setDoNotDisturb({ endTime: e.target.value }),
+    [setDoNotDisturb]
+  )
+
+  // Memoized handler for channel notification toggle
+  const handleChannelNotificationChange = useCallback(
+    (channelId: string, checked: boolean) => setChannelNotificationEnabled(channelId, checked),
+    [setChannelNotificationEnabled]
+  )
 
   return (
     <TabsContent value="notifications" className="space-y-6">
@@ -132,7 +176,7 @@ export function NotificationsTab() {
               <span className="text-sm">All messages</span>
               <Switch
                 checked={notificationPrefs.notifyFor.allMessages}
-                onCheckedChange={(checked) => setNotifyFor('allMessages', checked)}
+                onCheckedChange={handleAllMessagesChange}
                 disabled={!notificationPrefs.enabled}
               />
             </div>
@@ -140,7 +184,7 @@ export function NotificationsTab() {
               <span className="text-sm">Direct messages</span>
               <Switch
                 checked={notificationPrefs.notifyFor.directMessages}
-                onCheckedChange={(checked) => setNotifyFor('directMessages', checked)}
+                onCheckedChange={handleDirectMessagesChange}
                 disabled={!notificationPrefs.enabled}
               />
             </div>
@@ -148,7 +192,7 @@ export function NotificationsTab() {
               <span className="text-sm">Mentions</span>
               <Switch
                 checked={notificationPrefs.notifyFor.mentions}
-                onCheckedChange={(checked) => setNotifyFor('mentions', checked)}
+                onCheckedChange={handleMentionsChange}
                 disabled={!notificationPrefs.enabled}
               />
             </div>
@@ -156,7 +200,7 @@ export function NotificationsTab() {
               <span className="text-sm">Priority messages</span>
               <Switch
                 checked={notificationPrefs.notifyFor.priority}
-                onCheckedChange={(checked) => setNotifyFor('priority', checked)}
+                onCheckedChange={handlePriorityChange}
                 disabled={!notificationPrefs.enabled}
               />
             </div>
@@ -176,7 +220,7 @@ export function NotificationsTab() {
               <div className="ml-auto">
                 <Switch
                   checked={notificationPrefs.doNotDisturb.enabled}
-                  onCheckedChange={(checked) => setDoNotDisturb({ enabled: checked })}
+                  onCheckedChange={handleDndEnabledChange}
                   disabled={!notificationPrefs.enabled}
                 />
               </div>
@@ -188,7 +232,7 @@ export function NotificationsTab() {
                   <input
                     type="time"
                     value={notificationPrefs.doNotDisturb.startTime}
-                    onChange={(e) => setDoNotDisturb({ startTime: e.target.value })}
+                    onChange={handleDndStartTimeChange}
                     className="bg-background border rounded px-2 py-1 text-sm"
                   />
                 </div>
@@ -197,7 +241,7 @@ export function NotificationsTab() {
                   <input
                     type="time"
                     value={notificationPrefs.doNotDisturb.endTime}
-                    onChange={(e) => setDoNotDisturb({ endTime: e.target.value })}
+                    onChange={handleDndEndTimeChange}
                     className="bg-background border rounded px-2 py-1 text-sm"
                   />
                 </div>
@@ -220,7 +264,7 @@ export function NotificationsTab() {
                   </div>
                   <Switch
                     checked={isEnabled}
-                    onCheckedChange={(checked) => setChannelNotificationEnabled(channel.id, checked)}
+                    onCheckedChange={(checked) => handleChannelNotificationChange(channel.id, checked)}
                     disabled={!notificationPrefs.enabled}
                   />
                 </div>

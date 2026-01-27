@@ -343,6 +343,9 @@ export class EntityExtractor {
   /** Words to exclude from person name matching (common words that happen to be capitalized) */
   private readonly excludedPersonWords: Set<string>;
 
+  /** Cache for compiled regex patterns to avoid recompilation on every call */
+  private readonly regexCache: Map<string, RegExp>;
+
   constructor() {
     this.patterns = new Map([
       ['person', PERSON_PATTERNS],
@@ -352,6 +355,9 @@ export class EntityExtractor {
       ['project', PROJECT_PATTERNS],
       ['event', EVENT_PATTERNS],
     ]);
+
+    // Initialize regex cache
+    this.regexCache = new Map();
 
     // Common words that shouldn't be treated as person names
     this.excludedPersonWords = new Set([
@@ -466,6 +472,22 @@ export class EntityExtractor {
   }
 
   /**
+   * Get a cached compiled regex for a pattern definition.
+   * Creates the regex on first access and reuses it on subsequent calls.
+   */
+  private getCompiledRegex(patternDef: PatternDefinition): RegExp {
+    const key = patternDef.pattern.source + '|' + patternDef.pattern.flags;
+    let regex = this.regexCache.get(key);
+    if (!regex) {
+      regex = new RegExp(patternDef.pattern.source, patternDef.pattern.flags);
+      this.regexCache.set(key, regex);
+    }
+    // Reset lastIndex for stateful regex (those with 'g' flag)
+    regex.lastIndex = 0;
+    return regex;
+  }
+
+  /**
    * Extract all matches for a pattern from text.
    */
   private extractMatches(
@@ -474,8 +496,8 @@ export class EntityExtractor {
   ): Array<{ surface: string; confidence: number }> {
     const matches: Array<{ surface: string; confidence: number }> = [];
 
-    // Clone the regex to reset lastIndex
-    const regex = new RegExp(patternDef.pattern.source, patternDef.pattern.flags);
+    // Use cached regex (lastIndex is reset by getCompiledRegex)
+    const regex = this.getCompiledRegex(patternDef);
 
     let match: RegExpExecArray | null;
     while ((match = regex.exec(text)) !== null) {
@@ -532,7 +554,7 @@ export class EntityExtractor {
       if (otherType === primaryType) continue;
 
       for (const patternDef of patterns) {
-        const regex = new RegExp(patternDef.pattern.source, patternDef.pattern.flags);
+        const regex = this.getCompiledRegex(patternDef);
         if (regex.test(surface)) {
           isAmbiguous = true;
           candidates.push({

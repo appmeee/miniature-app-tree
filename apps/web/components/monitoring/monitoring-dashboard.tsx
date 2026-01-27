@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -63,6 +63,16 @@ export function MonitoringDashboard() {
   const [errorEndpoints, setErrorEndpoints] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState('overview');
+
+  // O(n) unique user count using Set instead of O(n^2) findIndex in filter
+  const uniqueUsersCount = useMemo(() => {
+    const userIds = new Set(
+      auditLogs
+        .filter(log => log.userId)
+        .map(log => log.userId)
+    );
+    return userIds.size;
+  }, [auditLogs]);
 
   useEffect(() => {
     fetchData();
@@ -256,9 +266,7 @@ export function MonitoringDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {auditLogs.filter((log, index, self) =>
-                    log.userId && self.findIndex(l => l.userId === log.userId) === index
-                  ).length}
+                  {uniqueUsersCount}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Unique users today

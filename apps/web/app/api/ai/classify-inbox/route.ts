@@ -111,66 +111,93 @@ export async function POST(request: Request) {
       }
     }
 
-    // Collect classification results first (AI calls cannot be batched)
+    // Classify emails in parallel batches to improve throughput
     const results: Array<{ subject: string; category: string | null; confidence: number }> = []
     const messageUpdates: Array<{ id: string; aiCategory: string | null }> = []
     const labelAssignments: Array<{ conversationId: string; labelId: string }> = []
     const processedAt = new Date()
 
-    for (const message of unprocessedMessages) {
-      const metadata = message.metadata as { subject?: string } | null
-      const subject = metadata?.subject || '(no subject)'
+    // Process in batches of 5 to respect API rate limits
+    const AI_BATCH_SIZE = 5
+    for (let i = 0; i < unprocessedMessages.length; i += AI_BATCH_SIZE) {
+      const batch = unprocessedMessages.slice(i, i + AI_BATCH_SIZE)
 
-      try {
-        console.log(`[AI Classify] Processing: "${subject}"`)
+      const batchResults = await Promise.all(
+        batch.map(async (message) => {
+          const metadata = message.metadata as { subject?: string } | null
+          const subject = metadata?.subject || '(no subject)'
 
-        const classification = await classifyEmail({
-          subject,
-          body: message.content || '',
-          sender: message.from || 'unknown',
+          try {
+            console.log(`[AI Classify] Processing: "${subject}"`)
+
+            const classification = await classifyEmail({
+              subject,
+              body: message.content || '',
+              sender: message.from || 'unknown',
+            })
+
+            console.log(`[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`)
+
+            return {
+              message,
+              subject,
+              classification,
+              success: true as const,
+            }
+          } catch (error) {
+            console.error(`[AI Classify] Error classifying "${subject}":`, error)
+            return {
+              message,
+              subject,
+              success: false as const,
+            }
+          }
         })
+      )
 
-        console.log(`[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`)
+      // Process batch results
+      for (const result of batchResults) {
+        if (result.success) {
+          const { message, subject, classification } = result
 
-        // Collect update data
-        messageUpdates.push({
-          id: message.id,
-          aiCategory: classification.category,
-        })
+          // Collect update data
+          messageUpdates.push({
+            id: message.id,
+            aiCategory: classification.category,
+          })
 
-        // Collect label assignment if confident and category is enabled
-        if (
-          isConfidentClassification(classification) &&
-          classification.category &&
-          enabledCategories[classification.category] &&
-          labelCache[classification.category] &&
-          message.conversationId
-        ) {
-          labelAssignments.push({
-            conversationId: message.conversationId,
-            labelId: labelCache[classification.category].id,
+          // Collect label assignment if confident and category is enabled
+          if (
+            isConfidentClassification(classification) &&
+            classification.category &&
+            enabledCategories[classification.category] &&
+            labelCache[classification.category] &&
+            message.conversationId
+          ) {
+            labelAssignments.push({
+              conversationId: message.conversationId,
+              labelId: labelCache[classification.category].id,
+            })
+          }
+
+          results.push({
+            subject,
+            category: classification.category,
+            confidence: classification.confidence,
+          })
+        } else {
+          // Collect failed message update (still mark as processed)
+          messageUpdates.push({
+            id: result.message.id,
+            aiCategory: null,
+          })
+
+          results.push({
+            subject: result.subject,
+            category: null,
+            confidence: 0,
           })
         }
-
-        results.push({
-          subject,
-          category: classification.category,
-          confidence: classification.confidence,
-        })
-      } catch (error) {
-        console.error(`[AI Classify] Error classifying "${subject}":`, error)
-
-        // Collect failed message update (still mark as processed)
-        messageUpdates.push({
-          id: message.id,
-          aiCategory: null,
-        })
-
-        results.push({
-          subject,
-          category: null,
-          confidence: 0,
-        })
       }
     }
 

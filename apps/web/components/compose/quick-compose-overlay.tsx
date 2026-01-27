@@ -175,6 +175,15 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
   const recipientInputRef = React.useRef<HTMLInputElement>(null);
   const messageInputRef = React.useRef<HTMLTextAreaElement>(null);
 
+  // Memoized platform click handler
+  const handlePlatformClick = React.useCallback(
+    (platformValue: Platform) => {
+      setPlatform(platformValue);
+      clearError();
+    },
+    [setPlatform, clearError]
+  );
+
   // Focus recipient input when opened
   React.useEffect(() => {
     if (isOpen && recipientInputRef.current) {
@@ -230,6 +239,52 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
       messageInputRef.current?.focus();
     },
     [setRecipient, setPlatform, clearError]
+  );
+
+  // Memoized contact list rendering
+  const renderedSearchResults = React.useMemo(
+    () =>
+      searchResults.map((contact) => (
+        <ContactItem
+          key={contact.id}
+          contact={contact}
+          onSelect={handleSelectContact}
+        />
+      )),
+    [searchResults, handleSelectContact]
+  );
+
+  const renderedRecentContacts = React.useMemo(
+    () =>
+      recentContacts.map((contact) => (
+        <ContactItem
+          key={contact.id}
+          contact={contact}
+          onSelect={handleSelectContact}
+        />
+      )),
+    [recentContacts, handleSelectContact]
+  );
+
+  // Memoized platform buttons rendering
+  const renderedPlatformButtons = React.useMemo(
+    () =>
+      PLATFORMS.map((p) => (
+        <button
+          key={p.value}
+          onClick={() => handlePlatformClick(p.value)}
+          className={cn(
+            'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all',
+            platform === p.value
+              ? 'border-brand-500 bg-brand-500/10 text-brand-500'
+              : 'border-border/50 bg-muted/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <PlatformIcon platform={p.value} className="w-4 h-4" />
+          <span className="text-sm">{p.label}</span>
+        </button>
+      )),
+    [platform, handlePlatformClick]
   );
 
   // Only render in Electron
@@ -336,25 +391,13 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                         className="absolute top-full left-0 right-0 mt-1 py-2 bg-background border border-border rounded-lg shadow-lg z-10 max-h-48 overflow-auto"
                       >
                         {searchResults.length > 0 ? (
-                          searchResults.map((contact) => (
-                            <ContactItem
-                              key={contact.id}
-                              contact={contact}
-                              onSelect={handleSelectContact}
-                            />
-                          ))
+                          renderedSearchResults
                         ) : (
                           <>
                             <div className="px-3 py-1 text-xs text-muted-foreground font-medium">
                               Recent
                             </div>
-                            {recentContacts.map((contact) => (
-                              <ContactItem
-                                key={contact.id}
-                                contact={contact}
-                                onSelect={handleSelectContact}
-                              />
-                            ))}
+                            {renderedRecentContacts}
                           </>
                         )}
                       </motion.div>
@@ -368,24 +411,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     Platform
                   </label>
                   <div className="mt-1 flex flex-wrap gap-2">
-                    {PLATFORMS.map((p) => (
-                      <button
-                        key={p.value}
-                        onClick={() => {
-                          setPlatform(p.value);
-                          clearError();
-                        }}
-                        className={cn(
-                          'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all',
-                          platform === p.value
-                            ? 'border-brand-500 bg-brand-500/10 text-brand-500'
-                            : 'border-border/50 bg-muted/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground'
-                        )}
-                      >
-                        <PlatformIcon platform={p.value} className="w-4 h-4" />
-                        <span className="text-sm">{p.label}</span>
-                      </button>
-                    ))}
+                    {renderedPlatformButtons}
                   </div>
                 </div>
 

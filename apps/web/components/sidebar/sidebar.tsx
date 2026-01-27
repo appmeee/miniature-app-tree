@@ -217,7 +217,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   }, [])
 
   // Get connected channels (in real app, fetch from API)
-  const connectedChannels = channels.map(ch => ch.id)
+  // Memoized since channels is a static array - avoids array recreation on every render
+  const connectedChannels = useMemo(() => channels.map(ch => ch.id), [])
 
   // Calculate total message count (excluding Gmail since emails are separate from messages)
   // Memoized to avoid O(n) recalculation on every render
