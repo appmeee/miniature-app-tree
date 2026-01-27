@@ -6,6 +6,40 @@ import { encryptCredentials, decryptCredentials } from '@/lib/security/encryptio
 import crypto from 'crypto';
 import type { ClientType } from '@prisma/client';
 
+// CRITICAL: Server-side rate limiting for device creation
+// Client-side cooldown can be bypassed, so we MUST enforce on server
+const deviceCreationCooldown = new Map<string, number>();
+const DEVICE_COOLDOWN_MS = 60000; // 60 seconds between device creations
+
+function checkDeviceCreationCooldown(userId: string): { allowed: boolean; waitSeconds?: number } {
+  const lastCreation = deviceCreationCooldown.get(userId);
+  const now = Date.now();
+
+  if (lastCreation) {
+    const elapsed = now - lastCreation;
+    if (elapsed < DEVICE_COOLDOWN_MS) {
+      const waitSeconds = Math.ceil((DEVICE_COOLDOWN_MS - elapsed) / 1000);
+      return { allowed: false, waitSeconds };
+    }
+  }
+
+  return { allowed: true };
+}
+
+function recordDeviceCreation(userId: string): void {
+  deviceCreationCooldown.set(userId, Date.now());
+
+  // Clean up old entries periodically (keep map from growing)
+  if (deviceCreationCooldown.size > 1000) {
+    const cutoff = Date.now() - DEVICE_COOLDOWN_MS * 2;
+    for (const [key, timestamp] of deviceCreationCooldown.entries()) {
+      if (timestamp < cutoff) {
+        deviceCreationCooldown.delete(key);
+      }
+    }
+  }
+}
+
 // Valid client types (matches Prisma enum)
 const VALID_CLIENT_TYPES: ClientType[] = [
   'DESKTOP',
@@ -117,6 +151,52 @@ async function validateToken(accessToken: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * ATOMIC: Update credentials with optimistic locking
+ * This uses a Prisma transaction to ensure read-modify-write is atomic
+ * and prevents race conditions when two requests try to update simultaneously
+ */
+async function atomicCredentialUpdate(
+  channelId: string,
+  updateFn: (current: StoredCredentials) => StoredCredentials | Promise<StoredCredentials>
+): Promise<StoredCredentials> {
+  return await prisma.$transaction(async (tx) => {
+    // Read current credentials within transaction (gets a lock)
+    const channel = await tx.channel.findUnique({
+      where: { id: channelId },
+      select: { credentials: true },
+    });
+
+    if (!channel) {
+      throw new Error('Channel not found');
+    }
+
+    // Decrypt
+    let storedCreds: StoredCredentials;
+    try {
+      storedCreds = await decryptCredentials(channel.credentials as string) as StoredCredentials;
+    } catch {
+      const legacy = channel.credentials as { password?: string };
+      storedCreds = { password: legacy?.password || '' };
+    }
+
+    // Apply update
+    const updatedCreds = await updateFn(storedCreds);
+
+    // Encrypt and write back (still within transaction)
+    await tx.channel.update({
+      where: { id: channelId },
+      data: { credentials: await encryptCredentials(updatedCreds) },
+    });
+
+    return updatedCreds;
+  }, {
+    // Use serializable isolation to prevent concurrent modifications
+    isolationLevel: 'Serializable',
+    timeout: 10000, // 10 second timeout
+  });
 }
 
 // Track device in UserDevice table (fire and forget - don't block on this)
@@ -316,14 +396,20 @@ export async function GET(request: Request) {
   }
 }
 
-// POST - Force create a new device for the specified client type
+// POST - Force create a new device or reset existing device
 export async function POST(request: Request) {
   const clientType = getClientType(request);
   const { searchParams } = new URL(request.url);
   const forceNewDevice = searchParams.get('forceNewDevice') === 'true';
+  const resetDevice = searchParams.get('resetDevice') === 'true';
 
-  if (!forceNewDevice) {
-    return NextResponse.json({ error: 'Missing forceNewDevice parameter' }, { status: 400 });
+  if (!forceNewDevice && !resetDevice) {
+    return NextResponse.json({ error: 'Missing forceNewDevice or resetDevice parameter' }, { status: 400 });
+  }
+
+  // If resetDevice is requested, use the reset logic (keeps same device ID)
+  if (resetDevice) {
+    return handleResetDevice(request, clientType);
   }
 
   console.log(`[Matrix API] POST - Force new ${clientType} device`);
@@ -331,6 +417,18 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  // CRITICAL: Server-side rate limiting for device creation
+  // This prevents device proliferation even if client-side cooldown is bypassed
+  const cooldownResult = checkDeviceCreationCooldown(session.user.id);
+  if (!cooldownResult.allowed) {
+    console.warn(`[Matrix API] Device creation rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`);
+    return NextResponse.json({
+      error: 'RATE_LIMITED',
+      errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before creating a new device`,
+      waitSeconds: cooldownResult.waitSeconds,
+    }, { status: 429 });
   }
 
   try {
@@ -408,21 +506,23 @@ export async function POST(request: Request) {
     const newDeviceId = generateDeviceId(clientType);
     const loginResult = await matrixLogin(username, storedCreds.password, newDeviceId, clientType);
 
-    // Update stored credentials
-    storedCreds.devices = storedCreds.devices || {} as Record<ClientType, DeviceInfo>;
-    storedCreds.devices[clientType] = {
-      deviceId: loginResult.deviceId,
-      accessToken: loginResult.accessToken,
-      createdAt: new Date().toISOString(),
-    };
-
-    await prisma.channel.update({
-      where: { id: matrixChannel.id },
-      data: { credentials: await encryptCredentials(storedCreds) },
+    // ATOMIC: Update stored credentials using transaction
+    // This prevents race conditions if two requests update simultaneously
+    await atomicCredentialUpdate(matrixChannel.id, (creds) => {
+      creds.devices = creds.devices || {} as Record<ClientType, DeviceInfo>;
+      creds.devices[clientType] = {
+        deviceId: loginResult.deviceId,
+        accessToken: loginResult.accessToken,
+        createdAt: new Date().toISOString(),
+      };
+      return creds;
     });
 
     // Track new device
     trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+
+    // CRITICAL: Record device creation for rate limiting
+    recordDeviceCreation(session.user.id);
 
     console.log(`[Matrix API] Created new ${clientType} device: ${loginResult.deviceId}`);
 
@@ -438,6 +538,150 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[Matrix API] Error creating new device:', error);
     return NextResponse.json({ error: 'Failed to create new device' }, { status: 500 });
+  }
+}
+
+// Reset a device - delete from server and re-register with SAME device ID
+// This clears server-side OTKs and crypto state while keeping the same device ID
+async function handleResetDevice(request: Request, clientType: ClientType) {
+  console.log(`[Matrix API] POST - Reset ${clientType} device (keep same ID)`);
+
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  // CRITICAL: Server-side rate limiting for device reset (same as creation)
+  // Reset re-registers the device, so it counts as a device change
+  const cooldownResult = checkDeviceCreationCooldown(session.user.id);
+  if (!cooldownResult.allowed) {
+    console.warn(`[Matrix API] Device reset rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`);
+    return NextResponse.json({
+      error: 'RATE_LIMITED',
+      errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before resetting device`,
+      waitSeconds: cooldownResult.waitSeconds,
+    }, { status: 429 });
+  }
+
+  try {
+    const matrixChannel = await prisma.channel.findFirst({
+      where: {
+        userId: session.user.id,
+        type: 'MATRIX',
+      },
+      select: {
+        id: true,
+        matrixUserId: true,
+        matrixHomeserver: true,
+        credentials: true,
+      },
+    });
+
+    if (!matrixChannel) {
+      return NextResponse.json({ error: 'No Matrix account found' }, { status: 404 });
+    }
+
+    // Decrypt credentials
+    let storedCreds: StoredCredentials;
+    try {
+      storedCreds = await decryptCredentials(matrixChannel.credentials as string) as StoredCredentials;
+    } catch {
+      const legacy = matrixChannel.credentials as { password?: string };
+      storedCreds = { password: legacy?.password || '' };
+    }
+
+    if (!storedCreds.password) {
+      return NextResponse.json({ error: 'No password stored' }, { status: 400 });
+    }
+
+    const username = matrixChannel.matrixUserId!.split(':')[0].replace('@', '');
+    const existingDevice = storedCreds.devices?.[clientType];
+
+    if (!existingDevice) {
+      return NextResponse.json({ error: 'No device found for this client type' }, { status: 404 });
+    }
+
+    const deviceIdToReset = existingDevice.deviceId;
+    console.log(`[Matrix API] Resetting device: ${deviceIdToReset}`);
+
+    // Step 1: Delete the device from Matrix server (this clears OTKs and all crypto state)
+    try {
+      const deleteResponse = await fetch(
+        `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/devices/${deviceIdToReset}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${existingDevice.accessToken}`,
+            'Content-Type': 'application/json',
+            ...getCfAccessHeaders(),
+          },
+          body: JSON.stringify({
+            auth: {
+              type: 'm.login.password',
+              identifier: { type: 'm.id.user', user: username },
+              password: storedCreds.password,
+            },
+          }),
+        }
+      );
+
+      if (deleteResponse.ok) {
+        console.log(`[Matrix API] Deleted device from server: ${deviceIdToReset}`);
+      } else {
+        const deleteError = await deleteResponse.json().catch(() => ({}));
+        console.warn(`[Matrix API] Delete device returned ${deleteResponse.status}:`, deleteError);
+        // Continue anyway - the device might already be deleted or in bad state
+      }
+    } catch (deleteErr) {
+      console.warn(`[Matrix API] Delete device failed (continuing):`, deleteErr);
+      // Continue anyway - we'll try to re-register
+    }
+
+    // Step 2: Re-login with the SAME device ID (fresh registration on server)
+    try {
+      const loginResult = await matrixLogin(username, storedCreds.password, deviceIdToReset, clientType);
+
+      // ATOMIC: Update stored credentials using transaction
+      // This prevents race conditions if two requests update simultaneously
+      await atomicCredentialUpdate(matrixChannel.id, (creds) => {
+        creds.devices = creds.devices || {} as Record<ClientType, DeviceInfo>;
+        creds.devices[clientType] = {
+          deviceId: loginResult.deviceId,
+          accessToken: loginResult.accessToken,
+          createdAt: new Date().toISOString(), // Reset creation date
+        };
+        return creds;
+      });
+
+      // Track device
+      trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+
+      // CRITICAL: Record device reset for rate limiting
+      recordDeviceCreation(session.user.id);
+
+      console.log(`[Matrix API] Reset device complete: ${loginResult.deviceId}`);
+
+      return NextResponse.json({
+        provisioned: true,
+        userId: matrixChannel.matrixUserId,
+        homeserver: matrixChannel.matrixHomeserver,
+        accessToken: loginResult.accessToken,
+        deviceId: loginResult.deviceId,
+        clientType,
+        password: storedCreds.password,
+        wasReset: true, // Flag to indicate device was reset
+      });
+    } catch (loginErr) {
+      console.error(`[Matrix API] Re-login after reset failed:`, loginErr);
+      return NextResponse.json({
+        error: 'DEVICE_RESET_FAILED',
+        errorMessage: 'Failed to re-register device after reset',
+        deviceId: deviceIdToReset,
+      }, { status: 500 });
+    }
+  } catch (error) {
+    console.error('[Matrix API] Error resetting device:', error);
+    return NextResponse.json({ error: 'Failed to reset device' }, { status: 500 });
   }
 }
 
