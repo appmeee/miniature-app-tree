@@ -13,6 +13,7 @@ export interface SendReplyParams {
   messageId?: string
   platform?: 'gmail' | 'outlook' | 'icloud'
   body: string
+  htmlBody?: string
   mode: 'reply' | 'reply-all' | 'forward'
   forwardTo?: string
 }
@@ -26,6 +27,7 @@ export interface SendNewEmailParams {
   bcc?: string
   subject: string
   body: string
+  htmlBody?: string
   platform?: 'gmail' | 'outlook' | 'icloud'
 }
 
@@ -186,7 +188,7 @@ export function useEmailActions(): UseEmailActionsReturn {
    */
   const handleSendReply = useCallback(
     async (params: SendReplyParams): Promise<SendResult> => {
-      const { threadId, body, platform } = params
+      const { threadId, body, htmlBody, platform } = params
       // Note: 'mode' (reply/reply-all/forward) is available but not yet used
       // Will be needed when implementing reply-all and forward functionality
 
@@ -211,6 +213,7 @@ export function useEmailActions(): UseEmailActionsReturn {
             body: JSON.stringify({
               threadId,
               body,
+              htmlBody,
               // Note: reply-all and forward would need additional handling
               // For now, we just support basic reply
             }),
@@ -249,7 +252,7 @@ export function useEmailActions(): UseEmailActionsReturn {
    */
   const handleSendNewEmail = useCallback(
     async (params: SendNewEmailParams): Promise<SendResult> => {
-      const { to, cc, bcc, subject, body, platform } = params
+      const { to, cc, bcc, subject, body, htmlBody, platform } = params
 
       if (!to.trim() || !subject.trim() || !body.trim()) {
         return { success: false, error: 'To, subject, and body are required' }
@@ -261,7 +264,7 @@ export function useEmailActions(): UseEmailActionsReturn {
           const response = await fetch('/api/integrations/gmail/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ to, cc, bcc, subject, body }),
+            body: JSON.stringify({ to, cc, bcc, subject, body, htmlBody }),
           })
 
           const data = await response.json()

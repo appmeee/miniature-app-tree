@@ -66,6 +66,8 @@ export interface SendReplyParams {
   messageId?: string
   platform?: 'gmail' | 'outlook' | 'icloud'
   body: string
+  // HTML body for rich content (signatures with formatting)
+  htmlBody?: string
   mode: 'reply' | 'reply-all' | 'forward'
   forwardTo?: string
 }
