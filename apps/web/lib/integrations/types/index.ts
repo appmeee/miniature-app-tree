@@ -1,0 +1,85 @@
+/**
+ * Integration types - unified adapter architecture
+ */
+
+// Result and error handling
+export {
+  type Result,
+  type IntegrationError,
+  type IntegrationErrorCode,
+  ok,
+  err,
+  integrationError,
+  unwrap,
+  mapResult,
+  chainResult,
+} from './result';
+
+// Capabilities
+export {
+  type ChannelCapabilities,
+  DEFAULT_CAPABILITIES,
+  DISCORD_CAPABILITIES,
+  SLACK_CAPABILITIES,
+  GMAIL_CAPABILITIES,
+  IMESSAGE_CAPABILITIES,
+  MATRIX_CAPABILITIES,
+  OUTLOOK_CAPABILITIES,
+  TEAMS_CAPABILITIES,
+  getCapabilities,
+  hasCapability,
+} from './capabilities';
+
+// Status and health
+export {
+  type IntegrationStatus,
+  type ConnectionState,
+  type TokenStatus,
+  type RateLimitState,
+  type SyncProgress,
+  type SyncCheckpoint,
+  type TokenRefreshStrategy,
+  type StatusIndicator,
+  DEFAULT_TOKEN_REFRESH_STRATEGY,
+  getStatusIndicator,
+  shouldRefreshToken,
+  getRetryDelay,
+} from './status';
+
+// Message types
+export {
+  type NormalizedMessage,
+  type MessageSender,
+  type NormalizedAttachment,
+  type NormalizedReaction,
+  type PlatformMetadata,
+  type DiscordMetadata,
+  type SlackMetadata,
+  type GmailMetadata,
+  type IMessageMetadata,
+  type MatrixMetadata,
+  type OutlookMetadata,
+  type TeamsMetadata,
+  type GenericMetadata,
+  type MessagePreview,
+  toMessagePreview,
+  getAttachmentType,
+  truncateContent,
+} from './message';
+
+// Adapter interface
+export {
+  type IntegrationAdapter,
+  type SyncOptions,
+  type SyncResult,
+  type ConversationSyncError,
+  type SendOptions,
+  type SendAttachment,
+  type SendResult,
+  type EncryptedCredentials,
+  type OAuthCredentials,
+  type AdapterFactory,
+  type AdapterEvent,
+  type AdapterEventHandler,
+  BaseAdapter,
+} from './adapter';
