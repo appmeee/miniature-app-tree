@@ -241,12 +241,18 @@ export const useVoiceParticipants = () =>
   useVoiceConnectionStore((s) => s.participants)
 
 // Local participant (the current user)
+// Uses useShallow for stable reference when participant data hasn't changed
 export const useLocalParticipant = () =>
-  useVoiceConnectionStore((s) => s.participants.find((p) => p.isLocal) ?? null)
+  useVoiceConnectionStore(
+    useShallow((s) => s.participants.find((p) => p.isLocal) ?? null)
+  )
 
 // Remote participants (everyone else in the call)
+// Uses useShallow for shallow comparison to prevent re-renders when array contents are equal
 export const useRemoteParticipants = () =>
-  useVoiceConnectionStore((s) => s.participants.filter((p) => !p.isLocal))
+  useVoiceConnectionStore(
+    useShallow((s) => s.participants.filter((p) => !p.isLocal))
+  )
 
 // Local state
 export const useVoiceLocalState = () =>

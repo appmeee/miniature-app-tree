@@ -7,7 +7,7 @@
  * Follows editorial/magazine aesthetic with clean typography.
  */
 
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useCallback, memo } from 'react'
 import { motion } from 'framer-motion'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
@@ -79,8 +79,8 @@ export function EmailList({
             index={index}
             isSelected={index === selectedIndex}
             isCompact={isCompact}
-            onClick={() => onSelect(index)}
-            onStar={() => onStar(email.id)}
+            onSelect={onSelect}
+            onStar={onStar}
           />
         ))}
       </div>
@@ -93,22 +93,34 @@ interface EmailRowProps {
   index: number
   isSelected: boolean
   isCompact: boolean
-  onClick: () => void
-  onStar: () => void
+  onSelect: (index: number) => void
+  onStar: (id: string) => void
 }
 
-function EmailRow({
+const EmailRow = memo(function EmailRow({
   email,
   index,
   isSelected,
   isCompact,
-  onClick,
+  onSelect,
+  onStar,
 }: EmailRowProps) {
+  const handleClick = useCallback(() => {
+    onSelect(index)
+  }, [onSelect, index])
+
+  const handleStar = useCallback(() => {
+    onStar(email.id)
+  }, [onStar, email.id])
+
+  // handleStar is available for future use (e.g., star button in the row)
+  void handleStar
+
   return (
     <motion.div
       layoutId={`email-row-${email.id}`}
       data-email-index={index}
-      onClick={onClick}
+      onClick={handleClick}
       className={cn(
         "relative cursor-pointer group",
         "transition-colors duration-150",
@@ -228,4 +240,4 @@ function EmailRow({
       </div>
     </motion.div>
   )
-}
+})

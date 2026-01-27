@@ -45,6 +45,19 @@ export function useMatrix(options: UseMatrixOptions = {}) {
   const [error, setError] = useState<Error | null>(null);
   const clientRef = useRef<sdk.MatrixClient | null>(null);
 
+  // Ref-based room index map for O(1) lookups in event handlers
+  // Using a ref ensures the map is always current when accessed in callbacks
+  const roomIndexMapRef = useRef<Map<string, number>>(new Map());
+
+  // Keep the room index map in sync with rooms state
+  useEffect(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < rooms.length; i++) {
+      map.set(rooms[i].roomId, i);
+    }
+    roomIndexMapRef.current = map;
+  }, [rooms]);
+
   useEffect(() => {
     if (!options.homeserverUrl || !options.accessToken) return;
     if (!session?.user?.id) return;
@@ -88,14 +101,19 @@ export function useMatrix(options: UseMatrixOptions = {}) {
         );
       }
 
-      // Update rooms list
+      // Update rooms list using O(1) map lookup instead of O(n) findIndex
       setRooms((prev) => {
-        const updated = [...prev];
-        const index = updated.findIndex((r) => r.roomId === room.roomId);
-        if (index >= 0) {
+        // Use the ref-based map for O(1) index lookup
+        const index = roomIndexMapRef.current.get(room.roomId);
+        if (index !== undefined && index < prev.length && prev[index].roomId === room.roomId) {
+          // Fast path: index from map is valid
+          const updated = [...prev];
           updated[index] = convertRoom(room, matrixClient.getUserId()!);
+          return updated;
         }
-        return updated;
+        // Fallback: room not found in map (new room), return unchanged
+        // New rooms are added via the Sync event handler
+        return prev;
       });
     });
 

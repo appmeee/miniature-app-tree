@@ -200,16 +200,15 @@ export async function PATCH(
             data: { isRead: updates.isRead },
           })
 
-          // Sync each message with Gmail
-          for (const msg of conversation.messages) {
-            if (msg.externalId) {
-              try {
-                await gmailClient.setReadStatus(msg.externalId, updates.isRead)
-              } catch (gmailErr) {
-                console.error(`[Gmail] Failed to sync message ${msg.id}:`, gmailErr)
-              }
-            }
-          }
+          // Sync each message with Gmail (parallel)
+          const isReadValue = updates.isRead as boolean // Narrowed by the if check above
+          await Promise.all(
+            conversation.messages
+              .filter(msg => msg.externalId)
+              .map(msg => gmailClient.setReadStatus(msg.externalId!, isReadValue).catch(err => {
+                console.error(`Failed to update Gmail read status for ${msg.externalId}:`, err)
+              }))
+          )
           gmailSynced = true
         }
       } catch (error) {

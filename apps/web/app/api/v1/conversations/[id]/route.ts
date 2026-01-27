@@ -117,6 +117,7 @@ export async function GET(
       isRead: boolean;
       direction: string;
     }> = [];
+    let lastMessageContent: string | null = null;
 
     if (params.includeMessages) {
       messages = await prisma.message.findMany({
@@ -132,15 +133,18 @@ export async function GET(
           direction: true,
         },
       });
+      // Get last message content before reversing (first element is most recent)
+      lastMessageContent = messages.length > 0 ? messages[0].content : null;
       messages.reverse(); // Return in chronological order
+    } else {
+      // Only fetch last message for preview when messages aren't included
+      const lastMessage = await prisma.message.findFirst({
+        where: { conversationId: conversation.id },
+        orderBy: { sentAt: 'desc' },
+        select: { content: true },
+      });
+      lastMessageContent = lastMessage?.content ?? null;
     }
-
-    // Get last message for preview
-    const lastMessage = await prisma.message.findFirst({
-      where: { conversationId: conversation.id },
-      orderBy: { sentAt: 'desc' },
-      select: { content: true },
-    });
 
     // Transform response
     const data = {
@@ -149,7 +153,7 @@ export async function GET(
       isRead: conversation.isRead,
       unreadCount: conversation._count.messages,
       lastMessageAt: conversation.lastMessageAt,
-      lastMessagePreview: lastMessage?.content?.substring(0, 100) || null,
+      lastMessagePreview: lastMessageContent?.substring(0, 100) ?? null,
       externalId: conversation.externalId,
       createdAt: conversation.createdAt,
       channel: conversation.channel,

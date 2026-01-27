@@ -7,6 +7,7 @@
  * Displays user names with animated ellipsis dots.
  */
 
+import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 
@@ -23,9 +24,9 @@ interface TypingIndicatorProps {
 export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps) {
   const { t } = useTranslation();
 
-  if (typingUsers.length === 0) return null;
+  const displayText = useMemo(() => {
+    if (typingUsers.length === 0) return null;
 
-  const getDisplayText = () => {
     const names = typingUsers
       .map(u => u.displayName || u.userId.split(':')[0]?.replace('@', '') || 'Someone')
       .slice(0, 2);
@@ -37,7 +38,9 @@ export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps
     } else {
       return t('conversation.typing.manyTyping', { name1: names[0], name2: names[1], count: typingUsers.length - 2 });
     }
-  };
+  }, [typingUsers, t]);
+
+  if (typingUsers.length === 0) return null;
 
   return (
     <div
@@ -60,7 +63,7 @@ export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps
           style={{ animationDelay: '300ms', animationDuration: '1s' }}
         />
       </div>
-      <span>{getDisplayText()}</span>
+      <span>{displayText}</span>
     </div>
   );
 }

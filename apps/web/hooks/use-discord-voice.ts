@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import type { GuildVoiceState, VoiceChannel, VoiceParticipant } from '@/lib/integrations/discord/voice';
 import { HOOK_ERROR_CODES } from './error-codes';
 
@@ -234,18 +234,24 @@ export function useDiscordVoice(options: UseDiscordVoiceOptions = {}): UseDiscor
     };
   }, [autoRefresh, enabled, refreshInterval, refresh]);
 
-  // Get participants for a specific channel
+  // Build indexed Map for O(1) channel lookups
+  const channelMap = useMemo(() => {
+    const map = new Map<string, VoiceChannel>();
+    for (const guild of voiceStates) {
+      for (const channel of guild.channels) {
+        map.set(channel.id, channel);
+      }
+    }
+    return map;
+  }, [voiceStates]);
+
+  // Get participants for a specific channel - O(1) lookup
   const getChannelParticipants = useCallback(
     (channelId: string) => {
-      for (const guild of voiceStates) {
-        const channel = guild.channels.find((c) => c.id === channelId);
-        if (channel) {
-          return channel.participants;
-        }
-      }
-      return [];
+      const channel = channelMap.get(channelId);
+      return channel?.participants ?? [];
     },
-    [voiceStates]
+    [channelMap]
   );
 
   // Calculate total voice users

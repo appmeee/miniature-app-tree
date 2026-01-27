@@ -86,21 +86,33 @@ export async function GET(_request: NextRequest) {
       };
     });
 
-    // Separate by mute type
-    const threadMutes = conversations.filter((c) => c.mutedType === 'THREAD');
-    const senderMutes = conversations.filter((c) => c.mutedType === 'SENDER');
+    // Single-pass categorization by mute type and expiration
+    const weekFromNow = new Date();
+    weekFromNow.setDate(weekFromNow.getDate() + 7);
 
-    // Group thread mutes by expiration
-    const oneWeekFromNow = new Date();
-    oneWeekFromNow.setDate(oneWeekFromNow.getDate() + 7);
-
+    const threadMutes: typeof conversations = [];
+    const senderMutes: typeof conversations = [];
     const grouped = {
-      temporary: threadMutes.filter((c) => !c.isPermanent && c.mutedUntil),
-      permanent: threadMutes.filter((c) => c.isPermanent),
-      expiringThisWeek: threadMutes.filter(
-        (c) => !c.isPermanent && c.mutedUntil && new Date(c.mutedUntil) <= oneWeekFromNow
-      ),
+      temporary: [] as typeof conversations,
+      permanent: [] as typeof conversations,
+      expiringThisWeek: [] as typeof conversations,
     };
+
+    for (const c of conversations) {
+      if (c.mutedType === 'SENDER') {
+        senderMutes.push(c);
+      } else if (c.mutedType === 'THREAD') {
+        threadMutes.push(c);
+        if (c.isPermanent) {
+          grouped.permanent.push(c);
+        } else if (c.mutedUntil) {
+          grouped.temporary.push(c);
+          if (new Date(c.mutedUntil) <= weekFromNow) {
+            grouped.expiringThisWeek.push(c);
+          }
+        }
+      }
+    }
 
     return NextResponse.json({
       conversations,

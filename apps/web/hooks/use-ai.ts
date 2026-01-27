@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { createDebugLogger } from '@/lib/debug';
 import { HOOK_ERROR_CODES } from './error-codes';
 
@@ -302,13 +302,15 @@ export function useInboxPrioritization(messages: Message[]) {
     return priorities.get(messageId);
   }, [priorities]);
 
-  const getUrgentMessages = useCallback((): string[] => {
+  // Memoize urgent message IDs to avoid O(n) filter/map on every access
+  const urgentMessages = useMemo((): string[] => {
     return Array.from(priorities.entries())
       .filter(([_, p]) => p.priority === 'urgent')
       .map(([id]) => id);
   }, [priorities]);
 
-  const getHighPriorityMessages = useCallback((): string[] => {
+  // Memoize high priority message IDs to avoid O(n) filter/map on every access
+  const highPriorityMessages = useMemo((): string[] => {
     return Array.from(priorities.entries())
       .filter(([_, p]) => p.priority === 'urgent' || p.priority === 'high')
       .map(([id]) => id);
@@ -319,7 +321,7 @@ export function useInboxPrioritization(messages: Message[]) {
     isLoading,
     refreshPriorities,
     getPriority,
-    getUrgentMessages,
-    getHighPriorityMessages,
+    urgentMessages,
+    highPriorityMessages,
   };
 }
