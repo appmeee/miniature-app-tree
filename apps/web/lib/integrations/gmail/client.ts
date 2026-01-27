@@ -383,17 +383,18 @@ export class GmailClient {
       headers.push(`Subject: ${subject}`);
 
       // Build multipart body with plain text and HTML alternatives
+      // Using 8bit encoding (content as-is with UTF-8 support) since we're not doing quoted-printable encoding
       const multipartBody = [
         '',
         `--${boundary}`,
         'Content-Type: text/plain; charset=utf-8',
-        'Content-Transfer-Encoding: quoted-printable',
+        'Content-Transfer-Encoding: 8bit',
         '',
         body,
         '',
         `--${boundary}`,
         'Content-Type: text/html; charset=utf-8',
-        'Content-Transfer-Encoding: quoted-printable',
+        'Content-Transfer-Encoding: 8bit',
         '',
         options.htmlBody,
         '',
@@ -405,6 +406,7 @@ export class GmailClient {
       // Plain text only
       const headers = [
         'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: 8bit',
         'MIME-Version: 1.0',
         `To: ${to}`,
       ];
@@ -418,7 +420,8 @@ export class GmailClient {
 
       headers.push(`Subject: ${subject}`);
 
-      message = [...headers, '', body].join('\n');
+      // Use CRLF per RFC 5322 for consistency with multipart messages
+      message = [...headers, '', body].join('\r\n');
     }
 
     const encodedMessage = Buffer.from(message)
