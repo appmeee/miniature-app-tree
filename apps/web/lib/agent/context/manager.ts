@@ -18,6 +18,7 @@ import type {
   ConversationMessage,
 } from '../core/types';
 import type { AgentSettingsWithRelations } from '@/types/agent';
+import { buildCrossPlatformContext as buildCrossPlatform } from './cross-platform';
 
 interface ContextManagerOptions {
   // Max messages to include in context window
@@ -81,7 +82,7 @@ export class ContextManager {
     }
 
     // Build context in parallel where possible
-    const [conversation, contact, user, timeContext, signals] =
+    const [conversation, contact, user, timeContext, signals, crossPlatform] =
       await Promise.all([
         this.buildConversationContext(event),
         this.buildContactContext(event, settings),
@@ -90,6 +91,8 @@ export class ContextManager {
         this.options.enableAIAnalysis
           ? this.buildSignals(event)
           : Promise.resolve({}),
+        // NEW: Build cross-platform context for unified relationship awareness
+        this.buildCrossPlatformContext(event),
       ]);
 
     const context: AgentContext = {
@@ -100,6 +103,7 @@ export class ContextManager {
       user,
       time: timeContext,
       signals,
+      crossPlatform, // NEW: Cross-platform relationship context
     };
 
     // Cache the context
@@ -431,6 +435,31 @@ export class ContextManager {
     } catch (error) {
       console.error('[ContextManager] Error building signals:', error);
       return {};
+    }
+  }
+
+  /**
+   * Build cross-platform context for unified relationship awareness
+   *
+   * This finds the contact across all platforms and gathers relationship
+   * context from each, giving the AI a complete picture of the relationship.
+   */
+  private async buildCrossPlatformContext(
+    event: AgentEvent
+  ): Promise<AgentContext['crossPlatform']> {
+    try {
+      const { sender } = event.payload;
+      const conversationId = event.source.conversationId;
+
+      return await buildCrossPlatform({
+        userId: event.userId,
+        senderEmail: sender.email,
+        senderName: sender.name,
+        currentConversationId: conversationId,
+      });
+    } catch (error) {
+      console.error('[ContextManager] Error building cross-platform context:', error);
+      return undefined;
     }
   }
 
