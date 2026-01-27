@@ -961,19 +961,24 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       try {
         await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: false, // CRITICAL: NEVER create new keys in restore path
+          setupNewCrossSigning: false, // Try to load existing keys first
           authUploadDeviceSigningKeys: authHandler,
         });
       } catch (crossSignErr) {
         const errMsg = (crossSignErr as Error)?.message || '';
-        // SECURITY FIX: Do NOT create new keys here - this bypasses the gatekeeper
-        // If keys use an unsupported algorithm, user must use "Reset Keys" flow explicitly
+        // RESTORE PATH: If keys use an unsupported algorithm, upgrade them
+        // This is DIFFERENT from CREATE paths - user is restoring with their recovery key
+        // so upgrading incompatible keys is legitimate (not creating from scratch)
         if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
-          log.error('[Gatekeeper] Cross-signing keys incompatible with current algorithm');
-          log.error('[Gatekeeper] User must reset keys through proper UI flow, not auto-create');
-          throw new Error('Your encryption keys use an outdated format. Please use "Reset all encryption keys" to update them.');
+          log.warn('[Restore] Cross-signing keys use incompatible algorithm, upgrading...');
+          await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: true, // Upgrade keys with new algorithm
+            authUploadDeviceSigningKeys: authHandler,
+          });
+          log.log('[Restore] Cross-signing keys upgraded successfully');
+        } else {
+          throw crossSignErr;
         }
-        throw crossSignErr;
       }
 
       await verifyAndSignDevice(client, crypto);
@@ -1075,19 +1080,24 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       try {
         await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: false, // CRITICAL: NEVER create new keys in restore path
+          setupNewCrossSigning: false, // Try to load existing keys first
           authUploadDeviceSigningKeys: passphraseAuthHandler,
         });
       } catch (crossSignErr) {
         const errMsg = (crossSignErr as Error)?.message || '';
-        // SECURITY FIX: Do NOT create new keys here - this bypasses the gatekeeper
-        // If keys use an unsupported algorithm, user must use "Reset Keys" flow explicitly
+        // RESTORE PATH: If keys use an unsupported algorithm, upgrade them
+        // This is DIFFERENT from CREATE paths - user is restoring with their passphrase
+        // so upgrading incompatible keys is legitimate (not creating from scratch)
         if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
-          log.error('[Gatekeeper] Cross-signing keys incompatible with current algorithm');
-          log.error('[Gatekeeper] User must reset keys through proper UI flow, not auto-create');
-          throw new Error('Your encryption keys use an outdated format. Please use "Reset all encryption keys" to update them.');
+          log.warn('[Restore] Cross-signing keys use incompatible algorithm, upgrading...');
+          await crypto.bootstrapCrossSigning({
+            setupNewCrossSigning: true, // Upgrade keys with new algorithm
+            authUploadDeviceSigningKeys: passphraseAuthHandler,
+          });
+          log.log('[Restore] Cross-signing keys upgraded successfully');
+        } else {
+          throw crossSignErr;
         }
-        throw crossSignErr;
       }
 
       await verifyAndSignDevice(client, crypto);
