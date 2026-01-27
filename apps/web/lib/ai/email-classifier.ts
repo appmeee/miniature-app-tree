@@ -14,6 +14,7 @@
 
 import { complete } from './provider';
 import { getCachedEmailClassifierPrompt } from './system-prompt-cache';
+import { scanContent, validateOutput, type ContentScanResult } from './security';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -30,6 +31,11 @@ export interface EmailInput {
 export interface ClassificationResult {
   category: EmailCategory | null;
   confidence: number;
+  securityFlags?: {
+    riskScore: number;
+    warnings: string[];
+    blocked: boolean;
+  };
 }
 
 export interface BatchClassificationResult {
@@ -148,8 +154,47 @@ export async function classifyEmail(
   email: EmailInput
 ): Promise<ClassificationResult> {
   try {
+    // ═══════════════════════════════════════════════════════════════════════
+    // SECURITY: Scan email content for prompt injection attacks
+    // ═══════════════════════════════════════════════════════════════════════
+    const scanResult = scanContent({
+      subject: email.subject,
+      body: email.body,
+      sender: {
+        email: email.sender,
+        name: email.sender.split('@')[0], // Extract name portion
+      },
+      platform: 'gmail', // Email classification is primarily for email
+    });
+
+    // If high-risk content detected, return null classification with security flag
+    if (scanResult.riskScore >= 80) {
+      console.warn('[SECURITY] Blocked email classification - high risk content detected', {
+        sender: email.sender,
+        subject: email.subject?.substring(0, 50),
+        riskScore: scanResult.riskScore,
+        threats: scanResult.threats.map(t => t.category),
+      });
+      return {
+        category: null,
+        confidence: 0,
+        securityFlags: {
+          riskScore: scanResult.riskScore,
+          warnings: scanResult.warnings,
+          blocked: true,
+        },
+      };
+    }
+
+    // Use sanitized content if available
+    const safeEmail: EmailInput = {
+      subject: email.subject, // Subject usually not sanitized
+      body: scanResult.sanitizedContent || email.body,
+      sender: email.sender,
+    };
+
     const systemPrompt = buildSystemPrompt();
-    const classificationPrompt = buildClassificationPrompt(email);
+    const classificationPrompt = buildClassificationPrompt(safeEmail);
     const fullPrompt = `${systemPrompt}\n\n${classificationPrompt}`;
 
     const responseText = await complete(fullPrompt, {
@@ -158,7 +203,39 @@ export async function classifyEmail(
       jsonMode: true,
     });
 
-    return parseClassificationResponse(responseText);
+    // ═══════════════════════════════════════════════════════════════════════
+    // SECURITY: Validate AI output
+    // ═══════════════════════════════════════════════════════════════════════
+    const outputValidation = validateOutput(responseText, email.body);
+
+    if (!outputValidation.isValid && !outputValidation.sanitizedOutput) {
+      console.warn('[SECURITY] Email classifier output validation failed', {
+        violations: outputValidation.violations.map(v => v.type),
+      });
+      return {
+        category: null,
+        confidence: 0,
+        securityFlags: {
+          riskScore: scanResult.riskScore,
+          warnings: ['AI output failed security validation'],
+          blocked: true,
+        },
+      };
+    }
+
+    const safeResponseText = outputValidation.sanitizedOutput || responseText;
+    const result = parseClassificationResponse(safeResponseText);
+
+    // Add security flags if medium-risk content was detected
+    if (scanResult.riskScore >= 40) {
+      result.securityFlags = {
+        riskScore: scanResult.riskScore,
+        warnings: scanResult.warnings,
+        blocked: false,
+      };
+    }
+
+    return result;
   } catch (error) {
     console.error('Error classifying email:', error);
     return { category: null, confidence: 0 };
@@ -213,8 +290,62 @@ async function processChunk(
   emails: EmailInput[]
 ): Promise<ClassificationResult[]> {
   try {
+    // ═══════════════════════════════════════════════════════════════════════
+    // SECURITY: Scan each email for prompt injection attacks
+    // ═══════════════════════════════════════════════════════════════════════
+    const scanResults: ContentScanResult[] = [];
+    const safeEmails: EmailInput[] = [];
+    const blockedIndices: Set<number> = new Set();
+
+    for (let i = 0; i < emails.length; i++) {
+      const email = emails[i];
+      const scanResult = scanContent({
+        subject: email.subject,
+        body: email.body,
+        sender: {
+          email: email.sender,
+          name: email.sender.split('@')[0],
+        },
+        platform: 'gmail',
+      });
+      scanResults.push(scanResult);
+
+      if (scanResult.riskScore >= 80) {
+        // Mark as blocked, use placeholder
+        blockedIndices.add(i);
+        console.warn('[SECURITY] Blocked email in batch - high risk', {
+          index: i,
+          sender: email.sender,
+          riskScore: scanResult.riskScore,
+        });
+      }
+
+      // Use sanitized content if available
+      safeEmails.push({
+        subject: email.subject,
+        body: scanResult.sanitizedContent || email.body,
+        sender: email.sender,
+      });
+    }
+
+    // If all emails are blocked, return blocked results
+    if (blockedIndices.size === emails.length) {
+      return emails.map((_, i) => ({
+        category: null,
+        confidence: 0,
+        securityFlags: {
+          riskScore: scanResults[i].riskScore,
+          warnings: scanResults[i].warnings,
+          blocked: true,
+        },
+      }));
+    }
+
+    // Filter out blocked emails for batch processing
+    const emailsToProcess = safeEmails.filter((_, i) => !blockedIndices.has(i));
+
     const systemPrompt = buildSystemPrompt();
-    const batchPrompt = buildBatchClassificationPrompt(emails);
+    const batchPrompt = buildBatchClassificationPrompt(emailsToProcess);
     const fullPrompt = `${systemPrompt}\n\n${batchPrompt}`;
 
     const responseText = await complete(fullPrompt, {
@@ -223,7 +354,44 @@ async function processChunk(
       jsonMode: true,
     });
 
-    return parseBatchClassificationResponse(responseText, emails.length);
+    // ═══════════════════════════════════════════════════════════════════════
+    // SECURITY: Validate AI output
+    // ═══════════════════════════════════════════════════════════════════════
+    const outputValidation = validateOutput(responseText);
+    const safeResponseText = outputValidation.sanitizedOutput || responseText;
+
+    const processedResults = parseBatchClassificationResponse(safeResponseText, emailsToProcess.length);
+
+    // Reconstruct full results array, inserting blocked results
+    const fullResults: ClassificationResult[] = [];
+    let processedIndex = 0;
+
+    for (let i = 0; i < emails.length; i++) {
+      if (blockedIndices.has(i)) {
+        fullResults.push({
+          category: null,
+          confidence: 0,
+          securityFlags: {
+            riskScore: scanResults[i].riskScore,
+            warnings: scanResults[i].warnings,
+            blocked: true,
+          },
+        });
+      } else {
+        const result = processedResults[processedIndex++];
+        // Add security flags for medium-risk content
+        if (scanResults[i].riskScore >= 40) {
+          result.securityFlags = {
+            riskScore: scanResults[i].riskScore,
+            warnings: scanResults[i].warnings,
+            blocked: false,
+          };
+        }
+        fullResults.push(result);
+      }
+    }
+
+    return fullResults;
   } catch (error) {
     console.error('Error processing email batch:', error);
     // Fall back to individual classification
