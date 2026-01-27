@@ -80,41 +80,39 @@ export async function GET(_request: NextRequest) {
       };
     });
 
-    // Group by time category for UI
+    // Group by time category for UI (single pass)
     const now = new Date();
-    const today = new Date(now);
-    today.setHours(23, 59, 59, 999);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const thisWeek = new Date(today);
-    thisWeek.setDate(thisWeek.getDate() + 7);
+    const todayEnd = new Date(now);
+    todayEnd.setHours(23, 59, 59, 999);
+    const tomorrowEnd = new Date(todayEnd);
+    tomorrowEnd.setDate(tomorrowEnd.getDate() + 1);
+    const weekEnd = new Date(todayEnd);
+    weekEnd.setDate(weekEnd.getDate() + 7);
 
     const grouped = {
-      overdue: conversations.filter(
-        (c) => c.snoozedUntil && new Date(c.snoozedUntil) < now
-      ),
-      today: conversations.filter(
-        (c) =>
-          c.snoozedUntil &&
-          new Date(c.snoozedUntil) >= now &&
-          new Date(c.snoozedUntil) <= today
-      ),
-      tomorrow: conversations.filter(
-        (c) =>
-          c.snoozedUntil &&
-          new Date(c.snoozedUntil) > today &&
-          new Date(c.snoozedUntil) <= tomorrow
-      ),
-      thisWeek: conversations.filter(
-        (c) =>
-          c.snoozedUntil &&
-          new Date(c.snoozedUntil) > tomorrow &&
-          new Date(c.snoozedUntil) <= thisWeek
-      ),
-      later: conversations.filter(
-        (c) => c.snoozedUntil && new Date(c.snoozedUntil) > thisWeek
-      ),
+      overdue: [] as typeof conversations,
+      today: [] as typeof conversations,
+      tomorrow: [] as typeof conversations,
+      thisWeek: [] as typeof conversations,
+      later: [] as typeof conversations,
     };
+
+    for (const c of conversations) {
+      if (!c.snoozedUntil) continue;
+      const snoozedDate = new Date(c.snoozedUntil);
+
+      if (snoozedDate < now) {
+        grouped.overdue.push(c);
+      } else if (snoozedDate <= todayEnd) {
+        grouped.today.push(c);
+      } else if (snoozedDate <= tomorrowEnd) {
+        grouped.tomorrow.push(c);
+      } else if (snoozedDate <= weekEnd) {
+        grouped.thisWeek.push(c);
+      } else {
+        grouped.later.push(c);
+      }
+    }
 
     return NextResponse.json({
       conversations,

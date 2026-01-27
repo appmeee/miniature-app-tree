@@ -53,27 +53,30 @@ export class BridgeManager {
                 select: { userId: true }
             });
 
+            // Initialize any new bridges first (sequential to avoid race conditions on bridge creation)
             for (const c of channels) {
-                // Get or create bridge instance
-                let bridge = this.bridges.get(c.userId);
-                if (!bridge) {
-                    bridge = new GmailBridge(c.userId);
+                if (!this.bridges.has(c.userId)) {
+                    const bridge = new GmailBridge(c.userId);
                     try {
-                        await bridge.initialize(); // Only needed once ideally, keeping simplistic for now
+                        await bridge.initialize();
                         this.bridges.set(c.userId, bridge);
                     } catch (e) {
                         console.error(`[BridgeManager] Failed to init bridge for user ${c.userId}`, e);
-                        continue;
                     }
                 }
-
-                // Run Sync
-                // We don't await this so one slow user doesn't block everyone else
-                // But we catch errors to prevent crashes
-                bridge.sync().catch(e => {
-                    console.error(`[BridgeManager] Sync error for user ${c.userId}`, e);
-                });
             }
+
+            // Run all syncs in parallel
+            await Promise.all(
+                channels
+                    .filter(c => this.bridges.has(c.userId))
+                    .map(c => {
+                        const bridge = this.bridges.get(c.userId)!;
+                        return bridge.sync().catch(e => {
+                            console.error(`[BridgeManager] Sync error for user ${c.userId}`, e);
+                        });
+                    })
+            );
         } catch (error) {
             console.error('[BridgeManager] Fatal error in sync loop', error);
         }

@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
 import { CuteMoreHorizontalIcon, CutePlusIcon, CuteCopyIcon, CuteChevronUpIcon } from '@/components/icons/cute-icons'
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { cn } from '@/lib/utils'
 
 // Simple Kanban Props
@@ -18,26 +18,38 @@ export interface KanbanData {
 
 interface ColumnMenuProps {
     isOpen: boolean;
-    onClose: () => void;
-    onCollapse: () => void;
-    onCopyIds: () => void;
+    columnId: string;
+    messageIds: string[];
+    onAction: (columnId: string, action: 'close' | 'collapse' | 'copyIds', messageIds?: string[]) => void;
     columnTitle: string;
 }
 
-function ColumnMenu({ isOpen, onClose, onCollapse, onCopyIds, columnTitle }: ColumnMenuProps) {
+function ColumnMenu({ isOpen, columnId, messageIds, onAction, columnTitle }: ColumnMenuProps) {
     const menuRef = useRef<HTMLDivElement>(null)
+
+    const handleClose = useCallback(() => {
+        onAction(columnId, 'close')
+    }, [columnId, onAction])
+
+    const handleCollapse = useCallback(() => {
+        onAction(columnId, 'collapse')
+    }, [columnId, onAction])
+
+    const handleCopyIds = useCallback(() => {
+        onAction(columnId, 'copyIds', messageIds)
+    }, [columnId, messageIds, onAction])
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                onClose()
+                handleClose()
             }
         }
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside)
         }
         return () => document.removeEventListener('mousedown', handleClickOutside)
-    }, [isOpen, onClose])
+    }, [isOpen, handleClose])
 
     if (!isOpen) return null
 
@@ -50,14 +62,14 @@ function ColumnMenu({ isOpen, onClose, onCollapse, onCopyIds, columnTitle }: Col
             className="absolute right-0 top-full mt-1 z-50 bg-popover border border-border rounded-lg shadow-xl py-1 min-w-[160px]"
         >
             <button
-                onClick={onCollapse}
+                onClick={handleCollapse}
                 className="w-full px-3 py-2 text-left text-sm text-popover-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-2 transition-colors"
             >
                 <CuteChevronUpIcon className="h-4 w-4" />
                 Collapse Column
             </button>
             <button
-                onClick={onCopyIds}
+                onClick={handleCopyIds}
                 className="w-full px-3 py-2 text-left text-sm text-popover-foreground hover:bg-accent hover:text-accent-foreground flex items-center gap-2 transition-colors"
             >
                 <CuteCopyIcon className="h-4 w-4" />
@@ -86,30 +98,33 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
     // Helper to find message object by ID - O(1) lookup
     const getMessage = (id: string) => messageMap.get(id)
 
-    const toggleCollapse = (columnId: string) => {
-        setCollapsedColumns(prev => {
-            const next = new Set(prev)
-            if (next.has(columnId)) {
-                next.delete(columnId)
-            } else {
-                next.add(columnId)
-            }
-            return next
-        })
-        setOpenMenu(null)
-    }
-
-    const copyMessageIds = (messageIds: string[]) => {
-        navigator.clipboard.writeText(messageIds.join('\n'))
-        setToast('Message IDs copied to clipboard')
-        setOpenMenu(null)
-        setTimeout(() => setToast(null), 2000)
-    }
-
     const handleAddItem = () => {
         setToast('This is a read-only generated dashboard')
         setTimeout(() => setToast(null), 2000)
     }
+
+    // Memoized handler for all menu actions - avoids inline arrow functions per column
+    const handleMenuAction = useCallback((columnId: string, action: 'close' | 'collapse' | 'copyIds', messageIds?: string[]) => {
+        if (action === 'close') {
+            setOpenMenu(null)
+        } else if (action === 'collapse') {
+            setCollapsedColumns(prev => {
+                const next = new Set(prev)
+                if (next.has(columnId)) {
+                    next.delete(columnId)
+                } else {
+                    next.add(columnId)
+                }
+                return next
+            })
+            setOpenMenu(null)
+        } else if (action === 'copyIds' && messageIds) {
+            navigator.clipboard.writeText(messageIds.join('\n'))
+            setToast('Message IDs copied to clipboard')
+            setOpenMenu(null)
+            setTimeout(() => setToast(null), 2000)
+        }
+    }, [])
 
     return (
         <div className="relative flex gap-4 h-full overflow-x-auto pb-4">
@@ -141,7 +156,7 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                         <div className="p-4 border-b border-border flex items-center justify-between relative">
                             {isCollapsed ? (
                                 <button
-                                    onClick={() => toggleCollapse(col.id)}
+                                    onClick={() => handleMenuAction(col.id, 'collapse')}
                                     className="w-full flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <span className="text-xs font-medium writing-mode-vertical rotate-180" style={{ writingMode: 'vertical-rl' }}>
@@ -168,9 +183,9 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
                                     <AnimatePresence>
                                         <ColumnMenu
                                             isOpen={openMenu === col.id}
-                                            onClose={() => setOpenMenu(null)}
-                                            onCollapse={() => toggleCollapse(col.id)}
-                                            onCopyIds={() => copyMessageIds(col.messageIds)}
+                                            columnId={col.id}
+                                            messageIds={col.messageIds}
+                                            onAction={handleMenuAction}
                                             columnTitle={col.title}
                                         />
                                     </AnimatePresence>
