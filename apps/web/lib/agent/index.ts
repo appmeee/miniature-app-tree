@@ -19,6 +19,9 @@ export type {
   AgentEventType,
   AgentEmittedEvent,
   ConversationMessage,
+  CrossPlatformContext,
+  CrossPlatformConversation,
+  RelationshipSignals,
 } from './core/types';
 
 // Context
