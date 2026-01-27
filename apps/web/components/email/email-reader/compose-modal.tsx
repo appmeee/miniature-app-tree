@@ -38,6 +38,22 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { SendNewEmailParams } from './types'
 
 // ═══════════════════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Escape HTML entities to prevent XSS when inserting user text into HTML
+ */
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -660,9 +676,10 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
     }
 
     // Convert plain text body to HTML (preserve line breaks)
+    // Escape HTML entities in user content to prevent injection
     const htmlContent = bodyWithoutSignature
       .split('\n\n')
-      .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+      .map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
       .join('')
 
     // Combine with HTML signature
