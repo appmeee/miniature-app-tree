@@ -44,8 +44,20 @@ async function checkCrossSigningKeysExist(crypto: { getCrossSigningKeyId: (type:
     log.log(`[Gatekeeper] Cross-signing keys exist on server: ${exists}${masterKeyId ? ` (master: ${masterKeyId})` : ''}`);
     return exists;
   } catch (err) {
+    // Check if this is a "not found" error (expected for new users with no keys)
+    const error = err as { errcode?: string; httpStatus?: number; message?: string };
+    const isNotFound = error?.errcode === 'M_NOT_FOUND' ||
+                       error?.httpStatus === 404 ||
+                       error?.message?.includes('404') ||
+                       error?.message?.includes('not found');
+
+    if (isNotFound) {
+      log.log('[Gatekeeper] Cross-signing keys do not exist (404/M_NOT_FOUND) - new user');
+      return false;
+    }
+
     log.warn('[Gatekeeper] Failed to check cross-signing keys:', err);
-    // If we can't check, assume they EXIST to be safe (block creation)
+    // For unexpected errors, assume keys exist to be safe (block creation)
     return true;
   }
 }
