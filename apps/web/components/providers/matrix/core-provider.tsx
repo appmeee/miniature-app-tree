@@ -15,6 +15,19 @@
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
+
+/**
+ * CROSS-TAB COORDINATION
+ * Uses BroadcastChannel to prevent multiple tabs from racing during initialization.
+ * When one tab starts initialization, others wait or abort.
+ */
+const MATRIX_BROADCAST_CHANNEL = 'appmeee-matrix-coordination';
+type CrossTabMessage = {
+  type: 'INIT_STARTED' | 'INIT_COMPLETED' | 'INIT_FAILED' | 'DEVICE_CREATED';
+  tabId: string;
+  timestamp: number;
+  deviceId?: string;
+};
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 // BRIDGE_BOTS imported by useCryptoInit hook
@@ -107,6 +120,65 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const matrixPasswordRef = useRef<string | null>(null);
   const initializingRef = useRef(false);
   const currentDeviceIdRef = useRef<string | null>(null);
+
+  // CRITICAL: Mutex to prevent concurrent crypto setup operations
+  // This prevents race conditions where multiple createSecretStorage* calls
+  // can run simultaneously and create duplicate keys
+  const cryptoSetupMutexRef = useRef<Promise<unknown> | null>(null);
+
+  // CROSS-TAB COORDINATION: Prevent multiple tabs from racing during initialization
+  const tabIdRef = useRef<string>(`tab_${Date.now()}_${Math.random().toString(36).slice(2)}`);
+  const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+  const otherTabInitializingRef = useRef<boolean>(false);
+
+  // Setup BroadcastChannel for cross-tab coordination
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.BroadcastChannel) return;
+
+    try {
+      const channel = new BroadcastChannel(MATRIX_BROADCAST_CHANNEL);
+      broadcastChannelRef.current = channel;
+
+      channel.onmessage = (event: MessageEvent<CrossTabMessage>) => {
+        const msg = event.data;
+        if (msg.tabId === tabIdRef.current) return; // Ignore our own messages
+
+        if (msg.type === 'INIT_STARTED') {
+          log.log(`[CrossTab] Another tab (${msg.tabId}) started initialization`);
+          otherTabInitializingRef.current = true;
+        } else if (msg.type === 'INIT_COMPLETED' || msg.type === 'INIT_FAILED') {
+          log.log(`[CrossTab] Another tab (${msg.tabId}) finished initialization: ${msg.type}`);
+          otherTabInitializingRef.current = false;
+        } else if (msg.type === 'DEVICE_CREATED') {
+          log.log(`[CrossTab] Another tab (${msg.tabId}) created device: ${msg.deviceId}`);
+          // If another tab just created a device, we should wait before trying
+          otherTabInitializingRef.current = true;
+          setTimeout(() => {
+            otherTabInitializingRef.current = false;
+          }, 5000); // Wait 5 seconds before allowing this tab to try
+        }
+      };
+
+      return () => {
+        channel.close();
+        broadcastChannelRef.current = null;
+      };
+    } catch (err) {
+      log.warn('[CrossTab] BroadcastChannel not available:', err);
+    }
+  }, []);
+
+  // Helper to broadcast cross-tab messages
+  const broadcastMessage = useCallback((type: CrossTabMessage['type'], deviceId?: string) => {
+    if (broadcastChannelRef.current) {
+      broadcastChannelRef.current.postMessage({
+        type,
+        tabId: tabIdRef.current,
+        timestamp: Date.now(),
+        deviceId,
+      } as CrossTabMessage);
+    }
+  }, []);
 
   // Compose hooks
   const { loadSdk, createMatrixClient, fetchMatrixCredentials, requestNewDevice } = useMatrixClient();
@@ -302,11 +374,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         errorStr.includes('unpickling');
 
       if (isKeyConflict && !isRetry) {
-        // Check device creation cooldown
-        const lastDeviceCreation = localStorage.getItem('matrix_last_device_creation');
+        // Use UNIFIED cooldown for any device change (same key as pre-flight reset)
+        // This prevents rapid device proliferation from any path
+        const deviceChangeCooldownKey = 'matrix_last_device_change';
+        const lastChange = localStorage.getItem(deviceChangeCooldownKey);
         const now = Date.now();
-        if (lastDeviceCreation && (now - parseInt(lastDeviceCreation, 10)) < 60000) {
-          setError('Matrix encryption error - please wait and try again');
+        if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+          log.warn(` Device change cooldown active (last change ${Math.round((now - parseInt(lastChange, 10)) / 1000)}s ago)`);
+          setError('Matrix encryption error - please wait 60 seconds and try again');
           throw err;
         }
 
@@ -318,9 +393,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           } catch { /* ignore */ }
         }
 
+        // Clear the crypto marker to prevent stale state detection
+        // This ensures the pre-flight check won't think we have a working device
+        if (deviceId) {
+          const markerKey = `crypto_initialized_${deviceId}`;
+          localStorage.removeItem(markerKey);
+          log.log(` Cleared crypto marker: ${markerKey}`);
+        }
+
         await clearStores(undefined, true);
         initializingRef.current = false;
-        localStorage.setItem('matrix_last_device_creation', String(now));
+        localStorage.setItem(deviceChangeCooldownKey, String(now));
 
         const newCreds = await requestNewDevice();
         return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
@@ -344,9 +427,24 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       setIsLoading(false);
       return;
     }
+    // ATOMIC CHECK: Both conditions must pass, and we set immediately after
+    // JavaScript's single-threaded event loop ensures this is atomic
     if (client || initializingRef.current) return;
 
+    // CROSS-TAB: Check if another tab is initializing
+    if (otherTabInitializingRef.current) {
+      log.log('[CrossTab] Another tab is initializing, waiting...');
+      return;
+    }
+
     initializingRef.current = true;
+
+    // Store this initialization's timestamp for race detection
+    const initStartTime = Date.now();
+    log.log(`[Init] Starting initialization at ${initStartTime}`);
+
+    // Broadcast that we're starting initialization
+    broadcastMessage('INIT_STARTED');
 
     const connect = async () => {
       setIsLoading(true);
@@ -361,6 +459,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             credentials.deviceId,
             credentials.password
           );
+          // Broadcast successful initialization
+          broadcastMessage('INIT_COMPLETED');
         }
       } catch (err) {
         log.error(' Failed to connect:', err);
@@ -368,26 +468,45 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         // Handle device re-auth failure by requesting new device
         if (errorCode === 'DEVICE_REAUTH_FAILED') {
+          // CRITICAL: Check unified cooldown before creating new device
+          // This prevents rapid device proliferation in error loops
+          const deviceChangeCooldownKey = 'matrix_last_device_change';
+          const lastChange = localStorage.getItem(deviceChangeCooldownKey);
+          const now = Date.now();
+          if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+            log.warn(` [Cooldown] Device change blocked - last change ${Math.round((now - parseInt(lastChange, 10)) / 1000)}s ago`);
+            setError('Please wait 60 seconds before retrying');
+            initializingRef.current = false;
+            return;
+          }
+
           log.log(' Device re-auth failed, requesting new device...');
           try {
+            localStorage.setItem(deviceChangeCooldownKey, String(now));
             const newCreds = await requestNewDevice();
+            // Broadcast device creation to other tabs
+            broadcastMessage('DEVICE_CREATED', newCreds.deviceId);
             await initializeClient(
               newCreds.accessToken,
               newCreds.userId,
               newCreds.deviceId,
               newCreds.password
             );
+            broadcastMessage('INIT_COMPLETED');
             return; // Success after recovery
           } catch (recoveryErr) {
             log.error(' Failed to recover with new device:', recoveryErr);
             setError('Failed to create new device');
             initializingRef.current = false;
+            broadcastMessage('INIT_FAILED');
             return;
           }
         }
 
         setError(err instanceof Error ? err.message : 'Failed to connect');
         initializingRef.current = false;
+        // Broadcast failed initialization
+        broadcastMessage('INIT_FAILED');
 
         if (errorCode === 'MATRIX_ACCOUNT_CONFLICT') {
           toast.error('Matrix Account Sync Issue', {
@@ -401,7 +520,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     };
 
     connect();
-  }, [session, sessionStatus, client, fetchMatrixCredentials, initializeClient, requestNewDevice]);
+  }, [session, sessionStatus, client, fetchMatrixCredentials, initializeClient, requestNewDevice, broadcastMessage]);
 
   // Reconnect
   const reconnect = useCallback(async () => {
@@ -429,7 +548,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       // Handle device re-auth failure by requesting new device
       if (errorCode === 'DEVICE_REAUTH_FAILED') {
+        // CRITICAL: Check unified cooldown before creating new device
+        // This prevents rapid device proliferation in error loops
+        const deviceChangeCooldownKey = 'matrix_last_device_change';
+        const lastChange = localStorage.getItem(deviceChangeCooldownKey);
+        const now = Date.now();
+        if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+          log.warn(` [Cooldown] Reconnect device change blocked - last change ${Math.round((now - parseInt(lastChange, 10)) / 1000)}s ago`);
+          setError('Please wait 60 seconds before retrying');
+          throw new Error('Device change cooldown active');
+        }
+
         log.log(' Reconnect: device re-auth failed, requesting new device...');
+        localStorage.setItem(deviceChangeCooldownKey, String(now));
         const newCreds = await requestNewDevice();
         await initializeClient(
           newCreds.accessToken,
@@ -473,11 +604,28 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
   // Security setup functions
   const createSecretStorageWithPassphrase = useCallback(async (passphrase: string): Promise<{ recoveryKey: string } | null> => {
-    if (!client) {
-      setSecuritySetupError('Matrix client not connected');
-      return null;
+    // MUTEX: Prevent concurrent crypto setup operations
+    if (cryptoSetupMutexRef.current) {
+      log.warn('[Mutex] Crypto setup already in progress, waiting...');
+      try {
+        await cryptoSetupMutexRef.current;
+      } catch {
+        // Previous operation failed, continue with this one
+      }
     }
+
+    // Create mutex promise for this operation
+    let releaseMutex: () => void;
+    cryptoSetupMutexRef.current = new Promise<void>((resolve) => {
+      releaseMutex = resolve;
+    });
+
     try {
+      if (!client) {
+        setSecuritySetupError('Matrix client not connected');
+        return null;
+      }
+
       const crypto = client.getCrypto();
       if (!crypto) {
         setSecuritySetupError('Encryption not available');
@@ -492,6 +640,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
         setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key or passphrase to restore, or reset all keys if you\'ve lost access.');
         setSecuritySetupPhase('choose_method');
+        setHasExistingBackup(true); // Show restore options instead of create options
         toast.error('Keys already exist', {
           description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
           duration: 8000,
@@ -569,6 +718,16 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         (errorParts.includes('400') && errorParts.includes('key'));
 
       if (isKeyConflict) {
+        // Check unified cooldown before creating new device
+        const deviceChangeCooldownKey = 'matrix_last_device_change';
+        const lastChange = localStorage.getItem(deviceChangeCooldownKey);
+        const now = Date.now();
+        if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+          log.warn(` Device change cooldown active during passphrase setup`);
+          setSecuritySetupError('Please wait 60 seconds before retrying encryption setup.');
+          return null;
+        }
+
         log.log(' Key conflict detected, attempting automatic recovery...');
         // Show a non-error message while recovering
         setSecuritySetupError(null);
@@ -576,11 +735,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         // Trigger reconnect with new device
         try {
+          localStorage.setItem(deviceChangeCooldownKey, String(now));
           await clearStores(undefined, true);
           const newCreds = await requestNewDevice();
           await initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
-          // After successful recovery, show the setup dialog again
-          setSecuritySetupPhase('choose_method');
+          // Let initializeClient determine the correct phase via checkAndSetupSecretStorage
+          // Don't override - if keys exist, it will set hasExistingBackup=true and show restore options
+          // If no keys, it will prompt for fresh setup
+          log.log(' Recovery complete, phase set by checkAndSetupSecretStorage');
         } catch (recoveryErr) {
           log.error(' Auto-recovery failed:', recoveryErr);
           setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
@@ -590,15 +752,36 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setSecuritySetupError(err instanceof Error ? err.message : 'Failed to create security key');
       }
       return null;
+    } finally {
+      // Release mutex
+      releaseMutex!();
+      cryptoSetupMutexRef.current = null;
     }
   }, [client, userId, saveRecoveryKeyToServer, clearStores, requestNewDevice, initializeClient]);
 
   const createSecretStorageWithGeneratedKey = useCallback(async (): Promise<{ recoveryKey: string } | null> => {
-    if (!client) {
-      setSecuritySetupError('Matrix client not connected');
-      return null;
+    // MUTEX: Prevent concurrent crypto setup operations
+    if (cryptoSetupMutexRef.current) {
+      log.warn('[Mutex] Crypto setup already in progress, waiting...');
+      try {
+        await cryptoSetupMutexRef.current;
+      } catch {
+        // Previous operation failed, continue with this one
+      }
     }
+
+    // Create mutex promise for this operation
+    let releaseMutex: () => void;
+    cryptoSetupMutexRef.current = new Promise<void>((resolve) => {
+      releaseMutex = resolve;
+    });
+
     try {
+      if (!client) {
+        setSecuritySetupError('Matrix client not connected');
+        return null;
+      }
+
       const crypto = client.getCrypto();
       if (!crypto) {
         setSecuritySetupError('Encryption not available');
@@ -613,6 +796,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
         setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key to restore, or reset all keys if you\'ve lost access.');
         setSecuritySetupPhase('choose_method');
+        setHasExistingBackup(true); // Show restore options instead of create options
         toast.error('Keys already exist', {
           description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
           duration: 8000,
@@ -695,6 +879,16 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         (errorParts.includes('400') && errorParts.includes('key'));
 
       if (isKeyConflict) {
+        // Check unified cooldown before creating new device
+        const deviceChangeCooldownKey = 'matrix_last_device_change';
+        const lastChange = localStorage.getItem(deviceChangeCooldownKey);
+        const now = Date.now();
+        if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+          log.warn(` Device change cooldown active during key generation`);
+          setSecuritySetupError('Please wait 60 seconds before retrying encryption setup.');
+          return null;
+        }
+
         log.log(' Key conflict detected, attempting automatic recovery...');
         // Show a non-error message while recovering
         setSecuritySetupError(null);
@@ -702,11 +896,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         // Trigger reconnect with new device
         try {
+          localStorage.setItem(deviceChangeCooldownKey, String(now));
           await clearStores(undefined, true);
           const newCreds = await requestNewDevice();
           await initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);
-          // After successful recovery, show the setup dialog again
-          setSecuritySetupPhase('choose_method');
+          // Let initializeClient determine the correct phase via checkAndSetupSecretStorage
+          // Don't override - if keys exist, it will set hasExistingBackup=true and show restore options
+          // If no keys, it will prompt for fresh setup
+          log.log(' Recovery complete, phase set by checkAndSetupSecretStorage');
         } catch (recoveryErr) {
           log.error(' Auto-recovery failed:', recoveryErr);
           setSecuritySetupError('Encryption sync failed. Please sign out and sign back in to reset.');
@@ -716,6 +913,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         setSecuritySetupError(err instanceof Error ? err.message : 'Failed to generate security key');
       }
       return null;
+    } finally {
+      // Release mutex
+      releaseMutex!();
+      cryptoSetupMutexRef.current = null;
     }
   }, [client, userId, saveRecoveryKeyToServer, clearStores, requestNewDevice, initializeClient]);
 
@@ -760,23 +961,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       try {
         await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: false, // Try to load existing keys first
+          setupNewCrossSigning: false, // CRITICAL: NEVER create new keys in restore path
           authUploadDeviceSigningKeys: authHandler,
         });
       } catch (crossSignErr) {
         const errMsg = (crossSignErr as Error)?.message || '';
-        // Handle "unsupported algorithm" error by re-creating cross-signing keys
-        // This happens when keys were encrypted with an old/incompatible method
+        // SECURITY FIX: Do NOT create new keys here - this bypasses the gatekeeper
+        // If keys use an unsupported algorithm, user must use "Reset Keys" flow explicitly
         if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
-          log.warn('Cross-signing keys use unsupported algorithm, re-creating...');
-          await crypto.bootstrapCrossSigning({
-            setupNewCrossSigning: true, // Create new keys with supported algorithm
-            authUploadDeviceSigningKeys: authHandler,
-          });
-          log.log('Cross-signing keys re-created with supported algorithm');
-        } else {
-          throw crossSignErr;
+          log.error('[Gatekeeper] Cross-signing keys incompatible with current algorithm');
+          log.error('[Gatekeeper] User must reset keys through proper UI flow, not auto-create');
+          throw new Error('Your encryption keys use an outdated format. Please use "Reset all encryption keys" to update them.');
         }
+        throw crossSignErr;
       }
 
       await verifyAndSignDevice(client, crypto);
@@ -878,22 +1075,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       try {
         await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: false, // Try to load existing keys first
+          setupNewCrossSigning: false, // CRITICAL: NEVER create new keys in restore path
           authUploadDeviceSigningKeys: passphraseAuthHandler,
         });
       } catch (crossSignErr) {
         const errMsg = (crossSignErr as Error)?.message || '';
-        // Handle "unsupported algorithm" error by re-creating cross-signing keys
+        // SECURITY FIX: Do NOT create new keys here - this bypasses the gatekeeper
+        // If keys use an unsupported algorithm, user must use "Reset Keys" flow explicitly
         if (errMsg.includes('supported algorithm') || errMsg.includes('Could not decrypt')) {
-          log.warn('Cross-signing keys use unsupported algorithm, re-creating...');
-          await crypto.bootstrapCrossSigning({
-            setupNewCrossSigning: true, // Create new keys with supported algorithm
-            authUploadDeviceSigningKeys: passphraseAuthHandler,
-          });
-          log.log('Cross-signing keys re-created with supported algorithm');
-        } else {
-          throw crossSignErr;
+          log.error('[Gatekeeper] Cross-signing keys incompatible with current algorithm');
+          log.error('[Gatekeeper] User must reset keys through proper UI flow, not auto-create');
+          throw new Error('Your encryption keys use an outdated format. Please use "Reset all encryption keys" to update them.');
         }
+        throw crossSignErr;
       }
 
       await verifyAndSignDevice(client, crypto);
