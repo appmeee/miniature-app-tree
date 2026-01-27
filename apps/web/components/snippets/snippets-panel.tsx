@@ -433,6 +433,7 @@ export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelPro
                               }}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="Copy"
+                              aria-label="Copy"
                             >
                               <CuteCopyIcon className="w-4 h-4 text-muted-foreground" />
                             </button>
@@ -443,6 +444,7 @@ export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelPro
                               }}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="Edit"
+                              aria-label="Edit"
                             >
                               <CuteEditIcon className="w-4 h-4 text-muted-foreground" />
                             </button>
@@ -453,6 +455,7 @@ export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelPro
                               }}
                               className="p-1.5 rounded hover:bg-destructive/10 transition-colors"
                               title="Delete"
+                              aria-label="Delete"
                             >
                               <CuteTrashIcon className="w-4 h-4 text-destructive" />
                             </button>

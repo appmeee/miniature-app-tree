@@ -7,6 +7,7 @@
     "dev": "next dev --port 3000",
     "dev:https": "tsx server.ts",
     "build": "next build --webpack",
+    "build:analyze": "ANALYZE=true next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "check-types": "next typegen && tsc --noEmit",
@@ -98,6 +99,7 @@
     "zustand": "^4.4.7"
   },
   "devDependencies": {
+    "@next/bundle-analyzer": "^16.1.6",
     "@playwright/test": "^1.57.0",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",

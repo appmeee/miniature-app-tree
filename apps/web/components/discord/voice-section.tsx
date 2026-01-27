@@ -124,7 +124,7 @@ export function VoiceSection({ isConnected, onJoinVoice, className }: VoiceSecti
                       {guildState.guildIcon && (
                         <img
                           src={guildState.guildIcon}
-                          alt=""
+                          alt={`${guildState.guildName} icon`}
                           className="h-3 w-3 rounded-full"
                         />
                       )}

@@ -2,10 +2,17 @@ import { createRequire } from 'module';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import TerserPlugin from 'terser-webpack-plugin';
+import bundleAnalyzer from '@next/bundle-analyzer';
+
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const isProduction = process.env.NODE_ENV === 'production';
+
+// Enable bundle analyzer with ANALYZE=true pnpm build
+const withBundleAnalyzer = bundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true',
+});
 
 // Skip TypeScript checking during build in CI (separate typecheck job handles this)
 const skipTypeCheck = process.env.CI === 'true';
@@ -112,4 +119,4 @@ const nextConfig = {
   // Note: Non-www to www redirect is in vercel.json (edge-level, handles CORS preflight)
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);

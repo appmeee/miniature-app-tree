@@ -62,6 +62,7 @@ export function ReactionPicker({
             size="icon"
             className="h-7 w-7 hover:bg-muted"
             title={t('conversation.reactionPicker.addReaction')}
+            aria-label={t('conversation.reactionPicker.addReaction')}
           >
             <SmilePlus className="h-4 w-4" />
           </Button>
@@ -87,6 +88,7 @@ export function ReactionPicker({
                 'text-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
               )}
               title={t(`conversation.reactionPicker.${labelKey}`)}
+              aria-label={t(`conversation.reactionPicker.${labelKey}`)}
             >
               {emoji}
             </button>
@@ -127,6 +129,7 @@ export function InlineReactionPicker({ onSelect, className }: InlineReactionPick
             'text-lg focus:outline-none focus:ring-2 focus:ring-ring'
           )}
           title={t(`conversation.reactionPicker.${labelKey}`)}
+          aria-label={t(`conversation.reactionPicker.${labelKey}`)}
         >
           {emoji}
         </button>
