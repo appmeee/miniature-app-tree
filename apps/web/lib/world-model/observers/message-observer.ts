@@ -162,7 +162,7 @@ export class MessageObserver {
   private userId: string;
   private enabledChannels: Set<string>;
   private debounceMs: number;
-  private subscriptions: Subscription[] = [];
+  private subscriptionsByChannel: Map<string, Set<Subscription>> = new Map();
   private normalizers: Map<string, MessageNormalizer> = new Map();
   private debounceTimers: Map<string, NodeJS.Timeout> = new Map();
   private pendingEvents: Map<string, ObservationEvent> = new Map();
@@ -352,13 +352,14 @@ export class MessageObserver {
    */
   subscribe(channel: string, callback: MessageCallback): () => void {
     const subscription: Subscription = { channel, callback };
-    this.subscriptions.push(subscription);
+
+    if (!this.subscriptionsByChannel.has(channel)) {
+      this.subscriptionsByChannel.set(channel, new Set());
+    }
+    this.subscriptionsByChannel.get(channel)!.add(subscription);
 
     return () => {
-      const index = this.subscriptions.indexOf(subscription);
-      if (index !== -1) {
-        this.subscriptions.splice(index, 1);
-      }
+      this.subscriptionsByChannel.get(channel)?.delete(subscription);
     };
   }
 
@@ -367,7 +368,7 @@ export class MessageObserver {
    */
   dispose(): void {
     // Clear all subscriptions
-    this.subscriptions = [];
+    this.subscriptionsByChannel.clear();
 
     // Clear debounce timers
     this.debounceTimers.forEach((timer) => {
@@ -448,22 +449,37 @@ export class MessageObserver {
 
   /**
    * Notify all relevant subscribers of an event.
+   * Uses O(1) lookup by channel instead of linear scan.
    */
   private notifySubscribers(event: ObservationEvent): void {
     const channel = this.extractChannelFromEvent(event);
+    const channelSubs = this.subscriptionsByChannel.get(channel);
+    const wildcardSubs = this.subscriptionsByChannel.get('*');
 
-    for (const subscription of this.subscriptions) {
-      // Notify if subscription matches channel or is wildcard
-      if (subscription.channel === '*' || subscription.channel === channel) {
+    if (channelSubs) {
+      channelSubs.forEach((sub) => {
         try {
-          subscription.callback(event);
+          sub.callback(event);
         } catch (error) {
           console.error(
             '[MessageObserver] Error in subscription callback:',
             error
           );
         }
-      }
+      });
+    }
+
+    if (wildcardSubs) {
+      wildcardSubs.forEach((sub) => {
+        try {
+          sub.callback(event);
+        } catch (error) {
+          console.error(
+            '[MessageObserver] Error in subscription callback:',
+            error
+          );
+        }
+      });
     }
   }
 

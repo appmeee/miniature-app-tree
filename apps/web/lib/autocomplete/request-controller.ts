@@ -688,6 +688,7 @@ export interface PendingRequest {
 export class RequestQueue {
   private maxConcurrent: number;
   private queue: PendingRequest[] = [];
+  private queueSet: Set<string> = new Set();
   private processing: Set<string> = new Set();
 
   constructor(maxConcurrent: number = 1) {
@@ -707,6 +708,7 @@ export class RequestQueue {
     } else {
       this.queue.splice(insertIndex, 0, request);
     }
+    this.queueSet.add(request.requestId);
   }
 
   /**
@@ -722,6 +724,7 @@ export class RequestQueue {
 
     const request = this.queue.shift();
     if (request) {
+      this.queueSet.delete(request.requestId);
       this.processing.add(request.requestId);
     }
     return request;
@@ -745,6 +748,7 @@ export class RequestQueue {
       request.onCancelled?.();
     }
     this.queue = [];
+    this.queueSet.clear();
     this.processing.clear();
   }
 
@@ -755,16 +759,19 @@ export class RequestQueue {
    * @returns True if the request was found and cancelled
    */
   cancel(requestId: string): boolean {
-    // Check if it's in the queue
-    const queueIndex = this.queue.findIndex((r) => r.requestId === requestId);
-    if (queueIndex !== -1) {
-      const request = this.queue[queueIndex];
-      this.queue.splice(queueIndex, 1);
-      request.onCancelled?.();
+    // O(1) check if it's in the queue
+    if (this.queueSet.has(requestId)) {
+      const queueIndex = this.queue.findIndex((r) => r.requestId === requestId);
+      if (queueIndex !== -1) {
+        const request = this.queue[queueIndex];
+        this.queue.splice(queueIndex, 1);
+        this.queueSet.delete(requestId);
+        request.onCancelled?.();
+      }
       return true;
     }
 
-    // Check if it's being processed
+    // O(1) check if it's being processed
     if (this.processing.has(requestId)) {
       this.processing.delete(requestId);
       return true;
@@ -800,10 +807,7 @@ export class RequestQueue {
    * @param requestId - The request ID to check
    */
   has(requestId: string): boolean {
-    return (
-      this.processing.has(requestId) ||
-      this.queue.some((r) => r.requestId === requestId)
-    );
+    return this.queueSet.has(requestId) || this.processing.has(requestId);
   }
 
   /**
@@ -811,6 +815,7 @@ export class RequestQueue {
    */
   clear(): void {
     this.queue = [];
+    this.queueSet.clear();
     this.processing.clear();
   }
 }

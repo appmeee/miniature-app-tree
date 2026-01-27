@@ -18,12 +18,20 @@ import type {
 // State Interface
 // ============================================
 
+interface ChannelIndexEntry {
+  guildId: string
+  channelIndex: number
+}
+
 interface DiscordVoiceState {
   // Voice channels by guild ID
   guildVoiceStates: Map<string, GuildVoiceState>
 
   // Quick lookup: userId -> channelId (for seeing where a user is)
   userChannelMap: Map<string, string>
+
+  // O(1) channel lookup: channelId -> { guildId, channelIndex }
+  channelIndex: Map<string, ChannelIndexEntry>
 
   // Speaking indicators (updated frequently via voice activity)
   speakingUsers: Set<string>
@@ -64,6 +72,7 @@ interface DiscordVoiceActions {
 const initialState: DiscordVoiceState = {
   guildVoiceStates: new Map(),
   userChannelMap: new Map(),
+  channelIndex: new Map(),
   speakingUsers: new Set(),
   isConnected: false,
   lastUpdated: null,
@@ -82,17 +91,29 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
         const newMap = new Map(prev.guildVoiceStates)
         newMap.set(guildId, state)
 
-        // Update user->channel map
+        // Update user->channel map and channel index
         const newUserMap = new Map(prev.userChannelMap)
-        for (const channel of state.channels) {
+        const newChannelIndex = new Map(prev.channelIndex)
+
+        // Remove old channel entries for this guild
+        for (const [channelId, entry] of newChannelIndex) {
+          if (entry.guildId === guildId) {
+            newChannelIndex.delete(channelId)
+          }
+        }
+
+        // Add new channel entries
+        state.channels.forEach((channel, index) => {
+          newChannelIndex.set(channel.id, { guildId, channelIndex: index })
           for (const participant of channel.participants) {
             newUserMap.set(participant.userId, channel.id)
           }
-        }
+        })
 
         return {
           guildVoiceStates: newMap,
           userChannelMap: newUserMap,
+          channelIndex: newChannelIndex,
           lastUpdated: new Date(),
         }
       }),
@@ -101,19 +122,22 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
       set(() => {
         const guildMap = new Map<string, GuildVoiceState>()
         const userMap = new Map<string, string>()
+        const channelIdx = new Map<string, ChannelIndexEntry>()
 
         for (const state of states) {
           guildMap.set(state.guildId, state)
-          for (const channel of state.channels) {
+          state.channels.forEach((channel, index) => {
+            channelIdx.set(channel.id, { guildId: state.guildId, channelIndex: index })
             for (const participant of channel.participants) {
               userMap.set(participant.userId, channel.id)
             }
-          }
+          })
         }
 
         return {
           guildVoiceStates: guildMap,
           userChannelMap: userMap,
+          channelIndex: channelIdx,
           lastUpdated: new Date(),
         }
       }),
@@ -127,12 +151,19 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
         const newUserMap = new Map(prev.userChannelMap)
         const updatedGuildState = { ...guildState, channels: [...guildState.channels] }
 
+        // Helper for O(1) channel lookup
+        const getChannelIdx = (channelId: string): number => {
+          const entry = prev.channelIndex.get(channelId)
+          if (entry && entry.guildId === event.guildId) {
+            return entry.channelIndex
+          }
+          return -1
+        }
+
         switch (event.type) {
           case 'join': {
             if (!event.newChannelId) break
-            const channelIdx = updatedGuildState.channels.findIndex(
-              (c) => c.id === event.newChannelId
-            )
+            const channelIdx = getChannelIdx(event.newChannelId)
             if (channelIdx !== -1) {
               const channel = { ...updatedGuildState.channels[channelIdx] }
               channel.participants = [...channel.participants, participant]
@@ -144,9 +175,7 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
 
           case 'leave': {
             if (!event.oldChannelId) break
-            const channelIdx = updatedGuildState.channels.findIndex(
-              (c) => c.id === event.oldChannelId
-            )
+            const channelIdx = getChannelIdx(event.oldChannelId)
             if (channelIdx !== -1) {
               const channel = { ...updatedGuildState.channels[channelIdx] }
               channel.participants = channel.participants.filter(
@@ -161,9 +190,7 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
           case 'move': {
             // Remove from old channel
             if (event.oldChannelId) {
-              const oldIdx = updatedGuildState.channels.findIndex(
-                (c) => c.id === event.oldChannelId
-              )
+              const oldIdx = getChannelIdx(event.oldChannelId)
               if (oldIdx !== -1) {
                 const channel = { ...updatedGuildState.channels[oldIdx] }
                 channel.participants = channel.participants.filter(
@@ -174,9 +201,7 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
             }
             // Add to new channel
             if (event.newChannelId) {
-              const newIdx = updatedGuildState.channels.findIndex(
-                (c) => c.id === event.newChannelId
-              )
+              const newIdx = getChannelIdx(event.newChannelId)
               if (newIdx !== -1) {
                 const channel = { ...updatedGuildState.channels[newIdx] }
                 channel.participants = [...channel.participants, participant]
@@ -191,9 +216,7 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
             // Update voice state (mute/deafen/etc) for existing participant
             const channelId = prev.userChannelMap.get(event.userId)
             if (channelId) {
-              const channelIdx = updatedGuildState.channels.findIndex(
-                (c) => c.id === channelId
-              )
+              const channelIdx = getChannelIdx(channelId)
               if (channelIdx !== -1) {
                 const channel = { ...updatedGuildState.channels[channelIdx] }
                 channel.participants = channel.participants.map((p) =>
@@ -256,6 +279,7 @@ export const useDiscordVoiceStore = create<DiscordVoiceState & DiscordVoiceActio
         ...initialState,
         guildVoiceStates: new Map(),
         userChannelMap: new Map(),
+        channelIndex: new Map(),
         speakingUsers: new Set(),
       }),
   })

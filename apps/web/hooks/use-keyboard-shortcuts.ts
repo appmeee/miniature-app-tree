@@ -56,46 +56,126 @@ export interface UseKeyboardShortcutsReturn {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MODAL/OVERLAY DETECTION
+// MODAL/OVERLAY DETECTION (CACHED)
 // ═══════════════════════════════════════════════════════════════════════════
+
+// Combined selector for all overlay indicators - single DOM query instead of many
+const OVERLAY_SELECTOR = [
+  '[data-radix-popper-content-wrapper]',
+  '[data-state="open"][role="dialog"]',
+  '[data-radix-menu-content]',
+  '[data-radix-select-content]',
+  '[data-radix-dropdown-menu-content]',
+  '[data-radix-portal]',
+  '.modal-open',
+  '[aria-modal="true"]',
+].join(', ')
+
+// Cache for overlay state to avoid DOM queries on every keystroke
+let overlayStateCache: { isOpen: boolean; timestamp: number } | null = null
+const OVERLAY_CACHE_TTL = 50 // ms - short TTL since overlays can open/close quickly
 
 /**
  * Check if any modal, dialog, popover, or menu overlay is currently open.
- * Use this to disable keyboard shortcuts when overlays are active.
+ * Uses caching to avoid expensive DOM queries on every keystroke.
  */
 export function isOverlayOpen(): boolean {
   if (typeof window === 'undefined') return false
 
-  // Check for Radix UI popovers (they use data-radix-popper-content-wrapper)
-  const radixPopovers = document.querySelectorAll('[data-radix-popper-content-wrapper]')
-  if (radixPopovers.length > 0) return true
+  const now = Date.now()
 
-  // Check for Radix UI dialogs with data-state="open"
-  const radixDialogs = document.querySelectorAll('[data-state="open"][role="dialog"]')
-  if (radixDialogs.length > 0) return true
+  // Return cached value if still valid
+  if (overlayStateCache && now - overlayStateCache.timestamp < OVERLAY_CACHE_TTL) {
+    return overlayStateCache.isOpen
+  }
 
-  // Check for any Radix popover/menu content that's open
-  const radixOpenContent = document.querySelectorAll(
-    '[data-radix-menu-content], [data-radix-select-content], [data-radix-dropdown-menu-content]'
-  )
-  if (radixOpenContent.length > 0) return true
+  // Single combined query for most overlay types
+  const overlays = document.querySelectorAll(OVERLAY_SELECTOR)
+  if (overlays.length > 0) {
+    overlayStateCache = { isOpen: true, timestamp: now }
+    return true
+  }
 
-  // Check for any element with role="dialog" that's visible
+  // Only check visible dialogs if the combined query didn't find anything
+  // This is the most expensive check, so do it last
   const dialogs = document.querySelectorAll('[role="dialog"]')
   for (const dialog of dialogs) {
     const style = window.getComputedStyle(dialog)
     if (style.display !== 'none' && style.visibility !== 'hidden') {
+      overlayStateCache = { isOpen: true, timestamp: now }
       return true
     }
   }
 
-  // Check for common modal indicators
-  const modals = document.querySelectorAll(
-    '[data-radix-portal], .modal-open, [aria-modal="true"]'
-  )
-  if (modals.length > 0) return true
-
+  overlayStateCache = { isOpen: false, timestamp: now }
   return false
+}
+
+/**
+ * Invalidate the overlay cache - call this when you know an overlay state changed
+ */
+export function invalidateOverlayCache(): void {
+  overlayStateCache = null
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OVERLAY CACHE AUTO-INVALIDATION
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Set up MutationObserver to invalidate overlay cache when DOM changes
+// This ensures we detect overlay open/close without querying on every keystroke
+let overlayObserver: MutationObserver | null = null
+
+function setupOverlayObserver(): void {
+  if (typeof window === 'undefined' || overlayObserver) return
+
+  overlayObserver = new MutationObserver((mutations) => {
+    // Only invalidate cache for relevant mutations
+    for (const mutation of mutations) {
+      if (mutation.type === 'childList') {
+        // Check if added/removed nodes might be overlays
+        const hasRelevantChange = [...mutation.addedNodes, ...mutation.removedNodes].some(
+          (node) =>
+            node instanceof HTMLElement &&
+            (node.hasAttribute('data-radix-popper-content-wrapper') ||
+              node.hasAttribute('data-radix-portal') ||
+              node.getAttribute('role') === 'dialog' ||
+              node.hasAttribute('aria-modal'))
+        )
+        if (hasRelevantChange) {
+          invalidateOverlayCache()
+          return
+        }
+      } else if (mutation.type === 'attributes') {
+        // Check for data-state changes on dialogs
+        const target = mutation.target as HTMLElement
+        if (
+          mutation.attributeName === 'data-state' &&
+          target.getAttribute('role') === 'dialog'
+        ) {
+          invalidateOverlayCache()
+          return
+        }
+      }
+    }
+  })
+
+  overlayObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-state'],
+  })
+}
+
+// Initialize observer when module loads in browser
+if (typeof window !== 'undefined') {
+  // Delay setup to ensure DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupOverlayObserver)
+  } else {
+    setupOverlayObserver()
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -224,15 +304,15 @@ export function useKeyboardShortcuts(
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown, isEnabled])
 
-  // Get all shortcuts
-  const shortcuts = useMemo(() => {
-    return shortcutRegistry.getAllShortcuts()
-  }, [])
+  // Get all shortcuts - memoized since the registry is static
+  // The registry uses DEFAULT_SHORTCUTS which doesn't change at runtime
+  const shortcuts = useMemo(() => shortcutRegistry.getAllShortcuts(), [])
 
-  // Get shortcuts by category
-  const shortcutsByCategory = useMemo(() => {
-    return shortcutRegistry.getShortcutsByCategory()
-  }, [])
+  // Get shortcuts by category - memoized since derived from static shortcuts
+  const shortcutsByCategory = useMemo(
+    () => shortcutRegistry.getShortcutsByCategory(),
+    []
+  )
 
   // Format shortcut helper
   const formatShortcutMemo = useCallback(
