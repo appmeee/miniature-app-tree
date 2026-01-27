@@ -282,6 +282,7 @@ async function buildRelationshipSignals(
   userId: string,
   contact: { id: string; name: string | null; email: string | null },
   conversations: Array<{
+    id: string;
     platform: ChannelType;
     messageCount: number;
     lastMessageAt: Date;
@@ -330,15 +331,105 @@ async function buildRelationshipSignals(
         )
       : undefined;
 
+  // Find pending commitments from user's outbound messages
+  const pendingCommitments = await findPendingCommitments(
+    userId,
+    conversations.map((c) => c.id)
+  );
+
   return {
     totalInteractions,
     lastInteraction,
     primaryPlatform,
+    pendingCommitments,
   };
 }
 
 /**
+ * Find pending commitments from user's outbound messages
+ * Uses pattern matching to detect commitment language
+ */
+async function findPendingCommitments(
+  userId: string,
+  conversationIds: string[]
+): Promise<string[]> {
+  if (conversationIds.length === 0) {
+    return [];
+  }
+
+  // Commitment patterns to look for in recent outbound messages
+  const commitmentPatterns = [
+    /I('ll| will) (send|get back|follow up|check|look into|get you)/i,
+    /Let me (send|get back|check|look into|find out)/i,
+    /I('ll| will) have (it|that|this) (to you|ready|done)/i,
+    /(Will|I'll) (do|complete|finish) (this|that|it)/i,
+    /I('ll| will) (schedule|set up|arrange|book)/i,
+  ];
+
+  // Look back 7 days for recent commitments
+  const lookbackDate = new Date();
+  lookbackDate.setDate(lookbackDate.getDate() - 7);
+
+  const recentOutboundMessages = await prisma.message.findMany({
+    where: {
+      userId,
+      conversationId: { in: conversationIds },
+      direction: 'OUTBOUND',
+      sentAt: { gte: lookbackDate },
+    },
+    orderBy: { sentAt: 'desc' },
+    take: 50, // Limit to recent messages
+    select: {
+      content: true,
+    },
+  });
+
+  const commitments: string[] = [];
+
+  for (const msg of recentOutboundMessages) {
+    for (const pattern of commitmentPatterns) {
+      const match = msg.content.match(pattern);
+      if (match) {
+        // Extract a short snippet around the match
+        const snippet = extractCommitmentSnippet(msg.content, match[0]);
+        if (snippet && !commitments.includes(snippet)) {
+          commitments.push(snippet);
+          if (commitments.length >= 5) break; // Limit to 5 commitments
+        }
+      }
+    }
+    if (commitments.length >= 5) break;
+  }
+
+  return commitments;
+}
+
+/**
+ * Extract a short snippet containing the commitment
+ */
+function extractCommitmentSnippet(content: string, match: string): string {
+  const maxLength = 100;
+  const matchIndex = content.indexOf(match);
+
+  if (content.length <= maxLength) {
+    return content.trim();
+  }
+
+  // Try to get context around the match
+  const start = Math.max(0, matchIndex - 20);
+  const end = Math.min(content.length, matchIndex + match.length + 50);
+  let snippet = content.slice(start, end).trim();
+
+  // Add ellipsis if truncated
+  if (start > 0) snippet = '...' + snippet;
+  if (end < content.length) snippet = snippet + '...';
+
+  return snippet;
+}
+
+/**
  * Fetch recent messages from each conversation
+ * Uses a single batched query to avoid N+1 problem
  */
 async function fetchRecentMessages(
   conversations: Array<{
@@ -350,24 +441,54 @@ async function fetchRecentMessages(
   }>,
   messagesPerConversation: number
 ): Promise<CrossPlatformConversation[]> {
-  const results: CrossPlatformConversation[] = [];
+  if (conversations.length === 0) {
+    return [];
+  }
 
-  for (const conv of conversations) {
-    const messages = await prisma.message.findMany({
-      where: { conversationId: conv.id },
-      orderBy: { sentAt: 'desc' },
-      take: messagesPerConversation,
-      select: {
-        id: true,
-        content: true,
-        from: true,
-        direction: true,
-        sentAt: true,
-      },
-    });
+  const conversationIds = conversations.map((c) => c.id);
 
+  // Batch query: fetch all messages for all conversations at once
+  // We fetch more than needed and slice per-conversation in memory
+  // to avoid multiple round trips
+  const allMessages = await prisma.message.findMany({
+    where: { conversationId: { in: conversationIds } },
+    orderBy: { sentAt: 'desc' },
+    select: {
+      id: true,
+      content: true,
+      from: true,
+      direction: true,
+      sentAt: true,
+      conversationId: true,
+    },
+  });
+
+  // Group messages by conversation ID
+  const messagesByConversation = new Map<
+    string,
+    Array<{
+      id: string;
+      content: string;
+      from: string;
+      direction: string;
+      sentAt: Date;
+    }>
+  >();
+
+  for (const msg of allMessages) {
+    const existing = messagesByConversation.get(msg.conversationId) || [];
+    // Only keep up to messagesPerConversation per conversation
+    if (existing.length < messagesPerConversation) {
+      existing.push(msg);
+      messagesByConversation.set(msg.conversationId, existing);
+    }
+  }
+
+  // Build results
+  return conversations.map((conv) => {
+    const messages = messagesByConversation.get(conv.id) || [];
     const recentMessages: ConversationMessage[] = messages
-      .reverse()
+      .reverse() // Restore chronological order
       .map((msg) => ({
         id: msg.id,
         content: msg.content,
@@ -376,17 +497,15 @@ async function fetchRecentMessages(
         timestamp: msg.sentAt,
       }));
 
-    results.push({
+    return {
       id: conv.id,
       platform: conv.platform,
       title: conv.title,
       lastMessageAt: conv.lastMessageAt,
       messageCount: conv.messageCount,
       recentMessages,
-    });
-  }
-
-  return results;
+    };
+  });
 }
 
 /**
