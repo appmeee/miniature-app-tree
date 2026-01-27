@@ -2,16 +2,36 @@
  * AI Security Module
  *
  * Comprehensive protection against prompt injection attacks.
- * Includes input scanning, output validation, and threat classification.
+ * Includes input scanning, output validation, threat classification,
+ * prompt hardening, and defense-in-depth layers.
+ *
+ * Based on:
+ * - IBM prompt injection prevention research
+ * - OWASP LLM Prompt Injection Prevention Cheat Sheet
  */
 
 export * from './types';
 export * from './injection-detector';
 export * from './output-validator';
+export * from './prompt-hardening';
+export * from './input-sanitizer';
 
 // Re-export main classes for convenience
 export { InjectionDetector, injectionDetector } from './injection-detector';
 export { OutputValidator, outputValidator } from './output-validator';
+
+// Re-export prompt hardening utilities
+export {
+  CONTENT_DELIMITERS,
+  SELF_REMINDERS,
+  containsDelimiters,
+  wrapUntrustedContent,
+  extractFromDelimiters,
+  hardenSystemPrompt,
+  createSecurePrompt,
+  detectPromptLeakageAttempt,
+  runDefenseLayers,
+} from './prompt-hardening';
 
 // Convenience function for scanning content before AI processing
 import { injectionDetector } from './injection-detector';
