@@ -58,6 +58,7 @@ export interface DashboardConfig {
 
 interface InboxState {
     messages: UnifiedMessage[];
+    messageIndex: Map<string, number>; // id -> array index for O(1) lookups
     viewMode: ViewMode;
     isLoading: boolean;
     isPrioritizing: boolean; // Agentic state
@@ -68,6 +69,7 @@ interface InboxState {
 
     // Actions
     setMessages: (messages: UnifiedMessage[]) => void;
+    addMessage: (message: UnifiedMessage) => void;
     setViewMode: (mode: ViewMode) => void;
     setLoading: (loading: boolean) => void;
     updateMessage: (id: string, updates: Partial<UnifiedMessage>) => void;
@@ -83,6 +85,7 @@ interface InboxState {
 
 export const useInboxStore = create<InboxState>((set) => ({
     messages: [],
+    messageIndex: new Map<string, number>(),
     viewMode: 'list',
     isLoading: false,
     isPrioritizing: false,
@@ -91,15 +94,29 @@ export const useInboxStore = create<InboxState>((set) => ({
     isDashboardOpen: false,
     dashboardConfig: null,
 
-    setMessages: (messages) => set({ messages }),
+    setMessages: (messages) => set({
+        messages,
+        messageIndex: new Map(messages.map((m, i) => [m.id, i]))
+    }),
+
+    addMessage: (message) => set((state) => {
+        const newMessages = [...state.messages, message];
+        const newIndex = new Map(state.messageIndex);
+        newIndex.set(message.id, newMessages.length - 1);
+        return { messages: newMessages, messageIndex: newIndex };
+    }),
+
     setViewMode: (viewMode) => set({ viewMode }),
     setLoading: (isLoading) => set({ isLoading }),
 
-    updateMessage: (id, updates) => set((state) => ({
-        messages: state.messages.map((msg) =>
-            msg.id === id ? { ...msg, ...updates } : msg
-        )
-    })),
+    updateMessage: (id, updates) => set((state) => {
+        const index = state.messageIndex.get(id);
+        if (index === undefined) return state;
+
+        const newMessages = [...state.messages];
+        newMessages[index] = { ...newMessages[index], ...updates };
+        return { messages: newMessages };
+    }),
 
     enterSmartMode: () => set({
         viewMode: 'priority',

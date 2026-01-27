@@ -513,6 +513,7 @@ export class IntentClassifier {
 
   private findAllMatches(text: string): IntentMatch[] {
     const matches: IntentMatch[] = [];
+    const HIGH_CONFIDENCE_THRESHOLD = 0.8;
 
     for (const intentPattern of this.patterns) {
       let score = 0;
@@ -526,12 +527,30 @@ export class IntentClassifier {
         }
       }
 
-      // Check keywords
+      // Early exit if high confidence match found after pattern matching
+      if (score > HIGH_CONFIDENCE_THRESHOLD) {
+        return [{
+          intent: intentPattern.intent,
+          score,
+          matchedPatterns,
+        }];
+      }
+
+      // Check keywords only if needed
       for (const keyword of intentPattern.keywords) {
         if (text.includes(keyword.toLowerCase())) {
           score += intentPattern.weight * 0.15;
           matchedPatterns.push(`keyword:${keyword}`);
         }
+      }
+
+      // Early exit if high confidence match found after keyword matching
+      if (score > HIGH_CONFIDENCE_THRESHOLD) {
+        return [{
+          intent: intentPattern.intent,
+          score,
+          matchedPatterns,
+        }];
       }
 
       if (score > 0) {

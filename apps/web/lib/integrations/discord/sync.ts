@@ -430,9 +430,23 @@ export class DiscordSyncService {
     // Replace channel mentions <#channelId> with channel names
     const channelMentions = processedContent.match(/<#(\d+)>/g) || [];
     if (channelMentions.length > 0) {
+      // Collect unique channel IDs to batch fetch
+      const channelIds = channelMentions.map(m => m.slice(2, -1));
+      const uniqueChannelIds = [...new Set(channelIds)];
+
+      // Batch fetch all channel info in parallel
+      const channelInfoMap = new Map<string, { name: string } | null>();
+      await Promise.all(
+        uniqueChannelIds.map(async (id) => {
+          const info = await this.client.getChannelInfo(id);
+          channelInfoMap.set(id, info);
+        })
+      );
+
+      // Replace mentions using cached data
       for (const mention of channelMentions) {
         const mentionedChannelId = mention.slice(2, -1);
-        const channelInfo = await this.client.getChannelInfo(mentionedChannelId);
+        const channelInfo = channelInfoMap.get(mentionedChannelId);
         if (channelInfo) {
           processedContent = processedContent.replace(mention, `#${channelInfo.name}`);
         } else {
@@ -545,13 +559,15 @@ export class DiscordSyncService {
         ? await this.client.getUsersInfo(Array.from(allUserIds))
         : {};
 
-      // Batch fetch channel info for all mentions
+      // Batch fetch channel info for all mentions in parallel
       const channelInfoMap = new Map<string, { name: string } | null>();
       if (allChannelMentionIds.size > 0) {
-        for (const mentionedChannelId of allChannelMentionIds) {
-          const info = await this.client.getChannelInfo(mentionedChannelId);
-          channelInfoMap.set(mentionedChannelId, info);
-        }
+        await Promise.all(
+          Array.from(allChannelMentionIds).map(async (mentionedChannelId) => {
+            const info = await this.client.getChannelInfo(mentionedChannelId);
+            channelInfoMap.set(mentionedChannelId, info);
+          })
+        );
       }
 
       // Step 2: Process all messages
