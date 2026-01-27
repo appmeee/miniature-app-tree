@@ -151,79 +151,118 @@ export class DiscordSyncService {
     });
     const guildPrefMap = new Map(guildPrefs.map(g => [g.guildId, g]));
 
-    let syncedCount = 0;
+    // Filter channels based on guild preferences
+    const channelsToSync: DiscordChannelData[] = [];
     let skippedCount = 0;
 
     for (const discordChannel of discordChannels) {
-      try {
-        // Check if this is a guild channel and if guild sync is enabled
-        if (discordChannel.guildId) {
-          const guildPref = guildPrefMap.get(discordChannel.guildId);
+      // Check if this is a guild channel and if guild sync is enabled
+      if (discordChannel.guildId) {
+        const guildPref = guildPrefMap.get(discordChannel.guildId);
 
-          // If guild exists in prefs and sync is disabled, skip it
-          if (guildPref && !guildPref.syncEnabled) {
+        // If guild exists in prefs and sync is disabled, skip it
+        if (guildPref && !guildPref.syncEnabled) {
+          skippedCount++;
+          continue;
+        }
+
+        // Check channel filters if set
+        if (guildPref?.channelFilter) {
+          const filter = guildPref.channelFilter as ChannelFilter;
+
+          // If include list exists and channel not in it, skip
+          if (filter.include && !filter.include.includes(discordChannel.id)) {
             skippedCount++;
             continue;
           }
 
-          // Check channel filters if set
-          if (guildPref?.channelFilter) {
-            const filter = guildPref.channelFilter as ChannelFilter;
-
-            // If include list exists and channel not in it, skip
-            if (filter.include && !filter.include.includes(discordChannel.id)) {
-              skippedCount++;
-              continue;
-            }
-
-            // If exclude list exists and channel is in it, skip
-            if (filter.exclude && filter.exclude.includes(discordChannel.id)) {
-              skippedCount++;
-              continue;
-            }
+          // If exclude list exists and channel is in it, skip
+          if (filter.exclude && filter.exclude.includes(discordChannel.id)) {
+            skippedCount++;
+            continue;
           }
         }
+      }
 
-        // Create or update conversation
-        await prisma.conversation.upsert({
-          where: {
-            channelId_externalId: {
-              channelId: channel.id,
-              externalId: discordChannel.id,
-            },
-          },
-          update: {
-            title: this.getChannelDisplayName(discordChannel),
-            metadata: {
-              type: discordChannel.type,
-              guildId: discordChannel.guildId,
-              guildName: discordChannel.guildName,
-              position: discordChannel.position,
-              parentId: discordChannel.parentId,
-            },
-          },
-          create: {
-            userId: this.userId,
-            channelId: channel.id,
-            externalId: discordChannel.id,
-            title: this.getChannelDisplayName(discordChannel),
-            metadata: {
-              type: discordChannel.type,
-              guildId: discordChannel.guildId,
-              guildName: discordChannel.guildName,
-              position: discordChannel.position,
-              parentId: discordChannel.parentId,
-            },
-          },
+      channelsToSync.push(discordChannel);
+    }
+
+    if (channelsToSync.length === 0) {
+      return { synced: 0, skipped: skippedCount };
+    }
+
+    // Batch optimization: Query all existing conversations in one call
+    const externalIds = channelsToSync.map(c => c.id);
+    const existingConversations = await prisma.conversation.findMany({
+      where: {
+        channelId: channel.id,
+        externalId: { in: externalIds },
+      },
+      select: { id: true, externalId: true },
+    });
+
+    const existingByExternalId = new Map(
+      existingConversations.map(c => [c.externalId, c.id])
+    );
+
+    // Separate into creates and updates
+    const toCreate: Array<{
+      userId: string;
+      channelId: string;
+      externalId: string;
+      title: string;
+      metadata: object;
+    }> = [];
+
+    const toUpdate: Array<{
+      id: string;
+      title: string;
+      metadata: object;
+    }> = [];
+
+    for (const discordChannel of channelsToSync) {
+      const conversationData = {
+        title: this.getChannelDisplayName(discordChannel),
+        metadata: {
+          type: discordChannel.type,
+          guildId: discordChannel.guildId,
+          guildName: discordChannel.guildName,
+          position: discordChannel.position,
+          parentId: discordChannel.parentId,
+        },
+      };
+
+      const existingId = existingByExternalId.get(discordChannel.id);
+      if (existingId) {
+        toUpdate.push({ id: existingId, ...conversationData });
+      } else {
+        toCreate.push({
+          userId: this.userId,
+          channelId: channel.id,
+          externalId: discordChannel.id,
+          ...conversationData,
         });
-
-        syncedCount++;
-      } catch (error) {
-        console.error(`Error syncing Discord channel ${discordChannel.id}:`, error);
       }
     }
 
-    return { synced: syncedCount, skipped: skippedCount };
+    // Execute batch operations in a transaction
+    await prisma.$transaction(async (tx) => {
+      if (toCreate.length > 0) {
+        await tx.conversation.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        });
+      }
+
+      for (const update of toUpdate) {
+        await tx.conversation.update({
+          where: { id: update.id },
+          data: { title: update.title, metadata: update.metadata },
+        });
+      }
+    });
+
+    return { synced: channelsToSync.length, skipped: skippedCount };
   }
 
   private getChannelDisplayName(channel: DiscordChannelData): string {
@@ -265,11 +304,18 @@ export class DiscordSyncService {
         },
       });
 
-      // Sync messages for each conversation
+      // Collect all messages to batch save
       for (const conversation of conversations) {
         try {
           // OPTIMIZATION: Limit messages per channel
           const messages = await this.client.getMessages(conversation.externalId, MAX_MESSAGES_PER_CHANNEL);
+
+          // Filter messages by date and limit
+          const messagesToSave: Array<{
+            discordMessage: DiscordMessageData;
+            channelId: string;
+            conversationId: string;
+          }> = [];
 
           let channelSynced = 0;
 
@@ -286,14 +332,19 @@ export class DiscordSyncService {
               break;
             }
 
-            try {
-              await this.saveMessage(discordMessage, conversation.channelId, conversation.id);
-              result.synced++;
-              channelSynced++;
-            } catch (error) {
-              console.error(`Error saving Discord message ${discordMessage.id}:`, error);
-              result.errors++;
-            }
+            messagesToSave.push({
+              discordMessage,
+              channelId: conversation.channelId,
+              conversationId: conversation.id,
+            });
+            channelSynced++;
+          }
+
+          // Batch save messages for this conversation
+          if (messagesToSave.length > 0) {
+            const saveResult = await this.batchSaveMessages(messagesToSave);
+            result.synced += saveResult.synced;
+            result.errors += saveResult.errors;
           }
 
           // Update conversation last message time
@@ -449,6 +500,226 @@ export class DiscordSyncService {
         },
       });
     }
+  }
+
+  /**
+   * Batch save messages to avoid N+1 queries
+   * Was: 2+ queries per message (findFirst + update/create + mention lookups)
+   * Now: 1 batch query + 1 transaction for all messages
+   */
+  private async batchSaveMessages(
+    messages: Array<{
+      discordMessage: DiscordMessageData;
+      channelId: string;
+      conversationId: string;
+    }>
+  ): Promise<{ synced: number; errors: number }> {
+    const result = { synced: 0, errors: 0 };
+
+    if (messages.length === 0) {
+      return result;
+    }
+
+    try {
+      // Step 1: Collect all user mentions from all messages for batch lookup
+      const allUserIds = new Set<string>();
+      const allChannelMentionIds = new Set<string>();
+
+      for (const { discordMessage } of messages) {
+        // User mentions
+        const userMentions = discordMessage.content.match(/<@!?(\d+)>/g) || [];
+        for (const mention of userMentions) {
+          const match = mention.match(/<@!?(\d+)>/);
+          if (match) allUserIds.add(match[1]);
+        }
+
+        // Channel mentions
+        const channelMentions = discordMessage.content.match(/<#(\d+)>/g) || [];
+        for (const mention of channelMentions) {
+          allChannelMentionIds.add(mention.slice(2, -1));
+        }
+      }
+
+      // Batch fetch user info for all mentions
+      const userInfo = allUserIds.size > 0
+        ? await this.client.getUsersInfo(Array.from(allUserIds))
+        : {};
+
+      // Batch fetch channel info for all mentions
+      const channelInfoMap = new Map<string, { name: string } | null>();
+      if (allChannelMentionIds.size > 0) {
+        for (const mentionedChannelId of allChannelMentionIds) {
+          const info = await this.client.getChannelInfo(mentionedChannelId);
+          channelInfoMap.set(mentionedChannelId, info);
+        }
+      }
+
+      // Step 2: Process all messages
+      const processedMessages: Array<{
+        discordMessage: DiscordMessageData;
+        channelId: string;
+        conversationId: string;
+        processedContent: string;
+      }> = [];
+
+      for (const { discordMessage, channelId, conversationId } of messages) {
+        let processedContent = discordMessage.content;
+
+        // Replace user mentions with names
+        const userMentions = processedContent.match(/<@!?(\d+)>/g) || [];
+        for (const mention of userMentions) {
+          const match = mention.match(/<@!?(\d+)>/);
+          if (match) {
+            const userId = match[1];
+            const user = userInfo[userId];
+            if (user) {
+              processedContent = processedContent.replace(
+                new RegExp(`<@!?${userId}>`, 'g'),
+                `@${user.username}`
+              );
+            }
+          }
+        }
+
+        // Replace channel mentions
+        const channelMentions = processedContent.match(/<#(\d+)>/g) || [];
+        for (const mention of channelMentions) {
+          const mentionedChannelId = mention.slice(2, -1);
+          const channelInfoData = channelInfoMap.get(mentionedChannelId);
+          if (channelInfoData) {
+            processedContent = processedContent.replace(mention, `#${channelInfoData.name}`);
+          } else {
+            processedContent = processedContent.replace(mention, `#channel-${mentionedChannelId}`);
+          }
+        }
+
+        // Replace role mentions (simple replacement, no lookup needed)
+        const roleMentions = processedContent.match(/<@&(\d+)>/g) || [];
+        roleMentions.forEach(mention => {
+          const roleId = mention.slice(3, -1);
+          processedContent = processedContent.replace(mention, `@role-${roleId}`);
+        });
+
+        processedMessages.push({
+          discordMessage,
+          channelId,
+          conversationId,
+          processedContent,
+        });
+      }
+
+      // Step 3: Batch query for existing messages
+      const externalIds = processedMessages.map(m => m.discordMessage.id);
+      const channelIds = [...new Set(processedMessages.map(m => m.channelId))];
+
+      const existingMessages = await prisma.message.findMany({
+        where: {
+          channelId: { in: channelIds },
+          externalId: { in: externalIds },
+        },
+        select: { id: true, externalId: true, channelId: true },
+      });
+
+      // Create lookup map: channelId-externalId -> id
+      const existingMap = new Map(
+        existingMessages.map(m => [`${m.channelId}-${m.externalId}`, m.id])
+      );
+
+      // Step 4: Separate into creates and updates
+      const toCreate: Array<{
+        userId: string;
+        channelId: string;
+        conversationId: string;
+        externalId: string;
+        from: string;
+        content: string;
+        direction: MessageDirection;
+        isRead: boolean;
+        platformIsRead: boolean;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      const toUpdate: Array<{
+        id: string;
+        from: string;
+        content: string;
+        direction: MessageDirection;
+        isRead: boolean;
+        platformIsRead: boolean;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      for (const { discordMessage, channelId, conversationId, processedContent } of processedMessages) {
+        const messageData = {
+          from: `${discordMessage.author.username}#${discordMessage.author.discriminator}`,
+          content: processedContent,
+          direction: MessageDirection.INBOUND,
+          isRead: false,
+          platformIsRead: true,
+          sentAt: discordMessage.createdAt,
+          metadata: {
+            authorId: discordMessage.author.id,
+            authorUsername: discordMessage.author.username,
+            authorAvatar: discordMessage.author.avatar,
+            guildId: discordMessage.guildId,
+            attachments: discordMessage.attachments,
+            mentions: discordMessage.mentions,
+            replyTo: discordMessage.replyTo,
+            editedAt: discordMessage.editedAt,
+            isInThread: discordMessage.isInThread,
+            threadId: discordMessage.threadId,
+            threadName: discordMessage.threadName,
+          },
+        };
+
+        const existingId = existingMap.get(`${channelId}-${discordMessage.id}`);
+        if (existingId) {
+          toUpdate.push({ id: existingId, ...messageData });
+        } else {
+          toCreate.push({
+            userId: this.userId,
+            channelId,
+            conversationId,
+            externalId: discordMessage.id,
+            ...messageData,
+          });
+        }
+      }
+
+      // Step 5: Execute batch operations in a transaction
+      await prisma.$transaction(async (tx) => {
+        if (toCreate.length > 0) {
+          await tx.message.createMany({
+            data: toCreate,
+            skipDuplicates: true,
+          });
+        }
+
+        for (const update of toUpdate) {
+          await tx.message.update({
+            where: { id: update.id },
+            data: {
+              from: update.from,
+              content: update.content,
+              direction: update.direction,
+              isRead: update.isRead,
+              platformIsRead: update.platformIsRead,
+              sentAt: update.sentAt,
+              metadata: update.metadata,
+            },
+          });
+        }
+      });
+
+      result.synced = processedMessages.length;
+    } catch (error) {
+      console.error('Error batch saving Discord messages:', error);
+      result.errors = messages.length;
+    }
+
+    return result;
   }
 
   async startRealtimeSync(): Promise<void> {

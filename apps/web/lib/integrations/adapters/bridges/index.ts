@@ -1,0 +1,21 @@
+/**
+ * Bridge Adapters Index
+ *
+ * Exports all Matrix-bridged platform adapters.
+ * These adapters wrap mautrix bridges via the Matrix Synapse server.
+ */
+
+export { WhatsAppBridgeAdapter } from './whatsapp';
+export { SignalBridgeAdapter } from './signal';
+export { DiscordBridgeAdapter } from './discord';
+export { SlackBridgeAdapter } from './slack';
+export { IMessageBridgeAdapter } from './imessage';
+
+// Re-export types for convenience
+export type {
+  BridgeAdapter,
+  BridgeLoginMethod,
+  BridgeLoginResult,
+  BridgeStatus,
+  BridgeCapabilities,
+} from '../../types';

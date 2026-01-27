@@ -83,3 +83,18 @@ export {
   type AdapterEventHandler,
   BaseAdapter,
 } from './adapter';
+
+// Bridge adapter interface (Matrix-bridged platforms)
+export {
+  type BridgeAdapter,
+  type BridgeLoginMethod,
+  type BridgeLoginResult,
+  type BridgeStatus,
+  type BridgeCapabilities,
+  BaseBridgeAdapter,
+  WHATSAPP_BRIDGE_CAPABILITIES,
+  SIGNAL_BRIDGE_CAPABILITIES,
+  DISCORD_BRIDGE_CAPABILITIES,
+  SLACK_BRIDGE_CAPABILITIES,
+  IMESSAGE_BRIDGE_CAPABILITIES,
+} from './bridge-adapter';

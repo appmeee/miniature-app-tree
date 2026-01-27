@@ -19,10 +19,18 @@ export type {
   AgentEventType,
   AgentEmittedEvent,
   ConversationMessage,
+  CrossPlatformContext,
+  CrossPlatformConversation,
+  RelationshipSignals,
 } from './core/types';
 
 // Context
 export { contextManager, ContextManager } from './context/manager';
+export { buildCrossPlatformContext } from './context/cross-platform';
+export type {
+  BuildCrossPlatformContextInput,
+  BuildCrossPlatformContextOptions,
+} from './context/cross-platform';
 
 // Decision
 export { decisionEngine, DecisionEngine } from './decision/engine';
@@ -48,6 +56,14 @@ export {
 // Capabilities
 export { capabilityRegistry } from './capabilities/registry';
 export { respondCapability, RespondCapability } from './capabilities/respond';
+export {
+  extractCommitments,
+  extractCommitmentsFromMessages,
+  mergeCommitments,
+  hasCommitments,
+  formatCommitmentsSummary,
+} from './capabilities/commitment-tracker';
+export type { CommitmentExtraction } from './capabilities/commitment-tracker';
 
 // Safety
 export {

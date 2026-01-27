@@ -21,26 +21,7 @@ export class OutlookSyncService {
     const result: SyncResult = { synced: 0, errors: 0 };
 
     try {
-      // Fetch messages from Outlook
-      const messages = await this.client.listMessages('inbox', 100);
-
-      // Filter by since date if provided
-      const filteredMessages = since
-        ? messages.filter(m => m.date > since)
-        : messages;
-
-      // Process each message
-      for (const outlookMessage of filteredMessages) {
-        try {
-          await this.saveMessage(outlookMessage);
-          result.synced++;
-        } catch (error) {
-          console.error(`Error saving Outlook message ${outlookMessage.id}:`, error);
-          result.errors++;
-        }
-      }
-
-      // Update last sync timestamp
+      // Get channel first (needed for all operations)
       const channel = await prisma.channel.findFirst({
         where: {
           userId: this.userId,
@@ -49,12 +30,30 @@ export class OutlookSyncService {
         },
       });
 
-      if (channel) {
-        await prisma.channel.update({
-          where: { id: channel.id },
-          data: { lastSyncAt: new Date() },
-        });
+      if (!channel) {
+        throw new Error('Outlook channel not found');
       }
+
+      // Fetch messages from Outlook
+      const messages = await this.client.listMessages('inbox', 100);
+
+      // Filter by since date if provided
+      const filteredMessages = since
+        ? messages.filter(m => m.date > since)
+        : messages;
+
+      // Batch save all messages
+      if (filteredMessages.length > 0) {
+        const saveResult = await this.batchSaveMessages(filteredMessages, channel.id);
+        result.synced = saveResult.synced;
+        result.errors = saveResult.errors;
+      }
+
+      // Update last sync timestamp
+      await prisma.channel.update({
+        where: { id: channel.id },
+        data: { lastSyncAt: new Date() },
+      });
 
       // Log successful sync
       await auditLogger.log({
@@ -86,106 +85,231 @@ export class OutlookSyncService {
     return result;
   }
 
-  private async saveMessage(outlookMessage: OutlookMessage): Promise<void> {
-    // Get channel
-    const channel = await prisma.channel.findFirst({
-      where: {
-        userId: this.userId,
-        type: ChannelType.OUTLOOK,
-      },
-    });
+  /**
+   * Batch save messages to avoid N+1 queries
+   * Was: 3 queries per message (channel findFirst, conversation findFirst, message findFirst)
+   * Now: 2 batch queries + 1 transaction for all messages
+   */
+  private async batchSaveMessages(
+    messages: OutlookMessage[],
+    channelId: string
+  ): Promise<{ synced: number; errors: number }> {
+    const result = { synced: 0, errors: 0 };
 
-    if (!channel) {
-      throw new Error('Outlook channel not found');
+    if (messages.length === 0) {
+      return result;
     }
 
-    // Get or create conversation based on conversationId
-    let conversation = await prisma.conversation.findFirst({
-      where: {
-        channelId: channel.id,
-        externalId: outlookMessage.conversationId,
-      },
-    });
+    try {
+      // Step 1: Batch query for existing conversations by conversationId
+      const conversationExternalIds = [...new Set(messages.map(m => m.conversationId))];
+      const existingConversations = await prisma.conversation.findMany({
+        where: {
+          channelId,
+          externalId: { in: conversationExternalIds },
+        },
+        select: { id: true, externalId: true },
+      });
 
-    if (!conversation) {
-      conversation = await prisma.conversation.create({
-        data: {
+      const conversationMap = new Map(
+        existingConversations.map(c => [c.externalId, c.id])
+      );
+
+      // Step 2: Create missing conversations
+      const missingConversationIds = conversationExternalIds.filter(
+        id => !conversationMap.has(id)
+      );
+
+      if (missingConversationIds.length > 0) {
+        // Group messages by conversationId to get subject for each
+        const conversationSubjects = new Map<string, { subject: string; date: Date }>();
+        for (const msg of messages) {
+          if (missingConversationIds.includes(msg.conversationId)) {
+            const existing = conversationSubjects.get(msg.conversationId);
+            if (!existing || msg.date > existing.date) {
+              conversationSubjects.set(msg.conversationId, {
+                subject: msg.subject,
+                date: msg.date,
+              });
+            }
+          }
+        }
+
+        const conversationsToCreate = missingConversationIds.map(externalId => ({
           userId: this.userId,
-          channelId: channel.id,
-          externalId: outlookMessage.conversationId,
-          title: outlookMessage.subject,
-          lastMessageAt: outlookMessage.date,
+          channelId,
+          externalId,
+          title: conversationSubjects.get(externalId)?.subject || 'Untitled',
+          lastMessageAt: conversationSubjects.get(externalId)?.date || new Date(),
+        }));
+
+        await prisma.conversation.createMany({
+          data: conversationsToCreate,
+          skipDuplicates: true,
+        });
+
+        // Re-fetch to get IDs of newly created conversations
+        const newConversations = await prisma.conversation.findMany({
+          where: {
+            channelId,
+            externalId: { in: missingConversationIds },
+          },
+          select: { id: true, externalId: true },
+        });
+
+        for (const conv of newConversations) {
+          conversationMap.set(conv.externalId, conv.id);
+        }
+      }
+
+      // Step 3: Batch query for existing messages
+      const messageExternalIds = messages.map(m => m.id);
+      const existingMessages = await prisma.message.findMany({
+        where: {
+          channelId,
+          externalId: { in: messageExternalIds },
         },
+        select: { id: true, externalId: true },
       });
+
+      const existingMessageMap = new Map(
+        existingMessages.map(m => [m.externalId, m.id])
+      );
+
+      // Step 4: Separate into creates and updates
+      const toCreate: Array<{
+        userId: string;
+        channelId: string;
+        conversationId: string;
+        externalId: string;
+        from: string;
+        content: string;
+        htmlContent: string | null;
+        attachments: string[];
+        direction: MessageDirection;
+        isRead: boolean;
+        platformIsRead: boolean;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      const toUpdate: Array<{
+        id: string;
+        content: string;
+        htmlContent: string | null;
+        isRead: boolean;
+        platformIsRead: boolean;
+        metadata: object;
+      }> = [];
+
+      const conversationsToUpdate = new Map<string, { lastMessageAt: Date; isRead: boolean }>();
+
+      for (const outlookMessage of messages) {
+        const conversationId = conversationMap.get(outlookMessage.conversationId);
+        if (!conversationId) {
+          console.error(`Conversation not found for message ${outlookMessage.id}`);
+          result.errors++;
+          continue;
+        }
+
+        const existingId = existingMessageMap.get(outlookMessage.id);
+
+        if (existingId) {
+          toUpdate.push({
+            id: existingId,
+            content: outlookMessage.bodyContentType === 'html'
+              ? outlookMessage.preview
+              : outlookMessage.body,
+            htmlContent: outlookMessage.bodyContentType === 'html'
+              ? outlookMessage.body
+              : null,
+            isRead: outlookMessage.isRead,
+            platformIsRead: outlookMessage.isRead,
+            metadata: {
+              conversationId: outlookMessage.conversationId,
+              hasAttachments: outlookMessage.hasAttachments,
+              attachments: outlookMessage.attachments,
+            },
+          });
+        } else {
+          toCreate.push({
+            userId: this.userId,
+            channelId,
+            conversationId,
+            externalId: outlookMessage.id,
+            from: outlookMessage.from,
+            content: outlookMessage.bodyContentType === 'html'
+              ? outlookMessage.preview
+              : outlookMessage.body,
+            htmlContent: outlookMessage.bodyContentType === 'html'
+              ? outlookMessage.body
+              : null,
+            attachments: outlookMessage.attachments.map(att => att.name),
+            direction: MessageDirection.INBOUND,
+            isRead: outlookMessage.isRead,
+            platformIsRead: outlookMessage.isRead,
+            sentAt: outlookMessage.date,
+            metadata: {
+              to: outlookMessage.to,
+              cc: outlookMessage.cc,
+              subject: outlookMessage.subject,
+              conversationId: outlookMessage.conversationId,
+              hasAttachments: outlookMessage.hasAttachments,
+            },
+          });
+
+          // Track conversation updates (only for new messages)
+          const existing = conversationsToUpdate.get(conversationId);
+          if (!existing || outlookMessage.date > existing.lastMessageAt) {
+            conversationsToUpdate.set(conversationId, {
+              lastMessageAt: outlookMessage.date,
+              isRead: outlookMessage.isRead,
+            });
+          }
+        }
+      }
+
+      // Step 5: Execute batch operations in a transaction
+      await prisma.$transaction(async (tx) => {
+        if (toCreate.length > 0) {
+          await tx.message.createMany({
+            data: toCreate,
+            skipDuplicates: true,
+          });
+        }
+
+        for (const update of toUpdate) {
+          await tx.message.update({
+            where: { id: update.id },
+            data: {
+              content: update.content,
+              htmlContent: update.htmlContent,
+              isRead: update.isRead,
+              platformIsRead: update.platformIsRead,
+              metadata: update.metadata,
+            },
+          });
+        }
+
+        // Update conversation timestamps
+        for (const [conversationId, data] of conversationsToUpdate) {
+          await tx.conversation.update({
+            where: { id: conversationId },
+            data: {
+              lastMessageAt: data.lastMessageAt,
+              isRead: data.isRead,
+            },
+          });
+        }
+      });
+
+      result.synced = toCreate.length + toUpdate.length;
+    } catch (error) {
+      console.error('Error batch saving Outlook messages:', error);
+      result.errors = messages.length;
     }
 
-    // Check if message already exists
-    const existingMessage = await prisma.message.findFirst({
-      where: {
-        channelId: channel.id,
-        externalId: outlookMessage.id,
-      },
-    });
-
-    if (existingMessage) {
-      // Update existing message
-      await prisma.message.update({
-        where: { id: existingMessage.id },
-        data: {
-          content: outlookMessage.bodyContentType === 'html'
-            ? outlookMessage.preview
-            : outlookMessage.body,
-          htmlContent: outlookMessage.bodyContentType === 'html'
-            ? outlookMessage.body
-            : undefined,
-          isRead: outlookMessage.isRead, // Sync Outlook read status to AppMeee for email
-          platformIsRead: outlookMessage.isRead, // Store original Outlook status
-          metadata: {
-            conversationId: outlookMessage.conversationId,
-            hasAttachments: outlookMessage.hasAttachments,
-            attachments: outlookMessage.attachments,
-          },
-        },
-      });
-    } else {
-      // Create new message
-      await prisma.message.create({
-        data: {
-          userId: this.userId,
-          channelId: channel.id,
-          conversationId: conversation.id,
-          externalId: outlookMessage.id,
-          from: outlookMessage.from,
-          content: outlookMessage.bodyContentType === 'html'
-            ? outlookMessage.preview
-            : outlookMessage.body,
-          htmlContent: outlookMessage.bodyContentType === 'html'
-            ? outlookMessage.body
-            : undefined,
-          attachments: outlookMessage.attachments.map(att => att.name),
-          direction: MessageDirection.INBOUND,
-          isRead: outlookMessage.isRead, // Sync Outlook read status to AppMeee for email
-          platformIsRead: outlookMessage.isRead, // Store original Outlook status
-          sentAt: outlookMessage.date,
-          metadata: {
-            to: outlookMessage.to,
-            cc: outlookMessage.cc,
-            subject: outlookMessage.subject,
-            conversationId: outlookMessage.conversationId,
-            hasAttachments: outlookMessage.hasAttachments,
-          },
-        },
-      });
-
-      // Update conversation last message time
-      await prisma.conversation.update({
-        where: { id: conversation.id },
-        data: {
-          lastMessageAt: outlookMessage.date,
-          isRead: outlookMessage.isRead,
-        },
-      });
-    }
+    return result;
   }
 
   async startRealtimeSync(): Promise<void> {

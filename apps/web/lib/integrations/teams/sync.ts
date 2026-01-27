@@ -38,65 +38,104 @@ export class TeamsSyncService {
       throw new Error('Teams channel not found');
     }
 
-    let teamsCount = 0;
-    let channelsCount = 0;
+    // Collect all team channels first
+    const allTeamChannels: Array<{
+      team: TeamsTeam;
+      teamsChannel: TeamsChannel;
+      externalId: string;
+    }> = [];
 
     for (const team of teams) {
-      teamsCount++;
-
       try {
-        // Get all channels in this team
         const channels = await this.client.getChannels(team.id);
-
         for (const teamsChannel of channels) {
-          try {
-            // Create unique external ID combining team and channel
-            const externalId = `${team.id}:${teamsChannel.id}`;
-
-            // Create or update conversation
-            await prisma.conversation.upsert({
-              where: {
-                channelId_externalId: {
-                  channelId: channel.id,
-                  externalId,
-                },
-              },
-              update: {
-                title: this.getChannelName(team, teamsChannel),
-                metadata: {
-                  teamId: team.id,
-                  teamName: team.displayName,
-                  channelId: teamsChannel.id,
-                  channelName: teamsChannel.displayName,
-                  membershipType: teamsChannel.membershipType,
-                },
-              },
-              create: {
-                userId: this.userId,
-                channelId: channel.id,
-                externalId,
-                title: this.getChannelName(team, teamsChannel),
-                metadata: {
-                  teamId: team.id,
-                  teamName: team.displayName,
-                  channelId: teamsChannel.id,
-                  channelName: teamsChannel.displayName,
-                  membershipType: teamsChannel.membershipType,
-                },
-              },
-            });
-
-            channelsCount++;
-          } catch (error) {
-            console.error(`Error syncing Teams channel ${teamsChannel.id}:`, error);
-          }
+          allTeamChannels.push({
+            team,
+            teamsChannel,
+            externalId: `${team.id}:${teamsChannel.id}`,
+          });
         }
       } catch (error) {
         console.error(`Error getting channels for team ${team.id}:`, error);
       }
     }
 
-    return { teams: teamsCount, channels: channelsCount };
+    if (allTeamChannels.length === 0) {
+      return { teams: teams.length, channels: 0 };
+    }
+
+    // Batch optimization: Query all existing conversations in one call
+    const externalIds = allTeamChannels.map(tc => tc.externalId);
+    const existingConversations = await prisma.conversation.findMany({
+      where: {
+        channelId: channel.id,
+        externalId: { in: externalIds },
+      },
+      select: { id: true, externalId: true },
+    });
+
+    const existingByExternalId = new Map(
+      existingConversations.map(c => [c.externalId, c.id])
+    );
+
+    // Separate into creates and updates
+    const toCreate: Array<{
+      userId: string;
+      channelId: string;
+      externalId: string;
+      title: string;
+      metadata: object;
+    }> = [];
+
+    const toUpdate: Array<{
+      id: string;
+      title: string;
+      metadata: object;
+    }> = [];
+
+    for (const { team, teamsChannel, externalId } of allTeamChannels) {
+      const conversationData = {
+        title: this.getChannelName(team, teamsChannel),
+        metadata: {
+          teamId: team.id,
+          teamName: team.displayName,
+          channelId: teamsChannel.id,
+          channelName: teamsChannel.displayName,
+          membershipType: teamsChannel.membershipType,
+        },
+      };
+
+      const existingId = existingByExternalId.get(externalId);
+      if (existingId) {
+        toUpdate.push({ id: existingId, ...conversationData });
+      } else {
+        toCreate.push({
+          userId: this.userId,
+          channelId: channel.id,
+          externalId,
+          ...conversationData,
+        });
+      }
+    }
+
+    // Execute batch operations in a transaction
+    await prisma.$transaction(async (tx) => {
+      if (toCreate.length > 0) {
+        await tx.conversation.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        });
+      }
+
+      for (const update of toUpdate) {
+        await tx.conversation.update({
+          where: { id: update.id },
+          data: { title: update.title, metadata: update.metadata },
+        });
+      }
+    });
+
+    return { teams: teams.length, channels: allTeamChannels.length };
   }
 
   private getChannelName(team: TeamsTeam, channel: TeamsChannel): string {
@@ -129,38 +168,62 @@ export class TeamsSyncService {
         },
       });
 
+      // Get channel for determining message direction
+      const channelRecord = await prisma.channel.findFirst({
+        where: {
+          userId: this.userId,
+          type: ChannelType.TEAMS,
+          isActive: true,
+        },
+      });
+
+      // Collect messages from all conversations for batch processing
+      const allMessagesToSave: Array<{
+        msg: TeamsMessage;
+        channelId: string;
+        conversationId: string;
+      }> = [];
+
       // Sync messages for each conversation (channel)
       for (const conversation of conversations) {
         try {
-          const metadata = conversation.metadata as any;
-          const teamId = metadata?.teamId;
-          const channelId = metadata?.channelId;
+          const metadata = conversation.metadata as Record<string, unknown>;
+          const teamId = metadata?.teamId as string | undefined;
+          const teamsChannelId = metadata?.channelId as string | undefined;
 
-          if (!teamId || !channelId) {
+          if (!teamId || !teamsChannelId) {
             console.warn(`Missing team/channel ID for conversation ${conversation.id}`);
             continue;
           }
 
-          const messages = await this.client.getMessages(teamId, channelId, 50);
+          const messages = await this.client.getMessages(teamId, teamsChannelId, 50);
 
           for (const teamsMessage of messages) {
-            try {
-              // Skip messages older than since date
-              if (since && teamsMessage.date < since) {
-                continue;
-              }
-
-              await this.saveMessage(teamsMessage, conversation.channelId, conversation.id);
-              result.synced++;
-            } catch (error) {
-              console.error(`Error saving Teams message:`, error);
-              result.errors++;
+            // Skip messages older than since date
+            if (since && teamsMessage.date < since) {
+              continue;
             }
+
+            allMessagesToSave.push({
+              msg: teamsMessage,
+              channelId: conversation.channelId,
+              conversationId: conversation.id,
+            });
           }
         } catch (error) {
           console.error(`Error syncing messages for conversation ${conversation.id}:`, error);
           result.errors++;
         }
+      }
+
+      // Batch save all messages
+      if (allMessagesToSave.length > 0) {
+        const saveResult = await this.batchSaveMessages(
+          allMessagesToSave,
+          channelRecord?.accountId
+        );
+        result.synced = saveResult.synced;
+        result.errors += saveResult.errors;
       }
     } catch (error) {
       console.error('Error during Teams sync:', error);
@@ -170,51 +233,100 @@ export class TeamsSyncService {
     return result;
   }
 
-  private async saveMessage(
-    msg: TeamsMessage,
-    channelId: string,
-    conversationId: string
-  ): Promise<void> {
-    // Check if message already exists
-    const existing = await prisma.message.findFirst({
-      where: {
-        conversationId,
-        externalId: msg.id,
-      },
-    });
+  /**
+   * Batch save messages to avoid N+1 queries
+   * Was: 2 queries per message (findFirst + create)
+   * Now: 1 batch query + 1 transaction for all messages
+   */
+  private async batchSaveMessages(
+    messages: Array<{
+      msg: TeamsMessage;
+      channelId: string;
+      conversationId: string;
+    }>,
+    currentUserAccountId?: string | null
+  ): Promise<{ synced: number; errors: number }> {
+    const result = { synced: 0, errors: 0 };
 
-    if (existing) {
-      return; // Skip if already saved
+    if (messages.length === 0) {
+      return result;
     }
 
-    // Determine direction (from current user or not)
-    const channel = await prisma.channel.findUnique({
-      where: { id: channelId },
-    });
+    try {
+      // Step 1: Batch query for existing messages
+      const externalIds = messages.map(m => m.msg.id);
+      const conversationIds = [...new Set(messages.map(m => m.conversationId))];
 
-    const isFromMe = channel?.accountId === msg.fromUserId;
-
-    await prisma.message.create({
-      data: {
-        userId: this.userId,
-        channelId,
-        conversationId,
-        externalId: msg.id,
-        from: msg.from,
-        content: htmlToText(msg.body),
-        direction: isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
-        sentAt: msg.date,
-        metadata: {
-          teamId: msg.teamId,
-          teamsChannelId: msg.channelId, // Renamed to avoid confusion with our channelId
-          fromUserId: msg.fromUserId,
-          replyToId: msg.replyToId,
-          mentions: msg.mentions,
-          bodyContentType: msg.bodyContentType,
-          attachments: msg.attachments,
+      const existingMessages = await prisma.message.findMany({
+        where: {
+          conversationId: { in: conversationIds },
+          externalId: { in: externalIds },
         },
-      },
-    });
+        select: { id: true, externalId: true, conversationId: true },
+      });
+
+      // Create lookup set: conversationId-externalId (for skip check)
+      const existingSet = new Set(
+        existingMessages.map(m => `${m.conversationId}-${m.externalId}`)
+      );
+
+      // Step 2: Filter out existing messages and prepare creates
+      const toCreate: Array<{
+        userId: string;
+        channelId: string;
+        conversationId: string;
+        externalId: string;
+        from: string;
+        content: string;
+        direction: MessageDirection;
+        sentAt: Date;
+        metadata: object;
+      }> = [];
+
+      for (const { msg, channelId, conversationId } of messages) {
+        // Skip if already exists
+        if (existingSet.has(`${conversationId}-${msg.id}`)) {
+          continue;
+        }
+
+        const isFromMe = currentUserAccountId === msg.fromUserId;
+
+        toCreate.push({
+          userId: this.userId,
+          channelId,
+          conversationId,
+          externalId: msg.id,
+          from: msg.from,
+          content: htmlToText(msg.body),
+          direction: isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
+          sentAt: msg.date,
+          metadata: {
+            teamId: msg.teamId,
+            teamsChannelId: msg.channelId,
+            fromUserId: msg.fromUserId,
+            replyToId: msg.replyToId,
+            mentions: msg.mentions,
+            bodyContentType: msg.bodyContentType,
+            attachments: msg.attachments,
+          },
+        });
+      }
+
+      // Step 3: Batch create new messages
+      if (toCreate.length > 0) {
+        await prisma.message.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        });
+      }
+
+      result.synced = toCreate.length;
+    } catch (error) {
+      console.error('Error batch saving Teams messages:', error);
+      result.errors = messages.length;
+    }
+
+    return result;
   }
 
 

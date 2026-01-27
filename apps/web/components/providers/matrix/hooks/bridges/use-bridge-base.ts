@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { BridgeType, BridgeStatus, BridgeContextValue, MatrixClient } from '../../types';
+import type { BridgeType, BridgeStatus, BridgeContextValue, BridgeCapabilities, MatrixClient } from '../../types';
 import { BRIDGE_BOTS } from '@/lib/matrix/client';
 import { BRIDGE_COMMAND_TIMEOUT, BRIDGE_POLL_INTERVAL } from '../../constants';
 
@@ -7,6 +7,8 @@ interface UseBridgeBaseOptions {
   bridge: BridgeType;
   client: MatrixClient | null;
   bridgeStatuses: Record<BridgeType, BridgeStatus | null>;
+  /** Bridge capabilities for this bridge type */
+  capabilities: BridgeCapabilities;
   getOrCreateDMRoom: (targetUserId: string) => Promise<string>;
   ensureRoomCryptoRegistered: (room: unknown) => Promise<void>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,6 +54,7 @@ export function useBridgeBase({
   bridge,
   client,
   bridgeStatuses,
+  capabilities,
   getOrCreateDMRoom,
   ensureRoomCryptoRegistered,
   loadSdk,
@@ -893,13 +896,14 @@ export function useBridgeBase({
 
   return useMemo(() => ({
     status,
+    capabilities,
     sendCommand,
     refreshStatus,
     setConnected,
     disconnect,
     createDM,
     recreateRoom,
-  }), [status, sendCommand, refreshStatus, setConnected, disconnect, createDM, recreateRoom]);
+  }), [status, capabilities, sendCommand, refreshStatus, setConnected, disconnect, createDM, recreateRoom]);
 }
 
 // Helper to update bridge status in database

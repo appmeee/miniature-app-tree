@@ -91,62 +91,72 @@ export async function GET(request: Request) {
     }
 
     // Enrich actions with message and conversation context
-    const enrichedActions = await Promise.all(
-      actions.map(async (action) => {
-        let triggerMessage = null;
-        let conversation = null;
+    // Use batched queries to avoid N+1 (was: 2 queries per action = 40 queries for 20 actions)
+    // Now: 2 batched queries total regardless of action count
+    const messageIds = actions
+      .map((a) => a.messageId)
+      .filter((id): id is string => !!id);
+    const conversationIds = actions
+      .map((a) => a.conversationId)
+      .filter((id): id is string => !!id);
 
-        // Fetch the triggering message if available
-        if (action.messageId) {
-          const message = await prisma.message.findFirst({
-            where: {
-              OR: [
-                { id: action.messageId },
-                { externalId: action.messageId },
-              ],
-            },
-            select: {
-              id: true,
-              content: true,
-              from: true,
-              sentAt: true,
-            },
-          });
-          if (message) {
-            triggerMessage = {
-              id: message.id,
-              content: message.content,
-              from: message.from,
-              sentAt: message.sentAt,
-            };
-          }
+    // Batch fetch all messages (by id OR externalId)
+    const messagesMap = new Map<string, { id: string; content: string; from: string; sentAt: Date }>();
+    if (messageIds.length > 0) {
+      const messages = await prisma.message.findMany({
+        where: {
+          OR: [
+            { id: { in: messageIds } },
+            { externalId: { in: messageIds } },
+          ],
+        },
+        select: {
+          id: true,
+          externalId: true,
+          content: true,
+          from: true,
+          sentAt: true,
+        },
+      });
+      for (const msg of messages) {
+        messagesMap.set(msg.id, msg);
+        if (msg.externalId) {
+          messagesMap.set(msg.externalId, msg);
         }
+      }
+    }
 
-        // Fetch conversation info if available
-        if (action.conversationId) {
-          const conv = await prisma.conversation.findUnique({
-            where: { id: action.conversationId },
-            select: {
-              id: true,
-              title: true,
-              metadata: true,
-            },
-          });
-          if (conv) {
-            conversation = {
-              id: conv.id,
-              title: conv.title,
-            };
-          }
-        }
+    // Batch fetch all conversations
+    const conversationsMap = new Map<string, { id: string; title: string | null }>();
+    if (conversationIds.length > 0) {
+      const conversations = await prisma.conversation.findMany({
+        where: { id: { in: conversationIds } },
+        select: {
+          id: true,
+          title: true,
+        },
+      });
+      for (const conv of conversations) {
+        conversationsMap.set(conv.id, conv);
+      }
+    }
 
-        return {
-          ...action,
-          triggerMessage,
-          conversation,
-        };
-      })
-    );
+    // Map in memory (O(1) lookups)
+    const enrichedActions = actions.map((action) => {
+      const triggerMessage = action.messageId
+        ? messagesMap.get(action.messageId) ?? null
+        : null;
+      const conv = action.conversationId
+        ? conversationsMap.get(action.conversationId)
+        : null;
+      const conversation = conv ? { id: conv.id, title: conv.title } : null;
+
+      return {
+        ...action,
+        triggerMessage,
+        conversation,
+      };
+    });
 
     return NextResponse.json({ actions: enrichedActions, nextCursor });
   } catch (error) {

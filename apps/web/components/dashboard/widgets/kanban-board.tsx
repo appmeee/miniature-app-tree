@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { UnifiedMessage } from '@/stores/inbox-store'
 import { CuteMoreHorizontalIcon, CutePlusIcon, CuteCopyIcon, CuteChevronUpIcon } from '@/components/icons/cute-icons'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 
 // Simple Kanban Props
@@ -72,8 +72,19 @@ export function KanbanBoard({ data }: { data: KanbanData }) {
     const [openMenu, setOpenMenu] = useState<string | null>(null)
     const [toast, setToast] = useState<string | null>(null)
 
-    // Helper to find message object by ID
-    const getMessage = (id: string) => data.messages.find(m => m.id === id)
+    // Build O(1) lookup map for messages - prevents O(n²) when rendering columns
+    // Was: getMessage called in .map() = O(columns * messageIds * messages)
+    // Now: O(messages) to build map, O(1) per lookup
+    const messageMap = useMemo(() => {
+        const map = new Map<string, UnifiedMessage>()
+        for (const msg of data.messages) {
+            map.set(msg.id, msg)
+        }
+        return map
+    }, [data.messages])
+
+    // Helper to find message object by ID - O(1) lookup
+    const getMessage = (id: string) => messageMap.get(id)
 
     const toggleCollapse = (columnId: string) => {
         setCollapsedColumns(prev => {
