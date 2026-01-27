@@ -15,77 +15,71 @@ let crossSigningInProgress = false;
 type CryptoApi = any;
 
 /**
- * Wait for device verification status to reflect cross-signing
- * Uses SDK's UserTrustStatusChanged event to know when cache is updated
+ * Poll for self-signing key to be cached after bootstrapCrossSigning
+ * The SDK's OlmMachine cache updates asynchronously after bootstrap returns
+ *
+ * CRITICAL: Call this after bootstrapCrossSigning({ setupNewCrossSigning: true })
+ * The SDK returns before the OlmMachine cache is populated
  */
-async function waitForCrossSigningVerification(
-  matrixClient: MatrixClient,
+export async function waitForSelfSigningKeyCache(
   crypto: CryptoApi,
-  deviceUserId: string,
-  deviceId: string,
-  timeoutMs: number = 5000
+  maxAttempts: number = 20,
+  intervalMs: number = 250
 ): Promise<boolean> {
-  // Import CryptoEvent from SDK
-  const { CryptoEvent } = await import('matrix-js-sdk/lib/crypto-api');
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const csStatus = await crypto.getCrossSigningStatus();
+    if (csStatus.privateKeysCachedLocally?.selfSigningKey) {
+      log.log(` Self-signing key cached after ${attempt + 1} attempt(s) ✓`);
+      return true;
+    }
+    if (attempt < maxAttempts - 1) {
+      await new Promise(r => setTimeout(r, intervalMs));
+    }
+  }
+  log.warn(` Self-signing key not cached after ${maxAttempts} attempts`);
+  return false;
+}
 
-  return new Promise<boolean>((resolve) => {
-    let resolved = false;
+/**
+ * Poll for device cross-signing verification with server round-trip
+ * This is more reliable than event-based waiting because:
+ * 1. Events may never fire or may have already fired
+ * 2. We force a server refresh to ensure the signature is persisted
+ */
+async function pollForCrossSigningVerification(
+  crypto: CryptoApi,
+  userId: string,
+  deviceId: string,
+  maxAttempts: number = 20,
+  intervalMs: number = 250
+): Promise<boolean> {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    // Force refresh from server on each attempt
+    await crypto.getUserDeviceInfo([userId], true);
 
-    const cleanup = () => {
-      if (!resolved) {
-        resolved = true;
-        matrixClient.off(CryptoEvent.UserTrustStatusChanged, onTrustChanged);
-        matrixClient.off(CryptoEvent.DevicesUpdated, onDevicesUpdated);
-      }
-    };
+    const status = await crypto.getDeviceVerificationStatus(userId, deviceId);
+    if (status?.crossSigningVerified) {
+      log.log(` Cross-signing verified after ${attempt + 1} poll(s) ✓`);
+      return true;
+    }
 
-    const checkAndResolve = async () => {
-      if (resolved) return;
-      const status = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
-      if (status?.crossSigningVerified) {
-        log.log(' Cross-signing verification confirmed via SDK event ✓');
-        cleanup();
-        resolve(true);
-      }
-    };
+    if (attempt < maxAttempts - 1) {
+      await new Promise(r => setTimeout(r, intervalMs));
+    }
+  }
 
-    // Listen for trust status changes (most reliable for cross-signing)
-    const onTrustChanged = async (userId: string) => {
-      if (userId === deviceUserId) {
-        await checkAndResolve();
-      }
-    };
-
-    // Also listen for device updates as fallback
-    const onDevicesUpdated = async (users: string[]) => {
-      if (users.includes(deviceUserId)) {
-        await checkAndResolve();
-      }
-    };
-
-    matrixClient.on(CryptoEvent.UserTrustStatusChanged, onTrustChanged);
-    matrixClient.on(CryptoEvent.DevicesUpdated, onDevicesUpdated);
-
-    // Timeout fallback
-    setTimeout(() => {
-      if (!resolved) {
-        log.warn(' Timed out waiting for SDK cache update event');
-        cleanup();
-        resolve(false);
-      }
-    }, timeoutMs);
-
-    // Force a device list refresh to trigger the events
-    crypto.getUserDeviceInfo([deviceUserId], true).catch(() => {});
-
-    // Also check immediately in case it's already updated
-    checkAndResolve();
-  });
+  log.warn(` Cross-signing not verified after ${maxAttempts} polls`);
+  return false;
 }
 
 /**
  * Verify device is cross-signed and sign it if not
  * Critical for bridge trust (mautrix bridges require cross-signed-tofu)
+ *
+ * Algorithm fixes based on expert analysis:
+ * 1. Use polling instead of unreliable events for cache verification
+ * 2. Wait for self-signing key to be cached before attempting to sign
+ * 3. Verify server-side persistence with forced refresh
  */
 export async function verifyAndSignDevice(
   matrixClient: MatrixClient,
@@ -127,17 +121,18 @@ export async function verifyAndSignDevice(
     });
 
     // Check if self-signing key is available (required to sign devices)
-    const csStatus = await crypto.getCrossSigningStatus();
+    let csStatus = await crypto.getCrossSigningStatus();
     if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
-      log.warn(' Self-signing key not cached - cannot sign device');
-      log.log(' Attempting to load cross-signing keys from secret storage...');
+      log.warn(' Self-signing key not cached - attempting to load...');
 
       // Try to bootstrap cross-signing to load the keys
       try {
         await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
-        const newCsStatus = await crypto.getCrossSigningStatus();
-        if (!newCsStatus.privateKeysCachedLocally?.selfSigningKey) {
-          log.warn(' Cross-signing keys still not loaded after bootstrap');
+
+        // CRITICAL FIX: Poll for cache population instead of assuming immediate availability
+        const keysCached = await waitForSelfSigningKeyCache(crypto);
+        if (!keysCached) {
+          log.warn(' Cross-signing keys not loaded after bootstrap - secret storage may need unlock');
           return false;
         }
         log.log(' Cross-signing keys loaded from secret storage ✓');
@@ -147,30 +142,49 @@ export async function verifyAndSignDevice(
       }
     }
 
+    // Double-check key availability before signing
+    csStatus = await crypto.getCrossSigningStatus();
+    if (!csStatus.privateKeysCachedLocally?.selfSigningKey) {
+      log.warn(' Self-signing key still not available after load attempt');
+      return false;
+    }
+
     // Try to sign the device with cross-signing keys
     try {
+      log.log(' Calling crossSignDevice...');
       await crypto.crossSignDevice(deviceId);
-      log.log(' Device signed (uploaded to server) ✓');
+      log.log(' crossSignDevice completed');
 
-      // Wait for SDK cache to update - this is critical!
-      // The SDK's internal OlmMachine has its own cache that doesn't update immediately
-      const verified = await waitForCrossSigningVerification(
-        matrixClient,
+      // CRITICAL FIX: Use polling with server round-trip instead of unreliable events
+      // The SDK's crossSignDevice may return before the HTTP upload completes
+      // We need to poll with forced server refresh to confirm persistence
+      const verified = await pollForCrossSigningVerification(
         crypto,
         deviceUserId,
         deviceId,
-        5000 // 5 second timeout
+        20,  // 20 attempts
+        250  // 250ms between attempts = 5 seconds max
       );
 
       if (verified) {
-        log.log(' Device cross-signing verified and cached ✓');
+        log.log(' Device cross-signing verified on server ✓');
         return true;
       } else {
-        // Even if local cache didn't update, the signature is on the server
-        // Bridges will see it when they query our device info
-        log.warn(' Device signed on server but local SDK cache may be stale');
-        log.log(' Bridge bots should still recognize this device as cross-signed');
-        return true; // Return true since signature IS on server
+        // If polling failed, the signature may still be in transit
+        // Give it one more second and do a final check
+        log.warn(' Polling did not confirm cross-signing, waiting 1s for final check...');
+        await new Promise(r => setTimeout(r, 1000));
+        await crypto.getUserDeviceInfo([deviceUserId], true);
+        const finalStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
+
+        if (finalStatus?.crossSigningVerified) {
+          log.log(' Device cross-signing confirmed on final check ✓');
+          return true;
+        }
+
+        log.error(' Device signing failed - signature not visible on server');
+        log.log(' This may indicate a UIA auth failure or network issue');
+        return false;
       }
     } catch (signErr) {
       log.warn(' Failed to cross-sign device:', signErr);
@@ -178,6 +192,7 @@ export async function verifyAndSignDevice(
       // 1. Self-signing key not available
       // 2. Cross-signing not set up
       // 3. Network error
+      // 4. UIA required but not provided
       return false;
     }
   } catch (err) {
