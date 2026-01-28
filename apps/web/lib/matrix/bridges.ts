@@ -205,6 +205,88 @@ export const imessageBridge = {
   },
 };
 
+// LinkedIn bridge commands
+// mautrix-linkedin uses OAuth login via Linkedin credentials
+export const linkedinBridge = {
+  async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
+    // mautrix-linkedin uses 'login' command which returns OAuth URL
+    const response = await sendBridgeCommand(client, "linkedin", "login");
+    // Response may contain OAuth URL for LinkedIn authentication
+    if (response.includes("http")) {
+      const urlMatch = response.match(/https?:\/\/[^\s]+/);
+      return {
+        success: false,
+        message: "Complete LinkedIn OAuth login",
+        loginUrl: urlMatch?.[0],
+      };
+    }
+    // If already logged in or login completed
+    return { success: true, message: response };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "linkedin", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "linkedin", "sync");
+  },
+
+  async contacts(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "linkedin", "list-contacts");
+  },
+};
+
+// Google Messages bridge commands
+// mautrix-gmessages uses QR code pairing
+export const googlemessagesBridge = {
+  async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
+    const response = await sendBridgeCommand(client, "googlemessages", "login qr");
+    // Response contains QR code for pairing
+    if (response.includes("Scan") || response.includes("qr:")) {
+      return {
+        success: false,
+        message: "Scan QR code in Google Messages app",
+        qrCode: response,
+      };
+    }
+    return { success: true, message: response };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "googlemessages", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "googlemessages", "sync");
+  },
+};
+
+// Google Voice bridge commands
+export const googlevoiceBridge = {
+  async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
+    const response = await sendBridgeCommand(client, "googlevoice", "login");
+    // Response may contain OAuth URL
+    if (response.includes("http")) {
+      const urlMatch = response.match(/https?:\/\/[^\s]+/);
+      return {
+        success: false,
+        message: "Complete Google Voice OAuth login",
+        loginUrl: urlMatch?.[0],
+      };
+    }
+    return { success: true, message: response };
+  },
+
+  async logout(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "googlevoice", "logout");
+  },
+
+  async sync(client: sdk.MatrixClient): Promise<string> {
+    return sendBridgeCommand(client, "googlevoice", "sync");
+  },
+};
+
 // Unified bridge interface
 export const bridges = {
   whatsapp: whatsappBridge,
@@ -212,4 +294,7 @@ export const bridges = {
   slack: slackBridge,
   signal: signalBridge,
   imessage: imessageBridge,
+  linkedin: linkedinBridge,
+  googlemessages: googlemessagesBridge,
+  googlevoice: googlevoiceBridge,
 };

@@ -320,3 +320,42 @@ export const IMESSAGE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
   supportsDeletion: false,
   supportsContactSync: true,
 };
+
+export const LINKEDIN_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ['oauth'],
+  supportsGroups: true,
+  supportsReactions: false, // LinkedIn Messaging doesn't support reactions
+  supportsReadReceipts: true,
+  supportsTyping: true,
+  supportsMedia: true,
+  supportsReplies: true,
+  supportsEditing: true,
+  supportsDeletion: true,
+  supportsContactSync: true,
+};
+
+export const GOOGLEMESSAGES_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ['qr'],
+  supportsGroups: true,
+  supportsReactions: true,
+  supportsReadReceipts: true,
+  supportsTyping: true,
+  supportsMedia: true,
+  supportsReplies: true,
+  supportsEditing: false,
+  supportsDeletion: true,
+  supportsContactSync: true,
+};
+
+export const GOOGLEVOICE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
+  loginMethods: ['oauth'],
+  supportsGroups: false, // Google Voice is primarily 1:1
+  supportsReactions: false,
+  supportsReadReceipts: false,
+  supportsTyping: false,
+  supportsMedia: true,
+  supportsReplies: false,
+  supportsEditing: false,
+  supportsDeletion: true,
+  supportsContactSync: true,
+};
