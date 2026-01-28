@@ -143,12 +143,12 @@ export function EmailReader({
   }
 
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-transparent">
+    <div className="h-full flex flex-col bg-[hsl(var(--card))]">
       {/* Header */}
-      <div className="flex items-center justify-between px-8 py-5 border-b border-gray-200 dark:border-white/5">
+      <div className="flex items-center justify-between px-8 py-5 border-b border-[hsl(var(--border))]">
         <button
           onClick={onClose}
-          className="flex items-center gap-2 text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white transition-colors text-sm font-mono"
+          className="flex items-center gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors text-sm font-mono"
         >
           <CuteArrowLeftIcon className="w-4 h-4" />
           {t('email.reader.back')}
@@ -156,7 +156,7 @@ export function EmailReader({
 
         <div className="flex items-center gap-1">
           <ActionButton
-            icon={<CuteStarIcon className={cn("w-5 h-5", email.isStarred && "fill-amber-400 text-amber-400")} />}
+            icon={<CuteStarIcon className={cn("w-5 h-5", email.isStarred && "fill-[hsl(var(--accent))] text-[hsl(var(--accent))]")} />}
             label={t('email.reader.star')}
             shortcut="s"
             onClick={onStar}
@@ -171,11 +171,11 @@ export function EmailReader({
         <article className="max-w-4xl mx-auto px-6 py-10">
           {/* Subject + Thread count */}
           <div className="flex items-start justify-between gap-4 mb-4">
-            <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight leading-tight">
+            <h1 className="text-2xl font-semibold text-[hsl(var(--foreground))] tracking-tight leading-tight">
               {email.subject}
             </h1>
             {email.messages && email.messages.length > 1 && (
-              <span className="shrink-0 px-2 py-1 rounded-full bg-teal-500/10 text-teal-500 dark:text-teal-400 text-xs font-mono">
+              <span className="shrink-0 px-2 py-1 rounded-full bg-[hsl(var(--primary)/0.1)] text-[hsl(var(--primary))] text-xs font-mono">
                 {t('email.reader.messages', { count: email.messages.length })}
               </span>
             )}
@@ -189,9 +189,9 @@ export function EmailReader({
                   key={label.id}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium"
                   style={{
-                    backgroundColor: label.color ? `${label.color}15` : '#6b728015',
-                    color: label.color || '#6b7280',
-                    border: `1px solid ${label.color ? `${label.color}30` : '#6b728030'}`,
+                    backgroundColor: label.color ? `${label.color}15` : 'hsl(var(--muted-foreground) / 0.08)',
+                    color: label.color || 'hsl(var(--muted-foreground))',
+                    border: `1px solid ${label.color ? `${label.color}30` : 'hsl(var(--muted-foreground) / 0.2)'}`,
                   }}
                 >
                   {label.icon && <span>{label.icon}</span>}
@@ -203,13 +203,13 @@ export function EmailReader({
 
           {/* AI Summary */}
           {email.aiSummary && (
-            <div className="mb-8 p-4 rounded-lg bg-teal-500/5 border border-teal-500/10">
+            <div className="mb-8 p-4 rounded-lg bg-[hsl(var(--primary)/0.05)] border border-[hsl(var(--primary)/0.1)]">
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-teal-400/70">
+                <span className="text-xs font-mono uppercase tracking-wider text-[hsl(var(--primary)/0.7)]">
                   {t('email.reader.aiSummary')}
                 </span>
               </div>
-              <p className="text-sm text-white/60 leading-relaxed">
+              <p className="text-sm text-[hsl(var(--muted-foreground))] leading-relaxed">
                 {email.aiSummary}
               </p>
             </div>
@@ -231,19 +231,19 @@ export function EmailReader({
             /* Single message view (backward compatible) */
             <>
               {/* Sender info */}
-              <div className="flex items-center gap-4 mb-8 pb-6 border-b border-gray-200 dark:border-white/5">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white font-semibold text-lg">
+              <div className="flex items-center gap-4 mb-8 pb-6 border-b border-[hsl(var(--border))]">
+                <div className="w-12 h-12 rounded-full bg-[hsl(var(--primary))] flex items-center justify-center text-[hsl(var(--primary-foreground))] font-semibold text-lg">
                   {email.from.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-white">{email.from.name}</p>
-                  <p className="text-sm text-gray-500 dark:text-white/40">{email.from.email}</p>
+                  <p className="font-medium text-[hsl(var(--foreground))]">{email.from.name}</p>
+                  <p className="text-sm text-[hsl(var(--muted-foreground))]">{email.from.email}</p>
                 </div>
                 <div className="ml-auto text-right">
-                  <p className="text-sm text-gray-500 dark:text-white/50">
+                  <p className="text-sm text-[hsl(var(--muted-foreground))]">
                     {format(email.timestamp, "EEEE, MMMM d")}
                   </p>
-                  <p className="text-xs text-gray-400 dark:text-white/30 font-mono">
+                  <p className="text-xs text-[hsl(var(--muted-foreground)/0.7)] font-mono">
                     {format(email.timestamp, "h:mm a")}
                   </p>
                 </div>
@@ -258,7 +258,7 @@ export function EmailReader({
                 ) : (
                   <div className="prose prose-lg dark:prose-invert max-w-none">
                     <div
-                      className="text-gray-700 dark:text-white/80 leading-relaxed whitespace-pre-wrap"
+                      className="text-[hsl(var(--foreground)/0.85)] leading-relaxed whitespace-pre-wrap"
                       style={{
                         fontFamily: "'IBM Plex Serif', Georgia, serif",
                         fontSize: '17px',
@@ -276,7 +276,7 @@ export function EmailReader({
       </div>
 
       {/* Reply bar - expanded with more spacing */}
-      <div className="border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#0d0d0e] mb-12">
+      <div className="border-t border-[hsl(var(--border))] bg-[hsl(var(--secondary))] mb-12">
         <div className="max-w-4xl mx-auto px-6 py-5">
           {/* Reply mode tabs */}
           <div className="flex items-center gap-1 mb-4">
@@ -325,13 +325,13 @@ export function EmailReader({
               className={cn(
                 "rounded-xl border transition-all duration-200",
                 isReplying
-                  ? "border-teal-500/30 bg-teal-50/50 dark:bg-white/[0.03]"
-                  : "border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02]"
+                  ? "border-[hsl(var(--primary)/0.3)] bg-[hsl(var(--primary)/0.05)]"
+                  : "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)]"
               )}
             >
               {isReplying ? (
                 <div className="p-4">
-                  <div className="text-xs text-gray-500 dark:text-white/40 mb-2 font-mono">
+                  <div className="text-xs text-[hsl(var(--muted-foreground))] mb-2 font-mono">
                     {getReplyRecipientLabel()}
                   </div>
                   <textarea
@@ -339,7 +339,7 @@ export function EmailReader({
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder={t('email.reader.writeYourReply')}
-                    className="w-full bg-transparent text-gray-900 dark:text-white/90 placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none resize-none text-sm leading-relaxed min-h-[100px]"
+                    className="w-full bg-transparent text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground)/0.6)] outline-none resize-none text-sm leading-relaxed min-h-[100px]"
                     style={{
                       fontFamily: "'IBM Plex Serif', Georgia, serif",
                     }}
@@ -352,16 +352,16 @@ export function EmailReader({
                   />
                   {/* Error message */}
                   {sendError && (
-                    <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-sm">
+                    <div className="mb-3 px-3 py-2 rounded-lg bg-[hsl(var(--destructive)/0.1)] border border-[hsl(var(--destructive)/0.2)] text-[hsl(var(--destructive))] text-sm">
                       {sendError}
                     </div>
                   )}
-                  <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-200 dark:border-white/5">
+                  <div className="flex items-center justify-between mt-4 pt-3 border-t border-[hsl(var(--border))]">
                     <div className="flex items-center gap-1">
-                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/70 transition-colors" title={t('email.actions.attachFile')}>
+                      <button className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors" title={t('email.actions.attachFile')}>
                         <CutePaperclipIcon className="w-4 h-4" />
                       </button>
-                      <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-white/40 hover:text-teal-500 dark:hover:text-teal-400 transition-colors" title={t('email.actions.aiAssist')}>
+                      <button className="p-2 rounded-lg hover:bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--primary))] transition-colors" title={t('email.actions.aiAssist')}>
                         <CuteSparklesIcon className="w-4 h-4" />
                       </button>
                     </div>
@@ -372,7 +372,7 @@ export function EmailReader({
                           setSendError(null)
                         }}
                         disabled={isSending}
-                        className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
+                        className="px-3 py-1.5 text-sm text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors disabled:opacity-50"
                       >
                         {t('common.cancel')}
                       </button>
@@ -380,10 +380,10 @@ export function EmailReader({
                         onClick={handleSend}
                         disabled={isSending || !replyText.trim()}
                         className={cn(
-                          "px-4 py-2 rounded-lg text-white transition-colors text-sm font-medium",
+                          "px-4 py-2 rounded-lg text-[hsl(var(--primary-foreground))] transition-colors text-sm font-medium",
                           isSending || !replyText.trim()
-                            ? "bg-teal-500/50 cursor-not-allowed"
-                            : "bg-teal-500 hover:bg-teal-400"
+                            ? "bg-[hsl(var(--primary)/0.5)] cursor-not-allowed"
+                            : "bg-[hsl(var(--primary))] hover:bg-[hsl(var(--primary)/0.8)]"
                         )}
                       >
                         {isSending ? (
@@ -407,7 +407,7 @@ export function EmailReader({
                     setIsReplying(true)
                     setTimeout(() => replyInputRef.current?.focus(), 50)
                   }}
-                  className="w-full text-left px-4 py-3 text-gray-600 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/60 transition-colors text-sm"
+                  className="w-full text-left px-4 py-3 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground)/0.8)] transition-colors text-sm"
                 >
                   {t('email.reader.pressRToReply')}
                 </button>
@@ -440,7 +440,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
     )}>
       {/* Thread line connector */}
       {!isLast && (
-        <div className="absolute left-6 top-14 bottom-0 w-px bg-gray-200 dark:bg-white/10" />
+        <div className="absolute left-6 top-14 bottom-0 w-px bg-[hsl(var(--border))]" />
       )}
 
       {/* Message header - clickable to expand/collapse */}
@@ -449,26 +449,26 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
         className={cn(
           "w-full flex items-center gap-4 p-4 rounded-lg text-left transition-all duration-200",
           isExpanded
-            ? "bg-gray-50 dark:bg-white/[0.02]"
-            : "hover:bg-gray-50 dark:hover:bg-white/[0.02]"
+            ? "bg-[hsl(var(--muted)/0.3)]"
+            : "hover:bg-[hsl(var(--muted)/0.3)]"
         )}
       >
         {/* Avatar */}
         <div className={cn(
-          "w-12 h-12 shrink-0 rounded-full flex items-center justify-center text-white font-semibold text-lg",
+          "w-12 h-12 shrink-0 rounded-full flex items-center justify-center font-semibold text-lg",
           isFirst
-            ? "bg-gradient-to-br from-teal-400 to-teal-600"
-            : "bg-gradient-to-br from-gray-400 to-gray-500 dark:from-gray-600 dark:to-gray-700"
+            ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
+            : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]"
         )}>
           {message.from.name.charAt(0).toUpperCase()}
         </div>
 
         {/* Sender info */}
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-gray-900 dark:text-white truncate">
+          <p className="font-medium text-[hsl(var(--foreground))] truncate">
             {message.from.name}
           </p>
-          <p className="text-sm text-gray-500 dark:text-white/40 truncate">
+          <p className="text-sm text-[hsl(var(--muted-foreground))] truncate">
             {message.from.email}
           </p>
         </div>
@@ -476,17 +476,17 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
         {/* Timestamp + expand indicator */}
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right">
-            <p className="text-xs text-gray-500 dark:text-white/50">
+            <p className="text-xs text-[hsl(var(--muted-foreground))]">
               {format(message.timestamp, "MMM d")}
             </p>
-            <p className="text-xs text-gray-400 dark:text-white/30 font-mono">
+            <p className="text-xs text-[hsl(var(--muted-foreground)/0.7)] font-mono">
               {format(message.timestamp, "h:mm a")}
             </p>
           </div>
           <motion.div
             animate={{ rotate: isExpanded ? 180 : 0 }}
             transition={{ duration: 0.2 }}
-            className="text-gray-400 dark:text-white/30"
+            className="text-[hsl(var(--muted-foreground)/0.7)]"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -514,7 +514,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
                   <ScaledEmailHtml htmlContent={message.content} />
                 ) : (
                   <div
-                    className="text-gray-700 dark:text-white/80 leading-relaxed whitespace-pre-wrap"
+                    className="text-[hsl(var(--foreground)/0.85)] leading-relaxed whitespace-pre-wrap"
                     style={{
                       fontFamily: "'IBM Plex Serif', Georgia, serif",
                       fontSize: '15px',
@@ -541,6 +541,7 @@ function ThreadMessage({ message, isFirst, isLast }: ThreadMessageProps) {
 function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
   // Sanitize HTML content - IMPORTANT: FORBID <style> tags as they leak into parent UI!
   // The Google Workspace invoice email had <style> tags that caused overlay issues.
+  // Security: DOMPurify sanitizes all user content before rendering
   const sanitizedHtml = DOMPurify.sanitize(htmlContent, {
     FORBID_TAGS: ['style', 'script', 'iframe', 'object', 'embed', 'form'],
     ADD_ATTR: ['target', 'width', 'height', 'align', 'valign', 'bgcolor', 'border', 'cellpadding', 'cellspacing'],
@@ -550,12 +551,19 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
   return (
     <>
       <style>{`
+        /* Base email content styles */
         .email-html-content {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           font-size: 14px;
           line-height: 1.5;
-          color: inherit;
         }
+
+        /* Use theme-aware colors via CSS custom properties */
+        .email-html-content {
+          color: hsl(var(--foreground));
+        }
+
+        /* Table styles */
         .email-html-content table {
           border-collapse: collapse;
           border-spacing: 0;
@@ -576,6 +584,8 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
         .email-html-content td {
           white-space: normal;
         }
+
+        /* Image styles */
         .email-html-content img {
           max-width: 100%;
           height: auto;
@@ -585,17 +595,78 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
           display: inline !important;
           vertical-align: middle;
         }
+
+        /* Link styles - use theme primary color */
         .email-html-content a {
-          color: #0d9488;
+          color: hsl(var(--primary));
           display: inline !important;
         }
         .email-html-content a:hover {
-          color: #14b8a6;
+          opacity: 0.8;
+        }
+
+        /* Quoted text / forwarded messages - theme aware */
+        .email-html-content blockquote {
+          border-left: 3px solid hsl(var(--border));
+          margin: 1em 0;
+          padding-left: 1em;
+          color: hsl(var(--muted-foreground));
+        }
+
+        /* Gmail-style quoted text (uses muted-foreground from theme) */
+        .email-html-content .gmail_quote,
+        .email-html-content .gmail_attr {
+          color: hsl(var(--muted-foreground));
+        }
+
+        /* Handle emails with light/white backgrounds in dark mode */
+        /* Apply a subtle background to content with inline bgcolor */
+        .dark .email-html-content [bgcolor="#ffffff"],
+        .dark .email-html-content [bgcolor="#FFFFFF"],
+        .dark .email-html-content [bgcolor="white"],
+        .dark .email-html-content [style*="background-color: #fff"],
+        .dark .email-html-content [style*="background-color:#fff"],
+        .dark .email-html-content [style*="background-color: white"],
+        .dark .email-html-content [style*="background: #fff"],
+        .dark .email-html-content [style*="background:#fff"],
+        .dark .email-html-content [style*="background: white"] {
+          background-color: hsl(var(--foreground) / 0.05) !important;
+        }
+
+        /* Override common dark text colors in dark mode to use theme foreground */
+        .dark .email-html-content [style*="color:#000"],
+        .dark .email-html-content [style*="color: #000"],
+        .dark .email-html-content [style*="color:black"],
+        .dark .email-html-content [style*="color: black"],
+        .dark .email-html-content [style*="color:#1f2937"],
+        .dark .email-html-content [style*="color: #1f2937"],
+        .dark .email-html-content [style*="color:#111"],
+        .dark .email-html-content [style*="color: #111"],
+        .dark .email-html-content [style*="color:#222"],
+        .dark .email-html-content [style*="color: #222"],
+        .dark .email-html-content [style*="color:#333"],
+        .dark .email-html-content [style*="color: #333"] {
+          color: hsl(var(--foreground)) !important;
+        }
+
+        /* Override gray text to use theme muted-foreground */
+        .dark .email-html-content [style*="color:#666"],
+        .dark .email-html-content [style*="color: #666"],
+        .dark .email-html-content [style*="color:#555"],
+        .dark .email-html-content [style*="color: #555"],
+        .dark .email-html-content [style*="color:#444"],
+        .dark .email-html-content [style*="color: #444"],
+        .dark .email-html-content [style*="color:#888"],
+        .dark .email-html-content [style*="color: #888"],
+        .dark .email-html-content [style*="color:#999"],
+        .dark .email-html-content [style*="color: #999"],
+        .dark .email-html-content [style*="color:#777"],
+        .dark .email-html-content [style*="color: #777"] {
+          color: hsl(var(--muted-foreground)) !important;
         }
       `}</style>
       <div
-        className="email-html-content w-full"
-        // Security: HTML is sanitized by DOMPurify above
+        className="email-html-content w-full text-foreground"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
     </>

@@ -46,6 +46,7 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const [activeTab, setActiveTab] = React.useState<SettingsTab>(initialTab)
   const { t } = useTranslation()
+  const tabsContainerRef = React.useRef<HTMLDivElement>(null)
 
   // Local preferences state for save functionality
   const [preferences] = React.useState({
@@ -64,6 +65,22 @@ export function SettingsModal({
     }
   }, [open, initialTab])
 
+  // Auto-scroll tabs container when active tab changes
+  React.useEffect(() => {
+    if (tabsContainerRef.current) {
+      const activeTabElement = tabsContainerRef.current.querySelector(
+        `[data-state="active"]`
+      ) as HTMLElement
+      if (activeTabElement) {
+        activeTabElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+          inline: 'center',
+        })
+      }
+    }
+  }, [activeTab])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl h-[90vh] p-0 flex flex-col overflow-hidden">
@@ -80,7 +97,7 @@ export function SettingsModal({
           className="flex-1 flex flex-col min-h-0"
         >
           {/* Scrollable tabs container for dynamic tab count */}
-          <div className="px-6 shrink-0 overflow-x-auto scrollbar-none">
+          <div ref={tabsContainerRef} className="px-6 shrink-0 overflow-x-auto scrollbar-none">
             <TabsList className="inline-flex w-max min-w-full justify-start gap-1">
               <TabsTrigger value="profile" className="gap-2 whitespace-nowrap">
                 <CuteUserIcon className="h-4 w-4" />
