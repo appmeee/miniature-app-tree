@@ -130,6 +130,12 @@ export function isHtmlContent(content: string): boolean {
     }
   }
 
+  // Also check if content CONTAINS HTML tags anywhere (not just at start)
+  // This catches cases like plain text followed by HTML signature
+  if (/<[a-z][^>]*>/i.test(contentToCheck)) {
+    return true;
+  }
+
   // Check for common HTML indicators
   const htmlPatterns = [
     /<!DOCTYPE/i,                    // Any DOCTYPE
