@@ -12,7 +12,7 @@ export type MessageLabel = {
 export type UnifiedMessage = {
     id: string;
     conversationId: string;
-    platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix';
+    platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'linkedin' | 'googlemessages' | 'googlevoice' | 'matrix';
     from: {
         name: string;
         email?: string;
