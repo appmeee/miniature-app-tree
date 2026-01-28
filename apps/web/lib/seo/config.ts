@@ -1,8 +1,9 @@
 /**
  * SEO Configuration for AppMeee
  *
- * Strategy: Target long-tail keywords and pain points that Apple doesn't own.
- * Focus on unified messaging, cross-platform, and productivity use cases.
+ * Strategy: Differentiate through SECURITY + USER CONTROL + CROSS-PLATFORM CONTEXT.
+ * AI agents are getting hacked. Unified inboxes have useless AI. We're different.
+ * Core message: AI works alongside you, not instead of you. You decide. Always.
  */
 
 // Base URL from environment
@@ -12,54 +13,76 @@ export const SEO_CONFIG = {
   siteName: 'AppMeee',
   siteUrl: baseUrl,
   defaultLocale: 'en',
+  launchDate: 'Q2 2026',
 
   // Primary brand keywords (what we ARE)
   brandKeywords: [
     'AppMeee',
-    'AI messaging agent',
-    'autonomous inbox manager',
-    'unified messaging platform',
+    'secure AI inbox agent',
+    'user-controlled AI messaging',
+    'unified inbox with context',
+    'cross-platform relationship tracking',
   ],
 
-  // Long-tail keywords targeting pain points Apple doesn't solve
+  // Long-tail keywords targeting pain points others don't solve
   longTailKeywords: {
-    // Cross-platform messaging (Apple is iOS-only for iMessage)
-    crossPlatform: [
-      'combine gmail slack discord in one app',
-      'unified inbox for all messaging apps',
-      'one app for all messages',
-      'cross-platform messaging hub',
-      'sync messages across platforms',
-      'all messaging apps in one place',
+    // Security-first (AI agents are getting hacked)
+    security: [
+      'secure ai inbox agent',
+      'private ai messaging assistant',
+      'encrypted unified inbox',
+      'security-focused messaging app',
+      'ai agent with validation layers',
+      'safe ai email assistant',
     ],
 
-    // Business/productivity focus (Apple targets consumers)
-    productivity: [
-      'autonomous email assistant',
-      'ai executive assistant for messages',
-      'team communication hub',
-      'automate slack replies',
-      'productivity messaging app',
-      'manage all work messages',
+    // User control (You decide, not the agent)
+    userControl: [
+      'user controlled ai assistant',
+      'adjustable ai trust levels',
+      'manual semi-auto full-auto inbox',
+      'ai that asks permission',
+      'customizable ai agent threshold',
+      'you decide ai assistant',
     ],
 
-    // Integration-specific (Apple doesn't integrate with these)
-    integrations: [
-      'gmail slack integration app',
-      'discord email unified inbox',
-      'whatsapp gmail same app',
-      'combine slack and email',
-      'matrix messaging client',
-      'multi-platform chat client',
+    // Cross-platform context (Same relationship across channels)
+    crossPlatformContext: [
+      'cross platform relationship tracking',
+      'unified context across messaging apps',
+      'same conversation different platforms',
+      'ai remembers across channels',
+      'email slack discord same context',
+      'meeting detection across apps',
     ],
 
-    // AI/Smart features (differentiator)
-    aiFeatures: [
-      'autonomous message replying',
-      'ai email prioritization',
-      'smart inbox agent',
-      'auto-draft responses ai',
-      'intelligent message hub',
+    // One inbox (iMessage, WhatsApp, Gmail, Slack, Discord)
+    unifiedInbox: [
+      'imessage whatsapp gmail one inbox',
+      'slack discord email combined',
+      'all messages one app',
+      'unified inbox for professionals',
+      'combine messaging apps',
+      'one inbox for everything',
+    ],
+
+    // Actionable AI (creates calendar invites, reminders)
+    actionableAI: [
+      'ai creates calendar invites',
+      'auto meeting scheduler',
+      'ai missed message reminders',
+      'ai follow up assistant',
+      'autonomous meeting detection',
+      'ai calendar integration',
+    ],
+
+    // Human-centered (tools amplify, don't replace)
+    humanCentered: [
+      'ai that amplifies not replaces',
+      'human first ai assistant',
+      'ai alongside you not instead',
+      'communication is human',
+      'ai message assistant not replacement',
     ],
   },
 } as const
@@ -70,54 +93,79 @@ export const SEO_CONFIG = {
  */
 export const PAGE_SEO = {
   home: {
-    title: 'AppMeee - AI That Actually Handles Your Inbox | Gmail, Slack, Discord',
+    title: 'AppMeee - Secure AI Inbox Agent | iMessage, WhatsApp, Gmail, Slack, Discord',
     description:
-      'Stop switching tabs. An AI agent that reads Gmail, Slack, Discord, and WhatsApp—then prioritizes, summarizes, and drafts replies so you don\'t have to.',
+      'One inbox. Cross-platform context. Five security validation layers. AI works alongside you—suggests, or acts with your permission. Manual, semi-auto, or full-auto. You decide. Always.',
     keywords: [
-      'ai inbox agent',
-      'autonomous email assistant',
-      'gmail slack discord one app',
-      'ai message prioritization',
-      'auto-draft replies',
-      'cross-platform messaging ai',
+      'secure ai inbox agent',
+      'unified inbox imessage whatsapp gmail',
+      'cross platform relationship context',
+      'user controlled ai assistant',
+      'ai meeting detection calendar',
+      'five validation layers security',
+      'manual semi-auto full-auto inbox',
     ],
   },
 
   download: {
-    title: 'Download AppMeee - AI Inbox Agent for Mac, Windows, Linux',
+    title: 'Download AppMeee - Secure Unified Inbox for Mac, Windows, Linux',
     description:
-      'Get the AI that reads, prioritizes, and drafts responses across all your messaging apps. Free for macOS, Windows, and Linux.',
+      'All your messages in one secure inbox. iMessage, WhatsApp, Gmail, Slack, Discord—with AI that knows your relationships across channels. Free for macOS, Windows, and Linux.',
     keywords: [
-      'download ai inbox agent',
-      'autonomous messaging assistant',
-      'cross-platform ai inbox',
-      'gmail slack discord app',
-      'smart inbox desktop',
+      'download unified inbox',
+      'secure messaging app desktop',
+      'imessage whatsapp gmail one app',
+      'cross-platform inbox mac windows linux',
+      'encrypted messaging hub',
     ],
   },
 
   features: {
-    title: 'Features - AI That Reads, Prioritizes, and Replies | AppMeee',
+    title: 'Features - Cross-Platform Context & User-Controlled AI | AppMeee',
     description:
-      'From smart summaries to fully autonomous replies. AppMeee\'s AI handles your inbox so you can focus on what matters.',
+      'Same relationship across channels. AI detects meetings and creates invites. Missed message reminders. Set your trust level, confidence threshold, and auto-approval. The AI suggests—you decide.',
     keywords: [
-      'ai message prioritization',
-      'autonomous smart replies',
-      'private ai inbox',
-      'cross-platform message sync',
-      'ai draft responses',
+      'cross platform relationship tracking',
+      'ai meeting detection',
+      'auto calendar invite creation',
+      'adjustable ai trust levels',
+      'missed message reminders',
+      'context aware ai inbox',
     ],
   },
 
   pricing: {
-    title: 'Pricing - Free AI Inbox Agent | AppMeee',
+    title: 'Pricing - Free Secure Unified Inbox | AppMeee',
     description:
-      'Free tier: 3 accounts, AI summaries, smart prioritization. Pro: unlimited accounts, autonomous replies, zero message limits.',
+      'Free tier: 3 accounts, AI prioritization, cross-platform context. Pro: unlimited accounts, autonomous actions, full calendar integration. Launching Q1 2026.',
     keywords: [
-      'ai inbox free plan',
-      'autonomous assistant pricing',
-      'messaging agent cost',
-      'productivity ai pricing',
+      'secure unified inbox free',
+      'ai inbox pricing',
+      'cross platform messaging free plan',
+      'ai assistant pricing',
+    ],
+  },
+
+  privacy: {
+    title: 'Privacy Policy - Five Validation Layers & Zero Trust Architecture | AppMeee',
+    description:
+      'We take security seriously. Five validation layers, AES-256 encryption, OAuth authentication, no credential storage. Your messages, your control.',
+    keywords: [
+      'secure messaging privacy policy',
+      'ai inbox data protection',
+      'encrypted unified inbox privacy',
+      'zero trust messaging security',
+    ],
+  },
+
+  terms: {
+    title: 'Terms of Service - User-Controlled AI Agreement | AppMeee',
+    description:
+      'Terms governing use of AppMeee unified inbox. User-controlled AI with adjustable trust levels. You decide what the AI can do.',
+    keywords: [
+      'ai inbox terms of service',
+      'unified messaging terms',
+      'user controlled ai agreement',
     ],
   },
 } as const
@@ -133,7 +181,7 @@ export function generateOrganizationSchema() {
     url: baseUrl,
     logo: `${baseUrl}/icon.svg`,
     description:
-      'AppMeee builds AI that actually handles your inbox. One agent that reads, prioritizes, and drafts replies across Gmail, Slack, Discord, and WhatsApp.',
+      'AppMeee builds secure, user-controlled AI that works alongside you—not instead of you. One inbox for iMessage, WhatsApp, Gmail, Slack, Discord with cross-platform context and five validation layers.',
     sameAs: [
       'https://twitter.com/appmeee',
       'https://github.com/appmeee',
@@ -144,6 +192,7 @@ export function generateOrganizationSchema() {
       contactType: 'customer support',
       email: 'support@appmeee.com',
     },
+    slogan: 'Communication is human. The tools should amplify your capabilities, not replace you.',
   }
 }
 
@@ -155,33 +204,37 @@ export function generateSoftwareApplicationSchema() {
     applicationCategory: 'CommunicationApplication',
     operatingSystem: 'macOS, Windows, Linux, Web',
     description:
-      'AI inbox agent that reads, prioritizes, and drafts replies across Gmail, Slack, Discord, WhatsApp, and iMessage. Privacy-first design. Works on Mac, Windows, and Linux.',
+      'Secure unified inbox with user-controlled AI. iMessage, WhatsApp, Gmail, Slack, Discord—same relationship context across channels. AI detects meetings, creates invites, sends reminders. You set trust level: manual, semi-auto, or full-auto. Five validation layers. Launching Q1 2026.',
     url: baseUrl,
     downloadUrl: `${baseUrl}/download`,
     screenshot: `${baseUrl}/og-image.png`,
-    softwareVersion: '1.0.0',
+    softwareVersion: '0.9.0-beta',
+    releaseNotes: 'Beta access available. Full launch Q1 2026.',
     offers: {
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'USD',
-      description: 'Free tier with 3 accounts',
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '210',
-      bestRating: '5',
-      worstRating: '1',
+      description: 'Free tier with 3 accounts. Pro tier coming at launch.',
+      availability: 'https://schema.org/PreOrder',
     },
     featureList: [
-      'AI reads and prioritizes all messages',
-      'Auto-drafts context-aware replies',
-      'Blocks low-priority notifications',
-      'Unified search across all platforms',
-      'Privacy-first: no message storage',
-      'Gmail, Slack, Discord, WhatsApp, iMessage',
-      'Cross-platform: Mac, Windows, Linux',
-      'End-to-end encryption',
+      'One inbox: iMessage, WhatsApp, Gmail, Slack, Discord',
+      'Cross-platform context: same relationship across channels',
+      'AI meeting detection with automatic calendar invites',
+      'Missed message reminders',
+      'Adjustable trust levels: manual, semi-auto, full-auto',
+      'Five security validation layers',
+      'AES-256 encryption for credentials',
+      'OAuth authentication (no password storage)',
+      'Privacy-first: AI works with you, not instead of you',
+      'Mac, Windows, Linux desktop apps',
+    ],
+    securityFeatures: [
+      'Five validation layers',
+      'AES-256-GCM credential encryption',
+      'OAuth 2.0 authentication',
+      'Zero password storage',
+      'Audit logging',
     ],
   }
 }
@@ -193,10 +246,10 @@ export function generateFAQSchema() {
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'What does AppMeee actually do?',
+        name: 'What makes AppMeee different from other unified inboxes?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'AppMeee is an AI agent that reads your Gmail, Slack, Discord, and WhatsApp messages, then prioritizes what matters and drafts replies for you. It\'s not just an inbox—it\'s an assistant that handles your messages.',
+          text: 'Most unified inboxes just show messages in one place. AppMeee provides cross-platform context: someone emails you, texts you, Slacks you? Same relationship. Same context. AI knows you promised them a report on Friday across channels. Plus, you control the AI—set trust level, confidence threshold, and auto-approval. Manual, semi-auto, or full-auto. You decide. Always.',
         },
       },
       {
@@ -204,31 +257,39 @@ export function generateFAQSchema() {
         name: 'Which messaging apps does AppMeee support?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Gmail, Slack, Discord, WhatsApp, and iMessage (on Mac). Matrix/Element and SMS are coming soon. The AI works across all of them.',
+          text: 'iMessage, WhatsApp, Gmail, Slack, and Discord—with more coming. The AI maintains context across all platforms, so a conversation that starts in Slack and continues in email stays connected.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Is AppMeee free?',
+        name: 'How does the AI agent actually help?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Free tier includes 3 connected accounts with AI summaries and smart prioritization. Pro unlocks unlimited accounts and fully autonomous replies.',
+          text: 'Someone mentions a meeting in Slack, WhatsApp, or iMessage? Our agent creates a calendar invite. Missed a message? The agent reminds you. AI prioritizes, drafts replies, and takes autonomous actions—but only with the trust level you set. The AI suggests. You approve. Or you let it run fully autonomous. Your choice.',
         },
       },
       {
         '@type': 'Question',
-        name: 'How is AppMeee different from other inbox apps?',
+        name: 'Is AppMeee secure?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Most apps just show your messages in one place. AppMeee actually reads them, decides what\'s important, and drafts responses. It\'s an AI that handles your inbox—not just a prettier view of it.',
+          text: 'Security is foundational, not an afterthought. We provide five validation layers. No bypass configs you can accidentally enable. AES-256-GCM encryption for credentials. OAuth authentication (no passwords stored). End-to-end encrypted where platforms support it. Audit logging for all agent actions.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Is my data private?',
+        name: 'What are the trust levels?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. We use OAuth (no passwords stored), AES-256 encryption for credentials, and don\'t store your message content long-term. AI features use secure API calls with your data encrypted in transit.',
+          text: 'You set the trust level: Manual (AI suggests, you approve everything), Semi-auto (AI acts on low-risk items, asks for high-risk), Full-auto (AI handles everything within your configured thresholds). Plus minimum confidence and auto-approval thresholds. The core idea: you decide what the AI can do, not the other way around.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'When does AppMeee launch?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Launching Q1 2026. Join the waitlist at appmeee.com to get early access.',
         },
       },
     ],
@@ -257,7 +318,7 @@ export function generateWebSiteSchema() {
     '@type': 'WebSite',
     name: 'AppMeee',
     url: baseUrl,
-    description: 'AI inbox agent that handles Gmail, Slack, Discord, and WhatsApp so you don\'t have to',
+    description: 'Secure unified inbox with user-controlled AI. iMessage, WhatsApp, Gmail, Slack, Discord—cross-platform context, five validation layers. AI works alongside you, not instead of you.',
     potentialAction: {
       '@type': 'SearchAction',
       target: {

@@ -84,7 +84,8 @@
       "subtitle": "Connectez Discord, Slack, Gmail, iMessage et plus encore. Arrêtez de changer d'application. Vivez.",
       "cta": "Télécharger pour macOS",
       "secondaryCta": "Essayer la version Web",
-      "webCta": "Commencer gratuitement"
+      "webCta": "Commencer gratuitement",
+      "launchDate": "Lancement T1 2026"
     },
     "features": {
       "unified": {
@@ -99,6 +100,10 @@
         "title": "Vos données, votre contrôle",
         "description": "Le chiffrement de bout en bout et l'architecture zero-trust protègent vos données."
       },
+      "userControl": {
+        "title": "Vous Définissez le Niveau de Confiance",
+        "description": "Manuel, semi-auto ou entièrement automatique. Définissez les seuils de confiance et les règles d'approbation. L'IA travaille pour vous, pas à votre place."
+      },
       "imessage": {
         "title": "iMessage sur Mac",
         "description": "Support complet d'iMessage avec notre application macOS native."
@@ -109,7 +114,9 @@
       "stopSwitchingDesc": "Votre équipe utilise Slack. Vos amis utilisent Discord. Votre famille envoie des iMessages. Vos emails s'accumulent dans Gmail. Ça vous parle ?",
       "oneInbox": "Une boîte. Toutes les plateformes.",
       "oneInboxDesc": "AppMeee rassemble toutes vos conversations pour ne plus jamais manquer ce qui compte.",
-      "platforms": "Connectez vos plateformes préférées"
+      "platforms": "Connectez vos plateformes préférées",
+      "humanCentered": "La Communication est Humaine",
+      "humanCenteredDesc": "Les outils doivent amplifier vos capacités, pas vous remplacer. L'IA travaille à vos côtés, pas à votre place."
     },
     "demo": {
       "badge": "Voyez par vous-meme",
@@ -1609,17 +1616,21 @@
         },
         "dataSecurity": {
           "title": "6. Sécurité des données",
-          "intro": "Nous mettons en œuvre des mesures de sécurité complètes pour protéger vos données :",
+          "intro": "La sécurité est fondamentale chez AppMeee, pas une réflexion après coup. Nous mettons en œuvre cinq couches de validation pour protéger vos données :",
           "items": {
-            "encryptionAtRest": "Tous les identifiants stockés sont chiffrés",
-            "encryptionInTransit": "Connexions sécurisées pour toutes les communications réseau",
-            "e2e": "Protocole Matrix pour le pontage sécurisé des messages",
-            "accessControls": "Accès basé sur les rôles avec le principe du moindre privilège",
-            "securityReviews": "Évaluations de sécurité périodiques"
+            "validationLayers": "Toutes les actions IA passent par cinq couches de validation de sécurité avant exécution—aucune configuration de contournement n'existe",
+            "encryptionAtRest": "Chiffrement AES-256-GCM pour tous les identifiants et données sensibles stockés",
+            "encryptionInTransit": "TLS 1.3 pour toutes les communications réseau entre votre appareil et nos serveurs",
+            "oauthAuth": "Authentification OAuth 2.0 pour toutes les connexions de plateforme—nous ne stockons jamais vos mots de passe",
+            "e2e": "Protocole Matrix avec chiffrement de bout en bout pour le pontage sécurisé des messages",
+            "accessControls": "Accès basé sur les rôles avec le principe du moindre privilège et journalisation d'audit complète",
+            "securityReviews": "Évaluations de sécurité et tests de pénétration réguliers"
           },
           "labels": {
+            "validationLayers": "Cinq Couches de Validation :",
             "encryptionAtRest": "Chiffrement au repos :",
             "encryptionInTransit": "Chiffrement en transit :",
+            "oauthAuth": "Authentification OAuth :",
             "e2e": "Chiffrement de bout en bout :",
             "accessControls": "Contrôles d'accès :",
             "securityReviews": "Audits de sécurité réguliers :"
@@ -1783,9 +1794,18 @@
           "violation": "La violation de cette politique peut entraîner la résiliation immédiate du compte sans préavis ni remboursement."
         },
         "aiFeatures": {
-          "title": "7. Fonctionnalités IA et contenu généré",
-          "intro": "Nos fonctionnalités alimentées par l'IA (réponses intelligentes, résumés, priorisation, génération de tableaux de bord) sont fournies uniquement comme outils d'assistance. Vous reconnaissez et acceptez que :",
+          "title": "7. Fonctionnalités IA et contrôle utilisateur",
+          "intro": "L'IA d'AppMeee travaille à vos côtés – pas à votre place. Vous gardez un contrôle total sur ce que l'IA peut faire en votre nom, avec des niveaux de confiance configurables :",
+          "trustLevels": {
+            "manual": "Manuel : L'IA suggère, vous approuvez tout avant exécution",
+            "semiAuto": "Semi-Auto : L'IA agit sur les éléments à faible risque, demande votre approbation pour les actions à haut risque",
+            "fullAuto": "Full-Auto : L'IA gère tout dans vos seuils de confiance configurés"
+          },
+          "trustLevelsIntro": "Niveaux de confiance disponibles :",
+          "acknowledgments": "Vous reconnaissez et acceptez que :",
           "items": {
+            "youDecide": "Vous décidez de ce que l'IA peut faire – pas l'inverse. Le niveau de confiance que vous choisissez détermine quelles actions nécessitent une approbation",
+            "fiveValidation": "Toutes les actions de l'IA passent par cinq couches de validation de sécurité avant exécution",
             "errors": "Le contenu généré par l'IA peut contenir des erreurs, des inexactitudes ou des suggestions inappropriées",
             "responsible": "Vous êtes seul responsable de la révision et de l'approbation de tout contenu généré par l'IA avant envoi",
             "modified": "Les fonctionnalités IA peuvent être modifiées, suspendues ou interrompues à tout moment",

@@ -84,7 +84,8 @@
       "subtitle": "Verbinden Sie Discord, Slack, Gmail, iMessage und mehr. Schluss mit App-Wechsel. Fangen Sie an zu leben.",
       "cta": "Für macOS herunterladen",
       "secondaryCta": "Web-Version testen",
-      "webCta": "Kostenlos starten"
+      "webCta": "Kostenlos starten",
+      "launchDate": "Start Q1 2026"
     },
     "features": {
       "unified": {
@@ -99,6 +100,10 @@
         "title": "Ihre Daten, Ihre Kontrolle",
         "description": "Ende-zu-Ende-Verschlüsselung und Zero-Trust-Architektur schützen Ihre Daten."
       },
+      "userControl": {
+        "title": "Sie Bestimmen das Vertrauensniveau",
+        "description": "Manuell, halbautomatisch oder vollautomatisch. Legen Sie Vertrauensschwellen und Genehmigungsregeln fest. Die KI arbeitet für Sie, nicht anstelle von Ihnen."
+      },
       "imessage": {
         "title": "iMessage auf Mac",
         "description": "Volle iMessage-Unterstützung mit unserer nativen macOS-App."
@@ -109,7 +114,9 @@
       "stopSwitchingDesc": "Ihr Team nutzt Slack. Ihre Freunde nutzen Discord. Ihre Familie schreibt auf iMessage. Ihre Arbeits-E-Mails stapeln sich in Gmail. Kommt Ihnen das bekannt vor?",
       "oneInbox": "Ein Posteingang. Jede Plattform.",
       "oneInboxDesc": "AppMeee bringt alle Ihre Gespräche zusammen, damit Sie nie verpassen, was wichtig ist.",
-      "platforms": "Verbinden Sie Ihre Lieblingsplattformen"
+      "platforms": "Verbinden Sie Ihre Lieblingsplattformen",
+      "humanCentered": "Kommunikation ist menschlich",
+      "humanCenteredDesc": "Die Werkzeuge sollen Ihre Fähigkeiten erweitern, nicht Sie ersetzen. KI arbeitet an Ihrer Seite, nicht an Ihrer Stelle."
     },
     "demo": {
       "badge": "Uberzeugen Sie sich selbst",
@@ -1608,17 +1615,21 @@
         },
         "dataSecurity": {
           "title": "6. Datensicherheit",
-          "intro": "Wir implementieren umfassende Sicherheitsmaßnahmen zum Schutz Ihrer Daten:",
+          "intro": "Sicherheit ist bei AppMeee grundlegend, nicht nachträglich. Wir implementieren fünf Validierungsschichten zum Schutz Ihrer Daten:",
           "items": {
-            "encryptionAtRest": "Alle gespeicherten Anmeldedaten sind verschlüsselt",
-            "encryptionInTransit": "Sichere Verbindungen für alle Netzwerkkommunikationen",
-            "e2e": "Matrix-Protokoll für sichere Nachrichtenübertragung",
-            "accessControls": "Rollenbasierter Zugriff nach dem Prinzip der geringsten Berechtigung",
-            "securityReviews": "Regelmäßige Sicherheitsbewertungen"
+            "validationLayers": "Alle KI-Aktionen durchlaufen fünf Sicherheitsvalidierungsschichten vor der Ausführung—es gibt keine Bypass-Konfigurationen",
+            "encryptionAtRest": "AES-256-GCM-Verschlüsselung für alle gespeicherten Anmeldedaten und sensiblen Daten",
+            "encryptionInTransit": "TLS 1.3 für alle Netzwerkkommunikationen zwischen Ihrem Gerät und unseren Servern",
+            "oauthAuth": "OAuth 2.0-Authentifizierung für alle Plattformverbindungen—wir speichern niemals Ihre Passwörter",
+            "e2e": "Matrix-Protokoll mit Ende-zu-Ende-Verschlüsselung für sichere Nachrichtenübertragung",
+            "accessControls": "Rollenbasierter Zugriff nach dem Prinzip der geringsten Berechtigung und umfassende Audit-Protokollierung",
+            "securityReviews": "Regelmäßige Sicherheitsbewertungen und Penetrationstests"
           },
           "labels": {
+            "validationLayers": "Fünf Validierungsschichten:",
             "encryptionAtRest": "Verschlüsselung im Ruhezustand:",
             "encryptionInTransit": "Verschlüsselung während der Übertragung:",
+            "oauthAuth": "OAuth-Authentifizierung:",
             "e2e": "Ende-zu-Ende-Verschlüsselung:",
             "accessControls": "Zugriffskontrollen:",
             "securityReviews": "Regelmäßige Sicherheitsüberprüfungen:"
@@ -1782,9 +1793,18 @@
           "violation": "Ein Verstoß gegen diese Richtlinie kann zur sofortigen Kontokündigung ohne Vorankündigung oder Rückerstattung führen."
         },
         "aiFeatures": {
-          "title": "7. KI-Funktionen und generierte Inhalte",
-          "intro": "Unsere KI-gestützten Funktionen (intelligente Antworten, Zusammenfassung, Priorisierung, Dashboard-Generierung) werden nur als unterstützende Werkzeuge bereitgestellt. Sie erkennen an und stimmen zu, dass:",
+          "title": "7. KI-Funktionen und Benutzerkontrolle",
+          "intro": "Die KI von AppMeee arbeitet mit Ihnen zusammen – nicht anstelle von Ihnen. Sie behalten die volle Kontrolle darüber, was die KI in Ihrem Namen tun darf, mit konfigurierbaren Vertrauensstufen:",
+          "trustLevels": {
+            "manual": "Manuell: KI schlägt vor, Sie genehmigen alles, bevor es passiert",
+            "semiAuto": "Halb-Automatisch: KI handelt bei Aktionen mit geringem Risiko, fragt bei Aktionen mit hohem Risiko um Genehmigung",
+            "fullAuto": "Voll-Automatisch: KI erledigt alles innerhalb Ihrer konfigurierten Vertrauensschwellen"
+          },
+          "trustLevelsIntro": "Verfügbare Vertrauensstufen:",
+          "acknowledgments": "Sie erkennen an und stimmen zu, dass:",
           "items": {
+            "youDecide": "Sie entscheiden, was die KI tun darf – nicht umgekehrt. Ihr gewähltes Vertrauensniveau bestimmt, welche Aktionen eine Genehmigung erfordern",
+            "fiveValidation": "Alle KI-Aktionen durchlaufen vor der Ausführung fünf Sicherheits-Validierungsschichten",
             "errors": "KI-generierte Inhalte können Fehler, Ungenauigkeiten oder unangemessene Vorschläge enthalten",
             "responsible": "Sie allein für die Überprüfung und Genehmigung aller KI-generierten Inhalte vor dem Versenden verantwortlich sind",
             "modified": "KI-Funktionen jederzeit geändert, ausgesetzt oder eingestellt werden können",
