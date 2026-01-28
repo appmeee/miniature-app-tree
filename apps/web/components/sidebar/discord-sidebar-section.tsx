@@ -548,7 +548,7 @@ export function DiscordSidebarSection({
                               ) : guild.icon ? (
                                 <img
                                   src={guild.icon}
-                                  alt=""
+                                  alt={guild.name}
                                   className="h-4 w-4 rounded-full mr-2"
                                 />
                               ) : (

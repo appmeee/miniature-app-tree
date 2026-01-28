@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Providers } from "@/components/providers";
+import { BaseProviders } from "@/components/providers/base-providers";
 import { Analytics } from "@vercel/analytics/react";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { HomeStructuredData } from "@/components/seo/structured-data";
@@ -136,9 +136,9 @@ export default async function RootLayout({
         >
           Skip to main content
         </a>
-        <Providers>
+        <BaseProviders>
           {children}
-        </Providers>
+        </BaseProviders>
         {isVercel && <Analytics />}
       </body>
     </html>

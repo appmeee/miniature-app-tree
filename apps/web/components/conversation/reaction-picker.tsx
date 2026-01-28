@@ -62,6 +62,7 @@ export function ReactionPicker({
             size="icon"
             className="h-7 w-7 hover:bg-muted"
             title={t('conversation.reactionPicker.addReaction')}
+            aria-label={t('conversation.reactionPicker.addReaction')}
           >
             <SmilePlus className="h-4 w-4" />
           </Button>

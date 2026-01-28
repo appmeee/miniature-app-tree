@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
+import { MatrixProviders } from '@/components/providers/matrix-providers';
 
 // Skip static generation for all authenticated routes - requires auth, always fresh data
 export const dynamic = 'force-dynamic';
@@ -20,5 +21,5 @@ export default async function AuthenticatedLayout({
     redirect(`/${locale}/auth/signin?callbackUrl=/${locale}/app`);
   }
 
-  return <>{children}</>;
+  return <MatrixProviders>{children}</MatrixProviders>;
 }

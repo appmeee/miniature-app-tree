@@ -345,7 +345,7 @@ export function SlackSidebarSection({
                               {workspace.icon ? (
                                 <img
                                   src={workspace.icon}
-                                  alt=""
+                                  alt={workspace.name}
                                   className="h-4 w-4 rounded mr-2"
                                 />
                               ) : (

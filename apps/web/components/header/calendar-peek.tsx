@@ -102,7 +102,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
       <div className="flex items-center gap-2 w-20 flex-shrink-0">
         <span className={cn(
           "text-sm font-medium tabular-nums",
-          status === 'now' ? "text-teal-600 dark:text-teal-400" : "text-gray-500 dark:text-gray-400"
+          status === 'now' ? "text-teal-600 dark:text-teal-400" : "text-gray-600 dark:text-gray-400"
         )}>
           {timeStr}
         </span>
@@ -146,7 +146,7 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
         )}
 
         {!hasConference && event.location && (
-          <span className="text-xs text-gray-500 dark:text-gray-400 truncate block mt-0.5">
+          <span className="text-xs text-gray-600 dark:text-gray-400 truncate block mt-0.5">
             {event.location}
           </span>
         )}
@@ -254,7 +254,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
             <h3 className="font-semibold text-gray-900 dark:text-white">
               {t('header.calendar.todaysSchedule')}
             </h3>
-            <span className="text-sm text-gray-500 dark:text-gray-400">
+            <span className="text-sm text-gray-600 dark:text-gray-400">
               {dateDisplay}
             </span>
           </div>
@@ -268,7 +268,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
             ) : error ? (
               <div className="text-center py-10 px-4">
                 <CalendarIcon size={40} className="text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
                   {error.includes('refresh token') ? t('header.calendar.calendarNotConnected') : error}
                 </p>
                 <Button
@@ -286,7 +286,7 @@ export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProp
                   <SparkleCalendarIcon size={28} className="text-teal-500 dark:text-teal-400" />
                 </div>
                 <p className="text-sm font-medium text-gray-900 dark:text-white">{t('header.calendar.allClear')}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                   {t('header.calendar.noMoreEventsToday')}
                 </p>
               </div>
