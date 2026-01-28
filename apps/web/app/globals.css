@@ -47,7 +47,7 @@ html, body {
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
+    --muted-foreground: 0 0% 70%; /* Improved contrast for WCAG AA compliance */
     --accent: 0 0% 14.9%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
@@ -426,9 +426,13 @@ html, body {
   opacity: 0.8;
 }
 
-/* Softer text for non-primary content */
+/* Improved contrast for secondary text - WCAG AA compliant */
 .dark .text-gray-400 {
-  color: rgba(156, 163, 175, 0.8);
+  color: rgb(156, 163, 175); /* Remove opacity reduction for better contrast */
+}
+
+.dark .text-slate-400 {
+  color: rgb(148, 163, 184); /* Ensure adequate contrast */
 }
 
 /* Calm the command button glow */

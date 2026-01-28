@@ -1832,7 +1832,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                               title={`Read by ${receipt.displayName || receipt.userId}`}
                             >
                               {receipt.avatarUrl && (
-                                <AvatarImage src={receipt.avatarUrl} />
+                                <AvatarImage src={receipt.avatarUrl} alt={receipt.displayName || receipt.userId} />
                               )}
                               <AvatarFallback className="text-[6px]">
                                 {(receipt.displayName || receipt.userId).charAt(0).toUpperCase()}

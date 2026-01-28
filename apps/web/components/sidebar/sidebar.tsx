@@ -282,7 +282,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
         <div className={cn("p-4 border-b border-slate-200 dark:border-gray-800", collapsed && "border-b-0 pb-2")}>
           <div className={cn("flex items-center gap-3", collapsed && "flex-col gap-2")}>
             <Avatar className="ring-2 ring-background">
-              {session?.user?.image && <AvatarImage src={session.user.image} />}
+              {session?.user?.image && <AvatarImage src={session.user.image} alt={session?.user?.name || 'User'} />}
               <AvatarFallback>{session?.user?.name?.charAt(0)?.toUpperCase() || session?.user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
             {!collapsed && (
