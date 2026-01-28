@@ -194,27 +194,48 @@ export function DeviceVerificationDialog({
             )}
 
             <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button
-                variant="outline"
-                onClick={handleReject}
-                disabled={loading}
-                className="gap-2"
-              >
-                <CuteXIcon className="h-4 w-4" />
-                Decline
-              </Button>
-              <Button
-                onClick={handleAccept}
-                disabled={loading}
-                className="gap-2"
-              >
-                {loading ? (
-                  <CuteLoaderIcon className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CuteShieldIcon className="h-4 w-4" />
-                )}
-                Verify
-              </Button>
+              {request.onAccept ? (
+                // INCOMING request - show Accept/Decline buttons
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={handleReject}
+                    disabled={loading}
+                    className="gap-2"
+                  >
+                    <CuteXIcon className="h-4 w-4" />
+                    Decline
+                  </Button>
+                  <Button
+                    onClick={handleAccept}
+                    disabled={loading}
+                    className="gap-2"
+                  >
+                    {loading ? (
+                      <CuteLoaderIcon className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CuteShieldIcon className="h-4 w-4" />
+                    )}
+                    Verify
+                  </Button>
+                </>
+              ) : (
+                // OUTGOING request - waiting for other device to accept
+                <>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <CuteLoaderIcon className="h-4 w-4 animate-spin" />
+                    <span>Waiting for other device to accept...</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={handleCancel}
+                    className="gap-2"
+                  >
+                    <CuteXIcon className="h-4 w-4" />
+                    Cancel
+                  </Button>
+                </>
+              )}
             </DialogFooter>
           </>
         )
