@@ -9,7 +9,7 @@
  */
 
 import { useCallback } from 'react';
-import { verifyAndSignDevice } from '../helpers/crypto-helpers';
+import { verifyAndSignDevice, waitForSelfSigningKeyCache } from '../helpers/crypto-helpers';
 import { getCachedRecoveryKey } from '../utils/storage';
 import { deduplicatedRequest } from '../utils/request-dedup';
 import type { MatrixClient, SecuritySetupPhase } from '../types';
@@ -141,7 +141,21 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
             }
           },
         });
-        console.log('[Matrix Crypto] Cross-signing keys loaded/created successfully');
+        console.log('[Matrix Crypto] Cross-signing bootstrap call completed');
+
+        // CRITICAL FIX: Poll for self-signing key to be cached
+        // The SDK's OlmMachine cache updates asynchronously after bootstrap returns
+        // Without this wait, verifyAndSignDevice will fail because the key isn't ready
+        const keysCached = await waitForSelfSigningKeyCache(crypto, 30, 200); // 6 seconds max
+
+        if (!keysCached) {
+          console.error('[Matrix Crypto] CRITICAL: Self-signing key NOT cached after bootstrapCrossSigning!');
+          console.error('[Matrix Crypto] Device cannot be signed - secret storage may not have been unlocked properly');
+          // Return false to indicate auto-bootstrap didn't fully succeed
+          return false;
+        }
+
+        console.log('[Matrix Crypto] Cross-signing keys loaded and cached successfully ✓');
 
         // Sign this device with the loaded cross-signing keys
         const deviceVerified = await verifyAndSignDevice(client, crypto);
@@ -149,12 +163,17 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           console.log('[Matrix Crypto] Device cross-signed successfully after auto-bootstrap ✓');
         } else {
           console.warn('[Matrix Crypto] Device could not be cross-signed after auto-bootstrap');
+          // IMPORTANT: Return false so the caller knows device signing failed
+          // This will trigger the security setup UI to give user options
+          return false;
         }
       } catch (crossSignErr) {
-        console.warn('[Matrix Crypto] Failed to load cross-signing from secret storage:', (crossSignErr as Error)?.message);
+        console.error('[Matrix Crypto] Failed to load cross-signing from secret storage:', (crossSignErr as Error)?.message);
+        // Return false so caller can show security setup options
+        return false;
       }
 
-      console.log('[Matrix Crypto] Secret storage and cross-signing bootstrap complete');
+      console.log('[Matrix Crypto] Secret storage and cross-signing bootstrap complete ✓');
       return true;
     } catch (autoBootstrapErr: unknown) {
       const errMsg = (autoBootstrapErr as Error)?.message || '';

@@ -353,7 +353,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
                   {t('common.channels')}
                 </h2>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
+                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('common.addChannel')}>
                   <CutePlusIcon className="h-3 w-3" />
                 </Button>
               </div>
