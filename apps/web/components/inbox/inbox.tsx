@@ -53,6 +53,9 @@ import {
   IMessageIcon,
   WhatsAppIcon,
   SignalIcon,
+  LinkedInIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
 } from '@/components/icons/channel-icons'
 import { useInboxStore, type UnifiedMessage } from '@/stores/inbox-store'
 import { SplitInboxTabs, useSplitInbox } from '@/components/inbox/split-inbox-tabs'
@@ -91,6 +94,21 @@ const platformConfig = {
     icon: SignalIcon,
     color: '#3a76f0',
     label: 'Signal'
+  },
+  linkedin: {
+    icon: LinkedInIcon,
+    color: '#0077b5',
+    label: 'LinkedIn'
+  },
+  googlemessages: {
+    icon: GoogleMessagesIcon,
+    color: '#1a73e8',
+    label: 'Google Messages'
+  },
+  googlevoice: {
+    icon: GoogleVoiceIcon,
+    color: '#34a853',
+    label: 'Google Voice'
   },
   matrix: {
     icon: CuteMessageIcon,
@@ -640,7 +658,7 @@ export const Inbox = React.memo(function Inbox({
         tags.push(bridgeType)
       }
 
-      let platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix' = 'matrix'
+      let platform: 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'linkedin' | 'googlemessages' | 'googlevoice' | 'matrix' = 'matrix'
       if (bridgeType) {
         const bridgeLower = bridgeType.toLowerCase()
         if (bridgeLower === 'discord') platform = 'discord'
@@ -649,6 +667,9 @@ export const Inbox = React.memo(function Inbox({
         else if (bridgeLower === 'signal') platform = 'signal'
         else if (bridgeLower === 'imessage') platform = 'imessage'
         else if (bridgeLower === 'gmail') platform = 'gmail'
+        else if (bridgeLower === 'linkedin') platform = 'linkedin'
+        else if (bridgeLower === 'googlemessages') platform = 'googlemessages'
+        else if (bridgeLower === 'googlevoice') platform = 'googlevoice'
       }
 
       const messageId = `matrix:${room.roomId}`
