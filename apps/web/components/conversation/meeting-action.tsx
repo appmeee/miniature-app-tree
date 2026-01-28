@@ -265,10 +265,18 @@ export function MeetingAction({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex items-center justify-end gap-2 pt-1">
           <Button
             size="sm"
-            className="flex-1 bg-teal-600 hover:bg-teal-700 text-white"
+            variant="outline"
+            onClick={() => setShowEditDialog(true)}
+            disabled={isCreating}
+          >
+            {t('conversation.meeting.edit')}
+          </Button>
+          <Button
+            size="sm"
+            className="bg-teal-600 hover:bg-teal-700 text-white"
             onClick={() => createCalendarEvent(false)}
             disabled={isCreating}
           >
@@ -283,14 +291,6 @@ export function MeetingAction({
                 {t('conversation.meeting.addToCalendar')}
               </>
             )}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowEditDialog(true)}
-            disabled={isCreating}
-          >
-            {t('conversation.meeting.edit')}
           </Button>
         </div>
       </div>
