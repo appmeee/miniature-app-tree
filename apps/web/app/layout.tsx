@@ -26,23 +26,23 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "AppMeee - All Your Messages in One Unified Inbox | Gmail, Slack, Discord, WhatsApp",
+    default: "AppMeee - Secure AI Inbox | iMessage, WhatsApp, Gmail, Slack, Discord in One Place",
     template: "%s | AppMeee",
   },
-  description: "Stop switching between apps. AppMeee combines Gmail, Slack, Discord, WhatsApp, and iMessage into one smart inbox with AI-powered prioritization. Free for Mac, Windows & Linux.",
+  description: "One inbox. Cross-platform context. Five security validation layers. AI works alongside you—not instead of you. Set trust levels: manual, semi-auto, or full-auto. You decide. Always. Launching Q1 2026.",
 
-  // Keywords targeting niches Apple doesn't own
+  // Keywords: security, user control, cross-platform context
   keywords: [
-    'unified messaging app',
-    'all messages one inbox',
-    'gmail slack discord combined',
-    'message aggregator',
-    'cross-platform messaging',
-    'unified inbox app',
-    'combine messaging apps',
-    'multi-platform chat',
-    'business messaging hub',
-    'ai message prioritization',
+    'secure ai inbox agent',
+    'unified inbox imessage whatsapp gmail',
+    'cross platform relationship context',
+    'user controlled ai assistant',
+    'ai meeting detection calendar',
+    'five validation layers security',
+    'manual semi-auto full-auto inbox',
+    'encrypted messaging hub',
+    'ai that works alongside you',
+    'unified inbox for professionals',
   ],
 
   // Authors and creator
@@ -81,16 +81,16 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: baseUrl,
     siteName: 'AppMeee',
-    title: 'AppMeee - All Your Messages in One Unified Inbox',
-    description: 'Combine Gmail, Slack, Discord, WhatsApp & more into one smart inbox. AI-powered prioritization. Free for Mac, Windows & Linux.',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AppMeee - Unified Messaging Platform for Gmail, Slack, Discord, WhatsApp' }],
+    title: 'AppMeee - Secure AI Inbox with Cross-Platform Context',
+    description: 'One inbox for iMessage, WhatsApp, Gmail, Slack, Discord. Same relationship across channels. Five security layers. AI suggests—you decide. Launching Q1 2026.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'AppMeee - Secure Unified Inbox with User-Controlled AI' }],
   },
 
   // Twitter Cards
   twitter: {
     card: 'summary_large_image',
-    title: 'AppMeee - All Your Messages in One Inbox',
-    description: 'Combine Gmail, Slack, Discord, WhatsApp & more. AI-powered smart inbox.',
+    title: 'AppMeee - Secure AI Inbox | Cross-Platform Context',
+    description: 'iMessage, WhatsApp, Gmail, Slack, Discord in one inbox. Same relationship across channels. AI works alongside you—you decide what it can do.',
     images: ['/og-image.png'],
     creator: '@appmeee',
     site: '@appmeee',

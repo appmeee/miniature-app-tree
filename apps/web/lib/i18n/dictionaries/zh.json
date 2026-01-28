@@ -84,7 +84,8 @@
       "subtitle": "连接 Discord、Slack、Gmail、iMessage 等平台。告别应用切换，开始高效生活。",
       "cta": "下载 macOS 版",
       "secondaryCta": "试用网页版",
-      "webCta": "免费开始使用"
+      "webCta": "免费开始使用",
+      "launchDate": "2026年第一季度上线"
     },
     "features": {
       "unified": {
@@ -99,6 +100,10 @@
         "title": "您的数据，您做主",
         "description": "端到端加密和零信任架构确保您的数据安全。"
       },
+      "userControl": {
+        "title": "您决定信任级别",
+        "description": "手动、半自动或全自动。设置置信度阈值和自动批准规则。AI 为您工作，而不是取代您。"
+      },
       "imessage": {
         "title": "Mac 上的 iMessage",
         "description": "通过我们的原生 macOS 应用完整支持 iMessage。"
@@ -109,7 +114,9 @@
       "stopSwitchingDesc": "您的团队用 Slack，朋友用 Discord，家人用 iMessage 发短信，工作邮件堆积在 Gmail。听起来很熟悉吧？",
       "oneInbox": "一个收件箱，所有平台。",
       "oneInboxDesc": "AppMeee 将您的所有对话汇集在一起，让您不再错过任何重要消息。",
-      "platforms": "连接您喜爱的平台"
+      "platforms": "连接您喜爱的平台",
+      "humanCentered": "沟通是人性化的",
+      "humanCenteredDesc": "工具应该增强您的能力，而不是取代您。AI 与您并肩工作，而不是代替您。"
     },
     "demo": {
       "badge": "亲自体验",
@@ -1608,17 +1615,21 @@
         },
         "dataSecurity": {
           "title": "6. 数据安全",
-          "intro": "我们实施全面的安全措施来保护您的数据：",
+          "intro": "安全是 AppMeee 的基础，而非事后考虑。我们实施五层验证来保护您的数据：",
           "items": {
-            "encryptionAtRest": "所有存储的凭据都经过加密",
-            "encryptionInTransit": "所有网络通信均使用安全连接",
-            "e2e": "使用 Matrix 协议进行安全消息桥接",
-            "accessControls": "基于角色的访问控制，遵循最小权限原则",
-            "securityReviews": "定期安全评估"
+            "validationLayers": "所有 AI 操作在执行前都会通过五层安全验证——不存在绕过配置",
+            "encryptionAtRest": "对所有存储的凭据和敏感数据使用 AES-256-GCM 加密",
+            "encryptionInTransit": "您的设备与我们服务器之间的所有网络通信均使用 TLS 1.3",
+            "oauthAuth": "所有平台连接均使用 OAuth 2.0 认证——我们从不存储您的密码",
+            "e2e": "使用带端到端加密的 Matrix 协议进行安全消息桥接",
+            "accessControls": "基于角色的访问控制，遵循最小权限原则并提供全面的审计日志",
+            "securityReviews": "定期安全评估和渗透测试"
           },
           "labels": {
+            "validationLayers": "五层验证：",
             "encryptionAtRest": "静态加密：",
             "encryptionInTransit": "传输加密：",
+            "oauthAuth": "OAuth 认证：",
             "e2e": "端到端加密：",
             "accessControls": "访问控制：",
             "securityReviews": "定期安全审查："
@@ -1782,9 +1793,18 @@
           "violation": "违反本政策可能导致账户立即终止，恕不另行通知或退款。"
         },
         "aiFeatures": {
-          "title": "7. AI 功能和生成内容",
-          "intro": "我们的 AI 驱动功能（智能回复、摘要、优先级排序、仪表板生成）仅作为辅助工具提供。您承认并同意：",
+          "title": "7. AI 功能和用户控制",
+          "intro": "AppMeee 的 AI 与您协同工作——而不是取代您。您可以通过可配置的信任级别完全控制 AI 可以代表您执行的操作：",
+          "trustLevels": {
+            "manual": "手动：AI 建议，您在执行前批准所有内容",
+            "semiAuto": "半自动：AI 处理低风险项目，高风险操作需要您的批准",
+            "fullAuto": "全自动：AI 在您配置的信任阈值范围内处理所有事务"
+          },
+          "trustLevelsIntro": "可用的信任级别：",
+          "acknowledgments": "您承认并同意：",
           "items": {
+            "youDecide": "您决定 AI 可以做什么——而不是相反。您选择的信任级别决定了哪些操作需要批准",
+            "fiveValidation": "所有 AI 操作在执行前都要通过五层安全验证",
             "errors": "AI 生成的内容可能包含错误、不准确或不当建议",
             "responsible": "您对在发送前审查和批准任何 AI 生成的内容承担全部责任",
             "modified": "AI 功能可能随时被修改、暂停或停止",

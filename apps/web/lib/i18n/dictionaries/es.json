@@ -84,7 +84,8 @@
       "subtitle": "Conecta Discord, Slack, Gmail, iMessage y más. Deja de cambiar entre apps. Empieza a vivir.",
       "cta": "Descargar para macOS",
       "secondaryCta": "Probar versión web",
-      "webCta": "Comenzar gratis"
+      "webCta": "Comenzar gratis",
+      "launchDate": "Lanzamiento Q1 2026"
     },
     "features": {
       "unified": {
@@ -99,6 +100,10 @@
         "title": "Tus Datos, Tu Control",
         "description": "Cifrado de extremo a extremo y arquitectura zero-trust mantienen tus datos seguros."
       },
+      "userControl": {
+        "title": "Tú Decides el Nivel de Confianza",
+        "description": "Manual, semiautomático o completamente automático. Define umbrales de confianza y reglas de aprobación. La IA trabaja para ti, no en tu lugar."
+      },
       "imessage": {
         "title": "iMessage en Mac",
         "description": "Soporte completo de iMessage con nuestra app nativa para macOS."
@@ -109,7 +114,9 @@
       "stopSwitchingDesc": "Tu equipo usa Slack. Tus amigos usan Discord. Tu familia envía mensajes por iMessage. Tus correos de trabajo se acumulan en Gmail. ¿Te suena familiar?",
       "oneInbox": "Una Bandeja. Todas las Plataformas.",
       "oneInboxDesc": "AppMeee reúne todas tus conversaciones, para que nunca pierdas lo importante.",
-      "platforms": "Conecta tus plataformas favoritas"
+      "platforms": "Conecta tus plataformas favoritas",
+      "humanCentered": "La Comunicación es Humana",
+      "humanCenteredDesc": "Las herramientas deben amplificar tus capacidades, no reemplazarte. La IA trabaja junto a ti, no en tu lugar."
     },
     "demo": {
       "badge": "Velo por ti mismo",
@@ -1609,17 +1616,21 @@
         },
         "dataSecurity": {
           "title": "6. Seguridad de los Datos",
-          "intro": "Implementamos medidas de seguridad integrales para proteger sus datos:",
+          "intro": "La seguridad es fundamental en AppMeee, no una ocurrencia tardía. Implementamos cinco capas de validación para proteger sus datos:",
           "items": {
-            "encryptionAtRest": "Todas las credenciales almacenadas están cifradas",
-            "encryptionInTransit": "Conexiones seguras para todas las comunicaciones de red",
-            "e2e": "Protocolo Matrix para puente de mensajes seguro",
-            "accessControls": "Acceso basado en roles con el principio de mínimo privilegio",
-            "securityReviews": "Evaluaciones de seguridad periódicas"
+            "validationLayers": "Todas las acciones de IA pasan por cinco capas de validación de seguridad antes de ejecutarse—no existen configuraciones de bypass",
+            "encryptionAtRest": "Cifrado AES-256-GCM para todas las credenciales y datos sensibles almacenados",
+            "encryptionInTransit": "TLS 1.3 para todas las comunicaciones de red entre su dispositivo y nuestros servidores",
+            "oauthAuth": "Autenticación OAuth 2.0 para todas las conexiones de plataforma—nunca almacenamos sus contraseñas",
+            "e2e": "Protocolo Matrix con cifrado de extremo a extremo para puente de mensajes seguro",
+            "accessControls": "Acceso basado en roles con principio de mínimo privilegio y registro de auditoría completo",
+            "securityReviews": "Evaluaciones de seguridad y pruebas de penetración regulares"
           },
           "labels": {
+            "validationLayers": "Cinco Capas de Validación:",
             "encryptionAtRest": "Cifrado en Reposo:",
             "encryptionInTransit": "Cifrado en Tránsito:",
+            "oauthAuth": "Autenticación OAuth:",
             "e2e": "Cifrado de Extremo a Extremo:",
             "accessControls": "Controles de Acceso:",
             "securityReviews": "Revisiones de Seguridad Regulares:"
@@ -1783,15 +1794,24 @@
           "violation": "La violación de esta política puede resultar en la terminación inmediata de la cuenta sin previo aviso ni reembolso."
         },
         "aiFeatures": {
-          "title": "7. Funciones de IA y Contenido Generado",
-          "intro": "Nuestras funciones impulsadas por IA (respuestas inteligentes, resumen, priorización, generación de paneles) se proporcionan solo como herramientas de asistencia. Usted reconoce y acepta que:",
+          "title": "7. Funciones de IA y Control del Usuario",
+          "intro": "La IA de AppMeee trabaja junto a usted, no en su lugar. Nuestras funciones impulsadas por IA (respuestas inteligentes, detección de reuniones, invitaciones de calendario, priorización, recordatorios) están diseñadas para amplificar sus capacidades mientras mantiene el control. Usted establece el nivel de confianza:",
+          "trustLevels": {
+            "manual": "Manual: La IA sugiere, usted aprueba todo antes de que ocurra",
+            "semiAuto": "Semiautomático: La IA actúa en elementos de bajo riesgo, solicita aprobación para acciones de alto riesgo",
+            "fullAuto": "Completamente automático: La IA maneja todo dentro de sus umbrales de confianza configurados"
+          },
+          "trustLevelsIntro": "Niveles de Confianza Disponibles:",
+          "acknowledgments": "Usted reconoce y acepta que:",
           "items": {
+            "youDecide": "Usted decide lo que la IA puede hacer, no al revés. Puede ajustar los niveles de confianza, umbrales mínimos de confianza y configuraciones de aprobación automática en cualquier momento",
             "errors": "El contenido generado por IA puede contener errores, inexactitudes o sugerencias inapropiadas",
-            "responsible": "Usted es el único responsable de revisar y aprobar cualquier contenido generado por IA antes de enviarlo",
+            "responsible": "Usted es el único responsable de revisar las acciones de IA según su nivel de confianza elegido",
+            "fiveValidation": "Todas las acciones de IA pasan por cinco capas de validación de seguridad antes de ejecutarse",
             "modified": "Las funciones de IA pueden modificarse, suspenderse o discontinuarse en cualquier momento",
-            "thirdParty": "Cuando utiliza explícitamente las funciones de IA, el contenido de los mensajes se envía a proveedores de IA de terceros (por ejemplo, OpenAI) para su procesamiento y no es almacenado por nosotros",
+            "thirdParty": "Cuando utiliza funciones de IA, el contenido de los mensajes se envía a proveedores de IA de terceros para su procesamiento y no es almacenado por nosotros",
             "noGuarantee": "No garantizamos la exactitud, integridad o idoneidad de los resultados de IA",
-            "notLiable": "No somos responsables de ninguna consecuencia que resulte de la confianza en el contenido generado por IA"
+            "notLiable": "No somos responsables de ninguna consecuencia que resulte del contenido o acciones generadas por IA que usted apruebe"
           }
         },
         "intellectualProperty": {

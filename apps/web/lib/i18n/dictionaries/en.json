@@ -1,7 +1,7 @@
 {
   "common": {
     "appName": "AppMeee",
-    "tagline": "Unified Messaging Platform",
+    "tagline": "Secure AI Inbox. Cross-Platform Context. You Decide.",
     "send": "Send",
     "cancel": "Cancel",
     "save": "Save",
@@ -80,46 +80,53 @@
       "downloadApp": "Download App"
     },
     "hero": {
-      "title": "One inbox for all your chats",
-      "subtitle": "Connect Discord, Slack, Gmail, iMessage, and more. Stop switching apps. Start living.",
-      "cta": "Download for macOS",
-      "secondaryCta": "Try Web Version",
-      "webCta": "Get Started Free"
+      "title": "One Inbox. Cross-Platform Context. You Decide.",
+      "subtitle": "iMessage, WhatsApp, Gmail, Slack, Discord—same relationship across channels. AI detects meetings, creates invites, sends reminders. Manual, semi-auto, or full-auto. Five security layers.",
+      "cta": "Join the Waitlist",
+      "secondaryCta": "Try Web Beta",
+      "webCta": "Join Waitlist",
+      "launchDate": "Launching Q1 2026"
     },
     "features": {
       "unified": {
-        "title": "Unified Inbox",
-        "description": "See all your messages from every platform in one beautiful interface."
+        "title": "Cross-Platform Context",
+        "description": "Same relationship across channels. Someone emails you, texts you, Slacks you? AI knows you promised them a report on Friday."
       },
       "smart": {
-        "title": "AI That Actually Helps",
-        "description": "AI-powered suggestions help you respond faster and more effectively."
+        "title": "AI That Works Alongside You",
+        "description": "Meeting detected? Calendar invite created. Missed a message? You get a reminder. AI suggests—you approve. Or let it run autonomous."
       },
       "secure": {
-        "title": "Your Data, Your Control",
-        "description": "End-to-end encryption and zero-trust architecture keep your data safe."
+        "title": "Five Security Layers",
+        "description": "No bypass configs you can accidentally enable. AES-256 encryption. OAuth. Zero password storage. Audit logging."
+      },
+      "userControl": {
+        "title": "You Set the Trust Level",
+        "description": "Manual, semi-auto, or full-auto. Set confidence threshold. Set auto-approval rules. The AI works for you, not instead of you."
       },
       "imessage": {
-        "title": "iMessage on Mac",
-        "description": "Full iMessage support with our native macOS app."
+        "title": "iMessage, WhatsApp & More",
+        "description": "Full iMessage on Mac. WhatsApp, Gmail, Slack, Discord—all in one secure inbox."
       }
     },
     "sections": {
-      "stopSwitching": "Stop App Switching. Start Living.",
-      "stopSwitchingDesc": "Your team uses Slack. Your friends use Discord. Your family texts on iMessage. Your work emails pile up in Gmail. Sound familiar?",
-      "oneInbox": "One Inbox. Every Platform.",
-      "oneInboxDesc": "AppMeee brings all your conversations together, so you never miss what matters.",
-      "platforms": "Connect your favorite platforms"
+      "stopSwitching": "AI Agents Are Getting Hacked. Unified Inboxes Have Useless AI.",
+      "stopSwitchingDesc": "Most folks following the AI hype don't understand security. Most unified inboxes add AI as a checkbox feature—it's there because they can, not because it helps. We're building differently.",
+      "oneInbox": "Cross-Platform Context. Actionable AI. Your Control.",
+      "oneInboxDesc": "Same relationship across channels. AI that actually helps—detects meetings, creates invites, reminds you. But you set the trust level.",
+      "platforms": "Connect your messaging platforms",
+      "humanCentered": "Communication is Human",
+      "humanCenteredDesc": "The tools should amplify your capabilities, not replace you. AI works alongside you—not instead of you."
     },
     "demo": {
-      "badge": "See it yourself",
-      "title": "Watch the AI in",
-      "titleHighlight": "action",
-      "description": "See how AppMeee unifies your messages and suggests smart replies automatically."
+      "badge": "See the difference",
+      "title": "AI That Actually",
+      "titleHighlight": "Helps",
+      "description": "Cross-platform context. Meeting detection. Reminders. Calendar invites. AI suggests—you decide what it can do."
     },
     "desktop": {
       "welcome": "Welcome to AppMeee",
-      "tagline": "Your unified messaging command center. Connect all your conversations in one beautiful, powerful inbox.",
+      "tagline": "One inbox. Cross-platform context. AI that works alongside you—not instead of you. You set the trust level.",
       "createAccount": "Create Account"
     },
     "cta": {
@@ -139,7 +146,7 @@
     "welcomeSubtitle": "Sign in to access your unified messaging platform",
     "signIn": {
       "title": "Welcome Back",
-      "subtitle": "Your AI assistant is ready to handle your messages",
+      "subtitle": "Your secure inbox with cross-platform context awaits",
       "email": "Email",
       "password": "Password",
       "emailPlaceholder": "you@example.com",
@@ -157,8 +164,8 @@
       "passkeyLoading": "Authenticating..."
     },
     "signUp": {
-      "title": "Get Your AI Assistant",
-      "subtitle": "Delegate your inbox. Take back your time.",
+      "title": "Join the Waitlist",
+      "subtitle": "Cross-platform context. AI that works alongside you. Launching Q1 2026.",
       "newUser": "New to AppMeee? Create an account",
       "name": "Full Name",
       "namePlaceholder": "John Doe",
@@ -1582,11 +1589,11 @@
         "howWeUse": {
           "title": "4. How We Use Your Information",
           "items": {
-            "provide": "To provide, maintain, and improve our unified messaging service",
+            "provide": "To provide, maintain, and improve our unified messaging service with cross-platform relationship context",
             "fetch": "To fetch and display messages in real-time from your connected platforms (messages are not stored on our servers)",
-            "ai": "To generate AI-powered smart replies when you explicitly request them (content is processed transiently and not retained)",
-            "notifications": "To send service-related notifications and security alerts",
-            "security": "To detect, prevent, and address technical issues and security threats",
+            "ai": "To power AI features according to your trust level settings—meeting detection, calendar invites, reminders, and smart replies (content is processed transiently through five validation layers and not retained)",
+            "notifications": "To send service-related notifications, security alerts, and missed message reminders",
+            "security": "To detect, prevent, and address technical issues and security threats through our five-layer validation system",
             "legal": "To comply with legal obligations and enforce our Terms of Service"
           }
         },
@@ -1608,17 +1615,21 @@
         },
         "dataSecurity": {
           "title": "6. Data Security",
-          "intro": "We implement comprehensive security measures to protect your data:",
+          "intro": "Security is foundational to AppMeee, not an afterthought. We implement five validation layers to protect your data:",
           "items": {
-            "encryptionAtRest": "All stored credentials are encrypted",
-            "encryptionInTransit": "Secure connections for all network communications",
-            "e2e": "Matrix protocol for secure message bridging",
-            "accessControls": "Role-based access with principle of least privilege",
-            "securityReviews": "Periodic security assessments"
+            "validationLayers": "All AI actions pass through five security validation layers before execution—no bypass configurations exist",
+            "encryptionAtRest": "AES-256-GCM encryption for all stored credentials and sensitive data",
+            "encryptionInTransit": "TLS 1.3 for all network communications between your device and our servers",
+            "oauthAuth": "OAuth 2.0 authentication for all platform connections—we never store your passwords",
+            "e2e": "Matrix protocol with end-to-end encryption for secure message bridging",
+            "accessControls": "Role-based access with principle of least privilege and comprehensive audit logging",
+            "securityReviews": "Regular security assessments and penetration testing"
           },
           "labels": {
+            "validationLayers": "Five Validation Layers:",
             "encryptionAtRest": "Encryption at Rest:",
             "encryptionInTransit": "Encryption in Transit:",
+            "oauthAuth": "OAuth Authentication:",
             "e2e": "End-to-End Encryption:",
             "accessControls": "Access Controls:",
             "securityReviews": "Regular Security Reviews:"
@@ -1734,7 +1745,7 @@
         },
         "descriptionOfService": {
           "title": "2. Description of Service",
-          "content": "AppMeee is a unified messaging platform that aggregates messages from various communication services including but not limited to Discord, Slack, Gmail, iMessage, WhatsApp, Signal, and Matrix into a single inbox. The service includes AI-powered features such as smart replies, message prioritization, and automated summaries. The service is provided on an \"as available\" basis and features may change without notice."
+          "content": "AppMeee is a secure unified messaging platform that aggregates messages from iMessage, WhatsApp, Gmail, Slack, Discord, and Matrix into a single inbox with cross-platform context. Someone emails you, texts you, Slacks you? Same relationship. Same context. The AI knows the history across all channels. The service includes AI-powered features such as meeting detection with automatic calendar invites, missed message reminders, smart replies, and prioritization—all protected by five security validation layers. You control the AI through adjustable trust levels (manual, semi-auto, or full-auto). The service is provided on an \"as available\" basis and features may change without notice."
         },
         "eligibility": {
           "title": "3. Eligibility",
@@ -1782,15 +1793,24 @@
           "violation": "Violation of this policy may result in immediate account termination without notice or refund."
         },
         "aiFeatures": {
-          "title": "7. AI Features and Generated Content",
-          "intro": "Our AI-powered features (smart replies, summarization, prioritization, dashboard generation) are provided as assistive tools only. You acknowledge and agree that:",
+          "title": "7. AI Features and User Control",
+          "intro": "AppMeee's AI works alongside you—not instead of you. Our AI-powered features (smart replies, meeting detection, calendar invites, prioritization, reminders) are designed to amplify your capabilities while keeping you in control. You set the trust level:",
+          "trustLevels": {
+            "manual": "Manual: AI suggests, you approve everything before it happens",
+            "semiAuto": "Semi-Auto: AI acts on low-risk items, asks for approval on high-risk actions",
+            "fullAuto": "Full-Auto: AI handles everything within your configured confidence thresholds"
+          },
+          "trustLevelsIntro": "Available Trust Levels:",
+          "acknowledgments": "You acknowledge and agree that:",
           "items": {
+            "youDecide": "You decide what the AI can do—not the other way around. You can adjust trust levels, minimum confidence thresholds, and auto-approval settings at any time",
             "errors": "AI-generated content may contain errors, inaccuracies, or inappropriate suggestions",
-            "responsible": "You are solely responsible for reviewing and approving any AI-generated content before sending",
+            "responsible": "You are solely responsible for reviewing AI actions according to your chosen trust level",
+            "fiveValidation": "All AI actions pass through five security validation layers before execution",
             "modified": "AI features may be modified, suspended, or discontinued at any time",
-            "thirdParty": "When you explicitly use AI features, message content is sent to third-party AI providers (e.g., OpenAI) for processing and is not stored by us",
+            "thirdParty": "When you use AI features, message content is sent to third-party AI providers for processing and is not stored by us",
             "noGuarantee": "We do not guarantee the accuracy, completeness, or appropriateness of AI outputs",
-            "notLiable": "We are not liable for any consequences resulting from reliance on AI-generated content"
+            "notLiable": "We are not liable for any consequences resulting from AI-generated content or actions you approve"
           }
         },
         "intellectualProperty": {
