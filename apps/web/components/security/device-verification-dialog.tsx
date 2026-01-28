@@ -171,7 +171,7 @@ export function DeviceVerificationDialog({
 
             <div className="flex flex-col items-center gap-4 py-4">
               <Avatar className="h-16 w-16">
-                {request.avatarUrl && <AvatarImage src={request.avatarUrl} />}
+                {request.avatarUrl && <AvatarImage src={request.avatarUrl} alt={request.displayName || request.userId} />}
                 <AvatarFallback className="text-lg">
                   {(request.displayName || request.userId)[0]?.toUpperCase()}
                 </AvatarFallback>

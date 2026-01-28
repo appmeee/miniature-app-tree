@@ -353,71 +353,109 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     }
   }, [onSuccess, onError, sendBridgeCommand, setBridgeConnected]);
 
-  // QR code login (original method)
+  // QR code login - uses encrypted Matrix commands (required by bridge)
   const initiateQRLogin = useCallback(async () => {
+    // Check Matrix connection first
+    if (!matrixConnected) {
+      setState({
+        qrUrl: null,
+        status: 'error',
+        error: 'Matrix not connected. Please connect Matrix first.',
+      });
+      onError('Matrix not connected. Please connect Matrix first.');
+      return;
+    }
+
     setState({ qrUrl: null, status: 'loading', error: null });
 
     try {
-      const response = await fetch('/api/integrations/discord/qr-login', {
-        method: 'POST',
-      });
+      // Use client-side encrypted command (bridge requires encryption)
+      console.log('[Discord QR] Sending login-qr command via encrypted Matrix...');
+      const response = await sendBridgeCommand('discord', 'login-qr');
+      console.log('[Discord QR] Bridge response:', response);
 
-      const data = await response.json();
+      // The bridge sends an m.image with the QR URL in the body field
+      // Response formats:
+      // 1. Plain URL: "https://discord.com/ra/..." or "https://discordapp.com/ra/..."
+      // 2. Instructions + URL: "Open Discord... https://discord.com/ra/..."
+      // 3. Encrypted image JSON: {"type":"encrypted_image","mxcUrl":"mxc://..."}
 
-      if (!response.ok) {
-        setState({
-          qrUrl: null,
-          status: 'error',
-          error: data.error || 'Failed to start login',
-        });
-        onError(data.error || 'Failed to start login');
-        return;
+      let qrUrl: string | null = null;
+
+      // Check if it's encrypted image data (shouldn't happen for Discord but handle it)
+      if (response.startsWith('{"type":"encrypted_image"')) {
+        // For now, we can't easily render encrypted images here
+        // Extract URL from body if possible - but Discord bridge usually returns URL in body
+        console.log('[Discord QR] Received encrypted image, checking for fallback URL...');
       }
 
-      if (data.qrUrl) {
+      // Extract Discord remote auth URL from response
+      const raMatch = response.match(/https:\/\/discord(?:app)?\.com\/ra\/[A-Za-z0-9_-]+/);
+      if (raMatch) {
+        qrUrl = raMatch[0];
+        console.log('[Discord QR] Extracted QR URL:', qrUrl);
+      }
+
+      if (qrUrl) {
         setState({
-          qrUrl: data.qrUrl,
+          qrUrl,
           status: 'showing_qr',
           error: null,
         });
       } else {
-        setState({
-          qrUrl: null,
-          status: 'error',
-          error: 'No QR code received',
-        });
+        // Check for error messages from bridge
+        const responseLower = response.toLowerCase();
+        if (responseLower.includes('already logged in')) {
+          setState({
+            qrUrl: null,
+            status: 'error',
+            error: 'Already logged in to Discord. Use disconnect to log out first.',
+          });
+        } else if (responseLower.includes('error') || responseLower.includes('failed')) {
+          setState({
+            qrUrl: null,
+            status: 'error',
+            error: response,
+          });
+        } else {
+          setState({
+            qrUrl: null,
+            status: 'error',
+            error: 'No QR code received from bridge. Try again.',
+          });
+        }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Network error';
+      const message = err instanceof Error ? err.message : 'Failed to get QR code';
+      console.error('[Discord QR] Error:', err);
       setState({ qrUrl: null, status: 'error', error: message });
       onError(message);
     }
-  }, [onError]);
+  }, [matrixConnected, sendBridgeCommand, onError]);
 
-  // Poll for login completion when showing QR
+  // Poll for login completion when showing QR (using encrypted Matrix commands)
   useEffect(() => {
     if (state.status !== 'showing_qr') return;
+    if (!matrixConnected) return;
 
     const pollInterval = setInterval(async () => {
       try {
-        const response = await fetch('/api/integrations/discord/qr-login/status');
-        const data = await response.json();
+        // Use ping command to check login status
+        const response = await sendBridgeCommand('discord', 'ping');
+        const responseLower = response.toLowerCase();
 
-        if (data.status === 'success') {
+        // Check for logged in status
+        if (responseLower.includes('logged in as') || responseLower.includes('connected as')) {
           clearInterval(pollInterval);
+          // Extract username from response
+          const usernameMatch = response.match(/logged in as\s+([^\s]+)/i);
+          setBridgeConnected('discord', true, usernameMatch?.[1]);
           handleLoginSuccess();
-        } else if (data.status === 'expired' || data.status === 'error') {
-          setState(s => ({
-            ...s,
-            status: 'error',
-            error: data.error || 'QR code expired. Please try again.',
-          }));
-          clearInterval(pollInterval);
         }
       } catch {
-        // Ignore polling errors
+        // Ignore polling errors - user might still be scanning
       }
-    }, 2000);
+    }, 3000); // Poll every 3 seconds
 
     // QR codes typically expire after 2 minutes
     const timeout = setTimeout(() => {
@@ -434,7 +472,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       clearInterval(pollInterval);
       clearTimeout(timeout);
     };
-  }, [state.status, onSuccess]);
+  }, [state.status, matrixConnected, sendBridgeCommand, setBridgeConnected, handleLoginSuccess]);
 
   // Auto-start QR login only when extension is confirmed not installed
   // Extension detection takes 500ms, so wait for that to complete first

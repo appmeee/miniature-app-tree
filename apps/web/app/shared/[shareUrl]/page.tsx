@@ -344,7 +344,7 @@ export default function SharedConversationPage() {
                 <Share2 className="w-4 h-4" />
                 <span>Shared by</span>
                 <Avatar className="w-5 h-5">
-                  <AvatarImage src={share.sharedBy.image || undefined} />
+                  <AvatarImage src={share.sharedBy.image || undefined} alt={share.sharedBy.name || 'User'} />
                   <AvatarFallback className="text-[10px]">
                     {(share.sharedBy.name || 'U').charAt(0).toUpperCase()}
                   </AvatarFallback>

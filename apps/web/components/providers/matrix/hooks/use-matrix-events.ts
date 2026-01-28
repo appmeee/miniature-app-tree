@@ -293,6 +293,9 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
                 else if (sender.includes('@signalbot:')) bridgeType = 'SIGNAL';
                 else if (sender.includes('@telegrambot:')) bridgeType = 'TELEGRAM';
                 else if (sender.includes('@imessagebot:')) bridgeType = 'IMESSAGE';
+                else if (sender.includes('@linkedinbot:')) bridgeType = 'LINKEDIN';
+                else if (sender.includes('@gmessagesbot:')) bridgeType = 'GOOGLEMESSAGES';
+                else if (sender.includes('@gvoicebot:')) bridgeType = 'GOOGLEVOICE';
 
                 const members = room.getJoinedMembers() || [];
 

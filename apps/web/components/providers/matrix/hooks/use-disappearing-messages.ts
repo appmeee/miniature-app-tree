@@ -59,6 +59,9 @@ export function useDisappearingMessages({ client }: UseDisappearingMessagesOptio
       SIGNAL: 'Signal',
       TELEGRAM: 'Telegram',
       IMESSAGE: 'iMessage',
+      LINKEDIN: 'LinkedIn',
+      GOOGLEMESSAGES: 'Google Messages',
+      GOOGLEVOICE: 'Google Voice',
     };
 
     const platformName = platformNames[bridgeType] || bridgeType;

@@ -927,7 +927,7 @@ function ContactResultItem({ contact, search, highlightMatch }: ContactResultIte
     >
       <div className="flex items-center gap-3">
         <Avatar className="h-10 w-10">
-          {contact.avatar && <AvatarImage src={contact.avatar} />}
+          {contact.avatar && <AvatarImage src={contact.avatar} alt={contact.name || ''} />}
           <AvatarFallback>
             {contact.name?.[0]?.toUpperCase() || <CuteUserIcon className="h-5 w-5" />}
           </AvatarFallback>

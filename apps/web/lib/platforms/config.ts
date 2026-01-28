@@ -11,9 +11,12 @@ import {
   IMessageIcon,
   WhatsAppIcon,
   SignalIcon,
+  LinkedInIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
 } from '@/components/icons/channel-icons'
 
-export type PlatformId = 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'matrix'
+export type PlatformId = 'discord' | 'slack' | 'gmail' | 'imessage' | 'whatsapp' | 'signal' | 'linkedin' | 'googlemessages' | 'googlevoice' | 'matrix'
 
 export interface PlatformConfig {
   id: PlatformId
@@ -68,6 +71,27 @@ export const platformConfig: Record<PlatformId, PlatformConfig> = {
     color: '#3a76f0',
     label: 'Signal',
     bridgeType: 'signal',
+  },
+  linkedin: {
+    id: 'linkedin',
+    icon: LinkedInIcon,
+    color: '#0077b5',
+    label: 'LinkedIn',
+    bridgeType: 'linkedin',
+  },
+  googlemessages: {
+    id: 'googlemessages',
+    icon: GoogleMessagesIcon,
+    color: '#1a73e8',
+    label: 'Google Messages',
+    bridgeType: 'googlemessages',
+  },
+  googlevoice: {
+    id: 'googlevoice',
+    icon: GoogleVoiceIcon,
+    color: '#34a853',
+    label: 'Google Voice',
+    bridgeType: 'googlevoice',
   },
   matrix: {
     id: 'matrix',

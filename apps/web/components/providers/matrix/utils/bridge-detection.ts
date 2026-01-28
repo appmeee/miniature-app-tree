@@ -10,6 +10,9 @@ export function detectBridgeType(members?: { userId: string; displayName?: strin
     if (member.userId.includes('@signalbot:')) return 'SIGNAL';
     if (member.userId.includes('@telegrambot:')) return 'TELEGRAM';
     if (member.userId.includes('@imessagebot:')) return 'IMESSAGE';
+    if (member.userId.includes('@linkedinbot:')) return 'LINKEDIN';
+    if (member.userId.includes('@gmessagesbot:')) return 'GOOGLEMESSAGES';
+    if (member.userId.includes('@gvoicebot:')) return 'GOOGLEVOICE';
   }
 
   return undefined;
@@ -23,5 +26,8 @@ export function detectBridgeTypeFromUser(userId: string): string | undefined {
   if (userId.includes('@signalbot:')) return 'SIGNAL';
   if (userId.includes('@telegrambot:')) return 'TELEGRAM';
   if (userId.includes('@imessagebot:')) return 'IMESSAGE';
+  if (userId.includes('@linkedinbot:')) return 'LINKEDIN';
+  if (userId.includes('@gmessagesbot:')) return 'GOOGLEMESSAGES';
+  if (userId.includes('@gvoicebot:')) return 'GOOGLEVOICE';
   return undefined;
 }
