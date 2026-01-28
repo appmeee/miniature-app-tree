@@ -38,7 +38,7 @@ import type {
   SecuritySetupPhase,
 } from './types';
 import { verifyAndSignDevice, waitForSelfSigningKeyCache } from './helpers/crypto-helpers';
-import { cacheRecoveryKey } from './utils/storage';
+import { cacheRecoveryKey, getCachedRecoveryKey } from './utils/storage';
 import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
 
@@ -633,22 +633,51 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
 
       // GATEKEEPER: Check if cross-signing keys already exist
-      // If they do, we should NOT create new ones - user must restore with existing key
+      // If they do, check if they're RECOVERABLE before blocking
       const keysExist = await checkCrossSigningKeysExist(crypto);
       if (keysExist) {
-        log.warn('[Gatekeeper] BLOCKED: Cross-signing keys already exist on server!');
-        log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
-        setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key or passphrase to restore, or reset all keys if you\'ve lost access.');
-        setSecuritySetupPhase('choose_method');
-        setHasExistingBackup(true); // Show restore options instead of create options
-        toast.error('Keys already exist', {
-          description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
-          duration: 8000,
-        });
-        return null;
-      }
+        // Check if the keys are actually recoverable
+        // Keys are recoverable ONLY if private keys are in secret storage OR we have a cached recovery key
+        // NOTE: hasSecretStorage alone is NOT sufficient - secret storage can exist but be empty of cross-signing keys
+        const csStatus = await crypto.getCrossSigningStatus();
+        const matrixUserId = client.getUserId();
+        const cachedKey = matrixUserId ? await getCachedRecoveryKey(matrixUserId) : null;
 
-      log.log('[Gatekeeper] No existing keys found, proceeding with new key creation...');
+        const isRecoverable = csStatus.privateKeysInSecretStorage || !!cachedKey;
+
+        log.log('[Gatekeeper/Passphrase] Keys exist, checking recoverability:', {
+          privateKeysInSecretStorage: csStatus.privateKeysInSecretStorage,
+          hasCachedKey: !!cachedKey,
+          isRecoverable,
+        });
+
+        if (isRecoverable) {
+          // Keys exist AND are recoverable - block creation, user should restore
+          log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
+          log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
+          setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key or passphrase to restore.');
+          setSecuritySetupPhase('choose_method');
+          setHasExistingBackup(true);
+          toast.error('Keys already exist', {
+            description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
+            duration: 8000,
+          });
+          return null;
+        } else {
+          // BROKEN STATE: Keys exist but are NOT recoverable
+          // This happens when bootstrapCrossSigning succeeded but private keys were never saved
+          log.warn('[Gatekeeper] BROKEN STATE DETECTED: Keys exist but are NOT recoverable!');
+          log.warn('[Gatekeeper] privateKeysInSecretStorage:', csStatus.privateKeysInSecretStorage);
+          log.warn('[Gatekeeper] Allowing reset - private keys were never saved to secret storage.');
+          toast.warning('Resetting encryption keys', {
+            description: 'Previous keys were corrupted. Creating fresh keys (old encrypted messages will be unreadable).',
+            duration: 6000,
+          });
+          // Continue with key creation - bootstrapCrossSigning with setupNewCrossSigning: true will replace
+        }
+      } else {
+        log.log('[Gatekeeper] No existing keys found, proceeding with new key creation...');
+      }
 
       const recoveryKey = await crypto.createRecoveryKeyFromPassphrase(passphrase);
       pendingRecoveryKeyRef.current = recoveryKey;
@@ -803,26 +832,58 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
 
       // GATEKEEPER: Check if cross-signing keys already exist
-      // If they do, we should NOT create new ones - user must restore with existing key
+      // If they do, check if they're RECOVERABLE before blocking
       const keysExist = await checkCrossSigningKeysExist(crypto);
       if (keysExist) {
-        log.warn('[Gatekeeper] BLOCKED: Cross-signing keys already exist on server!');
-        log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
-        setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key to restore, or reset all keys if you\'ve lost access.');
-        setSecuritySetupPhase('choose_method');
-        setHasExistingBackup(true); // Show restore options instead of create options
-        toast.error('Keys already exist', {
-          description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
-          duration: 8000,
+        // Check if the keys are actually recoverable
+        // Keys are recoverable ONLY if private keys are in secret storage OR we have a cached recovery key
+        // NOTE: hasSecretStorage alone is NOT sufficient - secret storage can exist but be empty of cross-signing keys
+        const csStatus = await crypto.getCrossSigningStatus();
+        const matrixUserId = client.getUserId();
+        const cachedKey = matrixUserId ? await getCachedRecoveryKey(matrixUserId) : null;
+
+        const isRecoverable = csStatus.privateKeysInSecretStorage || !!cachedKey;
+
+        log.log('[Gatekeeper] Keys exist, checking recoverability:', {
+          privateKeysInSecretStorage: csStatus.privateKeysInSecretStorage,
+          hasCachedKey: !!cachedKey,
+          isRecoverable,
         });
-        return null;
+
+        if (isRecoverable) {
+          // Keys exist AND are recoverable - block creation, user should restore
+          log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
+          log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
+          setSecuritySetupError('Encryption keys already exist for this account. Please use your existing recovery key to restore.');
+          setSecuritySetupPhase('choose_method');
+          setHasExistingBackup(true);
+          toast.error('Keys already exist', {
+            description: 'You already have encryption keys. Use "I have a recovery key" to restore them.',
+            duration: 8000,
+          });
+          return null;
+        } else {
+          // BROKEN STATE: Keys exist but are NOT recoverable
+          // This happens when bootstrapCrossSigning succeeded but private keys were never saved
+          log.warn('[Gatekeeper] BROKEN STATE DETECTED: Keys exist but are NOT recoverable!');
+          log.warn('[Gatekeeper] privateKeysInSecretStorage:', csStatus.privateKeysInSecretStorage);
+          log.warn('[Gatekeeper] Allowing reset - private keys were never saved to secret storage.');
+          toast.warning('Resetting encryption keys', {
+            description: 'Previous keys were corrupted. Creating fresh keys (old encrypted messages will be unreadable).',
+            duration: 6000,
+          });
+          // Continue with key creation - bootstrapCrossSigning with setupNewCrossSigning: true will replace
+        }
+      } else {
+        log.log('[Gatekeeper] No existing keys found, proceeding with new key generation...');
       }
 
-      log.log('[Gatekeeper] No existing keys found, proceeding with new key generation...');
-
+      log.log('[Create/GeneratedKey] Step 1: Creating recovery key...');
       const recoveryKey = await crypto.createRecoveryKeyFromPassphrase();
       pendingRecoveryKeyRef.current = recoveryKey;
+      log.log('[Create/GeneratedKey] Step 1 DONE: Recovery key created');
 
+      log.log('[Create/GeneratedKey] Step 2: Bootstrapping cross-signing (setupNewCrossSigning: true)...');
       await crypto.bootstrapCrossSigning({
         setupNewCrossSigning: true,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -852,38 +913,48 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
         },
       });
+      log.log('[Create/GeneratedKey] Step 2 DONE: bootstrapCrossSigning completed');
 
       // FIX: Wait for OlmMachine cache to populate after creating new keys
-      log.log('[Create/GeneratedKey] Waiting for self-signing key cache...');
+      log.log('[Create/GeneratedKey] Step 3: Waiting for self-signing key cache...');
       const generatedKeysCached = await waitForSelfSigningKeyCache(crypto);
       if (!generatedKeysCached) {
-        log.warn('[Create/GeneratedKey] Self-signing key not cached - device signing may fail');
+        log.warn('[Create/GeneratedKey] Step 3 WARNING: Self-signing key not cached - device signing may fail');
+      } else {
+        log.log('[Create/GeneratedKey] Step 3 DONE: Self-signing key cached');
       }
 
+      log.log('[Create/GeneratedKey] Step 4: Bootstrapping secret storage...');
       await crypto.bootstrapSecretStorage({
         setupNewSecretStorage: true,
         createSecretStorageKey: async () => recoveryKey,
         setupNewKeyBackup: true,
       });
+      log.log('[Create/GeneratedKey] Step 4 DONE: Secret storage created');
 
-      await verifyAndSignDevice(client, crypto);
+      log.log('[Create/GeneratedKey] Step 5: Verifying and signing device...');
+      const deviceSigned = await verifyAndSignDevice(client, crypto);
+      log.log('[Create/GeneratedKey] Step 5 DONE: Device signed:', deviceSigned);
 
+      log.log('[Create/GeneratedKey] Step 6: Saving recovery key...');
       const matrixUserId = client.getUserId();
       if (matrixUserId && recoveryKey.encodedPrivateKey) {
         // Save to localStorage for this device
         const storageKey = `appmeee_recovery_key_${matrixUserId}`;
         localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
+        log.log('[Create/GeneratedKey] Step 6a: Recovery key saved to localStorage');
 
         // Also save to server for cross-device access
         // Use the recovery key itself as the "passphrase" for server encryption
         // User will need to enter their recovery key on new devices anyway
         await saveRecoveryKeyToServer(recoveryKey.encodedPrivateKey, recoveryKey.encodedPrivateKey, matrixUserId);
-        log.log(' Recovery key saved to server for cross-device access');
+        log.log('[Create/GeneratedKey] Step 6b: Recovery key saved to server');
       }
 
+      log.log('[Create/GeneratedKey] ✓ ALL STEPS COMPLETED SUCCESSFULLY');
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
-      log.error(' Failed to create secret storage:', err);
+      log.error('[Create/GeneratedKey] ✗ FAILED at some step:', err);
 
       // Check for key conflict error - needs device re-registration
       // Build error string from multiple sources for robust detection
