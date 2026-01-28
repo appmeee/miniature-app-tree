@@ -619,86 +619,35 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
           color: hsl(var(--muted-foreground));
         }
 
-        /* Handle emails with light/white backgrounds in dark mode */
-        /* Force transparent so our dark theme shows through */
-        .dark .email-html-content [bgcolor="#ffffff"],
-        .dark .email-html-content [bgcolor="#FFFFFF"],
-        .dark .email-html-content [bgcolor="white"],
-        .dark .email-html-content [bgcolor="#f5f5f5"],
-        .dark .email-html-content [bgcolor="#F5F5F5"],
-        .dark .email-html-content [bgcolor="#fafafa"],
-        .dark .email-html-content [bgcolor="#FAFAFA"],
-        .dark .email-html-content [bgcolor="#f0f0f0"],
-        .dark .email-html-content [bgcolor="#F0F0F0"],
-        .dark .email-html-content [bgcolor="#eeeeee"],
-        .dark .email-html-content [bgcolor="#EEEEEE"],
-        .dark .email-html-content [bgcolor="#eee"],
-        .dark .email-html-content [style*="background-color:#fff"],
-        .dark .email-html-content [style*="background-color: #fff"],
-        .dark .email-html-content [style*="background-color:#ffffff"],
-        .dark .email-html-content [style*="background-color: #ffffff"],
-        .dark .email-html-content [style*="background-color:#FFFFFF"],
-        .dark .email-html-content [style*="background-color: #FFFFFF"],
-        .dark .email-html-content [style*="background-color: white"],
-        .dark .email-html-content [style*="background-color:#f5f5f5"],
-        .dark .email-html-content [style*="background-color: #f5f5f5"],
-        .dark .email-html-content [style*="background-color:#F5F5F5"],
-        .dark .email-html-content [style*="background-color:#fafafa"],
-        .dark .email-html-content [style*="background-color: #fafafa"],
-        .dark .email-html-content [style*="background-color:#f0f0f0"],
-        .dark .email-html-content [style*="background-color: #f0f0f0"],
-        .dark .email-html-content [style*="background-color:#eee"],
-        .dark .email-html-content [style*="background-color: #eee"],
-        .dark .email-html-content [style*="background:#fff"],
-        .dark .email-html-content [style*="background: #fff"],
-        .dark .email-html-content [style*="background:#ffffff"],
-        .dark .email-html-content [style*="background: #ffffff"],
-        .dark .email-html-content [style*="background: white"],
-        .dark .email-html-content [style*="background:#f5f5f5"],
-        .dark .email-html-content [style*="background: #f5f5f5"] {
-          background-color: transparent !important;
-          background: transparent !important;
+        /*
+         * DARK MODE EMAIL RENDERING
+         *
+         * Universal color inversion using CSS filters.
+         * This technique is used by sophisticated dark mode browser extensions
+         * and works for ANY inline color - no hardcoding needed.
+         *
+         * How it works:
+         * 1. invert(1) - Inverts all colors (white→black, black→white)
+         * 2. hue-rotate(180deg) - Corrects the hue shift from inversion
+         * 3. Images get the same filter applied again to "un-invert" them
+         */
+        .dark .email-html-content {
+          filter: invert(1) hue-rotate(180deg);
         }
 
-        /* Override common dark text colors in dark mode to use theme foreground */
-        /* Both 3-digit (#000) and 6-digit (#000000) hex formats */
-        .dark .email-html-content [style*="color:#000"],
-        .dark .email-html-content [style*="color: #000"],
-        .dark .email-html-content [style*="color:black"],
-        .dark .email-html-content [style*="color: black"],
-        .dark .email-html-content [style*="color:#1f2937"],
-        .dark .email-html-content [style*="color: #1f2937"],
-        .dark .email-html-content [style*="color:#111"],
-        .dark .email-html-content [style*="color: #111"],
-        .dark .email-html-content [style*="color:#222"],
-        .dark .email-html-content [style*="color: #222"],
-        .dark .email-html-content [style*="color:#333"],
-        .dark .email-html-content [style*="color: #333"],
-        .dark .email-html-content [style*="color:#002f88"],
-        .dark .email-html-content [style*="color: #002f88"] {
-          color: hsl(var(--foreground)) !important;
+        /* Re-invert images and media to preserve their original appearance */
+        .dark .email-html-content img,
+        .dark .email-html-content video,
+        .dark .email-html-content picture,
+        .dark .email-html-content svg,
+        .dark .email-html-content [style*="background-image"] {
+          filter: invert(1) hue-rotate(180deg);
         }
 
-        /* Override gray text to use theme muted-foreground */
-        .dark .email-html-content [style*="color:#666"],
-        .dark .email-html-content [style*="color: #666"],
-        .dark .email-html-content [style*="color:#555"],
-        .dark .email-html-content [style*="color: #555"],
-        .dark .email-html-content [style*="color:#444"],
-        .dark .email-html-content [style*="color: #444"],
-        .dark .email-html-content [style*="color:#888"],
-        .dark .email-html-content [style*="color: #888"],
-        .dark .email-html-content [style*="color:#999"],
-        .dark .email-html-content [style*="color: #999"],
-        .dark .email-html-content [style*="color:#777"],
-        .dark .email-html-content [style*="color: #777"],
-        .dark .email-html-content [style*="color:#23496d"],
-        .dark .email-html-content [style*="color: #23496d"],
-        .dark .email-html-content [style*="color:#FAFAFA"],
-        .dark .email-html-content [style*="color: #FAFAFA"],
-        .dark .email-html-content [style*="color:#fafafa"],
-        .dark .email-html-content [style*="color: #fafafa"] {
-          color: hsl(var(--muted-foreground)) !important;
+        /* Links should use our theme color, not inverted blue */
+        .dark .email-html-content a {
+          color: hsl(var(--primary)) !important;
+          filter: invert(1) hue-rotate(180deg); /* Cancel out parent inversion */
         }
       `}</style>
       <div
