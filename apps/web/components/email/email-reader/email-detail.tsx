@@ -620,20 +620,48 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
         }
 
         /* Handle emails with light/white backgrounds in dark mode */
-        /* Apply a subtle background to content with inline bgcolor */
+        /* Force transparent so our dark theme shows through */
         .dark .email-html-content [bgcolor="#ffffff"],
         .dark .email-html-content [bgcolor="#FFFFFF"],
         .dark .email-html-content [bgcolor="white"],
-        .dark .email-html-content [style*="background-color: #fff"],
+        .dark .email-html-content [bgcolor="#f5f5f5"],
+        .dark .email-html-content [bgcolor="#F5F5F5"],
+        .dark .email-html-content [bgcolor="#fafafa"],
+        .dark .email-html-content [bgcolor="#FAFAFA"],
+        .dark .email-html-content [bgcolor="#f0f0f0"],
+        .dark .email-html-content [bgcolor="#F0F0F0"],
+        .dark .email-html-content [bgcolor="#eeeeee"],
+        .dark .email-html-content [bgcolor="#EEEEEE"],
+        .dark .email-html-content [bgcolor="#eee"],
         .dark .email-html-content [style*="background-color:#fff"],
+        .dark .email-html-content [style*="background-color: #fff"],
+        .dark .email-html-content [style*="background-color:#ffffff"],
+        .dark .email-html-content [style*="background-color: #ffffff"],
+        .dark .email-html-content [style*="background-color:#FFFFFF"],
+        .dark .email-html-content [style*="background-color: #FFFFFF"],
         .dark .email-html-content [style*="background-color: white"],
-        .dark .email-html-content [style*="background: #fff"],
+        .dark .email-html-content [style*="background-color:#f5f5f5"],
+        .dark .email-html-content [style*="background-color: #f5f5f5"],
+        .dark .email-html-content [style*="background-color:#F5F5F5"],
+        .dark .email-html-content [style*="background-color:#fafafa"],
+        .dark .email-html-content [style*="background-color: #fafafa"],
+        .dark .email-html-content [style*="background-color:#f0f0f0"],
+        .dark .email-html-content [style*="background-color: #f0f0f0"],
+        .dark .email-html-content [style*="background-color:#eee"],
+        .dark .email-html-content [style*="background-color: #eee"],
         .dark .email-html-content [style*="background:#fff"],
-        .dark .email-html-content [style*="background: white"] {
-          background-color: hsl(var(--foreground) / 0.05) !important;
+        .dark .email-html-content [style*="background: #fff"],
+        .dark .email-html-content [style*="background:#ffffff"],
+        .dark .email-html-content [style*="background: #ffffff"],
+        .dark .email-html-content [style*="background: white"],
+        .dark .email-html-content [style*="background:#f5f5f5"],
+        .dark .email-html-content [style*="background: #f5f5f5"] {
+          background-color: transparent !important;
+          background: transparent !important;
         }
 
         /* Override common dark text colors in dark mode to use theme foreground */
+        /* Both 3-digit (#000) and 6-digit (#000000) hex formats */
         .dark .email-html-content [style*="color:#000"],
         .dark .email-html-content [style*="color: #000"],
         .dark .email-html-content [style*="color:black"],
@@ -645,7 +673,9 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
         .dark .email-html-content [style*="color:#222"],
         .dark .email-html-content [style*="color: #222"],
         .dark .email-html-content [style*="color:#333"],
-        .dark .email-html-content [style*="color: #333"] {
+        .dark .email-html-content [style*="color: #333"],
+        .dark .email-html-content [style*="color:#002f88"],
+        .dark .email-html-content [style*="color: #002f88"] {
           color: hsl(var(--foreground)) !important;
         }
 
@@ -661,7 +691,13 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
         .dark .email-html-content [style*="color:#999"],
         .dark .email-html-content [style*="color: #999"],
         .dark .email-html-content [style*="color:#777"],
-        .dark .email-html-content [style*="color: #777"] {
+        .dark .email-html-content [style*="color: #777"],
+        .dark .email-html-content [style*="color:#23496d"],
+        .dark .email-html-content [style*="color: #23496d"],
+        .dark .email-html-content [style*="color:#FAFAFA"],
+        .dark .email-html-content [style*="color: #FAFAFA"],
+        .dark .email-html-content [style*="color:#fafafa"],
+        .dark .email-html-content [style*="color: #fafafa"] {
           color: hsl(var(--muted-foreground)) !important;
         }
       `}</style>
