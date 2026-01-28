@@ -159,8 +159,8 @@ function NotificationItem({
           {notification.description}
         </p>
         <div className="flex items-center gap-1.5 mt-1">
-          <CuteClockIcon className="h-2.5 w-2.5 text-muted-foreground/60" />
-          <span className="text-[10px] text-muted-foreground/60">
+          <CuteClockIcon className="h-2.5 w-2.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
             {getTimeAgo(notification.timestamp)}
           </span>
         </div>
@@ -265,7 +265,7 @@ export function NotificationsPeek({
         >
           <NotificationIcon size={20} />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-xs font-bold rounded-full bg-teal-500 text-white tabular-nums">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
