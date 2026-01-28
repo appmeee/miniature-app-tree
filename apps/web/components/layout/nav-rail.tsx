@@ -126,6 +126,7 @@ export function NavRail({
                 size="icon"
                 className="w-10 h-10 mt-2 text-muted-foreground hover:text-foreground"
                 onClick={onAddChannelClick}
+                aria-label={t('common.addChannel')}
               >
                 <CutePlusIcon className="h-4 w-4" />
               </Button>
@@ -149,6 +150,7 @@ export function NavRail({
                   agentActive && "text-brand-500"
                 )}
                 onClick={onAgentClick}
+                aria-label={agentActive ? t('agent.active') : t('agent.idle')}
               >
                 <CuteBotIcon className="h-5 w-5" />
                 {agentActive && (
@@ -169,6 +171,7 @@ export function NavRail({
                 size="icon"
                 className="w-10 h-10"
                 onClick={onSettingsClick}
+                aria-label={t('common.settings')}
               >
                 <CuteSettingsIcon className="h-5 w-5" />
               </Button>
@@ -184,6 +187,7 @@ export function NavRail({
               <button
                 className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-brand-500/50 transition-all"
                 onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+                aria-label={t('common.signOut')}
               >
                 <Avatar className="w-full h-full">
                   {session?.user?.image && <AvatarImage src={session.user.image} />}
@@ -232,6 +236,7 @@ function NavRailItem({
             isSelected && "bg-slate-200 dark:bg-gray-800 text-brand-600 dark:text-brand-400"
           )}
           aria-current={isSelected ? 'page' : undefined}
+          aria-label={label}
         >
           <Icon className="h-5 w-5" />
 

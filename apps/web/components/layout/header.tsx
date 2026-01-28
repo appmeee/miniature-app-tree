@@ -133,6 +133,7 @@ export function Header({
           size="icon"
           className="md:hidden h-9 w-9"
           onClick={onSearchClick}
+          aria-label={t('common.search')}
         >
           <CuteSearchIcon className="h-5 w-5" />
         </Button>
@@ -163,6 +164,7 @@ export function Header({
             agentActive && "text-brand-500"
           )}
           onClick={onAgentClick}
+          aria-label={agentActive ? t('agent.active') : t('agent.title')}
         >
           <AgentStatusIcon
             active={agentActive}
@@ -218,7 +220,7 @@ export function Header({
         {showMobileMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9">
+              <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9" aria-label={t('common.menu')}>
                 <CuteMoreVerticalIcon className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>

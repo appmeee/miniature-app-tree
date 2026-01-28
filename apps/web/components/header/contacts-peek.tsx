@@ -247,6 +247,7 @@ export function ContactsPeek({
           variant="ghost"
           size="icon"
           className={cn("hidden sm:flex h-9 w-9", className)}
+          aria-label={t('header.contacts.title')}
         >
           <ContactsIcon size={20} />
         </Button>
