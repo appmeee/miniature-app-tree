@@ -554,7 +554,7 @@ function ScaledEmailHtml({ htmlContent }: { htmlContent: string }) {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           font-size: 14px;
           line-height: 1.5;
-          color: #1f2937;
+          color: inherit;
         }
         .email-html-content table {
           border-collapse: collapse;

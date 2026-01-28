@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react'
 import { toast } from 'sonner'
 import { useInboxStore } from '@/stores/inbox-store'
+import { htmlToText } from '@/lib/utils'
 import type { RadarMode, RadarPriority, RadarAction, RadarSummary } from '@/components/app/priority-radar'
 import type { DashboardConfig } from '@/hooks/use-ai'
 
@@ -261,11 +262,13 @@ export function useAICommands({
 
             // Add to radar display (only urgent and high)
             if (isImportant) {
+              // Strip HTML to show plain text preview (emails contain raw HTML)
+              const plainContent = htmlToText(msg.content, 100)
               radarPriorityItems.push({
                 messageId: actualMessageId,
                 priority: p.priority,
                 reason: p.reason,
-                content: msg.content.substring(0, 100),
+                content: plainContent,
                 sender: msg.from.name,
                 channel: msg.platform,
               })
