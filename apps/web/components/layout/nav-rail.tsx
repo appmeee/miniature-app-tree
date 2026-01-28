@@ -190,7 +190,7 @@ export function NavRail({
                 aria-label={t('common.signOut')}
               >
                 <Avatar className="w-full h-full">
-                  {session?.user?.image && <AvatarImage src={session.user.image} />}
+                  {session?.user?.image && <AvatarImage src={session.user.image} alt={session?.user?.name || 'User avatar'} />}
                   <AvatarFallback className="text-xs">
                     {session?.user?.name?.charAt(0)?.toUpperCase() || 'U'}
                   </AvatarFallback>

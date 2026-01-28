@@ -873,7 +873,7 @@ function SearchResultItem({ result, isSelected, onClick, query, innerRef }: Sear
     >
       {result.avatar ? (
         <Avatar className="h-8 w-8">
-          <AvatarImage src={result.avatar} />
+          <AvatarImage src={result.avatar} alt={result.title || ''} />
           <AvatarFallback>
             <Icon className="h-4 w-4" />
           </AvatarFallback>

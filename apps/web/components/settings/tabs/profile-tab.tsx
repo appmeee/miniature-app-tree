@@ -93,7 +93,7 @@ export function ProfileTab({ onTimezoneChange }: ProfileTabProps) {
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20 ring-4 ring-background">
-              {userData.image && <AvatarImage src={userData.image} />}
+              {userData.image && <AvatarImage src={userData.image} alt={userData.name || 'Profile'} />}
               <AvatarFallback className="text-2xl">
                 {userData.name?.[0]?.toUpperCase() ||
                   userData.email?.[0]?.toUpperCase() ||

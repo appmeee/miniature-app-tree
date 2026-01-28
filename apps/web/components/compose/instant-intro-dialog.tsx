@@ -502,7 +502,7 @@ export function InstantIntroDialog({
                                 className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors text-left"
                               >
                                 <Avatar className="h-9 w-9">
-                                  {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} />}
+                                  {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
                                   <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
                                     {getInitials(contact.name, contact.email)}
                                   </AvatarFallback>
@@ -813,7 +813,7 @@ function ContactSelector({
       {contact ? (
         <div className="flex items-center gap-3 p-3 rounded-lg border border-teal-200 dark:border-teal-500/30 bg-teal-50/50 dark:bg-teal-500/10">
           <Avatar className="h-10 w-10">
-            {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} />}
+            {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
             <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400">
               {getInitials(contact.name, contact.email)}
             </AvatarFallback>
@@ -867,7 +867,7 @@ function ContactBadge({
   return (
     <div className="flex items-center gap-2">
       <Avatar className="h-8 w-8">
-        {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} />}
+        {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
         <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
           {getInitials(contact.name, contact.email)}
         </AvatarFallback>
