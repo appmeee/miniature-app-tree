@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { MATRIX_CONFIG, BRIDGE_BOTS, getCfAccessHeaders } from '@/lib/matrix/client';
+import { getUserLimits, getUserPlanId } from '@/lib/billing/subscription';
 
 interface BridgeGuild {
   id: string;
@@ -312,6 +313,33 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'guildId is required' }, { status: 400 });
     }
 
+    // Check plan limits before enabling sync
+    if (syncEnabled) {
+      const limits = await getUserLimits(session.user.id);
+      const guildLimit = limits.discordGuildsAllowed;
+
+      if (guildLimit !== -1) {
+        // Count currently enabled guilds (excluding this one if it exists)
+        const enabledCount = await prisma.discordGuild.count({
+          where: {
+            userId: session.user.id,
+            syncEnabled: true,
+            guildId: { not: guildId }, // Don't count self if re-enabling
+          },
+        });
+
+        if (enabledCount >= guildLimit) {
+          const planId = await getUserPlanId(session.user.id);
+          return NextResponse.json({
+            error: 'Guild limit reached',
+            limit: guildLimit,
+            current: enabledCount,
+            planName: planId,
+          }, { status: 403 });
+        }
+      }
+    }
+
     // Get Matrix channel
     const matrixChannel = await prisma.channel.findFirst({
       where: {
@@ -339,8 +367,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Could not connect to Discord bridge' }, { status: 500 });
     }
 
-    // Send bridge or unbridge command
-    const command = syncEnabled ? `bridge ${guildId}` : `unbridge ${guildId}`;
+    // Send bridge or unbridge command (mautrix-discord format)
+    // Note: "guilds bridge <id> --entire" bridges all messages from the guild
+    const command = syncEnabled ? `guilds bridge ${guildId} --entire` : `guilds unbridge ${guildId}`;
 
     try {
       await sendBridgeCommand(homeserver, accessToken, roomId, command);
@@ -421,7 +450,7 @@ export async function POST(request: NextRequest) {
 
     // Send bridge/unbridge commands for each guild
     for (const guild of guilds) {
-      const command = guild.syncEnabled ? `bridge ${guild.id}` : `unbridge ${guild.id}`;
+      const command = guild.syncEnabled ? `guilds bridge ${guild.id} --entire` : `guilds unbridge ${guild.id}`;
       try {
         await sendBridgeCommand(homeserver, accessToken, roomId, command);
         // Small delay between commands
