@@ -32,6 +32,7 @@ interface DiscordGuild {
   id: string;
   name: string;
   bridged: boolean;
+  loading?: boolean;
 }
 
 // Check if we're running in Electron
@@ -94,32 +95,11 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
       console.log(`[Discord Login] Found ${guilds.length} guilds`);
 
-      // Store guilds for guild selection UI
+      // Store guilds for guild selection UI - user will choose which to bridge
       setGuilds(guilds);
-
-      // Bridge unbridged guilds
-      const unbridgedGuilds = guilds.filter(g => !g.bridged);
-      if (unbridgedGuilds.length > 0) {
-        console.log(`[Discord Login] Bridging ${unbridgedGuilds.length} unbridged guilds...`);
-        for (const guild of unbridgedGuilds) {
-          try {
-            console.log(`[Discord Login] Bridging guild: ${guild.name} (${guild.id})`);
-            const bridgeResponse = await sendBridgeCommand('discord', `guilds bridge ${guild.id} --entire`);
-            console.log(`[Discord Login] Bridge response for ${guild.name}:`, bridgeResponse);
-            // Update guild as bridged in local state
-            setGuilds(prev => prev.map(g => g.id === guild.id ? { ...g, bridged: true } : g));
-            // Small delay between commands to avoid rate limiting
-            await new Promise(resolve => setTimeout(resolve, 500));
-          } catch (err) {
-            console.warn(`[Discord Login] Failed to bridge guild ${guild.name}:`, err);
-          }
-        }
-      } else {
-        console.log('[Discord Login] All guilds already bridged');
-      }
     } catch (err) {
-      // Don't block login success on auto-bridge failure
-      console.warn('[Discord Login] Auto-bridge failed (non-blocking):', err);
+      // Don't block login success on guild fetch failure
+      console.warn('[Discord Login] Guild fetch failed (non-blocking):', err);
     }
 
     if (skipGuildSelection) {
@@ -140,6 +120,35 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   );
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string } | null>(null);
+
+  // Toggle guild bridging - sends bridge/unbridge command to Matrix bridge
+  const handleToggleGuild = useCallback(async (guildId: string, shouldBridge: boolean) => {
+    // Set loading state for this guild
+    setGuilds(prev => prev.map(g =>
+      g.id === guildId ? { ...g, loading: true } : g
+    ));
+
+    try {
+      const command = shouldBridge
+        ? `guilds bridge ${guildId} --entire`
+        : `guilds unbridge ${guildId}`;
+
+      console.log(`[Discord Login] ${shouldBridge ? 'Bridging' : 'Unbridging'} guild ${guildId}...`);
+      const response = await sendBridgeCommand('discord', command);
+      console.log(`[Discord Login] Bridge command response:`, response);
+
+      // Update guild state on success
+      setGuilds(prev => prev.map(g =>
+        g.id === guildId ? { ...g, bridged: shouldBridge, loading: false } : g
+      ));
+    } catch (err) {
+      console.error(`[Discord Login] Failed to ${shouldBridge ? 'bridge' : 'unbridge'} guild:`, err);
+      // Clear loading state on error
+      setGuilds(prev => prev.map(g =>
+        g.id === guildId ? { ...g, loading: false } : g
+      ));
+    }
+  }, [sendBridgeCommand]);
 
   // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
   useEffect(() => {
@@ -622,22 +631,54 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         {guilds.length > 0 ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground text-center">
-              Your Discord servers have been connected:
+              Select which servers to sync with AppMeee:
             </p>
-            <div className="max-h-48 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
+            <div className="max-h-64 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
               {guilds.map((guild) => (
-                <div
+                <button
                   key={guild.id}
-                  className="flex items-center gap-2 p-2 rounded bg-white border text-sm"
+                  onClick={() => handleToggleGuild(guild.id, !guild.bridged)}
+                  disabled={guild.loading}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg bg-white border text-sm hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <div className={`w-2 h-2 rounded-full ${guild.bridged ? 'bg-green-500' : 'bg-slate-300'}`} />
-                  <span className="flex-1 truncate">{guild.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {guild.bridged ? 'Synced' : 'Pending'}
+                  {/* Toggle switch */}
+                  <div className={`
+                    relative w-10 h-6 rounded-full transition-colors
+                    ${guild.bridged ? 'bg-indigo-600' : 'bg-slate-300'}
+                    ${guild.loading ? 'opacity-50' : ''}
+                  `}>
+                    <div className={`
+                      absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform
+                      ${guild.bridged ? 'translate-x-5' : 'translate-x-1'}
+                    `}>
+                      {guild.loading && (
+                        <CuteLoaderIcon className="w-4 h-4 animate-spin text-slate-400" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Guild name */}
+                  <span className="flex-1 text-left truncate font-medium">{guild.name}</span>
+
+                  {/* Status badge */}
+                  <span className={`
+                    text-xs px-2 py-0.5 rounded-full
+                    ${guild.bridged
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-slate-100 text-slate-500'
+                    }
+                  `}>
+                    {guild.loading
+                      ? (guild.bridged ? 'Removing...' : 'Syncing...')
+                      : (guild.bridged ? 'Synced' : 'Not synced')
+                    }
                   </span>
-                </div>
+                </button>
               ))}
             </div>
+            <p className="text-xs text-muted-foreground text-center">
+              Toggle servers on/off to control which messages sync to AppMeee
+            </p>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground text-center">
@@ -648,8 +689,9 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         <Button
           onClick={onSuccess}
           className="w-full bg-indigo-600 hover:bg-indigo-700"
+          disabled={guilds.some(g => g.loading)}
         >
-          Continue
+          {guilds.some(g => g.loading) ? 'Syncing...' : 'Continue'}
         </Button>
       </div>
     );
