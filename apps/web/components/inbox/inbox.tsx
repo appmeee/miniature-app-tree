@@ -1488,6 +1488,13 @@ export const Inbox = React.memo(function Inbox({
                           isSelected={selectedId === message.id}
                           isFocused={focusedIndex === globalIndex}
                           onSelect={() => {
+                            console.log('[Inbox DEBUG] Selecting conversation:', {
+                              messageId: message.id,
+                              conversationId: message.conversationId,
+                              platform: message.platform,
+                              from: message.from?.name,
+                              metadata: message.metadata,
+                            })
                             markAsRead(message.id, message.platform)
                             onSelectConversation?.(message.id)
                           }}
@@ -1511,6 +1518,13 @@ export const Inbox = React.memo(function Inbox({
                   isSelected={selectedId === message.id}
                   isFocused={focusedIndex === index}
                   onSelect={() => {
+                    console.log('[Inbox DEBUG] Selecting conversation:', {
+                      messageId: message.id,
+                      conversationId: message.conversationId,
+                      platform: message.platform,
+                      from: message.from?.name,
+                      metadata: message.metadata,
+                    })
                     markAsRead(message.id, message.platform)
                     onSelectConversation?.(message.id)
                   }}

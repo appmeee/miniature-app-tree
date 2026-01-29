@@ -145,6 +145,9 @@ interface ConversationViewProps {
 const INITIAL_MESSAGE_LIMIT = 25 // Show last 25 messages initially
 
 export function ConversationView({ conversationId, className, smartReplies = [], smartRepliesLoading = false, onSmartReplyUsed }: ConversationViewProps) {
+  // DEBUG: Log received conversationId
+  console.log('[ConversationView] Render with conversationId:', conversationId)
+
   const { t } = useTranslation()
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -351,12 +354,24 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // For Matrix rooms, load messages directly from Matrix timeline (decrypted)
   // This bypasses the Prisma database which may have encrypted/error content
   useEffect(() => {
-    if (!conversationId?.startsWith('matrix:') || !matrixClient) return
+    console.log('[ConversationView DEBUG] Matrix useEffect triggered', {
+      conversationId,
+      hasMatrixClient: !!matrixClient,
+      startsWithMatrix: conversationId?.startsWith('matrix:'),
+    })
+
+    if (!conversationId?.startsWith('matrix:') || !matrixClient) {
+      console.log('[ConversationView DEBUG] Early return - missing conversationId or matrixClient')
+      return
+    }
 
     const matrixRoomId = conversationId.replace('matrix:', '')
 
     // Debug: List all known rooms
     const allRooms = matrixClient.getRooms?.() || []
+    console.log('[ConversationView DEBUG] All rooms known to SDK:', allRooms.length)
+    console.log('[ConversationView DEBUG] Looking for room:', matrixRoomId)
+    console.log('[ConversationView DEBUG] Known room IDs:', allRooms.slice(0, 10).map((r: any) => r.roomId))
     log.log(' All rooms known to SDK:', allRooms.length)
     log.log(' Looking for room:', matrixRoomId)
     log.log(' Known room IDs:', allRooms.slice(0, 10).map((r: any) => r.roomId))
@@ -365,10 +380,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     const room = matrixClient.getRoom?.(matrixRoomId)
 
     if (!room) {
+      console.log('[ConversationView DEBUG] Room NOT found in SDK:', matrixRoomId)
       log.log(' Room NOT found in SDK, cannot load messages')
       return
     }
 
+    console.log('[ConversationView DEBUG] Room FOUND:', { name: room.name, roomId: room.roomId })
     log.log('Found room', { name: room.name, roomId: room.roomId })
 
     const loadMatrixMessages = async () => {
@@ -429,16 +446,18 @@ export function ConversationView({ conversationId, className, smartReplies = [],
           const isEncrypted = event.isEncrypted?.()
           const isDecryptionFailure = event.isDecryptionFailure?.()
 
+          const isOutbound = sender === myUserId
           log.log(' Processing event:', {
             eventId: event.getId?.(),
             type: eventType,
             sender,
+            myUserId,
+            isOutbound,
             isEncrypted,
             isDecryptionFailure,
             hasBody: !!content?.body,
             bodyPreview: content?.body?.substring(0, 50),
           })
-          const isOutbound = sender === myUserId
           const eventId = event.getId?.()
           const timestamp = event.getDate?.()
 
@@ -519,6 +538,27 @@ export function ConversationView({ conversationId, className, smartReplies = [],
               h: content.info.h,
               size: content.info.size
             } : undefined
+          }
+
+          // Check for external image URLs in message body (Discord CDN, etc.)
+          // These are URLs that point directly to images, not mxc:// URLs
+          // Be careful to NOT match non-image URLs like Discord remote auth (/ra/)
+          if (!mediaUrl && messageBody) {
+            // Match URLs with explicit image extensions
+            const imageExtensionMatch = messageBody.match(/^(https?:\/\/[^\s]+\.(png|jpg|jpeg|gif|webp|svg|bmp)(\?[^\s]*)?)$/i)
+            // Match Discord CDN/attachment URLs (but NOT /ra/ remote auth URLs)
+            const discordCdnMatch = messageBody.match(/^(https?:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)[^\s]+)$/i)
+              || messageBody.match(/^(https?:\/\/(discordapp\.com|discord\.com)\/attachments\/[^\s]+)$/i)
+
+            if (imageExtensionMatch) {
+              mediaUrl = imageExtensionMatch[1]
+              mediaType = 'm.image'
+              log.log(' External image URL detected (by extension):', { url: mediaUrl })
+            } else if (discordCdnMatch) {
+              mediaUrl = discordCdnMatch[1]
+              mediaType = 'm.image'
+              log.log(' Discord CDN image URL detected:', { url: mediaUrl })
+            }
           }
 
           // Check if this is a decryption failure
@@ -1772,6 +1812,34 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                                   />
                                 )
                               }
+                            }
+
+                            // External HTTP/HTTPS URLs (Discord CDN, etc.)
+                            if (msg.mediaUrl.startsWith('http://') || msg.mediaUrl.startsWith('https://')) {
+                              return (
+                                <img
+                                  src={msg.mediaUrl}
+                                  alt={msg.content || 'Image'}
+                                  className="max-w-[280px] max-h-[280px] rounded-lg object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                                  onClick={() => setPreviewImage({ src: msg.mediaUrl!, alt: msg.content || 'Image' })}
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    // If image fails to load, hide it and show the URL as text
+                                    const target = e.target as HTMLImageElement
+                                    target.style.display = 'none'
+                                    const parent = target.parentElement
+                                    if (parent) {
+                                      const fallback = document.createElement('a')
+                                      fallback.href = msg.mediaUrl!
+                                      fallback.target = '_blank'
+                                      fallback.rel = 'noopener noreferrer'
+                                      fallback.className = 'text-blue-500 underline break-all'
+                                      fallback.textContent = msg.mediaUrl!
+                                      parent.appendChild(fallback)
+                                    }
+                                  }}
+                                />
+                              )
                             }
 
                             // Fallback: manual URL conversion for mxc:// URLs
