@@ -28,6 +28,12 @@ interface QRLoginState {
   error: string | null;
 }
 
+interface DiscordGuild {
+  id: string;
+  name: string;
+  bridged: boolean;
+}
+
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
@@ -88,6 +94,9 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
       console.log(`[Discord Login] Found ${guilds.length} guilds`);
 
+      // Store guilds for guild selection UI
+      setGuilds(guilds);
+
       // Bridge unbridged guilds
       const unbridgedGuilds = guilds.filter(g => !g.bridged);
       if (unbridgedGuilds.length > 0) {
@@ -97,6 +106,8 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
             console.log(`[Discord Login] Bridging guild: ${guild.name} (${guild.id})`);
             const bridgeResponse = await sendBridgeCommand('discord', `guilds bridge ${guild.id} --entire`);
             console.log(`[Discord Login] Bridge response for ${guild.name}:`, bridgeResponse);
+            // Update guild as bridged in local state
+            setGuilds(prev => prev.map(g => g.id === guild.id ? { ...g, bridged: true } : g));
             // Small delay between commands to avoid rate limiting
             await new Promise(resolve => setTimeout(resolve, 500));
           } catch (err) {
@@ -122,6 +133,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     status: 'idle',
     error: null,
   });
+  const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
   // Default to extension for web users - QR is only a backup if extension not installed
   const [loginMethod, setLoginMethod] = useState<'browser' | 'qr' | 'extension'>(
     isElectron ? 'browser' : 'extension'
@@ -590,6 +602,55 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           </svg>
         </div>
         <p className="font-medium text-green-700">Connected successfully!</p>
+      </div>
+    );
+  }
+
+  // Guild selection UI - shown after successful login
+  if (state.status === 'guild_selection') {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-col items-center space-y-2">
+          <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
+            <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <p className="font-medium text-green-700">Discord Connected!</p>
+        </div>
+
+        {guilds.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground text-center">
+              Your Discord servers have been connected:
+            </p>
+            <div className="max-h-48 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
+              {guilds.map((guild) => (
+                <div
+                  key={guild.id}
+                  className="flex items-center gap-2 p-2 rounded bg-white border text-sm"
+                >
+                  <div className={`w-2 h-2 rounded-full ${guild.bridged ? 'bg-green-500' : 'bg-slate-300'}`} />
+                  <span className="flex-1 truncate">{guild.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {guild.bridged ? 'Synced' : 'Pending'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground text-center">
+            No Discord servers found. Join a server on Discord to see it here.
+          </p>
+        )}
+
+        <Button
+          onClick={onSuccess}
+          className="w-full bg-indigo-600 hover:bg-indigo-700"
+        >
+          Continue
+        </Button>
       </div>
     );
   }
