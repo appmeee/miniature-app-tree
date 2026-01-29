@@ -604,46 +604,78 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
   const [manageOnlyLoading, setManageOnlyLoading] = useState(manageOnly);
   const [manageOnlyError, setManageOnlyError] = useState<string | null>(null);
 
+  // Helper to parse guilds from bridge response (same as handleLoginSuccess)
+  const parseGuildsFromBridge = useCallback((response: string) => {
+    const guilds: { id: string; name: string; bridged: boolean }[] = [];
+    const lines = response.split('\n');
+    for (const line of lines) {
+      // Format: "* Guild Name (`123456789`) - bridging status"
+      const match = line.match(/^\*\s+(.+?)\s+\(`(\d+)`\)\s+-\s+(.+)$/);
+      if (match) {
+        const bridgingStatus = match[3].toLowerCase();
+        guilds.push({
+          name: match[1].trim(),
+          id: match[2],
+          bridged: !bridgingStatus.includes('never'),
+        });
+      }
+    }
+    return guilds;
+  }, []);
+
   // Fetch guilds on mount when in manageOnly mode
+  // Uses encrypted bridge command (same as handleLoginSuccess) because the API sends unencrypted
+  // messages which the bridge can't read in encrypted rooms
   const fetchGuildsForManage = useCallback(async () => {
     setManageOnlyLoading(true);
     setManageOnlyError(null);
     try {
-      console.log('[Discord Login] ManageOnly mode - fetching guilds from API...');
-      const response = await fetch('/api/integrations/discord/guilds');
-      const data = await response.json();
+      console.log('[Discord Login] ManageOnly mode - fetching guilds via encrypted bridge command...');
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch servers');
-      }
+      // Use encrypted bridge command directly (same as handleLoginSuccess fallback)
+      // The API endpoint sends unencrypted messages which fail in encrypted rooms
+      const guildsResponse = await sendBridgeCommand('discord', 'guilds status');
+      console.log('[Discord Login] Bridge response:', guildsResponse);
 
-      // Check for API-level errors (e.g., bridge timeout)
-      if (data.error) {
-        console.warn('[Discord Login] API returned error:', data.error);
-        setManageOnlyError(data.error);
-      }
+      const bridgeGuilds = parseGuildsFromBridge(guildsResponse);
+      console.log(`[Discord Login] Parsed ${bridgeGuilds.length} guilds from bridge`);
 
-      if (data.guilds && Array.isArray(data.guilds)) {
-        const mappedGuilds = data.guilds.map((g: { id: string; name: string; syncEnabled?: boolean; bridged?: boolean }) => ({
+      if (bridgeGuilds.length > 0) {
+        // Now fetch stored preferences from DB via API
+        let storedPrefs: Record<string, boolean> = {};
+        try {
+          const prefsResponse = await fetch('/api/integrations/discord/guilds');
+          if (prefsResponse.ok) {
+            const prefsData = await prefsResponse.json();
+            if (prefsData.guilds && Array.isArray(prefsData.guilds)) {
+              for (const g of prefsData.guilds) {
+                storedPrefs[g.id] = g.syncEnabled ?? false;
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('[Discord Login] Failed to fetch stored preferences:', e);
+        }
+
+        const mappedGuilds = bridgeGuilds.map(g => ({
           id: g.id,
           name: g.name,
-          bridged: g.syncEnabled ?? g.bridged ?? false,
+          // Use stored preference if available, otherwise default to bridge status
+          bridged: storedPrefs[g.id] ?? g.bridged,
         }));
-        console.log(`[Discord Login] Found ${mappedGuilds.length} guilds`);
-        setGuilds(mappedGuilds);
 
-        // If no guilds but also no error, the bridge might not have returned them
-        if (mappedGuilds.length === 0 && !data.error) {
-          setManageOnlyError('No servers found. Try clicking Refresh to reload from Discord.');
-        }
+        setGuilds(mappedGuilds);
+        setManageOnlyError(null);
+      } else {
+        setManageOnlyError('No servers found. Make sure Discord is connected and you have joined servers.');
       }
     } catch (err) {
       console.warn('[Discord Login] Failed to fetch guilds:', err);
-      setManageOnlyError(err instanceof Error ? err.message : 'Failed to fetch servers');
+      setManageOnlyError(err instanceof Error ? err.message : 'Failed to fetch servers. Check Matrix connection.');
     } finally {
       setManageOnlyLoading(false);
     }
-  }, []);
+  }, [sendBridgeCommand, parseGuildsFromBridge]);
 
   useEffect(() => {
     if (!manageOnly || guilds.length > 0) return;
