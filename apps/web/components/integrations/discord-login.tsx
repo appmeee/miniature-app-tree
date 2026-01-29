@@ -700,54 +700,55 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   if (state.status === 'guild_selection') {
     return (
       <div className="space-y-4">
+        {/* Success header */}
         <div className="flex flex-col items-center space-y-2">
-          <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-            <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
+            <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="font-medium text-green-700">Discord Connected!</p>
+          <p className="font-semibold text-primary">Discord Connected!</p>
         </div>
 
         {guilds.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {/* Server count and limit indicator */}
             <div className="flex items-center justify-between px-1">
-              <p className="text-sm text-muted-foreground">
-                Select servers to sync:
+              <p className="text-sm font-medium text-foreground/80">
+                Select servers to sync
               </p>
-              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${
                 isAtLimit
-                  ? 'bg-amber-100 text-amber-700'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-destructive/10 text-destructive'
+                  : 'bg-primary/10 text-primary'
               }`}>
                 {isUnlimited
                   ? `${bridgedCount} synced`
-                  : `${bridgedCount}/${guildLimit.limit} servers`
+                  : `${bridgedCount}/${guildLimit.limit}`
                 }
               </span>
             </div>
 
             {/* At limit warning */}
             {isAtLimit && (
-              <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200">
-                <CuteAlertIcon className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <div className="text-xs">
-                  <p className="font-medium text-amber-800">
-                    Server limit reached ({guildLimit.limit} servers on {guildLimit.planName})
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-destructive/5 border border-destructive/20">
+                <CuteAlertIcon className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed">
+                  <p className="font-semibold text-destructive">
+                    Server limit reached
                   </p>
-                  <p className="text-amber-700 mt-0.5">
-                    Remove a server to add another, or{' '}
-                    <a href="/settings/billing" className="underline font-medium hover:text-amber-900">
+                  <p className="text-muted-foreground mt-0.5">
+                    Disable a server to add another, or{' '}
+                    <a href="/settings/billing" className="underline font-semibold text-primary hover:text-primary/80 transition-colors">
                       upgrade your plan
                     </a>
-                    {' '}for more.
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="max-h-56 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
+            {/* Guild list with refined styling */}
+            <div className="max-h-56 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-muted/50 border border-border/50">
               {guilds.map((guild) => {
                 // Disable toggle ON if at limit and not already bridged
                 const cannotBridge = isAtLimit && !guild.bridged;
@@ -757,41 +758,46 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
                     key={guild.id}
                     onClick={() => !cannotBridge && handleToggleGuild(guild.id, !guild.bridged)}
                     disabled={guild.loading || cannotBridge}
+                    aria-label={`${guild.bridged ? 'Disable' : 'Enable'} sync for ${guild.name}`}
                     className={`
-                      w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-colors
+                      w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-all duration-200
                       ${cannotBridge
-                        ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
-                        : 'bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed'
+                        ? 'bg-muted/80 border-border/50 opacity-60 cursor-not-allowed'
+                        : 'bg-background hover:bg-muted/80 hover:border-border active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed'
                       }
                     `}
                   >
-                    {/* Toggle switch */}
-                    <div className={`
-                      relative w-10 h-6 rounded-full transition-colors
-                      ${guild.bridged ? 'bg-indigo-600' : 'bg-slate-300'}
-                      ${guild.loading || cannotBridge ? 'opacity-50' : ''}
-                    `}>
+                    {/* Toggle switch - uses primary color when active (matches Switch component) */}
+                    <div
+                      role="switch"
+                      aria-checked={guild.bridged}
+                      className={`
+                        relative w-9 h-5 rounded-full transition-all duration-200 flex-shrink-0 border-2 border-transparent
+                        ${guild.bridged ? 'bg-primary' : 'bg-input'}
+                        ${guild.loading || cannotBridge ? 'opacity-50' : ''}
+                      `}
+                    >
                       <div className={`
-                        absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform
-                        ${guild.bridged ? 'translate-x-5' : 'translate-x-1'}
+                        pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg transition-transform duration-200 flex items-center justify-center
+                        ${guild.bridged ? 'translate-x-4' : 'translate-x-0'}
                       `}>
                         {guild.loading && (
-                          <CuteLoaderIcon className="w-4 h-4 animate-spin text-slate-400" />
+                          <CuteLoaderIcon className="w-3 h-3 animate-spin text-muted-foreground" />
                         )}
                       </div>
                     </div>
 
                     {/* Guild name */}
-                    <span className="flex-1 text-left truncate font-medium">{guild.name}</span>
+                    <span className="flex-1 text-left truncate font-medium text-foreground">{guild.name}</span>
 
                     {/* Status badge */}
                     <span className={`
-                      text-xs px-2 py-0.5 rounded-full
+                      text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 transition-colors
                       ${guild.bridged
-                        ? 'bg-green-100 text-green-700'
+                        ? 'bg-primary/10 text-primary'
                         : cannotBridge
-                          ? 'bg-amber-100 text-amber-600'
-                          : 'bg-slate-100 text-slate-500'
+                          ? 'bg-destructive/10 text-destructive'
+                          : 'bg-muted text-muted-foreground'
                       }
                     `}>
                       {guild.loading
@@ -799,8 +805,8 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
                         : guild.bridged
                           ? 'Synced'
                           : cannotBridge
-                            ? 'Limit reached'
-                            : 'Not synced'
+                            ? 'Limit'
+                            : 'Off'
                       }
                     </span>
                   </button>
@@ -808,18 +814,24 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
               })}
             </div>
             <p className="text-xs text-muted-foreground text-center">
-              Toggle servers on/off to control which messages sync
+              Toggle servers to control which messages sync to your inbox
             </p>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground text-center">
-            No Discord servers found. Join a server on Discord to see it here.
-          </p>
+          <div className="text-center py-4 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              No Discord servers found
+            </p>
+            <p className="text-xs text-muted-foreground/70">
+              Join a server on Discord to see it here
+            </p>
+          </div>
         )}
 
+        {/* Continue button - uses default Button styling */}
         <Button
           onClick={onSuccess}
-          className="w-full bg-indigo-600 hover:bg-indigo-700"
+          className="w-full"
           disabled={guilds.some(g => g.loading)}
         >
           {guilds.some(g => g.loading) ? 'Syncing...' : 'Continue'}
