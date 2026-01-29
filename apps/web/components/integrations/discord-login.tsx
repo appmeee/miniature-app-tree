@@ -600,33 +600,55 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     fetchSubscription();
   }, [state.status, guildLimit.loaded]);
 
+  // Track loading and error state for manageOnly mode
+  const [manageOnlyLoading, setManageOnlyLoading] = useState(manageOnly);
+  const [manageOnlyError, setManageOnlyError] = useState<string | null>(null);
+
   // Fetch guilds on mount when in manageOnly mode
+  const fetchGuildsForManage = useCallback(async () => {
+    setManageOnlyLoading(true);
+    setManageOnlyError(null);
+    try {
+      console.log('[Discord Login] ManageOnly mode - fetching guilds from API...');
+      const response = await fetch('/api/integrations/discord/guilds');
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch servers');
+      }
+
+      // Check for API-level errors (e.g., bridge timeout)
+      if (data.error) {
+        console.warn('[Discord Login] API returned error:', data.error);
+        setManageOnlyError(data.error);
+      }
+
+      if (data.guilds && Array.isArray(data.guilds)) {
+        const mappedGuilds = data.guilds.map((g: { id: string; name: string; syncEnabled?: boolean; bridged?: boolean }) => ({
+          id: g.id,
+          name: g.name,
+          bridged: g.syncEnabled ?? g.bridged ?? false,
+        }));
+        console.log(`[Discord Login] Found ${mappedGuilds.length} guilds`);
+        setGuilds(mappedGuilds);
+
+        // If no guilds but also no error, the bridge might not have returned them
+        if (mappedGuilds.length === 0 && !data.error) {
+          setManageOnlyError('No servers found. Try clicking Refresh to reload from Discord.');
+        }
+      }
+    } catch (err) {
+      console.warn('[Discord Login] Failed to fetch guilds:', err);
+      setManageOnlyError(err instanceof Error ? err.message : 'Failed to fetch servers');
+    } finally {
+      setManageOnlyLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!manageOnly || guilds.length > 0) return;
-
-    const fetchGuilds = async () => {
-      try {
-        console.log('[Discord Login] ManageOnly mode - fetching guilds from API...');
-        const response = await fetch('/api/integrations/discord/guilds');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.guilds && Array.isArray(data.guilds)) {
-            const mappedGuilds = data.guilds.map((g: { id: string; name: string; syncEnabled?: boolean; bridged?: boolean }) => ({
-              id: g.id,
-              name: g.name,
-              bridged: g.syncEnabled ?? g.bridged ?? false,
-            }));
-            console.log(`[Discord Login] Found ${mappedGuilds.length} guilds`);
-            setGuilds(mappedGuilds);
-          }
-        }
-      } catch (err) {
-        console.warn('[Discord Login] Failed to fetch guilds:', err);
-      }
-    };
-
-    fetchGuilds();
-  }, [manageOnly, guilds.length]);
+    fetchGuildsForManage();
+  }, [manageOnly, guilds.length, fetchGuildsForManage]);
 
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
@@ -847,14 +869,49 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
               Toggle servers to control which messages sync to your inbox
             </p>
           </div>
+        ) : manageOnlyLoading ? (
+          <div className="flex flex-col items-center justify-center py-6 space-y-3">
+            <CuteLoaderIcon className="h-6 w-6 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Loading servers...</p>
+          </div>
+        ) : manageOnlyError ? (
+          <div className="space-y-3">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <CuteAlertIcon className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-xs leading-relaxed">
+                <p className="font-semibold text-amber-800">
+                  Could not load servers
+                </p>
+                <p className="text-amber-700 mt-0.5">
+                  {manageOnlyError}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={fetchGuildsForManage}
+            >
+              <CuteRefreshIcon className="mr-2 h-4 w-4" />
+              Retry
+            </Button>
+          </div>
         ) : (
-          <div className="text-center py-4 space-y-2">
+          <div className="text-center py-4 space-y-3">
             <p className="text-sm text-muted-foreground">
               No Discord servers found
             </p>
             <p className="text-xs text-muted-foreground/70">
               Join a server on Discord to see it here
             </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchGuildsForManage}
+            >
+              <CuteRefreshIcon className="mr-2 h-4 w-4" />
+              Refresh
+            </Button>
           </div>
         )}
 
