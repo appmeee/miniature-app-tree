@@ -355,6 +355,13 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
   // QR code login - uses encrypted Matrix commands (required by bridge)
   const initiateQRLogin = useCallback(async () => {
+    console.log('[Discord QR] initiateQRLogin called', {
+      matrixConnected,
+      loginMethod,
+      extensionInstalled,
+      currentStatus: state.status,
+    });
+
     // Check Matrix connection first
     if (!matrixConnected) {
       setState({
@@ -397,12 +404,14 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
       }
 
       if (qrUrl) {
+        console.log('[Discord QR] Setting state to showing_qr with URL:', qrUrl);
         setState({
           qrUrl,
           status: 'showing_qr',
           error: null,
         });
       } else {
+        console.log('[Discord QR] No QR URL found in response:', response);
         // Check for error messages from bridge
         const responseLower = response.toLowerCase();
         if (responseLower.includes('already logged in')) {
@@ -633,7 +642,16 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   }
 
   // Web: Extension-based flow (primary for web users)
-  if (!isElectron && (loginMethod === 'extension' || extensionInstalled)) {
+  // Only show extension flow if loginMethod is 'extension' - respect user's choice to use QR
+  console.log('[Discord Login] Render decision:', {
+    isElectron,
+    loginMethod,
+    extensionInstalled,
+    status: state.status,
+    qrUrl: state.qrUrl?.substring(0, 50),
+  });
+
+  if (!isElectron && loginMethod === 'extension') {
     return (
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground text-center">
@@ -715,6 +733,11 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   }
 
   // QR code login view
+  console.log('[Discord Login] Rendering QR view:', {
+    qrUrl: state.qrUrl,
+    status: state.status,
+  });
+
   return (
     <div className="space-y-4">
       <div className="text-center space-y-2">
