@@ -35,6 +35,12 @@ interface DiscordGuild {
   loading?: boolean;
 }
 
+interface GuildLimitState {
+  limit: number;       // -1 = unlimited
+  planName: string;
+  loaded: boolean;
+}
+
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
@@ -114,6 +120,11 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     error: null,
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
+  const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
+    limit: 3, // Default to free tier limit
+    planName: 'Free',
+    loaded: false,
+  });
   // Default to extension for web users - QR is only a backup if extension not installed
   const [loginMethod, setLoginMethod] = useState<'browser' | 'qr' | 'extension'>(
     isElectron ? 'browser' : 'extension'
@@ -121,8 +132,22 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string } | null>(null);
 
+  // Compute current bridged count
+  const bridgedCount = guilds.filter(g => g.bridged).length;
+  const isAtLimit = guildLimit.limit !== -1 && bridgedCount >= guildLimit.limit;
+  const isUnlimited = guildLimit.limit === -1;
+
   // Toggle guild bridging - sends bridge/unbridge command to Matrix bridge
   const handleToggleGuild = useCallback(async (guildId: string, shouldBridge: boolean) => {
+    // Check limit before bridging (unbridging is always allowed)
+    if (shouldBridge && guildLimit.limit !== -1) {
+      const currentBridgedCount = guilds.filter(g => g.bridged).length;
+      if (currentBridgedCount >= guildLimit.limit) {
+        console.log(`[Discord Login] At guild limit (${guildLimit.limit}), cannot bridge more`);
+        return; // Don't proceed - UI will show upgrade message
+      }
+    }
+
     // Set loading state for this guild
     setGuilds(prev => prev.map(g =>
       g.id === guildId ? { ...g, loading: true } : g
@@ -148,7 +173,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
         g.id === guildId ? { ...g, loading: false } : g
       ));
     }
-  }, [sendBridgeCommand]);
+  }, [sendBridgeCommand, guilds, guildLimit.limit]);
 
   // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
   useEffect(() => {
@@ -517,6 +542,31 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     }
   }, [loginMethod, state.status, initiateQRLogin]);
 
+  // Fetch subscription info to get guild limit when entering guild selection
+  useEffect(() => {
+    if (state.status !== 'guild_selection' || guildLimit.loaded) return;
+
+    const fetchSubscription = async () => {
+      try {
+        const response = await fetch('/api/billing/subscription');
+        if (response.ok) {
+          const data = await response.json();
+          setGuildLimit({
+            limit: data.discordGuildsAllowed ?? 3,
+            planName: data.plan?.name ?? 'Free',
+            loaded: true,
+          });
+        }
+      } catch (err) {
+        console.warn('[Discord Login] Failed to fetch subscription info:', err);
+        // Keep default limit on error
+        setGuildLimit(prev => ({ ...prev, loaded: true }));
+      }
+    };
+
+    fetchSubscription();
+  }, [state.status, guildLimit.loaded]);
+
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
     return (
@@ -630,54 +680,104 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
         {guilds.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-sm text-muted-foreground text-center">
-              Select which servers to sync with AppMeee:
-            </p>
-            <div className="max-h-64 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
-              {guilds.map((guild) => (
-                <button
-                  key={guild.id}
-                  onClick={() => handleToggleGuild(guild.id, !guild.bridged)}
-                  disabled={guild.loading}
-                  className="w-full flex items-center gap-3 p-3 rounded-lg bg-white border text-sm hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {/* Toggle switch */}
-                  <div className={`
-                    relative w-10 h-6 rounded-full transition-colors
-                    ${guild.bridged ? 'bg-indigo-600' : 'bg-slate-300'}
-                    ${guild.loading ? 'opacity-50' : ''}
-                  `}>
+            {/* Server count and limit indicator */}
+            <div className="flex items-center justify-between px-1">
+              <p className="text-sm text-muted-foreground">
+                Select servers to sync:
+              </p>
+              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                isAtLimit
+                  ? 'bg-amber-100 text-amber-700'
+                  : 'bg-slate-100 text-slate-600'
+              }`}>
+                {isUnlimited
+                  ? `${bridgedCount} synced`
+                  : `${bridgedCount}/${guildLimit.limit} servers`
+                }
+              </span>
+            </div>
+
+            {/* At limit warning */}
+            {isAtLimit && (
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200">
+                <CuteAlertIcon className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="text-xs">
+                  <p className="font-medium text-amber-800">
+                    Server limit reached ({guildLimit.limit} servers on {guildLimit.planName})
+                  </p>
+                  <p className="text-amber-700 mt-0.5">
+                    Remove a server to add another, or{' '}
+                    <a href="/settings/billing" className="underline font-medium hover:text-amber-900">
+                      upgrade your plan
+                    </a>
+                    {' '}for more.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="max-h-56 overflow-y-auto space-y-1 p-2 rounded-lg bg-slate-50 border">
+              {guilds.map((guild) => {
+                // Disable toggle ON if at limit and not already bridged
+                const cannotBridge = isAtLimit && !guild.bridged;
+
+                return (
+                  <button
+                    key={guild.id}
+                    onClick={() => !cannotBridge && handleToggleGuild(guild.id, !guild.bridged)}
+                    disabled={guild.loading || cannotBridge}
+                    className={`
+                      w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-colors
+                      ${cannotBridge
+                        ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                        : 'bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed'
+                      }
+                    `}
+                  >
+                    {/* Toggle switch */}
                     <div className={`
-                      absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform
-                      ${guild.bridged ? 'translate-x-5' : 'translate-x-1'}
+                      relative w-10 h-6 rounded-full transition-colors
+                      ${guild.bridged ? 'bg-indigo-600' : 'bg-slate-300'}
+                      ${guild.loading || cannotBridge ? 'opacity-50' : ''}
                     `}>
-                      {guild.loading && (
-                        <CuteLoaderIcon className="w-4 h-4 animate-spin text-slate-400" />
-                      )}
+                      <div className={`
+                        absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform
+                        ${guild.bridged ? 'translate-x-5' : 'translate-x-1'}
+                      `}>
+                        {guild.loading && (
+                          <CuteLoaderIcon className="w-4 h-4 animate-spin text-slate-400" />
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Guild name */}
-                  <span className="flex-1 text-left truncate font-medium">{guild.name}</span>
+                    {/* Guild name */}
+                    <span className="flex-1 text-left truncate font-medium">{guild.name}</span>
 
-                  {/* Status badge */}
-                  <span className={`
-                    text-xs px-2 py-0.5 rounded-full
-                    ${guild.bridged
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-slate-100 text-slate-500'
-                    }
-                  `}>
-                    {guild.loading
-                      ? (guild.bridged ? 'Removing...' : 'Syncing...')
-                      : (guild.bridged ? 'Synced' : 'Not synced')
-                    }
-                  </span>
-                </button>
-              ))}
+                    {/* Status badge */}
+                    <span className={`
+                      text-xs px-2 py-0.5 rounded-full
+                      ${guild.bridged
+                        ? 'bg-green-100 text-green-700'
+                        : cannotBridge
+                          ? 'bg-amber-100 text-amber-600'
+                          : 'bg-slate-100 text-slate-500'
+                      }
+                    `}>
+                      {guild.loading
+                        ? (guild.bridged ? 'Removing...' : 'Syncing...')
+                        : guild.bridged
+                          ? 'Synced'
+                          : cannotBridge
+                            ? 'Limit reached'
+                            : 'Not synced'
+                      }
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <p className="text-xs text-muted-foreground text-center">
-              Toggle servers on/off to control which messages sync to AppMeee
+              Toggle servers on/off to control which messages sync
             </p>
           </div>
         ) : (
