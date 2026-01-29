@@ -678,9 +678,10 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
   }, [sendBridgeCommand, parseGuildsFromBridge]);
 
   useEffect(() => {
-    if (!manageOnly || guilds.length > 0) return;
+    // Wait for Matrix connection before fetching guilds
+    if (!manageOnly || guilds.length > 0 || !matrixConnected) return;
     fetchGuildsForManage();
-  }, [manageOnly, guilds.length, fetchGuildsForManage]);
+  }, [manageOnly, guilds.length, fetchGuildsForManage, matrixConnected]);
 
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
