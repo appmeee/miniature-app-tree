@@ -623,6 +623,36 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     return guilds;
   }, []);
 
+  // Wait for Discord login to be ready (ping until we get "logged in as")
+  const waitForLogin = useCallback(async (maxAttempts = 5): Promise<boolean> => {
+    for (let i = 0; i < maxAttempts; i++) {
+      try {
+        console.log(`[Discord Login] Checking login status (attempt ${i + 1}/${maxAttempts})...`);
+        const pingResponse = await sendBridgeCommand('discord', 'ping');
+        console.log('[Discord Login] Ping response:', pingResponse);
+
+        const responseLower = pingResponse.toLowerCase();
+        if (responseLower.includes('logged in as') || responseLower.includes('connected as')) {
+          console.log('[Discord Login] Login confirmed!');
+          return true;
+        }
+
+        if (responseLower.includes('not logged in')) {
+          console.log('[Discord Login] Not logged in yet, waiting 2s...');
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          continue;
+        }
+
+        // Unknown response, assume logged in
+        return true;
+      } catch (err) {
+        console.warn('[Discord Login] Ping failed:', err);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    }
+    return false;
+  }, [sendBridgeCommand]);
+
   // Fetch guilds on mount when in manageOnly mode
   // Uses encrypted bridge command (same as handleLoginSuccess) because the API sends unencrypted
   // messages which the bridge can't read in encrypted rooms
@@ -630,6 +660,12 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     setManageOnlyLoading(true);
     setManageOnlyError(null);
     try {
+      // First, wait for Discord login to be ready
+      const isLoggedIn = await waitForLogin();
+      if (!isLoggedIn) {
+        throw new Error('Discord login timed out. Please try again.');
+      }
+
       console.log('[Discord Login] ManageOnly mode - fetching guilds via encrypted bridge command...');
 
       // Use encrypted bridge command directly (same as handleLoginSuccess fallback)
@@ -675,7 +711,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     } finally {
       setManageOnlyLoading(false);
     }
-  }, [sendBridgeCommand, parseGuildsFromBridge]);
+  }, [sendBridgeCommand, parseGuildsFromBridge, waitForLogin]);
 
   useEffect(() => {
     // Wait for Matrix connection before fetching guilds
