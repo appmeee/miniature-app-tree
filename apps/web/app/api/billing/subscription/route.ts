@@ -51,6 +51,8 @@ export async function GET() {
       isBusiness,
       isEnterprise,
       desktop: plan.limits.desktop,
+      // Discord-specific limits for guild selection UI
+      discordGuildsAllowed: plan.limits.discordGuildsAllowed,
     });
   } catch (error) {
     console.error('[API] Error fetching subscription:', error);

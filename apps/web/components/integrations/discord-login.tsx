@@ -28,6 +28,19 @@ interface QRLoginState {
   error: string | null;
 }
 
+interface DiscordGuild {
+  id: string;
+  name: string;
+  bridged: boolean;
+  loading?: boolean;
+}
+
+interface GuildLimitState {
+  limit: number;       // -1 = unlimited
+  planName: string;
+  loaded: boolean;
+}
+
 // Check if we're running in Electron
 const isElectron = typeof window !== 'undefined' && window.electronAPI?.isElectron?.();
 
@@ -63,52 +76,51 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   const { isConnected: matrixConnected } = useMatrixCore();
 
   const handleLoginSuccess = useCallback(async () => {
-    // Auto-bridge all Discord guilds using client-side encrypted commands
-    // Server-side API can't encrypt, so we must use the Matrix SDK here
+    // Fetch guild status from API (which queries Matrix bridge + DB preferences)
     try {
-      console.log('[Discord Login] Fetching guild status via encrypted bridge command...');
-      const guildsResponse = await sendBridgeCommand('discord', 'guilds status');
-      console.log('[Discord Login] Guilds status response:', guildsResponse);
+      console.log('[Discord Login] Fetching guild status from API...');
+      const response = await fetch('/api/integrations/discord/guilds');
 
-      // Parse mautrix-discord "guilds status" response
-      // Format: "* Guild Name (`123456789`) - never bridge messages" or "* Guild Name (`123456789`) - bridge all messages"
-      const guilds: { id: string; name: string; bridged: boolean }[] = [];
-      const lines = guildsResponse.split('\n');
-      for (const line of lines) {
-        const match = line.match(/^\*\s+(.+?)\s+\(`(\d+)`\)\s+-\s+(.+)$/);
-        if (match) {
-          const bridgingStatus = match[3].toLowerCase();
-          guilds.push({
-            name: match[1].trim(),
-            id: match[2],
-            bridged: !bridgingStatus.includes('never'),
-          });
-        }
-      }
+      if (response.ok) {
+        const data = await response.json();
+        console.log('[Discord Login] Guilds from API:', data);
 
-      console.log(`[Discord Login] Found ${guilds.length} guilds`);
-
-      // Bridge unbridged guilds
-      const unbridgedGuilds = guilds.filter(g => !g.bridged);
-      if (unbridgedGuilds.length > 0) {
-        console.log(`[Discord Login] Bridging ${unbridgedGuilds.length} unbridged guilds...`);
-        for (const guild of unbridgedGuilds) {
-          try {
-            console.log(`[Discord Login] Bridging guild: ${guild.name} (${guild.id})`);
-            const bridgeResponse = await sendBridgeCommand('discord', `guilds bridge ${guild.id} --entire`);
-            console.log(`[Discord Login] Bridge response for ${guild.name}:`, bridgeResponse);
-            // Small delay between commands to avoid rate limiting
-            await new Promise(resolve => setTimeout(resolve, 500));
-          } catch (err) {
-            console.warn(`[Discord Login] Failed to bridge guild ${guild.name}:`, err);
-          }
+        if (data.guilds && Array.isArray(data.guilds)) {
+          // Map API response to component state
+          // Use syncEnabled from DB as the "bridged" state for the UI
+          const mappedGuilds = data.guilds.map((g: { id: string; name: string; syncEnabled?: boolean; bridged?: boolean }) => ({
+            id: g.id,
+            name: g.name,
+            bridged: g.syncEnabled ?? g.bridged ?? false,
+          }));
+          console.log(`[Discord Login] Found ${mappedGuilds.length} guilds`);
+          setGuilds(mappedGuilds);
         }
       } else {
-        console.log('[Discord Login] All guilds already bridged');
+        // Fallback to encrypted bridge command if API fails
+        console.warn('[Discord Login] API fetch failed, falling back to bridge command...');
+        const guildsResponse = await sendBridgeCommand('discord', 'guilds status');
+        console.log('[Discord Login] Guilds status response:', guildsResponse);
+
+        const guilds: { id: string; name: string; bridged: boolean }[] = [];
+        const lines = guildsResponse.split('\n');
+        for (const line of lines) {
+          const match = line.match(/^\*\s+(.+?)\s+\(`(\d+)`\)\s+-\s+(.+)$/);
+          if (match) {
+            const bridgingStatus = match[3].toLowerCase();
+            guilds.push({
+              name: match[1].trim(),
+              id: match[2],
+              bridged: !bridgingStatus.includes('never'),
+            });
+          }
+        }
+        console.log(`[Discord Login] Found ${guilds.length} guilds from bridge`);
+        setGuilds(guilds);
       }
     } catch (err) {
-      // Don't block login success on auto-bridge failure
-      console.warn('[Discord Login] Auto-bridge failed (non-blocking):', err);
+      // Don't block login success on guild fetch failure
+      console.warn('[Discord Login] Guild fetch failed (non-blocking):', err);
     }
 
     if (skipGuildSelection) {
@@ -122,12 +134,77 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     status: 'idle',
     error: null,
   });
+  const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
+  const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
+    limit: 3, // Default to free tier limit
+    planName: 'Free',
+    loaded: false,
+  });
   // Default to extension for web users - QR is only a backup if extension not installed
   const [loginMethod, setLoginMethod] = useState<'browser' | 'qr' | 'extension'>(
     isElectron ? 'browser' : 'extension'
   );
   const [extensionInstalled, setExtensionInstalled] = useState<boolean | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<{ token: string } | null>(null);
+
+  // Compute current bridged count
+  const bridgedCount = guilds.filter(g => g.bridged).length;
+  const isAtLimit = guildLimit.limit !== -1 && bridgedCount >= guildLimit.limit;
+  const isUnlimited = guildLimit.limit === -1;
+
+  // Toggle guild sync - calls API which handles both DB persistence and Matrix bridge command
+  const handleToggleGuild = useCallback(async (guildId: string, shouldBridge: boolean) => {
+    const guild = guilds.find(g => g.id === guildId);
+    if (!guild) return;
+
+    // Set loading state for this guild
+    setGuilds(prev => prev.map(g =>
+      g.id === guildId ? { ...g, loading: true } : g
+    ));
+
+    try {
+      console.log(`[Discord Login] ${shouldBridge ? 'Enabling' : 'Disabling'} sync for guild ${guildId}...`);
+
+      // Call API which enforces plan limits server-side and updates DB
+      const response = await fetch('/api/integrations/discord/guilds', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          guildId,
+          syncEnabled: shouldBridge,
+          name: guild.name,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Handle plan limit reached
+        if (response.status === 403 && data.limit) {
+          console.log(`[Discord Login] Plan limit reached: ${data.current}/${data.limit}`);
+          setGuildLimit({
+            limit: data.limit,
+            planName: data.planName || guildLimit.planName,
+            loaded: true,
+          });
+        }
+        throw new Error(data.error || 'Failed to update guild');
+      }
+
+      console.log(`[Discord Login] Guild sync updated successfully:`, data);
+
+      // Update guild state on success
+      setGuilds(prev => prev.map(g =>
+        g.id === guildId ? { ...g, bridged: shouldBridge, loading: false } : g
+      ));
+    } catch (err) {
+      console.error(`[Discord Login] Failed to ${shouldBridge ? 'enable' : 'disable'} sync for guild:`, err);
+      // Clear loading state on error
+      setGuilds(prev => prev.map(g =>
+        g.id === guildId ? { ...g, loading: false } : g
+      ));
+    }
+  }, [guilds, guildLimit.planName]);
 
   // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
   useEffect(() => {
@@ -496,6 +573,31 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
     }
   }, [loginMethod, state.status, initiateQRLogin]);
 
+  // Fetch subscription info to get guild limit when entering guild selection
+  useEffect(() => {
+    if (state.status !== 'guild_selection' || guildLimit.loaded) return;
+
+    const fetchSubscription = async () => {
+      try {
+        const response = await fetch('/api/billing/subscription');
+        if (response.ok) {
+          const data = await response.json();
+          setGuildLimit({
+            limit: data.discordGuildsAllowed ?? 3,
+            planName: data.plan?.name ?? 'Free',
+            loaded: true,
+          });
+        }
+      } catch (err) {
+        console.warn('[Discord Login] Failed to fetch subscription info:', err);
+        // Keep default limit on error
+        setGuildLimit(prev => ({ ...prev, loaded: true }));
+      }
+    };
+
+    fetchSubscription();
+  }, [state.status, guildLimit.loaded]);
+
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
     return (
@@ -590,6 +692,150 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
           </svg>
         </div>
         <p className="font-medium text-green-700">Connected successfully!</p>
+      </div>
+    );
+  }
+
+  // Guild selection UI - shown after successful login
+  if (state.status === 'guild_selection') {
+    return (
+      <div className="space-y-4">
+        {/* Success header */}
+        <div className="flex flex-col items-center space-y-2">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
+            <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <p className="font-semibold text-primary">Discord Connected!</p>
+        </div>
+
+        {guilds.length > 0 ? (
+          <div className="space-y-3">
+            {/* Server count and limit indicator */}
+            <div className="flex items-center justify-between px-1">
+              <p className="text-sm font-medium text-foreground/80">
+                Select servers to sync
+              </p>
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${
+                isAtLimit
+                  ? 'bg-destructive/10 text-destructive'
+                  : 'bg-primary/10 text-primary'
+              }`}>
+                {isUnlimited
+                  ? `${bridgedCount} synced`
+                  : `${bridgedCount}/${guildLimit.limit}`
+                }
+              </span>
+            </div>
+
+            {/* At limit warning */}
+            {isAtLimit && (
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-destructive/5 border border-destructive/20">
+                <CuteAlertIcon className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed">
+                  <p className="font-semibold text-destructive">
+                    Server limit reached
+                  </p>
+                  <p className="text-muted-foreground mt-0.5">
+                    Disable a server to add another, or{' '}
+                    <a href="/settings/billing" className="underline font-semibold text-primary hover:text-primary/80 transition-colors">
+                      upgrade your plan
+                    </a>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Guild list with refined styling */}
+            <div className="max-h-56 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-muted/50 border border-border/50">
+              {guilds.map((guild) => {
+                // Disable toggle ON if at limit and not already bridged
+                const cannotBridge = isAtLimit && !guild.bridged;
+
+                return (
+                  <button
+                    key={guild.id}
+                    onClick={() => !cannotBridge && handleToggleGuild(guild.id, !guild.bridged)}
+                    disabled={guild.loading || cannotBridge}
+                    aria-label={`${guild.bridged ? 'Disable' : 'Enable'} sync for ${guild.name}`}
+                    className={`
+                      w-full flex items-center gap-3 p-3 rounded-lg border text-sm transition-all duration-200
+                      ${cannotBridge
+                        ? 'bg-muted/80 border-border/50 opacity-60 cursor-not-allowed'
+                        : 'bg-background hover:bg-muted/80 hover:border-border active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed'
+                      }
+                    `}
+                  >
+                    {/* Toggle switch - uses primary color when active (matches Switch component) */}
+                    <div
+                      role="switch"
+                      aria-checked={guild.bridged}
+                      className={`
+                        relative w-9 h-5 rounded-full transition-all duration-200 flex-shrink-0 border-2 border-transparent
+                        ${guild.bridged ? 'bg-primary' : 'bg-input'}
+                        ${guild.loading || cannotBridge ? 'opacity-50' : ''}
+                      `}
+                    >
+                      <div className={`
+                        pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg transition-transform duration-200 flex items-center justify-center
+                        ${guild.bridged ? 'translate-x-4' : 'translate-x-0'}
+                      `}>
+                        {guild.loading && (
+                          <CuteLoaderIcon className="w-3 h-3 animate-spin text-muted-foreground" />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Guild name */}
+                    <span className="flex-1 text-left truncate font-medium text-foreground">{guild.name}</span>
+
+                    {/* Status badge */}
+                    <span className={`
+                      text-[11px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 transition-colors
+                      ${guild.bridged
+                        ? 'bg-primary/10 text-primary'
+                        : cannotBridge
+                          ? 'bg-destructive/10 text-destructive'
+                          : 'bg-muted text-muted-foreground'
+                      }
+                    `}>
+                      {guild.loading
+                        ? (guild.bridged ? 'Removing...' : 'Syncing...')
+                        : guild.bridged
+                          ? 'Synced'
+                          : cannotBridge
+                            ? 'Limit'
+                            : 'Off'
+                      }
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              Toggle servers to control which messages sync to your inbox
+            </p>
+          </div>
+        ) : (
+          <div className="text-center py-4 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              No Discord servers found
+            </p>
+            <p className="text-xs text-muted-foreground/70">
+              Join a server on Discord to see it here
+            </p>
+          </div>
+        )}
+
+        {/* Continue button - uses default Button styling */}
+        <Button
+          onClick={onSuccess}
+          className="w-full"
+          disabled={guilds.some(g => g.loading)}
+        >
+          {guilds.some(g => g.loading) ? 'Syncing...' : 'Continue'}
+        </Button>
       </div>
     );
   }
