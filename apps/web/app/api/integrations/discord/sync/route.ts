@@ -1,37 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { DiscordSyncService } from '@/lib/integrations/discord/sync';
-import { getUserLimits } from '@/lib/billing/subscription';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get user's plan limits for Discord
-    const limits = await getUserLimits(session.user.id);
-    const guildLimit = limits.discordGuildsAllowed; // -1 for unlimited
-
     const discordSync = new DiscordSyncService(session.user.id);
 
-    // First, auto-bridge unbridged guilds up to user's plan limit
-    const bridgeResult = await discordSync.autoBridgeGuilds(guildLimit);
-
-    // Then sync messages from all bridged guilds
+    // Sync messages from guilds where user has enabled sync (syncEnabled: true)
+    // Users must explicitly enable guilds via the guild selection UI
     const syncResult = await discordSync.syncMessages();
 
     // NOTE: Removed startRealtimeSync() - serverless functions shouldn't run intervals
+    // NOTE: Removed autoBridgeGuilds() - users must explicitly choose which guilds to sync
 
     return NextResponse.json({
       success: true,
       synced: syncResult.synced,
       errors: syncResult.errors,
       channels: syncResult.channels,
-      bridged: bridgeResult.bridged,
-      skippedBridging: bridgeResult.skipped,
-      guildLimit: guildLimit === -1 ? 'unlimited' : guildLimit,
     });
   } catch (error) {
     console.error('Discord sync error:', error);

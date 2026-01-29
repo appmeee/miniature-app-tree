@@ -889,6 +889,27 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 </div>
               </>
             )}
+
+            {/* Discord: Manage synced servers */}
+            {selectedPlatform.id === 'discord' && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground text-center">
+                    Manage which servers sync to your inbox
+                  </p>
+                  <DiscordLogin
+                    manageOnly
+                    onSuccess={() => {
+                      toast.success('Server sync updated', {
+                        description: 'Your server preferences have been saved.',
+                      });
+                    }}
+                    onError={(err) => setError(err)}
+                  />
+                </div>
+              </>
+            )}
           </div>
         )}
 
