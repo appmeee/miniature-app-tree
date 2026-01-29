@@ -359,26 +359,44 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Matrix not connected' }, { status: 400 });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
-    const bridgeBotId = BRIDGE_BOTS.discord;
+    // Check if guild already has desired state in DB (avoid redundant bridge commands)
+    const existingGuild = await prisma.discordGuild.findUnique({
+      where: {
+        userId_guildId: {
+          userId: session.user.id,
+          guildId,
+        },
+      },
+      select: { syncEnabled: true },
+    });
 
-    // Find bridge room
-    const roomId = await findOrCreateBridgeRoom(homeserver, accessToken, bridgeBotId);
+    const alreadyInDesiredState = existingGuild?.syncEnabled === syncEnabled;
 
-    if (!roomId) {
-      return NextResponse.json({ error: 'Could not connect to Discord bridge' }, { status: 500 });
-    }
+    // Only send bridge command if state is actually changing
+    if (!alreadyInDesiredState) {
+      const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
+      const accessToken = matrixChannel.matrixAccessToken;
+      const bridgeBotId = BRIDGE_BOTS.discord;
 
-    // Send bridge or unbridge command (mautrix-discord format)
-    // Note: "guilds bridge <id> --entire" bridges all messages from the guild
-    const command = syncEnabled ? `guilds bridge ${guildId} --entire` : `guilds unbridge ${guildId}`;
+      // Find bridge room
+      const roomId = await findOrCreateBridgeRoom(homeserver, accessToken, bridgeBotId);
 
-    try {
-      await sendBridgeCommand(homeserver, accessToken, roomId, command);
-    } catch (error) {
-      console.error('[Discord Guilds] Bridge/unbridge error:', error);
-      // Continue anyway - command may have succeeded even if we didn't get a response
+      if (!roomId) {
+        return NextResponse.json({ error: 'Could not connect to Discord bridge' }, { status: 500 });
+      }
+
+      // Send bridge or unbridge command (mautrix-discord format)
+      // Note: "guilds bridge <id> --entire" bridges all messages from the guild
+      const command = syncEnabled ? `guilds bridge ${guildId} --entire` : `guilds unbridge ${guildId}`;
+
+      try {
+        await sendBridgeCommand(homeserver, accessToken, roomId, command);
+      } catch (error) {
+        console.error('[Discord Guilds] Bridge/unbridge error:', error);
+        // Continue anyway - command may have succeeded even if we didn't get a response
+      }
+    } else {
+      console.log(`[Discord Guilds] Guild ${guildId} already in desired state (syncEnabled=${syncEnabled}), skipping bridge command`);
     }
 
     // Update stored preference
@@ -400,7 +418,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ guild, command });
+    return NextResponse.json({ guild, skippedBridge: alreadyInDesiredState });
   } catch (error) {
     console.error('[Discord Guilds] PATCH error:', error);
     return NextResponse.json(
