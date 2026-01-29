@@ -102,7 +102,10 @@ export function useGmailThreads({
   labelsCache,
 }: UseGmailThreadsParams): EmailThread[] {
   return React.useMemo(() => {
-    const gmailMessages = inboxMessages.filter(m => m.platform.toLowerCase() === 'gmail')
+    // Filter for Gmail messages that aren't archived/deleted
+    const gmailMessages = inboxMessages.filter(
+      m => m.platform.toLowerCase() === 'gmail' && !m.isArchived
+    )
     const threadMap = new Map<string, typeof gmailMessages>()
 
     gmailMessages.forEach(m => {
