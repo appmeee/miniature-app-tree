@@ -904,6 +904,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                       toast.success('Server sync updated', {
                         description: 'Your server preferences have been saved.',
                       });
+                      onOpenChange(false);
                     }}
                     onError={(err) => setError(err)}
                   />

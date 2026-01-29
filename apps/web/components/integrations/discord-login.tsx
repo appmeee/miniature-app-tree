@@ -603,6 +603,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
   // Track loading and error state for manageOnly mode
   const [manageOnlyLoading, setManageOnlyLoading] = useState(manageOnly);
   const [manageOnlyError, setManageOnlyError] = useState<string | null>(null);
+  const fetchingGuildsRef = useRef(false); // Prevent multiple simultaneous fetches
 
   // Helper to parse guilds from bridge response (same as handleLoginSuccess)
   const parseGuildsFromBridge = useCallback((response: string) => {
@@ -657,6 +658,13 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
   // Uses encrypted bridge command (same as handleLoginSuccess) because the API sends unencrypted
   // messages which the bridge can't read in encrypted rooms
   const fetchGuildsForManage = useCallback(async () => {
+    // Prevent multiple simultaneous fetches
+    if (fetchingGuildsRef.current) {
+      console.log('[Discord Login] Already fetching guilds, skipping...');
+      return;
+    }
+    fetchingGuildsRef.current = true;
+
     setManageOnlyLoading(true);
     setManageOnlyError(null);
     try {
@@ -710,6 +718,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
       setManageOnlyError(err instanceof Error ? err.message : 'Failed to fetch servers. Check Matrix connection.');
     } finally {
       setManageOnlyLoading(false);
+      fetchingGuildsRef.current = false;
     }
   }, [sendBridgeCommand, parseGuildsFromBridge, waitForLogin]);
 
