@@ -52,11 +52,13 @@ export async function getUserPlanId(userId: string): Promise<PlanId> {
       select: { planId: true },
     });
 
-    const planId = (user?.planId as PlanId) || 'free';
+    // Normalize planId to lowercase (database might have ENTERPRISE, Enterprise, etc.)
+    const rawPlanId = user?.planId?.toLowerCase() || 'free';
+    const planId = rawPlanId as PlanId;
 
     // Validate it's a known plan
     if (!PLANS[planId]) {
-      console.warn(`[Subscription] Unknown planId "${planId}" for user ${userId}, defaulting to free`);
+      console.warn(`[Subscription] Unknown planId "${rawPlanId}" for user ${userId}, defaulting to free`);
       return 'free';
     }
 

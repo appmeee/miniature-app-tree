@@ -276,14 +276,17 @@ export async function GET() {
     const storedGuildMap = new Map(storedGuilds.map(g => [g.guildId, g]));
 
     // Merge bridge info with stored preferences
+    // IMPORTANT: syncEnabled defaults to false for new guilds (user must explicitly enable)
+    // The bridge's 'bridged' state is separate - it shows what Matrix is bridging
+    // Our 'syncEnabled' controls what WE sync to the user's inbox
     const guilds = bridgeGuilds.map(guild => {
       const stored = storedGuildMap.get(guild.id);
       return {
         id: guild.id,
         name: guild.name,
         icon: null, // Bridge doesn't provide icons
-        syncEnabled: stored?.syncEnabled ?? guild.bridged,
-        bridged: guild.bridged,
+        syncEnabled: stored?.syncEnabled ?? false, // Default to false - user must opt-in
+        bridged: guild.bridged, // What Matrix bridge is currently bridging
         lastSyncAt: stored?.lastSyncAt ?? null,
       };
     });
