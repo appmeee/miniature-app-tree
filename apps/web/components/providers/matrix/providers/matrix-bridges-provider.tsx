@@ -16,26 +16,11 @@ import {
   DISCORD_BRIDGE_CAPABILITIES,
   SLACK_BRIDGE_CAPABILITIES,
   IMESSAGE_BRIDGE_CAPABILITIES,
+  LINKEDIN_BRIDGE_CAPABILITIES,
+  GOOGLEMESSAGES_BRIDGE_CAPABILITIES,
+  GOOGLEVOICE_BRIDGE_CAPABILITIES,
 } from '@/lib/integrations/types';
 import { createDebugLogger } from '@/lib/debug';
-
-/**
- * Default capabilities for bridges that don't have specific capabilities defined.
- * These are placeholder bridges (Google Messages, Google Voice, LinkedIn) that
- * may be implemented in the future.
- */
-const DEFAULT_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['oauth'],
-  supportsGroups: false,
-  supportsReactions: false,
-  supportsReadReceipts: false,
-  supportsTyping: false,
-  supportsMedia: false,
-  supportsReplies: false,
-  supportsEditing: false,
-  supportsDeletion: false,
-  supportsContactSync: false,
-};
 
 /**
  * Map of bridge types to their capabilities.
@@ -46,10 +31,9 @@ const BRIDGE_CAPABILITIES: Record<BridgeType, BridgeCapabilities> = {
   discord: DISCORD_BRIDGE_CAPABILITIES,
   slack: SLACK_BRIDGE_CAPABILITIES,
   imessage: IMESSAGE_BRIDGE_CAPABILITIES,
-  // Placeholder bridges - not yet implemented
-  googlemessages: DEFAULT_BRIDGE_CAPABILITIES,
-  googlevoice: DEFAULT_BRIDGE_CAPABILITIES,
-  linkedin: DEFAULT_BRIDGE_CAPABILITIES,
+  googlemessages: GOOGLEMESSAGES_BRIDGE_CAPABILITIES,
+  googlevoice: GOOGLEVOICE_BRIDGE_CAPABILITIES,
+  linkedin: LINKEDIN_BRIDGE_CAPABILITIES,
 };
 
 const log = createDebugLogger('MatrixBridges');
