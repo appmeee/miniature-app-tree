@@ -20,6 +20,8 @@ interface DiscordLoginProps {
   onError: (error: string) => void;
   /** Skip guild selection after login */
   skipGuildSelection?: boolean;
+  /** Show only guild management UI (for already connected users) */
+  manageOnly?: boolean;
 }
 
 interface QRLoginState {
@@ -71,7 +73,7 @@ function retrieveCredentialsSecurely(nonce: string): Promise<{ token?: string; e
   });
 }
 
-export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }: DiscordLoginProps) {
+export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, manageOnly = false }: DiscordLoginProps) {
   const { sendBridgeCommand, setBridgeConnected } = useMatrixBridges();
   const { isConnected: matrixConnected } = useMatrixCore();
 
@@ -131,7 +133,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   }, [skipGuildSelection, onSuccess, sendBridgeCommand]);
   const [state, setState] = useState<QRLoginState>({
     qrUrl: null,
-    status: 'idle',
+    status: manageOnly ? 'guild_selection' : 'idle',
     error: null,
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
@@ -597,6 +599,34 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
     fetchSubscription();
   }, [state.status, guildLimit.loaded]);
+
+  // Fetch guilds on mount when in manageOnly mode
+  useEffect(() => {
+    if (!manageOnly || guilds.length > 0) return;
+
+    const fetchGuilds = async () => {
+      try {
+        console.log('[Discord Login] ManageOnly mode - fetching guilds from API...');
+        const response = await fetch('/api/integrations/discord/guilds');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.guilds && Array.isArray(data.guilds)) {
+            const mappedGuilds = data.guilds.map((g: { id: string; name: string; syncEnabled?: boolean; bridged?: boolean }) => ({
+              id: g.id,
+              name: g.name,
+              bridged: g.syncEnabled ?? g.bridged ?? false,
+            }));
+            console.log(`[Discord Login] Found ${mappedGuilds.length} guilds`);
+            setGuilds(mappedGuilds);
+          }
+        }
+      } catch (err) {
+        console.warn('[Discord Login] Failed to fetch guilds:', err);
+      }
+    };
+
+    fetchGuilds();
+  }, [manageOnly, guilds.length]);
 
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
