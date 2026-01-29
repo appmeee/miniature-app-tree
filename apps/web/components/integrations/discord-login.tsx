@@ -364,12 +364,13 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
     // Check Matrix connection first
     if (!matrixConnected) {
+      const errorMsg = 'Matrix connection required for QR login. Go to Settings → Integrations → Matrix to connect first.';
       setState({
         qrUrl: null,
         status: 'error',
-        error: 'Matrix not connected. Please connect Matrix first.',
+        error: errorMsg,
       });
-      onError('Matrix not connected. Please connect Matrix first.');
+      onError(errorMsg);
       return;
     }
 
@@ -488,11 +489,12 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
   useEffect(() => {
     if (loginMethod === 'browser' && isElectron) {
       // Don't auto-start browser login - let user click the button
-    } else if (loginMethod === 'qr' && extensionInstalled === false) {
-      // Only auto-start QR if we've confirmed no extension (not while detecting)
+    } else if (loginMethod === 'qr' && state.status === 'idle') {
+      // Auto-start QR whenever user switches to QR mode and we're idle
+      // This works whether extension is installed or not - respects user choice
       initiateQRLogin();
     }
-  }, [loginMethod, extensionInstalled, initiateQRLogin]);
+  }, [loginMethod, state.status, initiateQRLogin]);
 
   // Loading state - waiting for Matrix connection
   if (pendingCredentials && !matrixConnected) {
@@ -559,10 +561,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
             </Button>
             <Button
               variant="outline"
-              onClick={() => {
-                setLoginMethod('qr');
-                initiateQRLogin();
-              }}
+              onClick={() => setLoginMethod('qr')}
               className="flex-1"
             >
               <CuteSmartphoneIcon className="mr-2 h-4 w-4" />
@@ -628,10 +627,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
         <div className="text-center">
           <button
-            onClick={() => {
-              setLoginMethod('qr');
-              initiateQRLogin();
-            }}
+            onClick={() => setLoginMethod('qr')}
             className="text-xs text-muted-foreground hover:text-foreground underline"
           >
             Use QR code instead
@@ -719,10 +715,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false }:
 
         <div className="text-center">
           <button
-            onClick={() => {
-              setLoginMethod('qr');
-              initiateQRLogin();
-            }}
+            onClick={() => setLoginMethod('qr')}
             className="text-xs text-muted-foreground hover:text-foreground underline"
           >
             Use QR code instead
