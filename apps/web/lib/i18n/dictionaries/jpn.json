@@ -165,7 +165,7 @@
     },
     "signUp": {
       "title": "アカウントを作成",
-      "subtitle": "AppMeeeを始めましょう",
+      "subtitle": "Web版の早期アクセス。フル機能は近日公開。",
       "newUser": "AppMeeeは初めてですか？アカウントを作成",
       "name": "氏名",
       "email": "メールアドレス",
@@ -999,8 +999,8 @@
       "backToApp": "Back to AppMeee",
       "comingSoon": "Coming Soon",
       "earlyAccess": {
-        "title": "Get Early Access",
-        "description": "Be first to delegate your inbox to AI. Early access for waitlist members.",
+        "title": "デスクトップアプリ待機リスト",
+        "description": "デスクトップアプリのリリース時に通知を受け取る。Webアプリは今すぐ利用可能。",
         "emailPlaceholder": "your@email.com",
         "namePlaceholder": "Your name (optional)",
         "joinButton": "Join Waitlist",

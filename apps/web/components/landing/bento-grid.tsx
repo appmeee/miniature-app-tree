@@ -1,59 +1,139 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { CuteTerminalIcon, CuteClockIcon } from '@/components/icons/cute-icons';
 import {
     CuteLightningIcon,
     CuteEncryptionIcon,
-    CuteMessageIcon
+    CuteMessageIcon,
+    CuteEyeIcon,
+    CuteSuggestIcon,
+    CuteDelegateIcon
 } from '@/components/icons/pricing-icons';
+import {
+    GmailIcon,
+    SlackIcon,
+    DiscordIcon,
+} from '@/components/icons/channel-icons';
 
 const features = [
     {
-        key: 'prioritize',
-        title: 'Ruthless Prioritization',
-        desc: 'The agent learns who matters. VIPs skip the line; noise gets muted.',
+        key: 'identity',
+        title: 'Unified Identity',
+        desc: 'One person across all platforms.',
         icon: CuteLightningIcon,
         colSpan: 'md:col-span-2',
+        gradient: 'from-teal-500/20 to-cyan-600/20',
+        border: 'border-teal-500/20',
+        text: 'text-teal-400',
+        isCuteIcon: true,
+        visual: 'identity'
+    },
+    {
+        key: 'extract',
+        title: 'Commitment Extraction',
+        desc: 'Finds promises you forgot to log.',
+        icon: CuteMessageIcon,
+        colSpan: 'md:col-span-1',
         gradient: 'from-amber-500/20 to-orange-600/20',
         border: 'border-amber-500/20',
         text: 'text-amber-400',
         isCuteIcon: true
     },
     {
-        key: 'encryption',
-        title: 'End-to-End Encrypted',
-        desc: 'Your messages are private. Always.',
-        icon: CuteEncryptionIcon,
-        colSpan: 'md:col-span-1',
-        gradient: 'from-emerald-500/20 to-teal-600/20',
-        border: 'border-emerald-500/20',
-        text: 'text-emerald-400',
-        isCuteIcon: true
-    },
-    {
-        key: 'reply',
-        title: 'Drafts That Sound Like You',
-        desc: 'AI that adapts to your tone, slang, and brevity.',
-        icon: CuteMessageIcon,
+        key: 'control',
+        title: 'Control Spectrum',
+        desc: 'Manual → Semi-Auto → Full-Auto.',
+        icon: CuteSuggestIcon,
         colSpan: 'md:col-span-1',
         gradient: 'from-blue-500/20 to-indigo-600/20',
         border: 'border-blue-500/20',
         text: 'text-blue-400',
-        isCuteIcon: true
+        isCuteIcon: true,
+        visual: 'control'
     },
     {
-        key: 'summary',
-        title: 'Thread Summarization',
-        desc: 'Turn a 200-message Slack thread into 3 bullet points.',
-        icon: CuteTerminalIcon,
+        key: 'safety',
+        title: '5 Safety Layers',
+        desc: 'Validators enforced in code.',
+        icon: CuteEncryptionIcon,
         colSpan: 'md:col-span-2',
-        gradient: 'from-purple-500/20 to-pink-600/20',
-        border: 'border-purple-500/20',
-        text: 'text-purple-400',
-        isCuteIcon: true
+        gradient: 'from-emerald-500/20 to-teal-600/20',
+        border: 'border-emerald-500/20',
+        text: 'text-emerald-400',
+        isCuteIcon: true,
+        visual: 'safety'
     },
 ];
+
+// Mini visual for identity merge
+function IdentityVisual() {
+    return (
+        <div className="flex items-center gap-2 mt-4 p-3 rounded-xl bg-slate-100/50 dark:bg-slate-800/30">
+            <div className="flex -space-x-2">
+                <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                    <GmailIcon size={16} />
+                </div>
+                <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                    <SlackIcon size={16} />
+                </div>
+                <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                    <DiscordIcon size={16} />
+                </div>
+            </div>
+            <span className="text-slate-400 mx-2">→</span>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center text-white text-sm font-bold">
+                JS
+            </div>
+            <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">John Smith</span>
+        </div>
+    );
+}
+
+// Mini visual for control spectrum
+function ControlVisual() {
+    return (
+        <div className="flex items-center gap-1 mt-4">
+            <div className="flex-1 flex items-center gap-1">
+                <div className="p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                    <CuteEyeIcon size={16} />
+                </div>
+                <div className="h-0.5 flex-1 bg-gradient-to-r from-blue-500 via-teal-500 to-amber-500 rounded-full" />
+                <div className="p-1.5 rounded-lg bg-teal-500/10 border border-teal-500/20">
+                    <CuteSuggestIcon size={16} />
+                </div>
+                <div className="h-0.5 flex-1 bg-gradient-to-r from-teal-500 to-amber-500 rounded-full" />
+                <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                    <CuteDelegateIcon size={16} />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Mini visual for safety layers
+function SafetyVisual() {
+    const layers = [
+        { name: 'Contact Rules', color: 'bg-purple-500' },
+        { name: '85% Confidence', color: 'bg-blue-500' },
+        { name: 'Hours', color: 'bg-teal-500' },
+        { name: 'Rate Limits', color: 'bg-amber-500' },
+        { name: 'PII Filter', color: 'bg-red-500' },
+    ];
+
+    return (
+        <div className="flex flex-wrap gap-2 mt-4">
+            {layers.map((layer, i) => (
+                <div
+                    key={layer.name}
+                    className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-100/50 dark:bg-slate-800/30 text-[10px] font-medium text-slate-600 dark:text-slate-400"
+                >
+                    <div className={`w-2 h-2 rounded-full ${layer.color}`} />
+                    {layer.name}
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export function StarLightBento() {
     return (
@@ -67,25 +147,14 @@ export function StarLightBento() {
             <div className="max-w-6xl mx-auto relative z-10">
 
                 {/* Section Header */}
-                <div className="mb-16 text-center">
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-4 shadow-sm"
-                    >
-                        <CuteClockIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Time Reclaimed: 3h/day</span>
-                    </motion.div>
-
+                <div className="mb-12 text-center">
                     <motion.h2
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
-                        transition={{ delay: 0.1 }}
-                        className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-6"
+                        className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white"
                     >
-                        Capabilities that feel like <span className="text-teal-600 dark:text-teal-400 font-serif italic">magic</span>
+                        How it works
                     </motion.h2>
                 </div>
 
@@ -106,10 +175,10 @@ export function StarLightBento() {
                 ${feature.colSpan}
               `}
                         >
-                            {/* Hove Gradient */}
+                            {/* Hover Gradient */}
                             <div className={`absolute inset-0 bg-gradient-to-br ${feature.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
 
-                            <div className="relative z-10 h-full flex flex-col justify-between">
+                            <div className="relative z-10 h-full flex flex-col">
                                 <div className={`w-12 h-12 rounded-2xl bg-white dark:bg-slate-950/50 border border-slate-100 dark:border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
                                     {feature.isCuteIcon ? (
                                         <feature.icon size={32} animated />
@@ -118,10 +187,15 @@ export function StarLightBento() {
                                     )}
                                 </div>
 
-                                <div>
+                                <div className="flex-1">
                                     <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{feature.title}</h3>
                                     <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-light">{feature.desc}</p>
                                 </div>
+
+                                {/* Visual elements */}
+                                {feature.visual === 'identity' && <IdentityVisual />}
+                                {feature.visual === 'control' && <ControlVisual />}
+                                {feature.visual === 'safety' && <SafetyVisual />}
                             </div>
                         </motion.div>
                     ))}
@@ -136,10 +210,10 @@ export function StarLightBento() {
                     >
                         <div className="bg-white dark:bg-slate-950 rounded-[22px] p-8 flex flex-col md:flex-row items-center justify-around gap-8 text-center h-full">
                             {[
-                                { value: 'Real Time', label: 'Sync' },
+                                { value: '11', label: 'Platforms' },
+                                { value: '5', label: 'Safety Layers' },
+                                { value: '85%', label: 'Default Confidence' },
                                 { value: 'Zero', label: 'Data Sold' },
-                                { value: 'Agentic', label: 'AI Native' },
-                                { value: 'ZDR', label: 'Data Policy' },
                             ].map((stat) => (
                                 <div key={stat.label}>
                                     <div className="text-3xl md:text-5xl font-bold text-slate-900 dark:text-white mb-2 tracking-tight">{stat.value}</div>

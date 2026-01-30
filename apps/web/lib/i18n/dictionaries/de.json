@@ -164,8 +164,8 @@
       "passkeyLoading": "Authentifizierung..."
     },
     "signUp": {
-      "title": "Holen Sie sich Ihren KI-Assistenten",
-      "subtitle": "Delegieren Sie Ihren Posteingang. Holen Sie sich Ihre Zeit zurück.",
+      "title": "Konto erstellen",
+      "subtitle": "Früher Web-Zugang. Volle Funktionen kommen bald.",
       "newUser": "Neu bei AppMeee? Erstellen Sie ein Konto",
       "name": "Vollständiger Name",
       "namePlaceholder": "Max Mustermann",
@@ -998,8 +998,8 @@
       "backToApp": "Zurück zu AppMeee",
       "comingSoon": "Demnächst verfügbar",
       "earlyAccess": {
-        "title": "Frühen Zugang erhalten",
-        "description": "Seien Sie der Erste, der seinen Posteingang an KI delegiert. Früher Zugang für Wartelisten-Mitglieder.",
+        "title": "Desktop-App Warteliste",
+        "description": "Benachrichtigung erhalten, wenn die Desktop-App startet. Web-App jetzt verfügbar.",
         "emailPlaceholder": "ihre@email.com",
         "namePlaceholder": "Ihr Name (optional)",
         "joinButton": "Warteliste beitreten",

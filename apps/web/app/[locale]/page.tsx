@@ -18,9 +18,11 @@ import { useTranslation } from '@/lib/i18n';
 
 // New Starlight Components
 import { StarLightHero } from '@/components/landing/hero-section';
-import { StarLightBento } from '@/components/landing/bento-grid';
 import { AnimatedInboxDemo } from '@/components/landing/animated-inbox-demo';
 import { StarLightTrust } from '@/components/landing/trust-section';
+import { ProblemSection } from '@/components/landing/problem-section';
+import { PositioningSection } from '@/components/landing/positioning-section';
+import { StarLightBento } from '@/components/landing/bento-grid';
 
 // Platforms for desktop landing page
 const platforms = [
@@ -118,9 +120,11 @@ function WebLandingPage() {
 
       <main>
         <StarLightHero />
+        <ProblemSection />
+        <PositioningSection />
         <StarLightBento />
         {/* Animated Demo Section */}
-        <section className="py-24 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden">
+        <section id="how-it-works" className="py-24 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden scroll-mt-16">
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
             <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-[100px]" />
