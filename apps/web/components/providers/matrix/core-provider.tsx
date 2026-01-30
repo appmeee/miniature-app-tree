@@ -1357,6 +1357,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         securitySetupError,
         hasExistingBackup,
         hasServerBackup,
+        allowForceReset,
         setSecuritySetupPhase,
         createSecretStorageWithPassphrase,
         createSecretStorageWithGeneratedKey,

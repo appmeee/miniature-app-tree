@@ -8,6 +8,7 @@ export function SecuritySetupWrapper() {
     securitySetupPhase,
     securitySetupError,
     hasExistingBackup,
+    allowForceReset,
     setSecuritySetupPhase,
     createSecretStorageWithPassphrase,
     createSecretStorageWithGeneratedKey,
@@ -29,6 +30,7 @@ export function SecuritySetupWrapper() {
       onSkip={skipSecuritySetup}
       onComplete={completeSecuritySetup}
       isExistingBackup={hasExistingBackup}
+      allowForceReset={allowForceReset}
       error={securitySetupError}
     />
   )
