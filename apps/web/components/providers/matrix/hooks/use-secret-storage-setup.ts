@@ -242,6 +242,24 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     log.log(' Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
     log.log(' Active backup version we trust:', activeVersion);
 
+    // CRITICAL FIX: Verify master key actually exists on server
+    // The SDK's secretStorage.hasKey() can return true from stale cache even when server is empty
+    let masterKeyActuallyExists = false;
+    try {
+      const masterKeyId = await crypto.getCrossSigningKeyId('master');
+      masterKeyActuallyExists = !!masterKeyId;
+      log.log(` Master key exists on server: ${masterKeyActuallyExists} (${masterKeyId || 'none'})`);
+    } catch (keyCheckErr) {
+      log.log(' Master key check failed (likely no keys):', (keyCheckErr as Error)?.message);
+      masterKeyActuallyExists = false;
+    }
+
+    // Only trust hasSecretStorage if master key actually exists on server
+    const actuallyHasSecretStorage = hasSecretStorage && masterKeyActuallyExists;
+    if (hasSecretStorage && !masterKeyActuallyExists) {
+      log.log(' SDK reports secret storage but no master key on server - treating as no secret storage');
+    }
+
     // Check for server backup if no local backup (cross-platform sync)
     let serverBackupExists = false;
     if (!cachedRecoveryKey) {
@@ -252,12 +270,12 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       }
     }
 
-    if (!hasSecretStorage && !currentKeyBackup && !serverBackupExists) {
+    if (!actuallyHasSecretStorage && !currentKeyBackup && !serverBackupExists) {
       log.log(' No security setup found, prompting user...');
       return { phase: 'choose_method', hasExistingBackup: false };
     }
 
-    if ((hasSecretStorage || currentKeyBackup || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
+    if ((actuallyHasSecretStorage || currentKeyBackup || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
       log.log(' Existing backup found but no cached key - showing options...');
       return { phase: 'choose_method', hasExistingBackup: true };
     }

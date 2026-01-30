@@ -1,0 +1,357 @@
+# AppMeee Claude Memory Bank
+
+## Infrastructure Access
+
+### VPS Server
+- **IP:** 65.21.59.87
+- **Access:** `ssh root@65.21.59.87`
+- **Always run `docker ps` first** to check running containers
+
+### Docker Containers (Common Names)
+```
+synapse              - Matrix Synapse homeserver
+appmee-synapse-db    - PostgreSQL database for Synapse
+mautrix-whatsapp     - WhatsApp bridge
+mautrix-discord      - Discord bridge
+mautrix-slack        - Slack bridge
+mautrix-signal       - Signal bridge
+mautrix-gmessages    - Google Messages bridge
+mautrix-gvoice       - Google Voice bridge
+mautrix-linkedin     - LinkedIn bridge
+mautrix-telegram     - Telegram bridge
+caddy                - Reverse proxy
+appmeee-livekit      - Voice/video server
+appmeee-janus        - WebRTC server
+```
+
+---
+
+## Matrix/Synapse Database Commands
+
+### Database Credentials
+- **Container:** `appmee-synapse-db`
+- **User:** `appmee-synapse`
+- **Password:** `aSJzrbu0jnd9HG6S`
+- **Database:** `appmeee-synapse`
+
+### Quick Database Access
+```bash
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"YOUR_SQL_HERE\""
+```
+
+### Check All Crypto Tables for a User
+```bash
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"
+SELECT 'cross_signing_keys' as what, COUNT(*)::text as cnt, string_agg(keytype, ', ') as detail FROM e2e_cross_signing_keys WHERE user_id = '@USER_ID:appmeee.com'
+UNION ALL
+SELECT 'account_data', COUNT(*)::text, string_agg(account_data_type, ', ') FROM account_data WHERE user_id = '@USER_ID:appmeee.com'
+UNION ALL
+SELECT 'key_backup_versions', COUNT(*)::text, NULL FROM e2e_room_keys_versions WHERE user_id = '@USER_ID:appmeee.com'
+UNION ALL
+SELECT 'room_keys', COUNT(*)::text, NULL FROM e2e_room_keys WHERE user_id = '@USER_ID:appmeee.com';
+\""
+```
+
+### Nuclear Delete All Crypto Data for a User
+```bash
+# Delete cross-signing keys
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"DELETE FROM e2e_cross_signing_keys WHERE user_id = '@USER_ID:appmeee.com';\""
+
+# Delete account data (secret storage, cross-signing refs)
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"DELETE FROM account_data WHERE user_id = '@USER_ID:appmeee.com';\""
+
+# Delete key backup versions
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"DELETE FROM e2e_room_keys_versions WHERE user_id = '@USER_ID:appmeee.com';\""
+
+# Delete room keys
+ssh root@65.21.59.87 "docker exec appmee-synapse-db psql -U appmee-synapse -d appmeee-synapse -c \"DELETE FROM e2e_room_keys WHERE user_id = '@USER_ID:appmeee.com';\""
+```
+
+### Important Tables
+| Table | Purpose |
+|-------|---------|
+| `e2e_cross_signing_keys` | Cross-signing public keys (master, self_signing, user_signing) |
+| `account_data` | Secret storage, cross-signing refs (m.cross_signing.*, m.secret_storage.*) |
+| `e2e_room_keys_versions` | Key backup metadata |
+| `e2e_room_keys` | Actual encrypted room keys in backup |
+
+---
+
+## Browser Storage Debugging
+
+### Clear Everything (Run in Console)
+```javascript
+// Delete Matrix localStorage keys
+Object.keys(localStorage).filter(k => k.includes('matrix') || k.includes('device')).forEach(k => localStorage.removeItem(k));
+
+// Delete IndexedDB (may be blocked if SDK has locks)
+const dbs = await indexedDB.databases();
+for (const db of dbs) {
+  await new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(db.name);
+    req.onsuccess = () => { console.log('✓ Deleted:', db.name); resolve(); };
+    req.onerror = (e) => { console.log('✗ Failed:', db.name, e); resolve(); };
+    req.onblocked = () => { console.log('⚠ Blocked:', db.name, '- close other tabs!'); resolve(); };
+  });
+}
+
+console.log('DONE - close tab and reopen');
+```
+
+### If IndexedDB Delete is Blocked
+The Matrix SDK holds locks on IndexedDB. Must either:
+1. Close ALL tabs for the site
+2. Use Chrome DevTools → Application → Storage → Clear site data
+3. Go to `chrome://settings/content/all?searchSubpage=appmeee` and delete there
+
+### Check What's in Storage
+```javascript
+// IndexedDB databases
+const dbs = await indexedDB.databases();
+console.log('IndexedDB:', dbs);
+
+// Matrix-related localStorage
+const matrixKeys = Object.keys(localStorage).filter(k => k.includes('matrix') || k.includes('device'));
+console.log('localStorage:', matrixKeys);
+matrixKeys.forEach(k => console.log(k, '=', localStorage.getItem(k)));
+```
+
+### Check Supabase Recovery Key
+```javascript
+const result = await fetch('/api/user/recovery-key').then(r => r.json());
+console.log('Supabase recovery key:', result);
+// Should show { exists: false } if clean
+```
+
+---
+
+## Known Issues & Solutions
+
+### Issue: "Encryption keys already exist" when server is clean
+**Cause:** Matrix SDK incorrectly reports `privateKeysInSecretStorage: true` from stale IndexedDB cache.
+
+**Solution:**
+1. Clear IndexedDB completely
+2. Delete device ID from localStorage
+3. Fixed in commit `ccf2d4b` - code now verifies server keys via `getCrossSigningKeyId('master')` before trusting SDK cache
+
+### Issue: "An object failed to be decrypted while unpickling"
+**Cause:** Old device ID in localStorage points to corrupted/deleted crypto store in IndexedDB.
+
+**Solution:** Delete device ID from localStorage so a new device is created:
+```javascript
+Object.keys(localStorage).filter(k => k.includes('matrix_device')).forEach(k => localStorage.removeItem(k));
+```
+
+### Issue: "Device signing failed - signature not visible on server"
+**Cause:** Cross-signing keys weren't properly created or UIA auth failed.
+
+**Check:**
+1. Verify cross-signing keys exist: Check `e2e_cross_signing_keys` table
+2. Verify account_data has cross-signing refs
+3. Check console for UIA auth errors
+
+### Issue: "bad MAC" error when restoring with recovery key
+**Cause:** Recovery key doesn't match what was used to encrypt secret storage.
+
+**Solutions:**
+1. Try the actual recovery key (not passphrase)
+2. If keys are corrupted, nuke server data and start fresh
+3. Check if there are duplicate cross-signing keys (should be exactly 3: master, self_signing, user_signing)
+
+### Issue: Duplicate cross-signing keys
+**Check:**
+```sql
+SELECT keytype, COUNT(*) FROM e2e_cross_signing_keys WHERE user_id = '@USER:appmeee.com' GROUP BY keytype;
+```
+**Should show:** 3 rows, 1 each for master/self_signing/user_signing
+
+**Fix:** Delete duplicates, keeping only the latest (highest stream_id):
+```sql
+DELETE FROM e2e_cross_signing_keys WHERE stream_id NOT IN (
+  SELECT MAX(stream_id) FROM e2e_cross_signing_keys
+  WHERE user_id = '@USER:appmeee.com' GROUP BY keytype
+) AND user_id = '@USER:appmeee.com';
+```
+
+---
+
+## Matrix SDK Gotchas
+
+### SDK Caching Issues
+- `getCrossSigningStatus()` can return stale data from IndexedDB
+- Always verify with `getCrossSigningKeyId('master')` for server truth
+- `privateKeysInSecretStorage: true` can be wrong if server was manually cleared
+
+### bootstrapCrossSigning Behavior
+- `setupNewCrossSigning: false` should only LOAD existing keys
+- But it can still create `m.cross_signing.master` entries in account_data even when loading fails
+- Always verify server state after bootstrap calls
+
+### Device ID Persistence
+- Stored in localStorage as `matrix_device_PLATFORM_@user:server`
+- Reusing old device ID with cleared crypto store = unpickling errors
+- Delete device ID to force new device creation
+
+### Cross-Signed-TOFU Trust Model
+Bridges use `trust: cross-signed-tofu` which means:
+- First-Use trust is PERMANENT
+- If device is untrusted on first message, keys are never shared
+- Device MUST be cross-signed before first encrypted message
+
+---
+
+## Useful SQL Queries
+
+### List all account_data types for a user
+```sql
+SELECT account_data_type, LENGTH(content::text) as size
+FROM account_data
+WHERE user_id = '@USER:appmeee.com'
+ORDER BY account_data_type;
+```
+
+### Check cross-signing key details
+```sql
+SELECT keytype, stream_id, LEFT(keydata::text, 100) as keydata_preview
+FROM e2e_cross_signing_keys
+WHERE user_id = '@USER:appmeee.com'
+ORDER BY keytype, stream_id;
+```
+
+### Count devices for a user
+```sql
+SELECT COUNT(*) as device_count FROM devices WHERE user_id = '@USER:appmeee.com';
+```
+
+### List user's devices
+```sql
+SELECT device_id, display_name, last_seen, ip FROM devices WHERE user_id = '@USER:appmeee.com';
+```
+
+---
+
+## Commit References
+
+| Commit | Issue Fixed |
+|--------|-------------|
+| `8658367` | Removed `clearAllRecoveryKeys()` from `disconnect()` that was clearing localStorage on every disconnect |
+| `ccf2d4b` | Added server-side verification before trusting SDK's `privateKeysInSecretStorage` report |
+
+---
+
+## File Locations (Matrix Crypto)
+
+| File | Purpose |
+|------|---------|
+| `apps/web/components/providers/matrix/core-provider.tsx` | Main Matrix provider, gatekeeper logic |
+| `apps/web/components/providers/matrix/hooks/use-crypto-init.ts` | Crypto initialization, bootstrap logic |
+| `apps/web/components/providers/matrix/hooks/use-secret-storage-setup.ts` | Secret storage detection and setup |
+| `apps/web/components/providers/matrix/helpers/crypto-helpers.ts` | Cross-signing, device verification helpers |
+| `apps/web/components/providers/matrix/utils/storage.ts` | localStorage/cache utilities |
+| `apps/web/app/api/user/recovery-key/route.ts` | Supabase recovery key API |
+
+---
+
+## Debugging Procedures & Lessons Learned
+
+### When Matrix Encryption is Broken - Follow This Order
+
+1. **Check server state FIRST** (source of truth)
+   ```bash
+   # Run the "Check All Crypto Tables" query above
+   ```
+
+2. **Check Supabase recovery key** (separate from Matrix server)
+   ```javascript
+   await fetch('/api/user/recovery-key').then(r => r.json())
+   ```
+
+3. **Check browser storage** (can have stale cache)
+   - IndexedDB databases
+   - localStorage device IDs
+
+4. **Clear in this order:**
+   - Server data (if corrupted)
+   - Supabase record (if exists and not needed)
+   - Browser IndexedDB
+   - Browser localStorage (especially device IDs)
+   - CLOSE TAB (releases SDK locks)
+   - Open fresh tab
+
+### Common Debugging Mistakes I Made
+
+#### Mistake: Running psql in wrong container
+- **Wrong:** `docker exec synapse psql ...` (synapse container doesn't have psql)
+- **Right:** `docker exec appmee-synapse-db psql ...` (database container has psql)
+
+#### Mistake: Assuming "Clear site data" actually cleared everything
+- Chrome's "Clear site data" button can fail silently if SDK holds locks
+- **Always verify** with `indexedDB.databases()` after clearing
+- If databases still exist, close ALL tabs for that domain first
+
+#### Mistake: Forgetting to delete device ID from localStorage
+- Clearing IndexedDB alone is not enough
+- Old device ID + cleared crypto store = "unpickling" errors
+- Must delete `matrix_device_*` keys from localStorage too
+
+#### Mistake: Trusting SDK's getCrossSigningStatus()
+- SDK can report `privateKeysInSecretStorage: true` when server is empty
+- **Always verify** with `getCrossSigningKeyId('master')` which actually hits server
+- SDK caches aggressively in IndexedDB
+
+#### Mistake: Deleting only some server tables
+- `e2e_cross_signing_keys` - obvious, deleted first
+- `account_data` - EASY TO MISS! Contains `m.cross_signing.master` refs
+- Even after deleting cross_signing_keys, account_data can cause issues
+
+#### Mistake: Not checking if data got recreated
+- After fixing and reloading, something can re-create bad data
+- **Always re-check server** after user logs in to see if broken state returned
+
+### Debugging Checklist
+
+When user reports encryption issues:
+
+- [ ] Get the exact error message from console
+- [ ] Check server crypto tables (run the query)
+- [ ] Check Supabase recovery key exists
+- [ ] Ask user to check IndexedDB in console
+- [ ] Ask user to check localStorage for device IDs
+- [ ] If server has data but client can't use it → recovery key issue
+- [ ] If server is empty but client thinks data exists → stale cache issue
+- [ ] If "unpickling" error → device ID mismatch, delete localStorage
+- [ ] If "bad MAC" → wrong recovery key or corrupted keys
+- [ ] After ANY fix, verify server state again
+
+### When to Nuke Everything
+
+If debugging for >15 minutes and it's clearly corrupted state:
+
+1. Delete all 4 server tables for the user
+2. Delete Supabase recovery key record
+3. Clear all browser storage
+4. Delete device IDs from localStorage
+5. Close tab, open fresh
+6. User creates fresh encryption from scratch
+
+This loses old encrypted messages but gets to a clean state fast.
+
+---
+
+## Production vs Local Debugging
+
+### If user is on appmeee.com (production)
+- Fixes require git push → Vercel auto-deploy (~1-2 min)
+- Can't hot-reload code changes
+- Must wait for deployment before testing fix
+
+### If user is on localhost
+- Fixes require restarting dev server (`pnpm dev`)
+- Can hot-reload most changes
+- Faster iteration
+
+### How to tell which environment
+- Check URL in screenshots
+- `appmeee.com` or `www.appmeee.com` = production
+- `localhost:3000` or `local.appmeee.com:3000` = local dev
