@@ -38,7 +38,7 @@ import type {
   SecuritySetupPhase,
 } from './types';
 import { verifyAndSignDevice, waitForSelfSigningKeyCache } from './helpers/crypto-helpers';
-import { cacheRecoveryKey, getCachedRecoveryKey } from './utils/storage';
+import { cacheRecoveryKey, getCachedRecoveryKey, clearAllCrossSigningCaches, clearAllRecoveryKeys } from './utils/storage';
 import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
 
@@ -320,10 +320,21 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         },
       });
 
-      // Start the client
+      // Start the client with optimized sync filter
       await matrixClient.startClient({
-        initialSyncLimit: 20,
+        initialSyncLimit: 5,  // Reduced from 20
         lazyLoadMembers: true,
+        filter: {
+          room: {
+            state: {
+              types: ['m.room.name', 'm.room.avatar', 'm.room.encryption', 'm.room.member'],
+              lazy_load_members: true,
+            },
+            timeline: { limit: 1 },  // Just latest message initially
+            ephemeral: { types: [] },  // No typing/receipts on initial sync
+          },
+          presence: { types: [] },  // No presence on initial sync
+        },
       });
 
       setClient(matrixClient);
@@ -584,6 +595,9 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       client.stopClient();
       client.removeAllListeners();
     }
+    // Clear all caches on disconnect (user is logging out)
+    clearAllCrossSigningCaches();
+    clearAllRecoveryKeys();
     setClient(null);
     setIsConnected(false);
     setUserId(null);

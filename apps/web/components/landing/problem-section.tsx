@@ -14,7 +14,7 @@ export function ProblemSection() {
                     className="text-center mb-12"
                 >
                     <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">
-                        Same person. <span className="text-red-500">Three apps.</span>
+                        Same person. <span className="text-red-500">Five apps.</span>
                     </h2>
                 </motion.div>
 
@@ -23,12 +23,14 @@ export function ProblemSection() {
                     initial={{ opacity: 0, scale: 0.95 }}
                     whileInView={{ opacity: 1, scale: 1 }}
                     viewport={{ once: true }}
-                    className="grid grid-cols-1 md:grid-cols-3 gap-4"
+                    className="grid grid-cols-2 md:grid-cols-5 gap-3"
                 >
                     {[
-                        { platform: 'Slack', handle: '@john.smith', context: '"Project update?"', color: 'border-purple-500/30 bg-purple-500/5' },
-                        { platform: 'Gmail', handle: 'john@company.com', context: '"Report by Friday"', color: 'border-red-500/30 bg-red-500/5' },
-                        { platform: 'WhatsApp', handle: 'John S.', context: '"Quick question..."', color: 'border-green-500/30 bg-green-500/5' },
+                        { platform: 'Slack', handle: '@alex.chen', context: '"Project update?"', color: 'border-purple-500/30 bg-purple-500/5' },
+                        { platform: 'Gmail', handle: 'alex@company.com', context: '"Report by Friday"', color: 'border-red-500/30 bg-red-500/5' },
+                        { platform: 'Discord', handle: 'alex_chen', context: '"Meeting notes?"', color: 'border-indigo-500/30 bg-indigo-500/5' },
+                        { platform: 'WhatsApp', handle: 'Alex C.', context: '"Quick question..."', color: 'border-green-500/30 bg-green-500/5' },
+                        { platform: 'iMessage', handle: 'Alex Chen', context: '"Running late"', color: 'border-blue-500/30 bg-blue-500/5' },
                     ].map((item, i) => (
                         <motion.div
                             key={item.platform}
