@@ -26,6 +26,30 @@ appmeee-janus        - WebRTC server
 
 ---
 
+## Recovery Key Storage (Prisma/PostgreSQL)
+
+The "server backup" for cross-platform passphrase recovery is stored in the main PostgreSQL database, NOT Supabase.
+
+### API Endpoint
+- **Endpoint:** `/api/user/recovery-key`
+- **Table:** `UserRecoveryKey` in Prisma schema
+- **File:** `apps/web/app/api/user/recovery-key/route.ts`
+
+### Quick Check/Delete Recovery Key
+```bash
+# Check if recovery key exists for a user (via API - requires auth)
+# Or directly in database:
+psql -U postgres -d appmeee -c "SELECT id, \"userId\", \"matrixUserId\", \"createdAt\" FROM \"UserRecoveryKey\";"
+
+# Delete recovery key for a user
+psql -U postgres -d appmeee -c "DELETE FROM \"UserRecoveryKey\" WHERE \"matrixUserId\" = '@USER:appmeee.com';"
+```
+
+### What Triggers "Server Backup Found"
+The `checkServerRecoveryKey()` function in `use-secret-storage-setup.ts` calls `GET /api/user/recovery-key` which checks for a `UserRecoveryKey` record. If found, `serverBackupExists = true` and the restore UI appears.
+
+---
+
 ## Matrix/Synapse Database Commands
 
 ### Database Credentials
@@ -135,6 +159,12 @@ console.log('Supabase recovery key:', result);
 2. Delete device ID from localStorage
 3. Fixed in commit `ccf2d4b` - code now verifies server keys via `getCrossSigningKeyId('master')` before trusting SDK cache
 
+### Issue: "We found an existing message backup" when there's no backup
+**Cause:** SDK's `secretStorage.hasKey()` returns true from stale cache, even when server has no actual cross-signing keys.
+
+**Solution:**
+1. Fixed in commit `1c1d9c4` - `use-secret-storage-setup.ts` now verifies master key exists on server via `getCrossSigningKeyId('master')` before setting `hasExistingBackup: true`
+
 ### Issue: "An object failed to be decrypted while unpickling"
 **Cause:** Old device ID in localStorage points to corrupted/deleted crypto store in IndexedDB.
 
@@ -236,7 +266,8 @@ SELECT device_id, display_name, last_seen, ip FROM devices WHERE user_id = '@USE
 | Commit | Issue Fixed |
 |--------|-------------|
 | `8658367` | Removed `clearAllRecoveryKeys()` from `disconnect()` that was clearing localStorage on every disconnect |
-| `ccf2d4b` | Added server-side verification before trusting SDK's `privateKeysInSecretStorage` report |
+| `ccf2d4b` | Added server-side verification in `use-crypto-init.ts` before trusting SDK's `privateKeysInSecretStorage` report |
+| `1c1d9c4` | Added server-side verification in `use-secret-storage-setup.ts` before showing "existing backup" restore UI |
 
 ---
 
