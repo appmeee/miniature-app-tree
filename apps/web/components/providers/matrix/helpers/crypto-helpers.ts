@@ -235,6 +235,7 @@ export async function verifyAndSignDevice(
 
         log.error(' Device signing failed - signature not visible on server');
         log.log(' This may indicate a UIA auth failure or network issue');
+        log.log(' Returning false from verifyAndSignDevice...');
         return false;
       }
     } catch (signErr) {
