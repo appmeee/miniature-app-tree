@@ -38,7 +38,7 @@ import type {
   SecuritySetupPhase,
 } from './types';
 import { verifyAndSignDevice, waitForSelfSigningKeyCache } from './helpers/crypto-helpers';
-import { cacheRecoveryKey, getCachedRecoveryKey, clearAllCrossSigningCaches, clearAllRecoveryKeys } from './utils/storage';
+import { cacheRecoveryKey, getCachedRecoveryKey, clearAllCrossSigningCaches } from './utils/storage';
 import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
 
@@ -597,9 +597,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       client.stopClient();
       client.removeAllListeners();
     }
-    // Clear all caches on disconnect (user is logging out)
+    // Clear cross-signing cache on disconnect (can be rebuilt)
+    // NOTE: Recovery keys are NOT cleared here - they should persist across reconnections
+    // Only clear them on actual logout via signOut() to allow auto-bootstrap on reconnect
     clearAllCrossSigningCaches();
-    clearAllRecoveryKeys();
     setClient(null);
     setIsConnected(false);
     setUserId(null);

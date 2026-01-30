@@ -20,6 +20,8 @@ const log = createDebugLogger('MatrixSecretStorage');
 export interface SecretStorageCheckResult {
   phase: SecuritySetupPhase;
   hasExistingBackup: boolean;
+  /** True when recovery failed with unrecoverable error (bad MAC, import failed) - allows force reset */
+  unrecoverableError?: boolean;
 }
 
 export interface SecretStorageRefs {
@@ -44,6 +46,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
 
   /**
    * Auto-bootstrap with cached recovery key
+   * @returns { success: true } on success, { success: false, unrecoverableError?: true } on failure
    */
   const autoBootstrapWithCachedKey = useCallback(async (
     client: MatrixClient,
@@ -51,9 +54,9 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     cachedRecoveryKey: string,
     password: string | undefined,
     refs: SecretStorageRefs
-  ): Promise<boolean> => {
+  ): Promise<{ success: boolean; unrecoverableError?: boolean }> => {
     const crypto = client.getCrypto();
-    if (!crypto) return false;
+    if (!crypto) return { success: false };
 
     log.log(' Found cached recovery key, auto-bootstrapping...');
 
@@ -154,8 +157,8 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         if (!keysCached) {
           log.error(' CRITICAL: Self-signing key NOT cached after bootstrapCrossSigning!');
           log.error(' Device cannot be signed - secret storage may not have been unlocked properly');
-          // Return false to indicate auto-bootstrap didn't fully succeed
-          return false;
+          // Return failure to indicate auto-bootstrap didn't fully succeed
+          return { success: false };
         }
 
         log.log(' Cross-signing keys loaded and cached successfully ✓');
@@ -166,9 +169,9 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           log.log(' Device cross-signed successfully after auto-bootstrap ✓');
         } else {
           log.warn(' Device could not be cross-signed after auto-bootstrap');
-          // IMPORTANT: Return false so the caller knows device signing failed
+          // IMPORTANT: Return failure so the caller knows device signing failed
           // This will trigger the security setup UI to give user options
-          return false;
+          return { success: false };
         }
       } catch (crossSignErr) {
         const errMsg = (crossSignErr as Error)?.message || '';
@@ -176,7 +179,8 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
 
         // If cross-signing import fails, the keys in secret storage are likely corrupted
         // or incompatible. Clear the cached recovery key so user can re-setup.
-        if (errMsg.includes('importCrossSigningKeys') || errMsg.includes('failed to import')) {
+        const isImportFailure = errMsg.includes('importCrossSigningKeys') || errMsg.includes('failed to import');
+        if (isImportFailure) {
           log.warn(' Cross-signing keys corrupted - clearing cached recovery key');
           const storageKey = `appmeee_recovery_key_${matrixUserId}`;
           localStorage.removeItem(storageKey);
@@ -187,31 +191,32 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           clearCrossSigningCache(matrixUserId);
         }
 
-        // Return false so caller can show security setup options
-        return false;
+        // Return with unrecoverableError flag if import failed (keys are corrupted)
+        return { success: false, unrecoverableError: isImportFailure };
       }
 
       log.log(' Secret storage and cross-signing bootstrap complete ✓');
-      return true;
+      return { success: true };
     } catch (autoBootstrapErr: unknown) {
       const errMsg = (autoBootstrapErr as Error)?.message || '';
       log.warn(' Auto-bootstrap with cached key failed:', errMsg);
 
-      // Only remove cached key if it's definitely invalid
-      const isInvalidKey = errMsg.toLowerCase().includes('invalid') ||
-                           errMsg.toLowerCase().includes('wrong key') ||
-                           errMsg.toLowerCase().includes('bad mac') ||
-                           errMsg.toLowerCase().includes('decryption failed');
+      // Check if this is an unrecoverable error (key mismatch, corruption)
+      const isUnrecoverableError = errMsg.toLowerCase().includes('invalid') ||
+                                   errMsg.toLowerCase().includes('wrong key') ||
+                                   errMsg.toLowerCase().includes('bad mac') ||
+                                   errMsg.toLowerCase().includes('decryption failed');
 
       const storageKey = `appmeee_recovery_key_${matrixUserId}`;
-      if (isInvalidKey) {
-        log.warn(' Cached key is invalid, removing from storage');
+      if (isUnrecoverableError) {
+        log.warn(' Cached key is invalid/mismatched, removing from storage');
         localStorage.removeItem(storageKey);
       } else {
         log.log(' Keeping cached key - error may be transient');
       }
       refs.pendingRecoveryKeyRef.current = null;
-      return false;
+      // Signal unrecoverable error so caller can enable force reset option
+      return { success: false, unrecoverableError: isUnrecoverableError };
     }
   }, []);
 
@@ -308,20 +313,28 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       log.log(' Cached recovery key exists:', !!cachedRecoveryKey);
 
       // Auto-bootstrap if we have cached recovery key
+      let unrecoverableError = false;
       if (hasSecretStorage && cachedRecoveryKey) {
-        const success = await autoBootstrapWithCachedKey(
+        const bootstrapResult = await autoBootstrapWithCachedKey(
           client,
           matrixUserId,
           cachedRecoveryKey,
           password,
           refs
         );
-        if (success) {
+        if (bootstrapResult.success) {
           return checkKeyBackupStatus(client, hasSecretStorage, cachedRecoveryKey);
+        }
+        // Track if this was an unrecoverable error (bad MAC, import failed)
+        if (bootstrapResult.unrecoverableError) {
+          log.warn(' Auto-bootstrap failed with unrecoverable error - force reset will be available');
+          unrecoverableError = true;
         }
       }
 
-      return checkKeyBackupStatus(client, hasSecretStorage, cachedRecoveryKey);
+      const result = await checkKeyBackupStatus(client, hasSecretStorage, cachedRecoveryKey);
+      // Pass through unrecoverable error flag so caller can enable force reset
+      return { ...result, unrecoverableError };
     } catch (secretStorageErr: unknown) {
       const errMsg = (secretStorageErr as Error)?.message || '';
       log.warn(' Secret storage check failed:', errMsg);
