@@ -164,8 +164,8 @@
       "passkeyLoading": "验证中..."
     },
     "signUp": {
-      "title": "获取您的 AI 助手",
-      "subtitle": "委托您的收件箱，找回您的时间。",
+      "title": "创建账户",
+      "subtitle": "抢先体验网页版。完整功能即将推出。",
       "newUser": "首次使用 AppMeee？创建账户",
       "name": "姓名",
       "namePlaceholder": "张三",
@@ -998,8 +998,8 @@
       "backToApp": "返回 AppMeee",
       "comingSoon": "即将推出",
       "earlyAccess": {
-        "title": "获取早期访问权限",
-        "description": "成为第一批将收件箱委托给 AI 的用户。等待名单成员优先获得早期访问权限。",
+        "title": "桌面应用等待名单",
+        "description": "桌面应用上线时通知您。网页应用现已可用。",
         "emailPlaceholder": "your@email.com",
         "namePlaceholder": "您的姓名（选填）",
         "joinButton": "加入等待名单",

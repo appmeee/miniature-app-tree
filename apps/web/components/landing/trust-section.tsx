@@ -2,34 +2,36 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CuteCheckCircleIcon, CuteGithubIcon } from '@/components/icons/cute-icons';
+import { CuteCheckCircleIcon, CuteArrowRightIcon } from '@/components/icons/cute-icons';
 import { SlackIcon, GmailIcon, DiscordIcon, WhatsAppIcon, IMessageIcon } from '@/components/icons/channel-icons';
 import {
     CuteEyeIcon,
     CuteSuggestIcon,
     CuteDelegateIcon
 } from '@/components/icons/pricing-icons';
+import { WaitlistModal } from './waitlist-modal';
+import { Button } from '@/components/ui/button';
 
 const controlLevels = [
     {
-        level: 'Observe',
-        desc: 'AI reads and flags urgent items. You react.',
+        level: 'Manual',
+        desc: '/ai commands only',
         icon: CuteEyeIcon,
         color: 'text-blue-400',
         bg: 'bg-blue-500/10',
         border: 'border-blue-500/20'
     },
     {
-        level: 'Suggest',
-        desc: 'AI drafts responses for your approval.',
+        level: 'Semi-Auto',
+        desc: 'Approval gates',
         icon: CuteSuggestIcon,
         color: 'text-teal-400',
         bg: 'bg-teal-500/10',
         border: 'border-teal-500/20'
     },
     {
-        level: 'Delegate',
-        desc: 'AI handles routine chats autonomously.',
+        level: 'Full-Auto',
+        desc: 'Confidence thresholds',
         icon: CuteDelegateIcon,
         color: 'text-amber-400',
         bg: 'bg-amber-500/10',
@@ -39,14 +41,12 @@ const controlLevels = [
 
 export function StarLightTrust() {
     const [activeLevel, setActiveLevel] = useState(1);
+    const [isWaitlistOpen, setIsWaitlistOpen] = useState(false);
 
     return (
-        <section className="py-24 px-4 bg-white dark:bg-slate-950 text-slate-900 dark:text-white relative transition-colors duration-300">
-            <div className="max-w-4xl mx-auto text-center mb-16">
-                <h2 className="text-3xl md:text-5xl font-bold mb-6 text-slate-900 dark:text-white">You're Always in Control</h2>
-                <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-                    Trust is earned, not assumed. Dial the AI up or down instantly based on your comfort level.
-                </p>
+        <section id="control-spectrum" className="py-24 px-4 bg-white dark:bg-slate-950 text-slate-900 dark:text-white relative transition-colors duration-300 scroll-mt-16">
+            <div className="max-w-4xl mx-auto text-center mb-12">
+                <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">You control the spectrum.</h2>
             </div>
 
             {/* Interactive Slider */}
@@ -100,32 +100,46 @@ export function StarLightTrust() {
                         animate={{ opacity: 1, y: 0 }}
                         className="text-lg text-slate-700 dark:text-slate-300 font-medium"
                     >
-                        {activeLevel === 0 && "\"Hey, FYI: The server is down (Urgent)\""}
-                        {activeLevel === 1 && "Draft: \"Looking into it now, thanks for pinging...\" [Send?]"}
-                        {activeLevel === 2 && "Auto-replied: \"I'm on it. Check status page for updates.\""}
+                        {activeLevel === 0 && "You: \"/ai draft a reply to Sarah's message\""}
+                        {activeLevel === 1 && "AI proposal: \"Looking into it now...\" [Approve] [Edit] [Reject]"}
+                        {activeLevel === 2 && "Auto-sent (92% confidence): \"I'm on it. Will update by EOD.\""}
                     </motion.p>
                 </div>
             </div>
 
             {/* Footer / CTA Area */}
-            <div className="max-w-4xl mx-auto text-center border-t border-slate-200 dark:border-white/5 pt-20">
-                <h3 className="text-2xl font-bold mb-8 text-slate-900 dark:text-white">Ready to reclaim your time?</h3>
-
-                <div className="flex flex-wrap justify-center gap-8 opacity-50 grayscale hover:grayscale-0 transition-all duration-500 mb-12 text-slate-700 dark:text-slate-300">
-                    {/* Platform Icons */}
-                    <div className="flex items-center gap-2"><SlackIcon size={24} /> Slack</div>
-                    <div className="flex items-center gap-2"><GmailIcon size={24} /> Gmail</div>
-                    <div className="flex items-center gap-2"><DiscordIcon size={24} /> Discord</div>
-                    <div className="flex items-center gap-2"><WhatsAppIcon size={24} /> WhatsApp</div>
-                    <div className="flex items-center gap-2"><IMessageIcon size={24} /> iMessage</div>
-                    <div className="flex items-center gap-2"><CuteGithubIcon className="w-6 h-6" /> GitHub</div>
+            <div className="max-w-4xl mx-auto text-center border-t border-slate-200 dark:border-white/5 pt-16">
+                {/* CTA Button */}
+                <div className="mb-8">
+                    <Button
+                        onClick={() => setIsWaitlistOpen(true)}
+                        size="lg"
+                        className="text-lg h-14 px-8 bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-semibold shadow-[0_0_20px_rgba(20,184,166,0.3)] hover:shadow-[0_0_30px_rgba(20,184,166,0.5)] transition-all duration-300"
+                    >
+                        Join Desktop Waitlist
+                        <CuteArrowRightIcon className="ml-2 w-5 h-5" />
+                    </Button>
                 </div>
 
-                <p className="text-slate-500 text-sm mb-8">
-                    Early Access • No Credit Card Required • Cancel Anytime
+                <div className="flex flex-wrap justify-center gap-4 opacity-50 mb-6">
+                    <SlackIcon size={20} />
+                    <GmailIcon size={20} />
+                    <DiscordIcon size={20} />
+                    <WhatsAppIcon size={20} />
+                    <IMessageIcon size={20} />
+                </div>
+
+                <p className="text-slate-500 text-xs font-mono">
+                    11 platforms • 5 safety layers • Free to start
                 </p>
             </div>
 
+            {/* Waitlist Modal */}
+            <WaitlistModal
+                isOpen={isWaitlistOpen}
+                onClose={() => setIsWaitlistOpen(false)}
+                source="trust_section"
+            />
         </section>
     );
 }
