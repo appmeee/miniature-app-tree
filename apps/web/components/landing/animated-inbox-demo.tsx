@@ -27,6 +27,7 @@ interface Message {
 }
 
 type RadarView = 'default' | 'prioritize' | 'summarize' | 'extract' | 'smart_reply';
+type ControlMode = 'manual' | 'semi_auto' | 'full_auto';
 
 const messages: Message[] = [
   {
@@ -153,17 +154,23 @@ const calendarEvents = [
   { time: '4:00 PM', title: 'Wrap Up', type: 'meet', color: 'bg-orange-500' },
 ];
 
-const aiReplies: Record<number, string> = {
-  0: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.",
-  1: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.",
-  2: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.",
-  3: "Thanks for the reminder David! I'll join the retro in a few minutes. Do we have any prep items?",
-  4: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.",
-  5: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.",
-  6: "These look amazing! Thanks for sharing. The sunset shots are my favorite.",
-  7: "Hi Rachel! Thanks for reaching out. I'd love to connect and discuss AI further. Accepted your request!",
-  8: "No worries Tom, take your time! I'll grab us a table near the window.",
-  9: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.",
+const aiReplies: Record<number, { text: string; confidence: number }> = {
+  0: { text: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.", confidence: 94 },
+  1: { text: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.", confidence: 88 },
+  2: { text: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.", confidence: 91 },
+  3: { text: "Thanks for the reminder David! I'll join the retro in a few minutes. Do we have any prep items?", confidence: 89 },
+  4: { text: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.", confidence: 86 },
+  5: { text: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.", confidence: 95 },
+  6: { text: "These look amazing! Thanks for sharing. The sunset shots are my favorite.", confidence: 92 },
+  7: { text: "Hi Rachel! Thanks for reaching out. I'd love to connect and discuss AI further. Accepted your request!", confidence: 87 },
+  8: { text: "No worries Tom, take your time! I'll grab us a table near the window.", confidence: 93 },
+  9: { text: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.", confidence: 85 },
+};
+
+const controlModeConfig = {
+  manual: { label: 'Manual', color: 'bg-blue-500', desc: '/ai commands only' },
+  semi_auto: { label: 'Semi-Auto', color: 'bg-teal-500', desc: 'Approval gates' },
+  full_auto: { label: 'Full-Auto', color: 'bg-amber-500', desc: 'Auto with thresholds' },
 };
 
 const MESSAGES_PER_PAGE = 5;
@@ -180,6 +187,8 @@ export function AnimatedInboxDemo() {
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
+  const [controlMode, setControlMode] = useState<ControlMode>('semi_auto');
+  const [currentConfidence, setCurrentConfidence] = useState<number>(92);
   const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
   const typingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -212,7 +221,9 @@ export function AnimatedInboxDemo() {
     }
 
     // Start typing the AI reply
-    const reply = aiReplies[index] || "Thanks for your message! I'll get back to you shortly.";
+    const replyData = aiReplies[index] || { text: "Thanks for your message! I'll get back to you shortly.", confidence: 85 };
+    setCurrentConfidence(replyData.confidence);
+    const reply = replyData.text;
     let i = 0;
     typingRef.current = setInterval(() => {
       if (i <= reply.length) {
@@ -316,6 +327,7 @@ export function AnimatedInboxDemo() {
       setSelectedChannel(0);
       setCurrentPage(0);
       setSentMessages(new Set());
+      setControlMode('semi_auto');
 
       // Phase 1: Show calendar
       setShowCursor(true);
@@ -432,7 +444,9 @@ export function AnimatedInboxDemo() {
         setIsTyping(true);
 
         // Type the reply
-        const reply = aiReplies[msgIdx] || "";
+        const replyData = aiReplies[msgIdx] || { text: "", confidence: 85 };
+        setCurrentConfidence(replyData.confidence);
+        const reply = replyData.text;
         for (let i = 0; i <= reply.length; i++) {
           if (isCancelled || !isAutoPlaying) return;
           setTypingText(reply.slice(0, i));
@@ -512,10 +526,19 @@ export function AnimatedInboxDemo() {
             <AppLogo size="sm" />
             <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">AppMeee</span>
           </div>
-          <span className="hidden sm:flex items-center gap-1 text-xs text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/30 px-2 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
-            {messages.length - sentMessages.size} active
-          </span>
+          {/* Control Mode Indicator */}
+          <div className="hidden sm:flex items-center gap-2">
+            <span className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${controlModeConfig[controlMode].color} bg-opacity-10`}
+              style={{ backgroundColor: controlMode === 'manual' ? 'rgba(59, 130, 246, 0.1)' : controlMode === 'semi_auto' ? 'rgba(20, 184, 166, 0.1)' : 'rgba(245, 158, 11, 0.1)' }}>
+              <span className={`w-1.5 h-1.5 rounded-full ${controlModeConfig[controlMode].color}`} />
+              <span className={controlMode === 'manual' ? 'text-blue-600 dark:text-blue-400' : controlMode === 'semi_auto' ? 'text-teal-600 dark:text-teal-400' : 'text-amber-600 dark:text-amber-400'}>
+                {controlModeConfig[controlMode].label}
+              </span>
+            </span>
+            <span className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+              {messages.length - sentMessages.size} active
+            </span>
+          </div>
           <div className="flex-1 mx-2 sm:mx-4 hidden md:block">
             <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 text-sm text-slate-400 max-w-sm">
               <CuteSearchIcon className="w-4 h-4" />
@@ -726,22 +749,40 @@ export function AnimatedInboxDemo() {
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
-                  className="space-y-2"
+                  className="space-y-3"
                 >
-                  <p className="text-[10px] text-slate-500">Action items:</p>
-                  {[
-                    { text: "Review Logo B", prio: "High" },
-                    { text: "Forward Invoice", prio: "High" },
-                    { text: "Confirm Dinner", prio: "Med" },
-                  ].map((item, i) => (
-                    <div key={i} className="bg-blue-50 dark:bg-blue-900/10 rounded-lg p-2 border border-blue-100 dark:border-blue-900/20 flex gap-2 items-start">
-                      <div className="mt-0.5 w-3 h-3 rounded border-2 border-blue-400 shrink-0" />
-                      <div>
-                        <div className="text-[10px] font-medium text-slate-800 dark:text-slate-200">{item.text}</div>
-                        <div className={`text-[9px] font-semibold ${item.prio === 'High' ? 'text-orange-500' : 'text-slate-500'}`}>{item.prio}</div>
+                  <p className="text-[10px] text-slate-500 font-medium">Extracted commitments:</p>
+
+                  {/* Action Items */}
+                  <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
+                    <div className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5">Action Items</div>
+                    {[
+                      { text: "Review logo variants", due: "EOD" },
+                      { text: "Forward AWS invoice", due: "Today" },
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-center gap-2 text-[10px] py-1">
+                        <div className="w-3 h-3 rounded border-2 border-amber-400 shrink-0" />
+                        <span className="text-slate-700 dark:text-slate-300 flex-1">{item.text}</span>
+                        <span className="text-amber-600 dark:text-amber-400 text-[9px]">{item.due}</span>
                       </div>
+                    ))}
+                  </div>
+
+                  {/* Meetings */}
+                  <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30">
+                    <div className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-1.5">Meetings</div>
+                    <div className="text-[10px] text-slate-700 dark:text-slate-300">
+                      Sprint retro • 15 min
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Promises */}
+                  <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30">
+                    <div className="text-[9px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-1.5">Promises</div>
+                    <div className="text-[10px] text-slate-700 dark:text-slate-300">
+                      Confirm dinner • Sunday
+                    </div>
+                  </div>
                 </motion.div>
               )}
 
@@ -753,20 +794,30 @@ export function AnimatedInboxDemo() {
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-2"
                 >
-                  <p className="text-[10px] text-slate-500">Quick replies:</p>
+                  <p className="text-[10px] text-slate-500">AI-generated replies:</p>
                   {[
-                    { to: "Sarah", draft: "Logo B looks great!" },
-                    { to: "Mom", draft: "See you at 6pm!" },
+                    { to: "Sarah", draft: "Logo B looks great!", confidence: 94 },
+                    { to: "Mom", draft: "See you at 6pm!", confidence: 95 },
                   ].map((reply, i) => (
                     <div key={i} className="bg-green-50 dark:bg-green-900/10 rounded-lg p-2 border border-green-100 dark:border-green-900/20">
-                      <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 mb-1">To: {reply.to}</div>
-                      <div className="text-[10px] text-slate-600 dark:text-slate-400 italic">"{reply.draft}"</div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300">To: {reply.to}</div>
+                        <div className="text-[9px] font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 rounded-full">
+                          {reply.confidence}%
+                        </div>
+                      </div>
+                      <div className="text-[10px] text-slate-600 dark:text-slate-400 italic mb-1.5">&ldquo;{reply.draft}&rdquo;</div>
+                      <div className="flex gap-1">
+                        <button className="flex-1 text-[9px] py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700">
+                          Edit
+                        </button>
+                        <button className="flex-1 text-[9px] py-1 rounded bg-green-600 text-white flex items-center justify-center gap-0.5">
+                          <CuteCheckIcon className="w-2 h-2" />
+                          Approve
+                        </button>
+                      </div>
                     </div>
                   ))}
-                  <button className="w-full text-[10px] py-1.5 rounded-lg bg-green-600 text-white flex items-center justify-center gap-1">
-                    <CuteSendIcon className="w-2.5 h-2.5" />
-                    Send All
-                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -932,7 +983,9 @@ export function AnimatedInboxDemo() {
                         <CuteCheckIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
                       </div>
                       <p className="text-sm font-medium text-green-600 dark:text-green-400">Message Sent!</p>
-                      <p className="text-xs text-slate-400 mt-1">AI handled this for you</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {controlMode === 'full_auto' ? 'Auto-sent by AI' : 'Approved and sent'}
+                      </p>
                     </motion.div>
                   ) : (
                     <motion.div
@@ -940,9 +993,21 @@ export function AnimatedInboxDemo() {
                       animate={{ opacity: 1, y: 0 }}
                       className="flex-1 flex flex-col"
                     >
-                      <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400 text-xs mb-2">
-                        <CuteSparklesIcon className="w-3 h-3" />
-                        AI Suggested Reply
+                      {/* AI Header with Confidence */}
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400 text-xs">
+                          <CuteSparklesIcon className="w-3 h-3" />
+                          AI Suggested Reply
+                        </div>
+                        <div className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          currentConfidence >= 90
+                            ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
+                            : currentConfidence >= 85
+                            ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400'
+                            : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
+                        }`}>
+                          {currentConfidence}% confidence
+                        </div>
                       </div>
                       <div className="bg-white dark:bg-slate-800 border border-teal-500/30 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 flex-1 min-h-[100px]">
                         {typingText}
@@ -954,8 +1019,12 @@ export function AnimatedInboxDemo() {
                           />
                         )}
                       </div>
+                      {/* Action Buttons - Approval Workflow */}
                       <div className="flex items-center gap-2 mt-3">
-                        <button className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                        <button className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                          Reject
+                        </button>
+                        <button className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                           <CutePencilIcon className="w-3 h-3" />
                           Edit
                         </button>
@@ -970,8 +1039,8 @@ export function AnimatedInboxDemo() {
                               : 'bg-teal-600 hover:bg-teal-500 text-white cursor-pointer'
                           }`}
                         >
-                          <CuteSendIcon className="w-3 h-3" />
-                          Send
+                          <CuteCheckIcon className="w-3 h-3" />
+                          Approve
                         </motion.button>
                       </div>
                     </motion.div>

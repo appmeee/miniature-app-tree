@@ -165,7 +165,7 @@
     },
     "signUp": {
       "title": "Créer un compte",
-      "subtitle": "Commencez avec AppMeee",
+      "subtitle": "Accès web anticipé. Fonctionnalités complètes à venir.",
       "newUser": "Nouveau sur AppMeee ? Créez un compte",
       "name": "Nom complet",
       "email": "E-mail",
@@ -999,8 +999,8 @@
       "backToApp": "Back to AppMeee",
       "comingSoon": "Coming Soon",
       "earlyAccess": {
-        "title": "Get Early Access",
-        "description": "Be first to delegate your inbox to AI. Early access for waitlist members.",
+        "title": "Liste d'attente Desktop",
+        "description": "Soyez notifié du lancement de l'app desktop. L'app web est disponible maintenant.",
         "emailPlaceholder": "your@email.com",
         "namePlaceholder": "Your name (optional)",
         "joinButton": "Join Waitlist",

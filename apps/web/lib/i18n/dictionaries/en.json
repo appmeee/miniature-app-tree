@@ -164,8 +164,8 @@
       "passkeyLoading": "Authenticating..."
     },
     "signUp": {
-      "title": "Join the Waitlist",
-      "subtitle": "Cross-platform context. AI that works alongside you. Launching Q1 2026.",
+      "title": "Create Account",
+      "subtitle": "Early web access. Full features coming soon.",
       "newUser": "New to AppMeee? Create an account",
       "name": "Full Name",
       "namePlaceholder": "John Doe",
@@ -998,8 +998,8 @@
       "backToApp": "Back to AppMeee",
       "comingSoon": "Coming Soon",
       "earlyAccess": {
-        "title": "Get Early Access",
-        "description": "Be first to delegate your inbox to AI. Early access for waitlist members.",
+        "title": "Desktop App Waitlist",
+        "description": "Get notified when the desktop app launches. Web app available now.",
         "emailPlaceholder": "your@email.com",
         "namePlaceholder": "Your name (optional)",
         "joinButton": "Join Waitlist",

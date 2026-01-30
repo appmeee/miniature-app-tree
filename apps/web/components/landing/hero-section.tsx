@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { CuteBrainIcon, CuteSparklesIcon, CuteArrowRightIcon } from '@/components/icons/cute-icons';
-import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon, IMessageIcon, OutlookIcon } from '@/components/icons/channel-icons';
+import { GmailIcon, SlackIcon, DiscordIcon, WhatsAppIcon, IMessageIcon, OutlookIcon, SignalIcon, TeamsIcon, LinkedInIcon, GoogleMessagesIcon, GoogleVoiceIcon } from '@/components/icons/channel-icons';
 import Link from 'next/link';
 
 
@@ -30,7 +30,7 @@ export function StarLightHero() {
                     >
                         <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                         <span className="text-sm font-medium text-teal-700 dark:text-teal-300 tracking-wide">
-                            INTELLIGENT MESSAGE ORCHESTRATION
+                            POWER. GOVERNED.
                         </span>
                     </motion.div>
 
@@ -41,10 +41,10 @@ export function StarLightHero() {
                         transition={{ duration: 0.5, delay: 0.1 }}
                         className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1] text-slate-900 dark:text-white"
                     >
-                        Turn Message Chaos
+                        All your messages.
                         <br />
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600 dark:from-teal-400 dark:via-cyan-400 dark:to-emerald-400 animate-shimmer bg-[length:200%_auto]">
-                            Into AI Order
+                            Under your rules.
                         </span>
                     </motion.h1>
 
@@ -52,10 +52,9 @@ export function StarLightHero() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.5, delay: 0.2 }}
-                        className="max-w-2xl text-lg md:text-xl text-slate-600 dark:text-slate-400 mb-10 leading-relaxed"
+                        className="max-w-xl text-lg md:text-xl text-slate-600 dark:text-slate-400 mb-10"
                     >
-                        Your unified inbox for Gmail, Slack, Discord, and more.
-                        Powered by an autonomous agent that reads, prioritizes, and drafts responses for you.
+                        11 platforms. One inbox. AI with safety rails.
                     </motion.p>
 
                     {/* CTA Buttons */}
@@ -70,19 +69,20 @@ export function StarLightHero() {
                                 size="lg"
                                 className="w-full sm:w-auto text-lg h-14 px-8 bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-semibold shadow-[0_0_20px_rgba(20,184,166,0.3)] hover:shadow-[0_0_30px_rgba(20,184,166,0.5)] transition-all duration-300"
                             >
-                                Start Free Trial
+                                Get Started
                                 <CuteArrowRightIcon className="ml-2 w-5 h-5" />
                             </Button>
                         </Link>
-                        <Link href="/download">
-                            <Button
-                                size="lg"
-                                variant="outline"
-                                className="w-full sm:w-auto text-lg h-14 px-8 border-slate-200 dark:border-slate-700 bg-white dark:bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-                            >
-                                Download App
-                            </Button>
-                        </Link>
+                        <Button
+                            size="lg"
+                            variant="outline"
+                            onClick={() => {
+                                document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                            className="w-full sm:w-auto text-lg h-14 px-8 border-slate-200 dark:border-slate-700 bg-white dark:bg-transparent hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                        >
+                            See How It Works
+                        </Button>
                     </motion.div>
 
                     {/* Visual Demo - Chaos to Order */}
@@ -103,17 +103,22 @@ export function StarLightHero() {
                                 {/* Left Side: Chaos (Stack of icons) */}
                                 <div className="flex-1 h-32 md:h-64 relative">
                                     {[
-                                        { Icon: GmailIcon, color: '', top: '20%', left: '5%', delay: 0 },
-                                        { Icon: SlackIcon, color: '', top: '65%', left: '20%', delay: 1 },
-                                        { Icon: WhatsAppIcon, color: '', top: '10%', left: '45%', delay: 1.5 },
-                                        { Icon: IMessageIcon, color: '', top: '50%', left: '75%', delay: 0.5 },
-                                        { Icon: DiscordIcon, color: '', top: '25%', left: '25%', delay: 2 },
-                                        { Icon: OutlookIcon, color: '', top: '55%', left: '50%', delay: 0.8 },
+                                        { Icon: GmailIcon, top: '0%', left: '5%', delay: 0 },
+                                        { Icon: SlackIcon, top: '55%', left: '0%', delay: 1 },
+                                        { Icon: WhatsAppIcon, top: '10%', left: '50%', delay: 1.5 },
+                                        { Icon: IMessageIcon, top: '40%', left: '75%', delay: 0.5 },
+                                        { Icon: DiscordIcon, top: '25%', left: '20%', delay: 2 },
+                                        { Icon: OutlookIcon, top: '70%', left: '35%', delay: 0.8 },
+                                        { Icon: SignalIcon, top: '50%', left: '25%', delay: 1.2 },
+                                        { Icon: TeamsIcon, top: '15%', left: '75%', delay: 0.3 },
+                                        { Icon: LinkedInIcon, top: '75%', left: '60%', delay: 1.8 },
+                                        { Icon: GoogleMessagesIcon, top: '35%', left: '45%', delay: 0.6 },
+                                        { Icon: GoogleVoiceIcon, top: '65%', left: '70%', delay: 1.4 },
                                     ].map((item, i) => (
                                         <motion.div
                                             key={i}
                                             animate={{
-                                                y: [0, -10, 0],
+                                                y: [0, -6, 0],
                                                 opacity: [0.5, 1, 0.5]
                                             }}
                                             transition={{
@@ -122,14 +127,14 @@ export function StarLightHero() {
                                                 delay: item.delay,
                                                 ease: "easeInOut"
                                             }}
-                                            className="absolute p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 shadow-lg"
+                                            className="absolute p-1.5 md:p-2 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 shadow-md"
                                             style={{ top: item.top, left: item.left }}
                                         >
-                                            <item.Icon size={32} />
+                                            <item.Icon size={20} className="md:w-6 md:h-6" />
                                         </motion.div>
                                     ))}
                                     <div className="text-center text-xs md:text-sm text-slate-500 font-mono uppercase tracking-wider mt-4">
-                                        Fragmented Inputs
+                                        11 Platforms
                                     </div>
                                 </div>
 
@@ -158,7 +163,7 @@ export function StarLightHero() {
                                         </motion.div>
                                     ))}
                                     <div className="text-center text-xs md:text-sm text-slate-500 font-mono uppercase tracking-wider mt-4">
-                                        Unified Priority
+                                        Your Rules
                                     </div>
                                 </div>
 
