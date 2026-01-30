@@ -366,32 +366,25 @@ async function trustSingleDevice(
     const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
 
     if (status?.crossSigningVerified || isLocallyVerified) {
-      console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
-      return true;
+      return true; // Already verified
     }
 
     // Mark the device as locally verified (trusted)
     // This tells the SDK to share encryption keys with this device
-    console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
-
-    // Use setDeviceVerified to locally trust the device
-    // Note: Newer SDK versions only take 2 arguments
     await crypto.setDeviceVerified(botUserId, deviceId);
 
     // Verify the verification actually worked
-    // If setDeviceVerified fails silently or doesn't update status, we need to detect that
     const verifiedStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const isNowVerified = verifiedStatus?.locallyVerified || (verifiedStatus as any)?.localVerified;
     if (isNowVerified) {
-      console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
       return true;
     } else {
-      console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, verifiedStatus);
+      log.warn(` Device verification may not have worked for ${deviceId}`);
       return false;
     }
   } catch (deviceErr) {
-    console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
+    log.warn(` Failed to verify device ${deviceId}:`, deviceErr);
     return false;
   }
 }
@@ -412,16 +405,13 @@ export async function trustBridgeBotDevices(
   crypto: CryptoApi,
   bridgeBotUserIds: string[]
 ): Promise<void> {
-  console.time('matrix-trust-bots');
+  const startTime = Date.now();
 
   // Also discover bridge bots from rooms (in case some are missing from config)
   const discoveredBots = discoverBridgeBotsFromRooms(matrixClient);
   const allBotIds = [...new Set([...bridgeBotUserIds, ...discoveredBots])];
 
-  log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
-
   if (allBotIds.length === 0) {
-    console.timeEnd('matrix-trust-bots');
     return;
   }
 
@@ -434,13 +424,7 @@ export async function trustBridgeBotDevices(
 
     for (const botUserId of allBotIds) {
       const botDevices = allDeviceInfo.get(botUserId);
-
-      if (!botDevices || botDevices.size === 0) {
-        console.log(`[Matrix Crypto] No devices found for ${botUserId}`);
-        continue;
-      }
-
-      console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
+      if (!botDevices || botDevices.size === 0) continue;
 
       // Queue verification for each device
       for (const [deviceId] of botDevices) {
@@ -452,11 +436,10 @@ export async function trustBridgeBotDevices(
     if (verificationTasks.length > 0) {
       const results = await Promise.all(verificationTasks);
       const successCount = results.filter(Boolean).length;
-      console.log(`[Matrix Crypto] Verified ${successCount}/${verificationTasks.length} devices`);
+      const elapsed = Date.now() - startTime;
+      log.log(` Bridge bot trust: ${successCount}/${verificationTasks.length} devices (${elapsed}ms)`);
     }
   } catch (err) {
-    console.warn(`[Matrix Crypto] Failed to get devices for bots:`, err);
+    log.warn(' Failed to trust bridge bot devices:', err);
   }
-
-  console.timeEnd('matrix-trust-bots');
 }
