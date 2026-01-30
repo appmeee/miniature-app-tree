@@ -37,7 +37,6 @@ interface SecuritySetupDialogProps {
   onSkip: () => void
   onComplete: () => void
   isExistingBackup: boolean // True if there's an existing backup to restore from
-  allowForceReset?: boolean // True when recovery failed - allows reset even if keys exist
   error?: string | null
 }
 
@@ -52,7 +51,6 @@ export function SecuritySetupDialog({
   onSkip,
   onComplete,
   isExistingBackup,
-  allowForceReset,
   error,
 }: SecuritySetupDialogProps) {
   const [passphrase, setPassphrase] = useState('')
@@ -242,15 +240,11 @@ export function SecuritySetupDialog({
                     onClick={handleCreateWithGeneratedKey}
                     disabled={loading}
                   >
-                    <CuteShieldIcon className={`h-5 w-5 ${allowForceReset ? 'text-red-500' : 'text-amber-500'}`} />
+                    <CuteShieldIcon className="h-5 w-5 text-amber-500" />
                     <div className="text-left">
-                      <div className="font-medium">
-                        {allowForceReset ? 'Force Reset (Recovery Failed)' : 'Reset & Create New Key'}
-                      </div>
+                      <div className="font-medium">Reset & Create New Key</div>
                       <div className="text-xs text-muted-foreground">
-                        {allowForceReset
-                          ? 'Previous recovery failed. This will create fresh keys.'
-                          : 'Start fresh (old messages won\'t be recoverable)'}
+                        Start fresh (old messages won't be recoverable)
                       </div>
                     </div>
                     {loading && <CuteLoaderIcon className="ml-auto h-4 w-4 animate-spin" />}

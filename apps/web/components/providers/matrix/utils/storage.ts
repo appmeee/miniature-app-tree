@@ -1,7 +1,4 @@
 import { CRYPTO_STORE_NAME } from '../constants';
-import { createDebugLogger } from '@/lib/debug';
-
-const log = createDebugLogger('MatrixStorage');
 
 /**
  * Clear IndexedDB stores for Matrix
@@ -9,7 +6,7 @@ const log = createDebugLogger('MatrixStorage');
  * @param forceAll - If true, also delete SDK crypto stores (for key conflict recovery)
  */
 export async function clearStores(excludeDeviceId?: string, forceAll = false): Promise<void> {
-  log.log('Cleaning up IndexedDB stores...', { excludeDeviceId, forceAll });
+  console.log('[Matrix] Cleaning up IndexedDB stores...', { excludeDeviceId, forceAll });
 
   try {
     const databases = await window.indexedDB.databases();
@@ -23,43 +20,43 @@ export async function clearStores(excludeDeviceId?: string, forceAll = false): P
 
       // Skip the current device's stores if specified
       if (excludeDeviceId && db.name.includes(excludeDeviceId)) {
-        log.log(`Keeping current store: ${db.name}`);
+        console.log(`[Matrix] Keeping current store: ${db.name}`);
         continue;
       }
 
       // If forceAll is true, delete everything including SDK crypto stores
       if (!forceAll && (db.name === 'matrix-js-sdk::matrix-sdk-crypto' || db.name === 'matrix-js-sdk::matrix-sdk-crypto-meta')) {
-        log.log(`Keeping SDK crypto store: ${db.name}`);
+        console.log(`[Matrix] Keeping SDK crypto store: ${db.name}`);
         continue;
       }
 
-      log.log(`Deleting store: ${db.name}`);
+      console.log(`[Matrix] Deleting store: ${db.name}`);
 
       const dbName = db.name;
       deletePromises.push(new Promise<void>((resolve) => {
         const request = window.indexedDB.deleteDatabase(dbName);
         request.onsuccess = () => {
-          log.log(`Successfully deleted: ${dbName}`);
+          console.log(`[Matrix] Successfully deleted: ${dbName}`);
           resolve();
         };
         request.onerror = () => {
-          log.warn(`Failed to delete: ${dbName}`, request.error);
+          console.warn(`[Matrix] Failed to delete: ${dbName}`, request.error);
           resolve(); // Resolve anyway to continue with other deletions
         };
         request.onblocked = () => {
-          log.warn(`Delete blocked for: ${dbName} - database in use`);
+          console.warn(`[Matrix] Delete blocked for: ${dbName} - database in use`);
           resolve();
         };
       }));
     }
 
     if (deletePromises.length > 0) {
-      log.log(`Waiting for ${deletePromises.length} database deletions...`);
+      console.log(`[Matrix] Waiting for ${deletePromises.length} database deletions...`);
       await Promise.all(deletePromises);
-      log.log('All database deletions completed');
+      console.log('[Matrix] All database deletions completed');
     }
   } catch (err) {
-    log.warn('Failed to enumerate databases:', err);
+    console.warn('[Matrix] Failed to enumerate databases:', err);
   }
 }
 
@@ -135,7 +132,7 @@ async function encryptRecoveryKey(recoveryKey: string): Promise<string> {
 
     return 'encrypted:' + btoa(String.fromCharCode(...combined));
   } catch (err) {
-    log.error('Failed to encrypt recovery key:', err);
+    console.error('[Matrix Crypto] Failed to encrypt recovery key:', err);
     throw err;
   }
 }
@@ -147,7 +144,7 @@ async function decryptRecoveryKey(encryptedData: string): Promise<string> {
   try {
     if (!encryptedData.startsWith('encrypted:')) {
       // Legacy unencrypted data - return as-is but log warning
-      log.warn('Found unencrypted recovery key - will re-encrypt on next save');
+      console.warn('[Matrix Crypto] Found unencrypted recovery key - will re-encrypt on next save');
       return encryptedData;
     }
 
@@ -165,7 +162,7 @@ async function decryptRecoveryKey(encryptedData: string): Promise<string> {
 
     return new TextDecoder().decode(decrypted);
   } catch (err) {
-    log.error('Failed to decrypt recovery key:', err);
+    console.error('[Matrix Crypto] Failed to decrypt recovery key:', err);
     throw err;
   }
 }
@@ -189,7 +186,7 @@ export async function getCachedRecoveryKey(userId: string): Promise<string | nul
     if (!stored.startsWith('encrypted:')) {
       const encrypted = await encryptRecoveryKey(decrypted);
       localStorage.setItem(storageKey, encrypted);
-      log.log('Migrated recovery key to encrypted format');
+      console.log('[Matrix Crypto] Migrated recovery key to encrypted format');
     }
 
     return decrypted;
@@ -209,9 +206,9 @@ export async function cacheRecoveryKey(userId: string, recoveryKey: string): Pro
     const storageKey = `appmeee_recovery_key_${userId}`;
     const encrypted = await encryptRecoveryKey(recoveryKey);
     localStorage.setItem(storageKey, encrypted);
-    log.log('Recovery key cached (encrypted)');
+    console.log('[Matrix Crypto] Recovery key cached (encrypted)');
   } catch (err) {
-    log.warn('Failed to cache recovery key:', err);
+    console.warn('[Matrix Crypto] Failed to cache recovery key:', err);
   }
 }
 
@@ -240,102 +237,7 @@ export function clearAllRecoveryKeys(): void {
       }
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
-    log.log('Cleared all recovery keys from storage');
-  } catch {
-    // Ignore
-  }
-}
-
-// ============================================
-// CROSS-SIGNING VERIFICATION CACHE
-// ============================================
-
-interface CrossSigningCacheEntry {
-  verifiedAt: number;
-  deviceId: string;
-}
-
-const CROSS_SIGNING_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-/**
- * Get cached cross-signing verification state
- * Returns the timestamp when the device was verified, or null if not cached/expired
- */
-export function getCachedCrossSigningState(userId: string, deviceId: string): number | null {
-  try {
-    const storageKey = `appmeee_cross_signing_${userId}`;
-    const stored = localStorage.getItem(storageKey);
-
-    if (!stored) return null;
-
-    const entry: CrossSigningCacheEntry = JSON.parse(stored);
-
-    // Check if cache is for the same device
-    if (entry.deviceId !== deviceId) {
-      log.log('Device ID changed, invalidating cross-signing cache');
-      localStorage.removeItem(storageKey);
-      return null;
-    }
-
-    // Check if cache is expired
-    const age = Date.now() - entry.verifiedAt;
-    if (age > CROSS_SIGNING_CACHE_TTL_MS) {
-      log.log('Cross-signing cache expired');
-      localStorage.removeItem(storageKey);
-      return null;
-    }
-
-    return entry.verifiedAt;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Cache cross-signing verification state
- * Called after device is successfully cross-signed
- */
-export function cacheCrossSigningState(userId: string, deviceId: string): void {
-  try {
-    const storageKey = `appmeee_cross_signing_${userId}`;
-    const entry: CrossSigningCacheEntry = {
-      verifiedAt: Date.now(),
-      deviceId,
-    };
-    localStorage.setItem(storageKey, JSON.stringify(entry));
-    log.log('Cached cross-signing verification state');
-  } catch (err) {
-    log.warn('Failed to cache cross-signing state:', err);
-  }
-}
-
-/**
- * Clear cross-signing cache (call on logout or device reset)
- */
-export function clearCrossSigningCache(userId: string): void {
-  try {
-    const storageKey = `appmeee_cross_signing_${userId}`;
-    localStorage.removeItem(storageKey);
-    log.log('Cleared cross-signing cache');
-  } catch {
-    // Ignore
-  }
-}
-
-/**
- * Clear all cross-signing caches
- */
-export function clearAllCrossSigningCaches(): void {
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith('appmeee_cross_signing_')) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach(key => localStorage.removeItem(key));
-    log.log('Cleared all cross-signing caches');
+    console.log('[Matrix Crypto] Cleared all recovery keys from storage');
   } catch {
     // Ignore
   }

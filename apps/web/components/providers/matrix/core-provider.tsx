@@ -38,7 +38,7 @@ import type {
   SecuritySetupPhase,
 } from './types';
 import { verifyAndSignDevice, waitForSelfSigningKeyCache } from './helpers/crypto-helpers';
-import { cacheRecoveryKey, getCachedRecoveryKey, clearAllCrossSigningCaches } from './utils/storage';
+import { cacheRecoveryKey, getCachedRecoveryKey } from './utils/storage';
 import { deduplicatedRequest } from './utils/request-dedup';
 import { createDebugLogger } from '@/lib/debug';
 
@@ -114,8 +114,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const [securitySetupPhase, setSecuritySetupPhase] = useState<SecuritySetupPhase>('idle');
   const [securitySetupError, setSecuritySetupError] = useState<string | null>(null);
   const [hasExistingBackup, setHasExistingBackup] = useState(false);
-  // Allow force reset when recovery fails with bad MAC or import error
-  const [allowForceReset, setAllowForceReset] = useState(false);
 
   // Refs
   const pendingRecoveryKeyRef = useRef<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>(null);
@@ -322,21 +320,10 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         },
       });
 
-      // Start the client with optimized sync filter
+      // Start the client
       await matrixClient.startClient({
-        initialSyncLimit: 5,  // Reduced from 20
+        initialSyncLimit: 20,
         lazyLoadMembers: true,
-        filter: {
-          room: {
-            state: {
-              types: ['m.room.name', 'm.room.avatar', 'm.room.encryption', 'm.room.member'],
-              lazy_load_members: true,
-            },
-            timeline: { limit: 1 },  // Just latest message initially
-            ephemeral: { types: [] },  // No typing/receipts on initial sync
-          },
-          presence: { types: [] },  // No presence on initial sync
-        },
       });
 
       setClient(matrixClient);
@@ -597,10 +584,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       client.stopClient();
       client.removeAllListeners();
     }
-    // Clear cross-signing cache on disconnect (can be rebuilt)
-    // NOTE: Recovery keys are NOT cleared here - they should persist across reconnections
-    // Only clear them on actual logout via signOut() to allow auto-bootstrap on reconnect
-    clearAllCrossSigningCaches();
     setClient(null);
     setIsConnected(false);
     setUserId(null);
@@ -668,7 +651,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           isRecoverable,
         });
 
-        if (isRecoverable && !allowForceReset) {
+        if (isRecoverable) {
           // Keys exist AND are recoverable - block creation, user should restore
           log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
           log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
@@ -680,13 +663,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             duration: 8000,
           });
           return null;
-        } else if (allowForceReset) {
-          // Recovery previously failed with unrecoverable error - allow reset
-          log.warn('[Gatekeeper] Force reset allowed - previous recovery failed with unrecoverable error');
-          toast.warning('Resetting encryption keys', {
-            description: 'Recovery failed. Creating fresh keys (old encrypted messages will be unreadable).',
-            duration: 6000,
-          });
         } else {
           // BROKEN STATE: Keys exist but are NOT recoverable
           // This happens when bootstrapCrossSigning succeeded but private keys were never saved
@@ -716,19 +692,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
             if (uiaErr?.data?.flows) {
-              // CRITICAL FIX: Use client.getUserId() instead of stale userId state
-              const currentUserId = client.getUserId();
-              if (matrixPasswordRef.current && currentUserId) {
-                log.log('[UIA] Authenticating with password for user:', currentUserId);
+              if (matrixPasswordRef.current && userId) {
+                log.log('[UIA] Authenticating with password...');
                 await makeRequest({
                   type: 'm.login.password',
-                  identifier: { type: 'm.id.user', user: currentUserId },
+                  identifier: { type: 'm.id.user', user: userId },
                   password: matrixPasswordRef.current,
                   session: uiaErr?.data?.session,
                 });
                 log.log('[UIA] Authentication successful');
               } else {
-                log.error(`[UIA] Password required but not available. userId: ${currentUserId}, hasPassword: ${!!matrixPasswordRef.current}`);
+                log.error('[UIA] Password required but not available');
                 throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
               }
             } else {
@@ -761,8 +735,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
       }
 
-      // Reset successful - clear force reset flag
-      setAllowForceReset(false);
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       log.error(' Failed to create secret storage:', err);
@@ -878,7 +850,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           isRecoverable,
         });
 
-        if (isRecoverable && !allowForceReset) {
+        if (isRecoverable) {
           // Keys exist AND are recoverable - block creation, user should restore
           log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
           log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
@@ -890,13 +862,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             duration: 8000,
           });
           return null;
-        } else if (allowForceReset) {
-          // Recovery previously failed with unrecoverable error - allow reset
-          log.warn('[Gatekeeper] Force reset allowed - previous recovery failed with unrecoverable error');
-          toast.warning('Resetting encryption keys', {
-            description: 'Recovery failed. Creating fresh keys (old encrypted messages will be unreadable).',
-            duration: 6000,
-          });
         } else {
           // BROKEN STATE: Keys exist but are NOT recoverable
           // This happens when bootstrapCrossSigning succeeded but private keys were never saved
@@ -929,19 +894,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
             if (uiaErr?.data?.flows) {
-              // CRITICAL FIX: Use client.getUserId() instead of stale userId state
-              const currentUserId = client.getUserId();
-              if (matrixPasswordRef.current && currentUserId) {
-                log.log('[UIA] Authenticating with password for user:', currentUserId);
+              if (matrixPasswordRef.current && userId) {
+                log.log('[UIA] Authenticating with password...');
                 await makeRequest({
                   type: 'm.login.password',
-                  identifier: { type: 'm.id.user', user: currentUserId },
+                  identifier: { type: 'm.id.user', user: userId },
                   password: matrixPasswordRef.current,
                   session: uiaErr?.data?.session,
                 });
                 log.log('[UIA] Authentication successful');
               } else {
-                log.error(`[UIA] Password required but not available. userId: ${currentUserId}, hasPassword: ${!!matrixPasswordRef.current}`);
+                log.error('[UIA] Password required but not available');
                 throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
               }
             } else {
@@ -989,8 +952,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
 
       log.log('[Create/GeneratedKey] ✓ ALL STEPS COMPLETED SUCCESSFULLY');
-      // Reset successful - clear force reset flag
-      setAllowForceReset(false);
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       log.error('[Create/GeneratedKey] ✗ FAILED at some step:', err);
@@ -1088,13 +1049,11 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
           if (uiaErr?.data?.flows) {
-            // CRITICAL FIX: Use client.getUserId() instead of stale userId state
-            const currentUserId = client.getUserId();
-            if (matrixPasswordRef.current && currentUserId) {
-              log.log('[UIA] Authenticating with password for user:', currentUserId);
+            if (matrixPasswordRef.current && userId) {
+              log.log('[UIA] Authenticating with password...');
               await makeRequest({
                 type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: currentUserId },
+                identifier: { type: 'm.id.user', user: userId },
                 password: matrixPasswordRef.current,
                 session: uiaErr?.data?.session,
               });
@@ -1174,18 +1133,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return true;
     } catch (err) {
       log.error(' Failed to restore:', err);
-      const errMsg = err instanceof Error ? err.message : 'Invalid recovery key';
-      setSecuritySetupError(errMsg);
-
-      // If recovery fails with import error or bad MAC, allow force reset
-      // This prevents the deadlock where user can't restore AND can't reset
-      if (errMsg.includes('importCrossSigningKeys') ||
-          errMsg.includes('bad MAC') ||
-          errMsg.includes('failed to import')) {
-        log.warn(' Recovery failed with unrecoverable error - enabling force reset');
-        setAllowForceReset(true);
-      }
-
+      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid recovery key');
       return false;
     }
   }, [client, userId]);
@@ -1243,13 +1191,11 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
           if (uiaErr?.data?.flows) {
-            // CRITICAL FIX: Use client.getUserId() instead of stale userId state
-            const currentUserId = client.getUserId();
-            if (matrixPasswordRef.current && currentUserId) {
-              log.log('[UIA] Authenticating with password for user:', currentUserId);
+            if (matrixPasswordRef.current && userId) {
+              log.log('[UIA] Authenticating with password...');
               await makeRequest({
                 type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: currentUserId },
+                identifier: { type: 'm.id.user', user: userId },
                 password: matrixPasswordRef.current,
                 session: uiaErr?.data?.session,
               });
@@ -1324,17 +1270,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return true;
     } catch (err) {
       log.error(' Failed to restore:', err);
-      const errMsg = err instanceof Error ? err.message : 'Invalid passphrase';
-      setSecuritySetupError(errMsg);
-
-      // If recovery fails with import error or bad MAC, allow force reset
-      if (errMsg.includes('importCrossSigningKeys') ||
-          errMsg.includes('bad MAC') ||
-          errMsg.includes('failed to import')) {
-        log.warn(' Recovery failed with unrecoverable error - enabling force reset');
-        setAllowForceReset(true);
-      }
-
+      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid passphrase');
       return false;
     }
   }, [client, userId, retrieveRecoveryKeyFromServer, restoreWithRecoveryKey]);
@@ -1365,7 +1301,6 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         securitySetupError,
         hasExistingBackup,
         hasServerBackup,
-        allowForceReset,
         setSecuritySetupPhase,
         createSecretStorageWithPassphrase,
         createSecretStorageWithGeneratedKey,
