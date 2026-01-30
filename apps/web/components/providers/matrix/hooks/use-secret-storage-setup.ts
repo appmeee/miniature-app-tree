@@ -171,7 +171,22 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           return false;
         }
       } catch (crossSignErr) {
-        log.error(' Failed to load cross-signing from secret storage:', (crossSignErr as Error)?.message);
+        const errMsg = (crossSignErr as Error)?.message || '';
+        log.error(' Failed to load cross-signing from secret storage:', errMsg);
+
+        // If cross-signing import fails, the keys in secret storage are likely corrupted
+        // or incompatible. Clear the cached recovery key so user can re-setup.
+        if (errMsg.includes('importCrossSigningKeys') || errMsg.includes('failed to import')) {
+          log.warn(' Cross-signing keys corrupted - clearing cached recovery key');
+          const storageKey = `appmeee_recovery_key_${matrixUserId}`;
+          localStorage.removeItem(storageKey);
+          refs.pendingRecoveryKeyRef.current = null;
+
+          // Also clear cross-signing cache
+          const { clearCrossSigningCache } = await import('../utils/storage');
+          clearCrossSigningCache(matrixUserId);
+        }
+
         // Return false so caller can show security setup options
         return false;
       }
