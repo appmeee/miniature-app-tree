@@ -243,6 +243,101 @@ export function clearAllRecoveryKeys(): void {
   }
 }
 
+// ============================================
+// CROSS-SIGNING VERIFICATION CACHE
+// ============================================
+
+interface CrossSigningCacheEntry {
+  verifiedAt: number;
+  deviceId: string;
+}
+
+const CROSS_SIGNING_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+/**
+ * Get cached cross-signing verification state
+ * Returns the timestamp when the device was verified, or null if not cached/expired
+ */
+export function getCachedCrossSigningState(userId: string, deviceId: string): number | null {
+  try {
+    const storageKey = `appmeee_cross_signing_${userId}`;
+    const stored = localStorage.getItem(storageKey);
+
+    if (!stored) return null;
+
+    const entry: CrossSigningCacheEntry = JSON.parse(stored);
+
+    // Check if cache is for the same device
+    if (entry.deviceId !== deviceId) {
+      console.log('[Matrix Crypto Cache] Device ID changed, invalidating cache');
+      localStorage.removeItem(storageKey);
+      return null;
+    }
+
+    // Check if cache is expired
+    const age = Date.now() - entry.verifiedAt;
+    if (age > CROSS_SIGNING_CACHE_TTL_MS) {
+      console.log('[Matrix Crypto Cache] Cross-signing cache expired');
+      localStorage.removeItem(storageKey);
+      return null;
+    }
+
+    return entry.verifiedAt;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cache cross-signing verification state
+ * Called after device is successfully cross-signed
+ */
+export function cacheCrossSigningState(userId: string, deviceId: string): void {
+  try {
+    const storageKey = `appmeee_cross_signing_${userId}`;
+    const entry: CrossSigningCacheEntry = {
+      verifiedAt: Date.now(),
+      deviceId,
+    };
+    localStorage.setItem(storageKey, JSON.stringify(entry));
+    console.log('[Matrix Crypto Cache] Cached cross-signing verification state');
+  } catch (err) {
+    console.warn('[Matrix Crypto Cache] Failed to cache cross-signing state:', err);
+  }
+}
+
+/**
+ * Clear cross-signing cache (call on logout or device reset)
+ */
+export function clearCrossSigningCache(userId: string): void {
+  try {
+    const storageKey = `appmeee_cross_signing_${userId}`;
+    localStorage.removeItem(storageKey);
+    console.log('[Matrix Crypto Cache] Cleared cross-signing cache');
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Clear all cross-signing caches
+ */
+export function clearAllCrossSigningCaches(): void {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('appmeee_cross_signing_')) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    console.log('[Matrix Crypto Cache] Cleared all cross-signing caches');
+  } catch {
+    // Ignore
+  }
+}
+
 /**
  * Get read receipt privacy setting from localStorage
  */
