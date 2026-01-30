@@ -8,7 +8,7 @@ import {
   transitionTimingFunction,
   glowShadows,
   brutalShadows,
-} from './lib/design-tokens'
+} from '@/lib/design-tokens'
 
 const config: Config = {
   darkMode: ['class'],
