@@ -260,6 +260,31 @@ File: `apps/web/components/providers/matrix/utils/request-dedup.ts`
 - Can return stale data if server state changes within the 5-second window
 - Consider clearing cache or using shorter TTLs for security-critical operations
 
+### Reset & Create New Key Gatekeeper
+File: `apps/web/components/providers/matrix/core-provider.tsx` (lines 860-912)
+
+The "Reset & Create New Key" button is protected by a gatekeeper that prevents accidental data loss:
+
+**When Reset is ALLOWED:**
+- No cross-signing keys exist on server
+- Keys exist but are NOT recoverable (no cached key, no private keys in secret storage)
+- `allowForceReset === true` (previous recovery failed with "bad MAC" or "import failed")
+
+**When Reset is BLOCKED:**
+- Keys exist AND are recoverable AND `allowForceReset === false`
+- User must first try to restore → get unrecoverable error → then reset becomes available
+
+**Flow to unlock force reset:**
+1. User tries "Enter Recovery Key" with wrong key
+2. Restore fails with "bad MAC" or "importCrossSigningKeys" error
+3. `setAllowForceReset(true)` is called (lines 1180, 1327)
+4. Dialog now shows "Force Reset (Recovery Failed)" button
+5. Gatekeeper allows reset because `allowForceReset === true`
+
+**State location:**
+- `allowForceReset` state in core-provider.tsx line 118
+- Passed to UI via context → security-setup-wrapper.tsx → security-setup-dialog.tsx
+
 ---
 
 ## Useful SQL Queries
@@ -300,6 +325,7 @@ SELECT device_id, display_name, last_seen, ip FROM devices WHERE user_id = '@USE
 | `ccf2d4b` | Added server-side verification in `use-crypto-init.ts` before trusting SDK's `privateKeysInSecretStorage` report |
 | `1c1d9c4` | Added server-side verification in `use-secret-storage-setup.ts` before showing "existing backup" restore UI |
 | `2c9fb08` | Fixed backup detection to check `backupInfo.version` instead of object truthiness |
+| `adc0052` | Pass `allowForceReset` to security dialog UI for clearer force reset experience |
 
 ---
 
