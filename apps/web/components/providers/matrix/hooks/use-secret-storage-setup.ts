@@ -239,6 +239,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     ) as { backupInfo?: { version?: string } } | null;
     const activeVersion = await crypto.getActiveSessionBackupVersion();
 
+    // CRITICAL FIX: Check if backup version actually exists, not just if SDK returned an object
+    // The SDK's checkKeyBackupAndEnable() returns an object even when no backup exists
+    const hasBackupVersion = !!currentKeyBackup?.backupInfo?.version;
+
     log.log(' Key backup exists:', currentKeyBackup?.backupInfo?.version || 'none');
     log.log(' Active backup version we trust:', activeVersion);
 
@@ -270,13 +274,23 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       }
     }
 
-    if (!actuallyHasSecretStorage && !currentKeyBackup && !serverBackupExists) {
-      log.log(' No security setup found, prompting user...');
+    // DETAILED LOGGING: Show exactly what triggered the decision
+    log.log(' === BACKUP DETECTION SUMMARY ===');
+    log.log(` actuallyHasSecretStorage: ${actuallyHasSecretStorage}`);
+    log.log(` hasBackupVersion: ${hasBackupVersion} (version: ${currentKeyBackup?.backupInfo?.version || 'none'})`);
+    log.log(` serverBackupExists (Supabase): ${serverBackupExists}`);
+    log.log(` activeVersion: ${activeVersion || 'none'}`);
+    log.log(` cachedRecoveryKey: ${!!cachedRecoveryKey}`);
+    log.log(' ================================');
+
+    if (!actuallyHasSecretStorage && !hasBackupVersion && !serverBackupExists) {
+      log.log(' DECISION: No security setup found → phase: choose_method, hasExistingBackup: false');
       return { phase: 'choose_method', hasExistingBackup: false };
     }
 
-    if ((actuallyHasSecretStorage || currentKeyBackup || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
-      log.log(' Existing backup found but no cached key - showing options...');
+    if ((actuallyHasSecretStorage || hasBackupVersion || serverBackupExists) && !activeVersion && !cachedRecoveryKey) {
+      log.log(` DECISION: Existing backup found → phase: choose_method, hasExistingBackup: true`);
+      log.log(`   Triggered by: ${actuallyHasSecretStorage ? 'actuallyHasSecretStorage' : ''} ${hasBackupVersion ? 'hasBackupVersion' : ''} ${serverBackupExists ? 'serverBackupExists' : ''}`);
       return { phase: 'choose_method', hasExistingBackup: true };
     }
 
