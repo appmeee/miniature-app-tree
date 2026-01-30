@@ -108,6 +108,7 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "autoprefixer": "^10.4.16",
+    "baseline-browser-mapping": "^2.9.19",
     "bufferutil": "^4.0.9",
     "eslint": "^9.39.1",
     "postcss": "^8.4.32",
