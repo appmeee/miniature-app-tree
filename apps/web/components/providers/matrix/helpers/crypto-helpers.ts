@@ -335,19 +335,25 @@ export async function trustBridgeBotDevices(
   const discoveredBots = discoverBridgeBotsFromRooms(matrixClient);
   const allBotIds = [...new Set([...bridgeBotUserIds, ...discoveredBots])];
 
+  if (allBotIds.length === 0) {
+    log.log(' No bridge bots to trust');
+    return;
+  }
+
   log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
   console.time('[Matrix PERF] trustBridgeBots total');
 
   let httpCallCount = 0;
 
-  for (const botUserId of allBotIds) {
-    try {
-      // Get the bot's devices
-      console.time(`[Matrix PERF] getUserDeviceInfo(${botUserId})`);
-      httpCallCount++;
-      const deviceInfo = await crypto.getUserDeviceInfo([botUserId], true);
-      console.timeEnd(`[Matrix PERF] getUserDeviceInfo(${botUserId})`);
-      const botDevices = deviceInfo.get(botUserId);
+  try {
+    // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call (8 calls → 1)
+    console.time('[Matrix PERF] getUserDeviceInfo (batched)');
+    httpCallCount++;
+    const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);
+    console.timeEnd('[Matrix PERF] getUserDeviceInfo (batched)');
+
+    for (const botUserId of allBotIds) {
+      const botDevices = allDeviceInfo.get(botUserId);
 
       if (!botDevices || botDevices.size === 0) {
         console.log(`[Matrix Crypto] No devices found for ${botUserId}`);
@@ -393,9 +399,9 @@ export async function trustBridgeBotDevices(
           console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
         }
       }
-    } catch (err) {
-      console.warn(`[Matrix Crypto] Failed to get devices for ${botUserId}:`, err);
     }
+  } catch (err) {
+    console.warn(`[Matrix Crypto] Failed to batch get device info:`, err);
   }
 
   console.timeEnd('[Matrix PERF] trustBridgeBots total');
