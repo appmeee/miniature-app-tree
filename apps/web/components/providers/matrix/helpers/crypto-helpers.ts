@@ -71,7 +71,7 @@ async function pollForCrossSigningVerification(
   deviceId: string,
   maxAttempts: number = 10
 ): Promise<boolean> {
-  let elapsed = 0;
+  const startTime = Date.now();
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     // Force refresh from server on first attempt and every 3rd attempt
@@ -83,6 +83,7 @@ async function pollForCrossSigningVerification(
 
     const status = await crypto.getDeviceVerificationStatus(userId, deviceId);
     if (status?.crossSigningVerified) {
+      const elapsed = Date.now() - startTime;
       log.log(` Cross-signing verified after ${attempt + 1} poll(s) (${elapsed}ms) ✓`);
       return true;
     }
@@ -91,10 +92,10 @@ async function pollForCrossSigningVerification(
       // Exponential backoff: 100 -> 200 -> 400 -> 800ms (capped)
       const interval = Math.min(100 * Math.pow(2, attempt), 800);
       await new Promise(r => setTimeout(r, interval));
-      elapsed += interval;
     }
   }
 
+  const elapsed = Date.now() - startTime;
   log.warn(` Cross-signing not verified after ${maxAttempts} polls (${elapsed}ms)`);
   return false;
 }
@@ -376,8 +377,19 @@ async function trustSingleDevice(
     // Use setDeviceVerified to locally trust the device
     // Note: Newer SDK versions only take 2 arguments
     await crypto.setDeviceVerified(botUserId, deviceId);
-    console.log(`[Matrix Crypto] Device ${deviceId} marked as verified`);
-    return true;
+
+    // Verify the verification actually worked
+    // If setDeviceVerified fails silently or doesn't update status, we need to detect that
+    const verifiedStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isNowVerified = verifiedStatus?.locallyVerified || (verifiedStatus as any)?.localVerified;
+    if (isNowVerified) {
+      console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
+      return true;
+    } else {
+      console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, verifiedStatus);
+      return false;
+    }
   } catch (deviceErr) {
     console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
     return false;
