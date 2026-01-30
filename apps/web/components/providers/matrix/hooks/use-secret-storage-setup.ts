@@ -53,26 +53,33 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     if (!crypto) return false;
 
     console.log('[Matrix Crypto] Found cached recovery key, auto-bootstrapping...');
+    console.time('[Matrix PERF] autoBootstrap total');
 
     try {
       const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
       const decodedKey = decodeRecoveryKey(cachedRecoveryKey);
       refs.pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedRecoveryKey };
 
+      console.time('[Matrix PERF] autoBootstrap: bootstrapSecretStorage');
       await crypto.bootstrapSecretStorage({
         createSecretStorageKey: async () => ({ privateKey: decodedKey }),
       });
+      console.timeEnd('[Matrix PERF] autoBootstrap: bootstrapSecretStorage');
       console.log('[Matrix Crypto] Secret storage bootstrap complete');
 
       // Load session backup key from secret storage (essential for decrypting backup)
       try {
+        console.time('[Matrix PERF] autoBootstrap: loadSessionBackupPrivateKey');
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+        console.timeEnd('[Matrix PERF] autoBootstrap: loadSessionBackupPrivateKey');
         console.log('[Matrix Crypto] Session backup key loaded from secret storage');
 
+        console.time('[Matrix PERF] autoBootstrap: checkKeyBackupAndEnable');
         const backupInfo = await deduplicatedRequest(
           'checkKeyBackupAndEnable',
           () => crypto.checkKeyBackupAndEnable()
         ) as { trustInfo?: unknown } | null;
+        console.timeEnd('[Matrix PERF] autoBootstrap: checkKeyBackupAndEnable');
         console.log('[Matrix Crypto] Backup trust after loading:', backupInfo?.trustInfo);
       } catch (backupKeyErr) {
         console.log('[Matrix Crypto] Backup key load attempt:', (backupKeyErr as Error)?.message);
@@ -81,13 +88,17 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       // Check if ANY backup exists on server (even if we can't decrypt it)
       // Only create a new one if none exists at all - avoid duplicate backups
       try {
+        console.time('[Matrix PERF] autoBootstrap: getKeyBackupInfo');
         const existingBackup = await deduplicatedRequest(
           'getKeyBackupInfo',
           () => crypto.getKeyBackupInfo()
         ) as { version?: string } | null;
+        console.timeEnd('[Matrix PERF] autoBootstrap: getKeyBackupInfo');
         if (!existingBackup) {
           console.log('[Matrix Crypto] No key backup exists on server, creating one...');
+          console.time('[Matrix PERF] autoBootstrap: resetKeyBackup');
           await crypto.resetKeyBackup();
+          console.timeEnd('[Matrix PERF] autoBootstrap: resetKeyBackup');
           console.log('[Matrix Crypto] Key backup created successfully');
         } else {
           console.log('[Matrix Crypto] Key backup already exists (version:', existingBackup.version, ')');
@@ -100,7 +111,9 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       // CRITICAL for device signing and bridge trust
       // IMPORTANT: We should NEVER create new cross-signing keys here - only load existing ones
       try {
+        console.time('[Matrix PERF] autoBootstrap: getCrossSigningStatus');
         const csStatus = await crypto.getCrossSigningStatus();
+        console.timeEnd('[Matrix PERF] autoBootstrap: getCrossSigningStatus');
 
         // Log the status for debugging
         console.log('[Matrix Crypto] Cross-signing status:', {
@@ -119,6 +132,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
 
         // Always use setupNewCrossSigning: false during restore/auto-bootstrap
         // New keys should ONLY be created through createSecretStorageWithPassphrase/createSecretStorageWithGeneratedKey
+        console.time('[Matrix PERF] autoBootstrap: bootstrapCrossSigning');
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: false, // NEVER create new keys during restore
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,12 +155,15 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
             }
           },
         });
+        console.timeEnd('[Matrix PERF] autoBootstrap: bootstrapCrossSigning');
         console.log('[Matrix Crypto] Cross-signing bootstrap call completed');
 
         // CRITICAL FIX: Poll for self-signing key to be cached
         // The SDK's OlmMachine cache updates asynchronously after bootstrap returns
         // Without this wait, verifyAndSignDevice will fail because the key isn't ready
+        console.time('[Matrix PERF] autoBootstrap: waitForSelfSigningKeyCache');
         const keysCached = await waitForSelfSigningKeyCache(crypto, 30, 200); // 6 seconds max
+        console.timeEnd('[Matrix PERF] autoBootstrap: waitForSelfSigningKeyCache');
 
         if (!keysCached) {
           console.error('[Matrix Crypto] CRITICAL: Self-signing key NOT cached after bootstrapCrossSigning!');
@@ -158,7 +175,9 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         console.log('[Matrix Crypto] Cross-signing keys loaded and cached successfully ✓');
 
         // Sign this device with the loaded cross-signing keys
+        console.time('[Matrix PERF] autoBootstrap: verifyAndSignDevice');
         const deviceVerified = await verifyAndSignDevice(client, crypto);
+        console.timeEnd('[Matrix PERF] autoBootstrap: verifyAndSignDevice');
         if (deviceVerified) {
           console.log('[Matrix Crypto] Device cross-signed successfully after auto-bootstrap ✓');
         } else {
@@ -174,8 +193,10 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       }
 
       console.log('[Matrix Crypto] Secret storage and cross-signing bootstrap complete ✓');
+      console.timeEnd('[Matrix PERF] autoBootstrap total');
       return true;
     } catch (autoBootstrapErr: unknown) {
+      console.timeEnd('[Matrix PERF] autoBootstrap total');
       const errMsg = (autoBootstrapErr as Error)?.message || '';
       console.warn('[Matrix Crypto] Auto-bootstrap with cached key failed:', errMsg);
 
