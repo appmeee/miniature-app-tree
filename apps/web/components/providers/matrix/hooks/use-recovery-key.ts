@@ -132,30 +132,50 @@ export function useRecoveryKey(): UseRecoveryKeyReturn {
     passphrase: string,
     matrixUserId: string
   ): Promise<boolean> => {
+    console.log('[Matrix Crypto] saveRecoveryKeyToServer: Starting...');
     try {
       // Encrypt client-side - passphrase never leaves browser
+      console.log('[Matrix Crypto] saveRecoveryKeyToServer: Encrypting recovery key...');
       const { encryptedData, salt } = await encryptRecoveryKey(recoveryKey, passphrase);
+      console.log('[Matrix Crypto] saveRecoveryKeyToServer: Encryption complete, sending to server...');
 
-      // Send only encrypted blob to server
-      const response = await fetch('/api/user/recovery-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          encryptedData,
-          salt,
-          iterations: DEFAULT_ITERATIONS,
-          matrixUserId,
-        }),
-      });
+      // Send only encrypted blob to server with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-      if (!response.ok) {
-        console.warn('[Matrix] Failed to save recovery key to server:', await response.text());
+      try {
+        const response = await fetch('/api/user/recovery-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            encryptedData,
+            salt,
+            iterations: DEFAULT_ITERATIONS,
+            matrixUserId,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        console.log('[Matrix Crypto] saveRecoveryKeyToServer: Server responded with status:', response.status);
+
+        if (!response.ok) {
+          console.warn('[Matrix] Failed to save recovery key to server:', await response.text());
+          return false;
+        }
+
+        setHasServerBackup(true);
+        console.log('[Matrix Crypto] Recovery key saved to server (encrypted client-side, server cannot decrypt)');
+        return true;
+      } catch (fetchErr) {
+        clearTimeout(timeoutId);
+        if (fetchErr instanceof Error && fetchErr.name === 'AbortError') {
+          console.error('[Matrix Crypto] saveRecoveryKeyToServer: Request timed out after 30s');
+        } else {
+          console.error('[Matrix Crypto] saveRecoveryKeyToServer: Fetch error:', fetchErr);
+        }
         return false;
       }
-
-      setHasServerBackup(true);
-      console.log('[Matrix Crypto] Recovery key saved to server (encrypted client-side, server cannot decrypt)');
-      return true;
     } catch (err) {
       console.warn('[Matrix] Error saving recovery key to server:', err);
       return false;
