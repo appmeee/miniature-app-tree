@@ -106,28 +106,6 @@ export function useCryptoInit(): UseCryptoInitReturn {
       const havePrivateKeys = crossSigningStatus.privateKeysInSecretStorage ||
                               crossSigningStatus.privateKeysCachedLocally;
 
-      // CRITICAL FIX: Also verify by checking if master key ID exists on server
-      // The SDK can incorrectly report privateKeysInSecretStorage: true when server is empty
-      let masterKeyActuallyExists = false;
-      try {
-        const masterKeyId = await crypto.getCrossSigningKeyId('master');
-        masterKeyActuallyExists = !!masterKeyId;
-        console.log('[Matrix Crypto] Master key exists on server:', masterKeyActuallyExists, masterKeyId || '(none)');
-      } catch (keyCheckErr) {
-        console.log('[Matrix Crypto] Master key check failed (likely no keys):', (keyCheckErr as Error)?.message);
-        masterKeyActuallyExists = false;
-      }
-
-      // Handle contradictory state: SDK says private keys exist but no public keys on server
-      // This can happen when server data was deleted but SDK cache is stale
-      if (havePrivateKeys && !publicKeysExist && !masterKeyActuallyExists) {
-        console.log('[Matrix Crypto] CONTRADICTORY STATE DETECTED:');
-        console.log('[Matrix Crypto]   - SDK reports privateKeysInSecretStorage:', crossSigningStatus.privateKeysInSecretStorage);
-        console.log('[Matrix Crypto]   - But no public keys on device AND no master key on server');
-        console.log('[Matrix Crypto] Treating as fresh setup - will wait for security dialog');
-        return false;
-      }
-
       if (publicKeysExist && !havePrivateKeys) {
         // Keys exist on server but we don't have private keys
         // User needs to enter recovery key - DON'T try to create new keys
@@ -136,7 +114,7 @@ export function useCryptoInit(): UseCryptoInitReturn {
         return false;
       }
 
-      const needsBootstrap = !havePrivateKeys && !publicKeysExist && !masterKeyActuallyExists;
+      const needsBootstrap = !havePrivateKeys && !publicKeysExist;
 
       if (needsBootstrap) {
         console.log('[Matrix Crypto] No cross-signing keys exist anywhere - first time setup');
@@ -146,9 +124,8 @@ export function useCryptoInit(): UseCryptoInitReturn {
         return false;
       }
 
-      // Only bootstrap if we actually have keys on the server to load
-      if (havePrivateKeys && masterKeyActuallyExists) {
-        console.log('[Matrix Crypto] Have private keys AND master key on server, bootstrapping to load them...');
+      if (havePrivateKeys) {
+        console.log('[Matrix Crypto] Have private keys, bootstrapping to load them...');
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: false, // NEVER create new keys here - only load existing
           authUploadDeviceSigningKeys: createUiaHandler(matrixUserId, password),
@@ -163,16 +140,10 @@ export function useCryptoInit(): UseCryptoInitReturn {
           console.warn('[Matrix Crypto] Device could not be cross-signed after bootstrap');
         }
         return true;
-      }
-
-      // SDK says private keys exist but server has no master key - stale cache, skip
-      if (havePrivateKeys && !masterKeyActuallyExists) {
-        console.log('[Matrix Crypto] SDK reports private keys but server has no master key - treating as fresh setup');
+      } else {
+        console.log('[Matrix Crypto] Cross-signing already set up, skipping bootstrap');
         return false;
       }
-
-      console.log('[Matrix Crypto] Cross-signing already set up or no action needed, skipping bootstrap');
-      return false;
     } catch (crossSignErr: unknown) {
       const err = crossSignErr as { message?: string; httpStatus?: number; data?: { flows?: unknown[] } };
       const errMsg = err?.message || String(crossSignErr);
