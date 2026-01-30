@@ -5,6 +5,7 @@
 
 import type { MatrixClient } from '../types';
 import { createDebugLogger } from '@/lib/debug';
+import { getCachedCrossSigningState, cacheCrossSigningState } from '../utils/storage';
 
 const log = createDebugLogger('MatrixCrypto');
 
@@ -20,23 +21,39 @@ type CryptoApi = any;
  *
  * CRITICAL: Call this after bootstrapCrossSigning({ setupNewCrossSigning: true })
  * The SDK returns before the OlmMachine cache is populated
+ *
+ * Uses exponential backoff: check immediately, then 50, 100, 200, 400, 500ms intervals
+ * Total max wait: 5000ms (safe timeout that works reliably with SDK)
  */
 export async function waitForSelfSigningKeyCache(
   crypto: CryptoApi,
-  maxAttempts: number = 20,
-  intervalMs: number = 250
+  maxWaitMs: number = 5000
 ): Promise<boolean> {
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  // Check immediately - often already cached
+  const immediate = await crypto.getCrossSigningStatus();
+  if (immediate.privateKeysCachedLocally?.selfSigningKey) {
+    log.log(' Self-signing key cached immediately ✓');
+    return true;
+  }
+
+  let elapsed = 0;
+  let interval = 50;
+
+  while (elapsed < maxWaitMs) {
+    await new Promise(r => setTimeout(r, interval));
+    elapsed += interval;
+
     const csStatus = await crypto.getCrossSigningStatus();
     if (csStatus.privateKeysCachedLocally?.selfSigningKey) {
-      log.log(` Self-signing key cached after ${attempt + 1} attempt(s) ✓`);
+      log.log(` Self-signing key cached after ${elapsed}ms ✓`);
       return true;
     }
-    if (attempt < maxAttempts - 1) {
-      await new Promise(r => setTimeout(r, intervalMs));
-    }
+
+    // Exponential backoff: 50 -> 100 -> 200 -> 400 -> 500ms (capped)
+    interval = Math.min(interval * 2, 500);
   }
-  log.warn(` Self-signing key not cached after ${maxAttempts} attempts`);
+
+  log.warn(` Self-signing key not cached after ${elapsed}ms`);
   return false;
 }
 
@@ -80,6 +97,8 @@ async function pollForCrossSigningVerification(
  * 1. Use polling instead of unreliable events for cache verification
  * 2. Wait for self-signing key to be cached before attempting to sign
  * 3. Verify server-side persistence with forced refresh
+ *
+ * OPTIMIZED: Uses cross-signing cache for faster return visits
  */
 export async function verifyAndSignDevice(
   matrixClient: MatrixClient,
@@ -102,6 +121,20 @@ export async function verifyAndSignDevice(
       return false;
     }
 
+    // OPTIMIZATION: Check cache first for fast return visits
+    const cachedVerification = getCachedCrossSigningState(deviceUserId, deviceId);
+    if (cachedVerification) {
+      log.log(` Using cached cross-signing state (verified ${Math.round((Date.now() - cachedVerification) / 1000 / 60)} min ago)`);
+      // Still verify with server, but don't block on full process
+      const quickStatus = await crypto.getDeviceVerificationStatus(deviceUserId, deviceId);
+      if (quickStatus?.crossSigningVerified) {
+        log.log(' Device still cross-signed (cache valid) ✓');
+        return true;
+      }
+      // Cache invalid, continue with full verification
+      log.log(' Cache invalid, proceeding with full verification');
+    }
+
     // Force refresh device info before checking status (SDK caches this)
     await crypto.getUserDeviceInfo([deviceUserId], true);
 
@@ -110,6 +143,8 @@ export async function verifyAndSignDevice(
 
     if (verificationStatus?.crossSigningVerified) {
       log.log(' Device is already cross-signed ✓');
+      // Cache for faster return visits
+      cacheCrossSigningState(deviceUserId, deviceId);
       return true;
     }
 
@@ -168,6 +203,8 @@ export async function verifyAndSignDevice(
 
       if (verified) {
         log.log(' Device cross-signing verified on server ✓');
+        // Cache for faster return visits
+        cacheCrossSigningState(deviceUserId, deviceId);
         return true;
       } else {
         // If polling failed, the signature may still be in transit
@@ -179,6 +216,8 @@ export async function verifyAndSignDevice(
 
         if (finalStatus?.crossSigningVerified) {
           log.log(' Device cross-signing confirmed on final check ✓');
+          // Cache for faster return visits
+          cacheCrossSigningState(deviceUserId, deviceId);
           return true;
         }
 
@@ -301,6 +340,35 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
 }
 
 /**
+ * Trust a single bridge bot device
+ * Helper for parallel device verification
+ */
+async function trustSingleDevice(
+  crypto: CryptoApi,
+  userId: string,
+  deviceId: string
+): Promise<void> {
+  try {
+    // Check current verification status
+    const status = await crypto.getDeviceVerificationStatus(userId, deviceId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
+
+    if (status?.crossSigningVerified || isLocallyVerified) {
+      log.log(` Device ${deviceId} for ${userId} already verified`);
+      return;
+    }
+
+    // Mark the device as locally verified (trusted)
+    log.log(` Marking device ${deviceId} as trusted for ${userId}...`);
+    await crypto.setDeviceVerified(userId, deviceId);
+    log.log(` Device ${deviceId} marked as verified ✓`);
+  } catch (err) {
+    log.warn(` Failed to verify device ${deviceId}:`, err);
+  }
+}
+
+/**
  * Trust bridge bot devices so encryption keys are shared with them
  * This is necessary because bridge bots are separate Matrix users
  * and need to receive Megolm session keys to decrypt messages
@@ -308,6 +376,8 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
  * For mautrix bridges with trust: cross-signed-tofu:
  * - Our device needs to be cross-signed for bridges to share keys WITH US
  * - We need to trust bridge devices for us to share keys WITH THEM
+ *
+ * OPTIMIZED: Batches getUserDeviceInfo and parallelizes device verification
  */
 export async function trustBridgeBotDevices(
   matrixClient: MatrixClient,
@@ -318,57 +388,43 @@ export async function trustBridgeBotDevices(
   const discoveredBots = discoverBridgeBotsFromRooms(matrixClient);
   const allBotIds = [...new Set([...bridgeBotUserIds, ...discoveredBots])];
 
+  if (allBotIds.length === 0) {
+    log.log(' No bridge bots to trust');
+    return;
+  }
+
   log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
 
-  for (const botUserId of allBotIds) {
-    try {
-      // Get the bot's devices
-      const deviceInfo = await crypto.getUserDeviceInfo([botUserId], true);
-      const botDevices = deviceInfo.get(botUserId);
+  try {
+    // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call
+    const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);
+
+    // Collect all verification tasks for parallel execution
+    const verificationTasks: Promise<void>[] = [];
+
+    for (const botUserId of allBotIds) {
+      const botDevices = allDeviceInfo.get(botUserId);
 
       if (!botDevices || botDevices.size === 0) {
-        console.log(`[Matrix Crypto] No devices found for ${botUserId}`);
+        log.log(` No devices found for ${botUserId}`);
         continue;
       }
 
-      console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
+      log.log(` Found ${botDevices.size} device(s) for ${botUserId}`);
 
+      // OPTIMIZATION: Queue all device verifications for parallel execution
       for (const [deviceId] of botDevices) {
-        try {
-          // Check current verification status
-          // Note: Property is 'localVerified' not 'locallyVerified' in newer SDK
-          const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
-
-          if (status?.crossSigningVerified || isLocallyVerified) {
-            console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
-            continue;
-          }
-
-          // Mark the device as locally verified (trusted)
-          // This tells the SDK to share encryption keys with this device
-          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
-
-          // Use setDeviceVerified to locally trust the device
-          // Note: Newer SDK versions only take 2 arguments
-          await crypto.setDeviceVerified(botUserId, deviceId);
-
-          // Verify it worked
-          const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const nowVerified = newStatus?.locallyVerified || (newStatus as any)?.localVerified;
-          if (nowVerified) {
-            console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
-          } else {
-            console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, newStatus);
-          }
-        } catch (deviceErr) {
-          console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
-        }
+        verificationTasks.push(trustSingleDevice(crypto, botUserId, deviceId));
       }
-    } catch (err) {
-      console.warn(`[Matrix Crypto] Failed to get devices for ${botUserId}:`, err);
     }
+
+    // Execute all verifications in parallel
+    if (verificationTasks.length > 0) {
+      log.log(` Verifying ${verificationTasks.length} devices in parallel...`);
+      await Promise.all(verificationTasks);
+      log.log(` All device verifications complete ✓`);
+    }
+  } catch (err) {
+    log.warn(' Failed to batch get device info:', err);
   }
 }
