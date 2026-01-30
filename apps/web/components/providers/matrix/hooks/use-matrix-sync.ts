@@ -294,16 +294,17 @@ export function useMatrixSync(): UseMatrixSyncReturn {
           roomReconciliationDoneRef.current = true;
           (async () => {
             try {
-              // First accept any pending bridge invites
+              // acceptPendingBridgeInvites must run first (changes room list)
               const acceptedInvites = await acceptPendingBridgeInvites(client);
               if (acceptedInvites > 0) {
-                // Update rooms list after accepting invites
                 onRoomsUpdated(client.getRooms());
               }
 
-              // Then reconcile existing rooms
-              await reconcileRoomMappings(client);
-              await syncBridgeRooms(client);
+              // Run reconciliation and sync in PARALLEL (they're independent)
+              await Promise.all([
+                reconcileRoomMappings(client),
+                syncBridgeRooms(client),
+              ]);
             } catch (err) {
               console.error('[Matrix] Room sync error:', err);
             }
