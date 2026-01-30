@@ -22,8 +22,8 @@ type CryptoApi = any;
  * CRITICAL: Call this after bootstrapCrossSigning({ setupNewCrossSigning: true })
  * The SDK returns before the OlmMachine cache is populated
  *
- * Uses exponential backoff: check immediately, then [50, 100, 200, 400, 800]ms
- * Total max wait: 2000ms (configurable via maxWaitMs)
+ * Uses exponential backoff: check immediately, then 50, 100, 200, 400, 800ms (capped)
+ * Continues polling at max interval until maxWaitMs is reached
  */
 export async function waitForSelfSigningKeyCache(
   crypto: CryptoApi,
@@ -36,11 +36,10 @@ export async function waitForSelfSigningKeyCache(
     return true;
   }
 
-  const intervals = [50, 100, 200, 400, 800];
   let elapsed = 0;
+  let interval = 50;
 
-  for (const interval of intervals) {
-    if (elapsed >= maxWaitMs) break;
+  while (elapsed < maxWaitMs) {
     await new Promise(r => setTimeout(r, interval));
     elapsed += interval;
 
@@ -49,6 +48,9 @@ export async function waitForSelfSigningKeyCache(
       log.log(` Self-signing key cached after ${elapsed}ms ✓`);
       return true;
     }
+
+    // Exponential backoff: 50 -> 100 -> 200 -> 400 -> 800ms (capped)
+    interval = Math.min(interval * 2, 800);
   }
   log.warn(` Self-signing key not cached after ${elapsed}ms`);
   return false;
