@@ -251,55 +251,72 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     let tempClient: any = null;
 
     try {
+      console.time('[Matrix PERF] Total initialization');
+
       // Check if crypto store exists
+      console.time('[Matrix PERF] 1. checkCryptoStoreExists');
       const hasCryptoStore = await checkCryptoStoreExists(deviceId);
+      console.timeEnd('[Matrix PERF] 1. checkCryptoStoreExists');
       if (!hasCryptoStore) {
         log.log('No crypto store for device, will create fresh', deviceId);
       }
 
       // Clear old stores (keep current device)
+      console.time('[Matrix PERF] 2. clearStores');
       await clearStores(deviceId);
+      console.timeEnd('[Matrix PERF] 2. clearStores');
 
       // Create client with stores
+      console.time('[Matrix PERF] 3. createMatrixClient');
       const { client: matrixClient } = await createMatrixClient({
         accessToken,
         matrixUserId,
         deviceId,
         pendingRecoveryKeyRef,
       });
+      console.timeEnd('[Matrix PERF] 3. createMatrixClient');
       tempClient = matrixClient;
 
       // Initialize crypto (cross-signing, device isolation)
+      console.time('[Matrix PERF] 4. initializeCrypto');
       const cryptoResult = await initializeCrypto(matrixClient, {
         matrixUserId,
         password,
         pendingRecoveryKeyRef,
       });
+      console.timeEnd('[Matrix PERF] 4. initializeCrypto');
       setIsCryptoEnabled(cryptoResult.isCryptoEnabled);
       setCryptoVersion(cryptoResult.cryptoVersion);
 
       // Check/setup secret storage
       if (cryptoResult.isCryptoEnabled) {
+        console.time('[Matrix PERF] 5. checkAndSetupSecretStorage');
         const storageResult = await checkAndSetupSecretStorage(
           matrixClient,
           matrixUserId,
           password,
           { pendingRecoveryKeyRef }
         );
+        console.timeEnd('[Matrix PERF] 5. checkAndSetupSecretStorage');
         setSecuritySetupPhase(storageResult.phase);
         setHasExistingBackup(storageResult.hasExistingBackup);
       }
 
       // Get SDK for event setup
+      console.time('[Matrix PERF] 6. loadSdk');
       const sdk = await loadSdk();
+      console.timeEnd('[Matrix PERF] 6. loadSdk');
 
       // Setup sync handlers
+      console.time('[Matrix PERF] 7. setupSyncHandlers');
       setupSyncHandlers(matrixClient, sdk, {
         onRoomsUpdated: setRooms,
         onConnectedChange: setIsConnected,
       });
+      console.timeEnd('[Matrix PERF] 7. setupSyncHandlers');
 
       // Setup event handlers
+      console.time('[Matrix PERF] 8. setupEventHandlers');
       setupEventHandlers(matrixClient, sdk, {
         onRoomsUpdated: setRooms,
         onNewMessage: messaging.notificationCallbackRef.current || undefined,
@@ -319,12 +336,15 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
         },
       });
+      console.timeEnd('[Matrix PERF] 8. setupEventHandlers');
 
       // Start the client
+      console.time('[Matrix PERF] 9. startClient');
       await matrixClient.startClient({
         initialSyncLimit: 20,
         lazyLoadMembers: true,
       });
+      console.timeEnd('[Matrix PERF] 9. startClient');
 
       setClient(matrixClient);
       setUserId(matrixUserId);
@@ -344,7 +364,9 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // Use the consolidated helper which includes proper SDK cache wait logic
           const crypto = matrixClient.getCrypto();
           if (crypto) {
+            console.time('[Matrix PERF] 10. verifyAndSignDevice');
             const isVerified = await verifyAndSignDevice(matrixClient, crypto);
+            console.timeEnd('[Matrix PERF] 10. verifyAndSignDevice');
             if (isVerified) {
               log.log(' Our device is cross-signed ✓');
             } else {
@@ -353,13 +375,16 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           }
 
           // Now trust the bridge bot devices
+          console.time('[Matrix PERF] 11. trustBridgeBots');
           await trustBridgeBots(matrixClient);
+          console.timeEnd('[Matrix PERF] 11. trustBridgeBots');
         } catch (err) {
           log.warn(' Failed to trust bridge bots:', err);
           // Non-fatal - continue but encryption may not work properly
         }
       }
 
+      console.timeEnd('[Matrix PERF] Total initialization');
       log.log(' Client initialized with E2E encryption');
     } catch (err: unknown) {
       log.error(' Failed to initialize client:', err);
