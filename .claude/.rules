@@ -160,10 +160,34 @@ console.log('Supabase recovery key:', result);
 3. Fixed in commit `ccf2d4b` - code now verifies server keys via `getCrossSigningKeyId('master')` before trusting SDK cache
 
 ### Issue: "We found an existing message backup" when there's no backup
-**Cause:** SDK's `secretStorage.hasKey()` returns true from stale cache, even when server has no actual cross-signing keys.
+**Cause:** Multiple SDK caching issues can trigger false positive:
+1. SDK's `secretStorage.hasKey()` returns true from stale IndexedDB cache
+2. SDK's `checkKeyBackupAndEnable()` returns an object even when no backup exists (truthy check fails)
+3. Request deduplication cache (`request-dedup.ts`) has 5-second TTL that can return stale data
 
 **Solution:**
-1. Fixed in commit `1c1d9c4` - `use-secret-storage-setup.ts` now verifies master key exists on server via `getCrossSigningKeyId('master')` before setting `hasExistingBackup: true`
+1. Fixed in commit `1c1d9c4` - verify master key exists on server via `getCrossSigningKeyId('master')`
+2. Fixed in commit `2c9fb08` - check `backupInfo.version` instead of object truthiness for backup detection
+
+### Issue: SDK methods return truthy objects even when data doesn't exist
+**Affected methods:**
+- `checkKeyBackupAndEnable()` - returns `{}` or `{ backupInfo: undefined }` when no backup
+- `getCrossSigningStatus()` - returns `{ privateKeysInSecretStorage: true }` from stale cache
+- `secretStorage.hasKey()` - returns true from IndexedDB cache
+
+**Pattern to use:**
+```typescript
+// WRONG: Truthy check on object
+if (await crypto.checkKeyBackupAndEnable()) { ... }
+
+// RIGHT: Check for actual data
+const backup = await crypto.checkKeyBackupAndEnable();
+if (backup?.backupInfo?.version) { ... }
+
+// RIGHT: Verify against server
+const masterKeyId = await crypto.getCrossSigningKeyId('master');
+if (masterKeyId) { ... }
+```
 
 ### Issue: "An object failed to be decrypted while unpickling"
 **Cause:** Old device ID in localStorage points to corrupted/deleted crypto store in IndexedDB.
@@ -229,6 +253,13 @@ Bridges use `trust: cross-signed-tofu` which means:
 - If device is untrusted on first message, keys are never shared
 - Device MUST be cross-signed before first encrypted message
 
+### Request Deduplication Cache
+File: `apps/web/components/providers/matrix/utils/request-dedup.ts`
+- Default TTL: 5 seconds
+- Wraps Matrix SDK calls like `checkKeyBackupAndEnable`, `getKeyBackupInfo`
+- Can return stale data if server state changes within the 5-second window
+- Consider clearing cache or using shorter TTLs for security-critical operations
+
 ---
 
 ## Useful SQL Queries
@@ -268,6 +299,7 @@ SELECT device_id, display_name, last_seen, ip FROM devices WHERE user_id = '@USE
 | `8658367` | Removed `clearAllRecoveryKeys()` from `disconnect()` that was clearing localStorage on every disconnect |
 | `ccf2d4b` | Added server-side verification in `use-crypto-init.ts` before trusting SDK's `privateKeysInSecretStorage` report |
 | `1c1d9c4` | Added server-side verification in `use-secret-storage-setup.ts` before showing "existing backup" restore UI |
+| `2c9fb08` | Fixed backup detection to check `backupInfo.version` instead of object truthiness |
 
 ---
 
