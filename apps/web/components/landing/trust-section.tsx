@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CuteCheckCircleIcon, CuteArrowRightIcon } from '@/components/icons/cute-icons';
-import { SlackIcon, GmailIcon, DiscordIcon, WhatsAppIcon, IMessageIcon } from '@/components/icons/channel-icons';
+import { SlackIcon, GmailIcon, DiscordIcon, WhatsAppIcon, IMessageIcon, SignalIcon, OutlookIcon, TeamsIcon, GoogleMessagesIcon, LinkedInIcon, GoogleCalendarIcon } from '@/components/icons/channel-icons';
 import {
     CuteEyeIcon,
     CuteSuggestIcon,
@@ -127,6 +127,12 @@ export function StarLightTrust() {
                     <DiscordIcon size={20} />
                     <WhatsAppIcon size={20} />
                     <IMessageIcon size={20} />
+                    <SignalIcon size={20} />
+                    <OutlookIcon size={20} />
+                    <TeamsIcon size={20} />
+                    <GoogleMessagesIcon size={20} />
+                    <LinkedInIcon size={20} />
+                    <GoogleCalendarIcon size={20} />
                 </div>
 
                 <p className="text-slate-500 text-xs font-mono">

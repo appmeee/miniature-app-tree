@@ -43,7 +43,7 @@ export function ProblemSection() {
                             <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
                                 {item.platform}
                             </div>
-                            <div className="text-lg font-semibold text-slate-900 dark:text-white mb-1">
+                            <div className="text-lg font-semibold text-slate-900 dark:text-white mb-1 truncate">
                                 {item.handle}
                             </div>
                             <div className="text-sm text-slate-500 italic">
