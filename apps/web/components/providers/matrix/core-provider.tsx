@@ -358,26 +358,14 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       // Trust bridge bots BEFORE processing messages (critical for E2E encryption)
       // This must complete before encrypted messages arrive from bridges
+      // NOTE: verifyAndSignDevice is already called inside checkAndSetupSecretStorage (step 5)
+      // so we skip it here to avoid duplicate work (~70ms savings)
       if (cryptoResult.isCryptoEnabled) {
         try {
-          // Verify our device is cross-signed first (required for mautrix cross-signed-tofu)
-          // Use the consolidated helper which includes proper SDK cache wait logic
-          const crypto = matrixClient.getCrypto();
-          if (crypto) {
-            console.time('[Matrix PERF] 10. verifyAndSignDevice');
-            const isVerified = await verifyAndSignDevice(matrixClient, crypto);
-            console.timeEnd('[Matrix PERF] 10. verifyAndSignDevice');
-            if (isVerified) {
-              log.log(' Our device is cross-signed ✓');
-            } else {
-              log.warn(' Device cross-signing not confirmed - bridges may not share keys');
-            }
-          }
-
           // Now trust the bridge bot devices
-          console.time('[Matrix PERF] 11. trustBridgeBots');
+          console.time('[Matrix PERF] 10. trustBridgeBots');
           await trustBridgeBots(matrixClient);
-          console.timeEnd('[Matrix PERF] 11. trustBridgeBots');
+          console.timeEnd('[Matrix PERF] 10. trustBridgeBots');
         } catch (err) {
           log.warn(' Failed to trust bridge bots:', err);
           // Non-fatal - continue but encryption may not work properly
