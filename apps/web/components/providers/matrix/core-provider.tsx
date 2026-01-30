@@ -114,6 +114,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const [securitySetupPhase, setSecuritySetupPhase] = useState<SecuritySetupPhase>('idle');
   const [securitySetupError, setSecuritySetupError] = useState<string | null>(null);
   const [hasExistingBackup, setHasExistingBackup] = useState(false);
+  // Allow force reset when recovery fails with bad MAC or import error
+  const [allowForceReset, setAllowForceReset] = useState(false);
 
   // Refs
   const pendingRecoveryKeyRef = useRef<{ privateKey: Uint8Array; encodedPrivateKey?: string } | null>(null);
@@ -665,7 +667,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           isRecoverable,
         });
 
-        if (isRecoverable) {
+        if (isRecoverable && !allowForceReset) {
           // Keys exist AND are recoverable - block creation, user should restore
           log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
           log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
@@ -677,6 +679,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             duration: 8000,
           });
           return null;
+        } else if (allowForceReset) {
+          // Recovery previously failed with unrecoverable error - allow reset
+          log.warn('[Gatekeeper] Force reset allowed - previous recovery failed with unrecoverable error');
+          toast.warning('Resetting encryption keys', {
+            description: 'Recovery failed. Creating fresh keys (old encrypted messages will be unreadable).',
+            duration: 6000,
+          });
         } else {
           // BROKEN STATE: Keys exist but are NOT recoverable
           // This happens when bootstrapCrossSigning succeeded but private keys were never saved
@@ -749,6 +758,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         localStorage.setItem(storageKey, recoveryKey.encodedPrivateKey);
       }
 
+      // Reset successful - clear force reset flag
+      setAllowForceReset(false);
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       log.error(' Failed to create secret storage:', err);
@@ -864,7 +875,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           isRecoverable,
         });
 
-        if (isRecoverable) {
+        if (isRecoverable && !allowForceReset) {
           // Keys exist AND are recoverable - block creation, user should restore
           log.warn('[Gatekeeper] BLOCKED: Cross-signing keys exist and ARE recoverable!');
           log.warn('[Gatekeeper] User must restore with existing recovery key, not create new ones.');
@@ -876,6 +887,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             duration: 8000,
           });
           return null;
+        } else if (allowForceReset) {
+          // Recovery previously failed with unrecoverable error - allow reset
+          log.warn('[Gatekeeper] Force reset allowed - previous recovery failed with unrecoverable error');
+          toast.warning('Resetting encryption keys', {
+            description: 'Recovery failed. Creating fresh keys (old encrypted messages will be unreadable).',
+            duration: 6000,
+          });
         } else {
           // BROKEN STATE: Keys exist but are NOT recoverable
           // This happens when bootstrapCrossSigning succeeded but private keys were never saved
@@ -966,6 +984,8 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       }
 
       log.log('[Create/GeneratedKey] ✓ ALL STEPS COMPLETED SUCCESSFULLY');
+      // Reset successful - clear force reset flag
+      setAllowForceReset(false);
       return { recoveryKey: recoveryKey.encodedPrivateKey || '' };
     } catch (err) {
       log.error('[Create/GeneratedKey] ✗ FAILED at some step:', err);
@@ -1147,7 +1167,18 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return true;
     } catch (err) {
       log.error(' Failed to restore:', err);
-      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid recovery key');
+      const errMsg = err instanceof Error ? err.message : 'Invalid recovery key';
+      setSecuritySetupError(errMsg);
+
+      // If recovery fails with import error or bad MAC, allow force reset
+      // This prevents the deadlock where user can't restore AND can't reset
+      if (errMsg.includes('importCrossSigningKeys') ||
+          errMsg.includes('bad MAC') ||
+          errMsg.includes('failed to import')) {
+        log.warn(' Recovery failed with unrecoverable error - enabling force reset');
+        setAllowForceReset(true);
+      }
+
       return false;
     }
   }, [client, userId]);
@@ -1284,7 +1315,17 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       return true;
     } catch (err) {
       log.error(' Failed to restore:', err);
-      setSecuritySetupError(err instanceof Error ? err.message : 'Invalid passphrase');
+      const errMsg = err instanceof Error ? err.message : 'Invalid passphrase';
+      setSecuritySetupError(errMsg);
+
+      // If recovery fails with import error or bad MAC, allow force reset
+      if (errMsg.includes('importCrossSigningKeys') ||
+          errMsg.includes('bad MAC') ||
+          errMsg.includes('failed to import')) {
+        log.warn(' Recovery failed with unrecoverable error - enabling force reset');
+        setAllowForceReset(true);
+      }
+
       return false;
     }
   }, [client, userId, retrieveRecoveryKeyFromServer, restoreWithRecoveryKey]);
