@@ -716,17 +716,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
             if (uiaErr?.data?.flows) {
-              if (matrixPasswordRef.current && userId) {
-                log.log('[UIA] Authenticating with password...');
+              // CRITICAL FIX: Use client.getUserId() instead of stale userId state
+              const currentUserId = client.getUserId();
+              if (matrixPasswordRef.current && currentUserId) {
+                log.log('[UIA] Authenticating with password for user:', currentUserId);
                 await makeRequest({
                   type: 'm.login.password',
-                  identifier: { type: 'm.id.user', user: userId },
+                  identifier: { type: 'm.id.user', user: currentUserId },
                   password: matrixPasswordRef.current,
                   session: uiaErr?.data?.session,
                 });
                 log.log('[UIA] Authentication successful');
               } else {
-                log.error('[UIA] Password required but not available');
+                log.error(`[UIA] Password required but not available. userId: ${currentUserId}, hasPassword: ${!!matrixPasswordRef.current}`);
                 throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
               }
             } else {
@@ -927,17 +929,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const uiaErr = err as any;
             if (uiaErr?.data?.flows) {
-              if (matrixPasswordRef.current && userId) {
-                log.log('[UIA] Authenticating with password...');
+              // CRITICAL FIX: Use client.getUserId() instead of stale userId state
+              const currentUserId = client.getUserId();
+              if (matrixPasswordRef.current && currentUserId) {
+                log.log('[UIA] Authenticating with password for user:', currentUserId);
                 await makeRequest({
                   type: 'm.login.password',
-                  identifier: { type: 'm.id.user', user: userId },
+                  identifier: { type: 'm.id.user', user: currentUserId },
                   password: matrixPasswordRef.current,
                   session: uiaErr?.data?.session,
                 });
                 log.log('[UIA] Authentication successful');
               } else {
-                log.error('[UIA] Password required but not available');
+                log.error(`[UIA] Password required but not available. userId: ${currentUserId}, hasPassword: ${!!matrixPasswordRef.current}`);
                 throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
               }
             } else {
@@ -1084,11 +1088,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
           if (uiaErr?.data?.flows) {
-            if (matrixPasswordRef.current && userId) {
-              log.log('[UIA] Authenticating with password...');
+            // CRITICAL FIX: Use client.getUserId() instead of stale userId state
+            const currentUserId = client.getUserId();
+            if (matrixPasswordRef.current && currentUserId) {
+              log.log('[UIA] Authenticating with password for user:', currentUserId);
               await makeRequest({
                 type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
+                identifier: { type: 'm.id.user', user: currentUserId },
                 password: matrixPasswordRef.current,
                 session: uiaErr?.data?.session,
               });
@@ -1237,11 +1243,13 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const uiaErr = err as any;
           if (uiaErr?.data?.flows) {
-            if (matrixPasswordRef.current && userId) {
-              log.log('[UIA] Authenticating with password...');
+            // CRITICAL FIX: Use client.getUserId() instead of stale userId state
+            const currentUserId = client.getUserId();
+            if (matrixPasswordRef.current && currentUserId) {
+              log.log('[UIA] Authenticating with password for user:', currentUserId);
               await makeRequest({
                 type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: userId },
+                identifier: { type: 'm.id.user', user: currentUserId },
                 password: matrixPasswordRef.current,
                 session: uiaErr?.data?.session,
               });
