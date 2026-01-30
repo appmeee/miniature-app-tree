@@ -574,8 +574,8 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                 <Icon className={cn("h-6 w-6", platform.color)} />
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-semibold">{platform.name}</h3>
                   {isConnectedToPlatform && (
                     <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">
@@ -584,14 +584,12 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
                     </Badge>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground truncate">
+                <p className="text-sm text-muted-foreground">
                   {isConnectedToPlatform && status?.username
                     ? `Logged in as ${status.username}`
                     : platform.description}
                 </p>
               </div>
-
-              <CuteExternalLinkIcon className="h-4 w-4 text-muted-foreground" />
             </div>
           </Card>
         );
@@ -938,7 +936,7 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
         <DialogHeader className="space-y-3">
           {selectedPlatform && (
             <Button
@@ -962,12 +960,12 @@ export function IntegrationsModal({ open, onOpenChange, initialPlatform }: Integ
           <DialogTitle className="text-center">
             {selectedPlatform ? 'Add an account' : 'Connect Your Accounts'}
           </DialogTitle>
-          <DialogDescription className="sr-only">
+          <DialogDescription className="text-center text-muted-foreground">
             {selectedPlatform ? 'Follow the steps to connect your account.' : 'Choose a platform to connect.'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-2">
+        <div className="mt-2 overflow-y-auto flex-1 -mx-6 px-6">
           {selectedPlatform ? renderPlatformDetail() : renderPlatformList()}
         </div>
       </DialogContent>
