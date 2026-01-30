@@ -320,10 +320,23 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         },
       });
 
-      // Start the client
+      // Start the client with optimized sync filter
+      // OPTIMIZATION: Reduce initial sync data without affecting encryption
       await matrixClient.startClient({
-        initialSyncLimit: 20,
+        initialSyncLimit: 5,  // Reduced from 20 - faster initial load
         lazyLoadMembers: true,
+        filter: {
+          room: {
+            state: {
+              // Only fetch essential state events initially
+              types: ['m.room.name', 'm.room.avatar', 'm.room.encryption', 'm.room.member'],
+              lazy_load_members: true,
+            },
+            timeline: { limit: 1 },  // Just latest message initially
+            ephemeral: { types: [] },  // No typing/receipts on initial sync
+          },
+          presence: { types: [] },  // No presence on initial sync
+        },
       });
 
       setClient(matrixClient);
