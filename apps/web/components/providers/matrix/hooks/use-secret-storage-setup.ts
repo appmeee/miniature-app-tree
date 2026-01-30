@@ -146,7 +146,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         // CRITICAL FIX: Poll for self-signing key to be cached
         // The SDK's OlmMachine cache updates asynchronously after bootstrap returns
         // Without this wait, verifyAndSignDevice will fail because the key isn't ready
-        const keysCached = await waitForSelfSigningKeyCache(crypto, 6000); // 6 seconds max
+        const keysCached = await waitForSelfSigningKeyCache(crypto, 30, 200); // 6 seconds max
 
         if (!keysCached) {
           console.error('[Matrix Crypto] CRITICAL: Self-signing key NOT cached after bootstrapCrossSigning!');
