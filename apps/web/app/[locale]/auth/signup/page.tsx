@@ -131,7 +131,7 @@ function SignUpForm() {
                   {t('auth.signUp.name')}
                 </Label>
                 <div className="relative">
-                  <CuteUserIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteUserIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                   <Input
                     id="name"
                     type="text"
@@ -150,7 +150,7 @@ function SignUpForm() {
                   {t('auth.signUp.email')}
                 </Label>
                 <div className="relative">
-                  <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                   <Input
                     id="email"
                     type="email"
@@ -169,7 +169,7 @@ function SignUpForm() {
                   {t('auth.signUp.password')}
                 </Label>
                 <div className="relative">
-                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -189,7 +189,7 @@ function SignUpForm() {
                     aria-label={showPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
                     disabled={isLoading}
                   >
-                    {showPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
+                    {showPassword ? <CuteEyeOffIcon className="h-4 w-4" aria-hidden="true" /> : <CuteEyeIcon className="h-4 w-4" aria-hidden="true" />}
                   </Button>
                 </div>
                 <p className="text-xs text-slate-400 dark:text-gray-500">
@@ -202,7 +202,7 @@ function SignUpForm() {
                   {t('auth.signUp.confirmPassword')}
                 </Label>
                 <div className="relative">
-                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                  <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                   <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -222,7 +222,7 @@ function SignUpForm() {
                     aria-label={showConfirmPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
                     disabled={isLoading}
                   >
-                    {showConfirmPassword ? <CuteEyeOffIcon className="h-4 w-4" /> : <CuteEyeIcon className="h-4 w-4" />}
+                    {showConfirmPassword ? <CuteEyeOffIcon className="h-4 w-4" aria-hidden="true" /> : <CuteEyeIcon className="h-4 w-4" aria-hidden="true" />}
                   </Button>
                 </div>
               </div>

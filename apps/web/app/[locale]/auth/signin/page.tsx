@@ -226,7 +226,7 @@ function SignInForm() {
                       {t('auth.signIn.email')}
                     </Label>
                     <div className="relative">
-                      <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <CuteMailIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                       <Input
                         id="email"
                         type="email"
@@ -254,7 +254,7 @@ function SignInForm() {
                       </Link>
                     </div>
                     <div className="relative">
-                      <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" />
+                      <CuteLockIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-gray-500" aria-hidden="true" />
                       <Input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
@@ -276,9 +276,9 @@ function SignInForm() {
                         disabled={isLoading}
                       >
                         {showPassword ? (
-                          <CuteEyeOffIcon className="h-4 w-4" />
+                          <CuteEyeOffIcon className="h-4 w-4" aria-hidden="true" />
                         ) : (
-                          <CuteEyeIcon className="h-4 w-4" />
+                          <CuteEyeIcon className="h-4 w-4" aria-hidden="true" />
                         )}
                       </Button>
                     </div>

@@ -8,6 +8,7 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "close": "Fermer",
+    "remove": "Supprimer",
     "loading": "Chargement...",
     "error": "Erreur",
     "success": "Succès",
@@ -343,7 +344,9 @@
       "sentSuccess": "Fichier envoyé avec succès",
       "uploading": "Envoi du fichier...",
       "notSupportedRetry": "Attachments not supported here. Click send again to send your message.",
-      "failedToSend": "Failed to send file"
+      "failedToSend": "Failed to send file",
+      "selectFile": "Sélectionner un fichier à joindre",
+      "attach": "Joindre un fichier"
     },
     "smartReplies": "Smart Replies",
     "generatingReplies": "Generating replies...",
@@ -500,7 +503,8 @@
       "unsendTitle": "Unsend this message?",
       "unsendDescription": "This message will be removed from the conversation. The recipient may have already seen it.",
       "unsendDescriptionShort": "This message will be removed from the conversation.",
-      "react": "React"
+      "react": "React",
+      "moreOptions": "Plus d'options"
     },
     "reactionPicker": {
       "addReaction": "Add reaction",

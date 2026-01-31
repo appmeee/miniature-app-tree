@@ -1,45 +1,10 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useTheme } from 'next-themes'
+import { useEffect, useState } from 'react'
+import Picker from '@emoji-mart/react'
+import data from '@emoji-mart/data'
 import { cn } from '@/lib/utils'
-import { CuteSearchIcon, CuteXIcon } from '@/components/icons/cute-icons'
-
-// Common emoji categories
-const EMOJI_CATEGORIES = {
-  recent: { name: 'Recent', emojis: [] as string[] },
-  smileys: {
-    name: 'Smileys',
-    emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😊', '😇', '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '🥲', '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '😮‍💨', '🤥', '😌', '😔', '😪', '🤤', '😴', '😷', '🤒', '🤕', '🤢', '🤮', '🤧', '🥵', '🥶', '🥴', '😵', '🤯', '🤠', '🥳', '🥸', '😎', '🤓', '🧐']
-  },
-  gestures: {
-    name: 'Gestures',
-    emojis: ['👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦾', '🦿']
-  },
-  hearts: {
-    name: 'Hearts',
-    emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❤️‍🔥', '❤️‍🩹', '💖', '💗', '💓', '💞', '💕', '💟', '❣️', '💌', '💘', '💝']
-  },
-  objects: {
-    name: 'Objects',
-    emojis: ['📱', '💻', '🖥️', '🖨️', '⌨️', '🖱️', '🖲️', '💾', '💿', '📀', '📷', '📸', '📹', '🎥', '📽️', '🎬', '📺', '📻', '🎙️', '🎚️', '🎛️', '⏰', '⌚', '📡', '🔋', '🔌', '💡', '🔦', '📚', '📖', '📝', '✏️', '📌', '📎', '✂️', '📁', '📂', '🗂️']
-  },
-  symbols: {
-    name: 'Symbols',
-    emojis: ['✅', '❌', '❓', '❗', '‼️', '⁉️', '💯', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🟤', '🔶', '🔷', '🔸', '🔹', '▪️', '▫️', '◾', '◽', '◼️', '◻️', '🔲', '🔳', '⬛', '⬜', '🔈', '🔇', '🔉', '🔊', '🔔', '🔕', '🎵', '🎶', '💲', '💱']
-  },
-  nature: {
-    name: 'Nature',
-    emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦟', '🦗', '🌸', '💮', '🏵️', '🌹', '🥀', '🌺', '🌻', '🌼', '🌷', '🌱', '🪴', '🌲', '🌳', '🌴', '🌵', '🌾', '🌿', '☘️', '🍀', '🍁', '🍂', '🍃']
-  },
-  food: {
-    name: 'Food',
-    emojis: ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🧄', '🧅', '🥔', '🍠', '🥐', '🥯', '🍞', '🥖', '🥨', '🧀', '🥚', '🍳', '🧈', '🥞', '🧇', '🥓', '🥩', '🍗', '🍖', '🦴', '🌭', '🍔', '🍟', '🍕', '🫓', '🥪', '🥙', '🧆', '🌮', '🌯', '🫔', '🥗', '🥘', '🫕', '🍝', '🍜', '🍲', '🍛', '🍣', '🍱', '🥟', '🦪', '🍤', '🍙', '🍚', '🍘', '🍥', '🥠', '🥮', '🍢', '🍡', '🍧', '🍨', '🍦', '🥧', '🧁', '🍰', '🎂', '🍮', '🍭', '🍬', '🍫', '🍿', '🍩', '🍪', '🌰', '🥜', '🍯', '🥛', '🍼', '🫖', '☕', '🍵', '🧃', '🥤', '🧋', '🍶', '🍺', '🍻', '🥂', '🍷', '🥃', '🍸', '🍹', '🧉', '🍾']
-  },
-}
 
 interface EmojiPickerProps {
   onSelect: (emoji: string) => void
@@ -48,120 +13,116 @@ interface EmojiPickerProps {
 }
 
 export function EmojiPicker({ onSelect, onClose, className }: EmojiPickerProps) {
-  const [search, setSearch] = useState('')
-  // Initialize empty to avoid hydration mismatch, load from localStorage in useEffect
-  const [recentEmojis, setRecentEmojis] = useState<string[]>([])
+  const { resolvedTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
 
-  // Load recent emojis from localStorage after hydration
+  // Prevent hydration mismatch
   useEffect(() => {
-    const stored = localStorage.getItem('recent-emojis')
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return (
+      <div className={cn(
+        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[352px] h-[435px]",
+        className
+      )}>
+        <div className="flex items-center justify-center h-full">
+          <div className="animate-pulse text-muted-foreground">Loading...</div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cn("emoji-picker-wrapper", className)}>
+      <Picker
+        data={data}
+        onEmojiSelect={(emoji: { native: string }) => {
+          onSelect(emoji.native)
+          onClose()
+        }}
+        onClickOutside={onClose}
+        theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        previewPosition="none"
+        skinTonePosition="search"
+        maxFrequentRows={2}
+        perLine={9}
+        emojiSize={24}
+        emojiButtonSize={32}
+        navPosition="top"
+        searchPosition="sticky"
+        set="native"
+        autoFocus
+      />
+      <style jsx global>{`
+        .emoji-picker-wrapper em-emoji-picker {
+          --em-rgb-background: ${resolvedTheme === 'dark' ? '17, 24, 39' : '255, 255, 255'};
+          --em-rgb-input: ${resolvedTheme === 'dark' ? '31, 41, 55' : '241, 245, 249'};
+          --em-rgb-color: ${resolvedTheme === 'dark' ? '229, 231, 235' : '15, 23, 42'};
+          --border-radius: 12px;
+          border: 1px solid ${resolvedTheme === 'dark' ? 'rgb(55, 65, 81)' : 'rgb(226, 232, 240)'};
+          box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+      `}</style>
+    </div>
+  )
+}
+
+// Quick reaction picker - shows 6 frequent emojis + "more" button
+interface QuickReactionPickerProps {
+  onSelect: (emoji: string) => void
+  onMoreClick: () => void
+  className?: string
+}
+
+const QUICK_REACTIONS = ['😀', '❤️', '👍', '😂', '😮', '😢']
+
+export function QuickReactionPicker({ onSelect, onMoreClick, className }: QuickReactionPickerProps) {
+  const [frequentEmojis, setFrequentEmojis] = useState<string[]>(QUICK_REACTIONS)
+
+  useEffect(() => {
+    // Load frequent emojis from localStorage
+    const stored = localStorage.getItem('emoji-mart.frequently')
     if (stored) {
       try {
-        setRecentEmojis(JSON.parse(stored))
+        const frequent = JSON.parse(stored)
+        // Get top 6 most frequently used
+        const sorted = Object.entries(frequent)
+          .sort(([, a], [, b]) => (b as number) - (a as number))
+          .slice(0, 6)
+          .map(([emoji]) => emoji)
+        if (sorted.length >= 6) {
+          setFrequentEmojis(sorted)
+        }
       } catch {
-        // Ignore parse errors
+        // Keep defaults
       }
     }
   }, [])
 
-  const handleSelect = useCallback((emoji: string) => {
-    // Add to recent emojis
-    const newRecent = [emoji, ...recentEmojis.filter(e => e !== emoji)].slice(0, 24)
-    setRecentEmojis(newRecent)
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('recent-emojis', JSON.stringify(newRecent))
-    }
-    onSelect(emoji)
-  }, [recentEmojis, onSelect])
-
-  // Filter emojis by search
-  type EmojiCategory = { name: string; emojis: string[] }
-  const filteredCategories: Record<string, EmojiCategory> = search.trim()
-    ? Object.entries(EMOJI_CATEGORIES).reduce<Record<string, EmojiCategory>>((acc, [key, category]) => {
-        const filtered = category.emojis.filter(emoji =>
-          emoji.includes(search.toLowerCase())
-        )
-        if (filtered.length > 0) {
-          acc[key] = { ...category, emojis: filtered }
-        }
-        return acc
-      }, {})
-    : EMOJI_CATEGORIES
-
   return (
     <div className={cn(
-      "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[320px]",
+      "flex items-center gap-1 p-1.5 bg-white dark:bg-gray-900 rounded-full border border-slate-200 dark:border-gray-700 shadow-lg",
       className
     )}>
-      {/* Header */}
-      <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center gap-2">
-        <div className="relative flex-1">
-          <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search emojis..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9"
-          />
-        </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}>
-          <CuteXIcon className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {/* Emoji Grid */}
-      <Tabs defaultValue={recentEmojis.length > 0 ? 'recent' : 'smileys'} className="w-full">
-        <TabsList className="w-full justify-start h-10 px-2 bg-transparent gap-0.5 overflow-x-auto">
-          {recentEmojis.length > 0 && (
-            <TabsTrigger value="recent" className="text-xs px-2">🕐</TabsTrigger>
-          )}
-          <TabsTrigger value="smileys" className="text-xs px-2">😀</TabsTrigger>
-          <TabsTrigger value="gestures" className="text-xs px-2">👋</TabsTrigger>
-          <TabsTrigger value="hearts" className="text-xs px-2">❤️</TabsTrigger>
-          <TabsTrigger value="objects" className="text-xs px-2">📱</TabsTrigger>
-          <TabsTrigger value="symbols" className="text-xs px-2">✅</TabsTrigger>
-          <TabsTrigger value="nature" className="text-xs px-2">🐶</TabsTrigger>
-          <TabsTrigger value="food" className="text-xs px-2">🍔</TabsTrigger>
-        </TabsList>
-
-        <ScrollArea className="h-[240px]">
-          {/* Recent emojis */}
-          {recentEmojis.length > 0 && (
-            <TabsContent value="recent" className="p-2 mt-0">
-              <div className="grid grid-cols-8 gap-1">
-                {recentEmojis.map((emoji, idx) => (
-                  <button
-                    key={`recent-${idx}`}
-                    onClick={() => handleSelect(emoji)}
-                    className="h-8 w-8 flex items-center justify-center text-xl hover:bg-slate-100 dark:hover:bg-gray-800 rounded transition-colors"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            </TabsContent>
-          )}
-
-          {/* Category tabs */}
-          {Object.entries(filteredCategories).map(([key, category]) => (
-            key !== 'recent' && (
-              <TabsContent key={key} value={key} className="p-2 mt-0">
-                <div className="grid grid-cols-8 gap-1">
-                  {category.emojis.map((emoji, idx) => (
-                    <button
-                      key={`${key}-${idx}`}
-                      onClick={() => handleSelect(emoji)}
-                      className="h-8 w-8 flex items-center justify-center text-xl hover:bg-slate-100 dark:hover:bg-gray-800 rounded transition-colors"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </TabsContent>
-            )
-          ))}
-        </ScrollArea>
-      </Tabs>
+      {frequentEmojis.map((emoji, idx) => (
+        <button
+          key={idx}
+          onClick={() => onSelect(emoji)}
+          className="h-8 w-8 flex items-center justify-center text-lg hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 rounded-full transition-colors"
+          aria-label={`React with ${emoji}`}
+        >
+          {emoji}
+        </button>
+      ))}
+      <button
+        onClick={onMoreClick}
+        className="h-8 w-8 flex items-center justify-center text-sm text-muted-foreground hover:bg-slate-100 dark:hover:bg-gray-800 focus:bg-slate-100 dark:focus:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500/50 rounded-full transition-colors"
+        aria-label="More emoji reactions"
+      >
+        +
+      </button>
     </div>
   )
 }
