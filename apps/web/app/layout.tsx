@@ -26,7 +26,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "AppMeee - Secure AI Inbox | iMessage, WhatsApp, Gmail, Slack, Discord in One Place",
+    default: "AppMeee Inbox - Secure AI Inbox | iMessage, WhatsApp, Gmail, Slack, Discord in One Place",
     template: "%s | AppMeee",
   },
   description: "One inbox. Cross-platform context. Five security validation layers. AI works alongside you—not instead of you. Set trust levels: manual, semi-auto, or full-auto. You decide. Always. Launching Q1 2026.",

@@ -10,7 +10,7 @@
 const baseUrl = process.env.NEXTAUTH_URL || 'https://local.appmeee.com:3000';
 
 export const SEO_CONFIG = {
-  siteName: 'AppMeee',
+  siteName: 'AppMeee Inbox',
   siteUrl: baseUrl,
   defaultLocale: 'en',
   launchDate: 'Q2 2026',
@@ -93,7 +93,7 @@ export const SEO_CONFIG = {
  */
 export const PAGE_SEO = {
   home: {
-    title: 'AppMeee - Secure AI Inbox Agent | iMessage, WhatsApp, Gmail, Slack, Discord',
+    title: 'AppMeee Inbox - Secure AI Inbox Agent | iMessage, WhatsApp, Gmail, Slack, Discord',
     description:
       'One inbox. Cross-platform context. Five security validation layers. AI works alongside you—suggests, or acts with your permission. Manual, semi-auto, or full-auto. You decide. Always.',
     keywords: [

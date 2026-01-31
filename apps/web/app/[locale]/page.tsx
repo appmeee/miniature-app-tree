@@ -53,7 +53,7 @@ function WebLandingPage() {
                 <AppMeeeIcon size="md" className="relative z-10" />
               </div>
               <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                AppMeee
+                AppMeee Inbox
               </span>
             </Link>
 
