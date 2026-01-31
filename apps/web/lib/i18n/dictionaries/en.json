@@ -8,6 +8,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "close": "Close",
+    "remove": "Remove",
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
@@ -352,7 +353,9 @@
       "sentSuccess": "File sent successfully",
       "uploading": "Uploading file...",
       "notSupportedRetry": "Attachments not supported here. Click send again to send your message.",
-      "failedToSend": "Failed to send file"
+      "failedToSend": "Failed to send file",
+      "selectFile": "Select file to attach",
+      "attach": "Attach file"
     },
     "voice": {
       "sent": "Voice message sent",
@@ -499,7 +502,8 @@
       "unsendTitle": "Unsend this message?",
       "unsendDescription": "This message will be removed from the conversation. The recipient may have already seen it.",
       "unsendDescriptionShort": "This message will be removed from the conversation.",
-      "react": "React"
+      "react": "React",
+      "moreOptions": "More options"
     },
     "reactionPicker": {
       "addReaction": "Add reaction",

@@ -8,6 +8,7 @@
     "delete": "删除",
     "edit": "编辑",
     "close": "关闭",
+    "remove": "移除",
     "loading": "加载中...",
     "error": "错误",
     "success": "成功",
@@ -352,7 +353,9 @@
       "sentSuccess": "文件发送成功",
       "uploading": "上传文件中...",
       "notSupportedRetry": "此处不支持附件。再次点击发送以发送您的消息。",
-      "failedToSend": "发送文件失败"
+      "failedToSend": "发送文件失败",
+      "selectFile": "选择要附加的文件",
+      "attach": "附加文件"
     },
     "voice": {
       "sent": "语音消息已发送",
@@ -499,7 +502,8 @@
       "unsendTitle": "撤回此消息？",
       "unsendDescription": "此消息将从对话中移除。收件人可能已经看到了。",
       "unsendDescriptionShort": "此消息将从对话中移除。",
-      "react": "表情"
+      "react": "表情",
+      "moreOptions": "更多选项"
     },
     "reactionPicker": {
       "addReaction": "添加表情",
