@@ -45,26 +45,17 @@ export async function waitForSelfSigningKeyCache(
  * This is more reliable than event-based waiting because:
  * 1. Events may never fire or may have already fired
  * 2. We force a server refresh to ensure the signature is persisted
- *
- * OPTIMIZED: Uses exponential backoff and reduces server refreshes
- * - Server refresh only on first + every 3rd attempt (20 → ~4 HTTP calls)
- * - Exponential backoff: 100ms → 200ms → 400ms → 800ms (capped)
  */
 async function pollForCrossSigningVerification(
   crypto: CryptoApi,
   userId: string,
   deviceId: string,
-  maxAttempts: number = 10,
-  initialIntervalMs: number = 100
+  maxAttempts: number = 20,
+  intervalMs: number = 250
 ): Promise<boolean> {
-  let intervalMs = initialIntervalMs;
-
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    // Server refresh only on first + every 3rd attempt to reduce HTTP calls
-    const shouldRefresh = attempt === 0 || attempt % 3 === 0;
-    if (shouldRefresh) {
-      await crypto.getUserDeviceInfo([userId], true);
-    }
+    // Force refresh from server on each attempt
+    await crypto.getUserDeviceInfo([userId], true);
 
     const status = await crypto.getDeviceVerificationStatus(userId, deviceId);
     if (status?.crossSigningVerified) {
@@ -74,8 +65,6 @@ async function pollForCrossSigningVerification(
 
     if (attempt < maxAttempts - 1) {
       await new Promise(r => setTimeout(r, intervalMs));
-      // Exponential backoff: 100 → 200 → 400 → 800 (capped)
-      intervalMs = Math.min(intervalMs * 2, 800);
     }
   }
 
@@ -336,8 +325,6 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
  * For mautrix bridges with trust: cross-signed-tofu:
  * - Our device needs to be cross-signed for bridges to share keys WITH US
  * - We need to trust bridge devices for us to share keys WITH THEM
- *
- * NOTE: Verification must be sequential - Matrix SDK crypto doesn't support parallel calls
  */
 export async function trustBridgeBotDevices(
   matrixClient: MatrixClient,
@@ -356,17 +343,15 @@ export async function trustBridgeBotDevices(
   log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
   console.time('[Matrix PERF] trustBridgeBots total');
 
-  let alreadyVerified = 0;
-  let newlyVerified = 0;
-  let errors = 0;
+  let httpCallCount = 0;
 
   try {
-    // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call
+    // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call (8 calls → 1)
     console.time('[Matrix PERF] getUserDeviceInfo (batched)');
+    httpCallCount++;
     const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);
     console.timeEnd('[Matrix PERF] getUserDeviceInfo (batched)');
 
-    // Sequential verification - SDK crypto doesn't support parallel calls
     for (const botUserId of allBotIds) {
       const botDevices = allDeviceInfo.get(botUserId);
 
@@ -380,24 +365,38 @@ export async function trustBridgeBotDevices(
       for (const [deviceId] of botDevices) {
         try {
           // Check current verification status
+          // Note: Property is 'localVerified' not 'locallyVerified' in newer SDK
+          httpCallCount++;
           const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
 
           if (status?.crossSigningVerified || isLocallyVerified) {
             console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
-            alreadyVerified++;
             continue;
           }
 
           // Mark the device as locally verified (trusted)
+          // This tells the SDK to share encryption keys with this device
           console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
+
+          // Use setDeviceVerified to locally trust the device
+          // Note: Newer SDK versions only take 2 arguments
+          httpCallCount++;
           await crypto.setDeviceVerified(botUserId, deviceId);
-          console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
-          newlyVerified++;
+
+          // Verify it worked
+          httpCallCount++;
+          const newStatus = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const nowVerified = newStatus?.locallyVerified || (newStatus as any)?.localVerified;
+          if (nowVerified) {
+            console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
+          } else {
+            console.warn(`[Matrix Crypto] Device ${deviceId} verification may not have worked:`, newStatus);
+          }
         } catch (deviceErr) {
           console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
-          errors++;
         }
       }
     }
@@ -405,6 +404,6 @@ export async function trustBridgeBotDevices(
     console.warn(`[Matrix Crypto] Failed to batch get device info:`, err);
   }
 
-  console.log(`[Matrix Crypto] Bridge bot trust complete: ${alreadyVerified} already verified, ${newlyVerified} newly verified, ${errors} errors`);
   console.timeEnd('[Matrix PERF] trustBridgeBots total');
+  console.log(`[Matrix PERF] trustBridgeBots made ${httpCallCount} sequential calls`);
 }
