@@ -108,21 +108,23 @@ export function Header({
 
       {/* Center: Search (desktop) */}
       <div className="hidden md:flex flex-1 max-w-md mx-4">
-        <button
+        <Button
+          variant="ghost"
           onClick={onSearchClick}
+          aria-label={t('accessibility.searchAndCommands')}
           className={cn(
-            "flex items-center gap-2 w-full px-3 py-2 rounded-lg",
+            "flex items-center gap-2 w-full px-3 py-2 rounded-lg h-auto",
             "bg-slate-100 dark:bg-gray-800/50",
             "text-slate-500 dark:text-gray-400 text-sm",
             "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors"
           )}
         >
-          <CuteSearchIcon className="h-4 w-4" />
+          <CuteSearchIcon className="h-4 w-4" aria-hidden="true" />
           <span className="flex-1 text-left">{t('common.search')}</span>
-          <kbd className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700">
+          <kbd className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700" aria-hidden="true">
             <CuteCommandIcon className="h-2.5 w-2.5" />K
           </kbd>
-        </button>
+        </Button>
       </div>
 
       {/* Right: Actions */}
@@ -135,7 +137,7 @@ export function Header({
           onClick={onSearchClick}
           aria-label={t('common.search')}
         >
-          <CuteSearchIcon className="h-5 w-5" />
+          <CuteSearchIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
 
         {/* Notifications */}
@@ -189,7 +191,7 @@ export function Header({
           aria-label={t('common.focusMode') || 'Focus Mode'}
           title={isFocusMode ? t('common.exitFocusMode') || 'Exit Focus Mode' : t('common.enterFocusMode') || 'Enter Focus Mode'}
         >
-          <CuteTargetIcon className="h-5 w-5" />
+          <CuteTargetIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
 
         {/* Dark/Light Mode Toggle - CSS-based to avoid hydration mismatch */}
@@ -221,7 +223,7 @@ export function Header({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9" aria-label={t('common.menu')}>
-                <CuteMoreVerticalIcon className="h-5 w-5" />
+                <CuteMoreVerticalIcon className="h-5 w-5" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
