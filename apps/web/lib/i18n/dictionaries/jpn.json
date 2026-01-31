@@ -8,6 +8,7 @@
     "delete": "削除",
     "edit": "編集",
     "close": "閉じる",
+    "remove": "削除",
     "loading": "読み込み中...",
     "error": "エラー",
     "success": "成功",
@@ -343,7 +344,9 @@
       "sentSuccess": "ファイルを正常に送信しました",
       "uploading": "ファイルをアップロード中...",
       "notSupportedRetry": "Attachments not supported here. Click send again to send your message.",
-      "failedToSend": "Failed to send file"
+      "failedToSend": "Failed to send file",
+      "selectFile": "添付するファイルを選択",
+      "attach": "ファイルを添付"
     },
     "smartReplies": "Smart Replies",
     "generatingReplies": "Generating replies...",
@@ -500,7 +503,8 @@
       "unsendTitle": "Unsend this message?",
       "unsendDescription": "This message will be removed from the conversation. The recipient may have already seen it.",
       "unsendDescriptionShort": "This message will be removed from the conversation.",
-      "react": "React"
+      "react": "React",
+      "moreOptions": "その他のオプション"
     },
     "reactionPicker": {
       "addReaction": "Add reaction",
