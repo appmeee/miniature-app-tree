@@ -18,10 +18,23 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const includeMuted = searchParams.get('includeMuted') === 'true'
 
-    // Pagination parameters
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100) // Max 100
+    // Pagination parameters with validation
+    const parsedLimit = parseInt(searchParams.get('limit') || '50', 10)
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 50, 1), 100) // Min 1, Max 100
+
     const cursor = searchParams.get('cursor') // lastMessageAt cursor for pagination
-    const cursorDate = cursor ? new Date(cursor) : null
+
+    // Validate cursor is a valid ISO date string
+    let cursorDate: Date | null = null
+    if (cursor) {
+      cursorDate = new Date(cursor)
+      if (isNaN(cursorDate.getTime())) {
+        return NextResponse.json(
+          { error: 'Invalid cursor format. Must be a valid ISO date string.' },
+          { status: 400 }
+        )
+      }
+    }
 
     const now = new Date()
 
@@ -54,6 +67,7 @@ export async function GET(request: NextRequest) {
           createdAt: true,
           isStarred: true,
           isArchived: true,
+          lastMessageAt: true, // Used for cursor-based pagination
           // Mute fields
           mutedUntil: true,
           mutedType: true,
@@ -178,9 +192,9 @@ export async function GET(request: NextRequest) {
       responseSize: JSON.stringify(formattedConversations).length,
     })
 
-    // Get next cursor for pagination (timestamp of last item)
-    const nextCursor = hasMore && formattedConversations.length > 0
-      ? formattedConversations[formattedConversations.length - 1].timestamp?.toISOString()
+    // Get next cursor for pagination (use lastMessageAt to match filter field)
+    const nextCursor = hasMore && paginatedConversations.length > 0
+      ? paginatedConversations[paginatedConversations.length - 1].lastMessageAt?.toISOString()
       : null
 
     return NextResponse.json(
