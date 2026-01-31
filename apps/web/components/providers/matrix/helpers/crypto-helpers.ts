@@ -337,7 +337,7 @@ export function discoverBridgeBotsFromRooms(matrixClient: MatrixClient): string[
  * - Our device needs to be cross-signed for bridges to share keys WITH US
  * - We need to trust bridge devices for us to share keys WITH THEM
  *
- * OPTIMIZED: Parallelizes device verification and removes redundant checks
+ * NOTE: Verification must be sequential - Matrix SDK crypto doesn't support parallel calls
  */
 export async function trustBridgeBotDevices(
   matrixClient: MatrixClient,
@@ -356,15 +356,17 @@ export async function trustBridgeBotDevices(
   log.log(` Trusting bridge bot devices for ${allBotIds.length} bots`);
   console.time('[Matrix PERF] trustBridgeBots total');
 
+  let alreadyVerified = 0;
+  let newlyVerified = 0;
+  let errors = 0;
+
   try {
     // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call
     console.time('[Matrix PERF] getUserDeviceInfo (batched)');
     const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);
     console.timeEnd('[Matrix PERF] getUserDeviceInfo (batched)');
 
-    // Collect all devices that need verification
-    const devicesToVerify: Array<{ botUserId: string; deviceId: string }> = [];
-
+    // Sequential verification - SDK crypto doesn't support parallel calls
     for (const botUserId of allBotIds) {
       const botDevices = allDeviceInfo.get(botUserId);
 
@@ -376,14 +378,6 @@ export async function trustBridgeBotDevices(
       console.log(`[Matrix Crypto] Found ${botDevices.size} device(s) for ${botUserId}`);
 
       for (const [deviceId] of botDevices) {
-        devicesToVerify.push({ botUserId, deviceId });
-      }
-    }
-
-    // OPTIMIZATION: Check verification status and verify in parallel
-    console.time('[Matrix PERF] trustBridgeBots parallel verification');
-    const verificationResults = await Promise.all(
-      devicesToVerify.map(async ({ botUserId, deviceId }) => {
         try {
           // Check current verification status
           const status = await crypto.getDeviceVerificationStatus(botUserId, deviceId);
@@ -391,38 +385,26 @@ export async function trustBridgeBotDevices(
           const isLocallyVerified = status?.locallyVerified || (status as any)?.localVerified;
 
           if (status?.crossSigningVerified || isLocallyVerified) {
-            return { botUserId, deviceId, status: 'already_verified' as const };
+            console.log(`[Matrix Crypto] Device ${deviceId} for ${botUserId} already verified`);
+            alreadyVerified++;
+            continue;
           }
 
           // Mark the device as locally verified (trusted)
+          console.log(`[Matrix Crypto] Marking device ${deviceId} as trusted for ${botUserId}...`);
           await crypto.setDeviceVerified(botUserId, deviceId);
-          // Trust the SDK - remove redundant post-verification check
-          return { botUserId, deviceId, status: 'newly_verified' as const };
+          console.log(`[Matrix Crypto] Device ${deviceId} marked as verified ✓`);
+          newlyVerified++;
         } catch (deviceErr) {
           console.warn(`[Matrix Crypto] Failed to verify device ${deviceId}:`, deviceErr);
-          return { botUserId, deviceId, status: 'error' as const };
+          errors++;
         }
-      })
-    );
-    console.timeEnd('[Matrix PERF] trustBridgeBots parallel verification');
-
-    // Log results
-    const alreadyVerified = verificationResults.filter(r => r.status === 'already_verified').length;
-    const newlyVerified = verificationResults.filter(r => r.status === 'newly_verified').length;
-    const errors = verificationResults.filter(r => r.status === 'error').length;
-
-    console.log(`[Matrix Crypto] Bridge bot trust complete: ${alreadyVerified} already verified, ${newlyVerified} newly verified, ${errors} errors`);
-
-    for (const result of verificationResults) {
-      if (result.status === 'newly_verified') {
-        console.log(`[Matrix Crypto] Device ${result.deviceId} for ${result.botUserId} marked as verified ✓`);
-      } else if (result.status === 'already_verified') {
-        console.log(`[Matrix Crypto] Device ${result.deviceId} for ${result.botUserId} already verified`);
       }
     }
   } catch (err) {
     console.warn(`[Matrix Crypto] Failed to batch get device info:`, err);
   }
 
+  console.log(`[Matrix Crypto] Bridge bot trust complete: ${alreadyVerified} already verified, ${newlyVerified} newly verified, ${errors} errors`);
   console.timeEnd('[Matrix PERF] trustBridgeBots total');
 }
