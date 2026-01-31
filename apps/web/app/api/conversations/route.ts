@@ -18,6 +18,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const includeMuted = searchParams.get('includeMuted') === 'true'
 
+    // Pagination parameters
+    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100) // Max 100
+    const cursor = searchParams.get('cursor') // lastMessageAt cursor for pagination
+    const cursorDate = cursor ? new Date(cursor) : null
+
     const now = new Date()
 
     // Time database query
@@ -30,6 +35,8 @@ export async function GET(request: NextRequest) {
           channel: {
             isActive: true
           },
+          // Cursor-based pagination: get conversations older than cursor
+          ...(cursorDate ? { lastMessageAt: { lt: cursorDate } } : {}),
           // Exclude muted conversations unless explicitly requested
           ...(includeMuted ? {} : {
             OR: [
@@ -38,6 +45,7 @@ export async function GET(request: NextRequest) {
             ],
           }),
         },
+        take: limit + 1, // Fetch one extra to check if there are more
         select: {
           id: true,
           title: true,
@@ -87,9 +95,13 @@ export async function GET(request: NextRequest) {
       { userId: session.user.id }
     )
 
+    // Check if there are more results (we fetched limit + 1)
+    const hasMore = conversations.length > limit
+    const paginatedConversations = hasMore ? conversations.slice(0, limit) : conversations
+
     // Time formatting
     const endFormat = perf.start('format.conversations', 'api')
-    const formattedConversations = conversations.map((conv: typeof conversations[number]) => {
+    const formattedConversations = paginatedConversations.map((conv: typeof paginatedConversations[number]) => {
       const metadata = conv.metadata as {
         bridgeType?: string
         matrixRoomId?: string
@@ -166,8 +178,20 @@ export async function GET(request: NextRequest) {
       responseSize: JSON.stringify(formattedConversations).length,
     })
 
+    // Get next cursor for pagination (timestamp of last item)
+    const nextCursor = hasMore && formattedConversations.length > 0
+      ? formattedConversations[formattedConversations.length - 1].timestamp?.toISOString()
+      : null
+
     return NextResponse.json(
-      { conversations: formattedConversations },
+      {
+        conversations: formattedConversations,
+        pagination: {
+          hasMore,
+          nextCursor,
+          limit,
+        }
+      },
       { headers: getPerformanceHeaders(perf) }
     )
   } catch (error) {
