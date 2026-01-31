@@ -88,8 +88,8 @@ export function MessageActions({
           trigger={
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7">
-                  <SmilePlus className="h-4 w-4" />
+                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('conversation.messageActions.addReaction')}>
+                  <SmilePlus className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="top">{t('conversation.messageActions.addReaction')}</TooltipContent>
@@ -106,8 +106,9 @@ export function MessageActions({
                 size="icon"
                 className="h-7 w-7"
                 onClick={onEdit}
+                aria-label={t('conversation.messageActions.edit')}
               >
-                <Pencil className="h-4 w-4" />
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">{t('conversation.messageActions.edit')}</TooltipContent>
@@ -124,8 +125,9 @@ export function MessageActions({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-destructive hover:text-destructive"
+                    aria-label={t('conversation.messageActions.unsend')}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </AlertDialogTrigger>
               </TooltipTrigger>
