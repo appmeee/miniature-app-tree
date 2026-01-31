@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import { GiphyFetch } from '@giphy/js-fetch-api'
+import { Grid } from '@giphy/react-components'
+import { IGif } from '@giphy/js-types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { CuteSearchIcon, CuteXIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
 
@@ -11,17 +13,7 @@ interface GifPickerProps {
   onSelect: (gifUrl: string) => void
   onClose: () => void
   className?: string
-  tenorApiKey?: string
-}
-
-interface TenorGif {
-  id: string
-  title: string
-  media_formats: {
-    gif: { url: string }
-    tinygif: { url: string }
-    nanogif: { url: string }
-  }
+  giphyApiKey?: string
 }
 
 // Popular GIF categories for quick access
@@ -31,67 +23,82 @@ const TRENDING_CATEGORIES = [
   'no', 'thumbs up', 'facepalm', 'laugh', 'cry'
 ]
 
-export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPickerProps) {
+export function GifPicker({ onSelect, onClose, className, giphyApiKey }: GifPickerProps) {
   const [search, setSearch] = useState('')
-  const [gifs, setGifs] = useState<TenorGif[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [gf, setGf] = useState<GiphyFetch | null>(null)
 
-  // Fetch GIFs from Tenor API
-  const fetchGifs = useCallback(async (query: string) => {
-    if (!tenorApiKey) {
-      setError('GIF search requires a Tenor API key. Add NEXT_PUBLIC_TENOR_API_KEY to your environment.')
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const endpoint = query === 'trending'
-        ? `https://tenor.googleapis.com/v2/featured?key=${tenorApiKey}&client_key=appmeee&limit=30`
-        : `https://tenor.googleapis.com/v2/search?key=${tenorApiKey}&client_key=appmeee&q=${encodeURIComponent(query)}&limit=30`
-
-      const response = await fetch(endpoint)
-      if (!response.ok) {
-        throw new Error('Failed to fetch GIFs')
-      }
-
-      const data = await response.json()
-      setGifs(data.results || [])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load GIFs')
-    } finally {
-      setLoading(false)
-    }
-  }, [tenorApiKey])
-
-  // Load trending on mount
+  // Initialize GiphyFetch with API key
   useEffect(() => {
-    if (tenorApiKey) {
-      fetchGifs('trending')
+    if (giphyApiKey) {
+      setGf(new GiphyFetch(giphyApiKey))
     }
-  }, [fetchGifs, tenorApiKey])
+  }, [giphyApiKey])
 
-  // Search with debounce
+  // Debounce search
   useEffect(() => {
-    if (!search.trim()) {
-      if (tenorApiKey) {
-        fetchGifs('trending')
-      }
-      return
-    }
-
     const timeout = setTimeout(() => {
-      fetchGifs(search)
+      setDebouncedSearch(search)
     }, 300)
-
     return () => clearTimeout(timeout)
-  }, [search, fetchGifs, tenorApiKey])
+  }, [search])
+
+  // Fetch function for Grid component
+  const fetchGifs = useCallback(
+    (offset: number) => {
+      if (!gf) {
+        // Return empty result matching GifsResult shape
+        return Promise.resolve({
+          data: [] as IGif[],
+          pagination: { total_count: 0, count: 0, offset: 0 },
+          meta: { status: 200, msg: 'OK', response_id: '' }
+        })
+      }
+
+      if (debouncedSearch && debouncedSearch !== 'trending') {
+        return gf.search(debouncedSearch, { offset, limit: 20, rating: 'g' })
+      }
+      return gf.trending({ offset, limit: 20, rating: 'g' })
+    },
+    [gf, debouncedSearch]
+  )
+
+  const handleGifClick = useCallback(
+    (gif: IGif, e: React.SyntheticEvent<HTMLElement>) => {
+      e.preventDefault()
+      // Use the original URL for best quality
+      const url = gif.images.original.url || gif.images.fixed_height.url
+      onSelect(url)
+    },
+    [onSelect]
+  )
 
   const handleCategoryClick = (category: string) => {
     setSearch(category)
-    fetchGifs(category)
+  }
+
+  if (!giphyApiKey) {
+    return (
+      <div className={cn(
+        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
+        className
+      )}>
+        <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center justify-between">
+          <span className="text-sm font-medium">GIFs</span>
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose} aria-label="Close GIF picker">
+            <CuteXIcon className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="p-6 text-center">
+          <p className="text-sm text-muted-foreground mb-2">
+            GIF search requires a Giphy API key
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Add NEXT_PUBLIC_GIPHY_API_KEY to enable GIF search
+          </p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -110,8 +117,8 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
             className="pl-9 h-9"
           />
         </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose}>
-          <CuteXIcon className="h-4 w-4" />
+        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose} aria-label="Close GIF picker">
+          <CuteXIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -122,7 +129,7 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
             key={category}
             onClick={() => handleCategoryClick(category)}
             className={cn(
-              "px-2 py-1 text-xs rounded-full transition-colors",
+              "px-2 py-1 text-xs rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/50",
               search === category
                 ? "bg-teal-500 text-white"
                 : "bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700"
@@ -133,55 +140,35 @@ export function GifPicker({ onSelect, onClose, className, tenorApiKey }: GifPick
         ))}
       </div>
 
-      {/* GIF Grid */}
-      <ScrollArea className="h-[280px]">
-        {!tenorApiKey ? (
-          <div className="p-6 text-center">
-            <p className="text-sm text-muted-foreground mb-2">
-              GIF search requires a Tenor API key
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Add NEXT_PUBLIC_TENOR_API_KEY to enable GIF search
-            </p>
-          </div>
-        ) : loading ? (
+      {/* GIF Grid using Giphy SDK */}
+      <div className="h-[280px] overflow-y-auto">
+        {gf ? (
+          <Grid
+            key={debouncedSearch}
+            width={344}
+            columns={2}
+            fetchGifs={fetchGifs}
+            onGifClick={handleGifClick}
+            noLink={true}
+            hideAttribution={true}
+            gutter={8}
+            className="p-2"
+          />
+        ) : (
           <div className="flex items-center justify-center py-12">
             <CuteLoaderIcon className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
-        ) : error ? (
-          <div className="p-6 text-center">
-            <p className="text-sm text-red-500">{error}</p>
-          </div>
-        ) : gifs.length === 0 ? (
-          <div className="p-6 text-center">
-            <p className="text-sm text-muted-foreground">No GIFs found</p>
-          </div>
-        ) : (
-          <div className="p-2 grid grid-cols-2 gap-2">
-            {gifs.map((gif) => (
-              <button
-                key={gif.id}
-                onClick={() => onSelect(gif.media_formats.gif?.url || gif.media_formats.tinygif?.url)}
-                className="relative overflow-hidden rounded-lg hover:ring-2 hover:ring-teal-500 transition-all aspect-video bg-slate-100 dark:bg-gray-800"
-              >
-                <img
-                  src={gif.media_formats.nanogif?.url || gif.media_formats.tinygif?.url}
-                  alt={gif.title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
-              </button>
-            ))}
-          </div>
         )}
-      </ScrollArea>
+      </div>
 
-      {/* Tenor attribution */}
-      {tenorApiKey && (
-        <div className="p-2 border-t border-slate-200 dark:border-gray-700 flex justify-center">
-          <span className="text-[10px] text-muted-foreground">Powered by Tenor</span>
-        </div>
-      )}
+      {/* Giphy attribution - required by Giphy TOS */}
+      <div className="p-2 border-t border-slate-200 dark:border-gray-700 flex justify-center">
+        <img
+          src="https://giphy.com/static/img/giphy_logo_square_social.png"
+          alt="Powered by GIPHY"
+          className="h-4 opacity-60"
+        />
+      </div>
     </div>
   )
 }
