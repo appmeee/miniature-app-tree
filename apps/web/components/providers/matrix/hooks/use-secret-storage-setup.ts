@@ -56,6 +56,30 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     console.time('[Matrix PERF] autoBootstrap total');
 
     try {
+      // OPTIMIZATION: Check if device is already cross-signed BEFORE heavy bootstrap work
+      // If already signed, we can skip 10+ seconds of redundant secret storage operations
+      const deviceId = client.getDeviceId();
+      const userId = client.getSafeUserId();
+      if (deviceId) {
+        console.time('[Matrix PERF] autoBootstrap: earlySignedCheck');
+        await crypto.getUserDeviceInfo([userId], true); // Force refresh from server
+        const verificationStatus = await crypto.getDeviceVerificationStatus(userId, deviceId);
+        console.timeEnd('[Matrix PERF] autoBootstrap: earlySignedCheck');
+
+        if (verificationStatus?.crossSigningVerified) {
+          console.log('[Matrix Crypto] Device already cross-signed, skipping full bootstrap ✓');
+          console.timeEnd('[Matrix PERF] autoBootstrap total');
+
+          // Still need to set up the pending key ref for secret storage access
+          const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
+          const decodedKey = decodeRecoveryKey(cachedRecoveryKey);
+          refs.pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedRecoveryKey };
+
+          return true;
+        }
+        console.log('[Matrix Crypto] Device not yet cross-signed, proceeding with full bootstrap...');
+      }
+
       const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
       const decodedKey = decodeRecoveryKey(cachedRecoveryKey);
       refs.pendingRecoveryKeyRef.current = { privateKey: decodedKey, encodedPrivateKey: cachedRecoveryKey };
