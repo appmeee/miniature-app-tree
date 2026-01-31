@@ -8,6 +8,7 @@
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "close": "Schließen",
+    "remove": "Entfernen",
     "loading": "Wird geladen...",
     "error": "Fehler",
     "success": "Erfolg",
@@ -352,7 +353,9 @@
       "sentSuccess": "Datei erfolgreich gesendet",
       "uploading": "Datei wird hochgeladen...",
       "notSupportedRetry": "Anhänge werden hier nicht unterstützt. Klicken Sie erneut auf Senden, um Ihre Nachricht zu senden.",
-      "failedToSend": "Datei konnte nicht gesendet werden"
+      "failedToSend": "Datei konnte nicht gesendet werden",
+      "selectFile": "Datei zum Anhängen auswählen",
+      "attach": "Datei anhängen"
     },
     "voice": {
       "sent": "Sprachnachricht gesendet",
@@ -499,7 +502,8 @@
       "unsendTitle": "Diese Nachricht zurückziehen?",
       "unsendDescription": "Diese Nachricht wird aus der Unterhaltung entfernt. Der Empfänger hat sie möglicherweise bereits gesehen.",
       "unsendDescriptionShort": "Diese Nachricht wird aus der Unterhaltung entfernt.",
-      "react": "Reagieren"
+      "react": "Reagieren",
+      "moreOptions": "Mehr Optionen"
     },
     "reactionPicker": {
       "addReaction": "Reaktion hinzufügen",

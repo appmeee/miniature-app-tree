@@ -34,7 +34,7 @@ import { useMatrixCore } from '@/components/providers/matrix/core-provider'
 import { usePerformance } from '@/hooks/use-performance'
 import { useFaceTime } from '@/hooks/use-facetime'
 import type { ReadReceipt } from '@/components/providers/matrix/types'
-import { EmojiPicker } from '@/components/ui/emoji-picker'
+import { MediaPicker } from '@/components/ui/media-picker'
 import {
   Popover,
   PopoverContent,
@@ -212,7 +212,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Emoji picker
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [showMediaPicker, setShowMediaPicker] = useState(false)
   const messageInputRef = useRef<HTMLInputElement>(null)
 
   // Voice recording state
@@ -1021,10 +1021,66 @@ export function ConversationView({ conversationId, className, smartReplies = [],
   // Handle emoji selection
   const handleEmojiSelect = useCallback((emoji: string) => {
     setMessage(prev => prev + emoji)
-    setShowEmojiPicker(false)
+    setShowMediaPicker(false)
     // Focus back on input
     messageInputRef.current?.focus()
   }, [])
+
+  // Handle GIF selection - sends as image message
+  const handleGifSelect = useCallback(async (gifUrl: string) => {
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected || !sendAttachment) {
+      toast.error(t('conversation.attachments.cannotSend'))
+      return
+    }
+
+    setShowMediaPicker(false)
+    setIsSending(true)
+
+    try {
+      // Fetch the GIF and send as image
+      const response = await fetch(gifUrl)
+      const blob = await response.blob()
+      const file = new File([blob], 'reaction.gif', { type: 'image/gif' })
+
+      await sendAttachment(matrixRoomId, file)
+      toast.success(t('conversation.attachments.sentSuccess'))
+    } catch (error) {
+      console.error('Failed to send GIF:', error)
+      toast.error(t('conversation.attachments.failedToSend'))
+    } finally {
+      setIsSending(false)
+    }
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendAttachment, t])
+
+  // Handle sticker selection - sends as image message
+  const handleStickerSelect = useCallback(async (stickerUrl: string) => {
+    const matrixRoomId = conversation?.metadata?.matrixRoomId
+    if (!matrixRoomId || !matrixConnected || !sendAttachment) {
+      toast.error(t('conversation.attachments.cannotSend'))
+      return
+    }
+
+    setShowMediaPicker(false)
+    setIsSending(true)
+
+    try {
+      // Handle base64 data URLs (custom stickers) vs regular URLs
+      const response = await fetch(stickerUrl)
+      const blob = await response.blob()
+
+      const extension = stickerUrl.includes('webp') ? 'webp' : 'png'
+      const file = new File([blob], `sticker.${extension}`, { type: `image/${extension}` })
+
+      await sendAttachment(matrixRoomId, file)
+      toast.success(t('conversation.attachments.sentSuccess'))
+    } catch (error) {
+      console.error('Failed to send sticker:', error)
+      toast.error(t('conversation.attachments.failedToSend'))
+    } finally {
+      setIsSending(false)
+    }
+  }, [conversation?.metadata?.matrixRoomId, matrixConnected, sendAttachment, t])
 
   // Handle voice message send
   const handleSendVoiceMessage = useCallback(async (audioBlob: Blob, duration: number) => {
@@ -1652,8 +1708,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             />
           )}
 
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <CuteMoreHorizontalIcon className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('conversation.messageActions.moreOptions')}>
+            <CuteMoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -1719,19 +1775,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
+                        aria-label={t('conversation.messageActions.reply')}
                         onClick={() => {
                           setReplyingTo(msg)
                           messageInputRef.current?.focus()
                         }}
                       >
-                        <CuteReplyIcon className="h-3.5 w-3.5" />
+                        <CuteReplyIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                       {msg.matrixEventId && (
                         <ReactionPicker
                           onSelect={(emoji) => handleReactionToggle(msg.matrixEventId!, emoji)}
                           trigger={
-                            <Button variant="ghost" size="icon" className="h-6 w-6">
-                              <CuteSmileIcon className="h-3.5 w-3.5" />
+                            <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('conversation.messageActions.addReaction')}>
+                              <CuteSmileIcon className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
                           }
                         />
@@ -1763,7 +1820,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         "px-3 py-2 lg:px-4 lg:py-2.5 rounded-2xl text-xs lg:text-sm break-words overflow-hidden [overflow-wrap:anywhere]",
                         isOutbound
                           ? "bg-primary text-primary-foreground rounded-br-md"
-                          : "bg-muted rounded-bl-md"
+                          : "bg-muted text-foreground rounded-bl-md"
                       )}
                     >
                       {msg.mediaUrl && msg.mediaType === 'm.image' ? (
@@ -1875,7 +1932,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                           dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(msg.content) }}
                         />
                       ) : (
-                        <span className="break-all [word-break:break-all] whitespace-pre-wrap">{msg.content}</span>
+                        <span className="break-all [word-break:break-all] whitespace-pre-wrap text-inherit">{msg.content}</span>
                       )}
 
                       {/* Link previews for text messages */}
@@ -1948,20 +2005,21 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
+                        aria-label={t('conversation.messageActions.reply')}
                         onClick={() => {
                           setReplyingTo(msg)
                           messageInputRef.current?.focus()
                         }}
                       >
-                        <CuteReplyIcon className="h-3.5 w-3.5" />
+                        <CuteReplyIcon className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                       {msg.matrixEventId && (
                         <>
                           <ReactionPicker
                             onSelect={(emoji) => handleReactionToggle(msg.matrixEventId!, emoji)}
                             trigger={
-                              <Button variant="ghost" size="icon" className="h-6 w-6">
-                                <CuteSmileIcon className="h-3.5 w-3.5" />
+                              <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('conversation.messageActions.addReaction')}>
+                                <CuteSmileIcon className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
                             }
                           />
@@ -1969,17 +2027,19 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
+                            aria-label={t('conversation.messageActions.edit')}
                             onClick={() => handleStartEdit(msg)}
                           >
-                            <CutePencilIcon className="h-3.5 w-3.5" />
+                            <CutePencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6 text-destructive hover:text-destructive"
+                            aria-label={t('conversation.messageActions.unsend')}
                             onClick={() => handleUnsend(msg)}
                           >
-                            <CuteTrashIcon className="h-3.5 w-3.5" />
+                            <CuteTrashIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           </Button>
                         </>
                       )}
@@ -2016,8 +2076,8 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       {editingMessage && (
         <div className="border-t border-slate-200 dark:border-gray-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
           <div className="flex items-center gap-2 mb-2">
-            <CutePencilIcon className="h-4 w-4 text-amber-600" />
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t('conversation.editingMessage')}</span>
+            <CutePencilIcon className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-400" id="edit-message-label">{t('conversation.editingMessage')}</span>
           </div>
           <div className="flex gap-2">
             <input
@@ -2030,6 +2090,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 if (e.key === 'Escape') handleCancelEdit()
               }}
               autoFocus
+              aria-labelledby="edit-message-label"
             />
             <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
             <Button size="sm" onClick={handleSaveEdit} disabled={!editText.trim()}>Save</Button>
@@ -2102,8 +2163,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 size="icon"
                 className="h-6 w-6"
                 onClick={() => setReplyingTo(null)}
+                aria-label={t('conversation.cancelReply')}
               >
-                <CuteXIcon className="h-3.5 w-3.5" />
+                <CuteXIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -2128,8 +2190,9 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 className="h-6 w-6"
                 onClick={clearSelectedFile}
                 disabled={isUploading}
+                aria-label={t('common.remove')}
               >
-                <CuteXIcon className="h-3.5 w-3.5" />
+                <CuteXIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
             {isUploading && (
@@ -2156,6 +2219,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             onChange={handleFileSelect}
             className="hidden"
             accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip"
+            aria-label={t('conversation.attachments.selectFile')}
           />
 
           {/* Attachment button */}
@@ -2165,31 +2229,36 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
             onClick={() => fileInputRef.current?.click()}
             disabled={isSending || isUploading}
+            aria-label={t('conversation.attachments.attach')}
           >
-            <CutePaperclipIcon className="h-5 w-5" />
+            <CutePaperclipIcon className="h-5 w-5" aria-hidden="true" />
           </Button>
 
-          {/* Emoji picker */}
+          {/* Media picker (Emoji, GIF, Sticker) */}
           {!isRecording && (
-            <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+            <Popover open={showMediaPicker} onOpenChange={setShowMediaPicker}>
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-10 w-10 rounded-full text-muted-foreground hover:text-foreground"
                   disabled={isSending || isUploading}
+                  aria-label={t('conversation.messageActions.addReaction')}
                 >
-                  <CuteSmileIcon className="h-5 w-5" />
+                  <CuteSmileIcon className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 side="top"
                 align="start"
-                className="w-auto p-0 border-0 bg-transparent shadow-none"
+                className="w-[380px] p-0 border-0 bg-transparent shadow-none"
               >
-                <EmojiPicker
-                  onSelect={handleEmojiSelect}
-                  onClose={() => setShowEmojiPicker(false)}
+                <MediaPicker
+                  onEmojiSelect={handleEmojiSelect}
+                  onGifSelect={handleGifSelect}
+                  onStickerSelect={handleStickerSelect}
+                  onClose={() => setShowMediaPicker(false)}
+                  giphyApiKey={process.env.NEXT_PUBLIC_GIPHY_API_KEY}
                 />
               </PopoverContent>
             </Popover>
@@ -2214,6 +2283,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                   handleTyping()
                 }}
                 placeholder={t('conversation.typeMessage')}
+                aria-label={t('conversation.typeMessage')}
                 className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -2232,11 +2302,12 @@ export function ConversationView({ conversationId, className, smartReplies = [],
                 className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"
                 disabled={(!message.trim() && !selectedFile) || isSending || isUploading}
                 onClick={selectedFile ? handleSendAttachment : handleSendMessage}
+                aria-label={t('conversation.send')}
               >
                 {isSending || isUploading ? (
-                  <CuteLoaderIcon className="h-4 w-4 animate-spin" />
+                  <CuteLoaderIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <CuteSendIcon className="h-4 w-4" />
+                  <CuteSendIcon className="h-4 w-4" aria-hidden="true" />
                 )}
               </Button>
             </>
