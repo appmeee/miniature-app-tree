@@ -379,26 +379,40 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       const error = err as { message?: string; data?: { error?: string }; errcode?: string };
       const errorStr = JSON.stringify(err);
-      const isKeyConflict =
-        error?.message?.includes('already exists') ||
+
+      // Specifically detect unpickling/decryption errors (corrupted IndexedDB crypto state)
+      // These ALWAYS need a full reset - they cannot be recovered without clearing the store
+      const isUnpicklingError =
         error?.message?.includes('unpickling') ||
         error?.message?.includes('failed to be decrypted') ||
-        error?.data?.error?.includes('already exists') ||
-        errorStr.includes('unpickling');
+        errorStr.includes('unpickling') ||
+        errorStr.includes('failed to be decrypted');
+
+      const isKeyConflict =
+        isUnpicklingError ||
+        error?.message?.includes('already exists') ||
+        error?.data?.error?.includes('already exists');
 
       if (isKeyConflict && !isRetry) {
-        // Use UNIFIED cooldown for any device change (same key as pre-flight reset)
-        // This prevents rapid device proliferation from any path
+        // For unpickling errors, skip cooldown - these MUST be fixed immediately
+        // The crypto store is corrupted and cannot be used at all
         const deviceChangeCooldownKey = 'matrix_last_device_change';
         const lastChange = localStorage.getItem(deviceChangeCooldownKey);
         const now = Date.now();
-        if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
+
+        if (isUnpicklingError) {
+          log.warn(' Unpickling error detected - forcing immediate recovery (skipping cooldown)');
+          toast.warning('Resetting encryption state', {
+            description: 'Your encrypted message history is being reset due to a corrupted store.',
+            duration: 5000,
+          });
+        } else if (lastChange && (now - parseInt(lastChange, 10)) < 60000) {
           log.warn(` Device change cooldown active (last change ${Math.round((now - parseInt(lastChange, 10)) / 1000)}s ago)`);
           setError('Matrix encryption error - please wait 60 seconds and try again');
           throw err;
         }
 
-        log.log(' Key conflict, creating new device...');
+        log.log(` ${isUnpicklingError ? 'Unpickling' : 'Key conflict'} error, creating new device...`);
         if (tempClient) {
           try {
             tempClient.stopClient();
@@ -417,6 +431,21 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         await clearStores(undefined, true);
         initializingRef.current = false;
         localStorage.setItem(deviceChangeCooldownKey, String(now));
+
+        // For unpickling errors, set a flag so we can detect repeated failures
+        if (isUnpicklingError) {
+          const recoveryAttemptKey = 'matrix_unpickling_recovery_attempt';
+          const lastAttempt = localStorage.getItem(recoveryAttemptKey);
+          if (lastAttempt && (now - parseInt(lastAttempt, 10)) < 5000) {
+            // Recovery failed twice within 5 seconds - force page reload
+            log.error(' Unpickling recovery failed - forcing page reload to clear IndexedDB from memory');
+            localStorage.removeItem(recoveryAttemptKey);
+            localStorage.setItem('matrix_force_reload', String(now));
+            window.location.reload();
+            return;
+          }
+          localStorage.setItem(recoveryAttemptKey, String(now));
+        }
 
         const newCreds = await requestNewDevice();
         return initializeClient(newCreds.accessToken, newCreds.userId, newCreds.deviceId, newCreds.password, true);

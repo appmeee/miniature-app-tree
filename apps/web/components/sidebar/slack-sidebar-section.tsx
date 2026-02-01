@@ -35,6 +35,7 @@ interface SlackWorkspace {
 
 interface SlackSidebarSectionProps {
   isConnected: boolean;
+  matrixLoading?: boolean;
   collapsed: boolean;
   isSelected: boolean;
   unreadCount: number;
@@ -55,6 +56,7 @@ export interface SlackFilter {
 
 export function SlackSidebarSection({
   isConnected,
+  matrixLoading,
   collapsed,
   isSelected,
   unreadCount,
@@ -168,6 +170,7 @@ export function SlackSidebarSection({
   }, [rooms.length, expanded, isConnected, hasFetched]);
 
   const toggleExpanded = () => {
+    if (matrixLoading) return; // Don't allow action while loading
     if (!isConnected) {
       onConnect();
       return;
@@ -197,6 +200,7 @@ export function SlackSidebarSection({
               isSelected && 'bg-accent/50'
             )}
             onClick={() => {
+              if (matrixLoading) return; // Don't allow action while loading
               if (!isConnected) {
                 onConnect();
               } else {
@@ -220,7 +224,7 @@ export function SlackSidebarSection({
         <TooltipContent side="right">
           <p>Slack{unreadCount > 0 && ` (${unreadCount})`}</p>
           <p className="text-xs text-muted-foreground">
-            {isConnected ? 'Connected' : 'Click to connect'}
+            {isConnected ? 'Connected' : matrixLoading ? 'Connecting to messaging server...' : 'Click to connect'}
           </p>
         </TooltipContent>
       </Tooltip>
@@ -259,6 +263,11 @@ export function SlackSidebarSection({
               <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground" />
             )}
           </>
+        ) : matrixLoading ? (
+          <Badge variant="outline" className="text-xs text-muted-foreground" aria-label="Connecting to messaging server">
+            <CuteLoaderIcon className="h-3 w-3 mr-1 animate-spin" aria-hidden="true" />
+            Connecting...
+          </Badge>
         ) : (
           <Badge variant="outline" className="text-xs text-muted-foreground">
             Connect

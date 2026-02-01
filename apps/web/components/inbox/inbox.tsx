@@ -378,7 +378,7 @@ export const Inbox = React.memo(function Inbox({
   }, [])
 
   // Get Matrix rooms and client for authenticated media access
-  const { rooms, isConnected: matrixConnected, client: matrixClient } = useMatrixCore()
+  const { rooms, isConnected: matrixConnected, client: matrixClient, isLoading: matrixLoading } = useMatrixCore()
   const accessToken = matrixClient?.getAccessToken?.()
 
   useEffect(() => {
@@ -1431,11 +1431,23 @@ export const Inbox = React.memo(function Inbox({
           className="divide-y divide-slate-100 dark:divide-gray-900"
         >
           <AnimatePresence mode="popLayout">
-            {loading ? (
-              <div className="flex items-center justify-center py-16" role="status" aria-label={t('inbox.loadingMessages')}>
+            {(loading || matrixLoading) ? (
+              <div
+                className="flex items-center justify-center py-16"
+                role="status"
+                aria-live="polite"
+                aria-label={matrixLoading ? 'Connecting to secure messaging server. Setting up end-to-end encryption.' : t('inbox.loadingMessages')}
+              >
                 <div className="flex flex-col items-center gap-3">
-                  <div className="h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm text-slate-500 dark:text-gray-500">{t('inbox.loadingMessages')}</span>
+                  <div className="h-8 w-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                  <span className="text-sm text-slate-500 dark:text-gray-500">
+                    {matrixLoading ? 'Connecting to secure messaging server...' : t('inbox.loadingMessages')}
+                  </span>
+                  {matrixLoading && (
+                    <span className="text-xs text-slate-400 dark:text-gray-600">
+                      Setting up end-to-end encryption
+                    </span>
+                  )}
                 </div>
               </div>
             ) : filteredMessages.length === 0 ? (
