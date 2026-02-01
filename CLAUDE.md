@@ -129,12 +129,22 @@ VPS access details in `.claude/.rules` (never commit).
 
 ## Git Rules
 
-- Do NOT commit directly to main - create a branch and PR
+**Workflow for code changes (non-markdown):**
+1. Create GitHub issue first
+2. Create branch from issue (`feature/`, `fix/`, `chore/`)
+3. Make changes
+4. Create PR linking to issue
+
+**Branch protection:**
+- Do NOT commit directly to main
 - Do NOT bypass GitHub branch protection rules
+- Do NOT force push to main
+
+**Commit messages:**
 - Do NOT add `Co-Authored-By` lines
 - Do NOT add "Claude" or "Claude Code" references
-- Do NOT write commit messages that hint at security issues
-- Use imperative mood, concise messages
+- Do NOT write commit messages that hint at security issues (e.g., "remove password", "fix leaked key")
+- Use imperative mood, concise messages ("fix bug" not "fixed bug")
 
 ## Sensitive Data Rules
 
