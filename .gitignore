@@ -99,6 +99,9 @@ test/
 # Desktop release builds
 apps/desktop/release/
 
+# Voice server (separate deployment)
+apps/voice-server/
+
 # Desktop web resources (build artifacts)
 apps/desktop/resources/web/
 
