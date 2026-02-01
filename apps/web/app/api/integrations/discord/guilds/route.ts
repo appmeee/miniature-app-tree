@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG, BRIDGE_BOTS, getCfAccessHeaders } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, BRIDGE_BOTS, getCfAccessHeaders, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 import { getUserLimits, getUserPlanId } from '@/lib/billing/subscription';
 
 interface BridgeGuild {
@@ -225,12 +225,15 @@ export async function GET() {
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({
         connected: false,
         guilds: [],
@@ -238,8 +241,7 @@ export async function GET() {
       });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
     const bridgeBotId = BRIDGE_BOTS.discord;
 
     // Find or create DM with Discord bridge
@@ -350,12 +352,15 @@ export async function PATCH(request: NextRequest) {
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({ error: 'Matrix not connected' }, { status: 400 });
     }
 
@@ -374,8 +379,7 @@ export async function PATCH(request: NextRequest) {
 
     // Only send bridge command if state is actually changing
     if (!alreadyInDesiredState) {
-      const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-      const accessToken = matrixChannel.matrixAccessToken;
+      const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
       const bridgeBotId = BRIDGE_BOTS.discord;
 
       // Find bridge room
@@ -450,17 +454,19 @@ export async function POST(request: NextRequest) {
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({ error: 'Matrix not connected' }, { status: 400 });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
     const bridgeBotId = BRIDGE_BOTS.discord;
 
     const roomId = await findOrCreateBridgeRoom(homeserver, accessToken, bridgeBotId);
