@@ -12,18 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Multi-stage Dockerfile for optimized production builds
 - Matrix Synapse container with bridge support
 - Comprehensive `.env.example` configuration template
-- Contributing guidelines
+- Contributing guidelines (`CONTRIBUTING.md`)
+- GitHub issue templates (bug report, feature request)
+- Pull request template
+- CI workflow for Docker image builds
 
 ### Changed
+- License changed from MIT to AGPL-3.0 with enterprise provisions
 - Simplified README with Docker-first approach
 - Streamlined project structure
+- Development requires HTTPS with local certificates
 
 ## [1.0.0] - 2026-01-31
 
 ### Added
 - Unified inbox for 14+ messaging platforms
 - Gmail, Discord, Slack, Outlook, Teams integrations via OAuth
-- Matrix bridges for WhatsApp, Signal, Telegram, Google Messages
+- Matrix bridges for WhatsApp, Signal, Discord, Slack, Google Messages, Google Voice, LinkedIn
 - iMessage integration via macOS desktop app
 - AI-powered auto-replies with GPT-4 and Gemini
 - End-to-end encryption via Matrix
