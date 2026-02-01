@@ -1,59 +1,52 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # Dependencies
-node_modules
+**/node_modules/
 .pnp
 .pnp.js
 
-# Local env files
+# Environment
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
-./core-provider.tsx.bak
-# Testing
-coverage
+.env.*.local
 
-# Turbo
-.turbo
-
-# Vercel
-.vercel
-
-# Build Outputs
+# Build outputs
 .next/
 out/
-build
+build/
+dist/
 !apps/desktop/build/
-dist
 
+# Package managers
+pnpm-lock.yaml
+bun.lock
+bun.lockb
 
-# Debug
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Misc
+# OS files
 .DS_Store
-*.pem
-
-# Typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# Bun
-bun.lockb
+**/.DS_Store
 
 # IDE
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+.vscode/
 .idea/
 *.swp
 *.swo
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Testing
+coverage/
+
+# Turbo
+.turbo/
+
+# Vercel
+.vercel/
 
 # Prisma
 prisma/migrations/dev/
@@ -63,47 +56,38 @@ tmp/
 temp/
 *.tmp
 *.temp
+*.bak
 
-# Database
+# Database files
 *.db
 *.sqlite
 *.sqlite3
 
 # Local infrastructure
-supabase/
 docker/
+supabase/
 
-# Desktop app bridge configs (contain credentials)
+# Local development
+apps/voice-server/
+apps/desktop/release/
+apps/desktop/resources/web/
 apps/desktop/resources/bridges/*/config.yaml
 apps/desktop/resources/bridges/*/registration.yaml
 apps/desktop/resources/bridges/*/*.db
 apps/desktop/resources/bridges/*/logs/
-
-# Test files
-test/
-
-# Desktop release builds
-apps/desktop/release/
-
-# Voice server
-apps/voice-server/
-
-# Desktop web resources (build artifacts)
-apps/desktop/resources/web/
-
-# Native build artifacts
+apps/desktop/resources/bridges/*/mautrix-*
+apps/desktop/resources/bridges/*/*.dylib
 apps/desktop/src/main/services/imessage/native/build/
 apps/desktop/src/main/services/imessage/native/swift/.build/
 
-# Claude Code local settings
+# Reference/test files
+test/
+docs/
+
+# Claude Code
 .claude/settings.local.json
 .claude/plans/
 
-# Reference documentation (screenshots, etc.)
-docs/
-
-# Large binary files (downloaded separately)
-apps/desktop/resources/bridges/*/mautrix-*
-apps/desktop/resources/bridges/*/*.dylibsupabase_backup.dump
+# Misc
+supabase_backup.dump
 supabase_backup.sql
-/core-provider.tsx.bak
