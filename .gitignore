@@ -69,23 +69,11 @@ temp/
 *.sqlite
 *.sqlite3
 
-# Supabase
-**/supabase/.branches
-**/supabase/.temp
+# Supabase (local development - production is hosted)
+supabase/
 
-# Synapse secrets and local data
-docker/synapse/*
-!docker/synapse/docker-compose.yml
-
-# Synapse registration files (contain tokens)
-docker/synapse/registrations/*.yaml
-!docker/synapse/registrations/*.example.yaml
-
-# Bridge configs (contain credentials when configured)
-docker/bridges/*/config.yaml
-docker/bridges/*/registration.yaml
-docker/bridges/*/*.db
-docker/bridges/*/logs/
+# Docker/Matrix infrastructure (local development - production on VPS)
+docker/
 
 # Desktop app bridge configs (contain credentials)
 apps/desktop/resources/bridges/*/config.yaml
