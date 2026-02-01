@@ -989,10 +989,17 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     } finally {
       setIsSending(false)
       // Keep focus on input for continuous messaging
-      // Use requestAnimationFrame to ensure focus happens after React's state updates are flushed
-      requestAnimationFrame(() => {
-        messageInputRef.current?.focus()
-      })
+      // Use multiple attempts to ensure focus persists through re-renders
+      const focusInput = () => {
+        if (messageInputRef.current && document.activeElement !== messageInputRef.current) {
+          messageInputRef.current.focus()
+        }
+      }
+      // Immediate attempt
+      focusInput()
+      // Backup attempts after React state flushes
+      requestAnimationFrame(focusInput)
+      setTimeout(focusInput, 50)
     }
   }, [message, conversationId, conversation, matrixConnected, sendMessage, isSending, replyingTo])
 
