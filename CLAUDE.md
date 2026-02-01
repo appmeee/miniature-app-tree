@@ -127,8 +127,9 @@ VPS access details in `.claude/.rules` (never commit).
 
 - Do NOT add `Co-Authored-By` lines
 - Do NOT add "Claude" or "Claude Code" references
+- Do NOT write commit messages that hint at security issues (e.g., "remove password", "fix leaked key")
 - Use imperative mood ("fix bug" not "fixed bug")
-- Concise commit messages
+- Concise, generic commit messages
 
 ## Sensitive Data Rules
 
