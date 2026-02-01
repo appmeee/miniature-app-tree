@@ -1,6 +1,13 @@
 # AppMeee
 
-Unified messaging platform for busy professionals. Aggregates iMessage, Discord, Slack, Gmail, and Matrix into a single inbox with AI-powered smart replies.
+Unified messaging platform for busy professionals. Aggregates messages from multiple platforms into a single inbox with AI-powered smart replies and agentic automation.
+
+## Architecture Overview
+
+**Matrix as the messaging backbone.** All platforms (WhatsApp, Discord, Signal, Telegram, iMessage, etc.) connect through Matrix bridges (mautrix). This provides:
+- End-to-end encryption across all platforms
+- Unified message storage and sync
+- Cross-platform message history
 
 ## Project Structure
 
@@ -8,158 +15,141 @@ Unified messaging platform for busy professionals. Aggregates iMessage, Discord,
 AppMeee/
 ├── apps/
 │   ├── web/                 # Next.js 16 main application
-│   └── desktop/             # Electron companion app (macOS)
+│   └── desktop/             # Electron companion (macOS native features)
 ├── packages/
-│   └── eslint-config/       # Shared ESLint config (used by web)
-└── docker/                  # Matrix Synapse server configs
+│   └── eslint-config/       # Shared ESLint config
+└── docker/                  # Matrix Synapse + bridge configs (VPS)
 ```
 
 ## Tech Stack
 
-- **Monorepo**: Turborepo + pnpm 10.24.0
-- **Web**: Next.js 16 (App Router), React 19, Tailwind CSS
-- **Desktop**: Electron 25, esbuild, native Swift/C++ bindings
-- **Database**: PostgreSQL + Prisma ORM 7.1
-- **Auth**: NextAuth.js 5.0 (Google, Discord, Credentials)
-- **Realtime**: Supabase Realtime + Socket.io
-- **AI**: OpenAI API for smart replies
+| Layer | Technology |
+|-------|------------|
+| Framework | Next.js 16 (App Router), React 19 |
+| Styling | Tailwind CSS |
+| Database | PostgreSQL + Prisma 7.1 |
+| Auth | NextAuth.js 5.0 (Google, Discord, Credentials) |
+| Realtime | Supabase Realtime |
+| Messaging | Matrix SDK (matrix-js-sdk) with E2EE |
+| AI | OpenAI API for smart replies |
+| Monorepo | Turborepo + pnpm |
+
+## Key Integrations
+
+### Matrix Bridges (via mautrix on VPS)
+- WhatsApp, Discord, Signal, Telegram
+- Google Messages, Google Voice
+- LinkedIn, Slack
+
+### Direct Integrations
+- Gmail (OAuth)
+- iMessage (via Desktop app)
+- Outlook, Teams (OAuth)
+
+## Matrix Provider Architecture
+
+The Matrix integration is complex due to E2EE requirements:
+
+```
+components/providers/matrix/
+├── core-provider.tsx        # Main provider, client lifecycle, E2EE setup
+├── hooks/
+│   ├── use-crypto-init.ts   # Crypto initialization
+│   ├── use-secret-storage-setup.ts  # Recovery key management
+│   ├── use-matrix-sync.ts   # Room/message sync
+│   └── ...                  # 15+ specialized hooks
+├── helpers/
+│   └── crypto-helpers.ts    # Cross-signing, device verification
+└── utils/
+    └── storage.ts           # localStorage/cache utilities
+```
+
+**Critical E2EE concepts:**
+- Cross-signing: Device must be signed before bridges share keys
+- Trust model: `cross-signed-tofu` - first-use trust is permanent
+- Recovery key: Stored encrypted in PostgreSQL (`UserRecoveryKey` table)
+
+## Agent Architecture
+
+```
+lib/agent/
+├── core/           # Agent orchestration
+├── adapters/       # Platform-specific send logic (matrix-adapter.ts)
+├── capabilities/   # Agent skills
+├── decision/       # Action decision logic
+├── context/        # Conversation context
+└── safety/         # Safety guardrails
+```
+
+**Current state:** Functional but not truly agentic. See issue #149 for roadmap to proper orchestrator pattern.
+
+## Database Schema (Key Models)
+
+| Model | Purpose |
+|-------|---------|
+| `User` | Authenticated user |
+| `Channel` | Connected platform (14 types) |
+| `Conversation` | Unified thread |
+| `Message` | Individual message |
+| `Contact` | Unified contact |
+| `MatrixRoomMapping` | Conversation ↔ Matrix room |
+| `UserRecoveryKey` | Encrypted E2EE recovery key |
 
 ## Common Commands
 
 ```bash
-pnpm install                 # Install all dependencies
-pnpm dev                     # Run all apps in dev mode
-pnpm build                   # Build all packages
-pnpm -F appmeee-web dev      # Run web app only
-pnpm -F appmeee-desktop dev  # Run desktop app only
-pnpm lint                    # Lint all packages
-pnpm check-types             # TypeScript check all packages
+pnpm dev                     # Run all apps
+pnpm build                   # Production build
+pnpm lint                    # ESLint
+pnpm check-types             # TypeScript check
 ```
 
 ### Database
-
 ```bash
 cd apps/web
 pnpm db:generate             # Generate Prisma client
-pnpm db:push                 # Push schema to database
+pnpm db:push                 # Push schema changes
 pnpm db:studio               # Open Prisma Studio
 ```
 
-### Matrix Infrastructure
-
+### Matrix (VPS: REDACTED)
 ```bash
-pnpm matrix:up               # Start Synapse + all bridges (compose)
-pnpm matrix:down             # Stop all Matrix services (compose)
-pnpm matrix:status           # Show container status
+pnpm matrix:up               # Start Synapse + bridges
+pnpm matrix:down             # Stop all
 pnpm matrix:logs             # Follow Synapse logs
-pnpm matrix:start            # Start existing containers
-pnpm matrix:stop             # Stop containers (preserves data)
-pnpm matrix:restart          # Restart all containers
-```
-
-## Environment Setup
-
-Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in:
-
-```bash
-# Required
-DATABASE_URL=                # PostgreSQL connection string
-NEXTAUTH_SECRET=             # openssl rand -base64 32
-ENCRYPTION_KEY=              # openssl rand -hex 32
-
-# OAuth (per integration)
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-DISCORD_CLIENT_ID=
-DISCORD_CLIENT_SECRET=
-SLACK_CLIENT_ID=
-SLACK_CLIENT_SECRET=
-
-# Realtime
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-```
-
-## Architecture Decisions
-
-### Zero Trust Security
-Every request verified via middleware. Device fingerprinting, session validation, automatic audit logging.
-- See: `@apps/web/middleware.ts`
-
-### Unified Message Model
-All platforms normalize to: User → Channel → Conversation → Message. Platform-specific data stored in JSON fields.
-- See: `@apps/web/prisma/schema.prisma`
-
-### Desktop Bridge Pattern
-Electron app runs local Express server + Socket.io. Web app connects for native features (iMessage access, Matrix E2E encryption).
-- See: `@apps/desktop/src/main/services/api-server.ts`
-
-## Integration Patterns
-
-Each integration follows the same pattern:
-1. OAuth flow stores encrypted tokens in `Channel.credentials`
-2. Sync service pulls messages into unified `Message` table
-3. Real-time updates via platform webhooks or polling
-4. Send via platform-specific API client
-
-Integrations: `@apps/web/lib/integrations/{discord,slack,gmail,imessage}/`
-
-## Database Schema (Key Models)
-
-```
-User           → Authenticated user
-Channel        → Connected platform (GMAIL, SLACK, DISCORD, IMESSAGE, MATRIX)
-Conversation   → Unified thread across platforms
-Message        → Individual message (INBOUND/OUTBOUND)
-Contact        → Unified contact list
-SmartReply     → AI-generated suggestions
-AuditLog       → Security audit trail
 ```
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
-| `apps/web/auth.ts` | NextAuth configuration |
-| `apps/web/middleware.ts` | Security middleware, route protection |
+| `apps/web/components/providers/matrix/core-provider.tsx` | Matrix client, E2EE, lifecycle |
+| `apps/web/lib/agent/adapters/matrix-adapter.ts` | Agent message sending |
 | `apps/web/prisma/schema.prisma` | Database schema |
-| `apps/desktop/src/main/index.ts` | Electron main process, IPC handlers |
-| `apps/web/lib/security/encryption.ts` | AES-256-GCM credential encryption |
+| `apps/web/auth.ts` | NextAuth configuration |
+| `.claude/.rules` | Debugging commands, VPS access (NEVER commit) |
 
-## Development Workflow
+## Git Rules
 
-1. Create feature branch: `git checkout -b feature/your-feature`
-2. Make changes with type checking: `pnpm check-types`
-3. Test locally: `pnpm dev`
-4. Lint before commit: `pnpm lint`
-5. Push and create PR
-
-## Git Commit Rules
-
-- Do NOT add `Co-Authored-By` lines to commits
-- Do NOT add "Claude" or "Claude Code" references in PRs, commits, or comments
-- Keep commit messages concise and descriptive
-- Use imperative mood (e.g., "fix bug" not "fixed bug")
+- Do NOT add `Co-Authored-By` lines
+- Do NOT add "Claude" or "Claude Code" references
+- Use imperative mood ("fix bug" not "fixed bug")
+- Concise commit messages
 
 ## Sensitive Files - NEVER Commit
 
-These files contain credentials and must NEVER be committed:
-
 | File | Contains |
 |------|----------|
-| `.claude/.rules` | Server IPs, database passwords, SSH access |
+| `.claude/.rules` | Server IPs, database passwords |
 | `.env.local` | API keys, secrets |
-| `*.local.json` | Local configuration with secrets |
 
-Before committing any file in `.claude/`, verify it's in `.gitignore`. If you accidentally commit sensitive data, rewrite git history with `git filter-repo`.
+Before committing `.claude/*`, verify it's in `.gitignore`. Accidental commits require `git filter-repo` to purge history.
 
-## Code Comments
+## Code Style
 
-- Only add helpful comments that explain WHY, not WHAT
-- Never add verbose prefixes like `CRITICAL:`, `NOTE:`, `FIX:`, `OPTIMIZATION:`
-- Maintain the codebase's existing comment style
-- If code is self-explanatory, don't add a comment
+- Only add comments that explain WHY, not WHAT
+- No verbose prefixes (`CRITICAL:`, `NOTE:`, `FIX:`)
+- If code is self-explanatory, no comment needed
 
 ## Troubleshooting
 
@@ -168,10 +158,10 @@ Before committing any file in `.claude/`, verify it's in `.gitignore`. If you ac
 cd apps/web && pnpm db:generate
 ```
 
-### Port already in use
+### Matrix E2EE issues
+See `.claude/.rules` for debugging procedures, SQL queries, and common fixes.
+
+### Port 3000 in use
 ```bash
 lsof -i :3000 | grep LISTEN | awk '{print $2}' | xargs kill
 ```
-
-### Desktop app can't connect to web
-Check that web app is running on `https://localhost:3000` with valid certs.
