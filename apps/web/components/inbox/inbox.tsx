@@ -19,6 +19,7 @@ import { cn, htmlToText } from '@/lib/utils'
 import { designSystem as ds } from '@/lib/design-system'
 import { toast } from 'sonner'
 import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
 import { useTranslation } from '@/lib/i18n'
 import {
   CuteMessageIcon,
@@ -380,6 +381,9 @@ export const Inbox = React.memo(function Inbox({
   // Get Matrix rooms and client for authenticated media access
   const { rooms, isConnected: matrixConnected, client: matrixClient, isLoading: matrixLoading } = useMatrixCore()
   const accessToken = matrixClient?.getAccessToken?.()
+
+  // Get bridge statuses to filter out rooms from disconnected bridges
+  const { bridgeStatuses } = useMatrixBridges()
 
   useEffect(() => {
     fetchMessages()
@@ -817,8 +821,20 @@ export const Inbox = React.memo(function Inbox({
           contactMemberId, // For deduplication
         }
       }
+    }).filter(msg => {
+      // Filter out rooms from disconnected bridges
+      const bridgeType = msg.metadata?.bridgeType?.toLowerCase()
+      if (!bridgeType || bridgeType === 'matrix') return true // Keep pure Matrix rooms
+
+      // Check if this bridge type is connected
+      const status = bridgeStatuses[bridgeType as keyof typeof bridgeStatuses]
+      if (status && status.connected) return true
+
+      // Bridge is disconnected or unknown - filter out
+      console.log(`[Inbox Debug] Filtering out room from disconnected bridge: ${bridgeType}`)
+      return false
     })
-  }, [rooms, matrixConnected, accessToken, matrixRoomStateMap])
+  }, [rooms, matrixConnected, accessToken, matrixRoomStateMap, bridgeStatuses])
 
   // Merge all messages
   const allMessages = useMemo(() => {
