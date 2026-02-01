@@ -10,7 +10,7 @@
  */
 
 import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG, getCfAccessHeaders } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, getCfAccessHeaders, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 import type { AgentAction, ChannelType } from '@prisma/client';
 import type { PlatformAdapter } from '../core/types';
 
@@ -70,23 +70,26 @@ export class MatrixAdapter implements PlatformAdapter {
       throw new Error(`No Matrix room ID found for conversation: ${conversationId}`);
     }
 
-    // Get the Matrix access token from user's MATRIX channel
+    // Get the Matrix access token from user's MATRIX channel (encrypted credentials)
     const matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: conversation.userId,
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       throw new Error('Matrix access token not found');
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
 
     // Check if this is a bridge room that requires encryption
     // Discord bridges typically require E2E, WhatsApp bridges often don't
@@ -107,7 +110,7 @@ export class MatrixAdapter implements PlatformAdapter {
     // Try to send directly via Matrix REST API (works for unencrypted bridges)
     const sendResult = await this.sendViaMatrixApi(
       homeserver,
-      matrixChannel.matrixAccessToken,
+      accessToken,
       matrixRoomId,
       content
     );
