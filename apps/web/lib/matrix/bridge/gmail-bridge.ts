@@ -200,7 +200,10 @@ export class GmailBridge {
             userId: matrixUserId,
         });
 
-        await this.matrixClient.startClient({ initialSyncLimit: 10 });
+        await this.matrixClient.startClient({
+            initialSyncLimit: 10,
+            pendingEventOrdering: sdk.PendingEventOrdering.Detached,
+        });
 
         // Wait for sync to prepare
         await new Promise<void>((resolve, reject) => {
