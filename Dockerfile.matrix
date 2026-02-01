@@ -1,0 +1,22 @@
+# Matrix Synapse Server
+# Based on official matrixdotorg/synapse image with custom configuration
+
+FROM matrixdotorg/synapse:latest
+
+# Install additional dependencies for bridges
+RUN apt-get update && apt-get install -y \
+    curl \
+    jq \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create directories for bridge registrations
+RUN mkdir -p /data/bridges
+
+# Copy entrypoint script
+COPY docker-entrypoint.matrix.sh /docker-entrypoint.matrix.sh
+RUN chmod +x /docker-entrypoint.matrix.sh
+
+EXPOSE 8008 8448
+
+ENTRYPOINT ["/docker-entrypoint.matrix.sh"]
+CMD ["start"]

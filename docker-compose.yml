@@ -1,0 +1,232 @@
+# AppMeee Full Stack Docker Compose
+# Run with: docker compose up -d
+
+services:
+  # =============================================================================
+  # AppMeee Web Application
+  # =============================================================================
+  appmeee:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/appmeee
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - MATRIX_HOMESERVER_URL=http://synapse:8008
+    depends_on:
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  # =============================================================================
+  # PostgreSQL Database
+  # =============================================================================
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=appmeee
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  # =============================================================================
+  # Supabase (Realtime + Auth)
+  # =============================================================================
+  supabase-db:
+    image: supabase/postgres:15.1.1.78
+    environment:
+      - POSTGRES_PASSWORD=${SUPABASE_DB_PASSWORD:-supabase}
+    volumes:
+      - supabase-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  supabase-realtime:
+    image: supabase/realtime:v2.28.32
+    environment:
+      - PORT=4000
+      - DB_HOST=supabase-db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=${SUPABASE_DB_PASSWORD:-supabase}
+      - DB_NAME=postgres
+      - DB_AFTER_CONNECT_QUERY=SET search_path TO _realtime
+      - DB_ENC_KEY=${SUPABASE_DB_ENC_KEY:-supabasekey}
+      - API_JWT_SECRET=${SUPABASE_JWT_SECRET:-super-secret-jwt-token}
+      - SECRET_KEY_BASE=${SUPABASE_SECRET_KEY_BASE:-supabasesecretkeybase}
+      - ERL_AFLAGS=-proto_dist inet_tcp
+      - ENABLE_TAILSCALE=false
+      - DNS_NODES=''
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  # =============================================================================
+  # Matrix Synapse Server
+  # =============================================================================
+  synapse:
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+    environment:
+      - SYNAPSE_SERVER_NAME=${MATRIX_SERVER_NAME:-localhost}
+      - SYNAPSE_REGISTRATION_SECRET=${SYNAPSE_REGISTRATION_SECRET}
+      - POSTGRES_HOST=synapse-db
+      - POSTGRES_USER=synapse
+      - POSTGRES_PASSWORD=${SYNAPSE_DB_PASSWORD:-synapse}
+      - POSTGRES_DB=synapse
+    volumes:
+      - synapse-data:/data
+      - ./bridge-registrations:/data/bridges:ro
+    ports:
+      - "8008:8008"
+      - "8448:8448"
+    depends_on:
+      synapse-db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  synapse-db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=synapse
+      - POSTGRES_PASSWORD=${SYNAPSE_DB_PASSWORD:-synapse}
+      - POSTGRES_DB=synapse
+      - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - synapse-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+
+  # =============================================================================
+  # Matrix Bridges (Mautrix)
+  # =============================================================================
+  bridge-whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    volumes:
+      - bridge-whatsapp-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+  bridge-signal:
+    image: dock.mau.dev/mautrix/signal:latest
+    volumes:
+      - bridge-signal-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+  bridge-discord:
+    image: dock.mau.dev/mautrix/discord:latest
+    volumes:
+      - bridge-discord-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+  bridge-slack:
+    image: dock.mau.dev/mautrix/slack:latest
+    volumes:
+      - bridge-slack-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+  bridge-telegram:
+    image: dock.mau.dev/mautrix/telegram:latest
+    volumes:
+      - bridge-telegram-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+  bridge-gmessages:
+    image: dock.mau.dev/mautrix/gmessages:latest
+    volumes:
+      - bridge-gmessages-data:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+    networks:
+      - appmeee-network
+    profiles:
+      - bridges
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  appmeee-network:
+    driver: bridge
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  postgres-data:
+  supabase-db-data:
+  synapse-data:
+  synapse-db-data:
+  bridge-whatsapp-data:
+  bridge-signal-data:
+  bridge-discord-data:
+  bridge-slack-data:
+  bridge-telegram-data:
+  bridge-gmessages-data:
