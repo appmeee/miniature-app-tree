@@ -669,7 +669,51 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         log.log(' Last message:', matrixMessages[matrixMessages.length - 1])
       }
 
-      setMessages(matrixMessages)
+      // Merge with existing messages to preserve optimistic messages
+      // Only replace optimistic messages when real Matrix event has valid content
+      setMessages(prev => {
+        // Get optimistic messages (temp-* IDs) that don't have a "Message unavailable" replacement yet
+        const optimisticMessages = prev.filter(m => m.id.startsWith('temp-'))
+
+        // Filter out "Message unavailable" messages if we have a corresponding optimistic message
+        // that was sent recently (within last 30 seconds)
+        const now = Date.now()
+        const recentOptimisticContent = new Set(
+          optimisticMessages
+            .filter(m => now - new Date(m.sentAt).getTime() < 30000)
+            .map(m => m.content)
+        )
+
+        const filteredMatrixMessages = matrixMessages.filter(m => {
+          // Keep message if it's not "Message unavailable"
+          if (m.content !== 'Message unavailable') return true
+
+          // If it's "Message unavailable" but we have a recent optimistic message
+          // with same direction, skip the unavailable one (optimistic will show instead)
+          if (m.direction === 'OUTBOUND' && recentOptimisticContent.size > 0) {
+            log.log(' Filtering out "Message unavailable" for outbound - optimistic exists')
+            return false
+          }
+          return true
+        })
+
+        // Combine: Matrix messages + optimistic messages that don't have real equivalents yet
+        const pendingOptimistic = optimisticMessages.filter(m => {
+          // Keep optimistic if no real Matrix message with same content exists
+          const hasRealMessage = filteredMatrixMessages.some(
+            real => real.content === m.content &&
+                    real.direction === m.direction &&
+                    Math.abs(new Date(real.sentAt).getTime() - new Date(m.sentAt).getTime()) < 5000
+          )
+          return !hasRealMessage
+        })
+
+        // Merge and sort by timestamp
+        const merged = [...filteredMatrixMessages, ...pendingOptimistic]
+          .sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())
+
+        return merged
+      })
       setLoading(false)
     }
 
@@ -707,6 +751,18 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       }
     }
 
+    // Listen for redaction events to remove deleted messages from UI immediately
+    const handleRedaction = (event: any, eventRoom: any) => {
+      const eventType = event?.getType?.()
+      if (eventType === 'm.room.redaction' && eventRoom?.roomId === matrixRoomId) {
+        const redactedEventId = event.event?.redacts || event.getAssociatedId?.()
+        if (redactedEventId) {
+          log.log(' [ConversationView] Redaction event received, removing message:', redactedEventId)
+          setMessages(prev => prev.filter(m => m.matrixEventId !== redactedEventId && m.id !== redactedEventId))
+        }
+      }
+    }
+
     // Only set up Matrix event listeners if matrixClient is a proper Matrix SDK client
     // Check for the actual MatrixClient instance methods and verify they are callable
     const onFn = matrixClient && (matrixClient as any).on;
@@ -727,6 +783,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       try {
         // Use .call() to ensure proper 'this' binding
         onFn.call(matrixClient, 'Room.timeline', handleTimeline)
+        onFn.call(matrixClient, 'Room.timeline', handleRedaction)
         onFn.call(matrixClient, 'Event.decrypted', handleDecrypted)
         listenersAttached = true;
         log.log(' [ConversationView] Real-time listeners attached for room', matrixRoomId.substring(0, 30) + '...')
@@ -749,6 +806,7 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       if (listenersAttached && offFn) {
         try {
           offFn.call(matrixClient, 'Room.timeline', handleTimeline)
+          offFn.call(matrixClient, 'Room.timeline', handleRedaction)
           offFn.call(matrixClient, 'Event.decrypted', handleDecrypted)
         } catch {
           // Silently ignore cleanup errors
