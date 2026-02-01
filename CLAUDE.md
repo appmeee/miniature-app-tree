@@ -52,26 +52,25 @@ AppMeee/
 
 ## Matrix Provider Architecture
 
-The Matrix integration is complex due to E2EE requirements:
+See `apps/web/components/providers/matrix/` for full implementation.
 
-```
-components/providers/matrix/
-├── core-provider.tsx        # Main provider, client lifecycle, E2EE setup
-├── hooks/
-│   ├── use-crypto-init.ts   # Crypto initialization
-│   ├── use-secret-storage-setup.ts  # Recovery key management
-│   ├── use-matrix-sync.ts   # Room/message sync
-│   └── ...                  # 15+ specialized hooks
-├── helpers/
-│   └── crypto-helpers.ts    # Cross-signing, device verification
-└── utils/
-    └── storage.ts           # localStorage/cache utilities
-```
+| File | Purpose |
+|------|---------|
+| `core-provider.tsx` | Main provider, client lifecycle, E2EE orchestration |
+| `hooks/use-matrix-client.ts` | Client creation and connection |
+| `hooks/use-crypto-init.ts` | Crypto bootstrap and cross-signing |
+| `hooks/use-secret-storage-setup.ts` | Recovery key and secret storage |
+| `hooks/use-matrix-sync.ts` | Room/message synchronization |
+| `hooks/use-matrix-events.ts` | Event listeners and handlers |
+| `helpers/crypto-helpers.ts` | Cross-signing, device verification |
+| `helpers/key-request-helper.ts` | Megolm key request handling |
+| `utils/storage.ts` | localStorage/IndexedDB utilities |
 
-**Critical E2EE concepts:**
+**E2EE concepts:**
 - Cross-signing: Device must be signed before bridges share keys
 - Trust model: `cross-signed-tofu` - first-use trust is permanent
-- Recovery key: Stored encrypted in PostgreSQL (`UserRecoveryKey` table)
+- Recovery key: Stored encrypted in PostgreSQL (`UserRecoveryKey`)
+- Debugging: See `.claude/.rules` for SQL queries and procedures
 
 ## Agent Architecture
 
@@ -121,19 +120,34 @@ VPS access details in `.claude/.rules` (never commit).
 
 | File | Purpose |
 |------|---------|
-| `apps/web/components/providers/matrix/core-provider.tsx` | Matrix client, E2EE, lifecycle |
-| `apps/web/lib/agent/adapters/matrix-adapter.ts` | Agent message sending |
 | `apps/web/prisma/schema.prisma` | Database schema |
 | `apps/web/auth.ts` | NextAuth configuration |
-| `.claude/.rules` | Debugging commands, VPS access (NEVER commit) |
+| `apps/web/middleware.ts` | Route protection, security headers |
+| `apps/web/lib/db/prisma.ts` | Prisma client |
+| `apps/web/lib/matrix/client.ts` | Matrix client config, token handling |
+| `apps/web/lib/security/encryption.ts` | AES-256-GCM credential encryption |
+| `apps/web/lib/agent/core/orchestrator.ts` | Agent orchestration |
+| `apps/web/components/providers/matrix/core-provider.tsx` | Matrix E2EE provider |
+| `.claude/.rules` | VPS access, debugging (NEVER commit) |
 
 ## Git Rules
 
+**Workflow for code changes (non-markdown):**
+1. Create GitHub issue first
+2. Create branch from issue (`feature/`, `fix/`, `chore/`)
+3. Make changes
+4. Create PR linking to issue
+
+**Branch protection:**
+- Do NOT commit directly to main
+- Do NOT bypass GitHub branch protection rules
+- Do NOT force push to main
+
+**Commit messages:**
 - Do NOT add `Co-Authored-By` lines
 - Do NOT add "Claude" or "Claude Code" references
 - Do NOT write commit messages that hint at security issues (e.g., "remove password", "fix leaked key")
-- Use imperative mood ("fix bug" not "fixed bug")
-- Concise, generic commit messages
+- Use imperative mood, concise messages ("fix bug" not "fixed bug")
 
 ## Sensitive Data Rules
 
@@ -150,6 +164,15 @@ Keep all sensitive info in `.claude/.rules` (gitignored). If accidentally commit
 - Only add comments that explain WHY, not WHAT
 - No verbose prefixes (`CRITICAL:`, `NOTE:`, `FIX:`)
 - If code is self-explanatory, no comment needed
+
+## Learning from Issues
+
+When you encounter and solve a recurring issue, add it to `.claude/.rules`. This is our source of truth for:
+- Debugging procedures
+- SQL queries for common problems
+- Solutions to issues we've already solved
+
+Pattern: **Issue → Solution → Document in .rules → Never repeat**
 
 ## Troubleshooting
 
