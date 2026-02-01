@@ -340,24 +340,15 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       console.timeEnd('[Matrix PERF] 8. setupEventHandlers');
 
       // Start the client
+      // Note: Don't pass a plain object as 'filter' - the SDK expects a Filter instance
+      // with methods like setLazyLoadMembers(). Using lazyLoadMembers: true lets the SDK
+      // create its own filter properly.
       console.time('[Matrix PERF] 9. startClient');
       await matrixClient.startClient({
         initialSyncLimit: 5,
         lazyLoadMembers: true,
         // Use 'detached' to allow getPendingEvents() calls (required for redactions)
-        // This also aligns with our optimistic message handling where we manage pending state ourselves
         pendingEventOrdering: PendingEventOrdering.Detached,
-        filter: {
-          room: {
-            state: {
-              types: ['m.room.name', 'm.room.avatar', 'm.room.encryption', 'm.room.member'],
-              lazy_load_members: true,
-            },
-            timeline: { limit: 1 },
-            ephemeral: { types: [] },
-          },
-          presence: { types: [] },
-        },
       });
       console.timeEnd('[Matrix PERF] 9. startClient');
 
