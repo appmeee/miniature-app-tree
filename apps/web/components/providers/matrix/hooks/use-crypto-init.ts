@@ -101,8 +101,10 @@ export function useCryptoInit(): UseCryptoInitReturn {
       const crossSigningStatus = await crypto.getCrossSigningStatus();
       console.log('[Matrix Crypto] Cross-signing status:', crossSigningStatus);
 
-      // Check if public keys already exist on server
-      const publicKeysExist = crossSigningStatus.publicKeysOnDevice;
+      // Check if cross-signing keys exist on the server
+      // Keys exist if either public keys are on device OR private keys are in secret storage
+      const publicKeysExist = crossSigningStatus.publicKeysOnDevice ||
+                              crossSigningStatus.privateKeysInSecretStorage;
       const havePrivateKeysCached = crossSigningStatus.privateKeysCachedLocally?.masterKey ||
                                     crossSigningStatus.privateKeysCachedLocally?.selfSigningKey;
 
@@ -118,7 +120,7 @@ export function useCryptoInit(): UseCryptoInitReturn {
 
       // No keys exist anywhere - first time setup, let user set up via dialog
       if (!publicKeysExist) {
-        console.log('[Matrix Crypto] No cross-signing keys exist anywhere - first time setup');
+        console.log('[Matrix Crypto] No cross-signing keys exist on server - first time setup');
         console.log('[Matrix Crypto] Will wait for user to set up encryption via security dialog');
         return false;
       }
