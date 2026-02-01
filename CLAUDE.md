@@ -83,17 +83,9 @@ lib/agent/
 
 **Current state:** Functional but not truly agentic. See issue #149 for roadmap to proper orchestrator pattern.
 
-## Database Schema (Key Models)
+## Database Schema
 
-| Model | Purpose |
-|-------|---------|
-| `User` | Authenticated user |
-| `Channel` | Connected platform (14 types) |
-| `Conversation` | Unified thread |
-| `Message` | Individual message |
-| `Contact` | Unified contact |
-| `MatrixRoomMapping` | Conversation ↔ Matrix room |
-| `UserRecoveryKey` | Encrypted E2EE recovery key |
+See `apps/web/prisma/schema.prisma` for the full data model.
 
 ## Common Commands
 
@@ -112,12 +104,14 @@ pnpm db:push                 # Push schema changes
 pnpm db:studio               # Open Prisma Studio
 ```
 
-### Matrix (VPS: REDACTED)
+### Matrix (VPS)
 ```bash
 pnpm matrix:up               # Start Synapse + bridges
 pnpm matrix:down             # Stop all
 pnpm matrix:logs             # Follow Synapse logs
 ```
+
+VPS access details in `.claude/.rules` (never commit).
 
 ## Key Files
 
@@ -136,14 +130,15 @@ pnpm matrix:logs             # Follow Synapse logs
 - Use imperative mood ("fix bug" not "fixed bug")
 - Concise commit messages
 
-## Sensitive Files - NEVER Commit
+## Sensitive Data Rules
 
-| File | Contains |
-|------|----------|
-| `.claude/.rules` | Server IPs, database passwords |
-| `.env.local` | API keys, secrets |
+**NEVER put in public files (including CLAUDE.md):**
+- IP addresses, server hostnames
+- Passwords, API keys, tokens
+- Database credentials
+- SSH access details
 
-Before committing `.claude/*`, verify it's in `.gitignore`. Accidental commits require `git filter-repo` to purge history.
+Keep all sensitive info in `.claude/.rules` (gitignored). If accidentally committed, use `git filter-repo` to purge history.
 
 ## Code Style
 
