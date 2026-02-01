@@ -699,12 +699,26 @@ export function ConversationView({ conversationId, className, smartReplies = [],
 
         // Combine: Matrix messages + optimistic messages that don't have real equivalents yet
         const pendingOptimistic = optimisticMessages.filter(m => {
-          // Keep optimistic if no real Matrix message with same content exists
-          const hasRealMessage = filteredMatrixMessages.some(
-            real => real.content === m.content &&
-                    real.direction === m.direction &&
-                    Math.abs(new Date(real.sentAt).getTime() - new Date(m.sentAt).getTime()) < 5000
-          )
+          // Keep optimistic if no real Matrix message matches
+          // For outbound messages, be more lenient - content may differ due to:
+          // - Mention replacement (@discord_123 → @DisplayName)
+          // - Bridge modifications (formatting, emoji conversion)
+          // - HTML processing
+          const hasRealMessage = filteredMatrixMessages.some(real => {
+            // Direction must match
+            if (real.direction !== m.direction) return false
+
+            // Timestamp must be within 15 seconds (bridges can have latency)
+            const timeDiff = Math.abs(new Date(real.sentAt).getTime() - new Date(m.sentAt).getTime())
+            if (timeDiff > 15000) return false
+
+            // For outbound messages, timestamp proximity is sufficient
+            // (user just sent this, any matching outbound within 15s is likely the same)
+            if (m.direction === 'OUTBOUND') return true
+
+            // For inbound messages, also require content match
+            return real.content === m.content
+          })
           return !hasRealMessage
         })
 
