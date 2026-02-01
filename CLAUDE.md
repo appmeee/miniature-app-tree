@@ -15,10 +15,13 @@ Unified messaging platform for busy professionals. Aggregates messages from mult
 AppMeee/
 ├── apps/
 │   ├── web/                 # Next.js 16 main application
-│   └── desktop/             # Electron companion (macOS native features)
+│   ├── desktop/             # Electron companion (macOS native features)
+│   └── browser-extension/   # Chrome extension
 ├── packages/
-│   └── eslint-config/       # Shared ESLint config
-└── docker/                  # Matrix Synapse + bridge configs (VPS)
+│   ├── eslint-config/       # Shared ESLint config
+│   ├── typescript-config/   # Shared TS config
+│   └── ui/                  # Shared UI components
+└── scripts/                 # Build/deploy scripts
 ```
 
 ## Tech Stack
@@ -26,12 +29,13 @@ AppMeee/
 | Layer | Technology |
 |-------|------------|
 | Framework | Next.js 16 (App Router), React 19 |
-| Styling | Tailwind CSS |
+| Styling | Tailwind CSS 3.4 |
 | Database | PostgreSQL + Prisma 7.1 |
 | Auth | NextAuth.js 5.0 (Google, Discord, Credentials) |
 | Realtime | Supabase Realtime |
-| Messaging | Matrix SDK (matrix-js-sdk) with E2EE |
-| AI | OpenAI API for smart replies |
+| Messaging | matrix-js-sdk 39.x with E2EE |
+| Testing | Playwright (E2E) |
+| AI | OpenAI API |
 | Monorepo | Turborepo + pnpm |
 
 ## Key Integrations
