@@ -40,9 +40,20 @@ Access the app at http://localhost:3000
 # Install dependencies
 pnpm install
 
-# Start development server
-pnpm dev
+# Generate local SSL certificates (required for OAuth)
+# Install mkcert first: brew install mkcert (macOS) or see https://github.com/FiloSottile/mkcert
+mkcert -install
+mkcert localhost local.appmeee.com
+
+# Add to /etc/hosts
+echo "127.0.0.1 local.appmeee.com" | sudo tee -a /etc/hosts
+
+# Start development server with HTTPS
+cd apps/web
+pnpm dev:https
 ```
+
+Access at https://local.appmeee.com:3000
 
 ## Docker Services
 
@@ -57,12 +68,14 @@ pnpm dev
 
 Enable with `--profile bridges`:
 
-- `bridge-whatsapp` - WhatsApp via Mautrix
-- `bridge-signal` - Signal via Mautrix
-- `bridge-discord` - Discord via Mautrix
-- `bridge-slack` - Slack via Mautrix
-- `bridge-telegram` - Telegram via Mautrix
-- `bridge-gmessages` - Google Messages via Mautrix
+- `bridge-whatsapp` - WhatsApp via mautrix-whatsapp
+- `bridge-signal` - Signal via mautrix-signal
+- `bridge-discord` - Discord via mautrix-discord
+- `bridge-slack` - Slack via mautrix-slack
+- `bridge-imessage` - iMessage via mautrix-imessage (requires Mac)
+- `bridge-gmessages` - Google Messages via mautrix-gmessages
+- `bridge-gvoice` - Google Voice via mautrix-gvoice
+- `bridge-linkedin` - LinkedIn via mautrix-linkedin
 
 ## Configuration
 
@@ -134,7 +147,7 @@ docker compose logs -f appmeee    # View logs
 docker compose --profile bridges up -d  # Start with bridges
 
 # Development
-pnpm dev                          # Start dev server
+cd apps/web && pnpm dev:https     # Start dev server (HTTPS)
 pnpm build                        # Production build
 pnpm lint                         # Run linter
 pnpm check-types                  # TypeScript check
@@ -155,6 +168,9 @@ Requires:
 
 ## License
 
-Proprietary - All Rights Reserved
+This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) with additional terms for enterprise features.
+
+- Core platform: AGPL-3.0
+- Enterprise features (`ee/`): Commercial License
 
 Copyright 2026 AppMeee
