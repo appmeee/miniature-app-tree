@@ -178,6 +178,14 @@ When you encounter and solve a recurring issue, add it to `.claude/.rules`. This
 
 Pattern: **Issue → Solution → Document in .rules → Never repeat**
 
+## After /compact
+
+When context is compacted, immediately:
+1. Read `CLAUDE.md` to restore project rules
+2. Reference `.claude/.rules` for debugging procedures when needed
+
+These files are the source of truth - don't rely on compacted memory alone.
+
 ## Troubleshooting
 
 ### Prisma client out of sync
