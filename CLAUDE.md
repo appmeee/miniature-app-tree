@@ -133,7 +133,10 @@ VPS access details in `.claude/.rules` (never commit).
 ## Git Rules
 
 **Workflow for code changes (non-markdown):**
-1. Create GitHub issue first
+1. Create GitHub issue first:
+   - Assign to user: `--assignee @me`
+   - Add relevant labels: `--label bug`, `--label enhancement`, etc.
+   - Avoid duplicate labels
 2. Create branch from issue (`feature/`, `fix/`, `chore/`)
 3. Make changes
 4. Create PR linking to issue
@@ -148,6 +151,7 @@ VPS access details in `.claude/.rules` (never commit).
 - Do NOT add "Claude" or "Claude Code" references
 - Do NOT write commit messages that hint at security issues (e.g., "remove password", "fix leaked key")
 - Use imperative mood, concise messages ("fix bug" not "fixed bug")
+- Use `[skip ci]` for markdown/docs-only changes to save runner minutes
 
 ## Sensitive Data Rules
 
@@ -173,6 +177,14 @@ When you encounter and solve a recurring issue, add it to `.claude/.rules`. This
 - Solutions to issues we've already solved
 
 Pattern: **Issue → Solution → Document in .rules → Never repeat**
+
+## After /compact
+
+When context is compacted, immediately:
+1. Read `CLAUDE.md` to restore project rules
+2. Reference `.claude/.rules` for debugging procedures when needed
+
+These files are the source of truth - don't rely on compacted memory alone.
 
 ## Troubleshooting
 
