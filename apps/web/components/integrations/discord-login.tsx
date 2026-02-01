@@ -137,7 +137,6 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     error: null,
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
-  const [isSyncingOnContinue, setIsSyncingOnContinue] = useState(false);
   const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
     limit: 3, // Default to free tier limit
     planName: 'Free',
@@ -1006,38 +1005,27 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
           </div>
         )}
 
-        {/* Continue button - triggers sync then closes */}
+        {/* Continue button - triggers sync in background and closes immediately */}
         <Button
-          onClick={async () => {
-            // Trigger sync for all enabled guilds before closing
+          onClick={() => {
+            // Trigger sync in background (don't await - it can take several minutes with many channels)
             const enabledGuilds = guilds.filter(g => g.bridged);
             if (enabledGuilds.length > 0) {
-              setIsSyncingOnContinue(true);
-              try {
-                console.log('[Discord Login] Triggering sync for enabled guilds...');
-                const syncResponse = await fetch('/api/integrations/discord/sync', {
-                  method: 'POST',
-                });
-                if (syncResponse.ok) {
-                  const syncData = await syncResponse.json();
-                  console.log('[Discord Login] Sync completed:', syncData);
-                } else {
-                  console.warn('[Discord Login] Sync failed:', await syncResponse.text());
-                }
-              } catch (syncErr) {
-                console.warn('[Discord Login] Sync error (non-blocking):', syncErr);
-              } finally {
-                setIsSyncingOnContinue(false);
-              }
+              console.log('[Discord Login] Triggering background sync for enabled guilds...');
+              // Fire-and-forget: sync happens in background, messages come through Matrix anyway
+              fetch('/api/integrations/discord/sync', { method: 'POST' })
+                .then(res => res.ok ? res.json() : Promise.reject(res.statusText))
+                .then(data => console.log('[Discord Login] Background sync completed:', data))
+                .catch(err => console.warn('[Discord Login] Background sync error:', err));
             }
-            // Dispatch event to refresh Discord sidebar
+            // Dispatch event to refresh Discord sidebar immediately
             window.dispatchEvent(new CustomEvent('discord-guilds-updated'));
             onSuccess();
           }}
           className="w-full"
-          disabled={guilds.some(g => g.loading) || isSyncingOnContinue}
+          disabled={guilds.some(g => g.loading)}
         >
-          {isSyncingOnContinue ? 'Syncing servers...' : guilds.some(g => g.loading) ? 'Updating...' : 'Continue'}
+          {guilds.some(g => g.loading) ? 'Updating...' : 'Continue'}
         </Button>
       </div>
     );

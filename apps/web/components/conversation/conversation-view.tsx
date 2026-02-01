@@ -388,7 +388,18 @@ export function ConversationView({ conversationId, className, smartReplies = [],
     console.log('[ConversationView DEBUG] Room FOUND:', { name: room.name, roomId: room.roomId })
     log.log('Found room', { name: room.name, roomId: room.roomId })
 
+    // Debounce tracking to prevent multiple rapid loads
+    let lastLoadTime = 0
+    const MIN_LOAD_INTERVAL = 300 // ms - minimum time between loads
+
     const loadMatrixMessages = async () => {
+      // Debounce: skip if called too recently
+      const now = Date.now()
+      if (now - lastLoadTime < MIN_LOAD_INTERVAL) {
+        log.log(' Skipping load - debounced (too soon after last load)')
+        return
+      }
+      lastLoadTime = now
       // Re-fetch room to ensure we have latest state
       const currentRoom = matrixClient.getRoom?.(matrixRoomId)
       if (!currentRoom) {
@@ -429,11 +440,23 @@ export function ConversationView({ conversationId, className, smartReplies = [],
       log.log(' Event type breakdown:', eventTypeCounts)
 
       // Convert Matrix events to Message format
+      // Filter to message types and deduplicate by eventId (encrypted messages can appear twice)
+      const seenEventIds = new Set<string>()
       const messageEvents = events.filter((event: any) => {
         const eventType = event.getType?.()
-        return eventType === 'm.room.message' || eventType === 'm.room.encrypted'
+        const isMessage = eventType === 'm.room.message' || eventType === 'm.room.encrypted'
+        if (!isMessage) return false
+
+        // Deduplicate by event ID - encrypted events can appear as both encrypted and decrypted
+        const eventId = event.getId?.()
+        if (eventId && seenEventIds.has(eventId)) {
+          log.log(' Skipping duplicate event:', eventId)
+          return false
+        }
+        if (eventId) seenEventIds.add(eventId)
+        return true
       })
-      log.log(' Message/encrypted events found:', messageEvents.length)
+      log.log(' Message/encrypted events found (after dedup):', messageEvents.length)
 
       // Build a Map for O(1) event lookup by ID (used for reply resolution)
       const eventById = new Map(events.map((e: any) => [e.getId?.(), e]))

@@ -5,6 +5,7 @@ import {
   CutePlusIcon,
   CuteSettingsIcon,
   CuteLogOutIcon,
+  CuteLoaderIcon,
 } from '@/components/icons/cute-icons'
 import { signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
@@ -172,7 +173,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
   const { data: session } = useSession()
 
   // Get Matrix bridge statuses
-  const { isConnected: matrixConnected } = useMatrixCore()
+  const { isConnected: matrixConnected, isLoading: matrixLoading } = useMatrixCore()
   const { bridgeStatuses } = useMatrixBridges()
 
   // Gmail status (non-Matrix integration)
@@ -413,6 +414,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   <DiscordSidebarSection
                     key={channel.id}
                     isConnected={isDiscordConnected}
+                    matrixLoading={matrixLoading}
                     collapsed={collapsed}
                     isSelected={selectedChannel === 'discord'}
                     unreadCount={discordUnreadCount}
@@ -440,6 +442,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   <SlackSidebarSection
                     key={channel.id}
                     isConnected={isSlackConnected}
+                    matrixLoading={matrixLoading}
                     collapsed={collapsed}
                     isSelected={selectedChannel === 'slack'}
                     unreadCount={slackUnreadCount}
@@ -485,6 +488,8 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                         collapsed && isSelected && "bg-accent/50"
                       )}
                       onClick={() => {
+                        // Don't allow action while Matrix is loading
+                        if (matrixLoading && bridgeType) return
                         // If not connected and needs auth, open integrations modal
                         if (!isChannelConnected && needsConnection) {
                           setSelectedIntegration(channel.id)
@@ -524,6 +529,11 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                                 {unreadCount}
                               </Badge>
                             )
+                          ) : matrixLoading && bridgeType ? (
+                            <Badge variant="outline" className="ml-auto text-xs text-muted-foreground" aria-label="Connecting to messaging server">
+                              <CuteLoaderIcon className="h-3 w-3 mr-1 animate-spin" aria-hidden="true" />
+                              Connecting...
+                            </Badge>
                           ) : needsConnection && (
                             <Badge variant="outline" className="ml-auto text-xs text-muted-foreground">
                               {t('common.connect')}
@@ -544,7 +554,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     <TooltipContent side="right">
                       <p>{channel.name}{unreadCount > 0 && ` (${unreadCount})`}</p>
                       <p className="text-xs text-muted-foreground">
-                        {isChannelConnected ? t('common.connected') : channel.description}
+                        {isChannelConnected ? t('common.connected') : matrixLoading && bridgeType ? 'Connecting to messaging server...' : channel.description}
                       </p>
                     </TooltipContent>
                   )}
