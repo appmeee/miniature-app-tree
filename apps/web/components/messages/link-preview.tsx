@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { ExternalLink, Globe, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Loader2, ImageOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { LinkPreviewData } from '@/lib/utils/link-preview';
 
@@ -16,6 +15,7 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [faviconError, setFaviconError] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -24,6 +24,8 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
       try {
         setIsLoading(true);
         setError(false);
+        setImageError(false);
+        setFaviconError(false);
 
         const response = await fetch('/api/unfurl', {
           method: 'POST',
@@ -95,17 +97,24 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
       )}
     >
       <div className="flex">
-        {/* Image thumbnail */}
+        {/* Image thumbnail - use regular img for arbitrary external domains */}
         {preview.image && !imageError && (
-          <div className="relative h-24 w-24 flex-shrink-0 bg-muted sm:h-28 sm:w-28">
-            <Image
+          <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden bg-muted sm:h-28 sm:w-28">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={preview.image}
               alt={preview.title || 'Link preview'}
-              fill
-              className="object-cover"
+              className="h-full w-full object-cover"
               onError={() => setImageError(true)}
-              unoptimized // External images
+              loading="lazy"
+              referrerPolicy="no-referrer"
             />
+          </div>
+        )}
+        {/* Show placeholder when image fails to load */}
+        {preview.image && imageError && (
+          <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center bg-muted sm:h-28 sm:w-28">
+            <ImageOff className="h-6 w-6 text-muted-foreground/50" />
           </div>
         )}
 
@@ -113,15 +122,16 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
         <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
           {/* Site name / hostname */}
           <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            {preview.favicon && !imageError ? (
-              <Image
+            {preview.favicon && !faviconError ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={preview.favicon}
                 alt=""
                 width={12}
                 height={12}
-                className="rounded-sm"
-                onError={() => {}}
-                unoptimized
+                className="h-3 w-3 rounded-sm"
+                onError={() => setFaviconError(true)}
+                referrerPolicy="no-referrer"
               />
             ) : (
               <Globe className="h-3 w-3" />
