@@ -12,6 +12,7 @@ import { useCallback, useRef } from 'react';
 import { MATRIX_CONFIG } from '@/lib/matrix/client';
 import { configureMatrixLogger } from '@/lib/matrix/logger-config';
 import { SYNC_STORE_NAME, CRYPTO_STORE_NAME, generateStoragePassword } from '../constants';
+import { getCachedRecoveryKey } from '../utils/storage';
 import type { MatrixClient } from '../types';
 
 export interface MatrixClientOptions {
@@ -454,10 +455,9 @@ export function useMatrixClient(): UseMatrixClientReturn {
             return [keyId, pendingRecoveryKeyRef.current.privateKey];
           }
 
-          // Try to load from localStorage cache
+          // Try to load from localStorage cache (decrypting if needed)
           try {
-            const storageKey = `appmeee_recovery_key_${matrixUserId}`;
-            const cachedKey = localStorage.getItem(storageKey);
+            const cachedKey = await getCachedRecoveryKey(matrixUserId);
             if (cachedKey && keyId) {
               console.log('[Matrix Crypto] getSecretStorageKey loading cached key for:', keyId);
               const { decodeRecoveryKey } = await import('matrix-js-sdk/lib/crypto-api/recovery-key');
