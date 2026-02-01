@@ -7,6 +7,8 @@ WORKDIR /app
 
 # Install dependencies
 FROM base AS deps
+# Install build tools for native modules (zlib-sync, better-sqlite3)
+RUN apk add --no-cache python3 make g++
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/eslint-config/package.json ./packages/eslint-config/
