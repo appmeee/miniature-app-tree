@@ -139,7 +139,7 @@ export async function verifyAndSignDevice(
         await crypto.bootstrapCrossSigning({ setupNewCrossSigning: false });
         console.timeEnd('[Matrix PERF] verifyAndSignDevice: bootstrapCrossSigning');
 
-        // CRITICAL FIX: Poll for cache population instead of assuming immediate availability
+        // Poll for cache population
         console.time('[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache');
         const keysCached = await waitForSelfSigningKeyCache(crypto);
         console.timeEnd('[Matrix PERF] verifyAndSignDevice: waitForSelfSigningKeyCache');
@@ -163,8 +163,7 @@ export async function verifyAndSignDevice(
 
     // Try to sign the device with cross-signing keys
     try {
-      // OPTIMIZATION: If crossSignDevice was already called this session, skip it
-      // The signature might still be propagating on the server - just poll for it
+      // If already attempted this session, just poll for propagation
       if (crossSignDeviceAttemptedThisSession) {
         log.log(' crossSignDevice already attempted this session, polling for propagation...');
         console.time('[Matrix PERF] verifyAndSignDevice: pollForPropagation');
@@ -193,9 +192,7 @@ export async function verifyAndSignDevice(
       console.timeEnd('[Matrix PERF] verifyAndSignDevice: crossSignDevice');
       log.log(' crossSignDevice completed');
 
-      // CRITICAL FIX: Use polling with server round-trip instead of unreliable events
-      // The SDK's crossSignDevice may return before the HTTP upload completes
-      // We need to poll with forced server refresh to confirm persistence
+      // Poll with server refresh to confirm persistence
       console.time('[Matrix PERF] verifyAndSignDevice: pollForCrossSigningVerification');
       const verified = await pollForCrossSigningVerification(
         crypto,
@@ -374,7 +371,6 @@ export async function trustBridgeBotDevices(
   let httpCallCount = 0;
 
   try {
-    // OPTIMIZATION: Batch all getUserDeviceInfo into single HTTP call (8 calls → 1)
     console.time('[Matrix PERF] getUserDeviceInfo (batched)');
     httpCallCount++;
     const allDeviceInfo = await crypto.getUserDeviceInfo(allBotIds, true);

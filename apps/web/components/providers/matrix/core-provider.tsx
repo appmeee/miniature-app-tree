@@ -121,7 +121,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
   const initializingRef = useRef(false);
   const currentDeviceIdRef = useRef<string | null>(null);
 
-  // CRITICAL: Mutex to prevent concurrent crypto setup operations
+  // Mutex to prevent concurrent crypto setup
   // This prevents race conditions where multiple createSecretStorage* calls
   // can run simultaneously and create duplicate keys
   const cryptoSetupMutexRef = useRef<Promise<unknown> | null>(null);
@@ -341,8 +341,19 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       // Start the client
       console.time('[Matrix PERF] 9. startClient');
       await matrixClient.startClient({
-        initialSyncLimit: 20,
+        initialSyncLimit: 5,
         lazyLoadMembers: true,
+        filter: {
+          room: {
+            state: {
+              types: ['m.room.name', 'm.room.avatar', 'm.room.encryption', 'm.room.member'],
+              lazy_load_members: true,
+            },
+            timeline: { limit: 1 },
+            ephemeral: { types: [] },
+          },
+          presence: { types: [] },
+        },
       });
       console.timeEnd('[Matrix PERF] 9. startClient');
 
@@ -358,8 +369,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       // Trust bridge bots BEFORE processing messages (critical for E2E encryption)
       // This must complete before encrypted messages arrive from bridges
-      // NOTE: verifyAndSignDevice is already called inside checkAndSetupSecretStorage (step 5)
-      // so we skip it here to avoid duplicate work (~70ms savings)
+      // verifyAndSignDevice already called in checkAndSetupSecretStorage
       if (cryptoResult.isCryptoEnabled) {
         try {
           // Now trust the bridge bot devices
@@ -510,7 +520,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
         // Handle device re-auth failure by requesting new device
         if (errorCode === 'DEVICE_REAUTH_FAILED') {
-          // CRITICAL: Check unified cooldown before creating new device
+          // Check cooldown before creating new device
           // This prevents rapid device proliferation in error loops
           const deviceChangeCooldownKey = 'matrix_last_device_change';
           const lastChange = localStorage.getItem(deviceChangeCooldownKey);
@@ -590,7 +600,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
 
       // Handle device re-auth failure by requesting new device
       if (errorCode === 'DEVICE_REAUTH_FAILED') {
-        // CRITICAL: Check unified cooldown before creating new device
+        // Check cooldown before creating new device
         // This prevents rapid device proliferation in error loops
         const deviceChangeCooldownKey = 'matrix_last_device_change';
         const lastChange = localStorage.getItem(deviceChangeCooldownKey);
@@ -680,7 +690,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       if (keysExist) {
         // Check if the keys are actually recoverable
         // Keys are recoverable ONLY if private keys are in secret storage OR we have a cached recovery key
-        // NOTE: hasSecretStorage alone is NOT sufficient - secret storage can exist but be empty of cross-signing keys
+        // Secret storage can exist but be empty of cross-signing keys
         const csStatus = await crypto.getCrossSigningStatus();
         const matrixUserId = client.getUserId();
         const cachedKey = matrixUserId ? await getCachedRecoveryKey(matrixUserId) : null;
@@ -754,7 +764,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         },
       });
 
-      // FIX: Wait for OlmMachine cache to populate after creating new keys
+      // Wait for OlmMachine cache to populate
       log.log('[Create/Passphrase] Waiting for self-signing key cache...');
       const passphraseKeysCached = await waitForSelfSigningKeyCache(crypto);
       if (!passphraseKeysCached) {
@@ -879,7 +889,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       if (keysExist) {
         // Check if the keys are actually recoverable
         // Keys are recoverable ONLY if private keys are in secret storage OR we have a cached recovery key
-        // NOTE: hasSecretStorage alone is NOT sufficient - secret storage can exist but be empty of cross-signing keys
+        // Secret storage can exist but be empty of cross-signing keys
         const csStatus = await crypto.getCrossSigningStatus();
         const matrixUserId = client.getUserId();
         const cachedKey = matrixUserId ? await getCachedRecoveryKey(matrixUserId) : null;
@@ -957,7 +967,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
       log.log('[Create/GeneratedKey] Step 2 DONE: bootstrapCrossSigning completed');
 
-      // FIX: Wait for OlmMachine cache to populate after creating new keys
+      // Wait for OlmMachine cache to populate
       log.log('[Create/GeneratedKey] Step 3: Waiting for self-signing key cache...');
       const generatedKeysCached = await waitForSelfSigningKeyCache(crypto);
       if (!generatedKeysCached) {
@@ -1082,7 +1092,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       // Try to load existing cross-signing keys first
-      // FIX: Auth handler must throw error when UIA required but password unavailable
+      // Auth handler throws when UIA required but password unavailable
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const authHandler = async (makeRequest: any) => {
         try {
@@ -1101,7 +1111,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               });
               log.log('[UIA] Authentication successful');
             } else {
-              // FIX: Do not silently swallow - throw to surface the auth failure
+              // Throw to surface auth failure
               log.error('[UIA] Password required but not available (OAuth user?)');
               throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
             }
@@ -1135,7 +1145,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       }
 
-      // FIX: After upgrading keys, wait for OlmMachine cache to populate
+      // Wait for OlmMachine cache after key upgrade
       // The SDK returns before the cache is updated
       if (didUpgradeKeys) {
         log.log('[Restore] Waiting for self-signing key cache...');
@@ -1224,7 +1234,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       });
 
       // Try to load existing cross-signing keys first
-      // FIX: Auth handler must throw error when UIA required but password unavailable
+      // Auth handler throws when UIA required but password unavailable
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const passphraseAuthHandler = async (makeRequest: any) => {
         try {
@@ -1243,7 +1253,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
               });
               log.log('[UIA] Authentication successful');
             } else {
-              // FIX: Do not silently swallow - throw to surface the auth failure
+              // Throw to surface auth failure
               log.error('[UIA] Password required but not available (OAuth user?)');
               throw new Error('UIA_PASSWORD_REQUIRED: Interactive authentication required but password not available');
             }
@@ -1277,7 +1287,7 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
         }
       }
 
-      // FIX: After upgrading keys, wait for OlmMachine cache to populate
+      // Wait for OlmMachine cache after key upgrade
       // The SDK returns before the cache is updated
       if (didUpgradeKeysPassphrase) {
         log.log('[Restore] Waiting for self-signing key cache...');
