@@ -1,0 +1,58 @@
+# Dependencies
+**/node_modules/
+**/.pnp
+**/.pnp.js
+
+# Build outputs
+**/.next/
+**/out/
+**/build/
+**/dist/
+
+# Local development
+.local/
+.env
+.env.*
+!.env.example
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# Testing
+**/coverage/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/e2e/
+**/playwright-report/
+**/test-results/
+
+# Documentation
+*.md
+!README.md
+LICENSE
+
+# Desktop app (not needed for web container)
+apps/desktop/
+apps/browser-extension/
+
+# Turborepo
+.turbo/
+
+# Misc
+*.log
+*.tmp
+*.bak
