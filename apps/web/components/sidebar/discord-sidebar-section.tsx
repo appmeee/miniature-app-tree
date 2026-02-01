@@ -86,7 +86,7 @@ export function DiscordSidebarSection({
   const [dragOverCategory, setDragOverCategory] = useState<string | null>(null);
 
   // Subscription/billing state for guild limits
-  const { discordGuildsAllowed, tier } = useSubscription();
+  const { discordGuildsAllowed, tier, isLoading: subscriptionLoading } = useSubscription();
 
   // Voice connection state
   const voiceServerUrl = process.env.NEXT_PUBLIC_VOICE_SERVER_URL || '';
@@ -526,8 +526,8 @@ export function DiscordSidebarSection({
                 Direct Messages
               </Button>
 
-              {/* Plan limit indicator */}
-              {!loading && hasFetched && !isUnlimited && (
+              {/* Plan limit indicator - only show after subscription data loads */}
+              {!loading && hasFetched && !subscriptionLoading && !isUnlimited && (
                 <div className={cn(
                   'px-2 py-1.5 text-xs rounded-md mb-1',
                   isAtLimit
@@ -662,7 +662,15 @@ export function DiscordSidebarSection({
                               : guild.bridged
                                 ? `${guild.channelCount} channel${guild.channelCount !== 1 ? 's' : ''} in ${guild.categories.length} categories`
                                 : isAtLimit
-                                  ? `Upgrade to Pro to bridge more servers (${bridgedGuildCount}/${discordGuildsAllowed} used)`
+                                  ? `${
+                                      tier === 'free'
+                                        ? 'Upgrade to Pro'
+                                        : tier === 'pro'
+                                          ? 'Upgrade to Business'
+                                          : tier === 'business'
+                                            ? 'Upgrade to Enterprise'
+                                            : 'Upgrade'
+                                    } to bridge more servers (${bridgedGuildCount}/${discordGuildsAllowed} used)`
                                   : 'Click to bridge'}
                           </p>
                         </TooltipContent>
