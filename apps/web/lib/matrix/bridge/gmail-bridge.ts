@@ -3,6 +3,8 @@ import { GmailSyncService } from '@/lib/integrations/gmail/sync';
 import { prisma } from '@/lib/db/prisma';
 import * as sdk from 'matrix-js-sdk';
 import { ChannelType } from '@prisma/client';
+import { getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
+import { decryptCredentials, encryptCredentials } from '@/lib/security/encryption';
 
 // Helper to detect Matrix authentication errors
 function isAuthError(error: unknown): boolean {
@@ -109,15 +111,13 @@ export class GmailBridge {
 
             const homeserverUrl = channel.matrixHomeserver || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008';
 
-            // Extract password from credentials (stored as JSON)
+            // Extract password from encrypted credentials
             let password: string | undefined;
             try {
-                const creds = typeof channel.credentials === 'string'
-                    ? JSON.parse(channel.credentials)
-                    : channel.credentials;
+                const creds = await decryptCredentials(channel.credentials as string) as { password?: string };
                 password = creds?.password;
             } catch {
-                console.error('[GmailBridge] Failed to parse credentials');
+                console.error('[GmailBridge] Failed to decrypt credentials');
                 return false;
             }
 
@@ -152,13 +152,27 @@ export class GmailBridge {
             const newAccessToken = loginData.access_token;
             const newDeviceId = loginData.device_id;
 
-            // Update database with new token
+            // Update encrypted credentials with new token
+            // Decrypt current, update device info, re-encrypt
+            const currentCreds = await decryptCredentials(channel.credentials as string) as Record<string, unknown>;
+            const updatedCreds = {
+                ...currentCreds,
+                devices: {
+                    ...(currentCreds.devices as Record<string, unknown> || {}),
+                    GMAIL_BRIDGE: {
+                        deviceId: newDeviceId,
+                        accessToken: newAccessToken,
+                        createdAt: new Date().toISOString(),
+                    },
+                },
+            };
+
             await prisma.channel.update({
                 where: { id: channel.id },
                 data: {
-                    matrixAccessToken: newAccessToken,
-                    matrixDeviceId: newDeviceId
-                }
+                    credentials: await encryptCredentials(updatedCreds),
+                    matrixDeviceId: newDeviceId, // Keep device ID for reference
+                },
             });
 
             // Reinitialize client
@@ -230,12 +244,19 @@ export class GmailBridge {
             where: { userId: this.userId, type: ChannelType.MATRIX, isActive: true }
         });
 
-        if (!channel || !channel.matrixAccessToken) {
+        if (!channel) {
             console.warn(`[GmailBridge] No Matrix channel found for user ${this.userId}. Bridging disabled.`);
             return;
         }
 
-        const accessToken = channel.matrixAccessToken;
+        // Extract token from encrypted credentials
+        const accessToken = await getMatrixAccessTokenFromCredentials(channel.credentials as string | null);
+
+        if (!accessToken) {
+            console.warn(`[GmailBridge] No Matrix access token found for user ${this.userId}. Bridging disabled.`);
+            return;
+        }
+
         const homeserverUrl = channel.matrixHomeserver || process.env.NEXT_PUBLIC_MATRIX_HOMESERVER_URL || 'http://localhost:8008';
         const matrixUserId = channel.matrixUserId;
 
