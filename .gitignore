@@ -69,10 +69,8 @@ temp/
 *.sqlite
 *.sqlite3
 
-# Supabase (local development - production is hosted)
+# Local infrastructure
 supabase/
-
-# Docker/Matrix infrastructure (local development - production on VPS)
 docker/
 
 # Desktop app bridge configs (contain credentials)
@@ -87,7 +85,7 @@ test/
 # Desktop release builds
 apps/desktop/release/
 
-# Voice server (separate deployment)
+# Voice server
 apps/voice-server/
 
 # Desktop web resources (build artifacts)
