@@ -14,6 +14,8 @@ export interface SubscriptionInfo {
   isBusiness: boolean;
   isEnterprise: boolean;
   desktop: PlanLimits['desktop'];
+  /** Max Discord servers allowed on current plan (-1 = unlimited) */
+  discordGuildsAllowed: number;
 }
 
 interface UseSubscriptionResult {
@@ -27,6 +29,8 @@ interface UseSubscriptionResult {
   isEnterprise: boolean;
   /** Desktop premium feature flags */
   desktop: PlanLimits['desktop'] | null;
+  /** Max Discord servers allowed on current plan (-1 = unlimited) */
+  discordGuildsAllowed: number;
   /** Full subscription info */
   subscription: SubscriptionInfo | null;
   /** Loading state */
@@ -85,6 +89,7 @@ export function useSubscription(): UseSubscriptionResult {
     isBusiness: subscription?.isBusiness ?? false,
     isEnterprise: subscription?.isEnterprise ?? false,
     desktop: subscription?.desktop ?? null,
+    discordGuildsAllowed: subscription?.discordGuildsAllowed ?? 3, // Default to free tier limit
     subscription,
     isLoading,
     error,
