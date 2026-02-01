@@ -63,12 +63,8 @@ temp/
 *.sqlite
 *.sqlite3
 
-# Local infrastructure
-docker/
-supabase/
-
 # Local development
-apps/voice-server/
+.local/
 apps/desktop/release/
 apps/desktop/resources/web/
 apps/desktop/resources/bridges/*/config.yaml
@@ -80,14 +76,6 @@ apps/desktop/resources/bridges/*/*.dylib
 apps/desktop/src/main/services/imessage/native/build/
 apps/desktop/src/main/services/imessage/native/swift/.build/
 
-# Reference/test files
-test/
-docs/
-
 # Claude Code
 .claude/settings.local.json
 .claude/plans/
-
-# Misc
-supabase_backup.dump
-supabase_backup.sql
