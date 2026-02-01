@@ -734,6 +734,9 @@ export function useBridgeBase({
     try {
       console.log(`[Matrix] Disconnecting ${bridge} bridge...`);
 
+      // Immediately update UI to show disconnected (before slow operations)
+      setConnected(false);
+
       // Step 1: Try to send logout command to bridge
       // mautrix-discord responds with "Logged out successfully." or similar
       let logoutSuccess = false;
@@ -839,10 +842,7 @@ export function useBridgeBase({
         }
       }
 
-      // Step 5: Update status
-      setConnected(false);
-
-      // Step 6: Update database to clear bridge status
+      // Step 5: Update database to clear bridge status (UI already updated)
       await updateBridgeStatusInDb(bridge, false);
 
       console.log(`[Matrix] ${bridge} bridge disconnected successfully, left ${bridgeRooms.length} rooms`);
