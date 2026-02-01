@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
 import { z } from 'zod';
-import { MATRIX_CONFIG, BRIDGE_BOTS } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, BRIDGE_BOTS, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 
 // POST - Clean up orphan bridge rooms from Matrix server
 // This leaves and forgets rooms that have bridge users but the bridge is disconnected
@@ -31,20 +31,22 @@ export async function POST(request: NextRequest) {
       },
       select: {
         matrixUserId: true,
-        matrixAccessToken: true,
         matrixHomeserver: true,
+        credentials: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({
         error: 'Matrix not connected',
       }, { status: 400 });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
-    const matrixUserId = matrixChannel.matrixUserId;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
+    const matrixUserId = matrixChannel?.matrixUserId;
 
     console.log(`[Matrix Cleanup] Starting cleanup for ${matrixUserId}, bridgeType=${bridgeType || 'all'}`);
 

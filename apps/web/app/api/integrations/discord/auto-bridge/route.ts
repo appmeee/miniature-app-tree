@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG, BRIDGE_BOTS, getCfAccessHeaders } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, BRIDGE_BOTS, getCfAccessHeaders, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 
 interface BridgeGuild {
   id: string;
@@ -189,20 +189,22 @@ export async function POST() {
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({
         success: false,
         error: 'Matrix not connected. Please connect Matrix first.',
       }, { status: 400 });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
     const bridgeBotId = BRIDGE_BOTS.discord;
 
     // Find or create DM with Discord bridge
@@ -333,12 +335,15 @@ export async function GET() {
         type: 'MATRIX',
       },
       select: {
-        matrixAccessToken: true,
+        credentials: true,
         matrixHomeserver: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({
         success: false,
         guilds: [],
@@ -346,8 +351,7 @@ export async function GET() {
       });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
     const bridgeBotId = BRIDGE_BOTS.discord;
 
     // Find bridge room

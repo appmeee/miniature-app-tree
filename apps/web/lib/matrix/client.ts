@@ -32,6 +32,61 @@ export const BRIDGE_BOTS = {
 
 export type BridgeType = keyof typeof BRIDGE_BOTS;
 
+// Import decryptCredentials lazily to avoid circular dependencies
+import type { ClientType } from '@prisma/client';
+
+// Credentials structure (matches matrix account route)
+interface DeviceInfo {
+  deviceId: string;
+  accessToken: string;
+  createdAt: string;
+}
+
+interface StoredCredentials {
+  password: string;
+  devices?: Record<ClientType, DeviceInfo>;
+}
+
+/**
+ * Extract Matrix access token from encrypted channel credentials
+ * Tokens are stored per-device in the encrypted credentials field.
+ *
+ * This is used by server-side API routes to access the Matrix API
+ * when the client-side token isn't available.
+ */
+export async function getMatrixAccessTokenFromCredentials(
+  credentials: string | null
+): Promise<string | null> {
+  if (!credentials) return null;
+
+  try {
+    // Dynamic import to avoid circular dependencies
+    const { decryptCredentials } = await import('@/lib/security/encryption');
+    const storedCreds = await decryptCredentials(credentials) as StoredCredentials;
+
+    // Try to get token from any available device (prefer WEB)
+    if (storedCreds.devices) {
+      // Try WEB first, then any other device
+      const webDevice = storedCreds.devices['WEB' as ClientType];
+      if (webDevice?.accessToken) {
+        return webDevice.accessToken;
+      }
+
+      // Fall back to any device with a token
+      for (const deviceInfo of Object.values(storedCreds.devices)) {
+        if (deviceInfo?.accessToken) {
+          return deviceInfo.accessToken;
+        }
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error('[Matrix] Failed to extract access token from credentials:', error);
+    return null;
+  }
+}
+
 // Cache for DM room lookups: Map<clientUserId, Map<targetUserId, roomId>>
 // Using clientUserId as outer key to support multiple Matrix clients
 const dmRoomCache = new Map<string, Map<string, string>>();

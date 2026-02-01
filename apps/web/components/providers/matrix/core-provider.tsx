@@ -1328,12 +1328,15 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
     pendingRecoveryKeyRef.current = null;
   }, []);
 
+  // Include session loading state - users should see "Connecting..." while we wait to auto-connect
+  const effectiveLoading = isLoading || sessionStatus === 'loading';
+
   return (
     <MatrixCoreContext.Provider
       value={{
         client,
         isConnected,
-        isLoading,
+        isLoading: effectiveLoading,
         error,
         userId,
         isCryptoEnabled,

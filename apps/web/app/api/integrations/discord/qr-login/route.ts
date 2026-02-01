@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG } from '@/lib/matrix/client';
+import { MATRIX_CONFIG, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 import { activeLogins } from '@/lib/integrations/discord/qr-state';
 
 // POST - Initiate QR code login flow
@@ -21,19 +21,21 @@ export async function POST() {
       },
       select: {
         matrixUserId: true,
-        matrixAccessToken: true,
         matrixHomeserver: true,
+        credentials: true,
       },
     });
 
-    if (!matrixChannel?.matrixAccessToken) {
+    // Extract token from encrypted credentials
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+    if (!accessToken) {
       return NextResponse.json({
         error: 'Matrix not connected. Please connect Matrix first.',
       }, { status: 400 });
     }
 
-    const homeserver = matrixChannel.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
-    const accessToken = matrixChannel.matrixAccessToken;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
 
     // Find or create DM with Discord bridge bot
     // Use the server name from config, not from the homeserver URL
