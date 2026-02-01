@@ -52,26 +52,25 @@ AppMeee/
 
 ## Matrix Provider Architecture
 
-The Matrix integration is complex due to E2EE requirements:
+See `apps/web/components/providers/matrix/` for full implementation.
 
-```
-components/providers/matrix/
-├── core-provider.tsx        # Main provider, client lifecycle, E2EE setup
-├── hooks/
-│   ├── use-crypto-init.ts   # Crypto initialization
-│   ├── use-secret-storage-setup.ts  # Recovery key management
-│   ├── use-matrix-sync.ts   # Room/message sync
-│   └── ...                  # 15+ specialized hooks
-├── helpers/
-│   └── crypto-helpers.ts    # Cross-signing, device verification
-└── utils/
-    └── storage.ts           # localStorage/cache utilities
-```
+| File | Purpose |
+|------|---------|
+| `core-provider.tsx` | Main provider, client lifecycle, E2EE orchestration |
+| `hooks/use-matrix-client.ts` | Client creation and connection |
+| `hooks/use-crypto-init.ts` | Crypto bootstrap and cross-signing |
+| `hooks/use-secret-storage-setup.ts` | Recovery key and secret storage |
+| `hooks/use-matrix-sync.ts` | Room/message synchronization |
+| `hooks/use-matrix-events.ts` | Event listeners and handlers |
+| `helpers/crypto-helpers.ts` | Cross-signing, device verification |
+| `helpers/key-request-helper.ts` | Megolm key request handling |
+| `utils/storage.ts` | localStorage/IndexedDB utilities |
 
-**Critical E2EE concepts:**
+**E2EE concepts:**
 - Cross-signing: Device must be signed before bridges share keys
 - Trust model: `cross-signed-tofu` - first-use trust is permanent
-- Recovery key: Stored encrypted in PostgreSQL (`UserRecoveryKey` table)
+- Recovery key: Stored encrypted in PostgreSQL (`UserRecoveryKey`)
+- Debugging: See `.claude/.rules` for SQL queries and procedures
 
 ## Agent Architecture
 
