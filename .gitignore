@@ -79,3 +79,4 @@ apps/desktop/src/main/services/imessage/native/swift/.build/
 # Claude Code
 .claude/settings.local.json
 .claude/plans/
+.claude/.rules
