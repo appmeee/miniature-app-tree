@@ -138,8 +138,28 @@ AuditLog       → Security audit trail
 ## Git Commit Rules
 
 - Do NOT add `Co-Authored-By` lines to commits
+- Do NOT add "Claude" or "Claude Code" references in PRs, commits, or comments
 - Keep commit messages concise and descriptive
 - Use imperative mood (e.g., "fix bug" not "fixed bug")
+
+## Sensitive Files - NEVER Commit
+
+These files contain credentials and must NEVER be committed:
+
+| File | Contains |
+|------|----------|
+| `.claude/.rules` | Server IPs, database passwords, SSH access |
+| `.env.local` | API keys, secrets |
+| `*.local.json` | Local configuration with secrets |
+
+Before committing any file in `.claude/`, verify it's in `.gitignore`. If you accidentally commit sensitive data, rewrite git history with `git filter-repo`.
+
+## Code Comments
+
+- Only add helpful comments that explain WHY, not WHAT
+- Never add verbose prefixes like `CRITICAL:`, `NOTE:`, `FIX:`, `OPTIMIZATION:`
+- Maintain the codebase's existing comment style
+- If code is self-explanatory, don't add a comment
 
 ## Troubleshooting
 
