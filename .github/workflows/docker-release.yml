@@ -1,0 +1,84 @@
+name: Docker Release
+
+# Disabled - self-hosters can build locally. Uncomment to enable release builds.
+# on:
+#   push:
+#     tags:
+#       - 'v*'
+#   workflow_dispatch:
+#     inputs:
+#       tag:
+#         description: 'Image tag (default: latest)'
+#         required: false
+#         default: 'latest'
+
+on:
+  workflow_dispatch:
+    inputs:
+      enabled:
+        description: 'Enable Docker builds (currently disabled to save CI minutes)'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    if: github.event.inputs.enabled == 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract version from tag
+        id: version
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          GIT_REF: ${{ github.ref }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${INPUT_TAG:-latest}" >> $GITHUB_OUTPUT
+          else
+            VERSION="${GIT_REF#refs/tags/v}"
+            echo "tag=$VERSION" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push AppMeee web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/web:${{ steps.version.outputs.tag }}
+            ghcr.io/${{ github.repository }}/web:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Matrix image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile.matrix
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/matrix:${{ steps.version.outputs.tag }}
+            ghcr.io/${{ github.repository }}/matrix:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
