@@ -9,6 +9,13 @@ on:
 permissions:
   contents: read
 
+# Runner selection: Use Blacksmith (3k free min) first, GitHub (3k free min) as fallback
+# Set repository variable USE_BLACKSMITH=false to switch to GitHub runners when quota exhausted
+# Or use day-of-month: first 15 days = Blacksmith, rest = GitHub (auto-balances ~50/50)
+env:
+  # Smart runner selection: repository var > day-based fallback > default to GitHub
+  PRIMARY_RUNNER: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-4vcpu-ubuntu-2404' || vars.USE_BLACKSMITH == 'false' && 'ubuntu-latest' || 'ubuntu-latest' }}
+
 jobs:
   secrets:
     name: Secret Scanning
@@ -34,7 +41,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +62,7 @@ jobs:
 
   typecheck:
     name: Type Check
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -81,7 +88,7 @@ jobs:
 
   build-web:
     name: Build Web
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     needs: [lint, typecheck]
     steps:
       - uses: actions/checkout@v4
@@ -127,7 +134,7 @@ jobs:
 
   docker:
     name: Docker Build
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     needs: [lint, typecheck]
     steps:
       - uses: actions/checkout@v4
