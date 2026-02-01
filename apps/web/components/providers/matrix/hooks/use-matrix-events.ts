@@ -279,28 +279,23 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
         const roomId = member.roomId;
         console.log(`[Matrix] Left/kicked from room ${roomId} (membership: ${member.membership})`);
 
-        // Check if this was a bridge room by looking at room members before we left
-        const room = client.getRoom(roomId);
-        if (room) {
-          const members = room.getMembers?.() || [];
-          const hasBridgeBot = members.some((m: { userId: string }) =>
-            bridgeBotPrefixes.some(prefix => m.userId.startsWith(prefix))
-          );
-
-          if (hasBridgeBot) {
-            console.log(`[Matrix] Bridge room detected, cleaning up database...`);
-            try {
-              await fetch('/api/matrix/rooms', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ roomIds: [roomId] }),
-              });
-              console.log(`[Matrix] Successfully cleaned up room ${roomId}`);
-            } catch (err) {
-              console.error(`[Matrix] Failed to cleanup room:`, err);
-            }
+        // Always try to clean up the room from database
+        // The API safely handles non-existent rooms and only deletes rooms that belong to us
+        // Note: client.getRoom() returns null after being kicked, so we can't check room members
+        console.log(`[Matrix] Cleaning up room from database...`);
+        try {
+          const response = await fetch('/api/matrix/rooms', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ roomIds: [roomId] }),
+          });
+          const result = await response.json();
+          if (result.deleted > 0) {
+            console.log(`[Matrix] Successfully cleaned up room ${roomId}`);
           }
+        } catch (err) {
+          console.error(`[Matrix] Failed to cleanup room:`, err);
         }
 
         // Update UI regardless
