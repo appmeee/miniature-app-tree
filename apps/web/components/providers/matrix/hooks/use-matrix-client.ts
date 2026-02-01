@@ -245,6 +245,50 @@ export function useMatrixClient(): UseMatrixClientReturn {
   }, [getClientType, setClientDeviceId]);
 
   /**
+   * Check if crypto store was created for a different device
+   * The Rust crypto store is encrypted with a device-specific password.
+   * If the device ID changes, we need to clear the store before init.
+   */
+  const checkCryptoStoreDeviceMismatch = useCallback((deviceId: string): boolean => {
+    const storedDeviceId = localStorage.getItem('matrix_crypto_store_device');
+    if (storedDeviceId && storedDeviceId !== deviceId) {
+      console.log(`[Matrix] Crypto store device mismatch: stored=${storedDeviceId}, current=${deviceId}`);
+      return true;
+    }
+    return false;
+  }, []);
+
+  /**
+   * Clear the Rust crypto store (used when device changes)
+   */
+  const clearRustCryptoStore = useCallback(async (): Promise<void> => {
+    const rustStores = ['matrix-js-sdk::matrix-sdk-crypto', 'matrix-js-sdk::matrix-sdk-crypto-meta'];
+
+    console.log('[Matrix] Clearing Rust crypto stores due to device change...');
+
+    await Promise.all(rustStores.map(storeName => {
+      return new Promise<void>((resolve) => {
+        const request = indexedDB.deleteDatabase(storeName);
+        request.onsuccess = () => {
+          console.log(`[Matrix] Deleted ${storeName}`);
+          resolve();
+        };
+        request.onerror = () => {
+          console.warn(`[Matrix] Failed to delete ${storeName}`);
+          resolve();
+        };
+        request.onblocked = () => {
+          console.warn(`[Matrix] Blocked deleting ${storeName}`);
+          resolve();
+        };
+      });
+    }));
+
+    // Clear the stored device marker
+    localStorage.removeItem('matrix_crypto_store_device');
+  }, []);
+
+  /**
    * Check if device needs reset (user cleared IndexedDB but server still has OTKs)
    *
    * Checks the Rust crypto store (matrix-js-sdk::matrix-sdk-crypto) which contains
@@ -309,10 +353,13 @@ export function useMatrixClient(): UseMatrixClientReturn {
   /**
    * Mark crypto as successfully initialized for this device
    * Called after initRustCrypto() succeeds
+   * Also stores the device ID so we can detect mismatches on next load
    */
   const markCryptoInitialized = useCallback((deviceId: string): void => {
     const markerKey = `crypto_initialized_${deviceId}`;
     localStorage.setItem(markerKey, 'true');
+    // Store which device the crypto store was created for
+    localStorage.setItem('matrix_crypto_store_device', deviceId);
     console.log(`[Matrix] Marked crypto initialized for device: ${deviceId}`);
   }, []);
 
@@ -420,6 +467,15 @@ export function useMatrixClient(): UseMatrixClientReturn {
       }
     }
 
+    // PRE-FLIGHT CHECK #2: Check if crypto store was created for a different device
+    // The Rust crypto store is encrypted with a device-specific password.
+    // If we try to open it with a different device's password, we get "unpickling" errors.
+    const hasCryptoMismatch = checkCryptoStoreDeviceMismatch(deviceId);
+    if (hasCryptoMismatch) {
+      console.log(`[Matrix] Device changed - clearing Rust crypto store to prevent unpickling errors`);
+      await clearRustCryptoStore();
+    }
+
     const syncStoreName = `${SYNC_STORE_NAME}-${deviceId}`;
     const cryptoStoreName = `${CRYPTO_STORE_NAME}-${deviceId}`;
 
@@ -493,7 +549,7 @@ export function useMatrixClient(): UseMatrixClientReturn {
     markCryptoInitialized(deviceId);
 
     return { client: matrixClient as MatrixClient, indexedDBStore };
-  }, [loadSdk, needsDeviceReset, resetDeviceOnServer, markCryptoInitialized]);
+  }, [loadSdk, needsDeviceReset, resetDeviceOnServer, markCryptoInitialized, checkCryptoStoreDeviceMismatch, clearRustCryptoStore]);
 
   return {
     loadSdk,
