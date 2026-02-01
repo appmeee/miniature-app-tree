@@ -103,45 +103,59 @@ export function useCryptoInit(): UseCryptoInitReturn {
 
       // Check if public keys already exist on server
       const publicKeysExist = crossSigningStatus.publicKeysOnDevice;
-      const havePrivateKeys = crossSigningStatus.privateKeysInSecretStorage ||
-                              crossSigningStatus.privateKeysCachedLocally;
+      const havePrivateKeysCached = crossSigningStatus.privateKeysCachedLocally?.masterKey ||
+                                    crossSigningStatus.privateKeysCachedLocally?.selfSigningKey;
 
-      if (publicKeysExist && !havePrivateKeys) {
-        // Keys exist on server but we don't have private keys
-        // User needs to enter recovery key - DON'T try to create new keys
-        console.log('[Matrix Crypto] Cross-signing keys exist on server but we lack private keys');
-        console.log('[Matrix Crypto] User must enter recovery key to restore - skipping bootstrap');
-        return false;
-      }
-
-      const needsBootstrap = !havePrivateKeys && !publicKeysExist;
-
-      if (needsBootstrap) {
-        console.log('[Matrix Crypto] No cross-signing keys exist anywhere - first time setup');
-        console.log('[Matrix Crypto] Will wait for user to set up encryption via security dialog');
-        // Don't auto-bootstrap here - let the security dialog handle it
-        // This ensures the user gets a recovery key they can save
-        return false;
-      }
-
-      if (havePrivateKeys) {
-        console.log('[Matrix Crypto] Have private keys, bootstrapping to load them...');
-        await crypto.bootstrapCrossSigning({
-          setupNewCrossSigning: false, // NEVER create new keys here - only load existing
-          authUploadDeviceSigningKeys: createUiaHandler(matrixUserId, password),
-        });
-        console.log('[Matrix Crypto] Cross-signing keys loaded successfully');
-
-        // Verify device is cross-signed after initial bootstrap
+      // If keys are already cached, we're good
+      if (havePrivateKeysCached) {
+        console.log('[Matrix Crypto] Private keys already cached, verifying device...');
         const deviceVerified = await verifyAndSignDevice(client, crypto);
         if (deviceVerified) {
-          console.log('[Matrix Crypto] Device is cross-signed after initial bootstrap ✓');
-        } else {
-          console.warn('[Matrix Crypto] Device could not be cross-signed after bootstrap');
+          console.log('[Matrix Crypto] Device is cross-signed ✓');
         }
         return true;
-      } else {
-        console.log('[Matrix Crypto] Cross-signing already set up, skipping bootstrap');
+      }
+
+      // No keys exist anywhere - first time setup, let user set up via dialog
+      if (!publicKeysExist) {
+        console.log('[Matrix Crypto] No cross-signing keys exist anywhere - first time setup');
+        console.log('[Matrix Crypto] Will wait for user to set up encryption via security dialog');
+        return false;
+      }
+
+      // Public keys exist but private keys not cached
+      // TRY to load from secret storage - this often works without user intervention
+      console.log('[Matrix Crypto] Public keys exist, attempting to load private keys from secret storage...');
+
+      try {
+        await crypto.bootstrapCrossSigning({
+          setupNewCrossSigning: false, // NEVER create new keys - only load existing
+          authUploadDeviceSigningKeys: createUiaHandler(matrixUserId, password),
+        });
+
+        // Check if keys are now cached
+        const statusAfter = await crypto.getCrossSigningStatus();
+        const keysLoaded = statusAfter.privateKeysCachedLocally?.masterKey ||
+                          statusAfter.privateKeysCachedLocally?.selfSigningKey;
+
+        if (keysLoaded) {
+          console.log('[Matrix Crypto] Cross-signing keys loaded from secret storage ✓');
+
+          // Verify device is cross-signed after bootstrap
+          const deviceVerified = await verifyAndSignDevice(client, crypto);
+          if (deviceVerified) {
+            console.log('[Matrix Crypto] Device is cross-signed after bootstrap ✓');
+          } else {
+            console.warn('[Matrix Crypto] Device could not be cross-signed after bootstrap');
+          }
+          return true;
+        } else {
+          console.log('[Matrix Crypto] Bootstrap completed but keys not cached - may need recovery key');
+          return false;
+        }
+      } catch (loadErr) {
+        console.log('[Matrix Crypto] Could not auto-load keys from secret storage:', loadErr);
+        console.log('[Matrix Crypto] User may need to enter recovery key');
         return false;
       }
     } catch (crossSignErr: unknown) {
