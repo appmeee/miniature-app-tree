@@ -698,13 +698,20 @@ export function ConversationView({ conversationId, className, smartReplies = [],
         })
 
         // Combine: Matrix messages + optimistic messages that don't have real equivalents yet
+        // Track which real messages have been "claimed" to prevent one real message
+        // matching multiple optimistic messages (e.g., rapid message sending)
+        const claimedRealMessageIds = new Set<string>()
+
         const pendingOptimistic = optimisticMessages.filter(m => {
           // Keep optimistic if no real Matrix message matches
           // For outbound messages, be more lenient - content may differ due to:
           // - Mention replacement (@discord_123 → @DisplayName)
           // - Bridge modifications (formatting, emoji conversion)
           // - HTML processing
-          const hasRealMessage = filteredMatrixMessages.some(real => {
+          const matchingReal = filteredMatrixMessages.find(real => {
+            // Skip if already claimed by another optimistic message
+            if (claimedRealMessageIds.has(real.id)) return false
+
             // Direction must match
             if (real.direction !== m.direction) return false
 
@@ -719,7 +726,13 @@ export function ConversationView({ conversationId, className, smartReplies = [],
             // For inbound messages, also require content match
             return real.content === m.content
           })
-          return !hasRealMessage
+
+          if (matchingReal) {
+            // Claim this real message so it can't match other optimistic messages
+            claimedRealMessageIds.add(matchingReal.id)
+            return false // Don't keep optimistic, we have a real match
+          }
+          return true // Keep optimistic, no real match found
         })
 
         // Merge and sort by timestamp
