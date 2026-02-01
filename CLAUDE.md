@@ -148,6 +148,7 @@ VPS access details in `.claude/.rules` (never commit).
 - Do NOT add "Claude" or "Claude Code" references
 - Do NOT write commit messages that hint at security issues (e.g., "remove password", "fix leaked key")
 - Use imperative mood, concise messages ("fix bug" not "fixed bug")
+- Use `[skip ci]` for markdown/docs-only changes to save runner minutes
 
 ## Sensitive Data Rules
 
