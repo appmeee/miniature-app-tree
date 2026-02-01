@@ -120,11 +120,15 @@ VPS access details in `.claude/.rules` (never commit).
 
 | File | Purpose |
 |------|---------|
-| `apps/web/components/providers/matrix/core-provider.tsx` | Matrix client, E2EE, lifecycle |
-| `apps/web/lib/agent/adapters/matrix-adapter.ts` | Agent message sending |
 | `apps/web/prisma/schema.prisma` | Database schema |
 | `apps/web/auth.ts` | NextAuth configuration |
-| `.claude/.rules` | Debugging commands, VPS access (NEVER commit) |
+| `apps/web/middleware.ts` | Route protection, security headers |
+| `apps/web/lib/db/prisma.ts` | Prisma client |
+| `apps/web/lib/matrix/client.ts` | Matrix client config, token handling |
+| `apps/web/lib/security/encryption.ts` | AES-256-GCM credential encryption |
+| `apps/web/lib/agent/core/orchestrator.ts` | Agent orchestration |
+| `apps/web/components/providers/matrix/core-provider.tsx` | Matrix E2EE provider |
+| `.claude/.rules` | VPS access, debugging (NEVER commit) |
 
 ## Git Rules
 
