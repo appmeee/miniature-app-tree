@@ -132,6 +132,7 @@ export function useMatrix(options: UseMatrixOptions = {}) {
         .startClient({
           initialSyncLimit: 10,
           lazyLoadMembers: true,
+          pendingEventOrdering: sdk.PendingEventOrdering.Detached,
         })
         .catch((err) => {
           console.error('Failed to start Matrix client:', err);

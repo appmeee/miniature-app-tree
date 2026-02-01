@@ -15,6 +15,7 @@
  */
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode, useRef } from 'react';
+import { PendingEventOrdering } from 'matrix-js-sdk';
 
 /**
  * CROSS-TAB COORDINATION
@@ -343,6 +344,9 @@ export function MatrixCoreProvider({ children }: MatrixCoreProviderProps) {
       await matrixClient.startClient({
         initialSyncLimit: 5,
         lazyLoadMembers: true,
+        // Use 'detached' to allow getPendingEvents() calls (required for redactions)
+        // This also aligns with our optimistic message handling where we manage pending state ourselves
+        pendingEventOrdering: PendingEventOrdering.Detached,
         filter: {
           room: {
             state: {
