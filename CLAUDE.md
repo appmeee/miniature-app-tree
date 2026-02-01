@@ -133,7 +133,7 @@ VPS access details in `.claude/.rules` (never commit).
 ## Git Rules
 
 **Workflow for code changes (non-markdown):**
-1. Create GitHub issue first
+1. Create GitHub issue first (assign to user: `--assignee @me`)
 2. Create branch from issue (`feature/`, `fix/`, `chore/`)
 3. Make changes
 4. Create PR linking to issue
