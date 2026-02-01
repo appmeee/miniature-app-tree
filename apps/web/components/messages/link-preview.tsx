@@ -15,6 +15,7 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [faviconError, setFaviconError] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -23,6 +24,8 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
       try {
         setIsLoading(true);
         setError(false);
+        setImageError(false);
+        setFaviconError(false);
 
         const response = await fetch('/api/unfurl', {
           method: 'POST',
@@ -119,7 +122,7 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
         <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
           {/* Site name / hostname */}
           <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            {preview.favicon ? (
+            {preview.favicon && !faviconError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={preview.favicon}
@@ -127,15 +130,12 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
                 width={12}
                 height={12}
                 className="h-3 w-3 rounded-sm"
-                onError={(e) => {
-                  // Hide broken favicon, show globe instead
-                  e.currentTarget.style.display = 'none';
-                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                }}
+                onError={() => setFaviconError(true)}
                 referrerPolicy="no-referrer"
               />
-            ) : null}
-            <Globe className={cn('h-3 w-3', preview.favicon && 'hidden')} />
+            ) : (
+              <Globe className="h-3 w-3" />
+            )}
             <span className="truncate">
               {preview.siteName || hostname}
             </span>
