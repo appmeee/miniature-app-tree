@@ -2,7 +2,11 @@ name: Workflow Sanity
 
 on:
   pull_request:
+    paths:
+      - '.github/workflows/**'
   push:
+    paths:
+      - '.github/workflows/**'
 
 jobs:
   no-tabs:
