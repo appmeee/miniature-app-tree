@@ -165,6 +165,15 @@ Keep all sensitive info in `.claude/.rules` (gitignored). If accidentally commit
 - No verbose prefixes (`CRITICAL:`, `NOTE:`, `FIX:`)
 - If code is self-explanatory, no comment needed
 
+## Learning from Issues
+
+When you encounter and solve a recurring issue, add it to `.claude/.rules`. This is our source of truth for:
+- Debugging procedures
+- SQL queries for common problems
+- Solutions to issues we've already solved
+
+Pattern: **Issue → Solution → Document in .rules → Never repeat**
+
 ## Troubleshooting
 
 ### Prisma client out of sync
