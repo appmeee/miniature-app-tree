@@ -178,6 +178,14 @@ When you encounter and solve a recurring issue, add it to `.claude/.rules`. This
 
 Pattern: **Issue → Solution → Document in .rules → Never repeat**
 
+## Skills and Agents
+
+- Always use relevant skills when available (invoke via `/skillname`)
+- Run parallel agents when tasks are independent and complex work benefits from concurrency
+- Create new skills or agents for specialized tasks that don't have existing coverage
+- Before creating: check if a similar skill/agent already exists
+- Skills should be focused and reusable
+
 ## After /compact
 
 When context is compacted, immediately:
