@@ -56,8 +56,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
     console.time('[Matrix PERF] autoBootstrap total');
 
     try {
-      // OPTIMIZATION: Check if device is already cross-signed BEFORE heavy bootstrap work
-      // If already signed, we can skip 10+ seconds of redundant secret storage operations
+      // Skip bootstrap if device is already cross-signed
       const deviceId = client.getDeviceId();
       const userId = client.getSafeUserId();
       if (deviceId) {
@@ -133,7 +132,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
 
       // Bootstrap cross-signing to load private keys from secret storage
       // CRITICAL for device signing and bridge trust
-      // IMPORTANT: We should NEVER create new cross-signing keys here - only load existing ones
+      // Only load existing keys, never create new ones here
       try {
         console.time('[Matrix PERF] autoBootstrap: getCrossSigningStatus');
         const csStatus = await crypto.getCrossSigningStatus();
@@ -146,9 +145,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           privateKeysCachedLocally: csStatus.privateKeysCachedLocally,
         });
 
-        // FIXED: Never create new keys during auto-bootstrap
-        // If keys exist on server but not locally, we need to RESTORE them, not replace them
-        // The user already entered their recovery key, so bootstrapCrossSigning will load the private keys
+        // Restore keys from server, don't replace them
         if (csStatus.publicKeysOnDevice && !csStatus.privateKeysInSecretStorage) {
           console.log('[Matrix Crypto] Cross-signing keys exist on server but private keys not in secret storage');
           console.log('[Matrix Crypto] Will attempt to load them (NOT create new ones)');
@@ -182,9 +179,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
         console.timeEnd('[Matrix PERF] autoBootstrap: bootstrapCrossSigning');
         console.log('[Matrix Crypto] Cross-signing bootstrap call completed');
 
-        // CRITICAL FIX: Poll for self-signing key to be cached
-        // The SDK's OlmMachine cache updates asynchronously after bootstrap returns
-        // Without this wait, verifyAndSignDevice will fail because the key isn't ready
+        // Poll for self-signing key - OlmMachine cache updates asynchronously
         console.time('[Matrix PERF] autoBootstrap: waitForSelfSigningKeyCache');
         const keysCached = await waitForSelfSigningKeyCache(crypto, 30, 200); // 6 seconds max
         console.timeEnd('[Matrix PERF] autoBootstrap: waitForSelfSigningKeyCache');
@@ -206,8 +201,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
           console.log('[Matrix Crypto] Device cross-signed successfully after auto-bootstrap ✓');
         } else {
           console.warn('[Matrix Crypto] Device could not be cross-signed after auto-bootstrap');
-          // IMPORTANT: Return false so the caller knows device signing failed
-          // This will trigger the security setup UI to give user options
+          // Return false to trigger security setup UI
           return false;
         }
       } catch (crossSignErr) {
@@ -288,9 +282,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       console.log('[Matrix Crypto] Key backup is trusted and active');
       try {
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
-        // OPTIMIZATION: Defer full key restore to background
-        // The SDK will request keys lazily when encountering undecryptable messages
-        // This saves ~13 seconds on startup for users with many rooms
+        // Defer full key restore to background - SDK fetches keys lazily as needed
         console.log('[Matrix Crypto] Key backup loaded - keys will restore lazily on demand');
 
         // Schedule background restore after UI is ready (non-blocking)
@@ -338,9 +330,7 @@ export function useSecretStorageSetup(options: UseSecretStorageSetupOptions): Us
       console.log('[Matrix Crypto] Checking secret storage and key backup status...');
 
       const hasSecretStorage = await client.secretStorage.hasKey();
-      // CRITICAL FIX: Use getCachedRecoveryKey() which decrypts the stored key
-      // Previously was using localStorage.getItem() which returned the encrypted value
-      // The SDK's decodeRecoveryKey() expects plain format like "EsRT..." not "encrypted:..."
+      // getCachedRecoveryKey() decrypts the stored key
       const cachedRecoveryKey = await getCachedRecoveryKey(matrixUserId);
 
       console.log('[Matrix Crypto] Secret storage exists:', hasSecretStorage);
