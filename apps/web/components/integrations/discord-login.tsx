@@ -137,6 +137,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
     error: null,
   });
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
+  const [isSyncingOnContinue, setIsSyncingOnContinue] = useState(false);
   const [guildLimit, setGuildLimit] = useState<GuildLimitState>({
     limit: 3, // Default to free tier limit
     planName: 'Free',
@@ -154,7 +155,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
   const isAtLimit = guildLimit.limit !== -1 && bridgedCount >= guildLimit.limit;
   const isUnlimited = guildLimit.limit === -1;
 
-  // Toggle guild sync - calls API which handles both DB persistence and Matrix bridge command
+  // Toggle guild sync - updates DB AND bridges in Matrix when enabling
   const handleToggleGuild = useCallback(async (guildId: string, shouldBridge: boolean) => {
     const guild = guilds.find(g => g.id === guildId);
     if (!guild) return;
@@ -195,6 +196,18 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
 
       console.log(`[Discord Login] Guild sync updated successfully:`, data);
 
+      // If enabling, also bridge the guild in Matrix to create rooms
+      if (shouldBridge && matrixConnected) {
+        try {
+          console.log(`[Discord Login] Bridging guild ${guildId} in Matrix...`);
+          const bridgeResponse = await sendBridgeCommand('discord', `guilds bridge ${guildId} --entire`);
+          console.log(`[Discord Login] Bridge response:`, bridgeResponse);
+        } catch (bridgeErr) {
+          console.warn(`[Discord Login] Bridge command failed (non-blocking):`, bridgeErr);
+          // Don't fail the whole operation - DB is updated, bridge may already exist
+        }
+      }
+
       // Update guild state on success
       setGuilds(prev => prev.map(g =>
         g.id === guildId ? { ...g, bridged: shouldBridge, loading: false } : g
@@ -206,7 +219,7 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
         g.id === guildId ? { ...g, loading: false } : g
       ));
     }
-  }, [guilds, guildLimit.planName]);
+  }, [guilds, guildLimit.planName, matrixConnected, sendBridgeCommand]);
 
   // Check if extension is installed via postMessage (doesn't require EXTENSION_ID)
   useEffect(() => {
@@ -993,13 +1006,38 @@ export function DiscordLogin({ onSuccess, onError, skipGuildSelection = false, m
           </div>
         )}
 
-        {/* Continue button - uses default Button styling */}
+        {/* Continue button - triggers sync then closes */}
         <Button
-          onClick={onSuccess}
+          onClick={async () => {
+            // Trigger sync for all enabled guilds before closing
+            const enabledGuilds = guilds.filter(g => g.bridged);
+            if (enabledGuilds.length > 0) {
+              setIsSyncingOnContinue(true);
+              try {
+                console.log('[Discord Login] Triggering sync for enabled guilds...');
+                const syncResponse = await fetch('/api/integrations/discord/sync', {
+                  method: 'POST',
+                });
+                if (syncResponse.ok) {
+                  const syncData = await syncResponse.json();
+                  console.log('[Discord Login] Sync completed:', syncData);
+                } else {
+                  console.warn('[Discord Login] Sync failed:', await syncResponse.text());
+                }
+              } catch (syncErr) {
+                console.warn('[Discord Login] Sync error (non-blocking):', syncErr);
+              } finally {
+                setIsSyncingOnContinue(false);
+              }
+            }
+            // Dispatch event to refresh Discord sidebar
+            window.dispatchEvent(new CustomEvent('discord-guilds-updated'));
+            onSuccess();
+          }}
           className="w-full"
-          disabled={guilds.some(g => g.loading)}
+          disabled={guilds.some(g => g.loading) || isSyncingOnContinue}
         >
-          {guilds.some(g => g.loading) ? 'Syncing...' : 'Continue'}
+          {isSyncingOnContinue ? 'Syncing servers...' : guilds.some(g => g.loading) ? 'Updating...' : 'Continue'}
         </Button>
       </div>
     );

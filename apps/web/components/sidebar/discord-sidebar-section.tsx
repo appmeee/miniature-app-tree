@@ -358,6 +358,18 @@ export function DiscordSidebarSection({
     }
   }, [isConnected, expanded]);
 
+  // Listen for guild updates from the Discord login dialog
+  useEffect(() => {
+    const handleGuildsUpdated = () => {
+      console.log('[Discord Sidebar] Guilds updated event received, refreshing...');
+      setHasFetched(false);
+      setHasLoadedAvailable(false);
+    };
+
+    window.addEventListener('discord-guilds-updated', handleGuildsUpdated);
+    return () => window.removeEventListener('discord-guilds-updated', handleGuildsUpdated);
+  }, []);
+
   const toggleExpanded = () => {
     if (!isConnected) {
       onConnect();
