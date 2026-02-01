@@ -257,7 +257,7 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
   }, [scheduleRoomUpdate]);
 
   /**
-   * Setup membership event handlers (bridge invites)
+   * Setup membership event handlers (bridge invites and leaves)
    */
   const setupMembershipHandlers = useCallback((
     client: MatrixClient,
@@ -271,7 +271,45 @@ export function useMatrixEvents(): UseMatrixEventsReturn {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     client.on(sdk.RoomMemberEvent.Membership, async (event: any, member: any) => {
-      if (member.membership === 'invite' && member.userId === client.getUserId()) {
+      const myUserId = client.getUserId();
+
+      // Handle when we leave or are kicked/banned from a room
+      // This happens when user leaves a Discord server, is kicked, or banned
+      if ((member.membership === 'leave' || member.membership === 'ban') && member.userId === myUserId) {
+        const roomId = member.roomId;
+        console.log(`[Matrix] Left/kicked from room ${roomId} (membership: ${member.membership})`);
+
+        // Check if this was a bridge room by looking at room members before we left
+        const room = client.getRoom(roomId);
+        if (room) {
+          const members = room.getMembers?.() || [];
+          const hasBridgeBot = members.some((m: { userId: string }) =>
+            bridgeBotPrefixes.some(prefix => m.userId.startsWith(prefix))
+          );
+
+          if (hasBridgeBot) {
+            console.log(`[Matrix] Bridge room detected, cleaning up database...`);
+            try {
+              await fetch('/api/matrix/rooms', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ roomIds: [roomId] }),
+              });
+              console.log(`[Matrix] Successfully cleaned up room ${roomId}`);
+            } catch (err) {
+              console.error(`[Matrix] Failed to cleanup room:`, err);
+            }
+          }
+        }
+
+        // Update UI regardless
+        scheduleRoomUpdate(client, callbacks.onRoomsUpdated);
+        return;
+      }
+
+      // Handle invites from bridge bots
+      if (member.membership === 'invite' && member.userId === myUserId) {
         const sender = event.getSender();
         const isBridgeBot = sender && bridgeBotPrefixes.some(prefix => sender.startsWith(prefix));
 
