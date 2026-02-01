@@ -11,6 +11,10 @@ const log = createDebugLogger('MatrixCrypto');
 // Track if we're currently in the process of cross-signing to prevent duplicate attempts
 let crossSigningInProgress = false;
 
+// Track if crossSignDevice was already called this session - avoids redundant server calls
+// The signature might be in transit even if the poll timed out
+let crossSignDeviceAttemptedThisSession = false;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CryptoApi = any;
 
@@ -159,9 +163,33 @@ export async function verifyAndSignDevice(
 
     // Try to sign the device with cross-signing keys
     try {
+      // OPTIMIZATION: If crossSignDevice was already called this session, skip it
+      // The signature might still be propagating on the server - just poll for it
+      if (crossSignDeviceAttemptedThisSession) {
+        log.log(' crossSignDevice already attempted this session, polling for propagation...');
+        console.time('[Matrix PERF] verifyAndSignDevice: pollForPropagation');
+        const verified = await pollForCrossSigningVerification(
+          crypto,
+          deviceUserId,
+          deviceId,
+          20,  // 20 attempts
+          250  // 250ms between attempts = 5 seconds max
+        );
+        console.timeEnd('[Matrix PERF] verifyAndSignDevice: pollForPropagation');
+
+        if (verified) {
+          log.log(' Device cross-signing verified (signature propagated) ✓');
+          console.timeEnd('[Matrix PERF] verifyAndSignDevice total');
+          return true;
+        }
+        // If still not verified, fall through to try signing again
+        log.warn(' Signature not propagated, will retry crossSignDevice...');
+      }
+
       log.log(' Calling crossSignDevice...');
       console.time('[Matrix PERF] verifyAndSignDevice: crossSignDevice');
       await crypto.crossSignDevice(deviceId);
+      crossSignDeviceAttemptedThisSession = true; // Mark that we've attempted signing
       console.timeEnd('[Matrix PERF] verifyAndSignDevice: crossSignDevice');
       log.log(' crossSignDevice completed');
 

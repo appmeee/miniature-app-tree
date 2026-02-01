@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/db/prisma';
 import { ChannelType } from '@prisma/client';
 import { canAddIntegrationAccount, canAddAnyIntegration } from '@/lib/billing/subscription';
+import { getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
 
 const DISCORD_REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || 'https://localhost:3000/api/integrations/discord/auth';
 
@@ -219,20 +220,21 @@ async function sendTokenToMatrixBridge(token: string, userId: string) {
     },
     select: {
       matrixUserId: true,
-      matrixAccessToken: true,
       matrixHomeserver: true,
       credentials: true,
     },
   });
 
-  if (!matrixChannel?.matrixAccessToken || !matrixChannel?.matrixHomeserver) {
+  // Extract token from encrypted credentials
+  const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
+
+  if (!accessToken || !matrixChannel?.matrixHomeserver) {
     console.log('[Discord OAuth] Matrix not provisioned for user, skipping bridge token send');
     console.log('[Discord OAuth] User can send token via client-side bridge command after Matrix connects');
     return;
   }
 
   const homeserver = matrixChannel.matrixHomeserver;
-  const accessToken = matrixChannel.matrixAccessToken;
   const matrixUserId = matrixChannel.matrixUserId;
 
   console.log('[Discord OAuth] Using Matrix credentials for user:', matrixUserId);
