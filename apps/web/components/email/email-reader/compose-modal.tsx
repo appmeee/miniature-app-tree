@@ -900,6 +900,7 @@ ${selectedSignature.content}
   const handleSaveDraft = async () => {
     if (isSavingDraft) return
     setIsSavingDraft(true)
+    setError(null)
     try {
       const response = await fetch(draftId ? `/api/drafts/${draftId}` : '/api/drafts', {
         method: draftId ? 'PATCH' : 'POST',
@@ -918,9 +919,13 @@ ${selectedSignature.content}
         setDraftId(data.draftId)
         setDraftSaved(true)
         setTimeout(() => setDraftSaved(false), 2000)
+      } else {
+        const data = await response.json().catch(() => ({}))
+        setError(data.error || t('email.compose.failedToSaveDraft'))
       }
     } catch (err) {
       console.error('Failed to save draft:', err)
+      setError(err instanceof Error ? err.message : t('email.compose.failedToSaveDraft'))
     } finally {
       setIsSavingDraft(false)
     }

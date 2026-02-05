@@ -1977,6 +1977,7 @@
       "sending": "Wird gesendet...",
       "failedToSend": "E-Mail konnte nicht gesendet werden",
       "failedToSchedule": "Nachricht konnte nicht geplant werden",
+      "failedToSaveDraft": "Entwurf konnte nicht gespeichert werden",
       "templates": "Vorlagen",
       "useTemplate": "Vorlage verwenden",
       "availability": "Verfügbarkeit",

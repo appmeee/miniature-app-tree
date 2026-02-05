@@ -1977,6 +1977,7 @@
       "sending": "Sending...",
       "failedToSend": "Failed to send email",
       "failedToSchedule": "Failed to schedule message",
+      "failedToSaveDraft": "Failed to save draft",
       "templates": "Templates",
       "useTemplate": "Use template",
       "availability": "Availability",

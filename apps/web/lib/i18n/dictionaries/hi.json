@@ -1977,6 +1977,7 @@
       "sending": "भेज रहा है...",
       "failedToSend": "ईमेल भेजने में विफल",
       "failedToSchedule": "संदेश शेड्यूल करने में विफल",
+      "failedToSaveDraft": "ड्राफ्ट सहेजने में विफल",
       "templates": "टेम्पलेट",
       "useTemplate": "टेम्पलेट का उपयोग करें",
       "availability": "उपलब्धता",

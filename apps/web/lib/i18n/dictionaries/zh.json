@@ -1977,6 +1977,7 @@
       "sending": "发送中...",
       "failedToSend": "发送邮件失败",
       "failedToSchedule": "定时发送设置失败",
+      "failedToSaveDraft": "保存草稿失败",
       "templates": "模板",
       "useTemplate": "使用模板",
       "availability": "空闲时间",
