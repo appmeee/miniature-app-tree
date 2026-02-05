@@ -1991,7 +1991,12 @@
       "sendEmail": "メールを送信",
       "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。",
       "invalidEmails": "無効なメール: {{emails}}",
-      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください"
+      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください",
+      "saveDraft": "下書きを保存",
+      "drafts": "下書き",
+      "noDrafts": "下書きはありません",
+      "deleteDraft": "下書きを削除",
+      "editDraft": "下書きを編集"
     },
     "signature": {
       "title": "Signature",

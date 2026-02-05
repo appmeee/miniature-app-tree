@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { GmailClient } from '@/lib/integrations/gmail/client';
+import { ChannelType } from '@prisma/client';
+import { z } from 'zod';
+
+// Schema for creating a draft
+const createDraftSchema = z.object({
+  to: z.string().email(),
+  subject: z.string().min(1),
+  body: z.string().min(1),
+  cc: z.string().email().optional(),
+  bcc: z.string().email().optional(),
+  htmlBody: z.string().optional(),
+});
+
+// GET /api/drafts - List all drafts
+export async function GET(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Check for Gmail channel
+    const channel = await prisma.channel.findFirst({
+      where: {
+        userId: session.user.id,
+        type: ChannelType.GMAIL,
+        isActive: true,
+      },
+    });
+
+    if (!channel) {
+      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+    }
+
+    // Parse query params
+    const { searchParams } = new URL(request.url);
+    const maxResults = Math.min(
+      parseInt(searchParams.get('limit') || '20', 10),
+      100
+    );
+
+    const client = new GmailClient(session.user.id);
+    const drafts = await client.listDrafts(maxResults);
+
+    return NextResponse.json({ drafts });
+  } catch (error) {
+    console.error('Drafts list error:', error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to list drafts' },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/drafts - Create a new draft
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Check for Gmail channel
+    const channel = await prisma.channel.findFirst({
+      where: {
+        userId: session.user.id,
+        type: ChannelType.GMAIL,
+        isActive: true,
+      },
+    });
+
+    if (!channel) {
+      return NextResponse.json({ error: 'Gmail not connected' }, { status: 400 });
+    }
+
+    const body = await request.json();
+    const parsed = createDraftSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: parsed.error.errors },
+        { status: 400 }
+      );
+    }
+
+    const client = new GmailClient(session.user.id);
+    const draftId = await client.createDraft(
+      parsed.data.to,
+      parsed.data.subject,
+      parsed.data.body,
+      {
+        cc: parsed.data.cc,
+        bcc: parsed.data.bcc,
+        htmlBody: parsed.data.htmlBody,
+      }
+    );
+
+    return NextResponse.json({ success: true, draftId });
+  } catch (error) {
+    console.error('Draft create error:', error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to create draft' },
+      { status: 500 }
+    );
+  }
+}

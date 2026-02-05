@@ -1990,7 +1990,12 @@
       "sendEmail": "发送邮件",
       "noEmailChannel": "未连接邮箱频道。请先连接 Gmail。",
       "invalidEmails": "无效邮箱：{{emails}}",
-      "noValidRecipients": "请输入至少一个有效的邮箱地址"
+      "noValidRecipients": "请输入至少一个有效的邮箱地址",
+      "saveDraft": "保存草稿",
+      "drafts": "草稿",
+      "noDrafts": "暂无草稿",
+      "deleteDraft": "删除草稿",
+      "editDraft": "编辑草稿"
     },
     "signature": {
       "title": "签名",

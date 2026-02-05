@@ -1991,7 +1991,12 @@
       "sendEmail": "Envoyer l'e-mail",
       "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail.",
       "invalidEmails": "E-mail(s) invalide(s) : {{emails}}",
-      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide"
+      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide",
+      "saveDraft": "Enregistrer le brouillon",
+      "drafts": "Brouillons",
+      "noDrafts": "Aucun brouillon",
+      "deleteDraft": "Supprimer le brouillon",
+      "editDraft": "Modifier le brouillon"
     },
     "signature": {
       "title": "Signature",

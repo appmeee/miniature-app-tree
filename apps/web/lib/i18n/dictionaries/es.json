@@ -1991,7 +1991,12 @@
       "sendEmail": "Enviar correo electrónico",
       "noEmailChannel": "No hay canal de correo conectado. Por favor, conecte Gmail primero.",
       "invalidEmails": "Correo(s) inválido(s): {{emails}}",
-      "noValidRecipients": "Por favor, ingrese al menos una dirección de correo válida"
+      "noValidRecipients": "Por favor, ingrese al menos una dirección de correo válida",
+      "saveDraft": "Guardar borrador",
+      "drafts": "Borradores",
+      "noDrafts": "Sin borradores aún",
+      "deleteDraft": "Eliminar borrador",
+      "editDraft": "Editar borrador"
     },
     "signature": {
       "title": "Signature",

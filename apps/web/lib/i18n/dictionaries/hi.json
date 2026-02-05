@@ -1990,7 +1990,12 @@
       "sendEmail": "ईमेल भेजें",
       "noEmailChannel": "कोई ईमेल चैनल कनेक्ट नहीं है। कृपया पहले Gmail कनेक्ट करें।",
       "invalidEmails": "अमान्य ईमेल: {{emails}}",
-      "noValidRecipients": "कृपया कम से कम एक वैध ईमेल पता दर्ज करें"
+      "noValidRecipients": "कृपया कम से कम एक वैध ईमेल पता दर्ज करें",
+      "saveDraft": "ड्राफ्ट सहेजें",
+      "drafts": "ड्राफ्ट",
+      "noDrafts": "कोई ड्राफ्ट नहीं",
+      "deleteDraft": "ड्राफ्ट हटाएं",
+      "editDraft": "ड्राफ्ट संपादित करें"
     },
     "signature": {
       "title": "हस्ताक्षर",

@@ -1990,7 +1990,12 @@
       "sendEmail": "Send email",
       "noEmailChannel": "No email channel connected. Please connect Gmail first.",
       "invalidEmails": "Invalid email(s): {{emails}}",
-      "noValidRecipients": "Please enter at least one valid email address"
+      "noValidRecipients": "Please enter at least one valid email address",
+      "saveDraft": "Save Draft",
+      "drafts": "Drafts",
+      "noDrafts": "No drafts yet",
+      "deleteDraft": "Delete draft",
+      "editDraft": "Edit draft"
     },
     "signature": {
       "title": "Signature",
