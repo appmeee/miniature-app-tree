@@ -1976,9 +1976,10 @@
       "later": "Later",
       "send": "Send",
       "sending": "Sending...",
-      "failedToSend": "Failed to send email",
-      "failedToSchedule": "Failed to schedule message",
-      "templates": "Templates",
+      "failedToSend": "メールの送信に失敗しました",
+      "failedToSchedule": "メッセージの予約に失敗しました",
+      "failedToSaveDraft": "下書きの保存に失敗しました",
+      "templates": "テンプレート",
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
@@ -1991,7 +1992,12 @@
       "sendEmail": "メールを送信",
       "noEmailChannel": "メールチャンネルが接続されていません。まずGmailを接続してください。",
       "invalidEmails": "無効なメール: {{emails}}",
-      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください"
+      "noValidRecipients": "有効なメールアドレスを1つ以上入力してください",
+      "saveDraft": "下書きを保存",
+      "drafts": "下書き",
+      "noDrafts": "下書きはありません",
+      "deleteDraft": "下書きを削除",
+      "editDraft": "下書きを編集"
     },
     "signature": {
       "title": "Signature",

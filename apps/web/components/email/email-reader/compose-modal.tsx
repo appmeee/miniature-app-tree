@@ -96,9 +96,22 @@ interface EmailTemplate {
   category: string | null
 }
 
+interface Draft {
+  id: string
+  to: string
+  cc?: string
+  bcc?: string
+  subject: string
+  body: string
+  htmlBody?: string
+  createdAt: string
+  updatedAt: string
+}
+
 interface ComposeEmailModalProps {
   onClose: () => void
   onSend: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
+  initialDraft?: Draft | null
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -517,14 +530,14 @@ function parseAndValidateEmails(input: string): { valid: string[]; invalid: stri
   return { valid, invalid }
 }
 
-export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
+export function ComposeEmailModal({ onClose, onSend, initialDraft }: ComposeEmailModalProps) {
   const { t } = useTranslation()
-  const [to, setTo] = useState('')
-  const [cc, setCc] = useState('')
-  const [bcc, setBcc] = useState('')
-  const [showCcBcc, setShowCcBcc] = useState(false)
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [to, setTo] = useState(initialDraft?.to || '')
+  const [cc, setCc] = useState(initialDraft?.cc || '')
+  const [bcc, setBcc] = useState(initialDraft?.bcc || '')
+  const [showCcBcc, setShowCcBcc] = useState(Boolean(initialDraft?.cc || initialDraft?.bcc))
+  const [subject, setSubject] = useState(initialDraft?.subject || '')
+  const [body, setBody] = useState(initialDraft?.htmlBody || initialDraft?.body || '')
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
   const previousSignatureRef = useRef<string | null>(null) // Track previously inserted signature content
   const [isSending, setIsSending] = useState(false)
@@ -544,6 +557,11 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
   const [showInstantIntro, setShowInstantIntro] = useState(false)
   const [isScheduling, setIsScheduling] = useState(false)
   const [gmailChannelId, setGmailChannelId] = useState<string | null>(null)
+
+  // Draft state
+  const [isSavingDraft, setIsSavingDraft] = useState(false)
+  const [draftId, setDraftId] = useState<string | null>(initialDraft?.id || null)
+  const [draftSaved, setDraftSaved] = useState(Boolean(initialDraft))
 
   // Validate email fields on blur
   const validateToField = useCallback(() => {
@@ -876,6 +894,41 @@ ${selectedSignature.content}
   // Handle Smart Send Time suggestion
   const handleSmartSendSchedule = async (suggestedTime: Date) => {
     await handleScheduleSend(suggestedTime)
+  }
+
+  // Handle saving draft
+  const handleSaveDraft = async () => {
+    if (isSavingDraft) return
+    setIsSavingDraft(true)
+    setError(null)
+    try {
+      const response = await fetch(draftId ? `/api/drafts/${draftId}` : '/api/drafts', {
+        method: draftId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to,
+          cc: cc || undefined,
+          bcc: bcc || undefined,
+          subject,
+          body: getBodyWithSignature(),
+          htmlBody: generateHtmlBody(),
+        }),
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setDraftId(data.draftId)
+        setDraftSaved(true)
+        setTimeout(() => setDraftSaved(false), 2000)
+      } else {
+        const data = await response.json().catch(() => ({}))
+        setError(data.error || t('email.compose.failedToSaveDraft'))
+      }
+    } catch (err) {
+      console.error('Failed to save draft:', err)
+      setError(err instanceof Error ? err.message : t('email.compose.failedToSaveDraft'))
+    } finally {
+      setIsSavingDraft(false)
+    }
   }
 
   // Insert availability text into body (before signature if present)
@@ -1249,6 +1302,15 @@ ${selectedSignature.content}
                     <span>{t('email.compose.toSend')}</span>
                   </div>
                   <div className="flex items-center gap-2">
+                    {/* Save Draft Button */}
+                    <button
+                      onClick={handleSaveDraft}
+                      disabled={isSavingDraft || (!to.trim() && !subject.trim() && !body.trim())}
+                      className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/50 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
+                    >
+                      {isSavingDraft ? 'Saving...' : draftSaved ? 'Saved!' : t('email.compose.saveDraft')}
+                    </button>
+
                     <button
                       onClick={onClose}
                       disabled={isSending || isScheduling}

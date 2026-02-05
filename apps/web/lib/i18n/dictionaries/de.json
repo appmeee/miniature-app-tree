@@ -1977,6 +1977,7 @@
       "sending": "Wird gesendet...",
       "failedToSend": "E-Mail konnte nicht gesendet werden",
       "failedToSchedule": "Nachricht konnte nicht geplant werden",
+      "failedToSaveDraft": "Entwurf konnte nicht gespeichert werden",
       "templates": "Vorlagen",
       "useTemplate": "Vorlage verwenden",
       "availability": "Verfügbarkeit",
@@ -1990,7 +1991,12 @@
       "sendEmail": "E-Mail senden",
       "noEmailChannel": "Kein E-Mail-Kanal verbunden. Bitte verbinden Sie zuerst Gmail.",
       "invalidEmails": "Ungültige E-Mail(s): {{emails}}",
-      "noValidRecipients": "Bitte geben Sie mindestens eine gültige E-Mail-Adresse ein"
+      "noValidRecipients": "Bitte geben Sie mindestens eine gültige E-Mail-Adresse ein",
+      "saveDraft": "Entwurf speichern",
+      "drafts": "Entwürfe",
+      "noDrafts": "Noch keine Entwürfe",
+      "deleteDraft": "Entwurf löschen",
+      "editDraft": "Entwurf bearbeiten"
     },
     "signature": {
       "title": "Signatur",

@@ -32,6 +32,20 @@ import { KeyboardHints } from './keyboard-hints'
 import { CommandPalette } from './command-palette'
 import { ComposeEmailModal } from './compose-modal'
 import { LabelSelectorModal } from './label-selector-modal'
+import { DraftsList } from '../drafts-list'
+
+// Draft type for editing
+interface Draft {
+  id: string
+  to: string
+  cc?: string
+  bcc?: string
+  subject: string
+  body: string
+  htmlBody?: string
+  createdAt: string
+  updatedAt: string
+}
 
 // Re-export types for consumers
 export type { EmailThread, EmailMessage, EmailLabel, SendReplyParams, SendNewEmailParams, EmailReaderConceptProps } from './types'
@@ -58,6 +72,8 @@ export function EmailReaderConcept({
   const [showCommands, setShowCommands] = useState(false)
   const [isComposing, setIsComposing] = useState(false)
   const [showLabelSelector, setShowLabelSelector] = useState(false)
+  const [showDrafts, setShowDrafts] = useState(false)
+  const [editingDraft, setEditingDraft] = useState<Draft | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
   const selectedEmail = emails[selectedIndex]
@@ -225,6 +241,7 @@ export function EmailReaderConcept({
             onStar={onStarEmail}
             isCompact={isReading}
             onCompose={onSendNewEmail ? () => setIsComposing(true) : undefined}
+            onShowDrafts={() => setShowDrafts(true)}
           />
         </motion.div>
 
@@ -338,8 +355,12 @@ export function EmailReaderConcept({
       <AnimatePresence>
         {isComposing && onSendNewEmail && (
           <ComposeEmailModal
-            onClose={() => setIsComposing(false)}
+            onClose={() => {
+              setIsComposing(false)
+              setEditingDraft(null)
+            }}
             onSend={onSendNewEmail}
+            initialDraft={editingDraft}
           />
         )}
       </AnimatePresence>
@@ -351,6 +372,36 @@ export function EmailReaderConcept({
             conversationId={selectedEmail.conversationId}
             onClose={() => setShowLabelSelector(false)}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Drafts panel */}
+      <AnimatePresence>
+        {showDrafts && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/50"
+            onClick={() => setShowDrafts(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-md max-h-[70vh] bg-white dark:bg-[#1a1a1b] rounded-xl shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DraftsList
+                onEditDraft={(draft) => {
+                  setEditingDraft(draft)
+                  setShowDrafts(false)
+                  setIsComposing(true)
+                }}
+              />
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

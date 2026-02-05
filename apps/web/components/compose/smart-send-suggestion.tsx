@@ -145,7 +145,12 @@ export function SmartSendSuggestion({
     return null;
   }
 
+  // Validate date before rendering
   const suggestedDate = new Date(suggestion.suggestedTime);
+  if (isNaN(suggestedDate.getTime())) {
+    return null; // Invalid date - silently fail
+  }
+
   const confidencePercent = Math.round(suggestion.confidence * 100);
   const openRatePercent = suggestion.metrics
     ? Math.round(suggestion.metrics.predictedOpenRate * 100)
@@ -366,6 +371,7 @@ export function SmartSendSuggestion({
                       <div className="flex flex-wrap gap-2">
                         {suggestion.alternativeTimes.slice(0, 3).map((time, i) => {
                           const altDate = new Date(time);
+                          if (isNaN(altDate.getTime())) return null;
                           return (
                             <button
                               key={i}

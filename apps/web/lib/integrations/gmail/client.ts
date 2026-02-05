@@ -126,14 +126,33 @@ export class GmailClient {
 
   async getAuthUrl(state: string): Promise<string> {
     const scopes = [
-      // Gmail scopes
+      // OpenID / UserInfo
+      'openid',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+
+      // Gmail Scopes
       'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/gmail.send',
       'https://www.googleapis.com/auth/gmail.compose',
       'https://www.googleapis.com/auth/gmail.modify',
-      // Calendar scopes - bundled with Gmail for unified Google experience
+      'https://www.googleapis.com/auth/gmail.labels',
+
+      // Calendar Scopes (Comprehensive List to match Console)
       'https://www.googleapis.com/auth/calendar',
       'https://www.googleapis.com/auth/calendar.events',
+      'https://www.googleapis.com/auth/calendar.events.readonly',
+      'https://www.googleapis.com/auth/calendar.events.owned',
+      'https://www.googleapis.com/auth/calendar.events.owned.readonly',
+      'https://www.googleapis.com/auth/calendar.events.public.readonly',
+      'https://www.googleapis.com/auth/calendar.events.freebusy',
+      'https://www.googleapis.com/auth/calendar.freebusy',
+      'https://www.googleapis.com/auth/calendar.calendarlist',
+      'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+      'https://www.googleapis.com/auth/calendar.calendars',
+      'https://www.googleapis.com/auth/calendar.calendars.readonly',
+      'https://www.googleapis.com/auth/calendar.settings.readonly',
+      'https://www.googleapis.com/auth/calendar.app.created',
     ];
 
     return this.oauth2Client.generateAuthUrl({
@@ -361,74 +380,7 @@ export class GmailClient {
     await this.initialize();
     const gmail = this.getGmail();
 
-    let message: string;
-
-    if (options?.htmlBody) {
-      // Create multipart/alternative message with both plain text and HTML
-      const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).substring(2)}`;
-
-      const headers = [
-        'MIME-Version: 1.0',
-        `Content-Type: multipart/alternative; boundary="${boundary}"`,
-        `To: ${to}`,
-      ];
-
-      if (options?.cc) {
-        headers.push(`Cc: ${options.cc}`);
-      }
-      if (options?.bcc) {
-        headers.push(`Bcc: ${options.bcc}`);
-      }
-
-      headers.push(`Subject: ${subject}`);
-
-      // Build multipart body with plain text and HTML alternatives
-      // Using 8bit encoding (content as-is with UTF-8 support) since we're not doing quoted-printable encoding
-      const multipartBody = [
-        '',
-        `--${boundary}`,
-        'Content-Type: text/plain; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        '',
-        body,
-        '',
-        `--${boundary}`,
-        'Content-Type: text/html; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        '',
-        options.htmlBody,
-        '',
-        `--${boundary}--`,
-      ].join('\r\n');
-
-      message = [...headers, multipartBody].join('\r\n');
-    } else {
-      // Plain text only
-      const headers = [
-        'Content-Type: text/plain; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        'MIME-Version: 1.0',
-        `To: ${to}`,
-      ];
-
-      if (options?.cc) {
-        headers.push(`Cc: ${options.cc}`);
-      }
-      if (options?.bcc) {
-        headers.push(`Bcc: ${options.bcc}`);
-      }
-
-      headers.push(`Subject: ${subject}`);
-
-      // Use CRLF per RFC 5322 for consistency with multipart messages
-      message = [...headers, '', body].join('\r\n');
-    }
-
-    const encodedMessage = Buffer.from(message)
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+    const encodedMessage = this.buildRawMessage(to, subject, body, options);
 
     try {
       const response = await gmail.users.messages.send({
@@ -584,6 +536,274 @@ export class GmailClient {
     } else {
       await this.markAsUnread(messageId);
     }
+  }
+
+  // ==================== DRAFT METHODS ====================
+
+  /**
+   * Create a new draft email
+   * @param to Recipient email address
+   * @param subject Email subject
+   * @param body Plain text body
+   * @param options Optional cc, bcc, and htmlBody
+   * @returns Draft ID
+   */
+  async createDraft(
+    to: string,
+    subject: string,
+    body: string,
+    options?: { cc?: string; bcc?: string; htmlBody?: string }
+  ): Promise<string> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    const encodedMessage = this.buildRawMessage(to, subject, body, options);
+
+    try {
+      const response = await gmail.users.drafts.create({
+        userId: 'me',
+        requestBody: {
+          message: { raw: encodedMessage },
+        },
+      });
+
+      return response.data.id || '';
+    } catch (error) {
+      console.error('Error creating Gmail draft:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * List user's drafts with basic info
+   * @param maxResults Maximum number of drafts to return (default 20)
+   * @returns Array of draft summaries
+   */
+  async listDrafts(maxResults = 20): Promise<Array<{ id: string; messageId: string }>> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      const response = await gmail.users.drafts.list({
+        userId: 'me',
+        maxResults,
+      });
+
+      if (!response.data.drafts) {
+        return [];
+      }
+
+      return response.data.drafts.map((d) => ({
+        id: d.id || '',
+        messageId: d.message?.id || '',
+      }));
+    } catch (error) {
+      console.error('Error listing Gmail drafts:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get full draft content by ID
+   * @param draftId Draft ID
+   * @returns Draft with message content
+   */
+  async getDraft(draftId: string): Promise<{ id: string; message: GmailMessage }> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      const response = await gmail.users.drafts.get({
+        userId: 'me',
+        id: draftId,
+        format: 'full',
+      });
+
+      const draft = response.data;
+      const message = draft.message;
+      const headers = message?.payload?.headers || [];
+
+      const getHeader = (name: string) =>
+        headers.find((h) => h.name === name)?.value || '';
+
+      const body = this.extractBody(message?.payload);
+      const attachments = this.extractAttachments(message?.payload);
+
+      return {
+        id: draft.id || '',
+        message: {
+          id: message?.id || '',
+          threadId: message?.threadId || '',
+          from: getHeader('From'),
+          to: getHeader('To'),
+          cc: getHeader('Cc') || undefined,
+          subject: getHeader('Subject'),
+          snippet: message?.snippet || '',
+          body,
+          date: new Date(parseInt(message?.internalDate || '0')),
+          attachments,
+          labels: message?.labelIds || [],
+        },
+      };
+    } catch (error) {
+      console.error('Error getting Gmail draft:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update an existing draft
+   * @param draftId Draft ID to update
+   * @param to Recipient email address
+   * @param subject Email subject
+   * @param body Plain text body
+   * @param options Optional cc, bcc, and htmlBody
+   * @returns Updated draft ID
+   */
+  async updateDraft(
+    draftId: string,
+    to: string,
+    subject: string,
+    body: string,
+    options?: { cc?: string; bcc?: string; htmlBody?: string }
+  ): Promise<string> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    const encodedMessage = this.buildRawMessage(to, subject, body, options);
+
+    try {
+      const response = await gmail.users.drafts.update({
+        userId: 'me',
+        id: draftId,
+        requestBody: {
+          message: { raw: encodedMessage },
+        },
+      });
+
+      return response.data.id || '';
+    } catch (error) {
+      console.error('Error updating Gmail draft:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a draft
+   * @param draftId Draft ID to delete
+   */
+  async deleteDraft(draftId: string): Promise<void> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      await gmail.users.drafts.delete({
+        userId: 'me',
+        id: draftId,
+      });
+    } catch (error) {
+      console.error('Error deleting Gmail draft:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Send an existing draft
+   * @param draftId Draft ID to send
+   * @returns Sent message ID
+   */
+  async sendDraft(draftId: string): Promise<string> {
+    await this.initialize();
+    const gmail = this.getGmail();
+
+    try {
+      const response = await gmail.users.drafts.send({
+        userId: 'me',
+        requestBody: {
+          id: draftId,
+        },
+      });
+
+      return response.data.id || '';
+    } catch (error) {
+      console.error('Error sending Gmail draft:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Build RFC 2822 message and base64url encode it
+   * Shared helper for sendMessage and draft methods
+   */
+  private buildRawMessage(
+    to: string,
+    subject: string,
+    body: string,
+    options?: { cc?: string; bcc?: string; htmlBody?: string }
+  ): string {
+    let message: string;
+
+    if (options?.htmlBody) {
+      const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+
+      const headers = [
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        `To: ${to}`,
+      ];
+
+      if (options?.cc) {
+        headers.push(`Cc: ${options.cc}`);
+      }
+      if (options?.bcc) {
+        headers.push(`Bcc: ${options.bcc}`);
+      }
+
+      headers.push(`Subject: ${subject}`);
+
+      const multipartBody = [
+        '',
+        `--${boundary}`,
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: 8bit',
+        '',
+        body,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset=utf-8',
+        'Content-Transfer-Encoding: 8bit',
+        '',
+        options.htmlBody,
+        '',
+        `--${boundary}--`,
+      ].join('\r\n');
+
+      message = [...headers, multipartBody].join('\r\n');
+    } else {
+      const headers = [
+        'Content-Type: text/plain; charset=utf-8',
+        'Content-Transfer-Encoding: 8bit',
+        'MIME-Version: 1.0',
+        `To: ${to}`,
+      ];
+
+      if (options?.cc) {
+        headers.push(`Cc: ${options.cc}`);
+      }
+      if (options?.bcc) {
+        headers.push(`Bcc: ${options.bcc}`);
+      }
+
+      headers.push(`Subject: ${subject}`);
+
+      message = [...headers, '', body].join('\r\n');
+    }
+
+    return Buffer.from(message)
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
   }
 
   async disconnect(): Promise<void> {

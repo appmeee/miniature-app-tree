@@ -1976,9 +1976,10 @@
       "later": "Later",
       "send": "Send",
       "sending": "Sending...",
-      "failedToSend": "Failed to send email",
-      "failedToSchedule": "Failed to schedule message",
-      "templates": "Templates",
+      "failedToSend": "Error al enviar el correo",
+      "failedToSchedule": "Error al programar el mensaje",
+      "failedToSaveDraft": "Error al guardar el borrador",
+      "templates": "Plantillas",
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
@@ -1991,7 +1992,12 @@
       "sendEmail": "Enviar correo electrónico",
       "noEmailChannel": "No hay canal de correo conectado. Por favor, conecte Gmail primero.",
       "invalidEmails": "Correo(s) inválido(s): {{emails}}",
-      "noValidRecipients": "Por favor, ingrese al menos una dirección de correo válida"
+      "noValidRecipients": "Por favor, ingrese al menos una dirección de correo válida",
+      "saveDraft": "Guardar borrador",
+      "drafts": "Borradores",
+      "noDrafts": "Sin borradores aún",
+      "deleteDraft": "Eliminar borrador",
+      "editDraft": "Editar borrador"
     },
     "signature": {
       "title": "Signature",

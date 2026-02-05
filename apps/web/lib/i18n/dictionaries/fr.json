@@ -1976,9 +1976,10 @@
       "later": "Later",
       "send": "Send",
       "sending": "Sending...",
-      "failedToSend": "Failed to send email",
-      "failedToSchedule": "Failed to schedule message",
-      "templates": "Templates",
+      "failedToSend": "Échec de l'envoi de l'e-mail",
+      "failedToSchedule": "Échec de la programmation du message",
+      "failedToSaveDraft": "Échec de l'enregistrement du brouillon",
+      "templates": "Modèles",
       "useTemplate": "Use template",
       "availability": "Availability",
       "intro": "Intro",
@@ -1991,7 +1992,12 @@
       "sendEmail": "Envoyer l'e-mail",
       "noEmailChannel": "Aucun canal e-mail connecté. Veuillez d'abord connecter Gmail.",
       "invalidEmails": "E-mail(s) invalide(s) : {{emails}}",
-      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide"
+      "noValidRecipients": "Veuillez entrer au moins une adresse e-mail valide",
+      "saveDraft": "Enregistrer le brouillon",
+      "drafts": "Brouillons",
+      "noDrafts": "Aucun brouillon",
+      "deleteDraft": "Supprimer le brouillon",
+      "editDraft": "Modifier le brouillon"
     },
     "signature": {
       "title": "Signature",
