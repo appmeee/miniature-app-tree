@@ -15,7 +15,7 @@ const createDraftSchema = z.object({
   htmlBody: z.string().optional(),
 });
 
-// GET /api/drafts - List all drafts
+// GET /api/drafts - List all drafts with full details
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -44,9 +44,34 @@ export async function GET(request: NextRequest) {
     );
 
     const client = new GmailClient(session.user.id);
-    const drafts = await client.listDrafts(maxResults);
+    const draftList = await client.listDrafts(maxResults);
 
-    return NextResponse.json({ drafts });
+    // Fetch full details for each draft
+    const drafts = await Promise.all(
+      draftList.map(async (draft) => {
+        try {
+          const fullDraft = await client.getDraft(draft.id);
+          const msg = fullDraft.message;
+          return {
+            id: fullDraft.id,
+            to: msg.to || '',
+            cc: msg.cc,
+            subject: msg.subject || '',
+            body: msg.body || '',
+            createdAt: msg.date.toISOString(),
+            updatedAt: msg.date.toISOString(),
+          };
+        } catch {
+          // Skip drafts that fail to load
+          return null;
+        }
+      })
+    );
+
+    // Filter out nulls from failed fetches
+    const validDrafts = drafts.filter((d): d is NonNullable<typeof d> => d !== null);
+
+    return NextResponse.json({ drafts: validDrafts });
   } catch (error) {
     console.error('Drafts list error:', error);
     return NextResponse.json(

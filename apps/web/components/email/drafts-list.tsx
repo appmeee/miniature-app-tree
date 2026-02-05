@@ -84,6 +84,16 @@ export function DraftsList({ onEditDraft, className }: DraftsListProps) {
     return `${emails[0]} +${emails.length - 1}`
   }
 
+  const formatDate = (dateStr: string): string => {
+    try {
+      const date = new Date(dateStr)
+      if (isNaN(date.getTime())) return ''
+      return format(date, 'MMM d')
+    } catch {
+      return ''
+    }
+  }
+
   if (isLoading) {
     return (
       <div className={cn("flex items-center justify-center py-12", className)}>
@@ -149,7 +159,7 @@ export function DraftsList({ onEditDraft, className }: DraftsListProps) {
                 </div>
                 {/* Date */}
                 <span className="text-[10px] text-gray-400 dark:text-white/30 font-mono shrink-0">
-                  {format(new Date(draft.updatedAt), 'MMM d')}
+                  {formatDate(draft.updatedAt)}
                 </span>
               </div>
             </button>
