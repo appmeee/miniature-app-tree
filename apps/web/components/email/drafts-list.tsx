@@ -63,15 +63,20 @@ export function DraftsList({ onEditDraft, className }: DraftsListProps) {
   const handleDelete = async (draftId: string) => {
     if (deletingId) return
     setDeletingId(draftId)
+    setError(null)
     try {
       const response = await fetch(`/api/drafts/${draftId}`, {
         method: 'DELETE',
       })
       if (response.ok) {
         setDrafts(prev => prev.filter(d => d.id !== draftId))
+      } else {
+        const data = await response.json().catch(() => ({}))
+        setError(data.error || 'Failed to delete draft')
       }
     } catch (err) {
       console.error('Failed to delete draft:', err)
+      setError(err instanceof Error ? err.message : 'Failed to delete draft')
     } finally {
       setDeletingId(null)
     }

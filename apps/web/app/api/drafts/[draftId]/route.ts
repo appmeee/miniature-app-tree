@@ -5,13 +5,35 @@ import { GmailClient } from '@/lib/integrations/gmail/client';
 import { ChannelType } from '@prisma/client';
 import { z } from 'zod';
 
+// Validates comma-separated email addresses
+const commaSeparatedEmails = z.string().refine(
+  (val) => {
+    if (!val.trim()) return false;
+    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emails.length > 0 && emails.every((email) => emailRegex.test(email));
+  },
+  { message: 'Invalid email address(es)' }
+);
+
+// Optional comma-separated emails (empty string or valid emails)
+const optionalCommaSeparatedEmails = z.string().refine(
+  (val) => {
+    if (!val || !val.trim()) return true;
+    const emails = val.split(',').map((e) => e.trim()).filter(Boolean);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emails.every((email) => emailRegex.test(email));
+  },
+  { message: 'Invalid email address(es)' }
+).optional();
+
 // Schema for updating a draft
 const updateDraftSchema = z.object({
-  to: z.string().email(),
+  to: commaSeparatedEmails,
   subject: z.string().min(1),
   body: z.string().min(1),
-  cc: z.string().email().optional(),
-  bcc: z.string().email().optional(),
+  cc: optionalCommaSeparatedEmails,
+  bcc: optionalCommaSeparatedEmails,
   htmlBody: z.string().optional(),
 });
 
