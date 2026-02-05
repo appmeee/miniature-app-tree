@@ -126,13 +126,33 @@ export class GmailClient {
 
   async getAuthUrl(state: string): Promise<string> {
     const scopes = [
-      // Gmail scopes
+      // OpenID / UserInfo
+      'openid',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+
+      // Gmail Scopes
       'https://www.googleapis.com/auth/gmail.readonly',
       'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/gmail.compose',
       'https://www.googleapis.com/auth/gmail.modify',
-      // Calendar scopes
+      'https://www.googleapis.com/auth/gmail.labels',
+
+      // Calendar Scopes (Comprehensive List to match Console)
+      'https://www.googleapis.com/auth/calendar',
       'https://www.googleapis.com/auth/calendar.events',
-      'https://www.googleapis.com/auth/calendar.readonly',
+      'https://www.googleapis.com/auth/calendar.events.readonly',
+      'https://www.googleapis.com/auth/calendar.events.owned',
+      'https://www.googleapis.com/auth/calendar.events.owned.readonly',
+      'https://www.googleapis.com/auth/calendar.events.public.readonly',
+      'https://www.googleapis.com/auth/calendar.events.freebusy',
+      'https://www.googleapis.com/auth/calendar.freebusy',
+      'https://www.googleapis.com/auth/calendar.calendarlist',
+      'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+      'https://www.googleapis.com/auth/calendar.calendars',
+      'https://www.googleapis.com/auth/calendar.calendars.readonly',
+      'https://www.googleapis.com/auth/calendar.settings.readonly',
+      'https://www.googleapis.com/auth/calendar.app.created',
     ];
 
     return this.oauth2Client.generateAuthUrl({
