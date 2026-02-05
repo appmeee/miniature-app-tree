@@ -96,9 +96,22 @@ interface EmailTemplate {
   category: string | null
 }
 
+interface Draft {
+  id: string
+  to: string
+  cc?: string
+  bcc?: string
+  subject: string
+  body: string
+  htmlBody?: string
+  createdAt: string
+  updatedAt: string
+}
+
 interface ComposeEmailModalProps {
   onClose: () => void
   onSend: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
+  initialDraft?: Draft | null
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -517,14 +530,14 @@ function parseAndValidateEmails(input: string): { valid: string[]; invalid: stri
   return { valid, invalid }
 }
 
-export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
+export function ComposeEmailModal({ onClose, onSend, initialDraft }: ComposeEmailModalProps) {
   const { t } = useTranslation()
-  const [to, setTo] = useState('')
-  const [cc, setCc] = useState('')
-  const [bcc, setBcc] = useState('')
-  const [showCcBcc, setShowCcBcc] = useState(false)
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [to, setTo] = useState(initialDraft?.to || '')
+  const [cc, setCc] = useState(initialDraft?.cc || '')
+  const [bcc, setBcc] = useState(initialDraft?.bcc || '')
+  const [showCcBcc, setShowCcBcc] = useState(Boolean(initialDraft?.cc || initialDraft?.bcc))
+  const [subject, setSubject] = useState(initialDraft?.subject || '')
+  const [body, setBody] = useState(initialDraft?.htmlBody || initialDraft?.body || '')
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
   const previousSignatureRef = useRef<string | null>(null) // Track previously inserted signature content
   const [isSending, setIsSending] = useState(false)
@@ -547,8 +560,8 @@ export function ComposeEmailModal({ onClose, onSend }: ComposeEmailModalProps) {
 
   // Draft state
   const [isSavingDraft, setIsSavingDraft] = useState(false)
-  const [draftId, setDraftId] = useState<string | null>(null)
-  const [draftSaved, setDraftSaved] = useState(false)
+  const [draftId, setDraftId] = useState<string | null>(initialDraft?.id || null)
+  const [draftSaved, setDraftSaved] = useState(Boolean(initialDraft))
 
   // Validate email fields on blur
   const validateToField = useCallback(() => {

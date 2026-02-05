@@ -13,6 +13,7 @@ import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n/context'
 import { CutePencilIcon } from '@/components/icons/cute-icons-core'
+import { FileText } from 'lucide-react'
 import type { EmailThread } from './types'
 import { stripHtmlForPreview } from './utils'
 
@@ -23,6 +24,7 @@ interface EmailListProps {
   onStar: (id: string) => void
   isCompact: boolean
   onCompose?: () => void
+  onShowDrafts?: () => void
 }
 
 export function EmailList({
@@ -32,6 +34,7 @@ export function EmailList({
   onStar,
   isCompact,
   onCompose,
+  onShowDrafts,
 }: EmailListProps) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
@@ -57,16 +60,28 @@ export function EmailList({
             <h1 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">{t('email.list.inbox')}</h1>
             <p className="text-xs text-gray-500 dark:text-white/40 mt-1 font-mono">{t('email.list.unread', { count: emails.filter(e => !e.isRead).length })}</p>
           </div>
-          {onCompose && (
-            <button
-              onClick={onCompose}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
-              title={t('email.list.composeNewEmail')}
-            >
-              <CutePencilIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">{t('email.list.compose')}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {onShowDrafts && (
+              <button
+                onClick={onShowDrafts}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-700 dark:text-white/70 text-sm font-medium transition-colors"
+                title={t('email.compose.drafts')}
+              >
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('email.compose.drafts')}</span>
+              </button>
+            )}
+            {onCompose && (
+              <button
+                onClick={onCompose}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium transition-colors"
+                title={t('email.list.composeNewEmail')}
+              >
+                <CutePencilIcon className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('email.list.compose')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
