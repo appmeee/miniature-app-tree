@@ -1,16 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { encode } from "next-auth/jwt";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { encode } from 'next-auth/jwt';
+import { prisma } from '@/lib/db/prisma';
 import {
   verifyPasskeyAuthentication,
   base64urlToBuffer,
-} from "@/lib/auth/webauthn";
-import {
-  rateLimiters,
-  getClientIP,
-  rateLimitResponse,
-} from "@/lib/security/rate-limit";
+} from '@/lib/auth/webauthn';
+import { rateLimiters, getClientIP, rateLimitResponse } from '@/lib/security/rate-limit';
 
 /**
  * POST /api/auth/webauthn/authenticate/verify
@@ -24,7 +20,7 @@ import {
  */
 
 // Cookie settings
-const CHALLENGE_COOKIE_NAME = "webauthn-challenge";
+const CHALLENGE_COOKIE_NAME = 'webauthn-challenge';
 
 // Check if we're on a production HTTPS deployment (not localhost or local dev)
 function isLocalDevUrl(urlStr: string | undefined): boolean {
@@ -32,9 +28,9 @@ function isLocalDevUrl(urlStr: string | undefined): boolean {
   try {
     const url = new URL(urlStr);
     return (
-      url.hostname === "localhost" ||
-      url.hostname === "127.0.0.1" ||
-      url.hostname === "local.appmeee.com"
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1' ||
+      url.hostname === 'local.appmeee.com'
     );
   } catch {
     return false;
@@ -43,18 +39,16 @@ function isLocalDevUrl(urlStr: string | undefined): boolean {
 
 function getSessionCookieConfig() {
   const isProductionHttps =
-    process.env.NEXTAUTH_URL?.startsWith("https://") &&
+    process.env.NEXTAUTH_URL?.startsWith('https://') &&
     !isLocalDevUrl(process.env.NEXTAUTH_URL);
-  const isSecure = process.env.NEXTAUTH_URL?.startsWith("https://") ?? false;
+  const isSecure = process.env.NEXTAUTH_URL?.startsWith('https://') ?? false;
 
   return {
-    name: isProductionHttps
-      ? "__Secure-authjs.session-token"
-      : "authjs.session-token",
+    name: isProductionHttps ? '__Secure-authjs.session-token' : 'authjs.session-token',
     options: {
       httpOnly: true,
-      sameSite: "lax" as const,
-      path: "/",
+      sameSite: 'lax' as const,
+      path: '/',
       secure: isSecure,
     },
   };
@@ -80,8 +74,8 @@ export async function POST(request: NextRequest) {
 
     if (!challenge) {
       return NextResponse.json(
-        { error: "Authentication challenge expired or not found" },
-        { status: 400 },
+        { error: 'Authentication challenge expired or not found' },
+        { status: 400 }
       );
     }
 
@@ -92,8 +86,8 @@ export async function POST(request: NextRequest) {
     // The response.id is base64url encoded
     if (!authResponse.id || !authResponse.rawId || !authResponse.response) {
       return NextResponse.json(
-        { error: "Invalid authentication response format" },
-        { status: 400 },
+        { error: 'Invalid authentication response format' },
+        { status: 400 }
       );
     }
 
@@ -110,8 +104,8 @@ export async function POST(request: NextRequest) {
 
     if (!authenticator) {
       return NextResponse.json(
-        { error: "Passkey not recognized" },
-        { status: 400 },
+        { error: 'Passkey not recognized' },
+        { status: 400 }
       );
     }
 
@@ -126,7 +120,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 400 });
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 400 }
+      );
     }
 
     // Verify the authentication response
@@ -138,13 +135,13 @@ export async function POST(request: NextRequest) {
         credentialID: Buffer.from(authenticator.credentialID),
         credentialPublicKey: Buffer.from(authenticator.credentialPublicKey),
         counter: authenticator.counter,
-      },
+      }
     );
 
     if (!verification.verified) {
       return NextResponse.json(
-        { error: "Passkey verification failed" },
-        { status: 400 },
+        { error: 'Passkey verification failed' },
+        { status: 400 }
       );
     }
 
@@ -189,10 +186,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("WebAuthn authentication verification error:", error);
+    console.error('WebAuthn authentication verification error:', error);
     return NextResponse.json(
-      { error: "Authentication verification failed" },
-      { status: 500 },
+      { error: 'Authentication verification failed' },
+      { status: 500 }
     );
   }
 }

@@ -1,19 +1,13 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 
 // Platform icon component
-function PlatformIcon({
-  platform,
-  className,
-}: {
-  platform: string;
-  className?: string;
-}) {
+function PlatformIcon({ platform, className }: { platform: string; className?: string }) {
   const iconMap: Record<string, React.ReactNode> = {
     gmail: (
       <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -47,19 +41,11 @@ function PlatformIcon({
     ),
   };
 
-  return (
-    iconMap[platform.toLowerCase()] || (
-      <svg
-        className={className}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M8 12h8M12 8v8" />
-      </svg>
-    )
+  return iconMap[platform.toLowerCase()] || (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12h8M12 8v8" />
+    </svg>
   );
 }
 
@@ -68,65 +54,32 @@ function Spinner({ className }: { className?: string }) {
   return (
     <motion.div
       animate={{ rotate: 360 }}
-      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-      className={cn(
-        "border-2 border-current/30 border-t-current rounded-full",
-        className,
-      )}
+      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+      className={cn('border-2 border-current/30 border-t-current rounded-full', className)}
     />
   );
 }
 
 // Action type icons
-function ActionIcon({
-  action,
-  className,
-}: {
-  action: string;
-  className?: string;
-}) {
+function ActionIcon({ action, className }: { action: string; className?: string }) {
   switch (action) {
-    case "reply":
+    case 'reply':
       return (
-        <svg
-          className={className}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="9 17 4 12 9 7" />
           <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
         </svg>
       );
-    case "forward":
+    case 'forward':
       return (
-        <svg
-          className={className}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="15 17 20 12 15 7" />
           <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
         </svg>
       );
-    case "share":
+    case 'share':
       return (
-        <svg
-          className={className}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="18" cy="5" r="3" />
           <circle cx="6" cy="12" r="3" />
           <circle cx="18" cy="19" r="3" />
@@ -134,17 +87,9 @@ function ActionIcon({
           <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
         </svg>
       );
-    case "summarize":
+    case 'summarize':
       return (
-        <svg
-          className={className}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="21" y1="10" x2="3" y2="10" />
           <line x1="21" y1="6" x2="3" y2="6" />
           <line x1="21" y1="14" x2="3" y2="14" />
@@ -153,15 +98,7 @@ function ActionIcon({
       );
     default:
       return (
-        <svg
-          className={className}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="10" />
           <polyline points="12 16 16 12 12 8" />
           <line x1="8" y1="12" x2="16" y2="12" />
@@ -173,15 +110,7 @@ function ActionIcon({
 // Send icon
 function SendIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="22" y1="2" x2="11" y2="13" />
       <polygon points="22 2 15 22 11 13 2 9 22 2" />
     </svg>
@@ -191,15 +120,7 @@ function SendIcon({ className }: { className?: string }) {
 // Close icon
 function CloseIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
@@ -209,15 +130,7 @@ function CloseIcon({ className }: { className?: string }) {
 // Sparkles icon for AI
 function SparklesIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
       <path d="M5 3v4" />
       <path d="M19 17v4" />
@@ -289,7 +202,7 @@ interface CrossPlatformComposeProps {
 }
 
 export function CrossPlatformCompose({
-  initialQuery = "",
+  initialQuery = '',
   onClose,
   onSend,
   className,
@@ -304,8 +217,8 @@ export function CrossPlatformCompose({
   // Editable compose fields
   const [to, setTo] = React.useState<string[]>([]);
   const [cc, setCc] = React.useState<string[]>([]);
-  const [subject, setSubject] = React.useState("");
-  const [body, setBody] = React.useState("");
+  const [subject, setSubject] = React.useState('');
+  const [body, setBody] = React.useState('');
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -319,8 +232,8 @@ export function CrossPlatformCompose({
     if (result?.composeData) {
       setTo(result.composeData.to || []);
       setCc(result.composeData.cc || []);
-      setSubject(result.composeData.subject || "");
-      setBody(result.composeData.body || "");
+      setSubject(result.composeData.subject || '');
+      setBody(result.composeData.body || '');
     }
   }, [result]);
 
@@ -333,21 +246,21 @@ export function CrossPlatformCompose({
     setResult(null);
 
     try {
-      const response = await fetch("/api/ai/context-bridge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const response = await fetch('/api/ai/context-bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: query.trim() }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to process request");
+        throw new Error(errorData.error || 'Failed to process request');
       }
 
       const data: BridgeResult = await response.json();
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred");
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }
@@ -370,45 +283,40 @@ export function CrossPlatformCompose({
         await onSend(composeData);
       } else {
         // Default: send via messages API
-        const response = await fetch("/api/messages/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(composeData),
         });
 
         if (!response.ok) {
-          throw new Error("Failed to send message");
+          throw new Error('Failed to send message');
         }
       }
 
       // Reset state
-      setQuery("");
+      setQuery('');
       setResult(null);
       onClose?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send");
+      setError(err instanceof Error ? err.message : 'Failed to send');
     } finally {
       setSending(false);
     }
   };
 
-  const handleActionClick = (action: BridgeResult["suggestedActions"][0]) => {
+  const handleActionClick = (action: BridgeResult['suggestedActions'][0]) => {
     if (action.metadata?.composeData) {
       const newComposeData = action.metadata.composeData as ComposeData;
       setTo(newComposeData.to || []);
       setCc(newComposeData.cc || []);
-      setSubject(newComposeData.subject || "");
-      setBody(newComposeData.body || "");
+      setSubject(newComposeData.subject || '');
+      setBody(newComposeData.body || '');
     }
   };
 
   return (
-    <div
-      className={cn(
-        "flex flex-col bg-background border border-border rounded-xl shadow-lg overflow-hidden",
-        className,
-      )}
-    >
+    <div className={cn('flex flex-col bg-background border border-border rounded-xl shadow-lg overflow-hidden', className)}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/50 bg-muted/30">
         <div className="flex items-center gap-2">
@@ -416,12 +324,8 @@ export function CrossPlatformCompose({
             <SparklesIcon className="w-4 h-4 text-brand-500" />
           </div>
           <div>
-            <h3 className="text-sm font-medium">
-              {t("compose.crossPlatform.title")}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t("compose.crossPlatform.subtitle")}
-            </p>
+            <h3 className="text-sm font-medium">{t('compose.crossPlatform.title')}</h3>
+            <p className="text-xs text-muted-foreground">{t('compose.crossPlatform.subtitle')}</p>
           </div>
         </div>
         {onClose && (
@@ -442,35 +346,27 @@ export function CrossPlatformCompose({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("compose.crossPlatform.placeholder")}
+            placeholder={t('compose.crossPlatform.placeholder')}
             className={cn(
-              "flex-1 px-4 py-2.5 rounded-lg",
-              "bg-muted/50 border border-border/50",
-              "text-sm placeholder:text-muted-foreground",
-              "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
-              "transition-all",
+              'flex-1 px-4 py-2.5 rounded-lg',
+              'bg-muted/50 border border-border/50',
+              'text-sm placeholder:text-muted-foreground',
+              'focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50',
+              'transition-all'
             )}
             disabled={loading}
           />
-          <Button
-            type="submit"
-            disabled={!query.trim() || loading}
-            className="px-4"
-          >
-            {loading ? (
-              <Spinner className="w-4 h-4" />
-            ) : (
-              t("compose.crossPlatform.go")
-            )}
+          <Button type="submit" disabled={!query.trim() || loading} className="px-4">
+            {loading ? <Spinner className="w-4 h-4" /> : t('compose.crossPlatform.go')}
           </Button>
         </div>
 
         {/* Example queries */}
         <div className="mt-2 flex flex-wrap gap-1.5">
           {[
-            t("compose.crossPlatform.examples.replyToJohn"),
-            t("compose.crossPlatform.examples.summarizeSlack"),
-            t("compose.crossPlatform.examples.forwardToSarah"),
+            t('compose.crossPlatform.examples.replyToJohn'),
+            t('compose.crossPlatform.examples.summarizeSlack'),
+            t('compose.crossPlatform.examples.forwardToSarah'),
           ].map((example) => (
             <button
               key={example}
@@ -496,7 +392,7 @@ export function CrossPlatformCompose({
               className="flex flex-col items-center justify-center py-12 text-muted-foreground"
             >
               <Spinner className="w-8 h-8 mb-3" />
-              <p className="text-sm">{t("compose.crossPlatform.analyzing")}</p>
+              <p className="text-sm">{t('compose.crossPlatform.analyzing')}</p>
             </motion.div>
           )}
 
@@ -509,9 +405,7 @@ export function CrossPlatformCompose({
               className="p-4"
             >
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive">
-                <p className="text-sm font-medium">
-                  {t("compose.crossPlatform.error")}
-                </p>
+                <p className="text-sm font-medium">{t('compose.crossPlatform.error')}</p>
                 <p className="text-sm mt-1">{error}</p>
               </div>
             </motion.div>
@@ -528,42 +422,22 @@ export function CrossPlatformCompose({
               {/* Intent Card */}
               <div className="p-3 rounded-lg bg-brand-500/5 border border-brand-500/20">
                 <div className="flex items-center gap-2 mb-2">
-                  <ActionIcon
-                    action={result.intent.actionType}
-                    className="w-4 h-4 text-brand-500"
-                  />
-                  <span className="text-sm font-medium capitalize">
-                    {result.intent.actionType}
-                  </span>
+                  <ActionIcon action={result.intent.actionType} className="w-4 h-4 text-brand-500" />
+                  <span className="text-sm font-medium capitalize">{result.intent.actionType}</span>
                   {result.intent.sourcePlatform && (
                     <>
-                      <span className="text-muted-foreground">
-                        {t("compose.crossPlatform.from")}
-                      </span>
+                      <span className="text-muted-foreground">{t('compose.crossPlatform.from')}</span>
                       <div className="flex items-center gap-1">
-                        <PlatformIcon
-                          platform={result.intent.sourcePlatform}
-                          className="w-4 h-4"
-                        />
-                        <span className="text-sm capitalize">
-                          {result.intent.sourcePlatform}
-                        </span>
+                        <PlatformIcon platform={result.intent.sourcePlatform} className="w-4 h-4" />
+                        <span className="text-sm capitalize">{result.intent.sourcePlatform}</span>
                       </div>
                     </>
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span>
-                    {t("compose.crossPlatform.confidence", {
-                      percentage: Math.round(result.confidence * 100),
-                    })}
-                  </span>
+                  <span>{t('compose.crossPlatform.confidence', { percentage: Math.round(result.confidence * 100) })}</span>
                   {result.intent.referencedPeople.length > 0 && (
-                    <span>
-                      {t("compose.crossPlatform.people", {
-                        names: result.intent.referencedPeople.join(", "),
-                      })}
-                    </span>
+                    <span>{t('compose.crossPlatform.people', { names: result.intent.referencedPeople.join(', ') })}</span>
                   )}
                 </div>
               </div>
@@ -572,9 +446,7 @@ export function CrossPlatformCompose({
               {result.warnings && result.warnings.length > 0 && (
                 <div className="p-3 rounded-lg bg-semantic-warning/10 border border-semantic-warning/20">
                   {result.warnings.map((warning, i) => (
-                    <p key={i} className="text-sm text-semantic-warning">
-                      {warning}
-                    </p>
+                    <p key={i} className="text-sm text-semantic-warning">{warning}</p>
                   ))}
                 </div>
               )}
@@ -582,12 +454,8 @@ export function CrossPlatformCompose({
               {/* Summary (for summarize action) */}
               {result.summary && (
                 <div className="p-4 rounded-lg bg-muted/50 border border-border/50">
-                  <h4 className="text-sm font-medium mb-2">
-                    {t("compose.crossPlatform.summary")}
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {result.summary}
-                  </p>
+                  <h4 className="text-sm font-medium mb-2">{t('compose.crossPlatform.summary')}</h4>
+                  <p className="text-sm text-muted-foreground">{result.summary}</p>
                 </div>
               )}
 
@@ -599,13 +467,9 @@ export function CrossPlatformCompose({
                       platform={result.sourceContent.message.platform}
                       className="w-4 h-4 text-muted-foreground"
                     />
-                    <span className="text-xs font-medium">
-                      {result.sourceContent.message.sender}
-                    </span>
+                    <span className="text-xs font-medium">{result.sourceContent.message.sender}</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(
-                        result.sourceContent.message.timestamp,
-                      ).toLocaleDateString()}
+                      {new Date(result.sourceContent.message.timestamp).toLocaleDateString()}
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground line-clamp-3">
@@ -618,53 +482,45 @@ export function CrossPlatformCompose({
               {result.composeData && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                    <span>{t("compose.crossPlatform.composeOn")}</span>
+                    <span>{t('compose.crossPlatform.composeOn')}</span>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted">
-                      <PlatformIcon
-                        platform={result.composeData.targetPlatform}
-                        className="w-3 h-3"
-                      />
-                      <span className="capitalize">
-                        {result.composeData.targetPlatform}
-                      </span>
+                      <PlatformIcon platform={result.composeData.targetPlatform} className="w-3 h-3" />
+                      <span className="capitalize">{result.composeData.targetPlatform}</span>
                     </div>
                   </div>
 
                   {/* To Field */}
                   <div>
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      {t("compose.crossPlatform.toLabel")}
+                      {t('compose.crossPlatform.toLabel')}
                     </label>
                     <input
                       type="text"
-                      value={to.join(", ")}
-                      onChange={(e) =>
-                        setTo(e.target.value.split(",").map((s) => s.trim()))
-                      }
+                      value={to.join(', ')}
+                      onChange={(e) => setTo(e.target.value.split(',').map(s => s.trim()))}
                       className={cn(
-                        "mt-1 w-full px-3 py-2 rounded-lg",
-                        "bg-muted/50 border border-border/50",
-                        "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                        'mt-1 w-full px-3 py-2 rounded-lg',
+                        'bg-muted/50 border border-border/50',
+                        'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
                       )}
                       placeholder="recipient@example.com"
                     />
                   </div>
 
                   {/* Subject Field (for email) */}
-                  {(result.composeData.targetPlatform === "gmail" ||
-                    result.composeData.targetPlatform === "outlook") && (
+                  {(result.composeData.targetPlatform === 'gmail' || result.composeData.targetPlatform === 'outlook') && (
                     <div>
                       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                        {t("compose.crossPlatform.subjectLabel")}
+                        {t('compose.crossPlatform.subjectLabel')}
                       </label>
                       <input
                         type="text"
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
                         className={cn(
-                          "mt-1 w-full px-3 py-2 rounded-lg",
-                          "bg-muted/50 border border-border/50",
-                          "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                          'mt-1 w-full px-3 py-2 rounded-lg',
+                          'bg-muted/50 border border-border/50',
+                          'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
                         )}
                       />
                     </div>
@@ -673,48 +529,41 @@ export function CrossPlatformCompose({
                   {/* Body Field */}
                   <div>
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      {t("compose.crossPlatform.messageLabel")}
+                      {t('compose.crossPlatform.messageLabel')}
                     </label>
                     <textarea
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
                       rows={5}
                       className={cn(
-                        "mt-1 w-full px-3 py-2 rounded-lg resize-none",
-                        "bg-muted/50 border border-border/50",
-                        "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                        'mt-1 w-full px-3 py-2 rounded-lg resize-none',
+                        'bg-muted/50 border border-border/50',
+                        'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30'
                       )}
                     />
                   </div>
 
                   {/* Attachments */}
-                  {result.composeData.attachments &&
-                    result.composeData.attachments.length > 0 && (
-                      <div>
-                        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          {t("compose.crossPlatform.attachmentsLabel")}
-                        </label>
-                        <div className="mt-1 flex flex-wrap gap-2">
-                          {result.composeData.attachments.map((att) => (
-                            <div
-                              key={att.id}
-                              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/50"
-                            >
-                              <svg
-                                className="w-4 h-4 text-muted-foreground"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                              >
-                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                              </svg>
-                              <span className="text-sm">{att.filename}</span>
-                            </div>
-                          ))}
-                        </div>
+                  {result.composeData.attachments && result.composeData.attachments.length > 0 && (
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        {t('compose.crossPlatform.attachmentsLabel')}
+                      </label>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {result.composeData.attachments.map((att) => (
+                          <div
+                            key={att.id}
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/50"
+                          >
+                            <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                            </svg>
+                            <span className="text-sm">{att.filename}</span>
+                          </div>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -722,7 +571,7 @@ export function CrossPlatformCompose({
               {result.suggestedActions.length > 0 && !result.composeData && (
                 <div>
                   <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                    {t("compose.crossPlatform.actionsLabel")}
+                    {t('compose.crossPlatform.actionsLabel')}
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {result.suggestedActions.map((action, i) => (
@@ -730,15 +579,12 @@ export function CrossPlatformCompose({
                         key={i}
                         onClick={() => handleActionClick(action)}
                         className={cn(
-                          "flex items-center gap-2 px-3 py-2 rounded-lg",
-                          "bg-muted/50 border border-border/50",
-                          "text-sm hover:bg-accent hover:border-accent transition-colors",
+                          'flex items-center gap-2 px-3 py-2 rounded-lg',
+                          'bg-muted/50 border border-border/50',
+                          'text-sm hover:bg-accent hover:border-accent transition-colors'
                         )}
                       >
-                        <ActionIcon
-                          action={action.actionType}
-                          className="w-4 h-4"
-                        />
+                        <ActionIcon action={action.actionType} className="w-4 h-4" />
                         {action.label}
                       </button>
                     ))}
@@ -755,14 +601,9 @@ export function CrossPlatformCompose({
         <div className="px-4 py-3 border-t border-border/50 bg-muted/30">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <PlatformIcon
-                platform={result.composeData.targetPlatform}
-                className="w-4 h-4"
-              />
+              <PlatformIcon platform={result.composeData.targetPlatform} className="w-4 h-4" />
               <span>
-                {t("compose.crossPlatform.sendingVia", {
-                  platform: result.composeData.targetPlatform,
-                })}
+                {t('compose.crossPlatform.sendingVia', { platform: result.composeData.targetPlatform })}
               </span>
             </div>
             <Button onClick={handleSend} disabled={sending || to.length === 0}>
@@ -771,7 +612,7 @@ export function CrossPlatformCompose({
               ) : (
                 <>
                   <SendIcon className="w-4 h-4 mr-2" />
-                  {t("compose.crossPlatform.send")}
+                  {t('compose.crossPlatform.send')}
                 </>
               )}
             </Button>
@@ -789,35 +630,31 @@ export function useContextBridge() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const executeBridge = React.useCallback(
-    async (query: string): Promise<BridgeResult | null> => {
-      setLoading(true);
-      setError(null);
+  const executeBridge = React.useCallback(async (query: string): Promise<BridgeResult | null> => {
+    setLoading(true);
+    setError(null);
 
-      try {
-        const response = await fetch("/api/ai/context-bridge", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query }),
-        });
+    try {
+      const response = await fetch('/api/ai/context-bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to process request");
-        }
-
-        return await response.json();
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "An error occurred";
-        setError(message);
-        return null;
-      } finally {
-        setLoading(false);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to process request');
       }
-    },
-    [],
-  );
+
+      return await response.json();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      setError(message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   return { executeBridge, loading, error };
 }

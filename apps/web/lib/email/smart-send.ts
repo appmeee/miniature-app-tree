@@ -6,7 +6,7 @@
  * Uses historical response data to determine when recipients are most likely to engage.
  */
 
-import { prisma } from "@/lib/db/prisma";
+import { prisma } from '@/lib/db/prisma';
 
 interface EngagementWindow {
   dayOfWeek: number; // 0 = Sunday, 6 = Saturday
@@ -19,7 +19,7 @@ interface EngagementWindow {
 
 interface SmartSendSuggestion {
   suggestedTime: Date;
-  confidence: "high" | "medium" | "low";
+  confidence: 'high' | 'medium' | 'low';
   reason: string;
   alternativeTimes: Date[];
   engagementScore: number;
@@ -37,102 +37,18 @@ interface RecipientEngagement {
 
 // Default engagement patterns when no historical data exists
 const DEFAULT_BUSINESS_HOURS: EngagementWindow[] = [
-  {
-    dayOfWeek: 1,
-    hour: 9,
-    score: 85,
-    openRate: 0.42,
-    replyRate: 0.18,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 1,
-    hour: 10,
-    score: 90,
-    openRate: 0.45,
-    replyRate: 0.2,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 1,
-    hour: 14,
-    score: 75,
-    openRate: 0.38,
-    replyRate: 0.15,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 2,
-    hour: 9,
-    score: 88,
-    openRate: 0.44,
-    replyRate: 0.19,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 2,
-    hour: 10,
-    score: 92,
-    openRate: 0.47,
-    replyRate: 0.21,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 2,
-    hour: 14,
-    score: 78,
-    openRate: 0.4,
-    replyRate: 0.16,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 3,
-    hour: 9,
-    score: 86,
-    openRate: 0.43,
-    replyRate: 0.18,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 3,
-    hour: 10,
-    score: 89,
-    openRate: 0.45,
-    replyRate: 0.19,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 4,
-    hour: 9,
-    score: 84,
-    openRate: 0.42,
-    replyRate: 0.17,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 4,
-    hour: 10,
-    score: 87,
-    openRate: 0.44,
-    replyRate: 0.18,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 5,
-    hour: 9,
-    score: 70,
-    openRate: 0.35,
-    replyRate: 0.12,
-    sampleSize: 0,
-  },
-  {
-    dayOfWeek: 5,
-    hour: 10,
-    score: 72,
-    openRate: 0.36,
-    replyRate: 0.13,
-    sampleSize: 0,
-  },
+  { dayOfWeek: 1, hour: 9, score: 85, openRate: 0.42, replyRate: 0.18, sampleSize: 0 },
+  { dayOfWeek: 1, hour: 10, score: 90, openRate: 0.45, replyRate: 0.20, sampleSize: 0 },
+  { dayOfWeek: 1, hour: 14, score: 75, openRate: 0.38, replyRate: 0.15, sampleSize: 0 },
+  { dayOfWeek: 2, hour: 9, score: 88, openRate: 0.44, replyRate: 0.19, sampleSize: 0 },
+  { dayOfWeek: 2, hour: 10, score: 92, openRate: 0.47, replyRate: 0.21, sampleSize: 0 },
+  { dayOfWeek: 2, hour: 14, score: 78, openRate: 0.40, replyRate: 0.16, sampleSize: 0 },
+  { dayOfWeek: 3, hour: 9, score: 86, openRate: 0.43, replyRate: 0.18, sampleSize: 0 },
+  { dayOfWeek: 3, hour: 10, score: 89, openRate: 0.45, replyRate: 0.19, sampleSize: 0 },
+  { dayOfWeek: 4, hour: 9, score: 84, openRate: 0.42, replyRate: 0.17, sampleSize: 0 },
+  { dayOfWeek: 4, hour: 10, score: 87, openRate: 0.44, replyRate: 0.18, sampleSize: 0 },
+  { dayOfWeek: 5, hour: 9, score: 70, openRate: 0.35, replyRate: 0.12, sampleSize: 0 },
+  { dayOfWeek: 5, hour: 10, score: 72, openRate: 0.36, replyRate: 0.13, sampleSize: 0 },
 ];
 
 /**
@@ -140,7 +56,7 @@ const DEFAULT_BUSINESS_HOURS: EngagementWindow[] = [
  */
 export async function analyzeRecipientEngagement(
   userId: string,
-  recipientEmail: string,
+  recipientEmail: string
 ): Promise<RecipientEngagement | null> {
   // Get messages sent to this recipient with tracking data
   const messages = await prisma.message.findMany({
@@ -148,10 +64,10 @@ export async function analyzeRecipientEngagement(
       conversation: {
         userId,
       },
-      direction: "OUTBOUND",
+      direction: 'OUTBOUND',
       // Check if recipient is in metadata
       metadata: {
-        path: ["to"],
+        path: ['to'],
         array_contains: recipientEmail,
       },
     },
@@ -163,7 +79,7 @@ export async function analyzeRecipientEngagement(
         },
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { createdAt: 'desc' },
     take: 100, // Last 100 emails to this recipient
   });
 
@@ -199,8 +115,7 @@ export async function analyzeRecipientEngagement(
 
       // Calculate response time if there was a reply
       const firstOpen = new Date(tracking.opens[0].openedAt);
-      const responseTime =
-        (firstOpen.getTime() - sentDate.getTime()) / (1000 * 60 * 60);
+      const responseTime = (firstOpen.getTime() - sentDate.getTime()) / (1000 * 60 * 60);
       if (responseTime > 0 && responseTime < 72) {
         totalResponseTime += responseTime;
         responseCount++;
@@ -211,13 +126,13 @@ export async function analyzeRecipientEngagement(
   // Find best hours and days
   const bestHours = Object.entries(hourCounts)
     .filter(([_, data]) => data.total >= 3)
-    .sort((a, b) => b[1].opens / b[1].total - a[1].opens / a[1].total)
+    .sort((a, b) => (b[1].opens / b[1].total) - (a[1].opens / a[1].total))
     .slice(0, 3)
     .map(([hour]) => parseInt(hour));
 
   const bestDays = Object.entries(dayCounts)
     .filter(([_, data]) => data.total >= 3)
-    .sort((a, b) => b[1].opens / b[1].total - a[1].opens / a[1].total)
+    .sort((a, b) => (b[1].opens / b[1].total) - (a[1].opens / a[1].total))
     .slice(0, 3)
     .map(([day]) => parseInt(day));
 
@@ -225,8 +140,7 @@ export async function analyzeRecipientEngagement(
     email: recipientEmail,
     bestHours: bestHours.length > 0 ? bestHours : [9, 10, 14],
     bestDays: bestDays.length > 0 ? bestDays : [1, 2, 3],
-    avgResponseTime:
-      responseCount > 0 ? totalResponseTime / responseCount : undefined,
+    avgResponseTime: responseCount > 0 ? totalResponseTime / responseCount : undefined,
     openRate: messages.length > 0 ? totalOpens / messages.length : 0,
     replyRate: messages.length > 0 ? totalReplies / messages.length : 0,
   };
@@ -240,16 +154,15 @@ export async function getSmartSendSuggestions(
   recipients: string[],
   options?: {
     preferredTimezone?: string;
-    urgency?: "normal" | "urgent" | "low";
+    urgency?: 'normal' | 'urgent' | 'low';
     avoidWeekends?: boolean;
-  },
+  }
 ): Promise<SmartSendSuggestion> {
-  const { urgency = "normal", avoidWeekends = true } = options || {};
+  const { urgency = 'normal', avoidWeekends = true } = options || {};
 
   // Analyze engagement for each recipient
   const engagementData: RecipientEngagement[] = [];
-  for (const email of recipients.slice(0, 5)) {
-    // Limit to first 5 recipients
+  for (const email of recipients.slice(0, 5)) { // Limit to first 5 recipients
     const engagement = await analyzeRecipientEngagement(userId, email);
     if (engagement) {
       engagementData.push(engagement);
@@ -257,11 +170,11 @@ export async function getSmartSendSuggestions(
   }
 
   // If urgent, suggest sending immediately
-  if (urgency === "urgent") {
+  if (urgency === 'urgent') {
     return {
       suggestedTime: new Date(),
-      confidence: "high",
-      reason: "Urgent email - sending immediately",
+      confidence: 'high',
+      reason: 'Urgent email - sending immediately',
       alternativeTimes: [],
       engagementScore: 100,
     };
@@ -289,11 +202,7 @@ export async function getSmartSendSuggestions(
   // Find the next occurrence of the best window
   const now = new Date();
   const bestWindow = windows[0];
-  const suggestedTime = getNextOccurrence(
-    bestWindow.dayOfWeek,
-    bestWindow.hour,
-    now,
-  );
+  const suggestedTime = getNextOccurrence(bestWindow.dayOfWeek, bestWindow.hour, now);
 
   // Calculate alternatives
   const alternativeTimes = windows
@@ -302,12 +211,11 @@ export async function getSmartSendSuggestions(
     .filter((t) => t.getTime() !== suggestedTime.getTime());
 
   // Determine confidence level
-  const confidence =
-    engagementData.length >= 3
-      ? "high"
-      : engagementData.length >= 1
-        ? "medium"
-        : "low";
+  const confidence = engagementData.length >= 3
+    ? 'high'
+    : engagementData.length >= 1
+    ? 'medium'
+    : 'low';
 
   // Generate reason
   const reason = generateReason(engagementData, bestWindow, confidence);
@@ -325,7 +233,7 @@ export async function getSmartSendSuggestions(
  * Calculate personalized engagement windows from recipient data
  */
 function calculatePersonalizedWindows(
-  engagementData: RecipientEngagement[],
+  engagementData: RecipientEngagement[]
 ): EngagementWindow[] {
   const windows: EngagementWindow[] = [];
 
@@ -350,22 +258,16 @@ function calculatePersonalizedWindows(
   }
 
   // Create windows for best combinations
-  const avgOpenRate =
-    engagementData.reduce((sum, d) => sum + d.openRate, 0) /
-    engagementData.length;
-  const avgReplyRate =
-    engagementData.reduce((sum, d) => sum + d.replyRate, 0) /
-    engagementData.length;
+  const avgOpenRate = engagementData.reduce((sum, d) => sum + d.openRate, 0) / engagementData.length;
+  const avgReplyRate = engagementData.reduce((sum, d) => sum + d.replyRate, 0) / engagementData.length;
 
   for (const [hourStr, hourScoreArr] of Object.entries(hourScores)) {
     const hour = parseInt(hourStr);
-    const avgHourScore =
-      hourScoreArr.reduce((a, b) => a + b, 0) / hourScoreArr.length;
+    const avgHourScore = hourScoreArr.reduce((a, b) => a + b, 0) / hourScoreArr.length;
 
     for (const [dayStr, dayScoreArr] of Object.entries(dayScores)) {
       const day = parseInt(dayStr);
-      const avgDayScore =
-        dayScoreArr.reduce((a, b) => a + b, 0) / dayScoreArr.length;
+      const avgDayScore = dayScoreArr.reduce((a, b) => a + b, 0) / dayScoreArr.length;
 
       windows.push({
         dayOfWeek: day,
@@ -406,30 +308,20 @@ function getNextOccurrence(dayOfWeek: number, hour: number, from: Date): Date {
 function generateReason(
   engagementData: RecipientEngagement[],
   window: EngagementWindow,
-  confidence: "high" | "medium" | "low",
+  confidence: 'high' | 'medium' | 'low'
 ): string {
-  const dayNames = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ];
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dayName = dayNames[window.dayOfWeek];
   const timeStr = `${window.hour}:00`;
 
-  if (confidence === "high" && engagementData.length > 0) {
+  if (confidence === 'high' && engagementData.length > 0) {
     const avgOpenRate = Math.round(
-      (engagementData.reduce((sum, d) => sum + d.openRate, 0) /
-        engagementData.length) *
-        100,
+      (engagementData.reduce((sum, d) => sum + d.openRate, 0) / engagementData.length) * 100
     );
     return `Based on ${engagementData.length} recipient(s) engagement history: ${avgOpenRate}% open rate on ${dayName}s around ${timeStr}`;
   }
 
-  if (confidence === "medium") {
+  if (confidence === 'medium') {
     return `Recipients typically engage on ${dayName}s around ${timeStr}`;
   }
 
@@ -451,13 +343,13 @@ export function getQuickSendSuggestion(): SmartSendSuggestion {
   // If it's a weekend, suggest Monday 9am
   if (currentDay === 0 || currentDay === 6) {
     suggestedTime = getNextOccurrence(1, 9, now);
-    reason = "Scheduled for Monday morning when recipients are most active";
+    reason = 'Scheduled for Monday morning when recipients are most active';
   }
   // If before 9am, suggest 9am today
   else if (currentHour < 9) {
     suggestedTime = new Date(now);
     suggestedTime.setHours(9, 0, 0, 0);
-    reason = "Morning is typically best for email engagement";
+    reason = 'Morning is typically best for email engagement';
   }
   // If after 6pm, suggest tomorrow 9am
   else if (currentHour >= 18) {
@@ -465,23 +357,23 @@ export function getQuickSendSuggestion(): SmartSendSuggestion {
     if (suggestedTime.getDay() === 0 || suggestedTime.getDay() === 6) {
       suggestedTime = getNextOccurrence(1, 9, now);
     }
-    reason = "Scheduled for tomorrow morning for better engagement";
+    reason = 'Scheduled for tomorrow morning for better engagement';
   }
   // If during lunch, suggest 2pm
   else if (currentHour >= 12 && currentHour < 14) {
     suggestedTime = new Date(now);
     suggestedTime.setHours(14, 0, 0, 0);
-    reason = "Afternoon send avoids the lunch lull";
+    reason = 'Afternoon send avoids the lunch lull';
   }
   // Otherwise, send now is fine
   else {
     suggestedTime = now;
-    reason = "Good time to send - recipients are likely active";
+    reason = 'Good time to send - recipients are likely active';
   }
 
   return {
     suggestedTime,
-    confidence: "low",
+    confidence: 'low',
     reason,
     alternativeTimes: [],
     engagementScore: 70,

@@ -4,9 +4,9 @@
  * POST - Manually run auto-archive rules
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { runAutoArchiveRules } from "@/lib/email/auto-archive";
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
+import { runAutoArchiveRules } from '@/lib/email/auto-archive';
 
 /**
  * POST /api/settings/auto-archive/run
@@ -15,12 +15,12 @@ import { runAutoArchiveRules } from "@/lib/email/auto-archive";
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
     const body = await request.json().catch(() => ({}));
-    const schedule = body.schedule || "realtime";
+    const schedule = body.schedule || 'realtime';
 
     const result = await runAutoArchiveRules(session.user.id, schedule);
 
@@ -30,7 +30,10 @@ export async function POST(request: Request) {
       message: `Processed ${result.archived + result.deleted + result.markedRead} messages`,
     });
   } catch (error) {
-    console.error("Failed to run auto-archive rules:", error);
-    return NextResponse.json({ error: "Failed to run rules" }, { status: 500 });
+    console.error('Failed to run auto-archive rules:', error);
+    return NextResponse.json(
+      { error: 'Failed to run rules' },
+      { status: 500 }
+    );
   }
 }

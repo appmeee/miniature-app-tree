@@ -9,18 +9,18 @@
  */
 
 export type PlatformType =
-  | "GMAIL"
-  | "SLACK"
-  | "DISCORD"
-  | "IMESSAGE"
-  | "MATRIX"
-  | "WHATSAPP"
-  | "email"
-  | "slack"
-  | "discord"
-  | "imessage"
-  | "matrix"
-  | "whatsapp";
+  | 'GMAIL'
+  | 'SLACK'
+  | 'DISCORD'
+  | 'IMESSAGE'
+  | 'MATRIX'
+  | 'WHATSAPP'
+  | 'email'
+  | 'slack'
+  | 'discord'
+  | 'imessage'
+  | 'matrix'
+  | 'whatsapp';
 
 export interface QuoteOptions {
   /**
@@ -76,10 +76,7 @@ function normalizePlatform(platform: PlatformType): string {
 /**
  * Truncate text to a maximum length, adding ellipsis if needed
  */
-function truncateText(
-  text: string,
-  maxLength: number,
-): { text: string; wasTruncated: boolean } {
+function truncateText(text: string, maxLength: number): { text: string; wasTruncated: boolean } {
   if (text.length <= maxLength) {
     return { text, wasTruncated: false };
   }
@@ -88,19 +85,19 @@ function truncateText(
   let breakPoint = maxLength;
 
   // Try to break at sentence end
-  const sentenceEnd = text.lastIndexOf(".", maxLength);
+  const sentenceEnd = text.lastIndexOf('.', maxLength);
   if (sentenceEnd > maxLength * 0.5) {
     breakPoint = sentenceEnd + 1;
   } else {
     // Try to break at word boundary
-    const wordEnd = text.lastIndexOf(" ", maxLength);
+    const wordEnd = text.lastIndexOf(' ', maxLength);
     if (wordEnd > maxLength * 0.5) {
       breakPoint = wordEnd;
     }
   }
 
   return {
-    text: text.substring(0, breakPoint).trim() + "...",
+    text: text.substring(0, breakPoint).trim() + '...',
     wasTruncated: true,
   };
 }
@@ -116,39 +113,31 @@ function formatAttribution(author?: string, timestamp?: Date | string): string {
   }
 
   if (timestamp) {
-    const date =
-      typeof timestamp === "string" ? new Date(timestamp) : timestamp;
-    const formattedDate = date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year:
-        date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+    const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+    const formattedDate = date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
     });
-    const formattedTime = date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
+    const formattedTime = date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
     });
     parts.push(`${formattedDate} at ${formattedTime}`);
   }
 
   if (parts.length === 0) {
-    return "";
+    return '';
   }
 
-  return parts.join(" wrote on ");
+  return parts.join(' wrote on ');
 }
 
 /**
  * Format quote for Email (HTML blockquote)
  */
 export function formatEmailQuote(options: QuoteOptions): FormattedQuote {
-  const {
-    text,
-    author,
-    timestamp,
-    includeAttribution = true,
-    maxLength,
-  } = options;
+  const { text, author, timestamp, includeAttribution = true, maxLength } = options;
 
   let quotedText = text;
   let wasTruncated = false;
@@ -161,19 +150,17 @@ export function formatEmailQuote(options: QuoteOptions): FormattedQuote {
 
   // Escape HTML entities
   const escapedText = quotedText
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
-    .replace(/\n/g, "<br/>");
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\n/g, '<br/>');
 
-  const attribution = includeAttribution
-    ? formatAttribution(author, timestamp)
-    : "";
+  const attribution = includeAttribution ? formatAttribution(author, timestamp) : '';
   const attributionHtml = attribution
     ? `<div style="color: #666; font-size: 12px; margin-bottom: 4px;">${attribution}:</div>`
-    : "";
+    : '';
 
   const html = `
 <blockquote style="margin: 0 0 16px 0; padding: 8px 12px; border-left: 3px solid #ccc; color: #666; background-color: #f9f9f9;">
@@ -184,11 +171,11 @@ export function formatEmailQuote(options: QuoteOptions): FormattedQuote {
 `.trim();
 
   // Plain text version with indentation
-  const attributionPlain = attribution ? `${attribution}:\n` : "";
+  const attributionPlain = attribution ? `${attribution}:\n` : '';
   const indentedText = quotedText
-    .split("\n")
+    .split('\n')
     .map((line) => `> ${line}`)
-    .join("\n");
+    .join('\n');
   const plainText = `${attributionPlain}${indentedText}\n\n`;
 
   return {
@@ -203,13 +190,7 @@ export function formatEmailQuote(options: QuoteOptions): FormattedQuote {
  * Format quote for Markdown-based platforms (Slack, Discord)
  */
 export function formatMarkdownQuote(options: QuoteOptions): FormattedQuote {
-  const {
-    text,
-    author,
-    timestamp,
-    includeAttribution = true,
-    maxLength,
-  } = options;
+  const { text, author, timestamp, includeAttribution = true, maxLength } = options;
 
   let quotedText = text;
   let wasTruncated = false;
@@ -220,16 +201,14 @@ export function formatMarkdownQuote(options: QuoteOptions): FormattedQuote {
     wasTruncated = result.wasTruncated;
   }
 
-  const attribution = includeAttribution
-    ? formatAttribution(author, timestamp)
-    : "";
-  const attributionLine = attribution ? `*${attribution}:*\n` : "";
+  const attribution = includeAttribution ? formatAttribution(author, timestamp) : '';
+  const attributionLine = attribution ? `*${attribution}:*\n` : '';
 
   // Format each line with > prefix
   const quotedLines = quotedText
-    .split("\n")
+    .split('\n')
     .map((line) => `> ${line}`)
-    .join("\n");
+    .join('\n');
 
   const quote = `${attributionLine}${quotedLines}\n\n`;
 
@@ -244,13 +223,7 @@ export function formatMarkdownQuote(options: QuoteOptions): FormattedQuote {
  * Format quote for plain text / iMessage / SMS
  */
 export function formatPlainTextQuote(options: QuoteOptions): FormattedQuote {
-  const {
-    text,
-    author,
-    timestamp,
-    includeAttribution = true,
-    maxLength,
-  } = options;
+  const { text, author, timestamp, includeAttribution = true, maxLength } = options;
 
   let quotedText = text;
   let wasTruncated = false;
@@ -261,10 +234,8 @@ export function formatPlainTextQuote(options: QuoteOptions): FormattedQuote {
     wasTruncated = result.wasTruncated;
   }
 
-  const attribution = includeAttribution
-    ? formatAttribution(author, timestamp)
-    : "";
-  const attributionLine = attribution ? `${attribution} said:\n` : "";
+  const attribution = includeAttribution ? formatAttribution(author, timestamp) : '';
+  const attributionLine = attribution ? `${attribution} said:\n` : '';
 
   // Wrap in quotation marks
   const quote = `${attributionLine}"${quotedText}"\n\n`;
@@ -291,7 +262,7 @@ export function formatWhatsAppQuote(options: QuoteOptions): FormattedQuote {
     wasTruncated = result.wasTruncated;
   }
 
-  const attribution = includeAttribution && author ? `*${author}:*\n` : "";
+  const attribution = includeAttribution && author ? `*${author}:*\n` : '';
 
   // WhatsApp uses italic for quotes in informal contexts
   const quote = `${attribution}_"${quotedText}"_\n\n`;
@@ -315,28 +286,25 @@ export function formatMatrixQuote(options: QuoteOptions): FormattedQuote {
  * Format quote for any platform
  * Automatically selects the appropriate formatter based on platform type
  */
-export function formatQuote(
-  platform: PlatformType,
-  options: QuoteOptions,
-): FormattedQuote {
+export function formatQuote(platform: PlatformType, options: QuoteOptions): FormattedQuote {
   const normalizedPlatform = normalizePlatform(platform);
 
   switch (normalizedPlatform) {
-    case "gmail":
-    case "email":
+    case 'gmail':
+    case 'email':
       return formatEmailQuote(options);
 
-    case "slack":
-    case "discord":
+    case 'slack':
+    case 'discord':
       return formatMarkdownQuote(options);
 
-    case "matrix":
+    case 'matrix':
       return formatMatrixQuote(options);
 
-    case "whatsapp":
+    case 'whatsapp':
       return formatWhatsAppQuote(options);
 
-    case "imessage":
+    case 'imessage':
     default:
       return formatPlainTextQuote(options);
   }
@@ -347,7 +315,7 @@ export function formatQuote(
  */
 export function generateReplySubject(originalSubject?: string): string {
   if (!originalSubject) {
-    return "Re: ";
+    return 'Re: ';
   }
 
   // Check if already a reply
@@ -362,11 +330,13 @@ export function generateReplySubject(originalSubject?: string): string {
  * Extract a preview of the quoted text (for display)
  */
 export function getQuotePreview(text: string, maxLength = 100): string {
-  const cleaned = text.replace(/\s+/g, " ").trim();
+  const cleaned = text
+    .replace(/\s+/g, ' ')
+    .trim();
 
   if (cleaned.length <= maxLength) {
     return cleaned;
   }
 
-  return cleaned.substring(0, maxLength).trim() + "...";
+  return cleaned.substring(0, maxLength).trim() + '...';
 }

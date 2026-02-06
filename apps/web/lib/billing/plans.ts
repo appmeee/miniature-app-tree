@@ -5,7 +5,7 @@
  * These limits control AI API usage, sync frequency, and features.
  */
 
-export type PlanId = "free" | "pro" | "business" | "enterprise";
+export type PlanId = 'free' | 'pro' | 'business' | 'enterprise';
 
 export interface PlanLimits {
   // Legacy unified AI limits (deprecated - use category-specific limits below)
@@ -28,20 +28,20 @@ export interface PlanLimits {
   // Users can connect multiple accounts per platform based on their plan
   // -1 means unlimited
   accountsPerIntegration: {
-    discord: number; // Discord accounts (bot connections)
-    slack: number; // Slack workspaces
-    gmail: number; // Gmail accounts
-    outlook: number; // Outlook/Microsoft accounts
-    teams: number; // Microsoft Teams accounts
+    discord: number;      // Discord accounts (bot connections)
+    slack: number;        // Slack workspaces
+    gmail: number;        // Gmail accounts
+    outlook: number;      // Outlook/Microsoft accounts
+    teams: number;        // Microsoft Teams accounts
     googlemessages: number; // Google Messages accounts (via Matrix bridge)
-    googlevoice: number; // Google Voice accounts (via Matrix bridge)
-    linkedin: number; // LinkedIn accounts (via Matrix bridge)
-    whatsapp: number; // WhatsApp accounts (via Matrix bridge)
-    imessage: number; // iMessage accounts (requires macOS)
-    signal: number; // Signal accounts (via Matrix bridge)
-    matrix: number; // Matrix accounts
+    googlevoice: number;  // Google Voice accounts (via Matrix bridge)
+    linkedin: number;     // LinkedIn accounts (via Matrix bridge)
+    whatsapp: number;     // WhatsApp accounts (via Matrix bridge)
+    imessage: number;     // iMessage accounts (requires macOS)
+    signal: number;       // Signal accounts (via Matrix bridge)
+    matrix: number;       // Matrix accounts
     googlecalendar: number; // Google Calendar accounts
-    calcom: number; // Cal.com accounts
+    calcom: number;       // Cal.com accounts
   };
 
   // Discord-specific limits
@@ -70,15 +70,15 @@ export interface PlanLimits {
 
   // Desktop Premium Features
   desktop: {
-    customThemes: boolean; // Access to premium themes (Nord, Solarized, etc.)
-    customAccentColor: boolean; // Pick custom accent color
-    focusMode: boolean; // Distraction-free mode
-    messageScheduling: boolean; // Schedule messages for later
-    messageTemplates: number; // Number of saved templates (-1 = unlimited)
-    quickCompose: boolean; // Global hotkey to compose
-    multiWindow: boolean; // Multiple chat windows
-    prioritySync: boolean; // Faster sync polling
-    enhancedNotifications: boolean; // Quick-reply from notification
+    customThemes: boolean;           // Access to premium themes (Nord, Solarized, etc.)
+    customAccentColor: boolean;      // Pick custom accent color
+    focusMode: boolean;              // Distraction-free mode
+    messageScheduling: boolean;      // Schedule messages for later
+    messageTemplates: number;        // Number of saved templates (-1 = unlimited)
+    quickCompose: boolean;           // Global hotkey to compose
+    multiWindow: boolean;            // Multiple chat windows
+    prioritySync: boolean;           // Faster sync polling
+    enhancedNotifications: boolean;  // Quick-reply from notification
   };
 }
 
@@ -100,9 +100,9 @@ export interface Plan {
  */
 export const PLANS: Record<PlanId, Plan> = {
   free: {
-    id: "free",
-    name: "Free",
-    description: "For personal use and trying out AppMeee",
+    id: 'free',
+    name: 'Free',
+    description: 'For personal use and trying out AppMeee',
     priceMonthly: 0,
     priceYearly: 0,
     limits: {
@@ -128,16 +128,16 @@ export const PLANS: Record<PlanId, Plan> = {
         slack: 1,
         gmail: 1,
         outlook: 1,
-        teams: 0, // Teams is Pro+ only
-        googlemessages: 0, // Pro+ only (Matrix bridge)
-        googlevoice: 0, // Pro+ only (Matrix bridge)
-        linkedin: 0, // Pro+ only (Matrix bridge)
+        teams: 0,           // Teams is Pro+ only
+        googlemessages: 0,  // Pro+ only (Matrix bridge)
+        googlevoice: 0,     // Pro+ only (Matrix bridge)
+        linkedin: 0,        // Pro+ only (Matrix bridge)
         whatsapp: 1,
         imessage: 1,
         signal: 1,
         matrix: 1,
-        googlecalendar: 1, // Google Calendar basic
-        calcom: 1, // Cal.com (open source)
+        googlecalendar: 1,  // Google Calendar basic
+        calcom: 1,          // Cal.com (open source)
       },
 
       // Limited Discord sync
@@ -178,18 +178,18 @@ export const PLANS: Record<PlanId, Plan> = {
       },
     },
     features: [
-      "3 platform connections",
-      "1 account per platform",
-      "Basic unified inbox",
-      "Message prioritization",
-      "30-day message history",
+      '3 platform connections',
+      '1 account per platform',
+      'Basic unified inbox',
+      'Message prioritization',
+      '30-day message history',
     ],
   },
 
   pro: {
-    id: "pro",
-    name: "Pro",
-    description: "For professionals who need smart automation",
+    id: 'pro',
+    name: 'Pro',
+    description: 'For professionals who need smart automation',
     priceMonthly: 20,
     priceYearly: 200, // ~$16.67/mo (17% annual discount to attract users)
     limits: {
@@ -248,35 +248,35 @@ export const PLANS: Record<PlanId, Plan> = {
 
       // Desktop - Pro features
       desktop: {
-        customThemes: true, // Premium themes unlocked
-        customAccentColor: true, // Custom accent color
-        focusMode: true, // Focus mode
-        messageScheduling: true, // Schedule messages
-        messageTemplates: 20, // 20 templates
-        quickCompose: true, // Global hotkey
-        multiWindow: false, // Business+ only
-        prioritySync: true, // Faster polling
-        enhancedNotifications: true, // Quick-reply
+        customThemes: true,            // Premium themes unlocked
+        customAccentColor: true,       // Custom accent color
+        focusMode: true,               // Focus mode
+        messageScheduling: true,       // Schedule messages
+        messageTemplates: 20,          // 20 templates
+        quickCompose: true,            // Global hotkey
+        multiWindow: false,            // Business+ only
+        prioritySync: true,            // Faster polling
+        enhancedNotifications: true,   // Quick-reply
       },
     },
     features: [
-      "Up to 15 total connections",
-      "3 accounts per platform",
-      "AI-powered smart replies",
-      "Conversation summaries",
-      "Auto-reply for important messages",
-      "90-day message history",
-      "Custom rules & filters",
-      "Desktop themes & personalization",
+      'Up to 15 total connections',
+      '3 accounts per platform',
+      'AI-powered smart replies',
+      'Conversation summaries',
+      'Auto-reply for important messages',
+      '90-day message history',
+      'Custom rules & filters',
+      'Desktop themes & personalization',
     ],
     highlighted: true,
-    badge: "Most Popular",
+    badge: 'Most Popular',
   },
 
   business: {
-    id: "business",
-    name: "Business",
-    description: "Per-user pricing for growing teams",
+    id: 'business',
+    name: 'Business',
+    description: 'Per-user pricing for growing teams',
     priceMonthly: 45,
     priceYearly: 399, // ~$33/mo per user
     limits: {
@@ -339,29 +339,29 @@ export const PLANS: Record<PlanId, Plan> = {
         customAccentColor: true,
         focusMode: true,
         messageScheduling: true,
-        messageTemplates: 100, // 100 templates
+        messageTemplates: 100,         // 100 templates
         quickCompose: true,
-        multiWindow: true, // Multiple chat windows
+        multiWindow: true,             // Multiple chat windows
         prioritySync: true,
         enhancedNotifications: true,
       },
     },
     features: [
-      "Up to 50 total connections",
-      "10 accounts per platform",
-      "Webhook integrations (n8n, Zapier)",
-      "Full API access",
-      "1-year message history",
-      "Up to 5 team members",
-      "Priority support",
-      "Multi-window desktop mode",
+      'Up to 50 total connections',
+      '10 accounts per platform',
+      'Webhook integrations (n8n, Zapier)',
+      'Full API access',
+      '1-year message history',
+      'Up to 5 team members',
+      'Priority support',
+      'Multi-window desktop mode',
     ],
   },
 
   enterprise: {
-    id: "enterprise",
-    name: "Enterprise",
-    description: "Custom solutions for organizations",
+    id: 'enterprise',
+    name: 'Enterprise',
+    description: 'Custom solutions for organizations',
     priceMonthly: -1, // Contact Us pricing
     priceYearly: -1, // Contact Us pricing
     limits: {
@@ -424,7 +424,7 @@ export const PLANS: Record<PlanId, Plan> = {
         customAccentColor: true,
         focusMode: true,
         messageScheduling: true,
-        messageTemplates: -1, // Unlimited templates
+        messageTemplates: -1,          // Unlimited templates
         quickCompose: true,
         multiWindow: true,
         prioritySync: true,
@@ -432,16 +432,16 @@ export const PLANS: Record<PlanId, Plan> = {
       },
     },
     features: [
-      "Unlimited connections",
-      "Unlimited accounts per platform",
-      "Unlimited team members",
-      "Full message history",
-      "Dedicated support",
-      "Custom SLAs",
-      "SSO/SAML support",
-      "On-premise option",
-      "All desktop premium features",
-      "Dedicated feature prioritization",
+      'Unlimited connections',
+      'Unlimited accounts per platform',
+      'Unlimited team members',
+      'Full message history',
+      'Dedicated support',
+      'Custom SLAs',
+      'SSO/SAML support',
+      'On-premise option',
+      'All desktop premium features',
+      'Dedicated feature prioritization',
     ],
   },
 };
@@ -470,22 +470,16 @@ export function isUnlimited(limit: number): boolean {
 /**
  * Format price for display
  */
-export function formatPrice(
-  price: number,
-  period: "monthly" | "yearly" = "monthly",
-): string {
-  if (price === -1) return "Contact Us";
-  if (price === 0) return "Free";
-  return `$${price}/${period === "monthly" ? "mo" : "yr"}`;
+export function formatPrice(price: number, period: 'monthly' | 'yearly' = 'monthly'): string {
+  if (price === -1) return 'Contact Us';
+  if (price === 0) return 'Free';
+  return `$${price}/${period === 'monthly' ? 'mo' : 'yr'}`;
 }
 
 /**
  * Calculate savings for yearly plan
  */
-export function calculateYearlySavings(plan: Plan): {
-  savings: number;
-  percentage: number;
-} {
+export function calculateYearlySavings(plan: Plan): { savings: number; percentage: number } {
   // No savings calculation for Contact Us or Free plans
   if (plan.priceMonthly <= 0 || plan.priceYearly <= 0) {
     return { savings: 0, percentage: 0 };
@@ -499,7 +493,7 @@ export function calculateYearlySavings(plan: Plan): {
 /**
  * Get desktop premium features for a plan
  */
-export function getDesktopFeatures(planId: PlanId): PlanLimits["desktop"] {
+export function getDesktopFeatures(planId: PlanId): PlanLimits['desktop'] {
   const plan = getPlan(planId);
   return plan.limits.desktop;
 }
@@ -509,7 +503,7 @@ export function getDesktopFeatures(planId: PlanId): PlanLimits["desktop"] {
  */
 export function hasDesktopFeature(
   planId: PlanId,
-  feature: keyof PlanLimits["desktop"],
+  feature: keyof PlanLimits['desktop']
 ): boolean | number {
   const desktop = getDesktopFeatures(planId);
   return desktop[feature];

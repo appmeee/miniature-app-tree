@@ -13,17 +13,17 @@
  * }
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { getUsageStats, getTodayUsageSummary } from "@/lib/billing/usage";
-import { getUserLimits } from "@/lib/billing/subscription";
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
+import { getUsageStats, getTodayUsageSummary } from '@/lib/billing/usage';
+import { getUserLimits } from '@/lib/billing/subscription';
 
 export async function GET(request: Request) {
   try {
     // Auth check
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -31,8 +31,8 @@ export async function GET(request: Request) {
     // Parse query parameters
     const { searchParams } = new URL(request.url);
     const days = Math.min(
-      Math.max(parseInt(searchParams.get("days") || "30", 10), 1),
-      90, // Max 90 days
+      Math.max(parseInt(searchParams.get('days') || '30', 10), 1),
+      90 // Max 90 days
     );
 
     // Get current limits and usage in parallel
@@ -75,10 +75,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    console.error("[API] Error fetching usage stats:", error);
+    console.error('[API] Error fetching usage stats:', error);
     return NextResponse.json(
-      { error: "Failed to fetch usage statistics" },
-      { status: 500 },
+      { error: 'Failed to fetch usage statistics' },
+      { status: 500 }
     );
   }
 }

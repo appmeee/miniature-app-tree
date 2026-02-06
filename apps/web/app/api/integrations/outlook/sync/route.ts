@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { OutlookSyncService } from "@/lib/integrations/outlook";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { OutlookSyncService } from '@/lib/integrations/outlook';
 
 export async function POST() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const outlookSync = new OutlookSyncService(session.user.id);
@@ -22,10 +22,10 @@ export async function POST() {
       errors: result.errors,
     });
   } catch (error) {
-    console.error("Outlook sync error:", error);
+    console.error('Outlook sync error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Sync failed" },
-      { status: 500 },
+      { error: error instanceof Error ? error.message : 'Sync failed' },
+      { status: 500 }
     );
   }
 }

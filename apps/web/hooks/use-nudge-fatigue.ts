@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import type { NudgeVariant } from "@/lib/autocomplete";
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import type { NudgeVariant } from '@/lib/autocomplete';
 
 // =============================================================================
 // TYPES
@@ -36,10 +36,10 @@ export const DEFAULT_NUDGE_FATIGUE_CONFIG: NudgeFatigueConfig = {
   maxNudgesPerHour: 5,
   dismissalThresholdToDisable: 3,
   userDisableableTypes: [
-    "missing_element",
-    "confirm_assumption",
-    "tone_drift",
-    "slot_needed",
+    'missing_element',
+    'confirm_assumption',
+    'tone_drift',
+    'slot_needed',
   ],
 };
 
@@ -47,22 +47,22 @@ export const DEFAULT_NUDGE_FATIGUE_CONFIG: NudgeFatigueConfig = {
  * Reason for nudge dismissal.
  */
 export type NudgeDismissalReason =
-  | "user_dismissed"
-  | "user_clicked_away"
-  | "timeout"
-  | "replaced_by_new_nudge"
-  | "navigation"
-  | "other";
+  | 'user_dismissed'
+  | 'user_clicked_away'
+  | 'timeout'
+  | 'replaced_by_new_nudge'
+  | 'navigation'
+  | 'other';
 
 /**
  * Action taken on a nudge.
  */
 export type NudgeActionType =
-  | "accepted"
-  | "applied_suggestion"
-  | "provided_input"
-  | "show_options"
-  | "corrected";
+  | 'accepted'
+  | 'applied_suggestion'
+  | 'provided_input'
+  | 'show_options'
+  | 'corrected';
 
 /**
  * Record of a nudge display event.
@@ -133,8 +133,8 @@ export interface NudgeStats {
 /**
  * localStorage key for persisted data.
  */
-const STORAGE_KEY = "nudge-fatigue-settings";
-const SESSION_KEY = "nudge-fatigue-session";
+const STORAGE_KEY = 'nudge-fatigue-settings';
+const SESSION_KEY = 'nudge-fatigue-session';
 
 /**
  * Partial record of nudge variant to number (counts).
@@ -193,7 +193,7 @@ function createDefaultPersistedSettings(): PersistedSettings {
  * Load persisted settings from localStorage.
  */
 function loadPersistedSettings(): PersistedSettings {
-  if (typeof window === "undefined") {
+  if (typeof window === 'undefined') {
     return createDefaultPersistedSettings();
   }
 
@@ -218,7 +218,7 @@ function loadPersistedSettings(): PersistedSettings {
  * Save persisted settings to localStorage.
  */
 function savePersistedSettings(settings: PersistedSettings): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return;
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -231,7 +231,7 @@ function savePersistedSettings(settings: PersistedSettings): void {
  * Load session data from sessionStorage.
  */
 function loadSessionData(): SessionData | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null;
 
   try {
     const stored = sessionStorage.getItem(SESSION_KEY);
@@ -249,7 +249,7 @@ function loadSessionData(): SessionData | null {
  * Save session data to sessionStorage.
  */
 function saveSessionData(data: SessionData): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return;
 
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
@@ -295,14 +295,14 @@ export interface UseNudgeFatigueReturn {
   trackNudgeDismissed: (
     threadId: string,
     nudgeType: NudgeVariant,
-    reason: NudgeDismissalReason,
+    reason: NudgeDismissalReason
   ) => void;
 
   /** Track that a nudge was actioned */
   trackNudgeActioned: (
     threadId: string,
     nudgeType: NudgeVariant,
-    action: NudgeActionType,
+    action: NudgeActionType
   ) => void;
 
   /** Manually disable a nudge type */
@@ -325,24 +325,24 @@ export interface UseNudgeFatigueReturn {
 }
 
 export function useNudgeFatigue(
-  options: UseNudgeFatigueOptions = {},
+  options: UseNudgeFatigueOptions = {}
 ): UseNudgeFatigueReturn {
   const config: NudgeFatigueConfig = useMemo(
     () => ({
       ...DEFAULT_NUDGE_FATIGUE_CONFIG,
       ...options.config,
     }),
-    [options.config],
+    [options.config]
   );
 
   // Persisted settings (survives sessions)
   const [persistedSettings, setPersistedSettings] = useState<PersistedSettings>(
-    loadPersistedSettings,
+    loadPersistedSettings
   );
 
   // Session data (resets on new session)
   const [sessionData, setSessionData] = useState<SessionData>(
-    initializeSessionData,
+    initializeSessionData
   );
 
   // Track last nudge per thread for cooldown
@@ -402,7 +402,7 @@ export function useNudgeFatigue(
       // Check per-hour cap
       const oneHourAgo = now - 60 * 60 * 1000;
       const nudgesLastHour = sessionData.displayRecords.filter(
-        (r) => r.timestamp > oneHourAgo,
+        (r) => r.timestamp > oneHourAgo
       ).length;
       if (nudgesLastHour >= config.maxNudgesPerHour) {
         return false;
@@ -417,7 +417,7 @@ export function useNudgeFatigue(
       persistedSettings.autoDisabledTypes,
       persistedSettings.userDisabledTypes,
       sessionData.displayRecords,
-    ],
+    ]
   );
 
   /**
@@ -440,7 +440,7 @@ export function useNudgeFatigue(
         displayRecords: [...prev.displayRecords, record],
       }));
     },
-    [],
+    []
   );
 
   /**
@@ -450,7 +450,7 @@ export function useNudgeFatigue(
     (
       threadId: string,
       nudgeType: NudgeVariant,
-      reason: NudgeDismissalReason,
+      reason: NudgeDismissalReason
     ): void => {
       const record: NudgeDismissalRecord = {
         threadId,
@@ -466,7 +466,7 @@ export function useNudgeFatigue(
       }));
 
       // Only count user-initiated dismissals toward auto-disable threshold
-      if (reason === "user_dismissed" || reason === "user_clicked_away") {
+      if (reason === 'user_dismissed' || reason === 'user_clicked_away') {
         setPersistedSettings((prev) => {
           const currentCount =
             (prev.cumulativeDismissalCounts[nudgeType] ?? 0) + 1;
@@ -495,7 +495,7 @@ export function useNudgeFatigue(
         });
       }
     },
-    [config.dismissalThresholdToDisable],
+    [config.dismissalThresholdToDisable]
   );
 
   /**
@@ -505,7 +505,7 @@ export function useNudgeFatigue(
     (
       threadId: string,
       nudgeType: NudgeVariant,
-      action: NudgeActionType,
+      action: NudgeActionType
     ): void => {
       const record: NudgeActionRecord = {
         threadId,
@@ -534,14 +534,14 @@ export function useNudgeFatigue(
             },
             // Also re-enable if it was auto-disabled
             autoDisabledTypes: prev.autoDisabledTypes.filter(
-              (t) => t !== nudgeType,
+              (t) => t !== nudgeType
             ),
           };
         }
         return prev;
       });
     },
-    [],
+    []
   );
 
   /**
@@ -563,7 +563,7 @@ export function useNudgeFatigue(
         };
       });
     },
-    [config.userDisableableTypes],
+    [config.userDisableableTypes]
   );
 
   /**
@@ -592,7 +592,7 @@ export function useNudgeFatigue(
         persistedSettings.autoDisabledTypes.includes(nudgeType)
       );
     },
-    [persistedSettings.autoDisabledTypes, persistedSettings.userDisabledTypes],
+    [persistedSettings.autoDisabledTypes, persistedSettings.userDisabledTypes]
   );
 
   // ==========================================================================
@@ -603,13 +603,8 @@ export function useNudgeFatigue(
    * All nudge types for iteration.
    */
   const allNudgeTypes: NudgeVariant[] = useMemo(
-    () => [
-      "missing_element",
-      "confirm_assumption",
-      "tone_drift",
-      "slot_needed",
-    ],
-    [],
+    () => ['missing_element', 'confirm_assumption', 'tone_drift', 'slot_needed'],
+    []
   );
 
   /**
@@ -691,7 +686,7 @@ export function useNudgeFatigue(
     return {
       totalShownThisSession: sessionData.displayRecords.length,
       totalShownLastHour: sessionData.displayRecords.filter(
-        (r) => r.timestamp > oneHourAgo,
+        (r) => r.timestamp > oneHourAgo
       ).length,
       byType: preComputedStatsByType,
       disabledTypes: [...persistedSettings.userDisabledTypes],
@@ -724,7 +719,7 @@ export function useNudgeFatigue(
     setSessionData(newSession);
     lastNudgeByThread.current.clear();
 
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       sessionStorage.removeItem(SESSION_KEY);
       saveSessionData(newSession);
     }
@@ -738,7 +733,7 @@ export function useNudgeFatigue(
 
     setPersistedSettings(defaultSettings);
 
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
     }
 

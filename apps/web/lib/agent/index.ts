@@ -5,11 +5,7 @@
  */
 
 // Core
-export {
-  orchestrator,
-  createOrchestrator,
-  AgentOrchestrator,
-} from "./core/orchestrator";
+export { orchestrator, createOrchestrator, AgentOrchestrator } from './core/orchestrator';
 export type {
   AgentEvent,
   AgentContext,
@@ -26,27 +22,27 @@ export type {
   CrossPlatformContext,
   CrossPlatformConversation,
   RelationshipSignals,
-} from "./core/types";
+} from './core/types';
 
 // Context
-export { contextManager, ContextManager } from "./context/manager";
-export { buildCrossPlatformContext } from "./context/cross-platform";
+export { contextManager, ContextManager } from './context/manager';
+export { buildCrossPlatformContext } from './context/cross-platform';
 export type {
   BuildCrossPlatformContextInput,
   BuildCrossPlatformContextOptions,
-} from "./context/cross-platform";
+} from './context/cross-platform';
 
 // Decision
-export { decisionEngine, DecisionEngine } from "./decision/engine";
+export { decisionEngine, DecisionEngine } from './decision/engine';
 export {
   evaluateModeRules,
   evaluateContactRules,
   evaluatePlatformRules,
   getConfidenceThresholds,
-} from "./decision/rules";
+} from './decision/rules';
 
 // Actions
-export { actionExecutor, ActionExecutor } from "./action/executor";
+export { actionExecutor, ActionExecutor } from './action/executor';
 export {
   queueForApproval,
   approveAction,
@@ -55,19 +51,19 @@ export {
   expirePendingActions,
   batchApprove,
   batchReject,
-} from "./action/confirmation";
+} from './action/confirmation';
 
 // Capabilities
-export { capabilityRegistry } from "./capabilities/registry";
-export { respondCapability, RespondCapability } from "./capabilities/respond";
+export { capabilityRegistry } from './capabilities/registry';
+export { respondCapability, RespondCapability } from './capabilities/respond';
 export {
   extractCommitments,
   extractCommitmentsFromMessages,
   mergeCommitments,
   hasCommitments,
   formatCommitmentsSummary,
-} from "./capabilities/commitment-tracker";
-export type { CommitmentExtraction } from "./capabilities/commitment-tracker";
+} from './capabilities/commitment-tracker';
+export type { CommitmentExtraction } from './capabilities/commitment-tracker';
 
 // Safety
 export {
@@ -79,5 +75,5 @@ export {
   OperatingHoursValidator,
   ContentValidator,
   ContactRuleValidator,
-} from "./safety/guard";
-export type { SafetyCheckResult } from "./safety/guard";
+} from './safety/guard';
+export type { SafetyCheckResult } from './safety/guard';

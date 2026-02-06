@@ -1,11 +1,6 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  scryptSync,
-} from "crypto";
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
 
-const ALGORITHM = "aes-256-gcm";
+const ALGORITHM = 'aes-256-gcm';
 const SALT_LENGTH = 32;
 const KEY_LENGTH = 32;
 const IV_LENGTH = 16;
@@ -21,14 +16,8 @@ function deriveKey(password: string, salt: Buffer): Buffer {
 /**
  * Encrypt data with AES-256-GCM
  */
-export async function encryptData(
-  data: string,
-  password?: string,
-): Promise<string> {
-  const pass =
-    password ||
-    process.env.REGISTRATION_ENCRYPTION_KEY ||
-    "default-encryption-key";
+export async function encryptData(data: string, password?: string): Promise<string> {
+  const pass = password || process.env.REGISTRATION_ENCRYPTION_KEY || 'default-encryption-key';
 
   const salt = randomBytes(SALT_LENGTH);
   const key = deriveKey(pass, salt);
@@ -37,8 +26,8 @@ export async function encryptData(
   const cipher = createCipheriv(ALGORITHM, key, iv);
 
   const encrypted = Buffer.concat([
-    cipher.update(data, "utf8"),
-    cipher.final(),
+    cipher.update(data, 'utf8'),
+    cipher.final()
   ]);
 
   const tag = cipher.getAuthTag();
@@ -46,30 +35,21 @@ export async function encryptData(
   // Combine salt, iv, tag, and encrypted data
   const combined = Buffer.concat([salt, iv, tag, encrypted]);
 
-  return combined.toString("base64");
+  return combined.toString('base64');
 }
 
 /**
  * Decrypt data with AES-256-GCM
  */
-export async function decryptData(
-  encryptedData: string,
-  password?: string,
-): Promise<string> {
-  const pass =
-    password ||
-    process.env.REGISTRATION_ENCRYPTION_KEY ||
-    "default-encryption-key";
+export async function decryptData(encryptedData: string, password?: string): Promise<string> {
+  const pass = password || process.env.REGISTRATION_ENCRYPTION_KEY || 'default-encryption-key';
 
-  const combined = Buffer.from(encryptedData, "base64");
+  const combined = Buffer.from(encryptedData, 'base64');
 
   // Extract components
   const salt = combined.slice(0, SALT_LENGTH);
   const iv = combined.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
-  const tag = combined.slice(
-    SALT_LENGTH + IV_LENGTH,
-    SALT_LENGTH + IV_LENGTH + TAG_LENGTH,
-  );
+  const tag = combined.slice(SALT_LENGTH + IV_LENGTH, SALT_LENGTH + IV_LENGTH + TAG_LENGTH);
   const encrypted = combined.slice(SALT_LENGTH + IV_LENGTH + TAG_LENGTH);
 
   const key = deriveKey(pass, salt);
@@ -78,15 +58,15 @@ export async function decryptData(
 
   const decrypted = Buffer.concat([
     decipher.update(encrypted),
-    decipher.final(),
+    decipher.final()
   ]);
 
-  return decrypted.toString("utf8");
+  return decrypted.toString('utf8');
 }
 
 /**
  * Generate a secure random token
  */
 export function generateSecureToken(length: number = 32): string {
-  return randomBytes(length).toString("hex");
+  return randomBytes(length).toString('hex');
 }

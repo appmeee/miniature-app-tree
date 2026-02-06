@@ -7,7 +7,7 @@ declare global {
         sendMessage: (
           extensionId: string,
           message: { type: string; nonce?: string },
-          callback: (response: ChromeExtensionResponse) => void,
+          callback: (response: ChromeExtensionResponse) => void
         ) => void;
         lastError?: { message: string };
       };

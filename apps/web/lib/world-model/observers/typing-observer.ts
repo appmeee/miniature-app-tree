@@ -8,12 +8,8 @@
  * @module world-model/observers/typing-observer
  */
 
-import { eventLog } from "../event-log";
-import type {
-  PartialComposition,
-  CompositionContext,
-  Timestamp,
-} from "../types";
+import { eventLog } from '../event-log';
+import type { PartialComposition, CompositionContext, Timestamp } from '../types';
 
 // =============================================================================
 // TYPES
@@ -35,7 +31,7 @@ export interface TypingObserverConfig {
  * Internal tracking state for an active composition
  */
 interface ActiveComposition {
-  channel: CompositionContext["channel"];
+  channel: CompositionContext['channel'];
   threadId: string | null;
   text: string;
   cursorPosition: number;
@@ -48,7 +44,7 @@ interface ActiveComposition {
 /**
  * Reason why a composition ended
  */
-type CompositionEndReason = "sent" | "cancelled" | "blur";
+type CompositionEndReason = 'sent' | 'cancelled' | 'blur';
 
 // =============================================================================
 // CONSTANTS
@@ -90,8 +86,7 @@ export class TypingObserver {
   private debounceMs: number;
   private minChangeThreshold: number;
   private compositions: Map<string, ActiveComposition> = new Map();
-  private debounceTimers: Map<string, ReturnType<typeof setTimeout>> =
-    new Map();
+  private debounceTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private pendingEvents: Map<string, PartialComposition> = new Map();
   private cleanupTimer: ReturnType<typeof setInterval> | null = null;
   private disposed = false;
@@ -99,8 +94,7 @@ export class TypingObserver {
   constructor(config: TypingObserverConfig) {
     this.userId = config.userId;
     this.debounceMs = config.debounceMs ?? DEFAULT_DEBOUNCE_MS;
-    this.minChangeThreshold =
-      config.minChangeThreshold ?? DEFAULT_MIN_CHANGE_THRESHOLD;
+    this.minChangeThreshold = config.minChangeThreshold ?? DEFAULT_MIN_CHANGE_THRESHOLD;
 
     // Start cleanup timer if userId is set
     if (this.userId) {
@@ -112,7 +106,7 @@ export class TypingObserver {
    * Generate a unique key for a composition based on channel and thread
    */
   private getCompositionKey(channel: string, threadId: string | null): string {
-    return `${channel}:${threadId ?? "new"}`;
+    return `${channel}:${threadId ?? 'new'}`;
   }
 
   /**
@@ -162,10 +156,7 @@ export class TypingObserver {
   /**
    * Calculate the number of changed characters between two strings
    */
-  private calculateChangeDelta(
-    previousText: string,
-    currentText: string,
-  ): number {
+  private calculateChangeDelta(previousText: string, currentText: string): number {
     // Simple heuristic: absolute difference in length + Levenshtein-like estimate
     const lengthDiff = Math.abs(currentText.length - previousText.length);
 
@@ -190,9 +181,9 @@ export class TypingObserver {
    * Emit a USER_TYPING event to the event log
    */
   private async emitTypingEvent(
-    channel: CompositionContext["channel"],
+    channel: CompositionContext['channel'],
     threadId: string | null,
-    composition: PartialComposition,
+    composition: PartialComposition
   ): Promise<void> {
     if (this.disposed || !this.userId) {
       return;
@@ -202,18 +193,15 @@ export class TypingObserver {
       await eventLog.appendObservation(
         this.userId,
         {
-          type: "USER_TYPING",
+          type: 'USER_TYPING',
           payload: composition,
           timestamp: Date.now(),
         },
-        threadId ?? undefined,
+        threadId ?? undefined
       );
     } catch (error) {
       // Log error but don't throw - typing events are non-critical
-      console.error(
-        "[TypingObserver] Failed to emit USER_TYPING event:",
-        error,
-      );
+      console.error('[TypingObserver] Failed to emit USER_TYPING event:', error);
     }
   }
 
@@ -228,11 +216,11 @@ export class TypingObserver {
    * @param selectionRange - Optional selected text range
    */
   onTyping(
-    channel: CompositionContext["channel"],
+    channel: CompositionContext['channel'],
     threadId: string | null,
     text: string,
     cursorPosition: number,
-    selectionRange?: { start: number; end: number },
+    selectionRange?: { start: number; end: number }
   ): void {
     if (this.disposed) {
       return;
@@ -252,7 +240,7 @@ export class TypingObserver {
         selectionRange,
         startedAt: now,
         lastEventAt: now,
-        previousText: "",
+        previousText: '',
       };
       this.compositions.set(key, composition);
     }
@@ -308,9 +296,9 @@ export class TypingObserver {
    * @param initialText - Optional initial text content
    */
   onCompositionStart(
-    channel: CompositionContext["channel"],
+    channel: CompositionContext['channel'],
     threadId: string | null,
-    initialText?: string,
+    initialText?: string
   ): void {
     if (this.disposed) {
       return;
@@ -318,7 +306,7 @@ export class TypingObserver {
 
     const key = this.getCompositionKey(channel, threadId);
     const now = Date.now();
-    const text = initialText ?? "";
+    const text = initialText ?? '';
 
     // Create or reset composition
     this.compositions.set(key, {
@@ -329,7 +317,7 @@ export class TypingObserver {
       selectionRange: undefined,
       startedAt: now,
       lastEventAt: now,
-      previousText: "",
+      previousText: '',
     });
   }
 
@@ -342,10 +330,10 @@ export class TypingObserver {
    * @param reason - Why the composition ended
    */
   onCompositionEnd(
-    channel: CompositionContext["channel"],
+    channel: CompositionContext['channel'],
     threadId: string | null,
     finalText: string,
-    reason: CompositionEndReason,
+    reason: CompositionEndReason
   ): void {
     if (this.disposed) {
       return;
@@ -362,7 +350,7 @@ export class TypingObserver {
     }
 
     // If sent, emit final state
-    if (reason === "sent") {
+    if (reason === 'sent') {
       const composition = this.compositions.get(key);
       if (composition && finalText !== composition.previousText) {
         const partialComposition: PartialComposition = {
@@ -389,8 +377,8 @@ export class TypingObserver {
    * @returns The current partial composition state, or null if not composing
    */
   getCurrentComposition(
-    channel: CompositionContext["channel"],
-    threadId: string | null,
+    channel: CompositionContext['channel'],
+    threadId: string | null
   ): PartialComposition | null {
     const key = this.getCompositionKey(channel, threadId);
     const composition = this.compositions.get(key);
@@ -420,11 +408,7 @@ export class TypingObserver {
       if (composition) {
         composition.previousText = composition.text;
         promises.push(
-          this.emitTypingEvent(
-            composition.channel,
-            composition.threadId,
-            pending,
-          ),
+          this.emitTypingEvent(composition.channel, composition.threadId, pending)
         );
       }
     }
@@ -495,7 +479,7 @@ export class TypingObserver {
  * ```
  */
 export const typingObserver = new TypingObserver({
-  userId: "",
+  userId: '',
   debounceMs: DEFAULT_DEBOUNCE_MS,
   minChangeThreshold: DEFAULT_MIN_CHANGE_THRESHOLD,
 });

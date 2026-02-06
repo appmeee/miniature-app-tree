@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
   CuteChevronRightIcon,
   CuteChevronDownIcon,
@@ -13,15 +13,15 @@ import {
   CuteHashIcon,
   CuteUsersIcon,
   CutePlusIcon,
-} from "@/components/icons/cute-icons";
-import { SlackIcon } from "@/components/icons/channel-icons";
+} from '@/components/icons/cute-icons';
+import { SlackIcon } from '@/components/icons/channel-icons';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { useMatrixBridges, useMatrixCore } from "@/components/providers/matrix";
-import type { SlackWorkspaceInfo } from "@/components/providers/matrix/types";
+} from '@/components/ui/tooltip';
+import { useMatrixBridges, useMatrixCore } from '@/components/providers/matrix';
+import type { SlackWorkspaceInfo } from '@/components/providers/matrix/types';
 
 interface SlackWorkspace {
   id: string;
@@ -46,7 +46,7 @@ interface SlackSidebarSectionProps {
 }
 
 export interface SlackFilter {
-  type: "all" | "dms" | "workspace" | "channel";
+  type: 'all' | 'dms' | 'workspace' | 'channel';
   workspaceId?: string;
   workspaceName?: string;
   channelId?: string;
@@ -69,12 +69,8 @@ export function SlackSidebarSection({
   const [workspaces, setWorkspaces] = useState<SlackWorkspace[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
-  const [expandedWorkspaces, setExpandedWorkspaces] = useState<Set<string>>(
-    new Set(),
-  );
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(),
-  );
+  const [expandedWorkspaces, setExpandedWorkspaces] = useState<Set<string>>(new Set());
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
 
   const { getSlackWorkspaces, bridgeStatuses } = useMatrixBridges();
   const { rooms } = useMatrixCore();
@@ -86,76 +82,66 @@ export function SlackSidebarSection({
 
     setLoading(true);
     try {
-      console.log(
-        "[Slack Sidebar] Getting workspaces from Matrix room state...",
-      );
+      console.log('[Slack Sidebar] Getting workspaces from Matrix room state...');
 
       const matrixWorkspaces = getSlackWorkspaces();
-      console.log("[Slack Sidebar] Matrix workspaces:", matrixWorkspaces);
+      console.log('[Slack Sidebar] Matrix workspaces:', matrixWorkspaces);
 
-      const fetchedWorkspaces: SlackWorkspace[] = matrixWorkspaces.map(
-        (w: SlackWorkspaceInfo) => ({
-          id: w.workspaceId || w.workspaceName,
-          name: w.workspaceName,
-          icon: w.icon || null,
-          channelCount: w.channels.length,
-          dmCount: w.directMessages.length,
-          channels: w.channels.map((c) => ({
-            roomId: c.roomId,
-            channelName: c.channelName,
-            channelId: c.channelId,
-          })),
-          directMessages: w.directMessages.map((c) => ({
-            roomId: c.roomId,
-            channelName: c.channelName,
-            channelId: c.channelId,
-          })),
-        }),
-      );
+      const fetchedWorkspaces: SlackWorkspace[] = matrixWorkspaces.map((w: SlackWorkspaceInfo) => ({
+        id: w.workspaceId || w.workspaceName,
+        name: w.workspaceName,
+        icon: w.icon || null,
+        channelCount: w.channels.length,
+        dmCount: w.directMessages.length,
+        channels: w.channels.map(c => ({
+          roomId: c.roomId,
+          channelName: c.channelName,
+          channelId: c.channelId,
+        })),
+        directMessages: w.directMessages.map(c => ({
+          roomId: c.roomId,
+          channelName: c.channelName,
+          channelId: c.channelId,
+        })),
+      }));
 
-      console.log("[Slack Sidebar] Parsed workspaces:", fetchedWorkspaces);
+      console.log('[Slack Sidebar] Parsed workspaces:', fetchedWorkspaces);
       setWorkspaces(fetchedWorkspaces);
       setHasFetched(true);
     } catch (err) {
-      console.error("[Slack Sidebar] Failed to get workspaces:", err);
+      console.error('[Slack Sidebar] Failed to get workspaces:', err);
     } finally {
       setLoading(false);
     }
   }, [isConnected, getSlackWorkspaces]);
 
   // Toggle workspace expansion
-  const toggleWorkspaceExpanded = useCallback(
-    (workspaceId: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      setExpandedWorkspaces((prev) => {
-        const next = new Set(prev);
-        if (next.has(workspaceId)) {
-          next.delete(workspaceId);
-        } else {
-          next.add(workspaceId);
-        }
-        return next;
-      });
-    },
-    [],
-  );
+  const toggleWorkspaceExpanded = useCallback((workspaceId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedWorkspaces(prev => {
+      const next = new Set(prev);
+      if (next.has(workspaceId)) {
+        next.delete(workspaceId);
+      } else {
+        next.add(workspaceId);
+      }
+      return next;
+    });
+  }, []);
 
   // Toggle section expansion (channels/DMs within workspace)
-  const toggleSectionExpanded = useCallback(
-    (sectionId: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      setExpandedSections((prev) => {
-        const next = new Set(prev);
-        if (next.has(sectionId)) {
-          next.delete(sectionId);
-        } else {
-          next.add(sectionId);
-        }
-        return next;
-      });
-    },
-    [],
-  );
+  const toggleSectionExpanded = useCallback((sectionId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(sectionId)) {
+        next.delete(sectionId);
+      } else {
+        next.add(sectionId);
+      }
+      return next;
+    });
+  }, []);
 
   // Fetch workspaces when expanded and connected
   useEffect(() => {
@@ -176,7 +162,7 @@ export function SlackSidebarSection({
     if (expanded && isConnected && hasFetched && rooms.length > 0) {
       // Debounce room changes - only re-fetch after rooms stabilize
       const timeout = setTimeout(() => {
-        console.log("[Slack Sidebar] Rooms changed, re-fetching workspaces...");
+        console.log('[Slack Sidebar] Rooms changed, re-fetching workspaces...');
         setHasFetched(false);
       }, 1000);
       return () => clearTimeout(timeout);
@@ -196,7 +182,7 @@ export function SlackSidebarSection({
     if (!selectedFilter) return false;
     if (filter.type !== selectedFilter.type) return false;
     if (filter.workspaceId !== selectedFilter.workspaceId) return false;
-    if (filter.type === "channel") {
+    if (filter.type === 'channel') {
       if (filter.matrixRoomId !== selectedFilter.matrixRoomId) return false;
     }
     return true;
@@ -208,17 +194,17 @@ export function SlackSidebarSection({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            variant={isSelected ? "secondary" : "ghost"}
+            variant={isSelected ? 'secondary' : 'ghost'}
             className={cn(
-              "justify-center px-0 h-10 w-10 mx-auto mb-1 relative",
-              isSelected && "bg-accent/50",
+              'justify-center px-0 h-10 w-10 mx-auto mb-1 relative',
+              isSelected && 'bg-accent/50'
             )}
             onClick={() => {
               if (matrixLoading) return; // Don't allow action while loading
               if (!isConnected) {
                 onConnect();
               } else {
-                onSelect({ type: "all" });
+                onSelect({ type: 'all' });
               }
             }}
           >
@@ -230,7 +216,7 @@ export function SlackSidebarSection({
             </div>
             {unreadCount > 0 && (
               <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-purple-500 text-white tabular-nums">
-                {unreadCount > 99 ? "99+" : unreadCount}
+                {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </Button>
@@ -238,11 +224,7 @@ export function SlackSidebarSection({
         <TooltipContent side="right">
           <p>Slack{unreadCount > 0 && ` (${unreadCount})`}</p>
           <p className="text-xs text-muted-foreground">
-            {isConnected
-              ? "Connected"
-              : matrixLoading
-                ? "Connecting to messaging server..."
-                : "Click to connect"}
+            {isConnected ? 'Connected' : matrixLoading ? 'Connecting to messaging server...' : 'Click to connect'}
           </p>
         </TooltipContent>
       </Tooltip>
@@ -253,10 +235,10 @@ export function SlackSidebarSection({
     <div className="h-full flex flex-col overflow-hidden">
       {/* Main Slack row */}
       <Button
-        variant={isSelected && !expanded ? "secondary" : "ghost"}
+        variant={isSelected && !expanded ? 'secondary' : 'ghost'}
         className={cn(
-          "w-full justify-start group relative",
-          isSelected && !expanded && "bg-accent/50",
+          'w-full justify-start group relative',
+          isSelected && !expanded && 'bg-accent/50'
         )}
         onClick={toggleExpanded}
       >
@@ -282,15 +264,8 @@ export function SlackSidebarSection({
             )}
           </>
         ) : matrixLoading ? (
-          <Badge
-            variant="outline"
-            className="text-xs text-muted-foreground"
-            aria-label="Connecting to messaging server"
-          >
-            <CuteLoaderIcon
-              className="h-3 w-3 mr-1 animate-spin"
-              aria-hidden="true"
-            />
+          <Badge variant="outline" className="text-xs text-muted-foreground" aria-label="Connecting to messaging server">
+            <CuteLoaderIcon className="h-3 w-3 mr-1 animate-spin" aria-hidden="true" />
             Connecting...
           </Badge>
         ) : (
@@ -305,7 +280,7 @@ export function SlackSidebarSection({
         {expanded && isConnected && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
+            animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="flex-1 overflow-y-auto overflow-x-hidden"
@@ -313,12 +288,10 @@ export function SlackSidebarSection({
             <div className="pl-4 mt-1 space-y-0.5 border-l-2 border-muted ml-4">
               {/* All DMs section */}
               <Button
-                variant={
-                  isFilterSelected({ type: "dms" }) ? "secondary" : "ghost"
-                }
+                variant={isFilterSelected({ type: 'dms' }) ? 'secondary' : 'ghost'}
                 size="sm"
                 className="w-full justify-start h-8 text-sm"
-                onClick={() => onSelect({ type: "dms" })}
+                onClick={() => onSelect({ type: 'dms' })}
               >
                 <CuteMessageIcon className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                 All Direct Messages
@@ -339,300 +312,218 @@ export function SlackSidebarSection({
               )}
 
               {/* Workspace list */}
-              {!loading &&
-                workspaces.map((workspace) => {
-                  const isWorkspaceExpanded = expandedWorkspaces.has(
-                    workspace.id,
-                  );
-                  const hasContent =
-                    workspace.channels.length > 0 ||
-                    workspace.directMessages.length > 0;
+              {!loading && workspaces.map(workspace => {
+                const isWorkspaceExpanded = expandedWorkspaces.has(workspace.id);
+                const hasContent = workspace.channels.length > 0 || workspace.directMessages.length > 0;
 
-                  return (
-                    <div key={workspace.id}>
-                      {/* Workspace row */}
-                      <div className="flex items-center">
-                        {hasContent && (
+                return (
+                  <div key={workspace.id}>
+                    {/* Workspace row */}
+                    <div className="flex items-center">
+                      {hasContent && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-6 p-0 hover:bg-transparent"
+                          onClick={(e) => toggleWorkspaceExpanded(workspace.id, e)}
+                        >
+                          {isWorkspaceExpanded ? (
+                            <CuteChevronDownIcon className="h-3 w-3 text-muted-foreground" />
+                          ) : (
+                            <CuteChevronRightIcon className="h-3 w-3 text-muted-foreground" />
+                          )}
+                        </Button>
+                      )}
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant={isFilterSelected({ type: 'workspace', workspaceId: workspace.id }) ? 'secondary' : 'ghost'}
                             size="sm"
-                            className="h-8 w-6 p-0 hover:bg-transparent"
-                            onClick={(e) =>
-                              toggleWorkspaceExpanded(workspace.id, e)
-                            }
+                            className={cn(
+                              'flex-1 justify-start h-8 text-sm group',
+                              !hasContent && 'ml-6'
+                            )}
+                            onClick={() => onSelect({
+                              type: 'workspace',
+                              workspaceId: workspace.id,
+                              workspaceName: workspace.name,
+                            })}
                           >
-                            {isWorkspaceExpanded ? (
-                              <CuteChevronDownIcon className="h-3 w-3 text-muted-foreground" />
-                            ) : (
-                              <CuteChevronRightIcon className="h-3 w-3 text-muted-foreground" />
+                            <div className="relative">
+                              {workspace.icon ? (
+                                <img
+                                  src={workspace.icon}
+                                  alt={workspace.name}
+                                  className="h-4 w-4 rounded mr-2"
+                                />
+                              ) : (
+                                <div className="h-4 w-4 rounded bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mr-2">
+                                  <span className="text-[8px] font-bold text-white">
+                                    {workspace.name.slice(0, 1).toUpperCase()}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-background" />
+                            </div>
+                            <span className="truncate flex-1 text-left">{workspace.name}</span>
+                            {workspace.channelCount > 0 && (
+                              <span className="text-xs text-muted-foreground ml-1">
+                                {workspace.channelCount}
+                              </span>
                             )}
                           </Button>
-                        )}
-
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant={
-                                isFilterSelected({
-                                  type: "workspace",
-                                  workspaceId: workspace.id,
-                                })
-                                  ? "secondary"
-                                  : "ghost"
-                              }
-                              size="sm"
-                              className={cn(
-                                "flex-1 justify-start h-8 text-sm group",
-                                !hasContent && "ml-6",
-                              )}
-                              onClick={() =>
-                                onSelect({
-                                  type: "workspace",
-                                  workspaceId: workspace.id,
-                                  workspaceName: workspace.name,
-                                })
-                              }
-                            >
-                              <div className="relative">
-                                {workspace.icon ? (
-                                  <img
-                                    src={workspace.icon}
-                                    alt={workspace.name}
-                                    className="h-4 w-4 rounded mr-2"
-                                  />
-                                ) : (
-                                  <div className="h-4 w-4 rounded bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mr-2">
-                                    <span className="text-[8px] font-bold text-white">
-                                      {workspace.name.slice(0, 1).toUpperCase()}
-                                    </span>
-                                  </div>
-                                )}
-                                <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full border border-background" />
-                              </div>
-                              <span className="truncate flex-1 text-left">
-                                {workspace.name}
-                              </span>
-                              {workspace.channelCount > 0 && (
-                                <span className="text-xs text-muted-foreground ml-1">
-                                  {workspace.channelCount}
-                                </span>
-                              )}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side="right">
-                            <p>{workspace.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {workspace.channelCount} channel
-                              {workspace.channelCount !== 1 ? "s" : ""},{" "}
-                              {workspace.dmCount} DM
-                              {workspace.dmCount !== 1 ? "s" : ""}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
-
-                      {/* Workspace content (when expanded) */}
-                      <AnimatePresence>
-                        {isWorkspaceExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.15 }}
-                            className="overflow-hidden"
-                          >
-                            <div className="ml-6 pl-2 border-l border-muted/50 space-y-0.5">
-                              {/* Channels section */}
-                              {workspace.channels.length > 0 && (
-                                <div>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="w-full justify-start h-7 text-xs font-medium text-muted-foreground hover:text-foreground"
-                                    onClick={(e) =>
-                                      toggleSectionExpanded(
-                                        `${workspace.id}-channels`,
-                                        e,
-                                      )
-                                    }
-                                  >
-                                    {expandedSections.has(
-                                      `${workspace.id}-channels`,
-                                    ) ? (
-                                      <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
-                                    ) : (
-                                      <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
-                                    )}
-                                    <CuteHashIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                                    <span className="truncate uppercase tracking-wide">
-                                      Channels
-                                    </span>
-                                    <span className="ml-auto text-[10px] opacity-60">
-                                      {workspace.channels.length}
-                                    </span>
-                                  </Button>
-
-                                  <AnimatePresence>
-                                    {expandedSections.has(
-                                      `${workspace.id}-channels`,
-                                    ) && (
-                                      <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: "auto", opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        transition={{ duration: 0.1 }}
-                                        className="overflow-hidden"
-                                      >
-                                        <div className="ml-4 space-y-0.5">
-                                          {workspace.channels.map((channel) => (
-                                            <Button
-                                              key={channel.roomId}
-                                              variant={
-                                                isFilterSelected({
-                                                  type: "channel",
-                                                  workspaceId: workspace.id,
-                                                  matrixRoomId: channel.roomId,
-                                                })
-                                                  ? "secondary"
-                                                  : "ghost"
-                                              }
-                                              size="sm"
-                                              className={cn(
-                                                "w-full justify-start h-6 text-xs pl-2",
-                                                isFilterSelected({
-                                                  type: "channel",
-                                                  workspaceId: workspace.id,
-                                                  matrixRoomId: channel.roomId,
-                                                })
-                                                  ? "text-foreground bg-accent"
-                                                  : "text-muted-foreground hover:text-foreground",
-                                              )}
-                                              onClick={() =>
-                                                onSelect({
-                                                  type: "channel",
-                                                  workspaceId: workspace.id,
-                                                  workspaceName: workspace.name,
-                                                  channelId: channel.channelId,
-                                                  channelName:
-                                                    channel.channelName,
-                                                  matrixRoomId: channel.roomId,
-                                                })
-                                              }
-                                            >
-                                              <CuteHashIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
-                                              <span className="truncate">
-                                                {channel.channelName.replace(
-                                                  /^#/,
-                                                  "",
-                                                )}
-                                              </span>
-                                            </Button>
-                                          ))}
-                                        </div>
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
-                                </div>
-                              )}
-
-                              {/* DMs section */}
-                              {workspace.directMessages.length > 0 && (
-                                <div>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="w-full justify-start h-7 text-xs font-medium text-muted-foreground hover:text-foreground"
-                                    onClick={(e) =>
-                                      toggleSectionExpanded(
-                                        `${workspace.id}-dms`,
-                                        e,
-                                      )
-                                    }
-                                  >
-                                    {expandedSections.has(
-                                      `${workspace.id}-dms`,
-                                    ) ? (
-                                      <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
-                                    ) : (
-                                      <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
-                                    )}
-                                    <CuteUsersIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
-                                    <span className="truncate uppercase tracking-wide">
-                                      Direct Messages
-                                    </span>
-                                    <span className="ml-auto text-[10px] opacity-60">
-                                      {workspace.directMessages.length}
-                                    </span>
-                                  </Button>
-
-                                  <AnimatePresence>
-                                    {expandedSections.has(
-                                      `${workspace.id}-dms`,
-                                    ) && (
-                                      <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: "auto", opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        transition={{ duration: 0.1 }}
-                                        className="overflow-hidden"
-                                      >
-                                        <div className="ml-4 space-y-0.5">
-                                          {workspace.directMessages.map(
-                                            (dm) => (
-                                              <Button
-                                                key={dm.roomId}
-                                                variant={
-                                                  isFilterSelected({
-                                                    type: "channel",
-                                                    workspaceId: workspace.id,
-                                                    matrixRoomId: dm.roomId,
-                                                  })
-                                                    ? "secondary"
-                                                    : "ghost"
-                                                }
-                                                size="sm"
-                                                className={cn(
-                                                  "w-full justify-start h-6 text-xs pl-2",
-                                                  isFilterSelected({
-                                                    type: "channel",
-                                                    workspaceId: workspace.id,
-                                                    matrixRoomId: dm.roomId,
-                                                  })
-                                                    ? "text-foreground bg-accent"
-                                                    : "text-muted-foreground hover:text-foreground",
-                                                )}
-                                                onClick={() =>
-                                                  onSelect({
-                                                    type: "channel",
-                                                    workspaceId: workspace.id,
-                                                    workspaceName:
-                                                      workspace.name,
-                                                    channelId: dm.channelId,
-                                                    channelName: dm.channelName,
-                                                    matrixRoomId: dm.roomId,
-                                                  })
-                                                }
-                                              >
-                                                <CuteMessageIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
-                                                <span className="truncate">
-                                                  {dm.channelName}
-                                                </span>
-                                              </Button>
-                                            ),
-                                          )}
-                                        </div>
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
-                                </div>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">
+                          <p>{workspace.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {workspace.channelCount} channel{workspace.channelCount !== 1 ? 's' : ''}, {workspace.dmCount} DM{workspace.dmCount !== 1 ? 's' : ''}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
-                  );
-                })}
+
+                    {/* Workspace content (when expanded) */}
+                    <AnimatePresence>
+                      {isWorkspaceExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="ml-6 pl-2 border-l border-muted/50 space-y-0.5">
+                            {/* Channels section */}
+                            {workspace.channels.length > 0 && (
+                              <div>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="w-full justify-start h-7 text-xs font-medium text-muted-foreground hover:text-foreground"
+                                  onClick={(e) => toggleSectionExpanded(`${workspace.id}-channels`, e)}
+                                >
+                                  {expandedSections.has(`${workspace.id}-channels`) ? (
+                                    <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
+                                  ) : (
+                                    <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
+                                  )}
+                                  <CuteHashIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                  <span className="truncate uppercase tracking-wide">Channels</span>
+                                  <span className="ml-auto text-[10px] opacity-60">
+                                    {workspace.channels.length}
+                                  </span>
+                                </Button>
+
+                                <AnimatePresence>
+                                  {expandedSections.has(`${workspace.id}-channels`) && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: 'auto', opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={{ duration: 0.1 }}
+                                      className="overflow-hidden"
+                                    >
+                                      <div className="ml-4 space-y-0.5">
+                                        {workspace.channels.map(channel => (
+                                          <Button
+                                            key={channel.roomId}
+                                            variant={isFilterSelected({ type: 'channel', workspaceId: workspace.id, matrixRoomId: channel.roomId }) ? 'secondary' : 'ghost'}
+                                            size="sm"
+                                            className={cn(
+                                              'w-full justify-start h-6 text-xs pl-2',
+                                              isFilterSelected({ type: 'channel', workspaceId: workspace.id, matrixRoomId: channel.roomId })
+                                                ? 'text-foreground bg-accent'
+                                                : 'text-muted-foreground hover:text-foreground'
+                                            )}
+                                            onClick={() => onSelect({
+                                              type: 'channel',
+                                              workspaceId: workspace.id,
+                                              workspaceName: workspace.name,
+                                              channelId: channel.channelId,
+                                              channelName: channel.channelName,
+                                              matrixRoomId: channel.roomId,
+                                            })}
+                                          >
+                                            <CuteHashIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
+                                            <span className="truncate">{channel.channelName.replace(/^#/, '')}</span>
+                                          </Button>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            )}
+
+                            {/* DMs section */}
+                            {workspace.directMessages.length > 0 && (
+                              <div>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="w-full justify-start h-7 text-xs font-medium text-muted-foreground hover:text-foreground"
+                                  onClick={(e) => toggleSectionExpanded(`${workspace.id}-dms`, e)}
+                                >
+                                  {expandedSections.has(`${workspace.id}-dms`) ? (
+                                    <CuteChevronDownIcon className="h-3 w-3 mr-1 flex-shrink-0" />
+                                  ) : (
+                                    <CuteChevronRightIcon className="h-3 w-3 mr-1 flex-shrink-0" />
+                                  )}
+                                  <CuteUsersIcon className="h-3 w-3 mr-1.5 flex-shrink-0" />
+                                  <span className="truncate uppercase tracking-wide">Direct Messages</span>
+                                  <span className="ml-auto text-[10px] opacity-60">
+                                    {workspace.directMessages.length}
+                                  </span>
+                                </Button>
+
+                                <AnimatePresence>
+                                  {expandedSections.has(`${workspace.id}-dms`) && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: 'auto', opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={{ duration: 0.1 }}
+                                      className="overflow-hidden"
+                                    >
+                                      <div className="ml-4 space-y-0.5">
+                                        {workspace.directMessages.map(dm => (
+                                          <Button
+                                            key={dm.roomId}
+                                            variant={isFilterSelected({ type: 'channel', workspaceId: workspace.id, matrixRoomId: dm.roomId }) ? 'secondary' : 'ghost'}
+                                            size="sm"
+                                            className={cn(
+                                              'w-full justify-start h-6 text-xs pl-2',
+                                              isFilterSelected({ type: 'channel', workspaceId: workspace.id, matrixRoomId: dm.roomId })
+                                                ? 'text-foreground bg-accent'
+                                                : 'text-muted-foreground hover:text-foreground'
+                                            )}
+                                            onClick={() => onSelect({
+                                              type: 'channel',
+                                              workspaceId: workspace.id,
+                                              workspaceName: workspace.name,
+                                              channelId: dm.channelId,
+                                              channelName: dm.channelName,
+                                              matrixRoomId: dm.roomId,
+                                            })}
+                                          >
+                                            <CuteMessageIcon className="h-2.5 w-2.5 mr-1.5 flex-shrink-0" />
+                                            <span className="truncate">{dm.channelName}</span>
+                                          </Button>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
 
               {/* Add Workspace button */}
               {onAddWorkspace && (

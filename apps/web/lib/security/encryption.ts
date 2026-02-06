@@ -1,147 +1,129 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  scrypt,
-  createHash,
-} from "crypto";
-import { promisify } from "util";
+import { createCipheriv, createDecipheriv, randomBytes, scrypt, createHash } from 'crypto'
+import { promisify } from 'util'
 
-const scryptAsync = promisify(scrypt);
+const scryptAsync = promisify(scrypt)
 
 // Encryption configuration
-const ALGORITHM = "aes-256-gcm";
-const SALT_LENGTH = 32;
-const TAG_LENGTH = 16;
-const IV_LENGTH = 16;
-const KEY_LENGTH = 32;
+const ALGORITHM = 'aes-256-gcm'
+const SALT_LENGTH = 32
+const TAG_LENGTH = 16
+const IV_LENGTH = 16
+const KEY_LENGTH = 32
 
 // Derive encryption key from password
 async function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
-  return (await scryptAsync(password, salt, KEY_LENGTH)) as Buffer;
+  return (await scryptAsync(password, salt, KEY_LENGTH)) as Buffer
 }
 
 // Encrypt sensitive data
 export async function encrypt(text: string, password: string): Promise<string> {
   try {
-    const salt = randomBytes(SALT_LENGTH);
-    const iv = randomBytes(IV_LENGTH);
-    const key = await deriveKey(password, salt);
+    const salt = randomBytes(SALT_LENGTH)
+    const iv = randomBytes(IV_LENGTH)
+    const key = await deriveKey(password, salt)
 
-    const cipher = createCipheriv(ALGORITHM, key, iv);
+    const cipher = createCipheriv(ALGORITHM, key, iv)
 
     const encrypted = Buffer.concat([
-      cipher.update(text, "utf8"),
-      cipher.final(),
-    ]);
+      cipher.update(text, 'utf8'),
+      cipher.final()
+    ])
 
-    const tag = cipher.getAuthTag();
+    const tag = cipher.getAuthTag()
 
     // Combine salt, iv, tag, and encrypted data
-    const combined = Buffer.concat([salt, iv, tag, encrypted]);
+    const combined = Buffer.concat([salt, iv, tag, encrypted])
 
-    return combined.toString("base64");
+    return combined.toString('base64')
   } catch (error) {
-    console.error("Encryption error:", error);
-    throw new Error("Failed to encrypt data");
+    console.error('Encryption error:', error)
+    throw new Error('Failed to encrypt data')
   }
 }
 
 // Decrypt sensitive data
-export async function decrypt(
-  encryptedData: string,
-  password: string,
-): Promise<string> {
+export async function decrypt(encryptedData: string, password: string): Promise<string> {
   try {
-    const combined = Buffer.from(encryptedData, "base64");
+    const combined = Buffer.from(encryptedData, 'base64')
 
     // Extract components
-    const salt = combined.slice(0, SALT_LENGTH);
-    const iv = combined.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
-    const tag = combined.slice(
-      SALT_LENGTH + IV_LENGTH,
-      SALT_LENGTH + IV_LENGTH + TAG_LENGTH,
-    );
-    const encrypted = combined.slice(SALT_LENGTH + IV_LENGTH + TAG_LENGTH);
+    const salt = combined.slice(0, SALT_LENGTH)
+    const iv = combined.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH)
+    const tag = combined.slice(SALT_LENGTH + IV_LENGTH, SALT_LENGTH + IV_LENGTH + TAG_LENGTH)
+    const encrypted = combined.slice(SALT_LENGTH + IV_LENGTH + TAG_LENGTH)
 
-    const key = await deriveKey(password, salt);
+    const key = await deriveKey(password, salt)
 
-    const decipher = createDecipheriv(ALGORITHM, key, iv);
-    decipher.setAuthTag(tag);
+    const decipher = createDecipheriv(ALGORITHM, key, iv)
+    decipher.setAuthTag(tag)
 
     const decrypted = Buffer.concat([
       decipher.update(encrypted),
-      decipher.final(),
-    ]);
+      decipher.final()
+    ])
 
-    return decrypted.toString("utf8");
+    return decrypted.toString('utf8')
   } catch (error) {
-    console.error("Decryption error:", error);
-    throw new Error("Failed to decrypt data");
+    console.error('Decryption error:', error)
+    throw new Error('Failed to decrypt data')
   }
 }
 
 // Encrypt OAuth tokens and credentials
-export async function encryptCredentials(
-  credentials: Record<string, any>,
-): Promise<string> {
-  const encryptionKey = process.env.ENCRYPTION_KEY;
+export async function encryptCredentials(credentials: Record<string, any>): Promise<string> {
+  const encryptionKey = process.env.ENCRYPTION_KEY
   if (!encryptionKey) {
-    throw new Error("ENCRYPTION_KEY not configured");
+    throw new Error('ENCRYPTION_KEY not configured')
   }
 
-  const credentialsString = JSON.stringify(credentials);
-  return encrypt(credentialsString, encryptionKey);
+  const credentialsString = JSON.stringify(credentials)
+  return encrypt(credentialsString, encryptionKey)
 }
 
 // Decrypt OAuth tokens and credentials
-export async function decryptCredentials(
-  encryptedCredentials: string,
-): Promise<Record<string, any>> {
-  const encryptionKey = process.env.ENCRYPTION_KEY;
+export async function decryptCredentials(encryptedCredentials: string): Promise<Record<string, any>> {
+  const encryptionKey = process.env.ENCRYPTION_KEY
   if (!encryptionKey) {
-    throw new Error("ENCRYPTION_KEY not configured");
+    throw new Error('ENCRYPTION_KEY not configured')
   }
 
-  const decryptedString = await decrypt(encryptedCredentials, encryptionKey);
-  return JSON.parse(decryptedString);
+  const decryptedString = await decrypt(encryptedCredentials, encryptionKey)
+  return JSON.parse(decryptedString)
 }
 
 // Generate secure random tokens
 export function generateSecureToken(length: number = 32): string {
-  return randomBytes(length).toString("hex");
+  return randomBytes(length).toString('hex')
 }
 
 // Hash sensitive data for comparison (e.g., API keys)
 export function hashData(data: string): string {
-  const hash = createHash("sha256");
-  hash.update(data);
-  return hash.digest("hex");
+  const hash = createHash('sha256')
+  hash.update(data)
+  return hash.digest('hex')
 }
 
 // ============================================
 // MESSAGE CONTENT ENCRYPTION (At-Rest Security)
 // ============================================
 
-const MESSAGE_ENCRYPTION_PREFIX = "enc:v1:";
+const MESSAGE_ENCRYPTION_PREFIX = 'enc:v1:'
 
 /**
  * Encrypt message content for at-rest storage
  * Uses the server ENCRYPTION_KEY for symmetric encryption
  */
 export async function encryptMessageContent(content: string): Promise<string> {
-  if (!content) return content;
+  if (!content) return content
 
-  const encryptionKey = process.env.ENCRYPTION_KEY;
+  const encryptionKey = process.env.ENCRYPTION_KEY
   if (!encryptionKey) {
-    console.warn(
-      "ENCRYPTION_KEY not set - storing message content unencrypted",
-    );
-    return content;
+    console.warn('ENCRYPTION_KEY not set - storing message content unencrypted')
+    return content
   }
 
-  const encrypted = await encrypt(content, encryptionKey);
-  return MESSAGE_ENCRYPTION_PREFIX + encrypted;
+  const encrypted = await encrypt(content, encryptionKey)
+  return MESSAGE_ENCRYPTION_PREFIX + encrypted
 }
 
 /**
@@ -149,56 +131,56 @@ export async function encryptMessageContent(content: string): Promise<string> {
  * Handles both encrypted and legacy unencrypted content
  */
 export async function decryptMessageContent(content: string): Promise<string> {
-  if (!content) return content;
+  if (!content) return content
 
   // Check if content is encrypted
   if (!content.startsWith(MESSAGE_ENCRYPTION_PREFIX)) {
     // Legacy unencrypted content - return as-is
-    return content;
+    return content
   }
 
-  const encryptionKey = process.env.ENCRYPTION_KEY;
+  const encryptionKey = process.env.ENCRYPTION_KEY
   if (!encryptionKey) {
-    throw new Error("ENCRYPTION_KEY required to decrypt message content");
+    throw new Error('ENCRYPTION_KEY required to decrypt message content')
   }
 
-  const encryptedData = content.slice(MESSAGE_ENCRYPTION_PREFIX.length);
-  return decrypt(encryptedData, encryptionKey);
+  const encryptedData = content.slice(MESSAGE_ENCRYPTION_PREFIX.length)
+  return decrypt(encryptedData, encryptionKey)
 }
 
 /**
  * Check if message content is encrypted
  */
 export function isMessageEncrypted(content: string): boolean {
-  return content?.startsWith(MESSAGE_ENCRYPTION_PREFIX) ?? false;
+  return content?.startsWith(MESSAGE_ENCRYPTION_PREFIX) ?? false
 }
 
 /**
  * Encrypt message object (content + htmlContent)
  */
 export async function encryptMessage(message: {
-  content: string;
-  htmlContent?: string | null;
+  content: string
+  htmlContent?: string | null
 }): Promise<{ content: string; htmlContent: string | null }> {
   return {
     content: await encryptMessageContent(message.content),
     htmlContent: message.htmlContent
       ? await encryptMessageContent(message.htmlContent)
       : null,
-  };
+  }
 }
 
 /**
  * Decrypt message object (content + htmlContent)
  */
 export async function decryptMessage(message: {
-  content: string;
-  htmlContent?: string | null;
+  content: string
+  htmlContent?: string | null
 }): Promise<{ content: string; htmlContent: string | null }> {
   return {
     content: await decryptMessageContent(message.content),
     htmlContent: message.htmlContent
       ? await decryptMessageContent(message.htmlContent)
       : null,
-  };
+  }
 }

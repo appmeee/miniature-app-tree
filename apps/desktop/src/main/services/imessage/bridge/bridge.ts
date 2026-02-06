@@ -1,14 +1,14 @@
-import { EventEmitter } from "events";
-import { ConnectionManager } from "./connection-manager";
-import { MessageHandler } from "./message-handler";
-import { IMessageRegistrationProvider } from "../registration/provider";
-import { RegistrationData } from "../native";
+import { EventEmitter } from 'events';
+import { ConnectionManager } from './connection-manager';
+import { MessageHandler } from './message-handler';
+import { IMessageRegistrationProvider } from '../registration/provider';
+import { RegistrationData } from '../native';
 import {
   BridgeMessage,
   BridgeConversation,
   BridgeConnectionStatus,
   BridgeEventHandlers,
-} from "./types";
+} from './types';
 
 export interface IMessageBridgeOptions {
   autoConnect?: boolean;
@@ -33,7 +33,7 @@ export class IMessageBridge extends EventEmitter {
 
   constructor(
     registrationProvider: IMessageRegistrationProvider,
-    options?: IMessageBridgeOptions,
+    options?: IMessageBridgeOptions
   ) {
     super();
     this.registrationProvider = registrationProvider;
@@ -70,14 +70,13 @@ export class IMessageBridge extends EventEmitter {
 
       // Auto-connect if enabled
       if (this.options.autoConnect) {
-        const registration =
-          await this.registrationProvider.getStoredRegistration();
+        const registration = await this.registrationProvider.getStoredRegistration();
         if (registration) {
           await this.connect(registration);
         }
       }
     } catch (error) {
-      this.emit("error", error);
+      this.emit('error', error);
       throw error;
     }
   }
@@ -91,16 +90,15 @@ export class IMessageBridge extends EventEmitter {
     }
 
     // Get registration if not provided
-    const reg =
-      registration || (await this.registrationProvider.getStoredRegistration());
+    const reg = registration || await this.registrationProvider.getStoredRegistration();
     if (!reg) {
-      throw new Error("No registration data available");
+      throw new Error('No registration data available');
     }
 
     // Validate registration
     const isValid = await this.registrationProvider.validateRegistration(reg);
     if (!isValid) {
-      throw new Error("Invalid or expired registration");
+      throw new Error('Invalid or expired registration');
     }
 
     // Connect
@@ -120,17 +118,13 @@ export class IMessageBridge extends EventEmitter {
   async sendMessage(
     recipient: string,
     text: string,
-    metadata?: Record<string, any>,
+    metadata?: Record<string, any>
   ): Promise<BridgeMessage> {
     if (!this.connectionManager.isConnected()) {
-      throw new Error("Not connected to iMessage");
+      throw new Error('Not connected to iMessage');
     }
 
-    const message = await this.messageHandler.sendMessage(
-      recipient,
-      text,
-      metadata,
-    );
+    const message = await this.messageHandler.sendMessage(recipient, text, metadata);
     this.connectionManager.incrementMessageCount();
     return message;
   }
@@ -145,13 +139,13 @@ export class IMessageBridge extends EventEmitter {
   /**
    * Register event handlers
    */
-  on(event: "message", handler: (message: BridgeMessage) => void): this;
-  on(event: "message:sent", handler: (message: BridgeMessage) => void): this;
-  on(event: "message:failed", handler: (message: any) => void): this;
-  on(event: "status", handler: (status: BridgeConnectionStatus) => void): this;
-  on(event: "connected", handler: () => void): this;
-  on(event: "disconnected", handler: () => void): this;
-  on(event: "error", handler: (error: Error) => void): this;
+  on(event: 'message', handler: (message: BridgeMessage) => void): this;
+  on(event: 'message:sent', handler: (message: BridgeMessage) => void): this;
+  on(event: 'message:failed', handler: (message: any) => void): this;
+  on(event: 'status', handler: (status: BridgeConnectionStatus) => void): this;
+  on(event: 'connected', handler: () => void): this;
+  on(event: 'disconnected', handler: () => void): this;
+  on(event: 'error', handler: (error: Error) => void): this;
   on(event: string, handler: (...args: any[]) => void): this {
     return super.on(event, handler);
   }
@@ -161,76 +155,69 @@ export class IMessageBridge extends EventEmitter {
    */
   private setupEventHandlers(): void {
     // Connection events
-    this.connectionManager.on("connected", () => {
-      this.emit("connected");
+    this.connectionManager.on('connected', () => {
+      this.emit('connected');
       this.notifyConnectionChange();
     });
 
-    this.connectionManager.on("disconnected", () => {
-      this.emit("disconnected");
+    this.connectionManager.on('disconnected', () => {
+      this.emit('disconnected');
       this.notifyConnectionChange();
     });
 
-    this.connectionManager.on("stateChange", (_state) => {
-      this.emit("status", this.getStatus());
+    this.connectionManager.on('stateChange', (_state) => {
+      this.emit('status', this.getStatus());
       this.notifyConnectionChange();
     });
 
-    this.connectionManager.on("error", (error) => {
-      this.emit("error", error);
+    this.connectionManager.on('error', (error) => {
+      this.emit('error', error);
       this.externalHandlers.onError?.(error);
     });
 
     // Handle incoming messages from polling
-    this.connectionManager.on("message:received", (rawMessage: any) => {
+    this.connectionManager.on('message:received', (rawMessage: any) => {
       this.messageHandler.handleIncomingMessage(rawMessage);
     });
 
     // Message events
-    this.messageHandler.on("message:sent", (message: BridgeMessage) => {
-      this.emit("message:sent", message);
+    this.messageHandler.on('message:sent', (message: BridgeMessage) => {
+      this.emit('message:sent', message);
       this.externalHandlers.onMessage?.(message);
-      this.externalHandlers.onMessageStatus?.(
-        message.id,
-        message.status || "sent",
-      );
+      this.externalHandlers.onMessageStatus?.(message.id, message.status || 'sent');
     });
 
-    this.messageHandler.on("message:received", (message: BridgeMessage) => {
-      this.emit("message", message);
+    this.messageHandler.on('message:received', (message: BridgeMessage) => {
+      this.emit('message', message);
       this.externalHandlers.onMessage?.(message);
     });
 
-    this.messageHandler.on(
-      "message:failed",
-      (message: { id: string; error: string }) => {
-        this.emit("message:failed", message);
-        this.externalHandlers.onMessageStatus?.(message.id, "failed");
-      },
-    );
+    this.messageHandler.on('message:failed', (message: { id: string; error: string }) => {
+      this.emit('message:failed', message);
+      this.externalHandlers.onMessageStatus?.(message.id, 'failed');
+    });
 
-    this.messageHandler.on("error", (error) => {
-      this.emit("error", error);
+    this.messageHandler.on('error', (error) => {
+      this.emit('error', error);
       this.externalHandlers.onError?.(error);
     });
 
     // Registration events
-    this.registrationProvider.on("registration:expired", async () => {
+    this.registrationProvider.on('registration:expired', async () => {
       try {
         await this.disconnect();
-        const newRegistration =
-          await this.registrationProvider.refreshRegistration();
+        const newRegistration = await this.registrationProvider.refreshRegistration();
         await this.connect(newRegistration);
       } catch (error) {
-        this.emit("error", error);
+        this.emit('error', error);
         if (error instanceof Error) {
           this.externalHandlers.onError?.(error);
         }
       }
     });
 
-    this.registrationProvider.on("error", (error) => {
-      this.emit("error", error);
+    this.registrationProvider.on('error', (error) => {
+      this.emit('error', error);
       this.externalHandlers.onError?.(error);
     });
   }

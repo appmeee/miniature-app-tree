@@ -10,7 +10,7 @@ import type {
   ChannelPolicy,
   UserPolicy,
   DayOfWeek,
-} from "../world-model/types";
+} from '../world-model/types';
 
 // =============================================================================
 // POLICY CONSTRAINTS (Output for GenerationSpec Builder)
@@ -37,13 +37,13 @@ export interface PolicyConstraints {
   formattingAllowed: string[];
 
   /** Expected tone for the message */
-  tone: "formal" | "casual" | "match_recipient";
+  tone: 'formal' | 'casual' | 'match_recipient';
 
   /** Sign-off to append, null if not required */
   signOff: string | null;
 
   /** Whether a subject line is required, optional, or forbidden */
-  subjectLinePolicy: "required" | "optional" | "forbidden";
+  subjectLinePolicy: 'required' | 'optional' | 'forbidden';
 }
 
 // =============================================================================
@@ -59,16 +59,16 @@ export interface MergedPolicy {
   channel: string;
 
   /** Channel-specific rules */
-  channelRules: ChannelPolicy["rules"];
+  channelRules: ChannelPolicy['rules'];
 
   /** User preference rules */
-  userRules: UserPolicy["rules"];
+  userRules: UserPolicy['rules'];
 
   /** Combined hard constraints */
-  hardConstraints: UserPolicy["hardConstraints"];
+  hardConstraints: UserPolicy['hardConstraints'];
 
   /** Combined soft constraints */
-  softConstraints: UserPolicy["softConstraints"];
+  softConstraints: UserPolicy['softConstraints'];
 
   /** All forbidden phrases (from channel + user) */
   forbiddenPhrases: string[];
@@ -84,18 +84,18 @@ export interface MergedPolicy {
 export interface PolicyViolation {
   /** Type of violation */
   type:
-    | "forbidden_phrase"
-    | "length_exceeded"
-    | "missing_required"
-    | "invalid_formatting"
-    | "tone_mismatch"
-    | "hard_constraint";
+    | 'forbidden_phrase'
+    | 'length_exceeded'
+    | 'missing_required'
+    | 'invalid_formatting'
+    | 'tone_mismatch'
+    | 'hard_constraint';
 
   /** Human-readable description */
   message: string;
 
   /** Severity level */
-  severity: "error" | "warning";
+  severity: 'error' | 'warning';
 
   /** Position in text where violation occurs, if applicable */
   position?: { start: number; end: number };
@@ -114,85 +114,85 @@ export interface PolicyViolation {
  */
 export const DEFAULT_CHANNEL_POLICIES: Record<string, ChannelPolicy> = {
   email: {
-    channel: "email",
+    channel: 'email',
     rules: {
       maxCompletionLength: 500,
       maxTotalLength: 10000,
-      formattingAllowed: ["bullets", "headers", "links"],
-      subjectLinePolicy: "required",
+      formattingAllowed: ['bullets', 'headers', 'links'],
+      subjectLinePolicy: 'required',
       subjectLineMaxLength: 100,
       signatureRequired: true,
-      formalityExpectation: "formal",
+      formalityExpectation: 'formal',
     },
     forbiddenPhrases: [],
   },
 
   slack: {
-    channel: "slack",
+    channel: 'slack',
     rules: {
       maxCompletionLength: 300,
       maxTotalLength: 4000,
-      formattingAllowed: ["bullets", "links", "code"],
-      subjectLinePolicy: "forbidden",
+      formattingAllowed: ['bullets', 'links', 'code'],
+      subjectLinePolicy: 'forbidden',
       subjectLineMaxLength: null,
       signatureRequired: false,
-      formalityExpectation: "casual",
+      formalityExpectation: 'casual',
     },
     forbiddenPhrases: [],
   },
 
   discord: {
-    channel: "discord",
+    channel: 'discord',
     rules: {
       maxCompletionLength: 300,
       maxTotalLength: 2000,
-      formattingAllowed: ["bullets", "links", "code"],
-      subjectLinePolicy: "forbidden",
+      formattingAllowed: ['bullets', 'links', 'code'],
+      subjectLinePolicy: 'forbidden',
       subjectLineMaxLength: null,
       signatureRequired: false,
-      formalityExpectation: "casual",
+      formalityExpectation: 'casual',
     },
     forbiddenPhrases: [],
   },
 
   imessage: {
-    channel: "imessage",
+    channel: 'imessage',
     rules: {
       maxCompletionLength: 200,
       maxTotalLength: 1000,
       formattingAllowed: [],
-      subjectLinePolicy: "forbidden",
+      subjectLinePolicy: 'forbidden',
       subjectLineMaxLength: null,
       signatureRequired: false,
-      formalityExpectation: "match_recipient",
+      formalityExpectation: 'match_recipient',
     },
     forbiddenPhrases: [],
   },
 
   matrix: {
-    channel: "matrix",
+    channel: 'matrix',
     rules: {
       maxCompletionLength: 300,
       maxTotalLength: 4000,
-      formattingAllowed: ["bullets", "headers", "links", "code"],
-      subjectLinePolicy: "forbidden",
+      formattingAllowed: ['bullets', 'headers', 'links', 'code'],
+      subjectLinePolicy: 'forbidden',
       subjectLineMaxLength: null,
       signatureRequired: false,
-      formalityExpectation: "match_recipient",
+      formalityExpectation: 'match_recipient',
     },
     forbiddenPhrases: [],
   },
 
   whatsapp: {
-    channel: "whatsapp",
+    channel: 'whatsapp',
     rules: {
       maxCompletionLength: 200,
       maxTotalLength: 4096,
-      formattingAllowed: ["bullets"],
-      subjectLinePolicy: "forbidden",
+      formattingAllowed: ['bullets'],
+      subjectLinePolicy: 'forbidden',
       subjectLineMaxLength: null,
       signatureRequired: false,
-      formalityExpectation: "casual",
+      formalityExpectation: 'casual',
     },
     forbiddenPhrases: [],
   },
@@ -208,9 +208,9 @@ export const DEFAULT_CHANNEL_POLICIES: Record<string, ChannelPolicy> = {
  */
 export const DEFAULT_USER_POLICY: UserPolicy = {
   rules: {
-    defaultSignOff: "Best",
+    defaultSignOff: 'Best',
     preferredMeetingWindows: [],
-    maxAssertivenessLevel: "direct",
+    maxAssertivenessLevel: 'direct',
     maxSentencesPerCompletion: 3,
   },
   hardConstraints: {
@@ -240,7 +240,7 @@ export class PolicyEngine {
 
   constructor(
     channelPolicies: Record<string, ChannelPolicy> = DEFAULT_CHANNEL_POLICIES,
-    userPolicyDefault: UserPolicy = DEFAULT_USER_POLICY,
+    userPolicyDefault: UserPolicy = DEFAULT_USER_POLICY
   ) {
     this.channelPolicies = new Map(Object.entries(channelPolicies));
     this.userPolicyDefault = userPolicyDefault;
@@ -258,17 +258,17 @@ export class PolicyEngine {
    */
   applyPolicies(
     channelPolicy: ChannelPolicy,
-    userPolicy: UserPolicy,
+    userPolicy: UserPolicy
   ): PolicyConstraints {
     const merged = this.mergeWithUserPolicy(channelPolicy, userPolicy);
 
     // Determine required elements
     const requiredElements: string[] = [];
     if (channelPolicy.rules.signatureRequired) {
-      requiredElements.push("signature");
+      requiredElements.push('signature');
     }
-    if (channelPolicy.rules.subjectLinePolicy === "required") {
-      requiredElements.push("subject_line");
+    if (channelPolicy.rules.subjectLinePolicy === 'required') {
+      requiredElements.push('subject_line');
     }
 
     // Determine sign-off
@@ -285,7 +285,8 @@ export class PolicyEngine {
     }
 
     // Apply sentence limit (rough estimate: 80 chars per sentence)
-    const sentenceLimit = userPolicy.rules.maxSentencesPerCompletion * 80;
+    const sentenceLimit =
+      userPolicy.rules.maxSentencesPerCompletion * 80;
     maxCompletionLength = Math.min(maxCompletionLength, sentenceLimit);
 
     return {
@@ -316,11 +317,11 @@ export class PolicyEngine {
       rules: {
         maxCompletionLength: 300,
         maxTotalLength: 4000,
-        formattingAllowed: ["bullets", "links"],
-        subjectLinePolicy: "optional",
+        formattingAllowed: ['bullets', 'links'],
+        subjectLinePolicy: 'optional',
         subjectLineMaxLength: null,
         signatureRequired: false,
-        formalityExpectation: "match_recipient",
+        formalityExpectation: 'match_recipient',
       },
       forbiddenPhrases: [],
     };
@@ -331,7 +332,7 @@ export class PolicyEngine {
    */
   mergeWithUserPolicy(
     channelPolicy: ChannelPolicy,
-    userPolicy: UserPolicy,
+    userPolicy: UserPolicy
   ): MergedPolicy {
     // Combine forbidden phrases from channel and user never-mention list
     const forbiddenPhrases = [
@@ -363,9 +364,9 @@ export class PolicyEngine {
 
       while (index !== -1) {
         violations.push({
-          type: "forbidden_phrase",
+          type: 'forbidden_phrase',
           message: `Contains forbidden phrase: "${phrase}"`,
-          severity: "error",
+          severity: 'error',
           position: { start: index, end: index + phrase.length },
           rule: `forbiddenPhrases.${phrase}`,
         });
@@ -376,26 +377,26 @@ export class PolicyEngine {
     // Check total length
     if (text.length > policy.channelRules.maxTotalLength) {
       violations.push({
-        type: "length_exceeded",
+        type: 'length_exceeded',
         message: `Message exceeds maximum length of ${policy.channelRules.maxTotalLength} characters`,
-        severity: "error",
-        rule: "maxTotalLength",
+        severity: 'error',
+        rule: 'maxTotalLength',
       });
     }
 
     // Check subject line requirement
-    if (policy.channelRules.subjectLinePolicy === "required") {
+    if (policy.channelRules.subjectLinePolicy === 'required') {
       // This is a simplified check - real implementation would need message structure
       const hasSubjectMarker =
-        text.includes("Subject:") ||
-        text.includes("Re:") ||
-        text.includes("Fwd:");
+        text.includes('Subject:') ||
+        text.includes('Re:') ||
+        text.includes('Fwd:');
       if (!hasSubjectMarker && text.length > 0) {
         violations.push({
-          type: "missing_required",
-          message: "Subject line is required for this channel",
-          severity: "warning",
-          rule: "subjectLinePolicy.required",
+          type: 'missing_required',
+          message: 'Subject line is required for this channel',
+          severity: 'warning',
+          rule: 'subjectLinePolicy.required',
         });
       }
     }
@@ -403,24 +404,24 @@ export class PolicyEngine {
     // Check signature requirement
     if (policy.channelRules.signatureRequired) {
       const commonSignOffs = [
-        "best",
-        "regards",
-        "thanks",
-        "sincerely",
-        "cheers",
+        'best',
+        'regards',
+        'thanks',
+        'sincerely',
+        'cheers',
         policy.userRules.defaultSignOff.toLowerCase(),
       ];
       const lowerText = text.toLowerCase();
       const hasSignOff = commonSignOffs.some((signOff) =>
-        lowerText.includes(signOff),
+        lowerText.includes(signOff)
       );
 
       if (!hasSignOff && text.length > 50) {
         violations.push({
-          type: "missing_required",
-          message: "Signature/sign-off is required for this channel",
-          severity: "warning",
-          rule: "signatureRequired",
+          type: 'missing_required',
+          message: 'Signature/sign-off is required for this channel',
+          severity: 'warning',
+          rule: 'signatureRequired',
         });
       }
     }
@@ -468,22 +469,22 @@ export class PolicyEngine {
    */
   getFormalityExpectation(
     channel: string,
-    recipientRelationship?: string,
-  ): "formal" | "casual" | "match_recipient" {
+    recipientRelationship?: string
+  ): 'formal' | 'casual' | 'match_recipient' {
     const policy = this.getChannelPolicy(channel);
     const base = policy.rules.formalityExpectation;
 
     // If channel says match_recipient, use relationship to determine
-    if (base === "match_recipient" && recipientRelationship) {
+    if (base === 'match_recipient' && recipientRelationship) {
       switch (recipientRelationship) {
-        case "close":
-        case "regular":
-          return "casual";
-        case "new":
-        case "occasional":
-          return "formal";
+        case 'close':
+        case 'regular':
+          return 'casual';
+        case 'new':
+        case 'occasional':
+          return 'formal';
         default:
-          return "match_recipient";
+          return 'match_recipient';
       }
     }
 
@@ -495,11 +496,11 @@ export class PolicyEngine {
    */
   private determineTone(
     channelPolicy: ChannelPolicy,
-    userPolicy: UserPolicy,
-  ): "formal" | "casual" | "match_recipient" {
+    userPolicy: UserPolicy
+  ): 'formal' | 'casual' | 'match_recipient' {
     // If user prefers matching recipient tone, respect that
     if (userPolicy.softConstraints.matchRecipientTone) {
-      return "match_recipient";
+      return 'match_recipient';
     }
 
     return channelPolicy.rules.formalityExpectation;
@@ -521,7 +522,7 @@ export class PolicyEngine {
       return false;
     }
 
-    const [hours, minutes] = quietTime.split(":").map(Number);
+    const [hours, minutes] = quietTime.split(':').map(Number);
     const currentHours = time.getHours();
     const currentMinutes = time.getMinutes();
 
@@ -569,7 +570,7 @@ export interface ComplianceResult {
  */
 export function checkPolicyCompliance(
   text: string,
-  constraints: PolicyConstraints,
+  constraints: PolicyConstraints
 ): ComplianceResult {
   const violations: string[] = [];
   const details: PolicyViolation[] = [];
@@ -579,10 +580,10 @@ export function checkPolicyCompliance(
     const message = `Text exceeds maximum length of ${constraints.maxTotalLength} characters (current: ${text.length})`;
     violations.push(message);
     details.push({
-      type: "length_exceeded",
+      type: 'length_exceeded',
       message,
-      severity: "error",
-      rule: "maxTotalLength",
+      severity: 'error',
+      rule: 'maxTotalLength',
     });
   }
 
@@ -592,9 +593,9 @@ export function checkPolicyCompliance(
       const message = `Contains forbidden phrase: "${phrase}"`;
       violations.push(message);
       details.push({
-        type: "forbidden_phrase",
+        type: 'forbidden_phrase',
         message,
-        severity: "error",
+        severity: 'error',
         rule: `forbiddenPhrases.${phrase}`,
       });
     }
@@ -605,9 +606,9 @@ export function checkPolicyCompliance(
     let isMissing = false;
 
     switch (element) {
-      case "signature":
+      case 'signature':
         // Check for common sign-offs
-        const signOffs = ["best", "regards", "thanks", "sincerely", "cheers"];
+        const signOffs = ['best', 'regards', 'thanks', 'sincerely', 'cheers'];
         if (constraints.signOff) {
           signOffs.push(constraints.signOff.toLowerCase());
         }
@@ -616,12 +617,12 @@ export function checkPolicyCompliance(
           !signOffs.some((s) => text.toLowerCase().includes(s));
         break;
 
-      case "subject_line":
+      case 'subject_line':
         // Basic check for subject line indicators
         isMissing =
-          !text.includes("Subject:") &&
-          !text.startsWith("Re:") &&
-          !text.startsWith("Fwd:");
+          !text.includes('Subject:') &&
+          !text.startsWith('Re:') &&
+          !text.startsWith('Fwd:');
         break;
     }
 
@@ -629,24 +630,24 @@ export function checkPolicyCompliance(
       const message = `Missing required element: ${element}`;
       violations.push(message);
       details.push({
-        type: "missing_required",
+        type: 'missing_required',
         message,
-        severity: "warning",
+        severity: 'warning',
         rule: `requiredElements.${element}`,
       });
     }
   }
 
   // Check subject line policy
-  if (constraints.subjectLinePolicy === "forbidden") {
-    if (text.includes("Subject:")) {
-      const message = "Subject line is not allowed for this channel";
+  if (constraints.subjectLinePolicy === 'forbidden') {
+    if (text.includes('Subject:')) {
+      const message = 'Subject line is not allowed for this channel';
       violations.push(message);
       details.push({
-        type: "invalid_formatting",
+        type: 'invalid_formatting',
         message,
-        severity: "error",
-        rule: "subjectLinePolicy.forbidden",
+        severity: 'error',
+        rule: 'subjectLinePolicy.forbidden',
       });
     }
   }
@@ -682,31 +683,29 @@ export function getDefaultConstraints(channel: string): PolicyConstraints {
  * Validate that a user policy has all required fields.
  */
 export function isValidUserPolicy(policy: unknown): policy is UserPolicy {
-  if (!policy || typeof policy !== "object") {
+  if (!policy || typeof policy !== 'object') {
     return false;
   }
 
   const p = policy as Record<string, unknown>;
 
   // Check rules
-  if (!p.rules || typeof p.rules !== "object") {
+  if (!p.rules || typeof p.rules !== 'object') {
     return false;
   }
 
   const rules = p.rules as Record<string, unknown>;
   if (
-    typeof rules.defaultSignOff !== "string" ||
+    typeof rules.defaultSignOff !== 'string' ||
     !Array.isArray(rules.preferredMeetingWindows) ||
-    !["gentle", "direct", "firm"].includes(
-      rules.maxAssertivenessLevel as string,
-    ) ||
-    typeof rules.maxSentencesPerCompletion !== "number"
+    !['gentle', 'direct', 'firm'].includes(rules.maxAssertivenessLevel as string) ||
+    typeof rules.maxSentencesPerCompletion !== 'number'
   ) {
     return false;
   }
 
   // Check hardConstraints
-  if (!p.hardConstraints || typeof p.hardConstraints !== "object") {
+  if (!p.hardConstraints || typeof p.hardConstraints !== 'object') {
     return false;
   }
 
@@ -720,15 +719,15 @@ export function isValidUserPolicy(policy: unknown): policy is UserPolicy {
   }
 
   // Check softConstraints
-  if (!p.softConstraints || typeof p.softConstraints !== "object") {
+  if (!p.softConstraints || typeof p.softConstraints !== 'object') {
     return false;
   }
 
   const soft = p.softConstraints as Record<string, unknown>;
   if (
-    typeof soft.avoidBeingPushy !== "boolean" ||
-    typeof soft.keepCompletionsShort !== "boolean" ||
-    typeof soft.matchRecipientTone !== "boolean"
+    typeof soft.avoidBeingPushy !== 'boolean' ||
+    typeof soft.keepCompletionsShort !== 'boolean' ||
+    typeof soft.matchRecipientTone !== 'boolean'
   ) {
     return false;
   }
@@ -740,32 +739,28 @@ export function isValidUserPolicy(policy: unknown): policy is UserPolicy {
  * Validate that a channel policy has all required fields.
  */
 export function isValidChannelPolicy(policy: unknown): policy is ChannelPolicy {
-  if (!policy || typeof policy !== "object") {
+  if (!policy || typeof policy !== 'object') {
     return false;
   }
 
   const p = policy as Record<string, unknown>;
 
-  if (typeof p.channel !== "string" || !Array.isArray(p.forbiddenPhrases)) {
+  if (typeof p.channel !== 'string' || !Array.isArray(p.forbiddenPhrases)) {
     return false;
   }
 
-  if (!p.rules || typeof p.rules !== "object") {
+  if (!p.rules || typeof p.rules !== 'object') {
     return false;
   }
 
   const rules = p.rules as Record<string, unknown>;
   if (
-    typeof rules.maxCompletionLength !== "number" ||
-    typeof rules.maxTotalLength !== "number" ||
+    typeof rules.maxCompletionLength !== 'number' ||
+    typeof rules.maxTotalLength !== 'number' ||
     !Array.isArray(rules.formattingAllowed) ||
-    !["required", "optional", "forbidden"].includes(
-      rules.subjectLinePolicy as string,
-    ) ||
-    typeof rules.signatureRequired !== "boolean" ||
-    !["formal", "casual", "match_recipient"].includes(
-      rules.formalityExpectation as string,
-    )
+    !['required', 'optional', 'forbidden'].includes(rules.subjectLinePolicy as string) ||
+    typeof rules.signatureRequired !== 'boolean' ||
+    !['formal', 'casual', 'match_recipient'].includes(rules.formalityExpectation as string)
   ) {
     return false;
   }

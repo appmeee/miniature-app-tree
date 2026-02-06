@@ -1,16 +1,16 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
   PriorityRadar,
   type RadarMode,
   type RadarPriority,
   type RadarAction,
   type RadarSummary,
-} from "../priority-radar";
+} from '../priority-radar'
 
 // Mock framer-motion to avoid animation issues in tests
-vi.mock("framer-motion", () => ({
+vi.mock('framer-motion', () => ({
   motion: {
     div: ({
       children,
@@ -18,14 +18,14 @@ vi.mock("framer-motion", () => ({
       onClick,
       onKeyDown,
       role,
-      "aria-modal": ariaModal,
-      "aria-label": ariaLabel,
+      'aria-modal': ariaModal,
+      'aria-label': ariaLabel,
       ...props
-    }: React.ComponentProps<"div"> & {
-      initial?: unknown;
-      animate?: unknown;
-      exit?: unknown;
-      transition?: unknown;
+    }: React.ComponentProps<'div'> & {
+      initial?: unknown
+      animate?: unknown
+      exit?: unknown
+      transition?: unknown
     }) => (
       <div
         className={className}
@@ -40,21 +40,19 @@ vi.mock("framer-motion", () => ({
       </div>
     ),
   },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
 
 // Mock PendingActionsPanel
-vi.mock("@/components/agent/approval", () => ({
+vi.mock('@/components/agent/approval', () => ({
   PendingActionsPanel: ({
     compact,
     embedded,
     className,
   }: {
-    compact?: boolean;
-    embedded?: boolean;
-    className?: string;
+    compact?: boolean
+    embedded?: boolean
+    className?: string
   }) => (
     <div
       data-testid="pending-actions-panel"
@@ -65,10 +63,10 @@ vi.mock("@/components/agent/approval", () => ({
       Pending Actions Content
     </div>
   ),
-}));
+}))
 
 // Mock cute icons
-vi.mock("@/components/icons/cute-icons", () => ({
+vi.mock('@/components/icons/cute-icons', () => ({
   CuteChevronLeftIcon: ({ className }: { className?: string }) => (
     <svg data-testid="chevron-left-icon" className={className} />
   ),
@@ -90,10 +88,10 @@ vi.mock("@/components/icons/cute-icons", () => ({
   CuteSparklesIcon: ({ className }: { className?: string }) => (
     <svg data-testid="sparkles-icon" className={className} />
   ),
-}));
+}))
 
 // Mock Button component
-vi.mock("@/components/ui/button", () => ({
+vi.mock('@/components/ui/button', () => ({
   Button: ({
     children,
     onClick,
@@ -101,7 +99,7 @@ vi.mock("@/components/ui/button", () => ({
     size,
     className,
     ...props
-  }: React.ComponentProps<"button"> & { variant?: string; size?: string }) => (
+  }: React.ComponentProps<'button'> & { variant?: string; size?: string }) => (
     <button
       onClick={onClick}
       className={className}
@@ -112,65 +110,57 @@ vi.mock("@/components/ui/button", () => ({
       {children}
     </button>
   ),
-}));
+}))
 
 // Helper to create mock priority items
-function createMockPriority(
-  overrides: Partial<RadarPriority> = {},
-): RadarPriority {
+function createMockPriority(overrides: Partial<RadarPriority> = {}): RadarPriority {
   return {
-    messageId: "msg-1",
-    priority: "urgent",
-    reason: "Client deadline approaching",
-    content: "Need response ASAP about the project timeline",
-    sender: "John Doe",
-    channel: "Email",
+    messageId: 'msg-1',
+    priority: 'urgent',
+    reason: 'Client deadline approaching',
+    content: 'Need response ASAP about the project timeline',
+    sender: 'John Doe',
+    channel: 'Email',
     ...overrides,
-  };
+  }
 }
 
 // Helper to create mock action items
 function createMockAction(overrides: Partial<RadarAction> = {}): RadarAction {
   return {
-    task: "Review the quarterly report",
-    assignee: "Jane Smith",
-    deadline: "2024-01-20",
-    source: "Meeting notes from 2024-01-15",
-    platform: "Slack",
+    task: 'Review the quarterly report',
+    assignee: 'Jane Smith',
+    deadline: '2024-01-20',
+    source: 'Meeting notes from 2024-01-15',
+    platform: 'Slack',
     ...overrides,
-  };
+  }
 }
 
 // Helper to create mock summary
-function createMockSummary(
-  overrides: Partial<RadarSummary> = {},
-): RadarSummary {
+function createMockSummary(overrides: Partial<RadarSummary> = {}): RadarSummary {
   return {
-    summary: "Your inbox contains 15 unread messages with 3 urgent items.",
+    summary: 'Your inbox contains 15 unread messages with 3 urgent items.',
     keyPoints: [
-      "Client meeting scheduled for tomorrow",
-      "Budget approval needed by EOD",
-      "Team standup at 10 AM",
+      'Client meeting scheduled for tomorrow',
+      'Budget approval needed by EOD',
+      'Team standup at 10 AM',
     ],
-    actionItems: [
-      "Reply to client email",
-      "Submit expense report",
-      "Review PR #123",
-    ],
-    sentiment: "neutral",
+    actionItems: ['Reply to client email', 'Submit expense report', 'Review PR #123'],
+    sentiment: 'neutral',
     ...overrides,
-  };
+  }
 }
 
 // Default props helper
 function createDefaultProps(
-  overrides: Partial<React.ComponentProps<typeof PriorityRadar>> = {},
+  overrides: Partial<React.ComponentProps<typeof PriorityRadar>> = {}
 ) {
   return {
     isOpen: true,
     onClose: vi.fn(),
     isDark: false,
-    mode: "priority" as RadarMode,
+    mode: 'priority' as RadarMode,
     onModeChange: vi.fn(),
     priorities: [],
     actions: [],
@@ -179,760 +169,703 @@ function createDefaultProps(
     onPriorityClick: vi.fn(),
     onAICommand: vi.fn(),
     ...overrides,
-  };
+  }
 }
 
-describe("PriorityRadar", () => {
+describe('PriorityRadar', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-  });
+    vi.clearAllMocks()
+  })
 
   afterEach(() => {
-    vi.restoreAllMocks();
-  });
+    vi.restoreAllMocks()
+  })
 
-  describe("rendering", () => {
-    it("renders when isOpen is true", () => {
-      const props = createDefaultProps({ isOpen: true });
-      render(<PriorityRadar {...props} />);
+  describe('rendering', () => {
+    it('renders when isOpen is true', () => {
+      const props = createDefaultProps({ isOpen: true })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
 
-    it("does not render when isOpen is false", () => {
-      const props = createDefaultProps({ isOpen: false });
-      render(<PriorityRadar {...props} />);
+    it('does not render when isOpen is false', () => {
+      const props = createDefaultProps({ isOpen: false })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
 
-    it("renders close button", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders close button', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByTestId("chevron-left-icon")).toBeInTheDocument();
-    });
+      expect(screen.getByTestId('chevron-left-icon')).toBeInTheDocument()
+    })
 
-    it("renders AI Assistant section", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders AI Assistant section', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("AI Assistant")).toBeInTheDocument();
-    });
+      expect(screen.getByText('AI Assistant')).toBeInTheDocument()
+    })
 
-    it("renders with aria-modal and aria-label for accessibility", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders with aria-modal and aria-label for accessibility', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      const dialog = screen.getByRole("dialog");
-      expect(dialog).toHaveAttribute("aria-modal", "true");
-      expect(dialog).toHaveAttribute("aria-label", "Priority Radar");
-    });
-  });
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toHaveAttribute('aria-modal', 'true')
+      expect(dialog).toHaveAttribute('aria-label', 'Priority Radar')
+    })
+  })
 
-  describe("mode display", () => {
-    it("displays Priority Radar title when mode is priority", () => {
-      const props = createDefaultProps({ mode: "priority" });
-      render(<PriorityRadar {...props} />);
+  describe('mode display', () => {
+    it('displays Priority Radar title when mode is priority', () => {
+      const props = createDefaultProps({ mode: 'priority' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Priority Radar")).toBeInTheDocument();
-      expect(
-        screen.getByText("Critical messages requiring attention"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Priority Radar')).toBeInTheDocument()
+      expect(screen.getByText('Critical messages requiring attention')).toBeInTheDocument()
+    })
 
-    it("displays Action Items title when mode is actions", () => {
-      const props = createDefaultProps({ mode: "actions" });
-      render(<PriorityRadar {...props} />);
+    it('displays Action Items title when mode is actions', () => {
+      const props = createDefaultProps({ mode: 'actions' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Action Items")).toBeInTheDocument();
-      expect(
-        screen.getByText("Tasks extracted from your messages"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Action Items')).toBeInTheDocument()
+      expect(screen.getByText('Tasks extracted from your messages')).toBeInTheDocument()
+    })
 
-    it("displays Inbox Summary title when mode is summary", () => {
-      const props = createDefaultProps({ mode: "summary" });
-      render(<PriorityRadar {...props} />);
+    it('displays Inbox Summary title when mode is summary', () => {
+      const props = createDefaultProps({ mode: 'summary' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Inbox Summary")).toBeInTheDocument();
-      expect(
-        screen.getByText("AI-generated overview of your inbox"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Inbox Summary')).toBeInTheDocument()
+      expect(screen.getByText('AI-generated overview of your inbox')).toBeInTheDocument()
+    })
 
-    it("displays Pending Actions title when mode is pending", () => {
-      const props = createDefaultProps({ mode: "pending" });
-      render(<PriorityRadar {...props} />);
+    it('displays Pending Actions title when mode is pending', () => {
+      const props = createDefaultProps({ mode: 'pending' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Pending Actions")).toBeInTheDocument();
-      expect(
-        screen.getByText("Agent actions awaiting your approval"),
-      ).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Pending Actions')).toBeInTheDocument()
+      expect(screen.getByText('Agent actions awaiting your approval')).toBeInTheDocument()
+    })
+  })
 
-  describe("priority list", () => {
-    it("renders empty state when no priorities", () => {
-      const props = createDefaultProps({ mode: "priority", priorities: [] });
-      render(<PriorityRadar {...props} />);
+  describe('priority list', () => {
+    it('renders empty state when no priorities', () => {
+      const props = createDefaultProps({ mode: 'priority', priorities: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /prioritize to analyze your inbox"),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Run /prioritize to analyze your inbox')).toBeInTheDocument()
       // The empty state uses CuteZapIcon - there are multiple zap-icons in the page
       // (one in empty state, one in AI actions panel), verify at least one exists
-      const zapIcons = screen.getAllByTestId("zap-icon");
-      expect(zapIcons.length).toBeGreaterThan(0);
-    });
+      const zapIcons = screen.getAllByTestId('zap-icon')
+      expect(zapIcons.length).toBeGreaterThan(0)
+    })
 
-    it("renders priority items when provided", () => {
+    it('renders priority items when provided', () => {
       const priorities = [
+        createMockPriority({ messageId: '1', sender: 'Alice', content: 'Urgent task A' }),
         createMockPriority({
-          messageId: "1",
-          sender: "Alice",
-          content: "Urgent task A",
+          messageId: '2',
+          sender: 'Bob',
+          priority: 'high',
+          content: 'Important task B',
         }),
-        createMockPriority({
-          messageId: "2",
-          sender: "Bob",
-          priority: "high",
-          content: "Important task B",
-        }),
-      ];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+      ]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Alice")).toBeInTheDocument();
-      expect(screen.getByText("Bob")).toBeInTheDocument();
-      expect(screen.getByText("Urgent task A")).toBeInTheDocument();
-      expect(screen.getByText("Important task B")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Alice')).toBeInTheDocument()
+      expect(screen.getByText('Bob')).toBeInTheDocument()
+      expect(screen.getByText('Urgent task A')).toBeInTheDocument()
+      expect(screen.getByText('Important task B')).toBeInTheDocument()
+    })
 
-    it("displays priority badge for urgent items", () => {
-      const priorities = [createMockPriority({ priority: "urgent" })];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+    it('displays priority badge for urgent items', () => {
+      const priorities = [createMockPriority({ priority: 'urgent' })]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("urgent")).toBeInTheDocument();
-    });
+      expect(screen.getByText('urgent')).toBeInTheDocument()
+    })
 
-    it("displays priority badge for high priority items", () => {
-      const priorities = [createMockPriority({ priority: "high" })];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+    it('displays priority badge for high priority items', () => {
+      const priorities = [createMockPriority({ priority: 'high' })]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("high")).toBeInTheDocument();
-    });
+      expect(screen.getByText('high')).toBeInTheDocument()
+    })
 
-    it("displays channel information", () => {
-      const priorities = [createMockPriority({ channel: "Slack" })];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+    it('displays channel information', () => {
+      const priorities = [createMockPriority({ channel: 'Slack' })]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Slack")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Slack')).toBeInTheDocument()
+    })
 
-    it("displays reason for priority", () => {
-      const priorities = [
-        createMockPriority({ reason: "This is the reason for priority" }),
-      ];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+    it('displays reason for priority', () => {
+      const priorities = [createMockPriority({ reason: 'This is the reason for priority' })]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("This is the reason for priority"),
-      ).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('This is the reason for priority')).toBeInTheDocument()
+    })
+  })
 
-  describe("priority item click", () => {
-    it("calls onPriorityClick when priority item is clicked", async () => {
-      const onPriorityClick = vi.fn();
-      const priorities = [createMockPriority({ messageId: "test-msg-id" })];
-      const props = createDefaultProps({
-        mode: "priority",
-        priorities,
-        onPriorityClick,
-      });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+  describe('priority item click', () => {
+    it('calls onPriorityClick when priority item is clicked', async () => {
+      const onPriorityClick = vi.fn()
+      const priorities = [createMockPriority({ messageId: 'test-msg-id' })]
+      const props = createDefaultProps({ mode: 'priority', priorities, onPriorityClick })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      const priorityItem = screen
-        .getByText("John Doe")
-        .closest('div[class*="cursor-pointer"]');
-      expect(priorityItem).toBeInTheDocument();
+      const priorityItem = screen.getByText('John Doe').closest('div[class*="cursor-pointer"]')
+      expect(priorityItem).toBeInTheDocument()
 
-      await user.click(priorityItem!);
+      await user.click(priorityItem!)
 
-      expect(onPriorityClick).toHaveBeenCalledWith("test-msg-id");
-    });
-  });
+      expect(onPriorityClick).toHaveBeenCalledWith('test-msg-id')
+    })
+  })
 
-  describe("actions list", () => {
-    it("renders empty state when no actions", () => {
-      const props = createDefaultProps({ mode: "actions", actions: [] });
-      render(<PriorityRadar {...props} />);
+  describe('actions list', () => {
+    it('renders empty state when no actions', () => {
+      const props = createDefaultProps({ mode: 'actions', actions: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /actions to extract tasks"),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Run /actions to extract tasks')).toBeInTheDocument()
       // The empty state uses CuteActivityIcon - there are multiple activity-icons in the page
       // (one in empty state, one in AI actions panel), verify at least one exists
-      const activityIcons = screen.getAllByTestId("activity-icon");
-      expect(activityIcons.length).toBeGreaterThan(0);
-    });
+      const activityIcons = screen.getAllByTestId('activity-icon')
+      expect(activityIcons.length).toBeGreaterThan(0)
+    })
 
-    it("renders action items when provided", () => {
+    it('renders action items when provided', () => {
       const actions = [
-        createMockAction({ task: "Task 1" }),
-        createMockAction({ task: "Task 2" }),
-      ];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+        createMockAction({ task: 'Task 1' }),
+        createMockAction({ task: 'Task 2' }),
+      ]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Task 1")).toBeInTheDocument();
-      expect(screen.getByText("Task 2")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Task 1')).toBeInTheDocument()
+      expect(screen.getByText('Task 2')).toBeInTheDocument()
+    })
 
-    it("displays assignee when provided", () => {
-      const actions = [createMockAction({ assignee: "Sarah Connor" })];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+    it('displays assignee when provided', () => {
+      const actions = [createMockAction({ assignee: 'Sarah Connor' })]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Assignee: Sarah Connor")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Assignee: Sarah Connor')).toBeInTheDocument()
+    })
 
-    it("displays deadline when provided", () => {
-      const actions = [createMockAction({ deadline: "2024-02-15" })];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+    it('displays deadline when provided', () => {
+      const actions = [createMockAction({ deadline: '2024-02-15' })]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Due: 2024-02-15")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Due: 2024-02-15')).toBeInTheDocument()
+    })
 
-    it("displays source information", () => {
-      const actions = [createMockAction({ source: "Weekly standup notes" })];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+    it('displays source information', () => {
+      const actions = [createMockAction({ source: 'Weekly standup notes' })]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("From: Weekly standup notes"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('From: Weekly standup notes')).toBeInTheDocument()
+    })
 
-    it("handles action without assignee", () => {
-      const actions = [createMockAction({ assignee: undefined })];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+    it('handles action without assignee', () => {
+      const actions = [createMockAction({ assignee: undefined })]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.queryByText(/Assignee:/)).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText(/Assignee:/)).not.toBeInTheDocument()
+    })
 
-    it("handles action without deadline", () => {
-      const actions = [createMockAction({ deadline: undefined })];
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+    it('handles action without deadline', () => {
+      const actions = [createMockAction({ deadline: undefined })]
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.queryByText(/Due:/)).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByText(/Due:/)).not.toBeInTheDocument()
+    })
+  })
 
-  describe("summary view", () => {
-    it("renders empty state when no summary", () => {
-      const props = createDefaultProps({ mode: "summary", summary: null });
-      render(<PriorityRadar {...props} />);
+  describe('summary view', () => {
+    it('renders empty state when no summary', () => {
+      const props = createDefaultProps({ mode: 'summary', summary: null })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /summarize to get an overview"),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Run /summarize to get an overview')).toBeInTheDocument()
       // The empty state uses CuteMessageSquareIcon - there are multiple message-square-icons in the page
       // (one in empty state, one in AI actions panel), verify at least one exists
-      const messageSquareIcons = screen.getAllByTestId("message-square-icon");
-      expect(messageSquareIcons.length).toBeGreaterThan(0);
-    });
+      const messageSquareIcons = screen.getAllByTestId('message-square-icon')
+      expect(messageSquareIcons.length).toBeGreaterThan(0)
+    })
 
-    it("renders summary content when provided", () => {
+    it('renders summary content when provided', () => {
       const summary = createMockSummary({
-        summary: "Your inbox has 10 messages to review.",
-      });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+        summary: 'Your inbox has 10 messages to review.',
+      })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Your inbox has 10 messages to review."),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Your inbox has 10 messages to review.')).toBeInTheDocument()
+    })
 
-    it("renders key points", () => {
+    it('renders key points', () => {
       const summary = createMockSummary({
-        keyPoints: ["Point 1", "Point 2", "Point 3"],
-      });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+        keyPoints: ['Point 1', 'Point 2', 'Point 3'],
+      })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Key Points")).toBeInTheDocument();
-      expect(screen.getByText("Point 1")).toBeInTheDocument();
-      expect(screen.getByText("Point 2")).toBeInTheDocument();
-      expect(screen.getByText("Point 3")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Key Points')).toBeInTheDocument()
+      expect(screen.getByText('Point 1')).toBeInTheDocument()
+      expect(screen.getByText('Point 2')).toBeInTheDocument()
+      expect(screen.getByText('Point 3')).toBeInTheDocument()
+    })
 
-    it("renders action items in summary", () => {
+    it('renders action items in summary', () => {
       const summary = createMockSummary({
-        actionItems: ["Action 1", "Action 2"],
-      });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+        actionItems: ['Action 1', 'Action 2'],
+      })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Action Items")).toBeInTheDocument();
-      expect(screen.getByText("Action 1")).toBeInTheDocument();
-      expect(screen.getByText("Action 2")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Action Items')).toBeInTheDocument()
+      expect(screen.getByText('Action 1')).toBeInTheDocument()
+      expect(screen.getByText('Action 2')).toBeInTheDocument()
+    })
 
-    it("renders sentiment badge", () => {
-      const summary = createMockSummary({ sentiment: "positive" });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+    it('renders sentiment badge', () => {
+      const summary = createMockSummary({ sentiment: 'positive' })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Sentiment:")).toBeInTheDocument();
-      expect(screen.getByText("positive")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Sentiment:')).toBeInTheDocument()
+      expect(screen.getByText('positive')).toBeInTheDocument()
+    })
 
-    it("handles different sentiment values", () => {
-      const sentiments = ["positive", "negative", "neutral", "mixed"] as const;
+    it('handles different sentiment values', () => {
+      const sentiments = ['positive', 'negative', 'neutral', 'mixed'] as const
 
       sentiments.forEach((sentiment) => {
-        const summary = createMockSummary({ sentiment });
-        const props = createDefaultProps({ mode: "summary", summary });
-        const { unmount } = render(<PriorityRadar {...props} />);
+        const summary = createMockSummary({ sentiment })
+        const props = createDefaultProps({ mode: 'summary', summary })
+        const { unmount } = render(<PriorityRadar {...props} />)
 
-        expect(screen.getByText(sentiment)).toBeInTheDocument();
-        unmount();
-      });
-    });
+        expect(screen.getByText(sentiment)).toBeInTheDocument()
+        unmount()
+      })
+    })
 
-    it("does not render key points section when empty", () => {
-      const summary = createMockSummary({ keyPoints: [] });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+    it('does not render key points section when empty', () => {
+      const summary = createMockSummary({ keyPoints: [] })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.queryByText("Key Points")).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText('Key Points')).not.toBeInTheDocument()
+    })
 
-    it("does not render action items section when empty", () => {
-      const summary = createMockSummary({ actionItems: [] });
-      const props = createDefaultProps({ mode: "summary", summary });
-      render(<PriorityRadar {...props} />);
+    it('does not render action items section when empty', () => {
+      const summary = createMockSummary({ actionItems: [] })
+      const props = createDefaultProps({ mode: 'summary', summary })
+      render(<PriorityRadar {...props} />)
 
       // "Action Items" in the summary section uses "ACTION ITEMS" uppercase heading
       // while the AI button uses "Extract Actions" - check for the section heading specifically
       // The section header is an h3 with uppercase text "ACTION ITEMS"
-      expect(
-        screen.queryByRole("heading", { level: 3, name: /Action Items/i }),
-      ).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByRole('heading', { level: 3, name: /Action Items/i })).not.toBeInTheDocument()
+    })
+  })
 
-  describe("pending mode", () => {
-    it("renders PendingActionsPanel when mode is pending", () => {
-      const props = createDefaultProps({ mode: "pending" });
-      render(<PriorityRadar {...props} />);
+  describe('pending mode', () => {
+    it('renders PendingActionsPanel when mode is pending', () => {
+      const props = createDefaultProps({ mode: 'pending' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByTestId("pending-actions-panel")).toBeInTheDocument();
-    });
+      expect(screen.getByTestId('pending-actions-panel')).toBeInTheDocument()
+    })
 
-    it("passes correct props to PendingActionsPanel", () => {
-      const props = createDefaultProps({ mode: "pending" });
-      render(<PriorityRadar {...props} />);
+    it('passes correct props to PendingActionsPanel', () => {
+      const props = createDefaultProps({ mode: 'pending' })
+      render(<PriorityRadar {...props} />)
 
-      const panel = screen.getByTestId("pending-actions-panel");
-      expect(panel).toHaveAttribute("data-compact", "true");
-      expect(panel).toHaveAttribute("data-embedded", "true");
-    });
-  });
+      const panel = screen.getByTestId('pending-actions-panel')
+      expect(panel).toHaveAttribute('data-compact', 'true')
+      expect(panel).toHaveAttribute('data-embedded', 'true')
+    })
+  })
 
-  describe("AI actions panel", () => {
-    it("renders Prioritize button", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+  describe('AI actions panel', () => {
+    it('renders Prioritize button', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Prioritize")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Prioritize')).toBeInTheDocument()
+    })
 
-    it("renders Summarize button", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders Summarize button', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Summarize")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Summarize')).toBeInTheDocument()
+    })
 
-    it("renders Extract Actions button", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders Extract Actions button', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Extract Actions")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Extract Actions')).toBeInTheDocument()
+    })
 
-    it("renders Smart Reply button", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('renders Smart Reply button', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Smart Reply")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Smart Reply')).toBeInTheDocument()
+    })
 
-    it("calls onAICommand with prioritize when Prioritize button is clicked", async () => {
-      const onAICommand = vi.fn();
-      const props = createDefaultProps({ onAICommand });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onAICommand with prioritize when Prioritize button is clicked', async () => {
+      const onAICommand = vi.fn()
+      const props = createDefaultProps({ onAICommand })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      await user.click(screen.getByText("Prioritize"));
+      await user.click(screen.getByText('Prioritize'))
 
-      expect(onAICommand).toHaveBeenCalledWith("prioritize");
-    });
+      expect(onAICommand).toHaveBeenCalledWith('prioritize')
+    })
 
-    it("calls onAICommand with summarize when Summarize button is clicked", async () => {
-      const onAICommand = vi.fn();
-      const props = createDefaultProps({ onAICommand });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onAICommand with summarize when Summarize button is clicked', async () => {
+      const onAICommand = vi.fn()
+      const props = createDefaultProps({ onAICommand })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      await user.click(screen.getByText("Summarize"));
+      await user.click(screen.getByText('Summarize'))
 
-      expect(onAICommand).toHaveBeenCalledWith("summarize");
-    });
+      expect(onAICommand).toHaveBeenCalledWith('summarize')
+    })
 
-    it("calls onAICommand with actions when Extract Actions button is clicked", async () => {
-      const onAICommand = vi.fn();
-      const props = createDefaultProps({ onAICommand });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onAICommand with actions when Extract Actions button is clicked', async () => {
+      const onAICommand = vi.fn()
+      const props = createDefaultProps({ onAICommand })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      await user.click(screen.getByText("Extract Actions"));
+      await user.click(screen.getByText('Extract Actions'))
 
-      expect(onAICommand).toHaveBeenCalledWith("actions");
-    });
+      expect(onAICommand).toHaveBeenCalledWith('actions')
+    })
 
-    it("calls onAICommand with reply when Smart Reply button is clicked", async () => {
-      const onAICommand = vi.fn();
-      const props = createDefaultProps({ onAICommand });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onAICommand with reply when Smart Reply button is clicked', async () => {
+      const onAICommand = vi.fn()
+      const props = createDefaultProps({ onAICommand })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      await user.click(screen.getByText("Smart Reply"));
+      await user.click(screen.getByText('Smart Reply'))
 
-      expect(onAICommand).toHaveBeenCalledWith("reply");
-    });
-  });
+      expect(onAICommand).toHaveBeenCalledWith('reply')
+    })
+  })
 
-  describe("pending actions button", () => {
-    it("renders pending actions button when pendingActionsCount > 0", () => {
-      const props = createDefaultProps({ pendingActionsCount: 5 });
-      render(<PriorityRadar {...props} />);
+  describe('pending actions button', () => {
+    it('renders pending actions button when pendingActionsCount > 0', () => {
+      const props = createDefaultProps({ pendingActionsCount: 5 })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("View Pending (5)")).toBeInTheDocument();
-    });
+      expect(screen.getByText('View Pending (5)')).toBeInTheDocument()
+    })
 
-    it("does not render pending actions button when pendingActionsCount is 0", () => {
-      const props = createDefaultProps({ pendingActionsCount: 0 });
-      render(<PriorityRadar {...props} />);
+    it('does not render pending actions button when pendingActionsCount is 0', () => {
+      const props = createDefaultProps({ pendingActionsCount: 0 })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.queryByText(/View Pending/)).not.toBeInTheDocument();
-    });
+      expect(screen.queryByText(/View Pending/)).not.toBeInTheDocument()
+    })
 
-    it("calls onModeChange with pending when pending button is clicked", async () => {
-      const onModeChange = vi.fn();
-      const props = createDefaultProps({
-        pendingActionsCount: 3,
-        onModeChange,
-      });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onModeChange with pending when pending button is clicked', async () => {
+      const onModeChange = vi.fn()
+      const props = createDefaultProps({ pendingActionsCount: 3, onModeChange })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      await user.click(screen.getByText("View Pending (3)"));
+      await user.click(screen.getByText('View Pending (3)'))
 
-      expect(onModeChange).toHaveBeenCalledWith("pending");
-    });
-  });
+      expect(onModeChange).toHaveBeenCalledWith('pending')
+    })
+  })
 
-  describe("close functionality", () => {
-    it("calls onClose when close button is clicked", async () => {
-      const onClose = vi.fn();
-      const props = createDefaultProps({ onClose });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+  describe('close functionality', () => {
+    it('calls onClose when close button is clicked', async () => {
+      const onClose = vi.fn()
+      const props = createDefaultProps({ onClose })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
-      const closeButton = screen
-        .getByTestId("chevron-left-icon")
-        .closest("button");
-      expect(closeButton).toBeInTheDocument();
+      const closeButton = screen.getByTestId('chevron-left-icon').closest('button')
+      expect(closeButton).toBeInTheDocument()
 
-      await user.click(closeButton!);
+      await user.click(closeButton!)
 
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
 
-    it("calls onClose when backdrop is clicked", async () => {
-      const onClose = vi.fn();
-      const props = createDefaultProps({ onClose });
-      const user = userEvent.setup();
-      render(<PriorityRadar {...props} />);
+    it('calls onClose when backdrop is clicked', async () => {
+      const onClose = vi.fn()
+      const props = createDefaultProps({ onClose })
+      const user = userEvent.setup()
+      render(<PriorityRadar {...props} />)
 
       // Find backdrop (the overlay element that closes the panel)
-      const backdrop = document.querySelector(".bg-black\\/30");
-      expect(backdrop).toBeInTheDocument();
+      const backdrop = document.querySelector('.bg-black\\/30')
+      expect(backdrop).toBeInTheDocument()
 
-      await user.click(backdrop!);
+      await user.click(backdrop!)
 
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
 
-    it("calls onClose when Escape key is pressed", async () => {
-      const onClose = vi.fn();
-      const props = createDefaultProps({ onClose });
-      render(<PriorityRadar {...props} />);
+    it('calls onClose when Escape key is pressed', async () => {
+      const onClose = vi.fn()
+      const props = createDefaultProps({ onClose })
+      render(<PriorityRadar {...props} />)
 
       // Find the dialog panel and dispatch keydown event
-      const dialog = screen.getByRole("dialog");
-      dialog.focus();
+      const dialog = screen.getByRole('dialog')
+      dialog.focus()
 
       // Simulate Escape key press
-      const escapeEvent = new KeyboardEvent("keydown", {
-        key: "Escape",
+      const escapeEvent = new KeyboardEvent('keydown', {
+        key: 'Escape',
         bubbles: true,
-      });
-      dialog.dispatchEvent(escapeEvent);
+      })
+      dialog.dispatchEvent(escapeEvent)
 
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
-  });
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+  })
 
-  describe("dark mode styling", () => {
-    it("applies dark mode class when isDark is true", () => {
-      const props = createDefaultProps({ isDark: true });
-      render(<PriorityRadar {...props} />);
+  describe('dark mode styling', () => {
+    it('applies dark mode class when isDark is true', () => {
+      const props = createDefaultProps({ isDark: true })
+      render(<PriorityRadar {...props} />)
 
-      const dialog = screen.getByRole("dialog");
+      const dialog = screen.getByRole('dialog')
       // In dark mode, the border-gray-200 and bg-white/95 classes should NOT be present
-      expect(dialog).not.toHaveClass("border-gray-200");
-      expect(dialog).not.toHaveClass("bg-white/95");
-    });
+      expect(dialog).not.toHaveClass('border-gray-200')
+      expect(dialog).not.toHaveClass('bg-white/95')
+    })
 
-    it("applies light mode class when isDark is false", () => {
-      const props = createDefaultProps({ isDark: false });
-      render(<PriorityRadar {...props} />);
+    it('applies light mode class when isDark is false', () => {
+      const props = createDefaultProps({ isDark: false })
+      render(<PriorityRadar {...props} />)
 
-      const dialog = screen.getByRole("dialog");
-      expect(dialog).toHaveClass("border-gray-200");
-      expect(dialog).toHaveClass("bg-white/95");
-    });
-  });
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toHaveClass('border-gray-200')
+      expect(dialog).toHaveClass('bg-white/95')
+    })
+  })
 
-  describe("button variant styling", () => {
-    it("applies secondary variant to active mode button", () => {
-      const props = createDefaultProps({ mode: "priority" });
-      render(<PriorityRadar {...props} />);
+  describe('button variant styling', () => {
+    it('applies secondary variant to active mode button', () => {
+      const props = createDefaultProps({ mode: 'priority' })
+      render(<PriorityRadar {...props} />)
 
-      const prioritizeButton = screen.getByText("Prioritize").closest("button");
-      expect(prioritizeButton).toHaveAttribute("data-variant", "secondary");
-    });
+      const prioritizeButton = screen.getByText('Prioritize').closest('button')
+      expect(prioritizeButton).toHaveAttribute('data-variant', 'secondary')
+    })
 
-    it("applies ghost variant to inactive mode buttons", () => {
-      const props = createDefaultProps({ mode: "priority" });
-      render(<PriorityRadar {...props} />);
+    it('applies ghost variant to inactive mode buttons', () => {
+      const props = createDefaultProps({ mode: 'priority' })
+      render(<PriorityRadar {...props} />)
 
-      const summarizeButton = screen.getByText("Summarize").closest("button");
-      expect(summarizeButton).toHaveAttribute("data-variant", "ghost");
-    });
-  });
+      const summarizeButton = screen.getByText('Summarize').closest('button')
+      expect(summarizeButton).toHaveAttribute('data-variant', 'ghost')
+    })
+  })
 
-  describe("animation effects", () => {
-    it("renders AnimatePresence wrapper", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+  describe('animation effects', () => {
+    it('renders AnimatePresence wrapper', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
       // AnimatePresence is mocked to just render children
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
 
-    it("transitions between open and closed states", () => {
-      const props = createDefaultProps({ isOpen: true });
-      const { rerender } = render(<PriorityRadar {...props} />);
+    it('transitions between open and closed states', () => {
+      const props = createDefaultProps({ isOpen: true })
+      const { rerender } = render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-      rerender(<PriorityRadar {...props} isOpen={false} />);
+      rerender(<PriorityRadar {...props} isOpen={false} />)
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
 
-  describe("focus trap", () => {
-    it("auto-focuses first focusable element when opened", async () => {
-      const props = createDefaultProps({ isOpen: true });
-      render(<PriorityRadar {...props} />);
+  describe('focus trap', () => {
+    it('auto-focuses first focusable element when opened', async () => {
+      const props = createDefaultProps({ isOpen: true })
+      render(<PriorityRadar {...props} />)
 
       await waitFor(() => {
         // The first focusable element should receive focus
-        const closeButton = screen
-          .getByTestId("chevron-left-icon")
-          .closest("button");
+        const closeButton = screen.getByTestId('chevron-left-icon').closest('button')
         // Note: Due to mocking, we verify the element exists
-        expect(closeButton).toBeInTheDocument();
-      });
-    });
-  });
+        expect(closeButton).toBeInTheDocument()
+      })
+    })
+  })
 
-  describe("accessibility", () => {
+  describe('accessibility', () => {
     it('has role="dialog"', () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
 
     it('has aria-modal="true"', () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
-    });
+      expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
+    })
 
-    it("has aria-label for dialog", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('has aria-label for dialog', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("dialog")).toHaveAttribute(
-        "aria-label",
-        "Priority Radar",
-      );
-    });
+      expect(screen.getByRole('dialog')).toHaveAttribute('aria-label', 'Priority Radar')
+    })
 
-    it("renders descriptive headings", () => {
-      const props = createDefaultProps({ mode: "priority" });
-      render(<PriorityRadar {...props} />);
+    it('renders descriptive headings', () => {
+      const props = createDefaultProps({ mode: 'priority' })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-        "Priority Radar",
-      );
-    });
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Priority Radar')
+    })
 
-    it("provides descriptive text for each mode", () => {
-      const modes: RadarMode[] = ["priority", "actions", "summary", "pending"];
+    it('provides descriptive text for each mode', () => {
+      const modes: RadarMode[] = ['priority', 'actions', 'summary', 'pending']
       const descriptions = [
-        "Critical messages requiring attention",
-        "Tasks extracted from your messages",
-        "AI-generated overview of your inbox",
-        "Agent actions awaiting your approval",
-      ];
+        'Critical messages requiring attention',
+        'Tasks extracted from your messages',
+        'AI-generated overview of your inbox',
+        'Agent actions awaiting your approval',
+      ]
 
       modes.forEach((mode, index) => {
-        const props = createDefaultProps({ mode });
-        const { unmount } = render(<PriorityRadar {...props} />);
+        const props = createDefaultProps({ mode })
+        const { unmount } = render(<PriorityRadar {...props} />)
 
-        expect(screen.getByText(descriptions[index])).toBeInTheDocument();
-        unmount();
-      });
-    });
-  });
+        expect(screen.getByText(descriptions[index])).toBeInTheDocument()
+        unmount()
+      })
+    })
+  })
 
-  describe("edge cases", () => {
-    it("handles empty priorities array", () => {
-      const props = createDefaultProps({ mode: "priority", priorities: [] });
-      render(<PriorityRadar {...props} />);
+  describe('edge cases', () => {
+    it('handles empty priorities array', () => {
+      const props = createDefaultProps({ mode: 'priority', priorities: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /prioritize to analyze your inbox"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Run /prioritize to analyze your inbox')).toBeInTheDocument()
+    })
 
-    it("handles empty actions array", () => {
-      const props = createDefaultProps({ mode: "actions", actions: [] });
-      render(<PriorityRadar {...props} />);
+    it('handles empty actions array', () => {
+      const props = createDefaultProps({ mode: 'actions', actions: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /actions to extract tasks"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Run /actions to extract tasks')).toBeInTheDocument()
+    })
 
-    it("handles null summary", () => {
-      const props = createDefaultProps({ mode: "summary", summary: null });
-      render(<PriorityRadar {...props} />);
+    it('handles null summary', () => {
+      const props = createDefaultProps({ mode: 'summary', summary: null })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /summarize to get an overview"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Run /summarize to get an overview')).toBeInTheDocument()
+    })
 
-    it("handles large number of priority items", () => {
+    it('handles large number of priority items', () => {
       const priorities = Array.from({ length: 50 }, (_, i) =>
-        createMockPriority({ messageId: `msg-${i}`, sender: `Sender ${i}` }),
-      );
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+        createMockPriority({ messageId: `msg-${i}`, sender: `Sender ${i}` })
+      )
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
       // Should render all items
-      expect(screen.getByText("Sender 0")).toBeInTheDocument();
-      expect(screen.getByText("Sender 49")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Sender 0')).toBeInTheDocument()
+      expect(screen.getByText('Sender 49')).toBeInTheDocument()
+    })
 
-    it("handles large number of action items", () => {
+    it('handles large number of action items', () => {
       const actions = Array.from({ length: 50 }, (_, i) =>
-        createMockAction({ task: `Task ${i}` }),
-      );
-      const props = createDefaultProps({ mode: "actions", actions });
-      render(<PriorityRadar {...props} />);
+        createMockAction({ task: `Task ${i}` })
+      )
+      const props = createDefaultProps({ mode: 'actions', actions })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Task 0")).toBeInTheDocument();
-      expect(screen.getByText("Task 49")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Task 0')).toBeInTheDocument()
+      expect(screen.getByText('Task 49')).toBeInTheDocument()
+    })
 
-    it("handles special characters in content", () => {
+    it('handles special characters in content', () => {
       const priorities = [
         createMockPriority({
           content: '<script>alert("XSS")</script> & "quotes" & \' apostrophes',
-          sender: "Test <User>",
+          sender: 'Test <User>',
         }),
-      ];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+      ]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
       // Content should be rendered as text, not HTML
-      expect(
-        screen.getByText(/& "quotes" & ' apostrophes/),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Test <User>")).toBeInTheDocument();
-    });
+      expect(screen.getByText(/& "quotes" & ' apostrophes/)).toBeInTheDocument()
+      expect(screen.getByText('Test <User>')).toBeInTheDocument()
+    })
 
-    it("handles rapid mode switches", async () => {
-      const onModeChange = vi.fn();
-      const props = createDefaultProps({
-        onModeChange,
-        pendingActionsCount: 1,
-      });
-      const user = userEvent.setup();
-      const { rerender } = render(<PriorityRadar {...props} />);
+    it('handles rapid mode switches', async () => {
+      const onModeChange = vi.fn()
+      const props = createDefaultProps({ onModeChange, pendingActionsCount: 1 })
+      const user = userEvent.setup()
+      const { rerender } = render(<PriorityRadar {...props} />)
 
       // Click through different modes rapidly
-      await user.click(screen.getByText("Summarize"));
-      rerender(<PriorityRadar {...props} mode="summary" />);
+      await user.click(screen.getByText('Summarize'))
+      rerender(<PriorityRadar {...props} mode="summary" />)
 
-      await user.click(screen.getByText("Extract Actions"));
-      rerender(<PriorityRadar {...props} mode="actions" />);
+      await user.click(screen.getByText('Extract Actions'))
+      rerender(<PriorityRadar {...props} mode="actions" />)
 
-      await user.click(screen.getByText("Prioritize"));
-      rerender(<PriorityRadar {...props} mode="priority" />);
+      await user.click(screen.getByText('Prioritize'))
+      rerender(<PriorityRadar {...props} mode="priority" />)
 
       // All mode changes should have been called
-      expect(onModeChange).not.toHaveBeenCalled(); // onAICommand is called, not onModeChange
-    });
+      expect(onModeChange).not.toHaveBeenCalled() // onAICommand is called, not onModeChange
+    })
 
-    it("handles undefined onClose gracefully", async () => {
+    it('handles undefined onClose gracefully', async () => {
       // Create props without onClose to test graceful handling
       const props = {
         isOpen: true,
         isDark: false,
-        mode: "priority" as RadarMode,
+        mode: 'priority' as RadarMode,
         onModeChange: vi.fn(),
         priorities: [],
         actions: [],
@@ -941,94 +874,72 @@ describe("PriorityRadar", () => {
         onPriorityClick: vi.fn(),
         onAICommand: vi.fn(),
         onClose: undefined as unknown as () => void,
-      };
+      }
 
       // Should not throw
-      render(<PriorityRadar {...props} />);
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
-  });
+      render(<PriorityRadar {...props} />)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+  })
 
-  describe("multiple priority items with different priorities", () => {
-    it("renders items with different priority levels correctly", () => {
+  describe('multiple priority items with different priorities', () => {
+    it('renders items with different priority levels correctly', () => {
       const priorities = [
-        createMockPriority({
-          messageId: "1",
-          priority: "urgent",
-          sender: "Urgent User",
-        }),
-        createMockPriority({
-          messageId: "2",
-          priority: "high",
-          sender: "High User",
-        }),
-        createMockPriority({
-          messageId: "3",
-          priority: "normal",
-          sender: "Normal User",
-        }),
-        createMockPriority({
-          messageId: "4",
-          priority: "low",
-          sender: "Low User",
-        }),
-      ];
-      const props = createDefaultProps({ mode: "priority", priorities });
-      render(<PriorityRadar {...props} />);
+        createMockPriority({ messageId: '1', priority: 'urgent', sender: 'Urgent User' }),
+        createMockPriority({ messageId: '2', priority: 'high', sender: 'High User' }),
+        createMockPriority({ messageId: '3', priority: 'normal', sender: 'Normal User' }),
+        createMockPriority({ messageId: '4', priority: 'low', sender: 'Low User' }),
+      ]
+      const props = createDefaultProps({ mode: 'priority', priorities })
+      render(<PriorityRadar {...props} />)
 
-      expect(screen.getByText("Urgent User")).toBeInTheDocument();
-      expect(screen.getByText("High User")).toBeInTheDocument();
-      expect(screen.getByText("Normal User")).toBeInTheDocument();
-      expect(screen.getByText("Low User")).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Urgent User')).toBeInTheDocument()
+      expect(screen.getByText('High User')).toBeInTheDocument()
+      expect(screen.getByText('Normal User')).toBeInTheDocument()
+      expect(screen.getByText('Low User')).toBeInTheDocument()
+    })
+  })
 
-  describe("loading and empty states", () => {
-    it("shows appropriate empty state message for priority mode", () => {
-      const props = createDefaultProps({ mode: "priority", priorities: [] });
-      render(<PriorityRadar {...props} />);
+  describe('loading and empty states', () => {
+    it('shows appropriate empty state message for priority mode', () => {
+      const props = createDefaultProps({ mode: 'priority', priorities: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /prioritize to analyze your inbox"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Run /prioritize to analyze your inbox')).toBeInTheDocument()
+    })
 
-    it("shows appropriate empty state message for actions mode", () => {
-      const props = createDefaultProps({ mode: "actions", actions: [] });
-      render(<PriorityRadar {...props} />);
+    it('shows appropriate empty state message for actions mode', () => {
+      const props = createDefaultProps({ mode: 'actions', actions: [] })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /actions to extract tasks"),
-      ).toBeInTheDocument();
-    });
+      expect(screen.getByText('Run /actions to extract tasks')).toBeInTheDocument()
+    })
 
-    it("shows appropriate empty state message for summary mode", () => {
-      const props = createDefaultProps({ mode: "summary", summary: null });
-      render(<PriorityRadar {...props} />);
+    it('shows appropriate empty state message for summary mode', () => {
+      const props = createDefaultProps({ mode: 'summary', summary: null })
+      render(<PriorityRadar {...props} />)
 
-      expect(
-        screen.getByText("Run /summarize to get an overview"),
-      ).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Run /summarize to get an overview')).toBeInTheDocument()
+    })
+  })
 
-  describe("responsive design", () => {
-    it("includes responsive classes for different screen sizes", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+  describe('responsive design', () => {
+    it('includes responsive classes for different screen sizes', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      const dialog = screen.getByRole("dialog");
+      const dialog = screen.getByRole('dialog')
       // Check for responsive positioning classes
-      expect(dialog).toHaveClass("fixed");
-      expect(dialog).toHaveClass("lg:absolute");
-    });
+      expect(dialog).toHaveClass('fixed')
+      expect(dialog).toHaveClass('lg:absolute')
+    })
 
-    it("includes backdrop for mobile screens", () => {
-      const props = createDefaultProps();
-      render(<PriorityRadar {...props} />);
+    it('includes backdrop for mobile screens', () => {
+      const props = createDefaultProps()
+      render(<PriorityRadar {...props} />)
 
-      const backdrop = document.querySelector(".lg\\:hidden.backdrop-blur-sm");
-      expect(backdrop).toBeInTheDocument();
-    });
-  });
-});
+      const backdrop = document.querySelector('.lg\\:hidden.backdrop-blur-sm')
+      expect(backdrop).toBeInTheDocument()
+    })
+  })
+})

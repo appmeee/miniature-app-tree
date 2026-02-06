@@ -1,10 +1,10 @@
-"use client";
+"use client"
 
-import React from "react";
-import { TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import React from 'react'
+import { TabsContent } from '@/components/ui/tabs'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,182 +22,152 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Fingerprint,
-  Key,
-  Trash2,
-  Pencil,
-  Plus,
-  Loader2,
-  KeyRound,
-} from "lucide-react";
-import { useWebAuthn, type AuthenticatorInfo } from "@/hooks/use-webauthn";
-import { getDeviceTypeLabel } from "@/lib/auth/webauthn";
-import type { AuthenticatorTransportFuture } from "@simplewebauthn/types";
-import { toast } from "sonner";
+} from '@/components/ui/alert-dialog'
+import { Fingerprint, Key, Trash2, Pencil, Plus, Loader2, KeyRound } from 'lucide-react'
+import { useWebAuthn, type AuthenticatorInfo } from '@/hooks/use-webauthn'
+import { getDeviceTypeLabel } from '@/lib/auth/webauthn'
+import type { AuthenticatorTransportFuture } from '@simplewebauthn/types'
+import { toast } from 'sonner'
 
 interface Passkey extends AuthenticatorInfo {
-  transports: AuthenticatorTransportFuture[] | null;
+  transports: AuthenticatorTransportFuture[] | null
 }
 
 export function PasskeysTab() {
-  const {
-    registerPasskey,
-    isSupported,
-    isLoading: isRegistering,
-    error,
-    clearError,
-  } = useWebAuthn();
+  const { registerPasskey, isSupported, isLoading: isRegistering, error, clearError } = useWebAuthn()
 
-  const [passkeys, setPasskeys] = React.useState<Passkey[]>([]);
-  const [isLoadingPasskeys, setIsLoadingPasskeys] = React.useState(true);
-  const [fetchError, setFetchError] = React.useState<string | null>(null);
+  const [passkeys, setPasskeys] = React.useState<Passkey[]>([])
+  const [isLoadingPasskeys, setIsLoadingPasskeys] = React.useState(true)
+  const [fetchError, setFetchError] = React.useState<string | null>(null)
 
   // Edit state
-  const [editingPasskey, setEditingPasskey] = React.useState<Passkey | null>(
-    null,
-  );
-  const [editName, setEditName] = React.useState("");
-  const [isSavingEdit, setIsSavingEdit] = React.useState(false);
+  const [editingPasskey, setEditingPasskey] = React.useState<Passkey | null>(null)
+  const [editName, setEditName] = React.useState('')
+  const [isSavingEdit, setIsSavingEdit] = React.useState(false)
 
   // Delete confirmation state
-  const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(
-    null,
-  );
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [deletingPasskey, setDeletingPasskey] = React.useState<Passkey | null>(null)
+  const [isDeleting, setIsDeleting] = React.useState(false)
 
   // Add passkey dialog state
-  const [showAddDialog, setShowAddDialog] = React.useState(false);
-  const [newPasskeyName, setNewPasskeyName] = React.useState("");
+  const [showAddDialog, setShowAddDialog] = React.useState(false)
+  const [newPasskeyName, setNewPasskeyName] = React.useState('')
 
   // Fetch passkeys on mount
   React.useEffect(() => {
-    fetchPasskeys();
-  }, []);
+    fetchPasskeys()
+  }, [])
 
   // Show error toast when hook error changes
   React.useEffect(() => {
     if (error) {
-      toast.error(error);
-      clearError();
+      toast.error(error)
+      clearError()
     }
-  }, [error, clearError]);
+  }, [error, clearError])
 
   const fetchPasskeys = async () => {
-    setIsLoadingPasskeys(true);
-    setFetchError(null);
+    setIsLoadingPasskeys(true)
+    setFetchError(null)
 
     try {
-      const response = await fetch("/api/auth/webauthn/credentials");
+      const response = await fetch('/api/auth/webauthn/credentials')
       if (!response.ok) {
-        throw new Error("Failed to fetch passkeys");
+        throw new Error('Failed to fetch passkeys')
       }
-      const data = await response.json();
-      setPasskeys(data.credentials);
+      const data = await response.json()
+      setPasskeys(data.credentials)
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to load passkeys";
-      setFetchError(message);
-      toast.error(message);
+      const message = err instanceof Error ? err.message : 'Failed to load passkeys'
+      setFetchError(message)
+      toast.error(message)
     } finally {
-      setIsLoadingPasskeys(false);
+      setIsLoadingPasskeys(false)
     }
-  };
+  }
 
   const handleAddPasskey = async () => {
-    const name = newPasskeyName.trim() || undefined;
-    const result = await registerPasskey(name);
+    const name = newPasskeyName.trim() || undefined
+    const result = await registerPasskey(name)
 
     if (result) {
-      toast.success("Passkey added successfully");
-      setShowAddDialog(false);
-      setNewPasskeyName("");
+      toast.success('Passkey added successfully')
+      setShowAddDialog(false)
+      setNewPasskeyName('')
       // Refresh the list
-      await fetchPasskeys();
+      await fetchPasskeys()
     }
-  };
+  }
 
   const handleEditPasskey = async () => {
-    if (!editingPasskey || !editName.trim()) return;
+    if (!editingPasskey || !editName.trim()) return
 
-    setIsSavingEdit(true);
+    setIsSavingEdit(true)
     try {
-      const response = await fetch(
-        `/api/auth/webauthn/credentials/${editingPasskey.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: editName.trim() }),
-        },
-      );
+      const response = await fetch(`/api/auth/webauthn/credentials/${editingPasskey.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: editName.trim() }),
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to rename passkey");
+        throw new Error('Failed to rename passkey')
       }
 
-      toast.success("Passkey renamed successfully");
-      setEditingPasskey(null);
-      setEditName("");
-      await fetchPasskeys();
+      toast.success('Passkey renamed successfully')
+      setEditingPasskey(null)
+      setEditName('')
+      await fetchPasskeys()
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to rename passkey";
-      toast.error(message);
+      const message = err instanceof Error ? err.message : 'Failed to rename passkey'
+      toast.error(message)
     } finally {
-      setIsSavingEdit(false);
+      setIsSavingEdit(false)
     }
-  };
+  }
 
   const handleDeletePasskey = async () => {
-    if (!deletingPasskey) return;
+    if (!deletingPasskey) return
 
-    setIsDeleting(true);
+    setIsDeleting(true)
     try {
-      const response = await fetch(
-        `/api/auth/webauthn/credentials/${deletingPasskey.id}`,
-        {
-          method: "DELETE",
-        },
-      );
+      const response = await fetch(`/api/auth/webauthn/credentials/${deletingPasskey.id}`, {
+        method: 'DELETE',
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to delete passkey");
+        throw new Error('Failed to delete passkey')
       }
 
-      toast.success("Passkey deleted successfully");
-      setDeletingPasskey(null);
-      await fetchPasskeys();
+      toast.success('Passkey deleted successfully')
+      setDeletingPasskey(null)
+      await fetchPasskeys()
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to delete passkey";
-      toast.error(message);
+      const message = err instanceof Error ? err.message : 'Failed to delete passkey'
+      toast.error(message)
     } finally {
-      setIsDeleting(false);
+      setIsDeleting(false)
     }
-  };
+  }
 
   const getDeviceIcon = (passkey: Passkey) => {
-    const transports = passkey.transports;
+    const transports = passkey.transports
     // Platform authenticator (built-in biometric)
-    if (
-      transports?.includes("internal") ||
-      passkey.credentialDeviceType === "multiDevice"
-    ) {
-      return <Fingerprint className="h-5 w-5 text-muted-foreground" />;
+    if (transports?.includes('internal') || passkey.credentialDeviceType === 'multiDevice') {
+      return <Fingerprint className="h-5 w-5 text-muted-foreground" />
     }
     // Security key
-    return <Key className="h-5 w-5 text-muted-foreground" />;
-  };
+    return <Key className="h-5 w-5 text-muted-foreground" />
+  }
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = new Date(dateString)
     return date.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
 
   // Don't render anything if WebAuthn is not supported
   if (!isSupported) {
@@ -207,12 +177,12 @@ export function PasskeysTab() {
           <KeyRound className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-medium mb-2">Passkeys Not Supported</h3>
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-            Your browser or device does not support passkeys. Please try a
-            modern browser like Chrome, Safari, or Edge.
+            Your browser or device does not support passkeys. Please try a modern browser like
+            Chrome, Safari, or Edge.
           </p>
         </div>
       </TabsContent>
-    );
+    )
   }
 
   return (
@@ -222,8 +192,8 @@ export function PasskeysTab() {
         <div>
           <h3 className="text-lg font-medium mb-1">Passkeys</h3>
           <p className="text-sm text-muted-foreground">
-            Passkeys are a more secure and convenient way to sign in. Use your
-            fingerprint, face, or security key instead of a password.
+            Passkeys are a more secure and convenient way to sign in. Use your fingerprint, face, or
+            security key instead of a password.
           </p>
         </div>
 
@@ -234,9 +204,7 @@ export function PasskeysTab() {
           {isLoadingPasskeys ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">
-                Loading passkeys...
-              </span>
+              <span className="ml-2 text-sm text-muted-foreground">Loading passkeys...</span>
             </div>
           ) : fetchError ? (
             <div className="text-center py-8">
@@ -252,10 +220,7 @@ export function PasskeysTab() {
               <p className="text-sm text-muted-foreground mb-4">
                 Add a passkey to sign in more securely without a password.
               </p>
-              <Button
-                onClick={() => setShowAddDialog(true)}
-                disabled={isRegistering}
-              >
+              <Button onClick={() => setShowAddDialog(true)} disabled={isRegistering}>
                 <Plus className="h-4 w-4 mr-2" />
                 Add Your First Passkey
               </Button>
@@ -268,18 +233,14 @@ export function PasskeysTab() {
                   className="flex items-center justify-between p-4 border rounded-lg"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="p-2 bg-muted rounded-lg">
-                      {getDeviceIcon(passkey)}
-                    </div>
+                    <div className="p-2 bg-muted rounded-lg">{getDeviceIcon(passkey)}</div>
                     <div>
-                      <p className="font-medium">
-                        {passkey.name || "Unnamed Passkey"}
-                      </p>
+                      <p className="font-medium">{passkey.name || 'Unnamed Passkey'}</p>
                       <p className="text-sm text-muted-foreground">
                         {getDeviceTypeLabel(
                           passkey.credentialDeviceType,
-                          passkey.transports,
-                        )}{" "}
+                          passkey.transports
+                        )}{' '}
                         &middot; Added {formatDate(passkey.createdAt)}
                       </p>
                     </div>
@@ -289,8 +250,8 @@ export function PasskeysTab() {
                       variant="ghost"
                       size="icon"
                       onClick={() => {
-                        setEditingPasskey(passkey);
-                        setEditName(passkey.name || "");
+                        setEditingPasskey(passkey)
+                        setEditName(passkey.name || '')
                       }}
                       aria-label="Rename passkey"
                     >
@@ -341,8 +302,7 @@ export function PasskeysTab() {
               Add a Passkey
             </DialogTitle>
             <DialogDescription>
-              Give your passkey a name to help you identify it later. This is
-              optional.
+              Give your passkey a name to help you identify it later. This is optional.
             </DialogDescription>
           </DialogHeader>
 
@@ -359,8 +319,8 @@ export function PasskeysTab() {
             <Button
               variant="outline"
               onClick={() => {
-                setShowAddDialog(false);
-                setNewPasskeyName("");
+                setShowAddDialog(false)
+                setNewPasskeyName('')
               }}
               disabled={isRegistering}
             >
@@ -373,7 +333,7 @@ export function PasskeysTab() {
                   Adding...
                 </>
               ) : (
-                "Continue"
+                'Continue'
               )}
             </Button>
           </DialogFooter>
@@ -381,10 +341,7 @@ export function PasskeysTab() {
       </Dialog>
 
       {/* Edit Passkey Dialog */}
-      <Dialog
-        open={!!editingPasskey}
-        onOpenChange={(open) => !open && setEditingPasskey(null)}
-      >
+      <Dialog open={!!editingPasskey} onOpenChange={(open) => !open && setEditingPasskey(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Rename Passkey</DialogTitle>
@@ -407,24 +364,21 @@ export function PasskeysTab() {
             <Button
               variant="outline"
               onClick={() => {
-                setEditingPasskey(null);
-                setEditName("");
+                setEditingPasskey(null)
+                setEditName('')
               }}
               disabled={isSavingEdit}
             >
               Cancel
             </Button>
-            <Button
-              onClick={handleEditPasskey}
-              disabled={isSavingEdit || !editName.trim()}
-            >
+            <Button onClick={handleEditPasskey} disabled={isSavingEdit || !editName.trim()}>
               {isSavingEdit ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   Saving...
                 </>
               ) : (
-                "Save"
+                'Save'
               )}
             </Button>
           </DialogFooter>
@@ -432,17 +386,13 @@ export function PasskeysTab() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog
-        open={!!deletingPasskey}
-        onOpenChange={(open) => !open && setDeletingPasskey(null)}
-      >
+      <AlertDialog open={!!deletingPasskey} onOpenChange={(open) => !open && setDeletingPasskey(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Passkey</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &quot;
-              {deletingPasskey?.name || "this passkey"}&quot;? You will no
-              longer be able to use it to sign in to your account.
+              Are you sure you want to delete &quot;{deletingPasskey?.name || 'this passkey'}&quot;?
+              You will no longer be able to use it to sign in to your account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -458,12 +408,12 @@ export function PasskeysTab() {
                   Deleting...
                 </>
               ) : (
-                "Delete"
+                'Delete'
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
+  )
 }

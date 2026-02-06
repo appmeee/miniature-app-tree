@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 /**
  * Type-safe localStorage hook with SSR support
@@ -11,38 +11,38 @@ import { useState, useEffect, useCallback, useRef } from "react";
  * - TypeScript generic support
  */
 
-type SetValue<T> = T | ((prevValue: T) => T);
+type SetValue<T> = T | ((prevValue: T) => T)
 
 interface UseLocalStorageOptions<T> {
   /** Custom serializer (defaults to JSON.stringify) */
-  serializer?: (value: T) => string;
+  serializer?: (value: T) => string
   /** Custom deserializer (defaults to JSON.parse) */
-  deserializer?: (value: string) => T;
+  deserializer?: (value: string) => T
   /** Callback when storage error occurs */
-  onError?: (error: Error) => void;
+  onError?: (error: Error) => void
 }
 
 function isSSR(): boolean {
-  return typeof window === "undefined";
+  return typeof window === 'undefined'
 }
 
 function getStorageValue<T>(
   key: string,
   initialValue: T,
-  deserializer: (value: string) => T,
+  deserializer: (value: string) => T
 ): T {
   if (isSSR()) {
-    return initialValue;
+    return initialValue
   }
 
   try {
-    const item = window.localStorage.getItem(key);
+    const item = window.localStorage.getItem(key)
     if (item === null) {
-      return initialValue;
+      return initialValue
     }
-    return deserializer(item);
+    return deserializer(item)
   } catch {
-    return initialValue;
+    return initialValue
   }
 }
 
@@ -68,54 +68,54 @@ function getStorageValue<T>(
 export function useLocalStorage<T>(
   key: string,
   initialValue: T,
-  options: UseLocalStorageOptions<T> = {},
+  options: UseLocalStorageOptions<T> = {}
 ): [T, (value: SetValue<T>) => void, () => void] {
   const {
     serializer = JSON.stringify,
     deserializer = JSON.parse,
     onError,
-  } = options;
+  } = options
 
   // Use refs to avoid stale closures and unnecessary re-renders
-  const serializerRef = useRef(serializer);
-  const deserializerRef = useRef(deserializer);
-  const onErrorRef = useRef(onError);
-  const initialValueRef = useRef(initialValue);
+  const serializerRef = useRef(serializer)
+  const deserializerRef = useRef(deserializer)
+  const onErrorRef = useRef(onError)
+  const initialValueRef = useRef(initialValue)
 
   // Update refs on each render
-  serializerRef.current = serializer;
-  deserializerRef.current = deserializer;
-  onErrorRef.current = onError;
-  initialValueRef.current = initialValue;
+  serializerRef.current = serializer
+  deserializerRef.current = deserializer
+  onErrorRef.current = onError
+  initialValueRef.current = initialValue
 
   // Initialize state with stored value or initial value
   const [storedValue, setStoredValue] = useState<T>(() => {
-    return getStorageValue(key, initialValue, deserializerRef.current);
-  });
+    return getStorageValue(key, initialValue, deserializerRef.current)
+  })
 
   // Track if this is initial mount
-  const isInitialMount = useRef(true);
-  const prevKeyRef = useRef(key);
+  const isInitialMount = useRef(true)
+  const prevKeyRef = useRef(key)
 
   // Update state when key changes
   useEffect(() => {
     if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
+      isInitialMount.current = false
+      return
     }
     // Only update if key actually changed
     if (prevKeyRef.current !== key) {
-      prevKeyRef.current = key;
+      prevKeyRef.current = key
       setStoredValue(
-        getStorageValue(key, initialValueRef.current, deserializerRef.current),
-      );
+        getStorageValue(key, initialValueRef.current, deserializerRef.current)
+      )
     }
-  }, [key]);
+  }, [key])
 
   // Listen for storage events from other tabs/windows
   useEffect(() => {
     if (isSSR()) {
-      return;
+      return
     }
 
     const handleStorageChange = (event: StorageEvent) => {
@@ -126,73 +126,69 @@ export function useLocalStorage<T>(
         (event.key === key || event.key === null)
       ) {
         setStoredValue(
-          getStorageValue(
-            key,
-            initialValueRef.current,
-            deserializerRef.current,
-          ),
-        );
+          getStorageValue(key, initialValueRef.current, deserializerRef.current)
+        )
       }
-    };
+    }
 
-    window.addEventListener("storage", handleStorageChange);
+    window.addEventListener('storage', handleStorageChange)
     return () => {
-      window.removeEventListener("storage", handleStorageChange);
-    };
-  }, [key]);
+      window.removeEventListener('storage', handleStorageChange)
+    }
+  }, [key])
 
   const setValue = useCallback(
     (value: SetValue<T>) => {
       if (isSSR()) {
-        return;
+        return
       }
 
       try {
         // Allow value to be a function for functional updates
         const valueToStore =
-          value instanceof Function ? value(storedValue) : value;
+          value instanceof Function ? value(storedValue) : value
 
-        setStoredValue(valueToStore);
-        window.localStorage.setItem(key, serializerRef.current(valueToStore));
+        setStoredValue(valueToStore)
+        window.localStorage.setItem(key, serializerRef.current(valueToStore))
       } catch (error) {
         const err =
           error instanceof Error
             ? error
-            : new Error("Failed to set localStorage");
+            : new Error('Failed to set localStorage')
 
         if (onErrorRef.current) {
-          onErrorRef.current(err);
+          onErrorRef.current(err)
         } else {
-          console.error(`useLocalStorage: Error setting "${key}":`, err);
+          console.error(`useLocalStorage: Error setting "${key}":`, err)
         }
       }
     },
-    [key, storedValue],
-  );
+    [key, storedValue]
+  )
 
   const removeValue = useCallback(() => {
     if (isSSR()) {
-      return;
+      return
     }
 
     try {
-      setStoredValue(initialValueRef.current);
-      window.localStorage.removeItem(key);
+      setStoredValue(initialValueRef.current)
+      window.localStorage.removeItem(key)
     } catch (error) {
       const err =
         error instanceof Error
           ? error
-          : new Error("Failed to remove from localStorage");
+          : new Error('Failed to remove from localStorage')
 
       if (onErrorRef.current) {
-        onErrorRef.current(err);
+        onErrorRef.current(err)
       } else {
-        console.error(`useLocalStorage: Error removing "${key}":`, err);
+        console.error(`useLocalStorage: Error removing "${key}":`, err)
       }
     }
-  }, [key]);
+  }, [key])
 
-  return [storedValue, setValue, removeValue];
+  return [storedValue, setValue, removeValue]
 }
 
-export default useLocalStorage;
+export default useLocalStorage

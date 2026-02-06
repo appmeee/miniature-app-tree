@@ -1,17 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import type { AuthenticatorForAuth } from "@/lib/auth/webauthn";
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import type { AuthenticatorForAuth } from '@/lib/auth/webauthn';
 import {
   generatePasskeyAuthenticationOptions,
   parseTransports,
-} from "@/lib/auth/webauthn";
-import {
-  rateLimiters,
-  getClientIP,
-  rateLimitResponse,
-} from "@/lib/security/rate-limit";
+} from '@/lib/auth/webauthn';
+import { rateLimiters, getClientIP, rateLimitResponse } from '@/lib/security/rate-limit';
 
 /**
  * POST /api/auth/webauthn/authenticate/options
@@ -28,7 +24,7 @@ const requestSchema = z.object({
 });
 
 // Cookie settings
-const CHALLENGE_COOKIE_NAME = "webauthn-challenge";
+const CHALLENGE_COOKIE_NAME = 'webauthn-challenge';
 const CHALLENGE_EXPIRY_SECONDS = 5 * 60; // 5 minutes
 
 export async function POST(request: NextRequest) {
@@ -47,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (!validation.success) {
       return NextResponse.json(
         { error: validation.error.errors[0].message },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -72,8 +68,8 @@ export async function POST(request: NextRequest) {
       if (!user || user.authenticators.length === 0) {
         // Don't reveal if user exists - return generic error
         return NextResponse.json(
-          { error: "No passkeys found for this account" },
-          { status: 400 },
+          { error: 'No passkeys found for this account' },
+          { status: 400 }
         );
       }
 
@@ -85,27 +81,24 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate authentication options
-    const options =
-      await generatePasskeyAuthenticationOptions(allowCredentials);
+    const options = await generatePasskeyAuthenticationOptions(allowCredentials);
 
     // Store challenge in a secure HTTP-only cookie
     const cookieStore = await cookies();
     cookieStore.set(CHALLENGE_COOKIE_NAME, options.challenge, {
       httpOnly: true,
-      secure:
-        process.env.NODE_ENV === "production" ||
-        process.env.NEXTAUTH_URL?.startsWith("https://"),
-      sameSite: "strict",
+      secure: process.env.NODE_ENV === 'production' || process.env.NEXTAUTH_URL?.startsWith('https://'),
+      sameSite: 'strict',
       maxAge: CHALLENGE_EXPIRY_SECONDS,
-      path: "/",
+      path: '/',
     });
 
     return NextResponse.json(options);
   } catch (error) {
-    console.error("WebAuthn authentication options error:", error);
+    console.error('WebAuthn authentication options error:', error);
     return NextResponse.json(
-      { error: "Failed to generate authentication options" },
-      { status: 500 },
+      { error: 'Failed to generate authentication options' },
+      { status: 500 }
     );
   }
 }

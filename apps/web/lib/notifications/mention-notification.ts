@@ -5,8 +5,8 @@
  * to mentioned users when they are @mentioned in comments.
  */
 
-import { Resend } from "resend";
-import { prisma } from "@/lib/db/prisma";
+import { Resend } from 'resend';
+import { prisma } from '@/lib/db/prisma';
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
@@ -64,7 +64,7 @@ export function extractLegacyMentions(content: string): string[] {
 
   for (const match of matches) {
     // Remove quotes if present
-    const mention = match[1].replace(/^"|"$/g, "");
+    const mention = match[1].replace(/^"|"$/g, '');
     if (!mentions.includes(mention)) {
       mentions.push(mention);
     }
@@ -80,13 +80,16 @@ export function extractLegacyMentions(content: string): string[] {
  * @returns Array of user IDs
  */
 export async function resolveLegacyMentionsToUserIds(
-  mentionedNames: string[],
+  mentionedNames: string[]
 ): Promise<string[]> {
   if (mentionedNames.length === 0) return [];
 
   const users = await prisma.user.findMany({
     where: {
-      OR: [{ name: { in: mentionedNames } }, { id: { in: mentionedNames } }],
+      OR: [
+        { name: { in: mentionedNames } },
+        { id: { in: mentionedNames } },
+      ],
     },
     select: { id: true },
   });
@@ -106,28 +109,30 @@ export interface MentionNotificationParams {
 /**
  * Generate the HTML email template for mention notifications.
  */
-function mentionNotificationEmailTemplate(
-  params: MentionNotificationParams,
-): string {
-  const { commenterName, commentContent, conversationTitle, link } = params;
+function mentionNotificationEmailTemplate(params: MentionNotificationParams): string {
+  const {
+    commenterName,
+    commentContent,
+    conversationTitle,
+    link,
+  } = params;
 
-  const title = conversationTitle || "a conversation";
+  const title = conversationTitle || 'a conversation';
   // Escape HTML in content to prevent XSS
   const safeContent = commentContent
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;")
-    .replace(/\n/g, "<br>");
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+    .replace(/\n/g, '<br>');
 
   const baseStyles = {
     body: 'margin: 0; padding: 0; background-color: #f8fafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
-    heading: "margin: 0; font-size: 24px; font-weight: 600; color: #0f172a;",
-    text: "margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;",
-    smallText: "margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;",
-    button:
-      "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;",
+    heading: 'margin: 0; font-size: 24px; font-weight: 600; color: #0f172a;',
+    text: 'margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;',
+    smallText: 'margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;',
+    button: 'display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;',
   };
 
   return `
@@ -202,7 +207,7 @@ function mentionNotificationEmailTemplate(
  * @returns True if email was sent successfully, false otherwise
  */
 export async function sendMentionNotification(
-  params: MentionNotificationParams,
+  params: MentionNotificationParams
 ): Promise<boolean> {
   const { mentionedUserId, commenterName, conversationTitle } = params;
 
@@ -214,33 +219,33 @@ export async function sendMentionNotification(
 
   if (!mentionedUser?.email) {
     console.warn(
-      `[MentionNotification] User ${mentionedUserId} has no email address`,
+      `[MentionNotification] User ${mentionedUserId} has no email address`
     );
     return false;
   }
 
   if (!resend) {
-    console.warn("[MentionNotification] Resend not configured, skipping email");
+    console.warn('[MentionNotification] Resend not configured, skipping email');
     return false;
   }
 
-  const title = conversationTitle || "a conversation";
+  const title = conversationTitle || 'a conversation';
   const subject = `[AppMeee] ${commenterName} mentioned you in "${title}"`;
 
   try {
     await resend.emails.send({
-      from: "AppMeee <notifications@mail.appmeee.com>",
+      from: 'AppMeee <notifications@mail.appmeee.com>',
       to: mentionedUser.email,
       subject,
       html: mentionNotificationEmailTemplate(params),
     });
 
     console.log(
-      `[MentionNotification] Sent notification to ${mentionedUser.email}`,
+      `[MentionNotification] Sent notification to ${mentionedUser.email}`
     );
     return true;
   } catch (error) {
-    console.error("[MentionNotification] Failed to send email:", error);
+    console.error('[MentionNotification] Failed to send email:', error);
     return false;
   }
 }
@@ -258,15 +263,14 @@ export async function sendMentionNotifications(
   content: string,
   commenterId: string,
   conversationTitle: string | undefined,
-  link: string,
+  link: string
 ): Promise<string[]> {
   // Extract mentions from the new format
   const mentions = extractMentions(content);
 
   // Also check for legacy mentions
   const legacyMentionNames = extractLegacyMentions(content);
-  const legacyMentionIds =
-    await resolveLegacyMentionsToUserIds(legacyMentionNames);
+  const legacyMentionIds = await resolveLegacyMentionsToUserIds(legacyMentionNames);
 
   // Combine both types of mentions (avoiding duplicates)
   const allMentionedUserIds = [
@@ -284,7 +288,7 @@ export async function sendMentionNotifications(
     select: { name: true, image: true },
   });
 
-  const commenterName = commenter?.name || "Someone";
+  const commenterName = commenter?.name || 'Someone';
   const notifiedUserIds: string[] = [];
 
   // Send notifications to each mentioned user (except the commenter)

@@ -11,10 +11,10 @@
  * - Retry decryption when new room keys arrive
  */
 
-import type { MatrixClient } from "../types";
-import { createDebugLogger } from "@/lib/debug";
+import type { MatrixClient } from '../types';
+import { createDebugLogger } from '@/lib/debug';
 
-const log = createDebugLogger("KeyRequestHelper");
+const log = createDebugLogger('KeyRequestHelper');
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CryptoApi = any;
@@ -66,7 +66,7 @@ export class KeyRequestHelper {
     // Start periodic retry processing
     this.startRetryLoop();
 
-    log.log("Initialized key request helper");
+    log.log('Initialized key request helper');
   }
 
   /**
@@ -80,7 +80,7 @@ export class KeyRequestHelper {
     this.client = null;
     this.failures.clear();
     this.onDecrypted = null;
-    log.log("Destroyed key request helper");
+    log.log('Destroyed key request helper');
   }
 
   /**
@@ -89,7 +89,7 @@ export class KeyRequestHelper {
    */
   async handleDecryptionFailure(event: MatrixEvent): Promise<void> {
     if (!this.client) {
-      log.warn("Client not initialized, cannot handle decryption failure");
+      log.warn('Client not initialized, cannot handle decryption failure');
       return;
     }
 
@@ -98,7 +98,7 @@ export class KeyRequestHelper {
     const sender = event.getSender?.();
 
     if (!eventId || !roomId) {
-      log.warn("Event missing ID or room ID");
+      log.warn('Event missing ID or room ID');
       return;
     }
 
@@ -120,7 +120,7 @@ export class KeyRequestHelper {
       const failureInfo: DecryptionFailureInfo = {
         eventId,
         roomId,
-        sender: sender || "",
+        sender: sender || '',
         sessionId,
         senderKey,
         timestamp: Date.now(),
@@ -131,11 +131,11 @@ export class KeyRequestHelper {
 
       // Log first 5 failures for debugging
       if (this.failures.size <= 5) {
-        log.log("Tracking decryption failure:", {
-          eventId: eventId.substring(0, 30) + "...",
-          roomId: roomId.substring(0, 30) + "...",
+        log.log('Tracking decryption failure:', {
+          eventId: eventId.substring(0, 30) + '...',
+          roomId: roomId.substring(0, 30) + '...',
           sender,
-          sessionId: sessionId?.substring(0, 20) + "...",
+          sessionId: sessionId?.substring(0, 20) + '...',
           hasSessionInfo: !!sessionId && !!senderKey,
         });
       }
@@ -159,7 +159,7 @@ export class KeyRequestHelper {
 
     const crypto = this.client.getCrypto?.();
     if (!crypto) {
-      log.warn("Crypto not available");
+      log.warn('Crypto not available');
       return;
     }
 
@@ -176,7 +176,7 @@ export class KeyRequestHelper {
         await this.ensureSenderDevicesTrusted(crypto, failure.sender);
       }
     } catch (error) {
-      log.warn("Failed to request keys:", (error as Error).message);
+      log.warn('Failed to request keys:', (error as Error).message);
     }
   }
 
@@ -188,20 +188,20 @@ export class KeyRequestHelper {
       // Check if backup is available
       const backupInfo = await crypto.checkKeyBackupAndEnable?.();
       if (!backupInfo) {
-        log.log("No key backup available");
+        log.log('No key backup available');
         return false;
       }
 
       // Attempt to restore
-      log.log("Attempting key backup restore...");
+      log.log('Attempting key backup restore...');
       await crypto.restoreKeyBackup?.();
-      log.log("Key backup restore completed");
+      log.log('Key backup restore completed');
       return true;
     } catch (error) {
       // M_NOT_FOUND is expected when keys aren't in backup
-      const errMsg = (error as Error).message || "";
-      if (!errMsg.includes("M_NOT_FOUND")) {
-        log.warn("Key backup restore failed:", errMsg);
+      const errMsg = (error as Error).message || '';
+      if (!errMsg.includes('M_NOT_FOUND')) {
+        log.warn('Key backup restore failed:', errMsg);
       }
       return false;
     }
@@ -210,10 +210,7 @@ export class KeyRequestHelper {
   /**
    * Ensure sender's devices are trusted so they can share keys with us
    */
-  private async ensureSenderDevicesTrusted(
-    crypto: CryptoApi,
-    senderId: string,
-  ): Promise<void> {
+  private async ensureSenderDevicesTrusted(crypto: CryptoApi, senderId: string): Promise<void> {
     try {
       const deviceInfo = await crypto.getUserDeviceInfo?.([senderId], true);
       const senderDevices = deviceInfo?.get(senderId);
@@ -224,15 +221,9 @@ export class KeyRequestHelper {
       }
 
       for (const [deviceId] of senderDevices) {
-        const status = await crypto.getDeviceVerificationStatus?.(
-          senderId,
-          deviceId,
-        );
+        const status = await crypto.getDeviceVerificationStatus?.(senderId, deviceId);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const isVerified =
-          status?.locallyVerified ||
-          (status as any)?.localVerified ||
-          status?.crossSigningVerified;
+        const isVerified = status?.locallyVerified || (status as any)?.localVerified || status?.crossSigningVerified;
 
         if (!isVerified) {
           log.log(`Trusting device ${deviceId} for ${senderId}...`);
@@ -240,10 +231,7 @@ export class KeyRequestHelper {
         }
       }
     } catch (error) {
-      log.warn(
-        `Failed to trust devices for ${senderId}:`,
-        (error as Error).message,
-      );
+      log.warn(`Failed to trust devices for ${senderId}:`, (error as Error).message);
     }
   }
 
@@ -252,18 +240,12 @@ export class KeyRequestHelper {
    * Triggers retry of affected failed decryptions
    */
   async onRoomKeyReceived(sessionId: string, roomId: string): Promise<void> {
-    log.log("Room key received:", {
-      sessionId: sessionId.substring(0, 20) + "...",
-      roomId: roomId.substring(0, 20) + "...",
-    });
+    log.log('Room key received:', { sessionId: sessionId.substring(0, 20) + '...', roomId: roomId.substring(0, 20) + '...' });
 
     // Find failures that might be resolved by this key
     const affectedFailures: DecryptionFailureInfo[] = [];
     for (const failure of this.failures.values()) {
-      if (
-        failure.roomId === roomId &&
-        (failure.sessionId === sessionId || !failure.sessionId)
-      ) {
+      if (failure.roomId === roomId && (failure.sessionId === sessionId || !failure.sessionId)) {
         affectedFailures.push(failure);
       }
     }
@@ -277,9 +259,7 @@ export class KeyRequestHelper {
   /**
    * Retry decryption for specific failures
    */
-  private async retryDecryptions(
-    failures: DecryptionFailureInfo[],
-  ): Promise<void> {
+  private async retryDecryptions(failures: DecryptionFailureInfo[]): Promise<void> {
     if (!this.client) return;
 
     for (const failure of failures) {
@@ -289,9 +269,7 @@ export class KeyRequestHelper {
 
         // Get the event from the room's timeline
         const timeline = room.getLiveTimeline?.()?.getEvents?.() || [];
-        const event = timeline.find(
-          (e: MatrixEvent) => e.getId?.() === failure.eventId,
-        );
+        const event = timeline.find((e: MatrixEvent) => e.getId?.() === failure.eventId);
 
         if (!event) continue;
 
@@ -316,9 +294,7 @@ export class KeyRequestHelper {
             await event.attemptDecryption(crypto);
 
             if (!event.isDecryptionFailure?.()) {
-              log.log(
-                `Event ${failure.eventId.substring(0, 20)}... decrypted after retry`,
-              );
+              log.log(`Event ${failure.eventId.substring(0, 20)}... decrypted after retry`);
               this.failures.delete(failure.eventId);
 
               if (this.onDecrypted) {
@@ -328,10 +304,7 @@ export class KeyRequestHelper {
           }
         }
       } catch (error) {
-        log.warn(
-          `Retry failed for ${failure.eventId.substring(0, 20)}...:`,
-          (error as Error).message,
-        );
+        log.warn(`Retry failed for ${failure.eventId.substring(0, 20)}...:`, (error as Error).message);
       }
     }
   }

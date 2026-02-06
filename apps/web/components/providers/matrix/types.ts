@@ -1,6 +1,6 @@
-import type { BridgeType } from "@/lib/matrix/client";
-import type { BridgeStatus } from "@/lib/matrix/bridges";
-import type { BridgeCapabilities } from "@/lib/integrations/types";
+import type { BridgeType } from '@/lib/matrix/client';
+import type { BridgeStatus } from '@/lib/matrix/bridges';
+import type { BridgeCapabilities } from '@/lib/integrations/types';
 
 // Re-export for convenience
 export type { BridgeType, BridgeStatus, BridgeCapabilities };
@@ -12,8 +12,8 @@ export type MatrixClient = any;
 export type Room = any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type MatrixEvent = any;
-
-export type MatrixSdk = typeof import("matrix-js-sdk");
+ 
+export type MatrixSdk = typeof import('matrix-js-sdk');
 
 // Read receipt type
 export interface ReadReceipt {
@@ -25,16 +25,16 @@ export interface ReadReceipt {
 
 // Security setup phases
 export type SecuritySetupPhase =
-  | "idle"
-  | "choose_method"
-  | "enter_passphrase"
-  | "confirm_passphrase"
-  | "show_recovery_key"
-  | "save_key_passphrase"
-  | "enter_recovery"
-  | "restoring"
-  | "complete"
-  | "error";
+  | 'idle'
+  | 'choose_method'
+  | 'enter_passphrase'
+  | 'confirm_passphrase'
+  | 'show_recovery_key'
+  | 'save_key_passphrase'
+  | 'enter_recovery'
+  | 'restoring'
+  | 'complete'
+  | 'error';
 
 // Message for syncing to Prisma
 export interface SyncMessage {
@@ -47,7 +47,7 @@ export interface SyncMessage {
   timestamp: number;
   isEncrypted: boolean;
   eventType: string;
-  direction: "INBOUND" | "OUTBOUND";
+  direction: 'INBOUND' | 'OUTBOUND';
 }
 
 // Room for syncing to Prisma
@@ -112,12 +112,8 @@ export interface MatrixSecurityContextValue {
   hasExistingBackup: boolean;
   hasServerBackup: boolean; // Recovery key exists on server (cross-platform sync)
   setSecuritySetupPhase: (phase: SecuritySetupPhase) => void;
-  createSecretStorageWithPassphrase: (
-    passphrase: string,
-  ) => Promise<{ recoveryKey: string } | null>;
-  createSecretStorageWithGeneratedKey: () => Promise<{
-    recoveryKey: string;
-  } | null>;
+  createSecretStorageWithPassphrase: (passphrase: string) => Promise<{ recoveryKey: string } | null>;
+  createSecretStorageWithGeneratedKey: () => Promise<{ recoveryKey: string } | null>;
   restoreWithRecoveryKey: (recoveryKey: string) => Promise<boolean>;
   restoreWithPassphrase: (passphrase: string) => Promise<boolean>;
   skipSecuritySetup: () => void;
@@ -149,25 +145,11 @@ export interface NewMessageNotification {
 
 // Messages context
 export interface MatrixMessagesContextValue {
-  sendMessage: (
-    roomId: string,
-    message: string,
-    replyToEventId?: string,
-  ) => Promise<void>;
-  sendAttachment: (
-    roomId: string,
-    file: File,
-    progressCallback?: (percent: number) => void,
-  ) => Promise<string>;
-  sendVoiceMessage: (
-    roomId: string,
-    audioBlob: Blob,
-    durationSeconds: number,
-  ) => Promise<string>;
+  sendMessage: (roomId: string, message: string, replyToEventId?: string) => Promise<void>;
+  sendAttachment: (roomId: string, file: File, progressCallback?: (percent: number) => void) => Promise<string>;
+  sendVoiceMessage: (roomId: string, audioBlob: Blob, durationSeconds: number) => Promise<string>;
   // Notification callback registration
-  onNewMessageNotification: (
-    callback: ((notification: NewMessageNotification) => void) | null,
-  ) => void;
+  onNewMessageNotification: (callback: ((notification: NewMessageNotification) => void) | null) => void;
 }
 
 // Read receipts context
@@ -182,10 +164,7 @@ export interface MatrixReadReceiptsContextValue {
 // NOTE: Only works for pure Matrix rooms, not bridged conversations
 export interface MatrixDisappearingContextValue {
   getDisappearingTimer: (roomId: string) => number | null;
-  setDisappearingTimer: (
-    roomId: string,
-    durationMs: number | null,
-  ) => Promise<void>;
+  setDisappearingTimer: (roomId: string, durationMs: number | null) => Promise<void>;
   roomRetentionPolicies: Record<string, number | null>;
   isDisappearingSupported: (roomId: string) => boolean;
   getUnsupportedReason: (roomId: string) => string | null;
@@ -199,11 +178,7 @@ export interface TypingUser {
 
 // Typing indicators context
 export interface MatrixTypingContextValue {
-  sendTyping: (
-    roomId: string,
-    isTyping: boolean,
-    timeout?: number,
-  ) => Promise<void>;
+  sendTyping: (roomId: string, isTyping: boolean, timeout?: number) => Promise<void>;
   getTypingUsers: (roomId: string) => TypingUser[];
 }
 
@@ -227,31 +202,16 @@ export interface AggregatedReaction {
 
 // Reactions context
 export interface MatrixReactionsContextValue {
-  sendReaction: (
-    roomId: string,
-    targetEventId: string,
-    emoji: string,
-  ) => Promise<void>;
+  sendReaction: (roomId: string, targetEventId: string, emoji: string) => Promise<void>;
   removeReaction: (roomId: string, reactionEventId: string) => Promise<void>;
   getReactions: (roomId: string, targetEventId: string) => Reaction[];
-  getAggregatedReactions: (
-    roomId: string,
-    targetEventId: string,
-  ) => AggregatedReaction[];
+  getAggregatedReactions: (roomId: string, targetEventId: string) => AggregatedReaction[];
 }
 
 // Message actions context (edit/unsend)
 export interface MatrixMessageActionsContextValue {
-  editMessage: (
-    roomId: string,
-    eventId: string,
-    newContent: string,
-  ) => Promise<void>;
-  redactMessage: (
-    roomId: string,
-    eventId: string,
-    reason?: string,
-  ) => Promise<void>;
+  editMessage: (roomId: string, eventId: string, newContent: string) => Promise<void>;
+  redactMessage: (roomId: string, eventId: string, reason?: string) => Promise<void>;
   canEditMessage: (eventId: string, senderId: string) => boolean;
   canRedactMessage: (eventId: string, senderId: string) => boolean;
 }
@@ -336,11 +296,7 @@ export interface MatrixBridgesContextValue {
   sendBridgeCommand: (bridge: BridgeType, command: string) => Promise<string>;
   bridgeStatuses: Record<BridgeType, BridgeStatus | null>;
   refreshBridgeStatus: (bridge: BridgeType) => Promise<void>;
-  setBridgeConnected: (
-    bridge: BridgeType,
-    connected: boolean,
-    username?: string,
-  ) => void;
+  setBridgeConnected: (bridge: BridgeType, connected: boolean, username?: string) => void;
   disconnectBridge: (bridge: BridgeType) => Promise<boolean>;
   createBridgeDM: (bridge: BridgeType) => Promise<string>;
   recreateBridgeRoom: (bridge: BridgeType) => Promise<string>;
@@ -358,8 +314,7 @@ export interface MatrixBridgesContextValue {
 
 // Combined core context (for MatrixCoreProvider)
 export interface MatrixCoreContextValue
-  extends
-    MatrixConnectionContextValue,
+  extends MatrixConnectionContextValue,
     MatrixSecurityContextValue,
     MatrixRoomsContextValue,
     MatrixMessagesContextValue,
@@ -370,5 +325,4 @@ export interface MatrixCoreContextValue
     MatrixMessageActionsContextValue {}
 
 // Full combined context (for backwards compatibility)
-export interface MatrixContextValue
-  extends MatrixCoreContextValue, MatrixBridgesContextValue {}
+export interface MatrixContextValue extends MatrixCoreContextValue, MatrixBridgesContextValue {}

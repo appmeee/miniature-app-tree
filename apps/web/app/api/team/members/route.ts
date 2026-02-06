@@ -4,9 +4,9 @@
  * GET - Search team members for @mention autocomplete
  */
 
-import { auth } from "@/auth";
-import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
+import { auth } from '@/auth';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db/prisma';
 
 /**
  * GET /api/team/members
@@ -22,19 +22,19 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q") || "";
-    const limit = Math.min(parseInt(searchParams.get("limit") || "10"), 50);
+    const query = searchParams.get('q') || '';
+    const limit = Math.min(parseInt(searchParams.get('limit') || '10'), 50);
 
     // Build the search conditions
     const whereCondition = query
       ? {
           OR: [
-            { name: { contains: query, mode: "insensitive" as const } },
-            { email: { contains: query, mode: "insensitive" as const } },
+            { name: { contains: query, mode: 'insensitive' as const } },
+            { email: { contains: query, mode: 'insensitive' as const } },
           ],
         }
       : {};
@@ -59,8 +59,8 @@ export async function GET(request: NextRequest) {
       take: limit,
       orderBy: [
         // Prioritize users with names
-        { name: "asc" },
-        { email: "asc" },
+        { name: 'asc' },
+        { email: 'asc' },
       ],
     });
 
@@ -70,10 +70,10 @@ export async function GET(request: NextRequest) {
       count: members.length,
     });
   } catch (error) {
-    console.error("[TeamMembers] Search error:", error);
+    console.error('[TeamMembers] Search error:', error);
     return NextResponse.json(
-      { error: "Failed to search team members" },
-      { status: 500 },
+      { error: 'Failed to search team members' },
+      { status: 500 }
     );
   }
 }

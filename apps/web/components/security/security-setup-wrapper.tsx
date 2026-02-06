@@ -1,7 +1,7 @@
-"use client";
+'use client'
 
-import { useMatrixCore } from "@/components/providers/matrix/core-provider";
-import { SecuritySetupDialog } from "./security-setup-dialog";
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { SecuritySetupDialog } from './security-setup-dialog'
 
 export function SecuritySetupWrapper() {
   const {
@@ -15,11 +15,11 @@ export function SecuritySetupWrapper() {
     restoreWithPassphrase,
     skipSecuritySetup,
     completeSecuritySetup,
-  } = useMatrixCore();
+  } = useMatrixCore()
 
   return (
     <SecuritySetupDialog
-      open={securitySetupPhase !== "idle"}
+      open={securitySetupPhase !== 'idle'}
       phase={securitySetupPhase}
       onPhaseChange={setSecuritySetupPhase}
       onCreateWithPassphrase={createSecretStorageWithPassphrase}
@@ -31,5 +31,5 @@ export function SecuritySetupWrapper() {
       isExistingBackup={hasExistingBackup}
       error={securitySetupError}
     />
-  );
+  )
 }

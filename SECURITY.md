@@ -41,7 +41,6 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 ### Scope
 
 The following are in scope:
-
 - AppMeee web application
 - AppMeee desktop application
 - Browser extension
@@ -49,7 +48,6 @@ The following are in scope:
 - API endpoints
 
 The following are out of scope:
-
 - Third-party services (Matrix Synapse, Mautrix bridges)
 - Social engineering attacks
 - Denial of service attacks

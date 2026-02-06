@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import { getTrackingPixelUrl } from "@/lib/email/tracking";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import { getTrackingPixelUrl } from '@/lib/email/tracking';
 
 const updateTrackingSchema = z.object({
   isEnabled: z.boolean(),
@@ -15,12 +15,12 @@ const updateTrackingSchema = z.object({
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ messageId: string }> },
+  { params }: { params: Promise<{ messageId: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { messageId } = await params;
@@ -44,7 +44,10 @@ export async function GET(
     });
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Message not found' },
+        { status: 404 }
+      );
     }
 
     // Get tracking record
@@ -65,7 +68,7 @@ export async function GET(
     // Get all opens
     const opens = await prisma.emailOpen.findMany({
       where: { trackingId: tracking.trackingId },
-      orderBy: { openedAt: "desc" },
+      orderBy: { openedAt: 'desc' },
       take: 100,
     });
 
@@ -78,7 +81,7 @@ export async function GET(
       openCount: tracking.openCount,
       firstOpenAt: tracking.firstOpenAt?.toISOString() || null,
       lastOpenAt: tracking.lastOpenAt?.toISOString() || null,
-      subject: message.conversation?.title || "No Subject",
+      subject: message.conversation?.title || 'No Subject',
       sentAt: message.sentAt?.toISOString() || null,
       opens: opens.map((o) => ({
         id: o.id,
@@ -90,10 +93,10 @@ export async function GET(
       })),
     });
   } catch (error) {
-    console.error("[ReadTracking] Get error:", error);
+    console.error('[ReadTracking] Get error:', error);
     return NextResponse.json(
-      { error: "Failed to get tracking details" },
-      { status: 500 },
+      { error: 'Failed to get tracking details' },
+      { status: 500 }
     );
   }
 }
@@ -105,12 +108,12 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ messageId: string }> },
+  { params }: { params: Promise<{ messageId: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { messageId } = await params;
@@ -119,8 +122,8 @@ export async function PATCH(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -135,7 +138,10 @@ export async function PATCH(
     });
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Message not found' },
+        { status: 404 }
+      );
     }
 
     // Update or create tracking record
@@ -144,7 +150,7 @@ export async function PATCH(
       update: { isEnabled: result.data.isEnabled },
       create: {
         messageId,
-        trackingId: require("crypto").randomBytes(16).toString("hex"),
+        trackingId: require('crypto').randomBytes(16).toString('hex'),
         isEnabled: result.data.isEnabled,
       },
     });
@@ -156,10 +162,10 @@ export async function PATCH(
       openCount: tracking.openCount,
     });
   } catch (error) {
-    console.error("[ReadTracking] Update error:", error);
+    console.error('[ReadTracking] Update error:', error);
     return NextResponse.json(
-      { error: "Failed to update tracking" },
-      { status: 500 },
+      { error: 'Failed to update tracking' },
+      { status: 500 }
     );
   }
 }
@@ -171,12 +177,12 @@ export async function PATCH(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ messageId: string }> },
+  { params }: { params: Promise<{ messageId: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { messageId } = await params;
@@ -192,7 +198,10 @@ export async function DELETE(
     });
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Message not found' },
+        { status: 404 }
+      );
     }
 
     // Find and delete tracking
@@ -214,14 +223,14 @@ export async function DELETE(
       where: { id: tracking.id },
     });
 
-    console.log("[ReadTracking] Deleted tracking:", { messageId });
+    console.log('[ReadTracking] Deleted tracking:', { messageId });
 
     return NextResponse.json({ success: true, deleted: true });
   } catch (error) {
-    console.error("[ReadTracking] Delete error:", error);
+    console.error('[ReadTracking] Delete error:', error);
     return NextResponse.json(
-      { error: "Failed to delete tracking" },
-      { status: 500 },
+      { error: 'Failed to delete tracking' },
+      { status: 500 }
     );
   }
 }

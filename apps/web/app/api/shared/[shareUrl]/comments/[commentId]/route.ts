@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
 
 const updateCommentSchema = z.object({
   content: z.string().min(1).max(10000),
@@ -16,7 +16,7 @@ function extractMentions(content: string): string[] {
   const mentions: string[] = [];
 
   for (const match of matches) {
-    const mention = match[1].replace(/^"|"$/g, "");
+    const mention = match[1].replace(/^"|"$/g, '');
     mentions.push(mention);
   }
 
@@ -30,12 +30,12 @@ function extractMentions(content: string): string[] {
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ shareUrl: string; commentId: string }> },
+  { params }: { params: Promise<{ shareUrl: string; commentId: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { shareUrl, commentId } = await params;
@@ -44,8 +44,8 @@ export async function PATCH(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -56,8 +56,8 @@ export async function PATCH(
 
     if (!share) {
       return NextResponse.json(
-        { error: "Shared conversation not found" },
-        { status: 404 },
+        { error: 'Shared conversation not found' },
+        { status: 404 }
       );
     }
 
@@ -70,14 +70,17 @@ export async function PATCH(
     });
 
     if (!comment) {
-      return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Comment not found' },
+        { status: 404 }
+      );
     }
 
     // Check ownership
     if (comment.userId !== session.user.id) {
       return NextResponse.json(
-        { error: "You can only edit your own comments" },
-        { status: 403 },
+        { error: 'You can only edit your own comments' },
+        { status: 403 }
       );
     }
 
@@ -127,10 +130,10 @@ export async function PATCH(
       updatedAt: updated.updatedAt.toISOString(),
     });
   } catch (error) {
-    console.error("[SharedConversation] Update comment error:", error);
+    console.error('[SharedConversation] Update comment error:', error);
     return NextResponse.json(
-      { error: "Failed to update comment" },
-      { status: 500 },
+      { error: 'Failed to update comment' },
+      { status: 500 }
     );
   }
 }
@@ -142,12 +145,12 @@ export async function PATCH(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ shareUrl: string; commentId: string }> },
+  { params }: { params: Promise<{ shareUrl: string; commentId: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { shareUrl, commentId } = await params;
@@ -159,8 +162,8 @@ export async function DELETE(
 
     if (!share) {
       return NextResponse.json(
-        { error: "Shared conversation not found" },
-        { status: 404 },
+        { error: 'Shared conversation not found' },
+        { status: 404 }
       );
     }
 
@@ -173,7 +176,10 @@ export async function DELETE(
     });
 
     if (!comment) {
-      return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Comment not found' },
+        { status: 404 }
+      );
     }
 
     // Allow deletion by author or share owner
@@ -182,8 +188,8 @@ export async function DELETE(
 
     if (!isAuthor && !isOwner) {
       return NextResponse.json(
-        { error: "You can only delete your own comments" },
-        { status: 403 },
+        { error: 'You can only delete your own comments' },
+        { status: 403 }
       );
     }
 
@@ -192,7 +198,7 @@ export async function DELETE(
       where: { id: commentId },
     });
 
-    console.log("[SharedConversation] Comment deleted:", {
+    console.log('[SharedConversation] Comment deleted:', {
       commentId,
       deletedBy: session.user.id,
       wasOwner: isOwner,
@@ -200,10 +206,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[SharedConversation] Delete comment error:", error);
+    console.error('[SharedConversation] Delete comment error:', error);
     return NextResponse.json(
-      { error: "Failed to delete comment" },
-      { status: 500 },
+      { error: 'Failed to delete comment' },
+      { status: 500 }
     );
   }
 }

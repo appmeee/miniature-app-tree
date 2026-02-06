@@ -1,16 +1,16 @@
-"use client";
+'use client'
 
-import { cn } from "@/lib/utils";
-import { DiscordSidebarSection } from "@/components/sidebar/discord-sidebar-section";
-import type { DiscordFilter } from "@/components/sidebar/sidebar";
+import { cn } from '@/lib/utils'
+import { DiscordSidebarSection } from '@/components/sidebar/discord-sidebar-section'
+import type { DiscordFilter } from '@/components/sidebar/sidebar'
 
 interface DiscordFilterPanelProps {
-  isDark: boolean;
-  isConnected: boolean;
-  unreadCount: number;
-  selectedFilter?: DiscordFilter;
-  onOpenIntegrations: () => void;
-  onSelect: (filter: DiscordFilter) => void;
+  isDark: boolean
+  isConnected: boolean
+  unreadCount: number
+  selectedFilter?: DiscordFilter
+  onOpenIntegrations: () => void
+  onSelect: (filter: DiscordFilter) => void
 }
 
 export function DiscordFilterPanel({
@@ -22,14 +22,10 @@ export function DiscordFilterPanel({
   onSelect,
 }: DiscordFilterPanelProps) {
   return (
-    <div
-      className={cn(
-        "w-64 h-full border-r flex-shrink-0 overflow-hidden",
-        isDark
-          ? "border-gray-800 bg-gray-900/50"
-          : "border-gray-200 bg-gray-50",
-      )}
-    >
+    <div className={cn(
+      "w-64 h-full border-r flex-shrink-0 overflow-hidden",
+      isDark ? "border-gray-800 bg-gray-900/50" : "border-gray-200 bg-gray-50"
+    )}>
       <DiscordSidebarSection
         isConnected={isConnected}
         collapsed={false}
@@ -41,5 +37,5 @@ export function DiscordFilterPanel({
         onManageServers={onOpenIntegrations}
       />
     </div>
-  );
+  )
 }

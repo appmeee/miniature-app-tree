@@ -12,14 +12,14 @@
  * - Provide subscription mechanism for components to react to message events
  */
 
-import { eventLog } from "../event-log";
+import { eventLog } from '../event-log';
 import type {
   IncomingMessage,
   OutgoingMessage,
   ObservationEvent,
   CompositionContext,
   Timestamp,
-} from "../types";
+} from '../types';
 
 // =============================================================================
 // NORMALIZED MESSAGE TYPE
@@ -37,7 +37,7 @@ export interface NormalizedMessage {
   threadId: string | null;
 
   /** The channel/platform this message came from */
-  channel: CompositionContext["channel"];
+  channel: CompositionContext['channel'];
 
   /** Content of the message */
   content: string;
@@ -65,7 +65,7 @@ export interface NormalizedMessage {
  */
 export type MessageNormalizer = (
   channel: string,
-  rawMessage: unknown,
+  rawMessage: unknown
 ) => NormalizedMessage;
 
 /**
@@ -74,7 +74,7 @@ export type MessageNormalizer = (
  */
 function defaultNormalizer(
   channel: string,
-  rawMessage: unknown,
+  rawMessage: unknown
 ): NormalizedMessage {
   const msg = rawMessage as Record<string, unknown>;
 
@@ -83,8 +83,8 @@ function defaultNormalizer(
     threadId: (msg.threadId ?? msg.conversationId ?? msg.channelId ?? null) as
       | string
       | null,
-    channel: channel as CompositionContext["channel"],
-    content: (msg.content ?? msg.text ?? msg.body ?? "") as string,
+    channel: channel as CompositionContext['channel'],
+    content: (msg.content ?? msg.text ?? msg.body ?? '') as string,
     senderId: (msg.senderId ?? msg.from ?? msg.sender) as string | undefined,
     recipientIds: (msg.recipientIds ?? msg.to ?? msg.recipients) as
       | string[]
@@ -219,18 +219,18 @@ export class MessageObserver {
   async onMessageReceived(
     channel: string,
     rawMessage: unknown,
-    threadId?: string,
+    threadId?: string
   ): Promise<string> {
     if (!this.userId) {
-      console.warn("[MessageObserver] No userId set, skipping message");
-      return "";
+      console.warn('[MessageObserver] No userId set, skipping message');
+      return '';
     }
 
     if (!this.isChannelEnabled(channel)) {
       console.debug(
-        `[MessageObserver] Channel ${channel} is not enabled, skipping message`,
+        `[MessageObserver] Channel ${channel} is not enabled, skipping message`
       );
-      return "";
+      return '';
     }
 
     try {
@@ -245,7 +245,7 @@ export class MessageObserver {
         messageId: normalized.messageId,
         threadId: effectiveThreadId ?? null,
         channel: normalized.channel,
-        senderId: normalized.senderId ?? "unknown",
+        senderId: normalized.senderId ?? 'unknown',
         content: normalized.content,
         timestamp: normalized.timestamp,
         metadata: normalized.metadata,
@@ -253,7 +253,7 @@ export class MessageObserver {
 
       // Create the observation event
       const event: ObservationEvent = {
-        type: "MESSAGE_RECEIVED",
+        type: 'MESSAGE_RECEIVED',
         payload,
         timestamp: Date.now(),
       };
@@ -261,9 +261,9 @@ export class MessageObserver {
       // Handle debouncing if configured
       if (this.debounceMs > 0) {
         return this.debounceEvent(
-          `received:${channel}:${effectiveThreadId ?? "global"}`,
+          `received:${channel}:${effectiveThreadId ?? 'global'}`,
           event,
-          effectiveThreadId,
+          effectiveThreadId
         );
       }
 
@@ -271,10 +271,10 @@ export class MessageObserver {
       return this.emitEvent(event, effectiveThreadId);
     } catch (error) {
       console.error(
-        "[MessageObserver] Error processing incoming message:",
-        error,
+        '[MessageObserver] Error processing incoming message:',
+        error
       );
-      return "";
+      return '';
     }
   }
 
@@ -290,18 +290,18 @@ export class MessageObserver {
   async onMessageSent(
     channel: string,
     message: OutgoingMessage,
-    threadId?: string,
+    threadId?: string
   ): Promise<string> {
     if (!this.userId) {
-      console.warn("[MessageObserver] No userId set, skipping message");
-      return "";
+      console.warn('[MessageObserver] No userId set, skipping message');
+      return '';
     }
 
     if (!this.isChannelEnabled(channel)) {
       console.debug(
-        `[MessageObserver] Channel ${channel} is not enabled, skipping message`,
+        `[MessageObserver] Channel ${channel} is not enabled, skipping message`
       );
-      return "";
+      return '';
     }
 
     try {
@@ -311,13 +311,13 @@ export class MessageObserver {
       // Ensure channel matches
       const payload: OutgoingMessage = {
         ...message,
-        channel: channel as CompositionContext["channel"],
+        channel: channel as CompositionContext['channel'],
         threadId: effectiveThreadId ?? null,
       };
 
       // Create the observation event
       const event: ObservationEvent = {
-        type: "MESSAGE_SENT",
+        type: 'MESSAGE_SENT',
         payload,
         timestamp: Date.now(),
       };
@@ -325,9 +325,9 @@ export class MessageObserver {
       // Handle debouncing if configured
       if (this.debounceMs > 0) {
         return this.debounceEvent(
-          `sent:${channel}:${effectiveThreadId ?? "global"}`,
+          `sent:${channel}:${effectiveThreadId ?? 'global'}`,
           event,
-          effectiveThreadId,
+          effectiveThreadId
         );
       }
 
@@ -335,10 +335,10 @@ export class MessageObserver {
       return this.emitEvent(event, effectiveThreadId);
     } catch (error) {
       console.error(
-        "[MessageObserver] Error processing outgoing message:",
-        error,
+        '[MessageObserver] Error processing outgoing message:',
+        error
       );
-      return "";
+      return '';
     }
   }
 
@@ -386,7 +386,7 @@ export class MessageObserver {
    */
   private normalizeMessage(
     channel: string,
-    rawMessage: unknown,
+    rawMessage: unknown
   ): NormalizedMessage {
     const normalizer = this.normalizers.get(channel) ?? defaultNormalizer;
     return normalizer(channel, rawMessage);
@@ -397,13 +397,13 @@ export class MessageObserver {
    */
   private async emitEvent(
     event: ObservationEvent,
-    threadId?: string,
+    threadId?: string
   ): Promise<string> {
     // Persist to event log
     const result = await eventLog.appendObservation(
       this.userId,
       event,
-      threadId,
+      threadId
     );
 
     // Notify subscribers
@@ -418,7 +418,7 @@ export class MessageObserver {
   private debounceEvent(
     key: string,
     event: ObservationEvent,
-    threadId?: string,
+    threadId?: string
   ): Promise<string> {
     return new Promise((resolve) => {
       // Store the latest event for this key
@@ -439,7 +439,7 @@ export class MessageObserver {
           const eventId = await this.emitEvent(pendingEvent, threadId);
           resolve(eventId);
         } else {
-          resolve("");
+          resolve('');
         }
       }, this.debounceMs);
 
@@ -454,7 +454,7 @@ export class MessageObserver {
   private notifySubscribers(event: ObservationEvent): void {
     const channel = this.extractChannelFromEvent(event);
     const channelSubs = this.subscriptionsByChannel.get(channel);
-    const wildcardSubs = this.subscriptionsByChannel.get("*");
+    const wildcardSubs = this.subscriptionsByChannel.get('*');
 
     if (channelSubs) {
       channelSubs.forEach((sub) => {
@@ -462,8 +462,8 @@ export class MessageObserver {
           sub.callback(event);
         } catch (error) {
           console.error(
-            "[MessageObserver] Error in subscription callback:",
-            error,
+            '[MessageObserver] Error in subscription callback:',
+            error
           );
         }
       });
@@ -475,8 +475,8 @@ export class MessageObserver {
           sub.callback(event);
         } catch (error) {
           console.error(
-            "[MessageObserver] Error in subscription callback:",
-            error,
+            '[MessageObserver] Error in subscription callback:',
+            error
           );
         }
       });
@@ -487,10 +487,10 @@ export class MessageObserver {
    * Extract the channel from an observation event.
    */
   private extractChannelFromEvent(event: ObservationEvent): string {
-    if (event.type === "MESSAGE_RECEIVED" || event.type === "MESSAGE_SENT") {
+    if (event.type === 'MESSAGE_RECEIVED' || event.type === 'MESSAGE_SENT') {
       return event.payload.channel;
     }
-    return "*";
+    return '*';
   }
 }
 
@@ -503,8 +503,14 @@ export class MessageObserver {
  * Initialize with initializeMessageObserver() before use.
  */
 export const messageObserver = new MessageObserver({
-  userId: "",
-  enabledChannels: new Set(["email", "slack", "discord", "imessage", "matrix"]),
+  userId: '',
+  enabledChannels: new Set([
+    'email',
+    'slack',
+    'discord',
+    'imessage',
+    'matrix',
+  ]),
 });
 
 /**
@@ -526,7 +532,7 @@ export function initializeMessageObserver(userId: string): void {
  * Call this during application startup to configure normalizers.
  */
 export function registerNormalizers(
-  normalizers: Record<string, MessageNormalizer>,
+  normalizers: Record<string, MessageNormalizer>
 ): void {
   for (const [channel, normalizer] of Object.entries(normalizers)) {
     messageObserver.registerNormalizer(channel, normalizer);

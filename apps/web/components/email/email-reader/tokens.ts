@@ -18,4 +18,4 @@ export const tokens = {
     out: "easeOut" as const,
     inOut: "easeInOut" as const,
   },
-};
+}

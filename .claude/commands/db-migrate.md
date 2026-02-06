@@ -5,14 +5,12 @@ Make database schema changes for: $ARGUMENTS
 ## Steps
 
 1. **Edit Schema**
-
    ```bash
    # Open schema file
    apps/web/prisma/schema.prisma
    ```
 
 2. **Generate Migration**
-
    ```bash
    cd apps/web
    pnpm db:push        # For dev (no migration file)
@@ -21,7 +19,6 @@ Make database schema changes for: $ARGUMENTS
    ```
 
 3. **Regenerate Client**
-
    ```bash
    pnpm db:generate
    ```
@@ -34,7 +31,6 @@ Make database schema changes for: $ARGUMENTS
 ## Schema Patterns
 
 ### New Model
-
 ```prisma
 model NewModel {
   id        String   @id @default(cuid())
@@ -49,7 +45,6 @@ model NewModel {
 ```
 
 ### New Enum
-
 ```prisma
 enum NewType {
   VALUE_ONE
@@ -58,7 +53,6 @@ enum NewType {
 ```
 
 ### Add Field to Existing Model
-
 ```prisma
 // Add with default for existing rows
 newField String @default("")

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useEffect } from "react";
-import { useMatrixCore } from "./core-provider";
-import { useElectronNotifications } from "@/hooks/use-electron";
-import type { NewMessageNotification } from "./types";
+import { useEffect } from 'react';
+import { useMatrixCore } from './core-provider';
+import { useElectronNotifications } from '@/hooks/use-electron';
+import type { NewMessageNotification } from './types';
 
 /**
  * Component that connects Matrix message events to Electron notifications.
@@ -11,38 +11,36 @@ import type { NewMessageNotification } from "./types";
  */
 export function NotificationConnector() {
   const { onNewMessageNotification } = useMatrixCore();
-  const { isAvailable, isSupported, preferences, showMessageNotification } =
-    useElectronNotifications();
+  const {
+    isAvailable,
+    isSupported,
+    preferences,
+    showMessageNotification,
+  } = useElectronNotifications();
 
   useEffect(() => {
     // Don't register if not in Electron or notifications not supported
     if (!isAvailable || !isSupported) {
-      console.log(
-        "[Notifications] Not available (isAvailable:",
-        isAvailable,
-        ", isSupported:",
-        isSupported,
-        ")",
-      );
+      console.log('[Notifications] Not available (isAvailable:', isAvailable, ', isSupported:', isSupported, ')');
       return;
     }
 
     // Don't register if notifications are disabled
     if (preferences && !preferences.enabled) {
-      console.log("[Notifications] Disabled in preferences");
+      console.log('[Notifications] Disabled in preferences');
       return;
     }
 
-    console.log("[Notifications] Registering notification callback");
+    console.log('[Notifications] Registering notification callback');
 
     // Register notification handler
     onNewMessageNotification((notification: NewMessageNotification) => {
-      console.log("[Notifications] New message notification:", notification);
+      console.log('[Notifications] New message notification:', notification);
 
       // Check DND settings
       if (preferences?.doNotDisturb?.enabled) {
         const now = new Date();
-        const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+        const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
         const { startTime, endTime } = preferences.doNotDisturb;
 
         // Check if current time is within DND window
@@ -50,13 +48,13 @@ export function NotificationConnector() {
           if (startTime <= endTime) {
             // Normal range (e.g., 22:00 to 06:00 doesn't wrap)
             if (currentTime >= startTime && currentTime <= endTime) {
-              console.log("[Notifications] In DND window, skipping");
+              console.log('[Notifications] In DND window, skipping');
               return;
             }
           } else {
             // Wrapping range (e.g., 22:00 to 06:00 wraps around midnight)
             if (currentTime >= startTime || currentTime <= endTime) {
-              console.log("[Notifications] In DND window, skipping");
+              console.log('[Notifications] In DND window, skipping');
               return;
             }
           }
@@ -64,12 +62,9 @@ export function NotificationConnector() {
       }
 
       // Check channel-specific settings
-      const channelType = notification.bridgeType?.toUpperCase() || "MATRIX";
-      if (
-        preferences?.channels &&
-        preferences.channels[channelType] === false
-      ) {
-        console.log("[Notifications] Channel disabled:", channelType);
+      const channelType = notification.bridgeType?.toUpperCase() || 'MATRIX';
+      if (preferences?.channels && preferences.channels[channelType] === false) {
+        console.log('[Notifications] Channel disabled:', channelType);
         return;
       }
 
@@ -83,7 +78,7 @@ export function NotificationConnector() {
           (notification.isDirectMessage && notifyFor.directMessages);
 
         if (!shouldNotify) {
-          console.log("[Notifications] Filtered by notifyFor settings:", {
+          console.log('[Notifications] Filtered by notifyFor settings:', {
             isMention: notification.isMention,
             isDirectMessage: notification.isDirectMessage,
             mentionsEnabled: notifyFor.mentions,
@@ -94,18 +89,15 @@ export function NotificationConnector() {
       }
 
       // Determine sender name
-      const senderName =
-        notification.senderDisplayName ||
-        notification.sender.split(":")[0].replace("@", "");
+      const senderName = notification.senderDisplayName || notification.sender.split(':')[0].replace('@', '');
       const displayName = notification.roomName
         ? `${senderName} in ${notification.roomName}`
         : senderName;
 
       // Truncate message for notification
-      const message =
-        notification.content.length > 150
-          ? notification.content.substring(0, 147) + "..."
-          : notification.content;
+      const message = notification.content.length > 150
+        ? notification.content.substring(0, 147) + '...'
+        : notification.content;
 
       // Show the notification
       showMessageNotification({
@@ -114,7 +106,7 @@ export function NotificationConnector() {
         conversationId: notification.roomId,
         channelType,
       }).catch((err) => {
-        console.error("[Notifications] Failed to show notification:", err);
+        console.error('[Notifications] Failed to show notification:', err);
       });
     });
 
@@ -122,13 +114,7 @@ export function NotificationConnector() {
     return () => {
       onNewMessageNotification(null);
     };
-  }, [
-    isAvailable,
-    isSupported,
-    preferences,
-    onNewMessageNotification,
-    showMessageNotification,
-  ]);
+  }, [isAvailable, isSupported, preferences, onNewMessageNotification, showMessageNotification]);
 
   // This component doesn't render anything
   return null;

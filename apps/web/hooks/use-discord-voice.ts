@@ -1,12 +1,8 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import type {
-  GuildVoiceState,
-  VoiceChannel,
-  VoiceParticipant,
-} from "@/lib/integrations/discord/voice";
-import { HOOK_ERROR_CODES } from "./error-codes";
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import type { GuildVoiceState, VoiceChannel, VoiceParticipant } from '@/lib/integrations/discord/voice';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface UseDiscordVoiceOptions {
   /** Guild ID to filter to (optional) */
@@ -31,9 +27,7 @@ interface UseDiscordVoiceResult {
   /** Manually refresh voice state */
   refresh: () => Promise<void>;
   /** Get participants for a specific channel */
-  getChannelParticipants: (
-    channelId: string,
-  ) => GuildVoiceState["channels"][0]["participants"];
+  getChannelParticipants: (channelId: string) => GuildVoiceState['channels'][0]['participants'];
   /** Total users in voice across all guilds */
   totalVoiceUsers: number;
 }
@@ -97,9 +91,7 @@ interface UserVoiceStatesResponse {
  * });
  * ```
  */
-export function useDiscordVoice(
-  options: UseDiscordVoiceOptions = {},
-): UseDiscordVoiceResult {
+export function useDiscordVoice(options: UseDiscordVoiceOptions = {}): UseDiscordVoiceResult {
   const {
     guildId,
     autoRefresh = false,
@@ -122,17 +114,11 @@ export function useDiscordVoice(
 
     try {
       // Step 1: Fetch voice channel list from REST API (reliable)
-      const guildsResponse = await fetch(
-        "/api/integrations/discord/voice/guilds",
-      );
+      const guildsResponse = await fetch('/api/integrations/discord/voice/guilds');
       const guildsData: UserGuildsResponse = await guildsResponse.json();
 
       if (!guildsResponse.ok || !guildsData.success) {
-        throw new Error(
-          guildsData.error ||
-            guildsData.message ||
-            HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_CHANNELS_FAILED,
-        );
+        throw new Error(guildsData.error || guildsData.message || HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_CHANNELS_FAILED);
       }
 
       // Build base voice states from REST API data
@@ -144,31 +130,26 @@ export function useDiscordVoice(
           guildName: guild.name,
           guildIcon: guild.icon,
           memberCount: 0,
-          channels: guild.voiceChannels.map(
-            (ch): VoiceChannel => ({
-              id: ch.id,
-              name: ch.name,
-              guildId: guild.id,
-              guildName: guild.name,
-              position: ch.position,
-              parentId: null,
-              parentName: null,
-              userLimit: ch.userLimit,
-              bitrate: 64000,
-              rtcRegion: null,
-              participants: [], // Will be filled from Gateway data
-            }),
-          ),
+          channels: guild.voiceChannels.map((ch): VoiceChannel => ({
+            id: ch.id,
+            name: ch.name,
+            guildId: guild.id,
+            guildName: guild.name,
+            position: ch.position,
+            parentId: null,
+            parentName: null,
+            userLimit: ch.userLimit,
+            bitrate: 64000,
+            rtcRegion: null,
+            participants: [], // Will be filled from Gateway data
+          })),
         }));
 
       // Step 2: Fetch real-time participant data from Gateway (optional enhancement)
       try {
-        const statesResponse = await fetch(
-          "/api/integrations/discord/voice/user-states",
-        );
+        const statesResponse = await fetch('/api/integrations/discord/voice/user-states');
         if (statesResponse.ok) {
-          const statesData: UserVoiceStatesResponse =
-            await statesResponse.json();
+          const statesData: UserVoiceStatesResponse = await statesResponse.json();
           if (statesData.success && statesData.voiceStates) {
             // Merge participant data into our channel list
             result = mergeParticipantData(result, statesData.voiceStates);
@@ -176,20 +157,15 @@ export function useDiscordVoice(
         }
       } catch {
         // Gateway endpoint failed - still have channel list, just no participants
-        console.log(
-          "[useDiscordVoice] Gateway unavailable, showing channels without participants",
-        );
+        console.log('[useDiscordVoice] Gateway unavailable, showing channels without participants');
       }
 
       setVoiceStates(result);
       setLastFetchedAt(new Date());
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_STATE_FAILED;
+      const message = err instanceof Error ? err.message : HOOK_ERROR_CODES.DISCORD.FETCH_VOICE_STATE_FAILED;
       setError(message);
-      console.error("[useDiscordVoice] Error:", err);
+      console.error('[useDiscordVoice] Error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -200,32 +176,27 @@ export function useDiscordVoice(
    */
   function mergeParticipantData(
     base: GuildVoiceState[],
-    gatewayStates: NonNullable<UserVoiceStatesResponse["voiceStates"]>,
+    gatewayStates: NonNullable<UserVoiceStatesResponse['voiceStates']>
   ): GuildVoiceState[] {
     // Build lookup map: guildId:channelId -> participants
     const participantMap = new Map<string, VoiceParticipant[]>();
     for (const guild of gatewayStates) {
       for (const channel of guild.channels) {
         const key = `${guild.guildId}:${channel.channelId}`;
-        participantMap.set(
-          key,
-          channel.participants.map(
-            (p): VoiceParticipant => ({
-              userId: p.memberId,
-              username: p.username,
-              discriminator: "0",
-              avatar: p.avatar,
-              nickname: p.displayName !== p.username ? p.displayName : null,
-              voiceState: {
-                selfMute: p.selfMute,
-                selfDeaf: p.selfDeaf,
-                streaming: p.streaming,
-                video: p.video,
-              },
-              speaking: false,
-            }),
-          ),
-        );
+        participantMap.set(key, channel.participants.map((p): VoiceParticipant => ({
+          userId: p.memberId,
+          username: p.username,
+          discriminator: '0',
+          avatar: p.avatar,
+          nickname: p.displayName !== p.username ? p.displayName : null,
+          voiceState: {
+            selfMute: p.selfMute,
+            selfDeaf: p.selfDeaf,
+            streaming: p.streaming,
+            video: p.video,
+          },
+          speaking: false,
+        })));
       }
     }
 
@@ -234,8 +205,7 @@ export function useDiscordVoice(
       ...guild,
       channels: guild.channels.map((channel) => ({
         ...channel,
-        participants:
-          participantMap.get(`${guild.guildId}:${channel.id}`) || [],
+        participants: participantMap.get(`${guild.guildId}:${channel.id}`) || [],
       })),
     }));
   }
@@ -281,17 +251,14 @@ export function useDiscordVoice(
       const channel = channelMap.get(channelId);
       return channel?.participants ?? [];
     },
-    [channelMap],
+    [channelMap]
   );
 
   // Calculate total voice users
   const totalVoiceUsers = voiceStates.reduce((total, guild) => {
-    return (
-      total +
-      guild.channels.reduce((guildTotal, channel) => {
-        return guildTotal + channel.participants.length;
-      }, 0)
-    );
+    return total + guild.channels.reduce((guildTotal, channel) => {
+      return guildTotal + channel.participants.length;
+    }, 0);
   }, 0);
 
   return {

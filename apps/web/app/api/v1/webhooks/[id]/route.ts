@@ -7,13 +7,13 @@
  * Authentication: Session (user must be logged in)
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { auth } from "@/auth";
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { auth } from '@/auth';
 import {
   deleteWebhookSubscription,
   toggleWebhookSubscription,
-} from "@/lib/api/webhook-dispatcher";
+} from '@/lib/api/webhook-dispatcher';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -29,14 +29,14 @@ const patchSchema = z.object({
  */
 export async function DELETE(
   _request: NextRequest,
-  routeContext: RouteContext,
+  routeContext: RouteContext
 ): Promise<NextResponse> {
   const session = await auth();
 
   if (!session?.user?.id) {
     return NextResponse.json(
-      { error: "Authentication required" },
-      { status: 401 },
+      { error: 'Authentication required' },
+      { status: 401 }
     );
   }
 
@@ -46,15 +46,18 @@ export async function DELETE(
     const deleted = await deleteWebhookSubscription(id, session.user.id);
 
     if (!deleted) {
-      return NextResponse.json({ error: "Webhook not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Webhook not found' },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[API] Delete webhook error:", error);
+    console.error('[API] Delete webhook error:', error);
     return NextResponse.json(
-      { error: "Failed to delete webhook" },
-      { status: 500 },
+      { error: 'Failed to delete webhook' },
+      { status: 500 }
     );
   }
 }
@@ -65,14 +68,14 @@ export async function DELETE(
  */
 export async function PATCH(
   request: NextRequest,
-  routeContext: RouteContext,
+  routeContext: RouteContext
 ): Promise<NextResponse> {
   const session = await auth();
 
   if (!session?.user?.id) {
     return NextResponse.json(
-      { error: "Authentication required" },
-      { status: 401 },
+      { error: 'Authentication required' },
+      { status: 401 }
     );
   }
 
@@ -82,36 +85,38 @@ export async function PATCH(
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Invalid JSON body' },
+      { status: 400 }
+    );
   }
 
   const parseResult = patchSchema.safeParse(body);
   if (!parseResult.success) {
     return NextResponse.json(
-      { error: "Invalid request", details: parseResult.error.flatten() },
-      { status: 400 },
+      { error: 'Invalid request', details: parseResult.error.flatten() },
+      { status: 400 }
     );
   }
 
   const { isActive } = parseResult.data;
 
   try {
-    const updated = await toggleWebhookSubscription(
-      id,
-      session.user.id,
-      isActive,
-    );
+    const updated = await toggleWebhookSubscription(id, session.user.id, isActive);
 
     if (!updated) {
-      return NextResponse.json({ error: "Webhook not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Webhook not found' },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({ success: true, isActive });
   } catch (error) {
-    console.error("[API] Toggle webhook error:", error);
+    console.error('[API] Toggle webhook error:', error);
     return NextResponse.json(
-      { error: "Failed to update webhook" },
-      { status: 500 },
+      { error: 'Failed to update webhook' },
+      { status: 500 }
     );
   }
 }

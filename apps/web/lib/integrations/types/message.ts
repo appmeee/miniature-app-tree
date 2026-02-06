@@ -18,7 +18,7 @@ export interface NormalizedMessage {
   /** Message text content */
   content: string;
   /** Content format */
-  contentType: "text" | "rich_text" | "html";
+  contentType: 'text' | 'rich_text' | 'html';
 
   // Sender
   /** Sender information */
@@ -80,7 +80,7 @@ export interface NormalizedAttachment {
   /** Attachment ID */
   id: string;
   /** Attachment type */
-  type: "image" | "video" | "audio" | "file";
+  type: 'image' | 'video' | 'audio' | 'file';
   /** Original filename */
   filename: string;
   /** MIME type */
@@ -128,7 +128,7 @@ export type PlatformMetadata =
   | GenericMetadata;
 
 export interface DiscordMetadata {
-  type: "DISCORD";
+  type: 'DISCORD';
   /** Guild (server) ID */
   guildId?: string;
   /** Channel ID */
@@ -140,7 +140,7 @@ export interface DiscordMetadata {
 }
 
 export interface SlackMetadata {
-  type: "SLACK";
+  type: 'SLACK';
   /** Workspace/team ID */
   teamId: string;
   /** Channel ID */
@@ -152,7 +152,7 @@ export interface SlackMetadata {
 }
 
 export interface GmailMetadata {
-  type: "GMAIL";
+  type: 'GMAIL';
   /** Gmail thread ID */
   threadId: string;
   /** Gmail message ID */
@@ -168,7 +168,7 @@ export interface GmailMetadata {
 }
 
 export interface IMessageMetadata {
-  type: "IMESSAGE";
+  type: 'IMESSAGE';
   /** Chat GUID */
   chatGuid: string;
   /** Handle ID */
@@ -183,7 +183,7 @@ export interface IMessageMetadata {
 }
 
 export interface MatrixMetadata {
-  type: "MATRIX";
+  type: 'MATRIX';
   /** Room ID */
   roomId: string;
   /** Event ID */
@@ -195,7 +195,7 @@ export interface MatrixMetadata {
 }
 
 export interface OutlookMetadata {
-  type: "OUTLOOK";
+  type: 'OUTLOOK';
   /** Message ID */
   messageId: string;
   /** Conversation ID */
@@ -205,11 +205,11 @@ export interface OutlookMetadata {
   /** Email subject line */
   subject?: string;
   /** Importance level */
-  importance?: "low" | "normal" | "high";
+  importance?: 'low' | 'normal' | 'high';
 }
 
 export interface TeamsMetadata {
-  type: "TEAMS";
+  type: 'TEAMS';
   /** Team ID */
   teamId?: string;
   /** Channel ID */
@@ -217,11 +217,11 @@ export interface TeamsMetadata {
   /** Chat ID (for 1:1/group chats) */
   chatId?: string;
   /** Message type */
-  messageType?: "message" | "chatMessage";
+  messageType?: 'message' | 'chatMessage';
 }
 
 export interface GenericMetadata {
-  type: "UNKNOWN";
+  type: 'UNKNOWN';
   /** Raw platform-specific data */
   raw?: Record<string, unknown>;
 }
@@ -232,7 +232,7 @@ export interface GenericMetadata {
  */
 export type MessagePreview = Pick<
   NormalizedMessage,
-  "id" | "content" | "sender" | "sentAt" | "isFromMe" | "isRead"
+  'id' | 'content' | 'sender' | 'sentAt' | 'isFromMe' | 'isRead'
 > & {
   /** Whether message has attachments */
   hasAttachments: boolean;
@@ -259,22 +259,17 @@ export function toMessagePreview(message: NormalizedMessage): MessagePreview {
 /**
  * Get attachment type from MIME type.
  */
-export function getAttachmentType(
-  mimeType: string,
-): NormalizedAttachment["type"] {
-  if (mimeType.startsWith("image/")) return "image";
-  if (mimeType.startsWith("video/")) return "video";
-  if (mimeType.startsWith("audio/")) return "audio";
-  return "file";
+export function getAttachmentType(mimeType: string): NormalizedAttachment['type'] {
+  if (mimeType.startsWith('image/')) return 'image';
+  if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
+  return 'file';
 }
 
 /**
  * Truncate message content for preview.
  */
-export function truncateContent(
-  content: string,
-  maxLength: number = 100,
-): string {
+export function truncateContent(content: string, maxLength: number = 100): string {
   if (content.length <= maxLength) return content;
-  return content.slice(0, maxLength - 3) + "...";
+  return content.slice(0, maxLength - 3) + '...';
 }

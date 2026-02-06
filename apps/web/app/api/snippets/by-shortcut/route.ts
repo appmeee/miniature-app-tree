@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
 
 /**
  * GET /api/snippets/by-shortcut?s=followup
@@ -12,16 +12,16 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const shortcut = searchParams.get("s");
+    const shortcut = searchParams.get('s');
 
     if (!shortcut) {
       return NextResponse.json(
         { error: 'Shortcut parameter "s" is required' },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -33,19 +33,17 @@ export async function GET(request: NextRequest) {
       },
       orderBy: {
         // Prefer user's own snippet over team snippets with same shortcut
-        userId: "desc",
+        userId: 'desc',
       },
     });
 
     if (!snippet) {
-      return NextResponse.json({ error: "Snippet not found" }, { status: 404 });
+      return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
     }
 
     // Extract variables from content (using {{variableName}} syntax)
     const matches = snippet.content.match(/\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g);
-    const variables = matches
-      ? [...new Set(matches.map((m) => m.slice(2, -2)))]
-      : [];
+    const variables = matches ? [...new Set(matches.map((m) => m.slice(2, -2)))] : [];
 
     return NextResponse.json({
       snippet: {
@@ -59,10 +57,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[Snippets] Shortcut lookup error:", error);
+    console.error('[Snippets] Shortcut lookup error:', error);
     return NextResponse.json(
-      { error: "Failed to look up snippet" },
-      { status: 500 },
+      { error: 'Failed to look up snippet' },
+      { status: 500 }
     );
   }
 }

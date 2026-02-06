@@ -1,21 +1,21 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { activeLogins } from "@/lib/integrations/discord/qr-state";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { activeLogins } from '@/lib/integrations/discord/qr-state';
 
 // GET - Check login status
 export async function GET() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const loginState = activeLogins.get(session.user.id);
 
   if (!loginState) {
     return NextResponse.json({
-      status: "not_found",
-      error: "No active login session",
+      status: 'not_found',
+      error: 'No active login session',
     });
   }
 
@@ -23,8 +23,8 @@ export async function GET() {
   if (Date.now() - loginState.timestamp > 180000) {
     activeLogins.delete(session.user.id);
     return NextResponse.json({
-      status: "expired",
-      error: "Session expired",
+      status: 'expired',
+      error: 'Session expired',
     });
   }
 

@@ -8,21 +8,15 @@
  * - Team oversight (manager copies)
  */
 
-import { prisma } from "@/lib/db/prisma";
+import { prisma } from '@/lib/db/prisma';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
-export type ConditionType = "domain" | "keyword" | "label";
-export type ConditionField = "to" | "cc" | "subject" | "from";
-export type ConditionOperator =
-  | "contains"
-  | "equals"
-  | "starts_with"
-  | "ends_with"
-  | "matches"
-  | "not_contains";
+export type ConditionType = 'domain' | 'keyword' | 'label';
+export type ConditionField = 'to' | 'cc' | 'subject' | 'from';
+export type ConditionOperator = 'contains' | 'equals' | 'starts_with' | 'ends_with' | 'matches' | 'not_contains';
 
 export interface AutoBccCondition {
   type: ConditionType;
@@ -73,13 +67,13 @@ export interface UpdateAutoBccRuleInput {
 export async function getAutoBccRules(userId: string): Promise<AutoBccRule[]> {
   const rules = await prisma.autoBccRule.findMany({
     where: { userId },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: 'asc' },
   });
 
   return rules.map((rule) => ({
     id: rule.id,
     name: rule.name,
-    conditions: rule.conditions as unknown as AutoBccCondition[],
+    conditions: (rule.conditions as unknown) as AutoBccCondition[],
     bccAddresses: rule.bccAddresses,
     enabled: rule.enabled,
     createdAt: rule.createdAt,
@@ -92,7 +86,7 @@ export async function getAutoBccRules(userId: string): Promise<AutoBccRule[]> {
  */
 export async function getAutoBccRule(
   userId: string,
-  ruleId: string,
+  ruleId: string
 ): Promise<AutoBccRule | null> {
   const rule = await prisma.autoBccRule.findFirst({
     where: { id: ruleId, userId },
@@ -103,7 +97,7 @@ export async function getAutoBccRule(
   return {
     id: rule.id,
     name: rule.name,
-    conditions: rule.conditions as unknown as AutoBccCondition[],
+    conditions: (rule.conditions as unknown) as AutoBccCondition[],
     bccAddresses: rule.bccAddresses,
     enabled: rule.enabled,
     createdAt: rule.createdAt,
@@ -116,7 +110,7 @@ export async function getAutoBccRule(
  */
 export async function createAutoBccRule(
   userId: string,
-  input: CreateAutoBccRuleInput,
+  input: CreateAutoBccRuleInput
 ): Promise<AutoBccRule> {
   const rule = await prisma.autoBccRule.create({
     data: {
@@ -131,7 +125,7 @@ export async function createAutoBccRule(
   return {
     id: rule.id,
     name: rule.name,
-    conditions: rule.conditions as unknown as AutoBccCondition[],
+    conditions: (rule.conditions as unknown) as AutoBccCondition[],
     bccAddresses: rule.bccAddresses,
     enabled: rule.enabled,
     createdAt: rule.createdAt,
@@ -145,7 +139,7 @@ export async function createAutoBccRule(
 export async function updateAutoBccRule(
   userId: string,
   ruleId: string,
-  input: UpdateAutoBccRuleInput,
+  input: UpdateAutoBccRuleInput
 ): Promise<AutoBccRule | null> {
   // Verify ownership
   const existing = await prisma.autoBccRule.findFirst({
@@ -161,9 +155,7 @@ export async function updateAutoBccRule(
       ...(input.conditions !== undefined && {
         conditions: input.conditions as unknown as object,
       }),
-      ...(input.bccAddresses !== undefined && {
-        bccAddresses: input.bccAddresses,
-      }),
+      ...(input.bccAddresses !== undefined && { bccAddresses: input.bccAddresses }),
       ...(input.enabled !== undefined && { enabled: input.enabled }),
     },
   });
@@ -171,7 +163,7 @@ export async function updateAutoBccRule(
   return {
     id: rule.id,
     name: rule.name,
-    conditions: rule.conditions as unknown as AutoBccCondition[],
+    conditions: (rule.conditions as unknown) as AutoBccCondition[],
     bccAddresses: rule.bccAddresses,
     enabled: rule.enabled,
     createdAt: rule.createdAt,
@@ -184,7 +176,7 @@ export async function updateAutoBccRule(
  */
 export async function deleteAutoBccRule(
   userId: string,
-  ruleId: string,
+  ruleId: string
 ): Promise<boolean> {
   // Verify ownership
   const existing = await prisma.autoBccRule.findFirst({
@@ -205,7 +197,7 @@ export async function deleteAutoBccRule(
  */
 export async function saveAutoBccRules(
   userId: string,
-  rules: AutoBccRule[],
+  rules: AutoBccRule[]
 ): Promise<void> {
   // Delete all existing rules and recreate
   await prisma.$transaction(async (tx) => {
@@ -237,7 +229,7 @@ export async function saveAutoBccRules(
  */
 export async function evaluateRules(
   userId: string,
-  email: EmailContext,
+  email: EmailContext
 ): Promise<string[]> {
   const rules = await getAutoBccRules(userId);
   const bccAddresses = new Set<string>();
@@ -253,13 +245,11 @@ export async function evaluateRules(
   }
 
   // Exclude sender and recipients from BCC
-  const excludeAddresses = new Set(
-    [
-      email.from?.toLowerCase(),
-      ...email.to.map((e) => e.toLowerCase()),
-      ...(email.cc || []).map((e) => e.toLowerCase()),
-    ].filter(Boolean) as string[],
-  );
+  const excludeAddresses = new Set([
+    email.from?.toLowerCase(),
+    ...email.to.map((e) => e.toLowerCase()),
+    ...(email.cc || []).map((e) => e.toLowerCase()),
+  ].filter(Boolean) as string[]);
 
   return Array.from(bccAddresses).filter((addr) => !excludeAddresses.has(addr));
 }
@@ -274,63 +264,56 @@ function ruleMatches(rule: AutoBccRule, email: EmailContext): boolean {
   }
 
   // All conditions must match (AND logic)
-  return rule.conditions.every((condition) =>
-    conditionMatches(condition, email),
-  );
+  return rule.conditions.every((condition) => conditionMatches(condition, email));
 }
 
 /**
  * Check if an email matches a single condition
  */
-function conditionMatches(
-  condition: AutoBccCondition,
-  email: EmailContext,
-): boolean {
+function conditionMatches(condition: AutoBccCondition, email: EmailContext): boolean {
   const value = condition.value.toLowerCase();
 
   switch (condition.type) {
-    case "domain": {
+    case 'domain': {
       // Extract domains from recipients
       const allRecipients = [...email.to, ...(email.cc || [])];
       const domains = allRecipients
-        .map((e) => e.split("@")[1]?.toLowerCase())
+        .map((e) => e.split('@')[1]?.toLowerCase())
         .filter(Boolean);
 
       return domains.some((domain) =>
-        matchesOperator(domain, condition.operator, value),
+        matchesOperator(domain, condition.operator, value)
       );
     }
 
-    case "keyword": {
+    case 'keyword': {
       // Check keyword in specified field
-      const field = condition.field || "subject";
-      let fieldValue = "";
+      const field = condition.field || 'subject';
+      let fieldValue = '';
 
       switch (field) {
-        case "to":
-          fieldValue = email.to.join(" ").toLowerCase();
+        case 'to':
+          fieldValue = email.to.join(' ').toLowerCase();
           break;
-        case "cc":
-          fieldValue = (email.cc || []).join(" ").toLowerCase();
+        case 'cc':
+          fieldValue = (email.cc || []).join(' ').toLowerCase();
           break;
-        case "subject":
-          fieldValue = (email.subject || "").toLowerCase();
+        case 'subject':
+          fieldValue = (email.subject || '').toLowerCase();
           break;
-        case "from":
-          fieldValue = (email.from || "").toLowerCase();
+        case 'from':
+          fieldValue = (email.from || '').toLowerCase();
           break;
       }
 
       return matchesOperator(fieldValue, condition.operator, value);
     }
 
-    case "label": {
+    case 'label': {
       // Check if email has specific label
       if (!email.labels || email.labels.length === 0) return false;
       const labels = email.labels.map((l) => l.toLowerCase());
-      return labels.some((label) =>
-        matchesOperator(label, condition.operator, value),
-      );
+      return labels.some((label) => matchesOperator(label, condition.operator, value));
     }
 
     default:
@@ -344,22 +327,22 @@ function conditionMatches(
 function matchesOperator(
   fieldValue: string,
   operator: ConditionOperator,
-  conditionValue: string,
+  conditionValue: string
 ): boolean {
   switch (operator) {
-    case "contains":
+    case 'contains':
       return fieldValue.includes(conditionValue);
-    case "not_contains":
+    case 'not_contains':
       return !fieldValue.includes(conditionValue);
-    case "equals":
+    case 'equals':
       return fieldValue === conditionValue;
-    case "starts_with":
+    case 'starts_with':
       return fieldValue.startsWith(conditionValue);
-    case "ends_with":
+    case 'ends_with':
       return fieldValue.endsWith(conditionValue);
-    case "matches":
+    case 'matches':
       try {
-        const regex = new RegExp(conditionValue, "i");
+        const regex = new RegExp(conditionValue, 'i');
         return regex.test(fieldValue);
       } catch {
         return false;
@@ -376,7 +359,7 @@ function matchesOperator(
 export function createRule(
   name: string,
   bccAddress: string,
-  conditions: AutoBccCondition[] = [],
+  conditions: AutoBccCondition[] = []
 ): AutoBccRule {
   return {
     id: crypto.randomUUID(),
@@ -397,17 +380,14 @@ export const PRESET_RULES = {
   /**
    * CRM Integration - BCC all external emails
    */
-  crmAllExternal: (
-    bccAddress: string,
-    internalDomains: string[],
-  ): AutoBccRule => ({
+  crmAllExternal: (bccAddress: string, internalDomains: string[]): AutoBccRule => ({
     id: crypto.randomUUID(),
-    name: "CRM - External Emails",
+    name: 'CRM - External Emails',
     bccAddresses: [bccAddress],
     enabled: true,
     conditions: internalDomains.map((domain) => ({
-      type: "domain" as const,
-      operator: "not_contains" as const,
+      type: 'domain' as const,
+      operator: 'not_contains' as const,
       value: domain,
     })),
     createdAt: new Date(),
@@ -419,15 +399,15 @@ export const PRESET_RULES = {
    */
   salesManagerCopy: (managerEmail: string): AutoBccRule => ({
     id: crypto.randomUUID(),
-    name: "Sales - Manager Copy",
+    name: 'Sales - Manager Copy',
     bccAddresses: [managerEmail],
     enabled: true,
     conditions: [
       {
-        type: "keyword" as const,
-        field: "subject" as const,
-        operator: "matches" as const,
-        value: "(proposal|quote|pricing|deal|contract)",
+        type: 'keyword' as const,
+        field: 'subject' as const,
+        operator: 'matches' as const,
+        value: '(proposal|quote|pricing|deal|contract)',
       },
     ],
     createdAt: new Date(),
@@ -437,17 +417,14 @@ export const PRESET_RULES = {
   /**
    * Compliance - Archive all emails to specific domains
    */
-  complianceArchive: (
-    archiveEmail: string,
-    domains: string[],
-  ): AutoBccRule => ({
+  complianceArchive: (archiveEmail: string, domains: string[]): AutoBccRule => ({
     id: crypto.randomUUID(),
-    name: "Compliance Archive",
+    name: 'Compliance Archive',
     bccAddresses: [archiveEmail],
     enabled: true,
     conditions: domains.map((domain) => ({
-      type: "domain" as const,
-      operator: "equals" as const,
+      type: 'domain' as const,
+      operator: 'equals' as const,
       value: domain,
     })),
     createdAt: new Date(),

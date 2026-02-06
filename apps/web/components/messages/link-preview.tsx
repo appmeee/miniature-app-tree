@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { ExternalLink, Globe, Loader2, ImageOff } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { LinkPreviewData } from "@/lib/utils/link-preview";
+import { useState, useEffect } from 'react';
+import { ExternalLink, Globe, Loader2, ImageOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { LinkPreviewData } from '@/lib/utils/link-preview';
 
 interface LinkPreviewProps {
   url: string;
@@ -27,14 +27,14 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
         setImageError(false);
         setFaviconError(false);
 
-        const response = await fetch("/api/unfurl", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/unfurl', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url }),
         });
 
         if (!response.ok) {
-          throw new Error("Failed to fetch preview");
+          throw new Error('Failed to fetch preview');
         }
 
         const data = await response.json();
@@ -72,21 +72,19 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
     return (
       <div
         className={cn(
-          "mt-2 flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 p-3",
-          className,
+          'mt-2 flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 p-3',
+          className
         )}
       >
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        <span className="text-sm text-muted-foreground">
-          Loading preview...
-        </span>
+        <span className="text-sm text-muted-foreground">Loading preview...</span>
       </div>
     );
   }
 
   if (!preview) return null;
 
-  const hostname = new URL(url).hostname.replace("www.", "");
+  const hostname = new URL(url).hostname.replace('www.', '');
 
   return (
     <a
@@ -94,8 +92,8 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "mt-2 block overflow-hidden rounded-lg border border-border/50 bg-card/50 transition-colors hover:bg-card/80",
-        className,
+        'mt-2 block overflow-hidden rounded-lg border border-border/50 bg-card/50 transition-colors hover:bg-card/80',
+        className
       )}
     >
       <div className="flex">
@@ -105,7 +103,7 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={preview.image}
-              alt={preview.title || "Link preview"}
+              alt={preview.title || 'Link preview'}
               className="h-full w-full object-cover"
               onError={() => setImageError(true)}
               loading="lazy"
@@ -138,7 +136,9 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
             ) : (
               <Globe className="h-3 w-3" />
             )}
-            <span className="truncate">{preview.siteName || hostname}</span>
+            <span className="truncate">
+              {preview.siteName || hostname}
+            </span>
             <ExternalLink className="ml-auto h-3 w-3 flex-shrink-0 opacity-50" />
           </div>
 
@@ -181,17 +181,15 @@ export function LinkPreviews({
     let mounted = true;
 
     // Import dynamically to avoid SSR issues
-    import("@/lib/utils/link-preview").then(
-      ({ extractUrls, shouldSkipPreview }) => {
-        if (!mounted) return;
+    import('@/lib/utils/link-preview').then(({ extractUrls, shouldSkipPreview }) => {
+      if (!mounted) return;
 
-        const extracted = extractUrls(text);
-        const filtered = extracted
-          .filter((url) => !shouldSkipPreview(url))
-          .slice(0, maxPreviews);
-        setUrls(filtered);
-      },
-    );
+      const extracted = extractUrls(text);
+      const filtered = extracted
+        .filter((url) => !shouldSkipPreview(url))
+        .slice(0, maxPreviews);
+      setUrls(filtered);
+    });
 
     return () => {
       mounted = false;
@@ -203,7 +201,7 @@ export function LinkPreviews({
   }
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn('space-y-2', className)}>
       {urls.map((url) => (
         <LinkPreview key={url} url={url} />
       ))}

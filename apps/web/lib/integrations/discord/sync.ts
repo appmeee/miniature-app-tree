@@ -1,10 +1,6 @@
-import {
-  DiscordClient,
-  DiscordMessageData,
-  DiscordChannelData,
-} from "./client";
-import { prisma } from "@/lib/db/prisma";
-import { MessageDirection, ChannelType, Prisma } from "@prisma/client";
+import { DiscordClient, DiscordMessageData, DiscordChannelData } from './client';
+import { prisma } from '@/lib/db/prisma';
+import { MessageDirection, ChannelType, Prisma } from '@prisma/client';
 
 interface SyncResult {
   synced: number;
@@ -56,32 +52,23 @@ export class DiscordSyncService {
 
       // Get all guilds the bot has access to
       const botGuilds = await this.client.getGuilds();
-      console.log(
-        `[Discord Sync] Bot has access to ${botGuilds.length} guilds`,
-      );
+      console.log(`[Discord Sync] Bot has access to ${botGuilds.length} guilds`);
 
       // Get existing guild preferences (which guilds are already tracked)
       const existingGuildPrefs = await prisma.discordGuild.findMany({
         where: { userId: this.userId },
       });
-      const existingGuildIds = new Set(
-        existingGuildPrefs.map((g) => g.guildId),
-      );
+      const existingGuildIds = new Set(existingGuildPrefs.map(g => g.guildId));
 
       // Count currently enabled guilds
-      const enabledGuildCount = existingGuildPrefs.filter(
-        (g) => g.syncEnabled,
-      ).length;
+      const enabledGuildCount = existingGuildPrefs.filter(g => g.syncEnabled).length;
 
       // Calculate how many more guilds we can bridge
-      const canBridgeMore =
-        guildLimit === -1
-          ? botGuilds.length
-          : Math.max(0, guildLimit - enabledGuildCount);
+      const canBridgeMore = guildLimit === -1
+        ? botGuilds.length
+        : Math.max(0, guildLimit - enabledGuildCount);
 
-      console.log(
-        `[Discord Sync] Enabled: ${enabledGuildCount}, Limit: ${guildLimit === -1 ? "unlimited" : guildLimit}, Can bridge: ${canBridgeMore}`,
-      );
+      console.log(`[Discord Sync] Enabled: ${enabledGuildCount}, Limit: ${guildLimit === -1 ? 'unlimited' : guildLimit}, Can bridge: ${canBridgeMore}`);
 
       let bridgedThisRun = 0;
 
@@ -89,18 +76,14 @@ export class DiscordSyncService {
         // Check if we've hit the limit
         if (guildLimit !== -1 && bridgedThisRun >= canBridgeMore) {
           result.skipped++;
-          console.log(
-            `[Discord Sync] Skipping guild ${guild.name} - reached plan limit`,
-          );
+          console.log(`[Discord Sync] Skipping guild ${guild.name} - reached plan limit`);
           continue;
         }
 
         // Check if already tracked
         if (existingGuildIds.has(guild.id)) {
           // Already exists, ensure it's enabled
-          const existingPref = existingGuildPrefs.find(
-            (g) => g.guildId === guild.id,
-          );
+          const existingPref = existingGuildPrefs.find(g => g.guildId === guild.id);
           if (existingPref && !existingPref.syncEnabled) {
             // Re-enable if disabled
             await prisma.discordGuild.update({
@@ -129,19 +112,14 @@ export class DiscordSyncService {
           bridgedThisRun++;
           console.log(`[Discord Sync] Bridged new guild: ${guild.name}`);
         } catch (err) {
-          console.error(
-            `[Discord Sync] Error bridging guild ${guild.name}:`,
-            err,
-          );
+          console.error(`[Discord Sync] Error bridging guild ${guild.name}:`, err);
           result.errors++;
         }
       }
 
-      console.log(
-        `[Discord Sync] Auto-bridge complete: ${result.bridged} bridged, ${result.skipped} skipped, ${result.errors} errors`,
-      );
+      console.log(`[Discord Sync] Auto-bridge complete: ${result.bridged} bridged, ${result.skipped} skipped, ${result.errors} errors`);
     } catch (err) {
-      console.error("[Discord Sync] Auto-bridge failed:", err);
+      console.error('[Discord Sync] Auto-bridge failed:', err);
       result.errors++;
     }
 
@@ -164,14 +142,14 @@ export class DiscordSyncService {
     });
 
     if (!channel) {
-      throw new Error("Discord channel not found");
+      throw new Error('Discord channel not found');
     }
 
     // Get user's guild sync preferences
     const guildPrefs = await prisma.discordGuild.findMany({
       where: { userId: this.userId },
     });
-    const guildPrefMap = new Map(guildPrefs.map((g) => [g.guildId, g]));
+    const guildPrefMap = new Map(guildPrefs.map(g => [g.guildId, g]));
 
     // Filter channels based on guild preferences
     const channelsToSync: DiscordChannelData[] = [];
@@ -214,7 +192,7 @@ export class DiscordSyncService {
     }
 
     // Batch optimization: Query all existing conversations in one call
-    const externalIds = channelsToSync.map((c) => c.id);
+    const externalIds = channelsToSync.map(c => c.id);
     const existingConversations = await prisma.conversation.findMany({
       where: {
         channelId: channel.id,
@@ -224,7 +202,7 @@ export class DiscordSyncService {
     });
 
     const existingByExternalId = new Map(
-      existingConversations.map((c) => [c.externalId, c.id]),
+      existingConversations.map(c => [c.externalId, c.id])
     );
 
     // Separate into creates and updates
@@ -288,7 +266,7 @@ export class DiscordSyncService {
   }
 
   private getChannelDisplayName(channel: DiscordChannelData): string {
-    if (channel.type === "dm") {
+    if (channel.type === 'dm') {
       return channel.name;
     }
     if (channel.guildName) {
@@ -298,13 +276,7 @@ export class DiscordSyncService {
   }
 
   async syncMessages(since?: Date): Promise<SyncResult> {
-    const result: SyncResult = {
-      synced: 0,
-      errors: 0,
-      channels: 0,
-      skippedGuilds: 0,
-      skippedOldMessages: 0,
-    };
+    const result: SyncResult = { synced: 0, errors: 0, channels: 0, skippedGuilds: 0, skippedOldMessages: 0 };
 
     try {
       await this.client.initialize();
@@ -315,11 +287,8 @@ export class DiscordSyncService {
       result.skippedGuilds = channelResult.skipped;
 
       // OPTIMIZATION: Default to syncing only messages from last 30 days
-      const effectiveSince =
-        since || new Date(Date.now() - DEFAULT_SYNC_DAYS * 24 * 60 * 60 * 1000);
-      console.log(
-        `[Discord Sync] Syncing messages since ${effectiveSince.toISOString()}`,
-      );
+      const effectiveSince = since || new Date(Date.now() - DEFAULT_SYNC_DAYS * 24 * 60 * 60 * 1000);
+      console.log(`[Discord Sync] Syncing messages since ${effectiveSince.toISOString()}`);
 
       // Get all conversations
       const conversations = await prisma.conversation.findMany({
@@ -339,10 +308,7 @@ export class DiscordSyncService {
       for (const conversation of conversations) {
         try {
           // OPTIMIZATION: Limit messages per channel
-          const messages = await this.client.getMessages(
-            conversation.externalId,
-            MAX_MESSAGES_PER_CHANNEL,
-          );
+          const messages = await this.client.getMessages(conversation.externalId, MAX_MESSAGES_PER_CHANNEL);
 
           // Filter messages by date and limit
           const messagesToSave: Array<{
@@ -362,9 +328,7 @@ export class DiscordSyncService {
 
             // OPTIMIZATION: Stop if we've synced enough for this channel
             if (channelSynced >= MAX_MESSAGES_PER_CHANNEL) {
-              console.log(
-                `[Discord Sync] Channel ${conversation.externalId} hit message limit`,
-              );
+              console.log(`[Discord Sync] Channel ${conversation.externalId} hit message limit`);
               break;
             }
 
@@ -385,12 +349,10 @@ export class DiscordSyncService {
 
           // Update conversation last message time
           if (messages.length > 0) {
-            const recentMessages = messages.filter(
-              (m) => m.createdAt >= effectiveSince,
-            );
+            const recentMessages = messages.filter(m => m.createdAt >= effectiveSince);
             if (recentMessages.length > 0) {
               const latestMessage = recentMessages.reduce((latest, msg) =>
-                msg.createdAt > latest.createdAt ? msg : latest,
+                msg.createdAt > latest.createdAt ? msg : latest
               );
 
               await prisma.conversation.update({
@@ -402,10 +364,7 @@ export class DiscordSyncService {
             }
           }
         } catch (error) {
-          console.error(
-            `Error syncing messages for conversation ${conversation.externalId}:`,
-            error,
-          );
+          console.error(`Error syncing messages for conversation ${conversation.externalId}:`, error);
           result.errors++;
         }
       }
@@ -422,11 +381,9 @@ export class DiscordSyncService {
         },
       });
 
-      console.log(
-        `[Discord Sync] Complete: ${result.synced} synced, ${result.skippedOldMessages} skipped (old), ${result.errors} errors`,
-      );
+      console.log(`[Discord Sync] Complete: ${result.synced} synced, ${result.skippedOldMessages} skipped (old), ${result.errors} errors`);
     } catch (error) {
-      console.error("Discord sync error:", error);
+      console.error('Discord sync error:', error);
       throw error;
     }
 
@@ -436,7 +393,7 @@ export class DiscordSyncService {
   private async saveMessage(
     discordMessage: DiscordMessageData,
     channelId: string,
-    conversationId: string,
+    conversationId: string
   ): Promise<void> {
     // Process message text to replace user mentions with names
     let processedContent = discordMessage.content;
@@ -446,16 +403,10 @@ export class DiscordSyncService {
 
     if (userMentions.length > 0) {
       // Extract unique user IDs
-      const userIds = [
-        ...new Set(
-          userMentions
-            .map((mention) => {
-              const match = mention.match(/<@!?(\d+)>/);
-              return match ? match[1] : null;
-            })
-            .filter(Boolean) as string[],
-        ),
-      ];
+      const userIds = [...new Set(userMentions.map(mention => {
+        const match = mention.match(/<@!?(\d+)>/);
+        return match ? match[1] : null;
+      }).filter(Boolean) as string[])];
 
       // Fetch user information for all mentioned users
       const userInfo = await this.client.getUsersInfo(userIds);
@@ -468,8 +419,8 @@ export class DiscordSyncService {
           const user = userInfo[userId];
           if (user) {
             processedContent = processedContent.replace(
-              new RegExp(`<@!?${userId}>`, "g"),
-              `@${user.username}`,
+              new RegExp(`<@!?${userId}>`, 'g'),
+              `@${user.username}`
             );
           }
         }
@@ -480,7 +431,7 @@ export class DiscordSyncService {
     const channelMentions = processedContent.match(/<#(\d+)>/g) || [];
     if (channelMentions.length > 0) {
       // Collect unique channel IDs to batch fetch
-      const channelIds = channelMentions.map((m) => m.slice(2, -1));
+      const channelIds = channelMentions.map(m => m.slice(2, -1));
       const uniqueChannelIds = [...new Set(channelIds)];
 
       // Batch fetch all channel info in parallel
@@ -489,7 +440,7 @@ export class DiscordSyncService {
         uniqueChannelIds.map(async (id) => {
           const info = await this.client.getChannelInfo(id);
           channelInfoMap.set(id, info);
-        }),
+        })
       );
 
       // Replace mentions using cached data
@@ -497,15 +448,9 @@ export class DiscordSyncService {
         const mentionedChannelId = mention.slice(2, -1);
         const channelInfo = channelInfoMap.get(mentionedChannelId);
         if (channelInfo) {
-          processedContent = processedContent.replace(
-            mention,
-            `#${channelInfo.name}`,
-          );
+          processedContent = processedContent.replace(mention, `#${channelInfo.name}`);
         } else {
-          processedContent = processedContent.replace(
-            mention,
-            `#channel-${mentionedChannelId}`,
-          );
+          processedContent = processedContent.replace(mention, `#channel-${mentionedChannelId}`);
         }
       }
     }
@@ -514,7 +459,7 @@ export class DiscordSyncService {
     // Note: Role names would require guild-specific lookups, keeping simple for now
     const roleMentions = processedContent.match(/<@&(\d+)>/g) || [];
     if (roleMentions.length > 0) {
-      roleMentions.forEach((mention) => {
+      roleMentions.forEach(mention => {
         const roleId = mention.slice(3, -1);
         processedContent = processedContent.replace(mention, `@role-${roleId}`);
       });
@@ -581,7 +526,7 @@ export class DiscordSyncService {
       discordMessage: DiscordMessageData;
       channelId: string;
       conversationId: string;
-    }>,
+    }>
   ): Promise<{ synced: number; errors: number }> {
     const result = { synced: 0, errors: 0 };
 
@@ -610,10 +555,9 @@ export class DiscordSyncService {
       }
 
       // Batch fetch user info for all mentions
-      const userInfo =
-        allUserIds.size > 0
-          ? await this.client.getUsersInfo(Array.from(allUserIds))
-          : {};
+      const userInfo = allUserIds.size > 0
+        ? await this.client.getUsersInfo(Array.from(allUserIds))
+        : {};
 
       // Batch fetch channel info for all mentions in parallel
       const channelInfoMap = new Map<string, { name: string } | null>();
@@ -622,7 +566,7 @@ export class DiscordSyncService {
           Array.from(allChannelMentionIds).map(async (mentionedChannelId) => {
             const info = await this.client.getChannelInfo(mentionedChannelId);
             channelInfoMap.set(mentionedChannelId, info);
-          }),
+          })
         );
       }
 
@@ -646,8 +590,8 @@ export class DiscordSyncService {
             const user = userInfo[userId];
             if (user) {
               processedContent = processedContent.replace(
-                new RegExp(`<@!?${userId}>`, "g"),
-                `@${user.username}`,
+                new RegExp(`<@!?${userId}>`, 'g'),
+                `@${user.username}`
               );
             }
           }
@@ -659,26 +603,17 @@ export class DiscordSyncService {
           const mentionedChannelId = mention.slice(2, -1);
           const channelInfoData = channelInfoMap.get(mentionedChannelId);
           if (channelInfoData) {
-            processedContent = processedContent.replace(
-              mention,
-              `#${channelInfoData.name}`,
-            );
+            processedContent = processedContent.replace(mention, `#${channelInfoData.name}`);
           } else {
-            processedContent = processedContent.replace(
-              mention,
-              `#channel-${mentionedChannelId}`,
-            );
+            processedContent = processedContent.replace(mention, `#channel-${mentionedChannelId}`);
           }
         }
 
         // Replace role mentions (simple replacement, no lookup needed)
         const roleMentions = processedContent.match(/<@&(\d+)>/g) || [];
-        roleMentions.forEach((mention) => {
+        roleMentions.forEach(mention => {
           const roleId = mention.slice(3, -1);
-          processedContent = processedContent.replace(
-            mention,
-            `@role-${roleId}`,
-          );
+          processedContent = processedContent.replace(mention, `@role-${roleId}`);
         });
 
         processedMessages.push({
@@ -690,10 +625,8 @@ export class DiscordSyncService {
       }
 
       // Step 3: Batch query for existing messages
-      const externalIds = processedMessages.map((m) => m.discordMessage.id);
-      const channelIds = [
-        ...new Set(processedMessages.map((m) => m.channelId)),
-      ];
+      const externalIds = processedMessages.map(m => m.discordMessage.id);
+      const channelIds = [...new Set(processedMessages.map(m => m.channelId))];
 
       const existingMessages = await prisma.message.findMany({
         where: {
@@ -705,7 +638,7 @@ export class DiscordSyncService {
 
       // Create lookup map: channelId-externalId -> id
       const existingMap = new Map(
-        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id]),
+        existingMessages.map(m => [`${m.channelId}-${m.externalId}`, m.id])
       );
 
       // Step 4: Separate into creates and updates
@@ -734,12 +667,7 @@ export class DiscordSyncService {
         metadata: object;
       }> = [];
 
-      for (const {
-        discordMessage,
-        channelId,
-        conversationId,
-        processedContent,
-      } of processedMessages) {
+      for (const { discordMessage, channelId, conversationId, processedContent } of processedMessages) {
         const messageData = {
           from: `${discordMessage.author.username}#${discordMessage.author.discriminator}`,
           content: processedContent,
@@ -803,7 +731,7 @@ export class DiscordSyncService {
 
       result.synced = processedMessages.length;
     } catch (error) {
-      console.error("Error batch saving Discord messages:", error);
+      console.error('Error batch saving Discord messages:', error);
       result.errors = messages.length;
     }
 
@@ -832,11 +760,7 @@ export class DiscordSyncService {
           });
 
           if (conversation) {
-            await this.saveMessage(
-              message,
-              conversation.channel.id,
-              conversation.id,
-            );
+            await this.saveMessage(message, conversation.channel.id, conversation.id);
 
             // Update conversation last message time
             await prisma.conversation.update({
@@ -845,7 +769,7 @@ export class DiscordSyncService {
             });
           }
         } catch (error) {
-          console.error("Error processing Discord message:", error);
+          console.error('Error processing Discord message:', error);
         }
       },
 
@@ -875,7 +799,7 @@ export class DiscordSyncService {
             });
           }
         } catch (error) {
-          console.error("Error updating Discord message:", error);
+          console.error('Error updating Discord message:', error);
         }
       },
 
@@ -892,16 +816,16 @@ export class DiscordSyncService {
             },
           });
         } catch (error) {
-          console.error("Error deleting Discord message:", error);
+          console.error('Error deleting Discord message:', error);
         }
-      },
+      }
     );
   }
 
   async sendMessage(
     conversationId: string,
     text: string,
-    replyToMessageId?: string,
+    replyToMessageId?: string
   ): Promise<void> {
     const conversation = await prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -909,7 +833,7 @@ export class DiscordSyncService {
     });
 
     if (!conversation) {
-      throw new Error("Conversation not found");
+      throw new Error('Conversation not found');
     }
 
     // Get the external message ID if replying
@@ -925,7 +849,7 @@ export class DiscordSyncService {
     const messageId = await this.client.sendMessage(
       conversation.externalId,
       text,
-      replyToExternalId,
+      replyToExternalId
     );
 
     // Save sent message to database
@@ -935,7 +859,7 @@ export class DiscordSyncService {
         channelId: conversation.channelId,
         conversationId: conversation.id,
         externalId: messageId,
-        from: "Me",
+        from: 'Me',
         content: text,
         direction: MessageDirection.OUTBOUND,
         isRead: true,

@@ -9,17 +9,13 @@
  * For E2E encrypted rooms, we queue messages for client-side sending.
  */
 
-import { prisma } from "@/lib/db/prisma";
-import {
-  MATRIX_CONFIG,
-  getCfAccessHeaders,
-  getMatrixAccessTokenFromCredentials,
-} from "@/lib/matrix/client";
-import type { AgentAction, ChannelType } from "@prisma/client";
-import type { PlatformAdapter } from "../core/types";
+import { prisma } from '@/lib/db/prisma';
+import { MATRIX_CONFIG, getCfAccessHeaders, getMatrixAccessTokenFromCredentials } from '@/lib/matrix/client';
+import type { AgentAction, ChannelType } from '@prisma/client';
+import type { PlatformAdapter } from '../core/types';
 
 export class MatrixAdapter implements PlatformAdapter {
-  readonly platform: ChannelType = "MATRIX";
+  readonly platform: ChannelType = 'MATRIX';
 
   /**
    * Send a message via Matrix
@@ -31,9 +27,9 @@ export class MatrixAdapter implements PlatformAdapter {
     channelId: string,
     conversationId: string,
     content: string,
-    metadata?: Record<string, unknown>,
+    metadata?: Record<string, unknown>
   ): Promise<{ messageId: string }> {
-    console.log("[MatrixAdapter] Sending message:", {
+    console.log('[MatrixAdapter] Sending message:', {
       channelId,
       conversationId,
       contentLength: content.length,
@@ -55,10 +51,7 @@ export class MatrixAdapter implements PlatformAdapter {
     let matrixRoomId: string | undefined;
 
     // First check conversation metadata
-    const convMetadata = conversation.metadata as Record<
-      string,
-      unknown
-    > | null;
+    const convMetadata = conversation.metadata as Record<string, unknown> | null;
     if (convMetadata?.matrixRoomId) {
       matrixRoomId = convMetadata.matrixRoomId as string;
     }
@@ -74,16 +67,14 @@ export class MatrixAdapter implements PlatformAdapter {
     }
 
     if (!matrixRoomId) {
-      throw new Error(
-        `No Matrix room ID found for conversation: ${conversationId}`,
-      );
+      throw new Error(`No Matrix room ID found for conversation: ${conversationId}`);
     }
 
     // Get the Matrix access token from user's MATRIX channel (encrypted credentials)
     const matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: conversation.userId,
-        type: "MATRIX",
+        type: 'MATRIX',
       },
       select: {
         credentials: true,
@@ -92,16 +83,13 @@ export class MatrixAdapter implements PlatformAdapter {
     });
 
     // Extract token from encrypted credentials
-    const accessToken = await getMatrixAccessTokenFromCredentials(
-      matrixChannel?.credentials as string | null,
-    );
+    const accessToken = await getMatrixAccessTokenFromCredentials(matrixChannel?.credentials as string | null);
 
     if (!accessToken) {
-      throw new Error("Matrix access token not found");
+      throw new Error('Matrix access token not found');
     }
 
-    const homeserver =
-      matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
+    const homeserver = matrixChannel?.matrixHomeserver || MATRIX_CONFIG.homeserverUrl;
 
     // Check if this is a bridge room that requires encryption
     // Discord bridges typically require E2E, WhatsApp bridges often don't
@@ -110,23 +98,13 @@ export class MatrixAdapter implements PlatformAdapter {
       select: { bridgeType: true },
     });
 
-    const bridgeType =
-      roomMapping?.bridgeType ||
-      (convMetadata?.bridgeType as string | undefined);
+    const bridgeType = roomMapping?.bridgeType || convMetadata?.bridgeType as string | undefined;
 
     // These bridges require client-side E2E encryption
-    const ENCRYPTED_BRIDGES = ["DISCORD", "SIGNAL", "IMESSAGE"];
+    const ENCRYPTED_BRIDGES = ['DISCORD', 'SIGNAL', 'IMESSAGE'];
     if (bridgeType && ENCRYPTED_BRIDGES.includes(bridgeType)) {
-      console.log(
-        `[MatrixAdapter] ${bridgeType} bridge requires E2E, queueing for client`,
-      );
-      return this.queueMessageForClient(
-        conversation,
-        conversationId,
-        matrixRoomId,
-        content,
-        metadata,
-      );
+      console.log(`[MatrixAdapter] ${bridgeType} bridge requires E2E, queueing for client`);
+      return this.queueMessageForClient(conversation, conversationId, matrixRoomId, content, metadata);
     }
 
     // Try to send directly via Matrix REST API (works for unencrypted bridges)
@@ -134,15 +112,12 @@ export class MatrixAdapter implements PlatformAdapter {
       homeserver,
       accessToken,
       matrixRoomId,
-      content,
+      content
     );
 
     if (sendResult.success && sendResult.eventId) {
       // Successfully sent server-side
-      console.log(
-        "[MatrixAdapter] Message sent via Matrix API:",
-        sendResult.eventId,
-      );
+      console.log('[MatrixAdapter] Message sent via Matrix API:', sendResult.eventId);
 
       // Create the message record with the real event ID
       // Note: from='Me' so it displays as user's own message in the UI
@@ -152,9 +127,9 @@ export class MatrixAdapter implements PlatformAdapter {
           channelId: conversation.channelId,
           conversationId,
           externalId: sendResult.eventId,
-          from: "Me (Agent)", // Clearly shows agent sent on user's behalf
+          from: 'Me (Agent)', // Clearly shows agent sent on user's behalf
           content,
-          direction: "OUTBOUND",
+          direction: 'OUTBOUND',
           isRead: true,
           sentAt: new Date(),
           metadata: {
@@ -176,17 +151,8 @@ export class MatrixAdapter implements PlatformAdapter {
     }
 
     // If server-side send failed (e.g., room is encrypted), fall back to queueing
-    console.log(
-      "[MatrixAdapter] Server-side send failed, queueing for client:",
-      sendResult.error,
-    );
-    return this.queueMessageForClient(
-      conversation,
-      conversationId,
-      matrixRoomId,
-      content,
-      metadata,
-    );
+    console.log('[MatrixAdapter] Server-side send failed, queueing for client:', sendResult.error);
+    return this.queueMessageForClient(conversation, conversationId, matrixRoomId, content, metadata);
   }
 
   /**
@@ -196,44 +162,36 @@ export class MatrixAdapter implements PlatformAdapter {
     homeserver: string,
     accessToken: string,
     roomId: string,
-    content: string,
+    content: string
   ): Promise<{ success: boolean; eventId?: string; error?: string }> {
     try {
       const txnId = `agent_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
       const url = `${homeserver}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${txnId}`;
 
       const response = await fetch(url, {
-        method: "PUT",
+        method: 'PUT',
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
           ...getCfAccessHeaders(),
         },
         body: JSON.stringify({
-          msgtype: "m.text",
+          msgtype: 'm.text',
           body: content,
         }),
       });
 
       if (!response.ok) {
-        const error = await response
-          .json()
-          .catch(() => ({ error: "Unknown error" }));
-        const errCode = error.errcode || "";
-        const errMsg = error.error || "";
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+        const errCode = error.errcode || '';
+        const errMsg = error.error || '';
 
         // M_FORBIDDEN with encryption error means room requires E2E
-        if (errCode === "M_FORBIDDEN" || errMsg.includes("encrypt")) {
-          return {
-            success: false,
-            error: `Room requires encryption: ${errMsg}`,
-          };
+        if (errCode === 'M_FORBIDDEN' || errMsg.includes('encrypt')) {
+          return { success: false, error: `Room requires encryption: ${errMsg}` };
         }
 
-        return {
-          success: false,
-          error: `Matrix API error: ${errCode} - ${errMsg}`,
-        };
+        return { success: false, error: `Matrix API error: ${errCode} - ${errMsg}` };
       }
 
       const result = await response.json();
@@ -251,7 +209,7 @@ export class MatrixAdapter implements PlatformAdapter {
     conversationId: string,
     matrixRoomId: string,
     content: string,
-    metadata?: Record<string, unknown>,
+    metadata?: Record<string, unknown>
   ): Promise<{ messageId: string }> {
     const tempExternalId = `pending_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
@@ -261,9 +219,9 @@ export class MatrixAdapter implements PlatformAdapter {
         channelId: conversation.channelId,
         conversationId,
         externalId: tempExternalId,
-        from: "Me", // Display as user's own message
+        from: 'Me', // Display as user's own message
         content,
-        direction: "OUTBOUND",
+        direction: 'OUTBOUND',
         isRead: true,
         sentAt: new Date(),
         metadata: {
@@ -276,7 +234,7 @@ export class MatrixAdapter implements PlatformAdapter {
       },
     });
 
-    console.log("[MatrixAdapter] Message queued for client:", message.id);
+    console.log('[MatrixAdapter] Message queued for client:', message.id);
 
     await prisma.conversation.update({
       where: { id: conversationId },
@@ -300,11 +258,11 @@ export class MatrixAdapter implements PlatformAdapter {
    */
   async undoAction(
     _actionId: string,
-    _undoData: Record<string, unknown>,
+    _undoData: Record<string, unknown>
   ): Promise<boolean> {
     // Matrix doesn't support unsending messages
     // We could implement redaction in the future
-    console.warn("[MatrixAdapter] Undo not supported for Matrix messages");
+    console.warn('[MatrixAdapter] Undo not supported for Matrix messages');
     return false;
   }
 }

@@ -11,8 +11,8 @@
  * While delegating actual sync/send operations to the mature SlackSyncService.
  */
 
-import type { ChannelType } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
+import type { ChannelType } from '@prisma/client';
+import { prisma } from '@/lib/db/prisma';
 import {
   type IntegrationAdapter,
   type SyncOptions,
@@ -29,16 +29,16 @@ import {
   ok,
   err,
   integrationError,
-} from "../../types";
-import { SlackClient } from "../../slack/client";
-import { SlackSyncService } from "../../slack/sync";
+} from '../../types';
+import { SlackClient } from '../../slack/client';
+import { SlackSyncService } from '../../slack/sync';
 
 /**
  * Slack adapter implementing the unified IntegrationAdapter interface.
  * Delegates to SlackSyncService for sync operations.
  */
 export class SlackAdapter implements IntegrationAdapter {
-  readonly type: ChannelType = "SLACK";
+  readonly type: ChannelType = 'SLACK';
   readonly capabilities: ChannelCapabilities = SLACK_CAPABILITIES;
 
   private client: SlackClient | null = null;
@@ -62,12 +62,7 @@ export class SlackAdapter implements IntegrationAdapter {
       });
 
       if (!channel) {
-        return err(
-          integrationError(
-            "INVALID_CHANNEL",
-            `Channel not found: ${channelId}`,
-          ),
-        );
+        return err(integrationError('INVALID_CHANNEL', `Channel not found: ${channelId}`));
       }
 
       this.channelId = channelId;
@@ -88,17 +83,14 @@ export class SlackAdapter implements IntegrationAdapter {
     } catch (error) {
       this.consecutiveFailures++;
       this.lastError = {
-        code: "UNKNOWN",
-        message:
-          error instanceof Error ? error.message : "Initialization failed",
+        code: 'UNKNOWN',
+        message: error instanceof Error ? error.message : 'Initialization failed',
       };
 
-      return err(
-        integrationError(
-          "UNKNOWN",
-          `Failed to initialize Slack adapter: ${this.lastError.message}`,
-        ),
-      );
+      return err(integrationError(
+        'UNKNOWN',
+        `Failed to initialize Slack adapter: ${this.lastError.message}`
+      ));
     }
   }
 
@@ -120,12 +112,7 @@ export class SlackAdapter implements IntegrationAdapter {
       if (!this.client) {
         // Create temporary client for test
         if (!this.userId) {
-          return err(
-            integrationError(
-              "INVALID_CHANNEL",
-              "No user ID available for connection test",
-            ),
-          );
+          return err(integrationError('INVALID_CHANNEL', 'No user ID available for connection test'));
         }
 
         const tempClient = new SlackClient(this.userId);
@@ -141,13 +128,11 @@ export class SlackAdapter implements IntegrationAdapter {
       const latencyMs = Date.now() - start;
       return ok({ latencyMs });
     } catch (error) {
-      return err(
-        integrationError(
-          "NETWORK_ERROR",
-          error instanceof Error ? error.message : "Connection test failed",
-          { retryable: true },
-        ),
-      );
+      return err(integrationError(
+        'NETWORK_ERROR',
+        error instanceof Error ? error.message : 'Connection test failed',
+        { retryable: true }
+      ));
     }
   }
 
@@ -156,18 +141,16 @@ export class SlackAdapter implements IntegrationAdapter {
 
     if (!this.initialized || !this.client) {
       return {
-        state: "disconnected",
+        state: 'disconnected',
         lastCheckedAt: now,
-        tokenStatus: "unknown",
+        tokenStatus: 'unknown',
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures,
-        lastError: this.lastError
-          ? {
-              code: this.lastError.code as any,
-              message: this.lastError.message,
-              retryable: true,
-            }
-          : undefined,
+        lastError: this.lastError ? {
+          code: this.lastError.code as any,
+          message: this.lastError.message,
+          retryable: true,
+        } : undefined,
       };
     }
 
@@ -176,9 +159,9 @@ export class SlackAdapter implements IntegrationAdapter {
 
     if (!testResult.success) {
       return {
-        state: "error",
+        state: 'error',
         lastCheckedAt: now,
-        tokenStatus: "unknown",
+        tokenStatus: 'unknown',
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures + 1,
         lastError: testResult.error,
@@ -186,9 +169,9 @@ export class SlackAdapter implements IntegrationAdapter {
     }
 
     return {
-      state: "connected",
+      state: 'connected',
       lastCheckedAt: now,
-      tokenStatus: "valid", // Slack tokens don't expire unless revoked
+      tokenStatus: 'valid', // Slack tokens don't expire unless revoked
       rateLimits: this.rateLimits,
       consecutiveFailures: 0,
     };
@@ -214,9 +197,7 @@ export class SlackAdapter implements IntegrationAdapter {
    */
   async sync(options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.initialized || !this.syncService) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
     }
 
     try {
@@ -228,34 +209,22 @@ export class SlackAdapter implements IntegrationAdapter {
       return ok({
         conversationsSynced: result.channels,
         messagesSynced: result.synced,
-        errors:
-          result.errors > 0
-            ? [
-                {
-                  conversationId: "unknown",
-                  error: {
-                    code: "SYNC_ERROR",
-                    message: `${result.errors} messages failed to sync`,
-                  },
-                },
-              ]
-            : [],
+        errors: result.errors > 0 ? [{
+          conversationId: 'unknown',
+          error: { code: 'SYNC_ERROR', message: `${result.errors} messages failed to sync` },
+        }] : [],
         hasMore: false, // Sync service handles pagination internally
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      return err(
-        integrationError(
-          "UNKNOWN",
-          error instanceof Error ? error.message : "Sync failed",
-        ),
-      );
+      return err(integrationError(
+        'UNKNOWN',
+        error instanceof Error ? error.message : 'Sync failed'
+      ));
     }
   }
 
-  async getLastCheckpoint(
-    conversationId: string,
-  ): Promise<SyncCheckpoint | null> {
+  async getLastCheckpoint(conversationId: string): Promise<SyncCheckpoint | null> {
     // Check database for last synced message
     const lastMessage = await prisma.message.findFirst({
       where: {
@@ -264,7 +233,7 @@ export class SlackAdapter implements IntegrationAdapter {
           channel: { id: this.channelId! },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
     });
 
     if (!lastMessage) {
@@ -284,9 +253,7 @@ export class SlackAdapter implements IntegrationAdapter {
    */
   async send(options: SendOptions): Promise<Result<SendResult>> {
     if (!this.initialized || !this.syncService) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
     }
 
     try {
@@ -294,7 +261,7 @@ export class SlackAdapter implements IntegrationAdapter {
       await this.syncService.sendMessage(
         options.conversationId,
         options.content,
-        options.threadId,
+        options.threadId
       );
 
       // Sync service doesn't return the timestamp, so we generate an ID
@@ -307,32 +274,26 @@ export class SlackAdapter implements IntegrationAdapter {
         threadId: options.threadId,
       });
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Send failed";
+      const errorMessage = error instanceof Error ? error.message : 'Send failed';
 
       // Detect specific error types
-      if (
-        errorMessage.includes("ratelimited") ||
-        errorMessage.includes("rate_limited")
-      ) {
+      if (errorMessage.includes('ratelimited') || errorMessage.includes('rate_limited')) {
         this.updateRateLimits({
           remaining: 0,
           resetAt: new Date(Date.now() + 60000), // Assume 1 minute reset
         });
-        return err(
-          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
-        );
+        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
       }
 
-      if (errorMessage.includes("channel_not_found")) {
-        return err(integrationError("CHANNEL_NOT_FOUND", errorMessage));
+      if (errorMessage.includes('channel_not_found')) {
+        return err(integrationError('CHANNEL_NOT_FOUND', errorMessage));
       }
 
-      if (errorMessage.includes("not_in_channel")) {
-        return err(integrationError("PERMISSION_DENIED", errorMessage));
+      if (errorMessage.includes('not_in_channel')) {
+        return err(integrationError('PERMISSION_DENIED', errorMessage));
       }
 
-      return err(integrationError("UNKNOWN", errorMessage));
+      return err(integrationError('UNKNOWN', errorMessage));
     }
   }
 

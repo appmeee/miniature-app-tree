@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Undo2, Check, AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { create } from "zustand";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Send, Undo2, Check, AlertCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { create } from 'zustand';
 
 // Store for managing pending sends
 interface PendingSend {
@@ -14,12 +14,12 @@ interface PendingSend {
   recipients: string[];
   undoDelay: number; // seconds
   startedAt: number;
-  status: "pending" | "cancelled" | "sent" | "failed";
+  status: 'pending' | 'cancelled' | 'sent' | 'failed';
 }
 
 interface UndoSendStore {
   pendingSends: PendingSend[];
-  addPendingSend: (send: Omit<PendingSend, "startedAt" | "status">) => void;
+  addPendingSend: (send: Omit<PendingSend, 'startedAt' | 'status'>) => void;
   cancelSend: (id: string) => void;
   markSent: (id: string) => void;
   markFailed: (id: string) => void;
@@ -32,25 +32,25 @@ export const useUndoSendStore = create<UndoSendStore>((set) => ({
     set((state) => ({
       pendingSends: [
         ...state.pendingSends,
-        { ...send, startedAt: Date.now(), status: "pending" },
+        { ...send, startedAt: Date.now(), status: 'pending' },
       ],
     })),
   cancelSend: (id) =>
     set((state) => ({
       pendingSends: state.pendingSends.map((s) =>
-        s.id === id ? { ...s, status: "cancelled" } : s,
+        s.id === id ? { ...s, status: 'cancelled' } : s
       ),
     })),
   markSent: (id) =>
     set((state) => ({
       pendingSends: state.pendingSends.map((s) =>
-        s.id === id ? { ...s, status: "sent" } : s,
+        s.id === id ? { ...s, status: 'sent' } : s
       ),
     })),
   markFailed: (id) =>
     set((state) => ({
       pendingSends: state.pendingSends.map((s) =>
-        s.id === id ? { ...s, status: "failed" } : s,
+        s.id === id ? { ...s, status: 'failed' } : s
       ),
     })),
   removeSend: (id) =>
@@ -67,11 +67,7 @@ export function UndoToastContainer() {
     <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
       <AnimatePresence mode="popLayout">
         {pendingSends.map((send) => (
-          <UndoToast
-            key={send.id}
-            send={send}
-            onRemove={() => removeSend(send.id)}
-          />
+          <UndoToast key={send.id} send={send} onRemove={() => removeSend(send.id)} />
         ))}
       </AnimatePresence>
     </div>
@@ -91,7 +87,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
 
   // Countdown timer
   useEffect(() => {
-    if (send.status !== "pending") return;
+    if (send.status !== 'pending') return;
 
     const endTime = send.startedAt + send.undoDelay * 1000;
 
@@ -120,10 +116,10 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
 
     try {
       await fetch(`/api/messages/send/${send.messageId}/undo`, {
-        method: "POST",
+        method: 'POST',
       });
     } catch (error) {
-      console.error("Failed to cancel send:", error);
+      console.error('Failed to cancel send:', error);
     }
 
     // Remove after showing cancelled state
@@ -142,7 +138,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
   };
 
   // Status-specific rendering
-  if (send.status === "cancelled") {
+  if (send.status === 'cancelled') {
     return (
       <StatusToast
         icon={<Undo2 className="w-5 h-5" />}
@@ -153,7 +149,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
     );
   }
 
-  if (send.status === "sent") {
+  if (send.status === 'sent') {
     return (
       <StatusToast
         icon={<Check className="w-5 h-5" />}
@@ -164,7 +160,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
     );
   }
 
-  if (send.status === "failed") {
+  if (send.status === 'failed') {
     return (
       <StatusToast
         icon={<AlertCircle className="w-5 h-5" />}
@@ -183,11 +179,11 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -20, scale: 0.95 }}
       className={cn(
-        "relative flex items-center gap-3 px-4 py-3 rounded-xl",
-        "bg-zinc-900/95 backdrop-blur-xl",
-        "border border-zinc-700/50",
-        "shadow-[0_8px_32px_rgba(0,0,0,0.4)]",
-        "min-w-[320px] max-w-[400px]",
+        'relative flex items-center gap-3 px-4 py-3 rounded-xl',
+        'bg-zinc-900/95 backdrop-blur-xl',
+        'border border-zinc-700/50',
+        'shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
+        'min-w-[320px] max-w-[400px]'
       )}
     >
       {/* Circular progress timer */}
@@ -215,7 +211,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
             className="text-brand-500"
             strokeDasharray={125.6}
             strokeDashoffset={125.6 * (1 - progress / 100)}
-            style={{ transition: "stroke-dashoffset 50ms linear" }}
+            style={{ transition: 'stroke-dashoffset 50ms linear' }}
           />
         </svg>
         {/* Time remaining */}
@@ -233,7 +229,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
           <span className="text-sm font-medium text-zinc-200">Sending...</span>
         </div>
         <p className="text-xs text-zinc-500 truncate">
-          To: {send.recipients.slice(0, 2).join(", ")}
+          To: {send.recipients.slice(0, 2).join(', ')}
           {send.recipients.length > 2 && ` +${send.recipients.length - 2}`}
         </p>
         {send.subject && (
@@ -247,11 +243,11 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
       <motion.button
         onClick={handleUndo}
         className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
-          "bg-zinc-800 hover:bg-zinc-700",
-          "border border-zinc-600/50",
-          "text-sm font-medium text-zinc-200",
-          "transition-colors",
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-lg',
+          'bg-zinc-800 hover:bg-zinc-700',
+          'border border-zinc-600/50',
+          'text-sm font-medium text-zinc-200',
+          'transition-colors'
         )}
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
@@ -264,10 +260,10 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
       <button
         onClick={handleDismiss}
         className={cn(
-          "absolute -top-2 -right-2 p-1 rounded-full",
-          "bg-zinc-800 hover:bg-zinc-700 border border-zinc-700",
-          "text-zinc-500 hover:text-zinc-300",
-          "transition-colors opacity-0 group-hover:opacity-100",
+          'absolute -top-2 -right-2 p-1 rounded-full',
+          'bg-zinc-800 hover:bg-zinc-700 border border-zinc-700',
+          'text-zinc-500 hover:text-zinc-300',
+          'transition-colors opacity-0 group-hover:opacity-100'
         )}
       >
         <X className="w-3 h-3" />
@@ -277,7 +273,7 @@ function UndoToast({ send, onRemove }: UndoToastProps) {
       <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-zinc-800 rounded-b-xl overflow-hidden">
         <motion.div
           className="h-full bg-gradient-to-r from-brand-500 to-brand-400"
-          style={{ width: `${progress}%`, transition: "width 50ms linear" }}
+          style={{ width: `${progress}%`, transition: 'width 50ms linear' }}
         />
       </div>
     </motion.div>
@@ -293,13 +289,13 @@ function StatusToast({
 }: {
   icon: React.ReactNode;
   message: string;
-  color: "brand" | "amber" | "red";
+  color: 'brand' | 'amber' | 'red';
   onDismiss: () => void;
 }) {
   const colorClasses = {
-    brand: "text-brand-400 bg-brand-500/10 border-brand-500/30",
-    amber: "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    red: "text-red-400 bg-red-500/10 border-red-500/30",
+    brand: 'text-brand-400 bg-brand-500/10 border-brand-500/30',
+    amber: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    red: 'text-red-400 bg-red-500/10 border-red-500/30',
   };
 
   return (
@@ -309,11 +305,11 @@ function StatusToast({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       className={cn(
-        "flex items-center gap-3 px-4 py-3 rounded-xl",
-        "bg-zinc-900/95 backdrop-blur-xl border",
-        "shadow-[0_8px_32px_rgba(0,0,0,0.4)]",
-        "min-w-[200px]",
-        colorClasses[color],
+        'flex items-center gap-3 px-4 py-3 rounded-xl',
+        'bg-zinc-900/95 backdrop-blur-xl border',
+        'shadow-[0_8px_32px_rgba(0,0,0,0.4)]',
+        'min-w-[200px]',
+        colorClasses[color]
       )}
       onClick={onDismiss}
     >
@@ -341,14 +337,14 @@ export function useUndoSend() {
       const { undoDelay = 5, ...messageData } = options;
 
       try {
-        const res = await fetch("/api/messages/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const res = await fetch('/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...messageData, undoDelay }),
         });
 
         if (!res.ok) {
-          throw new Error("Failed to send message");
+          throw new Error('Failed to send message');
         }
 
         const data = await res.json();
@@ -357,7 +353,7 @@ export function useUndoSend() {
           addPendingSend({
             id: data.messageId,
             messageId: data.messageId,
-            subject: options.subject || "No Subject",
+            subject: options.subject || 'No Subject',
             recipients: options.to,
             undoDelay,
           });
@@ -365,16 +361,16 @@ export function useUndoSend() {
 
         return data;
       } catch (error) {
-        console.error("Send error:", error);
+        console.error('Send error:', error);
         throw error;
       }
     },
-    [addPendingSend],
+    [addPendingSend]
   );
 
   return {
     sendWithUndo,
-    hasPendingSends: pendingSends.some((s) => s.status === "pending"),
-    pendingCount: pendingSends.filter((s) => s.status === "pending").length,
+    hasPendingSends: pendingSends.some((s) => s.status === 'pending'),
+    pendingCount: pendingSends.filter((s) => s.status === 'pending').length,
   };
 }

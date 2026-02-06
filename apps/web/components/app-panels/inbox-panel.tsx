@@ -1,34 +1,31 @@
-"use client";
+'use client'
 
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence } from 'framer-motion'
+import { Button } from '@/components/ui/button'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  CuteChevronLeftIcon,
-  CuteChevronRightIcon,
-} from "@/components/icons/cute-icons";
-import { Inbox } from "@/components/inbox/inbox";
-import { cn } from "@/lib/utils";
-import type { DiscordFilter } from "@/components/sidebar/sidebar";
+} from '@/components/ui/tooltip'
+import { CuteChevronLeftIcon, CuteChevronRightIcon } from '@/components/icons/cute-icons'
+import { Inbox } from '@/components/inbox/inbox'
+import { cn } from '@/lib/utils'
+import type { DiscordFilter } from '@/components/sidebar/sidebar'
 
 interface InboxPanelProps {
-  isDark: boolean;
-  isMobile: boolean;
-  inboxCollapsed: boolean;
-  conversationMaximized: boolean;
-  sidebarCollapsed: boolean;
-  viewMode: "default" | "focus" | "command";
-  selectedConversation?: string;
-  selectedChannel: string;
-  discordFilter?: DiscordFilter;
-  onSetInboxCollapsed: (collapsed: boolean) => void;
-  onSelectConversation: (id: string) => void;
-  onChannelCountsChange: (counts: Record<string, number>) => void;
-  onClearSmartReplies: () => void;
+  isDark: boolean
+  isMobile: boolean
+  inboxCollapsed: boolean
+  conversationMaximized: boolean
+  sidebarCollapsed: boolean
+  viewMode: 'default' | 'focus' | 'command'
+  selectedConversation?: string
+  selectedChannel: string
+  discordFilter?: DiscordFilter
+  onSetInboxCollapsed: (collapsed: boolean) => void
+  onSelectConversation: (id: string) => void
+  onChannelCountsChange: (counts: Record<string, number>) => void
+  onClearSmartReplies: () => void
 }
 
 export function InboxPanel({
@@ -50,72 +47,64 @@ export function InboxPanel({
     <>
       {/* Inbox - on mobile: hide when conversation selected */}
       <AnimatePresence initial={false}>
-        {!inboxCollapsed &&
-          !conversationMaximized &&
-          !(isMobile && selectedConversation) && (
-            <motion.div
-              initial={{ width: isMobile ? "100%" : 0, opacity: 0 }}
-              animate={{
-                width: isMobile
-                  ? "100%" // Full width on mobile
-                  : sidebarCollapsed
-                    ? viewMode === "focus"
-                      ? 520
-                      : 460
-                    : viewMode === "focus"
-                      ? 480
-                      : 420,
-                opacity: 1,
+        {!inboxCollapsed && !conversationMaximized && !(isMobile && selectedConversation) && (
+          <motion.div
+            initial={{ width: isMobile ? '100%' : 0, opacity: 0 }}
+            animate={{
+              width: isMobile
+                ? '100%' // Full width on mobile
+                : sidebarCollapsed
+                  ? (viewMode === 'focus' ? 520 : 460)
+                  : (viewMode === 'focus' ? 480 : 420),
+              opacity: 1
+            }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className={cn(
+              "h-full overflow-hidden relative",
+              !isMobile && "border-r border-gray-800 flex-shrink-0",
+              !isMobile && !isDark && "border-gray-200",
+              isMobile && "flex-1" // Take full width on mobile
+            )}
+            style={{ willChange: 'width, opacity' }}
+          >
+            {/* Collapse button - desktop only */}
+            {!isMobile && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onSetInboxCollapsed(true)}
+                className={cn(
+                  "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
+                  isDark
+                    ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
+                    : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm"
+                )}
+              >
+                <CuteChevronLeftIcon className="h-3 w-3" />
+              </Button>
+            )}
+            <Inbox
+              className="h-full"
+              selectedId={selectedConversation}
+              selectedChannel={selectedChannel}
+              discordFilter={discordFilter}
+              onSelectConversation={(id) => {
+                onSelectConversation(id)
+                onClearSmartReplies()
               }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className={cn(
-                "h-full overflow-hidden relative",
-                !isMobile && "border-r border-gray-800 flex-shrink-0",
-                !isMobile && !isDark && "border-gray-200",
-                isMobile && "flex-1", // Take full width on mobile
-              )}
-              style={{ willChange: "width, opacity" }}
-            >
-              {/* Collapse button - desktop only */}
-              {!isMobile && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onSetInboxCollapsed(true)}
-                  className={cn(
-                    "absolute top-1/2 -translate-y-1/2 -right-3 z-10 h-6 w-6 rounded-full border",
-                    isDark
-                      ? "bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-100 border-gray-700"
-                      : "bg-white hover:bg-gray-100 text-gray-500 hover:text-gray-700 border-gray-300 shadow-sm",
-                  )}
-                >
-                  <CuteChevronLeftIcon className="h-3 w-3" />
-                </Button>
-              )}
-              <Inbox
-                className="h-full"
-                selectedId={selectedConversation}
-                selectedChannel={selectedChannel}
-                discordFilter={discordFilter}
-                onSelectConversation={(id) => {
-                  onSelectConversation(id);
-                  onClearSmartReplies();
-                }}
-                onChannelCountsChange={onChannelCountsChange}
-              />
-            </motion.div>
-          )}
+              onChannelCountsChange={onChannelCountsChange}
+            />
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* Inbox expand button when collapsed - desktop only */}
       {!isMobile && inboxCollapsed && !conversationMaximized && (
-        <div
-          className={cn(
-            "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
-            !isDark && "border-gray-200",
-          )}
-        >
+        <div className={cn(
+          "flex-shrink-0 border-r border-gray-800 flex items-start pt-3 px-1",
+          !isDark && "border-gray-200"
+        )}>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -132,5 +121,5 @@ export function InboxPanel({
         </div>
       )}
     </>
-  );
+  )
 }

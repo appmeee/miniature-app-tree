@@ -14,7 +14,7 @@ import type {
   ResolvedReference,
   Candidate,
   InferenceProvenance,
-} from "../types";
+} from '../types';
 
 // =============================================================================
 // TYPES
@@ -48,7 +48,7 @@ export interface ConversationContext {
 /**
  * Gender classification for pronoun resolution
  */
-type Gender = "male" | "female" | "neutral" | "unknown";
+type Gender = 'male' | 'female' | 'neutral' | 'unknown';
 
 /**
  * Internal entity with computed properties for resolution
@@ -66,7 +66,7 @@ interface EnrichedEntity extends EntityMention {
 // CONSTANTS
 // =============================================================================
 
-const MODEL_VERSION = "1.0.0";
+const MODEL_VERSION = '1.0.0';
 
 /** Confidence thresholds */
 const HIGH_CONFIDENCE_THRESHOLD = 0.85;
@@ -74,142 +74,33 @@ const MEDIUM_CONFIDENCE_THRESHOLD = 0.6;
 const LOW_CONFIDENCE_THRESHOLD = 0.4;
 
 /** Pronoun classification patterns */
-const MALE_PRONOUNS = new Set(["he", "him", "his", "himself"]);
-const FEMALE_PRONOUNS = new Set(["she", "her", "hers", "herself"]);
-const NEUTRAL_PRONOUNS = new Set([
-  "they",
-  "them",
-  "their",
-  "theirs",
-  "themselves",
-]);
-const INANIMATE_PRONOUNS = new Set([
-  "it",
-  "its",
-  "itself",
-  "this",
-  "that",
-  "these",
-  "those",
-]);
+const MALE_PRONOUNS = new Set(['he', 'him', 'his', 'himself']);
+const FEMALE_PRONOUNS = new Set(['she', 'her', 'hers', 'herself']);
+const NEUTRAL_PRONOUNS = new Set(['they', 'them', 'their', 'theirs', 'themselves']);
+const INANIMATE_PRONOUNS = new Set(['it', 'its', 'itself', 'this', 'that', 'these', 'those']);
 
 /** Definite reference patterns */
-const MEETING_PATTERNS =
-  /\b(?:the\s+)?(?:meeting|call|appointment|session|sync|standup|huddle)\b/i;
-const DOCUMENT_PATTERNS =
-  /\b(?:the\s+)?(?:document|doc|file|attachment|pdf|spreadsheet|slide|deck|report)\b/i;
-const PROJECT_PATTERNS =
-  /\b(?:the\s+)?(?:project|initiative|program|workstream|task|ticket|issue)\b/i;
-const PLACE_PATTERNS =
-  /\b(?:the\s+)?(?:office|room|building|location|place|venue|site)\b/i;
-const TIME_PATTERNS =
-  /\b(?:the\s+)?(?:deadline|date|time|schedule|timeline)\b/i;
+const MEETING_PATTERNS = /\b(?:the\s+)?(?:meeting|call|appointment|session|sync|standup|huddle)\b/i;
+const DOCUMENT_PATTERNS = /\b(?:the\s+)?(?:document|doc|file|attachment|pdf|spreadsheet|slide|deck|report)\b/i;
+const PROJECT_PATTERNS = /\b(?:the\s+)?(?:project|initiative|program|workstream|task|ticket|issue)\b/i;
+const PLACE_PATTERNS = /\b(?:the\s+)?(?:office|room|building|location|place|venue|site)\b/i;
+const TIME_PATTERNS = /\b(?:the\s+)?(?:deadline|date|time|schedule|timeline)\b/i;
 
 /** Common male and female names for gender inference */
 const MALE_NAMES = new Set([
-  "james",
-  "john",
-  "robert",
-  "michael",
-  "david",
-  "william",
-  "richard",
-  "joseph",
-  "thomas",
-  "charles",
-  "christopher",
-  "daniel",
-  "matthew",
-  "anthony",
-  "mark",
-  "donald",
-  "steven",
-  "paul",
-  "andrew",
-  "joshua",
-  "kenneth",
-  "kevin",
-  "brian",
-  "george",
-  "timothy",
-  "ronald",
-  "edward",
-  "jason",
-  "jeffrey",
-  "ryan",
-  "jacob",
-  "gary",
-  "nicholas",
-  "eric",
-  "jonathan",
-  "stephen",
-  "larry",
-  "justin",
-  "scott",
-  "brandon",
-  "benjamin",
-  "samuel",
-  "raymond",
-  "gregory",
-  "frank",
-  "alexander",
-  "patrick",
-  "jack",
-  "dennis",
-  "jerry",
+  'james', 'john', 'robert', 'michael', 'david', 'william', 'richard', 'joseph', 'thomas', 'charles',
+  'christopher', 'daniel', 'matthew', 'anthony', 'mark', 'donald', 'steven', 'paul', 'andrew', 'joshua',
+  'kenneth', 'kevin', 'brian', 'george', 'timothy', 'ronald', 'edward', 'jason', 'jeffrey', 'ryan',
+  'jacob', 'gary', 'nicholas', 'eric', 'jonathan', 'stephen', 'larry', 'justin', 'scott', 'brandon',
+  'benjamin', 'samuel', 'raymond', 'gregory', 'frank', 'alexander', 'patrick', 'jack', 'dennis', 'jerry',
 ]);
 
 const FEMALE_NAMES = new Set([
-  "mary",
-  "patricia",
-  "jennifer",
-  "linda",
-  "elizabeth",
-  "barbara",
-  "susan",
-  "jessica",
-  "sarah",
-  "karen",
-  "lisa",
-  "nancy",
-  "betty",
-  "margaret",
-  "sandra",
-  "ashley",
-  "kimberly",
-  "emily",
-  "donna",
-  "michelle",
-  "dorothy",
-  "carol",
-  "amanda",
-  "melissa",
-  "deborah",
-  "stephanie",
-  "rebecca",
-  "sharon",
-  "laura",
-  "cynthia",
-  "kathleen",
-  "amy",
-  "angela",
-  "shirley",
-  "anna",
-  "brenda",
-  "pamela",
-  "emma",
-  "nicole",
-  "helen",
-  "samantha",
-  "katherine",
-  "christine",
-  "debra",
-  "rachel",
-  "carolyn",
-  "janet",
-  "catherine",
-  "maria",
-  "heather",
+  'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
+  'lisa', 'nancy', 'betty', 'margaret', 'sandra', 'ashley', 'kimberly', 'emily', 'donna', 'michelle',
+  'dorothy', 'carol', 'amanda', 'melissa', 'deborah', 'stephanie', 'rebecca', 'sharon', 'laura', 'cynthia',
+  'kathleen', 'amy', 'angela', 'shirley', 'anna', 'brenda', 'pamela', 'emma', 'nicole', 'helen',
+  'samantha', 'katherine', 'christine', 'debra', 'rachel', 'carolyn', 'janet', 'catherine', 'maria', 'heather',
 ]);
 
 // =============================================================================
@@ -230,12 +121,12 @@ function inferGenderFromName(name: string): Gender {
   const firstName = extractFirstName(name);
 
   if (MALE_NAMES.has(firstName)) {
-    return "male";
+    return 'male';
   }
   if (FEMALE_NAMES.has(firstName)) {
-    return "female";
+    return 'female';
   }
-  return "unknown";
+  return 'unknown';
 }
 
 /**
@@ -257,16 +148,14 @@ function findEntityPosition(text: string, surfaceForm: string): number {
 /**
  * Determine the entity type a definite reference expects
  */
-function getExpectedEntityType(
-  reference: string,
-): EntityMention["entityType"] | null {
+function getExpectedEntityType(reference: string): EntityMention['entityType'] | null {
   const lower = reference.toLowerCase();
 
-  if (MEETING_PATTERNS.test(lower)) return "event";
-  if (DOCUMENT_PATTERNS.test(lower)) return "document";
-  if (PROJECT_PATTERNS.test(lower)) return "project";
-  if (PLACE_PATTERNS.test(lower)) return "place";
-  if (TIME_PATTERNS.test(lower)) return "time";
+  if (MEETING_PATTERNS.test(lower)) return 'event';
+  if (DOCUMENT_PATTERNS.test(lower)) return 'document';
+  if (PROJECT_PATTERNS.test(lower)) return 'project';
+  if (PLACE_PATTERNS.test(lower)) return 'place';
+  if (TIME_PATTERNS.test(lower)) return 'time';
 
   return null;
 }
@@ -328,10 +217,9 @@ export class GroundingResolver {
   resolveReferences(
     text: string,
     entities: EntityMention[],
-    context?: ConversationContext,
+    context?: ConversationContext
   ): InferenceResult<GroundingState> {
-    const sourceMessageIds: string[] =
-      context?.recentMessages.map((m) => m.messageId) || [];
+    const sourceMessageIds: string[] = context?.recentMessages.map((m) => m.messageId) || [];
 
     // Combine current entities with prior context entities
     const allEntities = this.enrichEntities(text, entities, context);
@@ -347,7 +235,7 @@ export class GroundingResolver {
         ? this.resolvePronoun(reference, allEntities)
         : this.resolveDefiniteReference(reference, allEntities);
 
-      if (resolved.referent !== "") {
+      if (resolved.referent !== '') {
         coreferences.set(reference, resolved);
       }
     }
@@ -392,10 +280,7 @@ export class GroundingResolver {
    * @param candidates - Candidate entities that could be the referent
    * @returns ResolvedReference with referent ID and confidence
    */
-  resolvePronoun(
-    pronoun: string,
-    candidates: EnrichedEntity[],
-  ): ResolvedReference {
+  resolvePronoun(pronoun: string, candidates: EnrichedEntity[]): ResolvedReference {
     const lowerPronoun = pronoun.toLowerCase();
 
     // Filter candidates based on pronoun type
@@ -403,23 +288,19 @@ export class GroundingResolver {
 
     if (INANIMATE_PRONOUNS.has(lowerPronoun)) {
       // "it", "this", "that" -> non-person entities
-      validCandidates = candidates.filter((c) => c.entityType !== "person");
+      validCandidates = candidates.filter((c) => c.entityType !== 'person');
     } else {
       // Personal pronouns -> person entities
-      validCandidates = candidates.filter((c) => c.entityType === "person");
+      validCandidates = candidates.filter((c) => c.entityType === 'person');
 
       // Further filter by gender for gendered pronouns
       if (MALE_PRONOUNS.has(lowerPronoun)) {
-        const genderMatched = validCandidates.filter(
-          (c) => c.gender === "male",
-        );
+        const genderMatched = validCandidates.filter((c) => c.gender === 'male');
         if (genderMatched.length > 0) {
           validCandidates = genderMatched;
         }
       } else if (FEMALE_PRONOUNS.has(lowerPronoun)) {
-        const genderMatched = validCandidates.filter(
-          (c) => c.gender === "female",
-        );
+        const genderMatched = validCandidates.filter((c) => c.gender === 'female');
         if (genderMatched.length > 0) {
           validCandidates = genderMatched;
         }
@@ -430,7 +311,7 @@ export class GroundingResolver {
     // No valid candidates
     if (validCandidates.length === 0) {
       return {
-        referent: "",
+        referent: '',
         confidence: 0,
         needsConfirmation: true,
       };
@@ -439,8 +320,7 @@ export class GroundingResolver {
     // Single candidate - high confidence
     if (validCandidates.length === 1) {
       return {
-        referent:
-          validCandidates[0].resolvedTo || validCandidates[0].surfaceForm,
+        referent: validCandidates[0].resolvedTo || validCandidates[0].surfaceForm,
         confidence: HIGH_CONFIDENCE_THRESHOLD,
         needsConfirmation: false,
       };
@@ -455,7 +335,7 @@ export class GroundingResolver {
     const recencyGap = topCandidate.recencyScore - secondCandidate.recencyScore;
     const confidence = Math.min(
       MEDIUM_CONFIDENCE_THRESHOLD + recencyGap * 0.5,
-      HIGH_CONFIDENCE_THRESHOLD,
+      HIGH_CONFIDENCE_THRESHOLD
     );
 
     return {
@@ -479,14 +359,14 @@ export class GroundingResolver {
    */
   resolveDefiniteReference(
     reference: string,
-    candidates: EnrichedEntity[],
+    candidates: EnrichedEntity[]
   ): ResolvedReference {
     const expectedType = getExpectedEntityType(reference);
 
     // No pattern matched
     if (expectedType === null) {
       return {
-        referent: "",
+        referent: '',
         confidence: 0,
         needsConfirmation: true,
       };
@@ -498,7 +378,7 @@ export class GroundingResolver {
     // No candidates of expected type
     if (typeMatched.length === 0) {
       return {
-        referent: "",
+        referent: '',
         confidence: LOW_CONFIDENCE_THRESHOLD,
         needsConfirmation: true,
       };
@@ -522,7 +402,7 @@ export class GroundingResolver {
     const recencyGap = topCandidate.recencyScore - secondCandidate.recencyScore;
     const confidence = Math.min(
       MEDIUM_CONFIDENCE_THRESHOLD + recencyGap * 0.4,
-      HIGH_CONFIDENCE_THRESHOLD - 0.05,
+      HIGH_CONFIDENCE_THRESHOLD - 0.05
     );
 
     return {
@@ -554,7 +434,7 @@ export class GroundingResolver {
   private enrichEntities(
     text: string,
     entities: EntityMention[],
-    context?: ConversationContext,
+    context?: ConversationContext
   ): EnrichedEntity[] {
     const enriched: EnrichedEntity[] = [];
     const textLength = text.length;
@@ -571,7 +451,7 @@ export class GroundingResolver {
       };
 
       // Infer gender for person entities
-      if (entity.entityType === "person") {
+      if (entity.entityType === 'person') {
         enrichedEntity.gender = inferGenderFromName(entity.surfaceForm);
       }
 
@@ -592,7 +472,7 @@ export class GroundingResolver {
           recencyScore,
         };
 
-        if (entity.entityType === "person") {
+        if (entity.entityType === 'person') {
           enrichedEntity.gender = inferGenderFromName(entity.surfaceForm);
         }
 
@@ -611,7 +491,7 @@ export class GroundingResolver {
     const words = text.split(/\s+/);
 
     for (let i = 0; i < words.length; i++) {
-      const word = words[i].replace(/[.,!?;:'"()[\]{}]/g, "");
+      const word = words[i].replace(/[.,!?;:'"()[\]{}]/g, '');
 
       if (isPronoun(word)) {
         references.push(word);
@@ -628,7 +508,7 @@ export class GroundingResolver {
     ];
 
     for (const pattern of patterns) {
-      const matches = text.match(new RegExp(pattern, "gi"));
+      const matches = text.match(new RegExp(pattern, 'gi'));
       if (matches) {
         references.push(...matches);
       }
@@ -640,9 +520,7 @@ export class GroundingResolver {
   /**
    * Calculate overall confidence from all coreferences
    */
-  private calculateOverallConfidence(
-    coreferences: Map<string, ResolvedReference>,
-  ): number {
+  private calculateOverallConfidence(coreferences: Map<string, ResolvedReference>): number {
     if (coreferences.size === 0) {
       return 1.0; // No references to resolve = full confidence
     }
@@ -694,7 +572,7 @@ export const groundingResolver = new GroundingResolver();
 export function resolveGrounding(
   text: string,
   entities: EntityMention[],
-  context?: ConversationContext,
+  context?: ConversationContext
 ): InferenceResult<GroundingState> {
   return groundingResolver.resolveReferences(text, entities, context);
 }

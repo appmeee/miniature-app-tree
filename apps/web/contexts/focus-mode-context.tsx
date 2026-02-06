@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   createContext,
@@ -8,8 +8,8 @@ import {
   useCallback,
   useRef,
   type ReactNode,
-} from "react";
-import { useSession } from "next-auth/react";
+} from 'react';
+import { useSession } from 'next-auth/react';
 
 interface FocusModeContextValue {
   /** Whether focus mode is currently active */
@@ -23,10 +23,10 @@ interface FocusModeContextValue {
 }
 
 const FocusModeContext = createContext<FocusModeContextValue | undefined>(
-  undefined,
+  undefined
 );
 
-const STORAGE_KEY = "appmeee-focus-mode";
+const STORAGE_KEY = 'appmeee-focus-mode';
 
 /**
  * Fetches user preferences from the API
@@ -35,17 +35,14 @@ async function fetchPreferences(): Promise<{
   focusModeEnabled: boolean | null;
 } | null> {
   try {
-    const response = await fetch("/api/user/preferences");
+    const response = await fetch('/api/user/preferences');
     if (!response.ok) {
-      console.error(
-        "[FocusMode] Failed to fetch preferences:",
-        response.status,
-      );
+      console.error('[FocusMode] Failed to fetch preferences:', response.status);
       return null;
     }
     return await response.json();
   } catch (error) {
-    console.error("[FocusMode] Error fetching preferences:", error);
+    console.error('[FocusMode] Error fetching preferences:', error);
     return null;
   }
 }
@@ -57,21 +54,18 @@ async function updatePreferences(data: {
   focusModeEnabled?: boolean;
 }): Promise<boolean> {
   try {
-    const response = await fetch("/api/user/preferences", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+    const response = await fetch('/api/user/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      console.error(
-        "[FocusMode] Failed to update preferences:",
-        response.status,
-      );
+      console.error('[FocusMode] Failed to update preferences:', response.status);
       return false;
     }
     return true;
   } catch (error) {
-    console.error("[FocusMode] Error updating preferences:", error);
+    console.error('[FocusMode] Error updating preferences:', error);
     return false;
   }
 }
@@ -85,14 +79,14 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
   // Track if we've loaded from API to avoid overwriting with localStorage
   const hasLoadedFromApi = useRef(false);
 
-  const isAuthenticated = sessionStatus === "authenticated" && !!session?.user;
+  const isAuthenticated = sessionStatus === 'authenticated' && !!session?.user;
 
   // Load from localStorage on mount
   useEffect(() => {
     setMounted(true);
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved !== null) {
-      setIsFocusModeState(saved === "true");
+      setIsFocusModeState(saved === 'true');
     }
   }, []);
 
@@ -111,15 +105,9 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
         hasLoadedFromApi.current = true;
 
         // Update state if API has a value (API takes precedence over localStorage)
-        if (
-          preferences.focusModeEnabled !== null &&
-          preferences.focusModeEnabled !== undefined
-        ) {
+        if (preferences.focusModeEnabled !== null && preferences.focusModeEnabled !== undefined) {
           setIsFocusModeState(preferences.focusModeEnabled);
-          localStorage.setItem(
-            STORAGE_KEY,
-            String(preferences.focusModeEnabled),
-          );
+          localStorage.setItem(STORAGE_KEY, String(preferences.focusModeEnabled));
         }
       }
     };
@@ -132,13 +120,13 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
     if (!mounted) return;
 
     if (isFocusMode) {
-      document.body.setAttribute("data-focus-mode", "true");
+      document.body.setAttribute('data-focus-mode', 'true');
     } else {
-      document.body.removeAttribute("data-focus-mode");
+      document.body.removeAttribute('data-focus-mode');
     }
 
     return () => {
-      document.body.removeAttribute("data-focus-mode");
+      document.body.removeAttribute('data-focus-mode');
     };
   }, [isFocusMode, mounted]);
 
@@ -148,11 +136,7 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Check for Cmd+Shift+F (Mac) or Ctrl+Shift+F (Windows/Linux)
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "f"
-      ) {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         e.stopPropagation();
         setIsFocusModeState((prev) => {
@@ -169,9 +153,8 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
-    return () =>
-      window.removeEventListener("keydown", handleKeyDown, { capture: true });
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [mounted, isAuthenticated]);
 
   const toggleFocusMode = useCallback(() => {
@@ -188,18 +171,15 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
     });
   }, [isAuthenticated]);
 
-  const setFocusMode = useCallback(
-    (enabled: boolean) => {
-      setIsFocusModeState(enabled);
-      localStorage.setItem(STORAGE_KEY, String(enabled));
+  const setFocusMode = useCallback((enabled: boolean) => {
+    setIsFocusModeState(enabled);
+    localStorage.setItem(STORAGE_KEY, String(enabled));
 
-      // Sync to API if authenticated (fire and forget)
-      if (isAuthenticated) {
-        updatePreferences({ focusModeEnabled: enabled });
-      }
-    },
-    [isAuthenticated],
-  );
+    // Sync to API if authenticated (fire and forget)
+    if (isAuthenticated) {
+      updatePreferences({ focusModeEnabled: enabled });
+    }
+  }, [isAuthenticated]);
 
   return (
     <FocusModeContext.Provider
@@ -224,7 +204,7 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
 export function useFocusMode(): FocusModeContextValue {
   const context = useContext(FocusModeContext);
   if (!context) {
-    throw new Error("useFocusMode must be used within FocusModeProvider");
+    throw new Error('useFocusMode must be used within FocusModeProvider');
   }
   return context;
 }

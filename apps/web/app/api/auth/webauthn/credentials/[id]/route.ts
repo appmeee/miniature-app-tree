@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { getDeviceTypeLabel, parseTransports } from "@/lib/auth/webauthn";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { getDeviceTypeLabel, parseTransports } from '@/lib/auth/webauthn';
 
 /**
  * DELETE /api/auth/webauthn/credentials/[id]
@@ -12,13 +12,13 @@ import { getDeviceTypeLabel, parseTransports } from "@/lib/auth/webauthn";
  */
 export async function DELETE(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // 1. Require authentication
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -31,11 +31,11 @@ export async function DELETE(
     });
 
     if (!authenticator) {
-      return NextResponse.json({ error: "Passkey not found" }, { status: 404 });
+      return NextResponse.json({ error: 'Passkey not found' }, { status: 404 });
     }
 
     if (authenticator.userId !== userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     // 3. Check if this is the last passkey and user has no password
@@ -51,9 +51,9 @@ export async function DELETE(
       return NextResponse.json(
         {
           error:
-            "Cannot delete your last passkey. Please set a password first or add another passkey.",
+            'Cannot delete your last passkey. Please set a password first or add another passkey.',
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -62,10 +62,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error deleting passkey:", error);
+    console.error('Error deleting passkey:', error);
     return NextResponse.json(
-      { error: "Failed to delete passkey" },
-      { status: 500 },
+      { error: 'Failed to delete passkey' },
+      { status: 500 }
     );
   }
 }
@@ -79,13 +79,13 @@ export async function DELETE(
  */
 export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // 1. Require authentication
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -97,30 +97,33 @@ export async function PATCH(
       body = await request.json();
     } catch {
       return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: 400 },
+        { error: 'Invalid request body' },
+        { status: 400 }
       );
     }
 
     const { name } = body;
 
-    if (!name || typeof name !== "string") {
-      return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    if (!name || typeof name !== 'string') {
+      return NextResponse.json(
+        { error: 'Name is required' },
+        { status: 400 }
+      );
     }
 
     const trimmedName = name.trim();
 
     if (trimmedName.length === 0) {
       return NextResponse.json(
-        { error: "Name cannot be empty" },
-        { status: 400 },
+        { error: 'Name cannot be empty' },
+        { status: 400 }
       );
     }
 
     if (trimmedName.length > 50) {
       return NextResponse.json(
-        { error: "Name must be 50 characters or less" },
-        { status: 400 },
+        { error: 'Name must be 50 characters or less' },
+        { status: 400 }
       );
     }
 
@@ -131,11 +134,11 @@ export async function PATCH(
     });
 
     if (!authenticator) {
-      return NextResponse.json({ error: "Passkey not found" }, { status: 404 });
+      return NextResponse.json({ error: 'Passkey not found' }, { status: 404 });
     }
 
     if (authenticator.userId !== userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     // 4. Update the authenticator name
@@ -160,16 +163,16 @@ export async function PATCH(
         createdAt: updated.createdAt.toISOString(),
         deviceType: getDeviceTypeLabel(
           updated.credentialDeviceType,
-          parseTransports(updated.transports),
+          parseTransports(updated.transports)
         ),
         isBackedUp: updated.credentialBackedUp,
       },
     });
   } catch (error) {
-    console.error("Error updating passkey:", error);
+    console.error('Error updating passkey:', error);
     return NextResponse.json(
-      { error: "Failed to update passkey" },
-      { status: 500 },
+      { error: 'Failed to update passkey' },
+      { status: 500 }
     );
   }
 }

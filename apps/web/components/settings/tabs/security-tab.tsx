@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import React from "react";
+import React from 'react'
 import {
   Dialog,
   DialogContent,
@@ -8,32 +8,28 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+} from '@/components/ui/dialog'
+import { TabsContent } from '@/components/ui/tabs'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import {
-  CuteAlertIcon,
-  CuteShieldIcon,
-  CuteLoaderIcon,
-} from "@/components/icons/cute-icons";
-import { SadWaveIcon } from "@/components/icons/sad-wave-icon";
-import { useMatrixCore } from "@/components/providers/matrix/core-provider";
-import { useDeviceVerification } from "@/components/providers/matrix/hooks";
-import { DeviceVerificationDialog } from "@/components/security/device-verification-dialog";
-import { ApiKeysSection } from "@/components/settings/api-keys-section";
-import { WebhooksSection } from "@/components/settings/webhooks-section";
-import { toast } from "sonner";
+} from '@/components/ui/select'
+import { CuteAlertIcon, CuteShieldIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
+import { SadWaveIcon } from '@/components/icons/sad-wave-icon'
+import { useMatrixCore } from '@/components/providers/matrix/core-provider'
+import { useDeviceVerification } from '@/components/providers/matrix/hooks'
+import { DeviceVerificationDialog } from '@/components/security/device-verification-dialog'
+import { ApiKeysSection } from '@/components/settings/api-keys-section'
+import { WebhooksSection } from '@/components/settings/webhooks-section'
+import { toast } from 'sonner'
 
 export function SecurityTab() {
   const {
@@ -44,7 +40,7 @@ export function SecurityTab() {
     setSecuritySetupPhase,
     isCryptoEnabled,
     client,
-  } = useMatrixCore();
+  } = useMatrixCore()
 
   // Device verification hook
   const {
@@ -52,87 +48,86 @@ export function SecurityTab() {
     isVerifying,
     startSelfVerification,
     clearVerification,
-  } = useDeviceVerification(client);
+  } = useDeviceVerification(client)
 
-  const [showVerificationDialog, setShowVerificationDialog] =
-    React.useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+  const [showVerificationDialog, setShowVerificationDialog] = React.useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false)
 
   // Auto-show verification dialog when there's an incoming request
   React.useEffect(() => {
-    if (verificationRequest && verificationRequest.phase !== "idle") {
-      setShowVerificationDialog(true);
+    if (verificationRequest && verificationRequest.phase !== 'idle') {
+      setShowVerificationDialog(true)
     }
-  }, [verificationRequest]);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+  }, [verificationRequest])
+  const [isDeleting, setIsDeleting] = React.useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState('')
 
   // Deletion status state
   const [deletionStatus, setDeletionStatus] = React.useState<{
-    scheduled: boolean;
-    scheduledAt?: string;
-    daysRemaining?: number;
-  } | null>(null);
+    scheduled: boolean
+    scheduledAt?: string
+    daysRemaining?: number
+  } | null>(null)
 
   // Fetch deletion status on mount
   React.useEffect(() => {
-    fetch("/api/user/delete-account")
+    fetch('/api/user/delete-account')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data) setDeletionStatus(data);
+        if (data) setDeletionStatus(data)
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {})
+  }, [])
 
   // Handle account deletion request (GDPR Right to Erasure with grace period)
   const handleDeleteAccount = async () => {
-    if (deleteConfirmText !== "DELETE MY ACCOUNT") return;
+    if (deleteConfirmText !== 'DELETE MY ACCOUNT') return
 
-    setIsDeleting(true);
+    setIsDeleting(true)
     try {
-      const res = await fetch("/api/user/delete-account", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmation: "DELETE MY ACCOUNT" }),
-      });
-      const data = await res.json();
+      const res = await fetch('/api/user/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: 'DELETE MY ACCOUNT' }),
+      })
+      const data = await res.json()
       if (res.ok) {
-        toast.success(data.message || "Account scheduled for deletion");
+        toast.success(data.message || 'Account scheduled for deletion')
         setDeletionStatus({
           scheduled: true,
           scheduledAt: data.scheduledAt,
           daysRemaining: data.gracePeriodDays,
-        });
+        })
       } else {
-        toast.error(data.error || "Failed to schedule deletion");
+        toast.error(data.error || 'Failed to schedule deletion')
       }
     } catch {
-      toast.error("Failed to schedule deletion. Please try again.");
+      toast.error('Failed to schedule deletion. Please try again.')
     } finally {
-      setIsDeleting(false);
-      setShowDeleteConfirm(false);
-      setDeleteConfirmText("");
+      setIsDeleting(false)
+      setShowDeleteConfirm(false)
+      setDeleteConfirmText('')
     }
-  };
+  }
 
   // Cancel scheduled deletion
   const handleCancelDeletion = async () => {
-    setIsDeleting(true);
+    setIsDeleting(true)
     try {
-      const res = await fetch("/api/user/delete-account", { method: "DELETE" });
-      const data = await res.json();
+      const res = await fetch('/api/user/delete-account', { method: 'DELETE' })
+      const data = await res.json()
       if (res.ok) {
-        toast.success(data.message || "Deletion cancelled");
-        setDeletionStatus({ scheduled: false });
+        toast.success(data.message || 'Deletion cancelled')
+        setDeletionStatus({ scheduled: false })
       } else {
-        toast.error(data.error || "Failed to cancel deletion");
+        toast.error(data.error || 'Failed to cancel deletion')
       }
     } catch {
-      toast.error("Failed to cancel deletion. Please try again.");
+      toast.error('Failed to cancel deletion. Please try again.')
     } finally {
-      setIsDeleting(false);
+      setIsDeleting(false)
     }
-  };
+  }
 
   return (
     <>
@@ -145,13 +140,11 @@ export function SecurityTab() {
               <div>
                 <p className="font-medium">End-to-End Encryption</p>
                 <p className="text-sm text-muted-foreground">
-                  {isCryptoEnabled
-                    ? "Your messages are encrypted"
-                    : "Encryption not available"}
+                  {isCryptoEnabled ? 'Your messages are encrypted' : 'Encryption not available'}
                 </p>
               </div>
-              <Badge variant={isCryptoEnabled ? "default" : "secondary"}>
-                {isCryptoEnabled ? "Active" : "Inactive"}
+              <Badge variant={isCryptoEnabled ? 'default' : 'secondary'}>
+                {isCryptoEnabled ? 'Active' : 'Inactive'}
               </Badge>
             </div>
 
@@ -160,17 +153,17 @@ export function SecurityTab() {
                 <p className="font-medium">Recovery Key</p>
                 <p className="text-sm text-muted-foreground">
                   {hasServerBackup
-                    ? "Recovery key saved - you can restore on new devices"
-                    : "Set up a recovery key to access messages on other devices"}
+                    ? 'Recovery key saved - you can restore on new devices'
+                    : 'Set up a recovery key to access messages on other devices'}
                 </p>
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setSecuritySetupPhase("choose_method")}
+                onClick={() => setSecuritySetupPhase('choose_method')}
                 disabled={!matrixConnected}
               >
-                {hasServerBackup ? "Manage" : "Set Up"}
+                {hasServerBackup ? 'Manage' : 'Set Up'}
               </Button>
             </div>
 
@@ -185,8 +178,8 @@ export function SecurityTab() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setShowVerificationDialog(true);
-                  startSelfVerification();
+                  setShowVerificationDialog(true)
+                  startSelfVerification()
                 }}
                 disabled={!matrixConnected || !isCryptoEnabled || isVerifying}
               >
@@ -214,9 +207,7 @@ export function SecurityTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Two-Factor Authentication</p>
-                <p className="text-sm text-muted-foreground">
-                  Add an extra layer of security
-                </p>
+                <p className="text-sm text-muted-foreground">Add an extra layer of security</p>
               </div>
               <Button variant="outline" size="sm">
                 Enable
@@ -226,9 +217,7 @@ export function SecurityTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Session Management</p>
-                <p className="text-sm text-muted-foreground">
-                  View and manage active sessions
-                </p>
+                <p className="text-sm text-muted-foreground">View and manage active sessions</p>
               </div>
               <Button variant="outline" size="sm">
                 View Sessions
@@ -259,18 +248,13 @@ export function SecurityTab() {
                   Hide when you&apos;ve read messages from other users
                 </p>
               </div>
-              <Switch
-                checked={readReceiptPrivacy}
-                onCheckedChange={setReadReceiptPrivacy}
-              />
+              <Switch checked={readReceiptPrivacy} onCheckedChange={setReadReceiptPrivacy} />
             </div>
 
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Data Collection</p>
-                <p className="text-sm text-muted-foreground">
-                  Allow anonymous usage statistics
-                </p>
+                <p className="text-sm text-muted-foreground">Allow anonymous usage statistics</p>
               </div>
               <Switch defaultChecked />
             </div>
@@ -278,9 +262,7 @@ export function SecurityTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Message History</p>
-                <p className="text-sm text-muted-foreground">
-                  Days to keep message history
-                </p>
+                <p className="text-sm text-muted-foreground">Days to keep message history</p>
               </div>
               <Select value="30">
                 <SelectTrigger className="w-40">
@@ -312,22 +294,12 @@ export function SecurityTab() {
                 <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded-lg">
                   <SadWaveIcon className="w-10 h-10 text-destructive shrink-0 mt-1" />
                   <div>
-                    <p className="font-medium text-destructive">
-                      Account scheduled for deletion
-                    </p>
+                    <p className="font-medium text-destructive">Account scheduled for deletion</p>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Your account will be permanently deleted in{" "}
-                      <span className="font-semibold">
-                        {deletionStatus.daysRemaining} days
-                      </span>
+                      Your account will be permanently deleted in{' '}
+                      <span className="font-semibold">{deletionStatus.daysRemaining} days</span>
                       {deletionStatus.scheduledAt && (
-                        <>
-                          {" "}
-                          on{" "}
-                          {new Date(
-                            deletionStatus.scheduledAt,
-                          ).toLocaleDateString()}
-                        </>
+                        <> on {new Date(deletionStatus.scheduledAt).toLocaleDateString()}</>
                       )}
                     </p>
                     <p className="text-sm text-muted-foreground mt-2">
@@ -342,7 +314,7 @@ export function SecurityTab() {
                   disabled={isDeleting}
                   className="w-full"
                 >
-                  {isDeleting ? "Cancelling..." : "Cancel Deletion"}
+                  {isDeleting ? 'Cancelling...' : 'Cancel Deletion'}
                 </Button>
               </div>
             ) : (
@@ -376,9 +348,9 @@ export function SecurityTab() {
               <span>We&apos;re sad to see you go</span>
             </DialogTitle>
             <DialogDescription className="pt-2">
-              Your account will be scheduled for deletion with a{" "}
-              <strong>15-day grace period</strong>. During this time, you can
-              change your mind and cancel the deletion.
+              Your account will be scheduled for deletion with a{' '}
+              <strong>15-day grace period</strong>. During this time, you can change your mind and
+              cancel the deletion.
             </DialogDescription>
           </DialogHeader>
 
@@ -396,10 +368,10 @@ export function SecurityTab() {
 
             <div className="space-y-2">
               <p className="text-sm font-medium">
-                Type{" "}
+                Type{' '}
                 <code className="bg-muted px-1.5 py-0.5 rounded text-destructive">
                   DELETE MY ACCOUNT
-                </code>{" "}
+                </code>{' '}
                 to confirm:
               </p>
               <Input
@@ -415,8 +387,8 @@ export function SecurityTab() {
             <Button
               variant="outline"
               onClick={() => {
-                setShowDeleteConfirm(false);
-                setDeleteConfirmText("");
+                setShowDeleteConfirm(false)
+                setDeleteConfirmText('')
               }}
             >
               Keep My Account
@@ -424,9 +396,9 @@ export function SecurityTab() {
             <Button
               variant="destructive"
               onClick={handleDeleteAccount}
-              disabled={deleteConfirmText !== "DELETE MY ACCOUNT" || isDeleting}
+              disabled={deleteConfirmText !== 'DELETE MY ACCOUNT' || isDeleting}
             >
-              {isDeleting ? "Scheduling..." : "Schedule Deletion"}
+              {isDeleting ? 'Scheduling...' : 'Schedule Deletion'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -437,10 +409,10 @@ export function SecurityTab() {
         open={showVerificationDialog || !!verificationRequest}
         request={verificationRequest}
         onClose={() => {
-          setShowVerificationDialog(false);
-          clearVerification();
+          setShowVerificationDialog(false)
+          clearVerification()
         }}
       />
     </>
-  );
+  )
 }

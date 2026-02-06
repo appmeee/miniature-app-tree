@@ -30,13 +30,13 @@ const DEFAULT_CACHE_TTL_MS = 5000;
 export async function deduplicatedRequest<T>(
   key: string,
   requestFn: () => Promise<T>,
-  cacheTtlMs: number = DEFAULT_CACHE_TTL_MS,
+  cacheTtlMs: number = DEFAULT_CACHE_TTL_MS
 ): Promise<T> {
   const now = Date.now();
   const existing = requestCache.get(key) as CacheEntry<T> | undefined;
 
   // Return cached result if still valid
-  if (existing && now - existing.timestamp < cacheTtlMs) {
+  if (existing && (now - existing.timestamp) < cacheTtlMs) {
     return existing.promise;
   }
 
@@ -45,18 +45,16 @@ export async function deduplicatedRequest<T>(
   requestCache.set(key, { promise, timestamp: now });
 
   // Clean up cache entry after TTL
-  promise
-    .finally(() => {
-      setTimeout(() => {
-        const entry = requestCache.get(key);
-        if (entry?.promise === promise) {
-          requestCache.delete(key);
-        }
-      }, cacheTtlMs);
-    })
-    .catch(() => {
-      // Ignore errors in cleanup
-    });
+  promise.finally(() => {
+    setTimeout(() => {
+      const entry = requestCache.get(key);
+      if (entry?.promise === promise) {
+        requestCache.delete(key);
+      }
+    }, cacheTtlMs);
+  }).catch(() => {
+    // Ignore errors in cleanup
+  });
 
   return promise;
 }

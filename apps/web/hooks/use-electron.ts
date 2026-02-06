@@ -1,18 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from 'react';
 
 // Bridge status type
-type BridgeType =
-  | "imessage"
-  | "whatsapp"
-  | "discord"
-  | "slack"
-  | "telegram"
-  | "signal"
-  | "googlemessages"
-  | "googlevoice"
-  | "linkedin";
+type BridgeType = 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'telegram' | 'signal' | 'googlemessages' | 'googlevoice' | 'linkedin';
 
 interface BridgeStatus {
   type: BridgeType;
@@ -50,7 +41,7 @@ interface NotificationOptions {
   body: string;
   icon?: string;
   silent?: boolean;
-  urgency?: "low" | "normal" | "critical";
+  urgency?: 'low' | 'normal' | 'critical';
 }
 
 interface MessageNotificationParams {
@@ -90,24 +81,15 @@ interface ElectronAPI {
   updateSettings: (settings: Record<string, unknown>) => Promise<boolean>;
   onNavigate: (callback: (path: string) => void) => () => void;
   navigate: (path: string) => Promise<void>;
-  onOAuthCallback: (
-    callback: (data: { provider: string; code: string }) => void,
-  ) => () => void;
-  onFullscreenChanged: (
-    callback: (isFullscreen: boolean) => void,
-  ) => () => void;
+  onOAuthCallback: (callback: (data: { provider: string; code: string }) => void) => () => void;
+  onFullscreenChanged: (callback: (isFullscreen: boolean) => void) => () => void;
   notifications: {
     isSupported: () => Promise<boolean>;
     show: (options: NotificationOptions) => Promise<boolean>;
     showMessage: (params: MessageNotificationParams) => Promise<boolean>;
     getPreferences: () => Promise<NotificationPreferences>;
-    setPreferences: (
-      updates: Partial<NotificationPreferences>,
-    ) => Promise<boolean>;
-    setChannelEnabled: (
-      channelType: string,
-      enabled: boolean,
-    ) => Promise<boolean>;
+    setPreferences: (updates: Partial<NotificationPreferences>) => Promise<boolean>;
+    setChannelEnabled: (channelType: string, enabled: boolean) => Promise<boolean>;
     setBadgeCount: (count: number) => Promise<boolean>;
     incrementBadge: () => Promise<number>;
     clearBadge: () => Promise<boolean>;
@@ -115,30 +97,15 @@ interface ElectronAPI {
     resetPreferences: () => Promise<boolean>;
   };
   matrix: {
-    initialize: (config: {
-      homeserverUrl: string;
-      accessToken: string;
-      userId: string;
-      deviceId?: string;
-    }) => Promise<void>;
+    initialize: (config: { homeserverUrl: string; accessToken: string; userId: string; deviceId?: string }) => Promise<void>;
     isConnected: () => Promise<boolean>;
     getUserId: () => Promise<string | null>;
     getRooms: () => Promise<MatrixRoom[]>;
-    createRoom: (options: {
-      name?: string;
-      topic?: string;
-      invite?: string[];
-      isDirect?: boolean;
-      enableEncryption?: boolean;
-    }) => Promise<string>;
+    createRoom: (options: { name?: string; topic?: string; invite?: string[]; isDirect?: boolean; enableEncryption?: boolean }) => Promise<string>;
     joinRoom: (roomIdOrAlias: string) => Promise<string>;
     leaveRoom: (roomId: string) => Promise<void>;
     getMessages: (roomId: string, limit?: number) => Promise<MatrixMessage[]>;
-    sendMessage: (
-      roomId: string,
-      message: string,
-      options?: { formatted?: string; replyTo?: string },
-    ) => Promise<string>;
+    sendMessage: (roomId: string, message: string, options?: { formatted?: string; replyTo?: string }) => Promise<string>;
     isRoomEncrypted: (roomId: string) => Promise<boolean>;
     enableRoomEncryption: (roomId: string) => Promise<void>;
     onMessage: (callback: (message: MatrixMessage) => void) => () => void;
@@ -149,140 +116,68 @@ interface ElectronAPI {
     stop: () => Promise<void>;
   };
   bridges: {
-    initialize: (matrixConfig: {
-      homeserverUrl: string;
-      accessToken: string;
-      userId: string;
-    }) => Promise<void>;
+    initialize: (matrixConfig: { homeserverUrl: string; accessToken: string; userId: string }) => Promise<void>;
     getAllStatuses: () => Promise<BridgeStatus[]>;
     getStatus: (type: BridgeType) => Promise<BridgeStatus | undefined>;
-    enableBridge: (
-      type: BridgeType,
-      credentials?: Record<string, string>,
-    ) => Promise<void>;
+    enableBridge: (type: BridgeType, credentials?: Record<string, string>) => Promise<void>;
     disableBridge: (type: BridgeType) => Promise<void>;
     getEnabledBridges: () => Promise<BridgeType[]>;
-    sendMessage: (
-      bridgeType: BridgeType,
-      recipient: string,
-      content: string,
-    ) => Promise<string>;
+    sendMessage: (bridgeType: BridgeType, recipient: string, content: string) => Promise<string>;
     onBridgeConnected: (callback: (type: BridgeType) => void) => () => void;
     onBridgeDisconnected: (callback: (type: BridgeType) => void) => () => void;
-    onBridgeError: (
-      callback: (data: { type: BridgeType; error: string }) => void,
-    ) => () => void;
-    onMessage: (
-      callback: (data: { bridge: BridgeType; message: unknown }) => void,
-    ) => () => void;
+    onBridgeError: (callback: (data: { type: BridgeType; error: string }) => void) => () => void;
+    onMessage: (callback: (data: { bridge: BridgeType; message: unknown }) => void) => () => void;
     stopAll: () => Promise<void>;
     // QR code login
     startQRLogin: (type: BridgeType) => Promise<void>;
     cancelQRLogin: (type: BridgeType) => Promise<void>;
     logout: (type: BridgeType) => Promise<void>;
     // QR code events
-    onQRCode: (
-      callback: (data: {
-        type: BridgeType;
-        qrCode: string;
-        timeout: number;
-      }) => void,
-    ) => () => void;
-    onLoginSuccess: (
-      callback: (data: {
-        type: BridgeType;
-        phone?: string;
-        displayName?: string;
-      }) => void,
-    ) => () => void;
+    onQRCode: (callback: (data: { type: BridgeType; qrCode: string; timeout: number }) => void) => () => void;
+    onLoginSuccess: (callback: (data: { type: BridgeType; phone?: string; displayName?: string }) => void) => () => void;
     onLoginCancelled: (callback: (type: BridgeType) => void) => () => void;
     onQRTimeout: (callback: (type: BridgeType) => void) => () => void;
   };
   imessage: {
     isAvailable: () => Promise<boolean>;
-    getStatus: () => Promise<{
-      initialized: boolean;
-      matrixConnected: boolean;
-      imessageConnected: boolean;
-      bridgedRooms: number;
-      pendingMessages: number;
-    }>;
+    getStatus: () => Promise<{ initialized: boolean; matrixConnected: boolean; imessageConnected: boolean; bridgedRooms: number; pendingMessages: number }>;
     initialize: () => Promise<void>;
     sendMessage: (recipient: string, text: string) => Promise<unknown>;
     getRoomForContact: (contact: string) => Promise<string>;
-    getBridgedRooms: () => Promise<
-      Array<{ imessageConversation: string; matrixRoomId: string }>
-    >;
+    getBridgedRooms: () => Promise<Array<{ imessageConversation: string; matrixRoomId: string }>>;
     onMessageBridged: (callback: (message: unknown) => void) => () => void;
     stop: () => Promise<void>;
   };
   encryption: {
-    getStatus: () => Promise<{
-      initialized: boolean;
-      deviceId: string | null;
-      crossSigningReady: boolean;
-      backupEnabled: boolean;
-    }>;
+    getStatus: () => Promise<{ initialized: boolean; deviceId: string | null; crossSigningReady: boolean; backupEnabled: boolean }>;
     createKeyBackup: () => Promise<unknown>;
     exportRoomKeys: (password: string) => Promise<string>;
-    importRoomKeys: (
-      encryptedKeys: string,
-      password: string,
-    ) => Promise<number>;
-    getUserDevices: (
-      userId: string,
-    ) => Promise<
-      Array<{ deviceId: string; displayName: string; verified: boolean }>
-    >;
+    importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
+    getUserDevices: (userId: string) => Promise<Array<{ deviceId: string; displayName: string; verified: boolean }>>;
     verifyDevice: (userId: string, deviceId: string) => Promise<void>;
   };
   discord: {
     // Login
-    startBrowserLogin: () => Promise<{
-      success: boolean;
-      token?: string;
-      error?: string;
-    }>;
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
     // Voice Channel Deep Links (Phase 2)
-    joinVoiceChannel: (
-      guildId: string,
-      channelId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
-    openGuild: (
-      guildId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
+    joinVoiceChannel: (guildId: string, channelId: string) => Promise<{ success: boolean; error?: string }>;
+    openGuild: (guildId: string) => Promise<{ success: boolean; error?: string }>;
     openDMs: () => Promise<{ success: boolean; error?: string }>;
-    getChannelUrl: (
-      guildId: string,
-      channelId: string,
-      useAppProtocol?: boolean,
-    ) => Promise<string>;
+    getChannelUrl: (guildId: string, channelId: string, useAppProtocol?: boolean) => Promise<string>;
     // Events
     onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
   slack: {
-    startBrowserLogin: () => Promise<{
-      success: boolean;
-      token?: string;
-      cookie?: string;
-      teamId?: string;
-      error?: string;
-    }>;
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; cookie?: string; teamId?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (
-      callback: (data: {
-        token: string;
-        cookie?: string;
-        teamId?: string;
-      }) => void,
-    ) => () => void;
+    onLoginSuccess: (callback: (data: { token: string; cookie?: string; teamId?: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
@@ -299,13 +194,11 @@ interface ElectronAPI {
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (
-      callback: (data: {
-        cookie_header: string;
-        x_li_track?: string;
-        x_li_page_instance?: string;
-      }) => void,
-    ) => () => void;
+    onLoginSuccess: (callback: (data: {
+      cookie_header: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+    }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
@@ -317,11 +210,7 @@ interface ElectronAPI {
       hasFullDiskAccess: boolean;
       reason?: string;
     }>;
-    initialize: (config: {
-      homeserverUrl: string;
-      userId: string;
-      accessToken: string;
-    }) => Promise<void>;
+    initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
     getStatus: () => Promise<{
       running: boolean;
       connected: boolean;
@@ -337,20 +226,9 @@ interface ElectronAPI {
   // FaceTime (macOS only)
   facetime: {
     isAvailable: () => Promise<boolean>;
-    createLink: () => Promise<{
-      success: boolean;
-      link?: string;
-      error?: string;
-    }>;
-    startCall: (
-      recipient: string,
-      video?: boolean,
-    ) => Promise<{ success: boolean; error?: string }>;
-    checkPermissions: () => Promise<{
-      camera: boolean;
-      microphone: boolean;
-      automation: boolean;
-    }>;
+    createLink: () => Promise<{ success: boolean; link?: string; error?: string }>;
+    startCall: (recipient: string, video?: boolean) => Promise<{ success: boolean; error?: string }>;
+    checkPermissions: () => Promise<{ camera: boolean; microphone: boolean; automation: boolean }>;
     requestPermission: () => Promise<boolean>;
     getPermissionInstructions: () => Promise<string[]>;
     startCallMonitoring: () => Promise<{ success: boolean }>;
@@ -364,15 +242,11 @@ interface ElectronAPI {
         timestamp: number;
       }>
     >;
-    acceptCall: (
-      callId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
-    declineCall: (
-      callId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
+    acceptCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
     onCallEvent: (
       callback: (event: {
-        type: "incoming" | "accepted" | "declined" | "ended" | "missed";
+        type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
         call: {
           caller: string;
           callId: string;
@@ -390,10 +264,7 @@ interface ElectronAPI {
   };
   // Window Management (Multi-Window Mode - Business+ tier)
   windows: {
-    openConversation: (
-      conversationId: string,
-      title: string,
-    ) => Promise<{
+    openConversation: (conversationId: string, title: string) => Promise<{
       success: boolean;
       windowId?: number;
       conversationId?: string;
@@ -407,13 +278,11 @@ interface ElectronAPI {
       success: boolean;
       error?: string;
     }>;
-    listOpen: () => Promise<
-      Array<{
-        conversationId: string;
-        title: string;
-        createdAt: number;
-      }>
-    >;
+    listOpen: () => Promise<Array<{
+      conversationId: string;
+      title: string;
+      createdAt: number;
+    }>>;
     isOpen: (conversationId: string) => Promise<boolean>;
     closeAllConversations: () => Promise<{
       success: boolean;
@@ -440,8 +309,7 @@ export function useElectron() {
 
   useEffect(() => {
     // Check if we're in Electron
-    const electronAPI =
-      typeof window !== "undefined" ? window.electronAPI : null;
+    const electronAPI = typeof window !== 'undefined' ? window.electronAPI : null;
 
     if (electronAPI?.isElectron?.()) {
       setIsElectron(true);
@@ -454,7 +322,7 @@ export function useElectron() {
 
   // Get the Electron API (returns null if not in Electron)
   const getAPI = useCallback((): ElectronAPI | null => {
-    if (typeof window === "undefined") return null;
+    if (typeof window === 'undefined') return null;
     return window.electronAPI ?? null;
   }, []);
 
@@ -524,44 +392,35 @@ export function useElectronMatrix() {
     };
   }, [api]);
 
-  const initialize = useCallback(
-    async (config: {
-      homeserverUrl: string;
-      accessToken: string;
-      userId: string;
-      deviceId?: string;
-    }) => {
-      if (!api?.matrix) throw new Error("Matrix API not available");
-      await api.matrix.initialize(config);
-    },
-    [api],
-  );
+  const initialize = useCallback(async (config: {
+    homeserverUrl: string;
+    accessToken: string;
+    userId: string;
+    deviceId?: string;
+  }) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    await api.matrix.initialize(config);
+  }, [api]);
 
-  const sendMessage = useCallback(
-    async (
-      roomId: string,
-      message: string,
-      options?: { formatted?: string; replyTo?: string },
-    ) => {
-      if (!api?.matrix) throw new Error("Matrix API not available");
-      return api.matrix.sendMessage(roomId, message, options);
-    },
-    [api],
-  );
+  const sendMessage = useCallback(async (
+    roomId: string,
+    message: string,
+    options?: { formatted?: string; replyTo?: string }
+  ) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    return api.matrix.sendMessage(roomId, message, options);
+  }, [api]);
 
-  const createRoom = useCallback(
-    async (options: {
-      name?: string;
-      topic?: string;
-      invite?: string[];
-      isDirect?: boolean;
-      enableEncryption?: boolean;
-    }) => {
-      if (!api?.matrix) throw new Error("Matrix API not available");
-      return api.matrix.createRoom(options);
-    },
-    [api],
-  );
+  const createRoom = useCallback(async (options: {
+    name?: string;
+    topic?: string;
+    invite?: string[];
+    isDirect?: boolean;
+    enableEncryption?: boolean;
+  }) => {
+    if (!api?.matrix) throw new Error('Matrix API not available');
+    return api.matrix.createRoom(options);
+  }, [api]);
 
   return {
     isAvailable: isElectron && !!api?.matrix,
@@ -594,19 +453,19 @@ export function useElectronBridges() {
     // Set up event listeners
     const cleanupConnected = api.bridges.onBridgeConnected((type) => {
       setBridgeStatuses((prev) =>
-        prev.map((b) => (b.type === type ? { ...b, connected: true } : b)),
+        prev.map((b) => (b.type === type ? { ...b, connected: true } : b))
       );
     });
 
     const cleanupDisconnected = api.bridges.onBridgeDisconnected((type) => {
       setBridgeStatuses((prev) =>
-        prev.map((b) => (b.type === type ? { ...b, connected: false } : b)),
+        prev.map((b) => (b.type === type ? { ...b, connected: false } : b))
       );
     });
 
     const cleanupError = api.bridges.onBridgeError(({ type, error }) => {
       setBridgeStatuses((prev) =>
-        prev.map((b) => (b.type === type ? { ...b, error } : b)),
+        prev.map((b) => (b.type === type ? { ...b, error } : b))
       );
     });
 
@@ -621,50 +480,33 @@ export function useElectronBridges() {
     };
   }, [api]);
 
-  const enableBridge = useCallback(
-    async (type: BridgeType, credentials?: Record<string, string>) => {
-      if (!api?.bridges) throw new Error("Bridges API not available");
-      await api.bridges.enableBridge(type, credentials);
-      setEnabledBridges((prev) => [...prev, type]);
-    },
-    [api],
-  );
+  const enableBridge = useCallback(async (type: BridgeType, credentials?: Record<string, string>) => {
+    if (!api?.bridges) throw new Error('Bridges API not available');
+    await api.bridges.enableBridge(type, credentials);
+    setEnabledBridges((prev) => [...prev, type]);
+  }, [api]);
 
-  const disableBridge = useCallback(
-    async (type: BridgeType) => {
-      if (!api?.bridges) throw new Error("Bridges API not available");
-      await api.bridges.disableBridge(type);
-      setEnabledBridges((prev) => prev.filter((b) => b !== type));
-    },
-    [api],
-  );
+  const disableBridge = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges) throw new Error('Bridges API not available');
+    await api.bridges.disableBridge(type);
+    setEnabledBridges((prev) => prev.filter((b) => b !== type));
+  }, [api]);
 
   // QR code login functions
-  const startQRLogin = useCallback(
-    async (type: BridgeType) => {
-      if (!api?.bridges?.startQRLogin)
-        throw new Error("QR Login API not available");
-      await api.bridges.startQRLogin(type);
-    },
-    [api],
-  );
+  const startQRLogin = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.startQRLogin) throw new Error('QR Login API not available');
+    await api.bridges.startQRLogin(type);
+  }, [api]);
 
-  const cancelQRLogin = useCallback(
-    async (type: BridgeType) => {
-      if (!api?.bridges?.cancelQRLogin)
-        throw new Error("QR Login API not available");
-      await api.bridges.cancelQRLogin(type);
-    },
-    [api],
-  );
+  const cancelQRLogin = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.cancelQRLogin) throw new Error('QR Login API not available');
+    await api.bridges.cancelQRLogin(type);
+  }, [api]);
 
-  const logout = useCallback(
-    async (type: BridgeType) => {
-      if (!api?.bridges?.logout) throw new Error("Logout API not available");
-      await api.bridges.logout(type);
-    },
-    [api],
-  );
+  const logout = useCallback(async (type: BridgeType) => {
+    if (!api?.bridges?.logout) throw new Error('Logout API not available');
+    await api.bridges.logout(type);
+  }, [api]);
 
   return {
     isAvailable: isElectron && !!api?.bridges,
@@ -702,7 +544,7 @@ export function useElectronIMessage() {
   } | null>(null);
 
   useEffect(() => {
-    if (!api?.imessage || platform !== "darwin") {
+    if (!api?.imessage || platform !== 'darwin') {
       setIsAvailable(false);
       return;
     }
@@ -764,88 +606,65 @@ export function useElectronEncryption() {
 export function useElectronNotifications() {
   const { api, isElectron } = useElectron();
   const [isSupported, setIsSupported] = useState(false);
-  const [preferences, setPreferences] =
-    useState<NotificationPreferences | null>(null);
+  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [badgeCount, setBadgeCount] = useState(0);
 
   useEffect(() => {
     if (!api?.notifications) {
-      console.log("[useElectronNotifications] No notifications API available");
+      console.log('[useElectronNotifications] No notifications API available');
       return;
     }
 
     // Check if notifications are supported
-    api.notifications
-      .isSupported()
+    api.notifications.isSupported()
       .then((supported) => {
-        console.log(
-          "[useElectronNotifications] isSupported result:",
-          supported,
-        );
+        console.log('[useElectronNotifications] isSupported result:', supported);
         setIsSupported(supported);
       })
       .catch((err) => {
-        console.error("[useElectronNotifications] isSupported error:", err);
+        console.error('[useElectronNotifications] isSupported error:', err);
       });
-    api.notifications
-      .getPreferences()
-      .then(setPreferences)
-      .catch(console.error);
+    api.notifications.getPreferences().then(setPreferences).catch(console.error);
     api.notifications.getBadgeCount().then(setBadgeCount).catch(console.error);
   }, [api]);
 
-  const showNotification = useCallback(
-    async (options: NotificationOptions) => {
-      if (!api?.notifications) return false;
-      return api.notifications.show(options);
-    },
-    [api],
-  );
+  const showNotification = useCallback(async (options: NotificationOptions) => {
+    if (!api?.notifications) return false;
+    return api.notifications.show(options);
+  }, [api]);
 
-  const showMessageNotification = useCallback(
-    async (params: MessageNotificationParams) => {
-      if (!api?.notifications) return false;
-      const result = await api.notifications.showMessage(params);
-      // Increment badge when showing message notification
-      if (result) {
-        const newCount = await api.notifications.incrementBadge();
-        setBadgeCount(newCount);
-      }
-      return result;
-    },
-    [api],
-  );
+  const showMessageNotification = useCallback(async (params: MessageNotificationParams) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.showMessage(params);
+    // Increment badge when showing message notification
+    if (result) {
+      const newCount = await api.notifications.incrementBadge();
+      setBadgeCount(newCount);
+    }
+    return result;
+  }, [api]);
 
-  const updatePreferences = useCallback(
-    async (updates: Partial<NotificationPreferences>) => {
-      if (!api?.notifications) return false;
-      const result = await api.notifications.setPreferences(updates);
-      if (result) {
-        const newPrefs = await api.notifications.getPreferences();
-        setPreferences(newPrefs);
-      }
-      return result;
-    },
-    [api],
-  );
+  const updatePreferences = useCallback(async (updates: Partial<NotificationPreferences>) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.setPreferences(updates);
+    if (result) {
+      const newPrefs = await api.notifications.getPreferences();
+      setPreferences(newPrefs);
+    }
+    return result;
+  }, [api]);
 
-  const setChannelEnabled = useCallback(
-    async (channelType: string, enabled: boolean) => {
-      if (!api?.notifications) return false;
-      return api.notifications.setChannelEnabled(channelType, enabled);
-    },
-    [api],
-  );
+  const setChannelEnabled = useCallback(async (channelType: string, enabled: boolean) => {
+    if (!api?.notifications) return false;
+    return api.notifications.setChannelEnabled(channelType, enabled);
+  }, [api]);
 
-  const updateBadgeCount = useCallback(
-    async (count: number) => {
-      if (!api?.notifications) return false;
-      const result = await api.notifications.setBadgeCount(count);
-      if (result) setBadgeCount(count);
-      return result;
-    },
-    [api],
-  );
+  const updateBadgeCount = useCallback(async (count: number) => {
+    if (!api?.notifications) return false;
+    const result = await api.notifications.setBadgeCount(count);
+    if (result) setBadgeCount(count);
+    return result;
+  }, [api]);
 
   const clearBadge = useCallback(async () => {
     if (!api?.notifications) return false;
@@ -869,13 +688,4 @@ export function useElectronNotifications() {
 }
 
 // Export types
-export type {
-  BridgeType,
-  BridgeStatus,
-  MatrixRoom,
-  MatrixMessage,
-  ElectronAPI,
-  NotificationPreferences,
-  NotificationOptions,
-  MessageNotificationParams,
-};
+export type { BridgeType, BridgeStatus, MatrixRoom, MatrixMessage, ElectronAPI, NotificationPreferences, NotificationOptions, MessageNotificationParams };

@@ -1,5 +1,5 @@
-import { shell } from "electron";
-import { EventEmitter } from "events";
+import { shell } from 'electron';
+import { EventEmitter } from 'events';
 
 export interface VoiceJoinResult {
   success: boolean;
@@ -7,9 +7,9 @@ export interface VoiceJoinResult {
 }
 
 export interface DiscordVoiceEvents {
-  "join-requested": (guildId: string, channelId: string) => void;
-  "join-success": (guildId: string, channelId: string) => void;
-  "join-error": (error: string) => void;
+  'join-requested': (guildId: string, channelId: string) => void;
+  'join-success': (guildId: string, channelId: string) => void;
+  'join-error': (error: string) => void;
 }
 
 /**
@@ -33,15 +33,15 @@ export class DiscordVoiceService extends EventEmitter {
   async joinVoiceChannel(
     guildId: string,
     channelId: string,
-    preferApp = true,
+    preferApp = true
   ): Promise<VoiceJoinResult> {
     if (!guildId || !channelId) {
-      const error = "Guild ID and Channel ID are required";
-      this.emit("join-error", error);
+      const error = 'Guild ID and Channel ID are required';
+      this.emit('join-error', error);
       return { success: false, error };
     }
 
-    this.emit("join-requested", guildId, channelId);
+    this.emit('join-requested', guildId, channelId);
 
     try {
       if (preferApp) {
@@ -55,16 +55,14 @@ export class DiscordVoiceService extends EventEmitter {
         // It will use the system's default handler for discord:// protocol
         await shell.openExternal(discordAppUrl);
 
-        this.emit("join-success", guildId, channelId);
+        this.emit('join-success', guildId, channelId);
         return { success: true };
       } else {
         // Use web URL directly
         return this.openWebFallback(guildId, channelId);
       }
     } catch (error) {
-      console.warn(
-        "[Discord Voice] Discord app deep link failed, trying web fallback",
-      );
+      console.warn('[Discord Voice] Discord app deep link failed, trying web fallback');
       // If discord:// protocol fails, fall back to web
       return this.openWebFallback(guildId, channelId);
     }
@@ -75,7 +73,7 @@ export class DiscordVoiceService extends EventEmitter {
    */
   private async openWebFallback(
     guildId: string,
-    channelId: string,
+    channelId: string
   ): Promise<VoiceJoinResult> {
     try {
       const webUrl = `https://discord.com/channels/${guildId}/${channelId}`;
@@ -83,13 +81,12 @@ export class DiscordVoiceService extends EventEmitter {
 
       await shell.openExternal(webUrl);
 
-      this.emit("join-success", guildId, channelId);
+      this.emit('join-success', guildId, channelId);
       return { success: true };
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to open Discord";
-      console.error("[Discord Voice] Error opening Discord:", error);
-      this.emit("join-error", message);
+      const message = error instanceof Error ? error.message : 'Failed to open Discord';
+      console.error('[Discord Voice] Error opening Discord:', error);
+      this.emit('join-error', message);
       return { success: false, error: message };
     }
   }
@@ -99,7 +96,7 @@ export class DiscordVoiceService extends EventEmitter {
    */
   async openGuild(guildId: string): Promise<VoiceJoinResult> {
     if (!guildId) {
-      return { success: false, error: "Guild ID is required" };
+      return { success: false, error: 'Guild ID is required' };
     }
 
     try {
@@ -112,8 +109,7 @@ export class DiscordVoiceService extends EventEmitter {
         await shell.openExternal(`https://discord.com/channels/${guildId}`);
         return { success: true };
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Failed to open Discord";
+        const message = error instanceof Error ? error.message : 'Failed to open Discord';
         return { success: false, error: message };
       }
     }
@@ -125,15 +121,14 @@ export class DiscordVoiceService extends EventEmitter {
   async openDMs(): Promise<VoiceJoinResult> {
     try {
       // @me is the DMs "guild"
-      await shell.openExternal("discord://discord.com/channels/@me");
+      await shell.openExternal('discord://discord.com/channels/@me');
       return { success: true };
     } catch {
       try {
-        await shell.openExternal("https://discord.com/channels/@me");
+        await shell.openExternal('https://discord.com/channels/@me');
         return { success: true };
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Failed to open Discord";
+        const message = error instanceof Error ? error.message : 'Failed to open Discord';
         return { success: false, error: message };
       }
     }
@@ -142,11 +137,7 @@ export class DiscordVoiceService extends EventEmitter {
   /**
    * Generate a Discord channel URL (for display/copying)
    */
-  getChannelUrl(
-    guildId: string,
-    channelId: string,
-    useAppProtocol = false,
-  ): string {
+  getChannelUrl(guildId: string, channelId: string, useAppProtocol = false): string {
     if (useAppProtocol) {
       return `discord://discord.com/channels/${guildId}/${channelId}`;
     }

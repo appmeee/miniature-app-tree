@@ -3,7 +3,7 @@ export {
   MatrixCoreProvider,
   useMatrixCore,
   MatrixCoreContext,
-} from "./core-provider";
+} from './core-provider';
 
 // Types
 export type {
@@ -30,7 +30,7 @@ export type {
   MatrixContextValue,
   BridgeType,
   BridgeStatus,
-} from "./types";
+} from './types';
 
 // Constants
 export {
@@ -43,7 +43,7 @@ export {
   INITIAL_SYNC_LIMIT,
   HISTORICAL_MESSAGE_AGE,
   generateStoragePassword,
-} from "./constants";
+} from './constants';
 
 // Utilities
 export {
@@ -63,7 +63,7 @@ export {
   clearSyncedMessagesCache,
   isMessageSynced,
   getSyncedMessagesCacheSize,
-} from "./utils";
+} from './utils';
 
 // Bridge hooks (for components that only need specific bridges)
 export {
@@ -76,11 +76,11 @@ export {
   SlackBridgeContext,
   SignalBridgeContext,
   useBridgeBase,
-} from "./hooks";
+} from './hooks';
 
 // Providers
 export {
   MatrixBridgesProvider,
   useMatrixBridges,
   MatrixBridgesContext,
-} from "./providers";
+} from './providers';

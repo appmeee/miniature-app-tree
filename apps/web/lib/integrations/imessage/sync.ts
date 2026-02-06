@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/db/prisma";
-import { MessageDirection, ChannelType } from "@prisma/client";
+import { prisma } from '@/lib/db/prisma';
+import { MessageDirection, ChannelType } from '@prisma/client';
 
 interface SyncResult {
   synced: number;
@@ -31,10 +31,7 @@ export class IMessageSyncService {
     this.userId = userId;
   }
 
-  async syncWithDesktop(
-    messages: IMessageData[],
-    chats: IMessageChatData[],
-  ): Promise<SyncResult> {
+  async syncWithDesktop(messages: IMessageData[], chats: IMessageChatData[]): Promise<SyncResult> {
     const result: SyncResult = { synced: 0, errors: 0, conversations: 0 };
 
     try {
@@ -53,8 +50,8 @@ export class IMessageSyncService {
           data: {
             userId: this.userId,
             type: ChannelType.IMESSAGE,
-            name: "iMessage",
-            accountId: "local", // Using 'local' since iMessage is device-specific
+            name: 'iMessage',
+            accountId: 'local', // Using 'local' since iMessage is device-specific
             isActive: true,
           },
         });
@@ -72,7 +69,7 @@ export class IMessageSyncService {
         });
 
         const existingByExternalId = new Map(
-          existingConversations.map((c) => [c.externalId, c.id]),
+          existingConversations.map((c) => [c.externalId, c.id])
         );
 
         const toCreate: Array<{
@@ -131,8 +128,8 @@ export class IMessageSyncService {
                   lastMessageAt: update.lastMessageAt,
                   metadata: update.metadata,
                 },
-              }),
-            ),
+              })
+            )
           );
         });
 
@@ -151,7 +148,7 @@ export class IMessageSyncService {
         },
       });
 
-      conversations.forEach((conv) => {
+      conversations.forEach(conv => {
         conversationMap.set(conv.externalId, conv.id);
       });
 
@@ -166,17 +163,10 @@ export class IMessageSyncService {
         for (const message of messages) {
           const conversationId = conversationMap.get(message.chatId);
           if (!conversationId) {
-            console.warn(
-              "Conversation not found for message chat ID:",
-              message.chatId,
-            );
+            console.warn('Conversation not found for message chat ID:', message.chatId);
             continue;
           }
-          messagesToSave.push({
-            message,
-            channelId: channel.id,
-            conversationId,
-          });
+          messagesToSave.push({ message, channelId: channel.id, conversationId });
         }
 
         const saveResult = await this.batchSaveMessages(messagesToSave);
@@ -190,7 +180,7 @@ export class IMessageSyncService {
         data: { lastSyncAt: new Date() },
       });
     } catch (error) {
-      console.error("iMessage sync error:", error);
+      console.error('iMessage sync error:', error);
       throw error;
     }
 
@@ -199,9 +189,9 @@ export class IMessageSyncService {
 
   private getConversationDisplayName(chat: IMessageChatData): string {
     // Format phone numbers and create display names
-    const formattedParticipants = chat.participants.map((p) => {
+    const formattedParticipants = chat.participants.map(p => {
       // Check if it's an email
-      if (p.includes("@")) {
+      if (p.includes('@')) {
         return p;
       }
       // Format phone numbers
@@ -209,22 +199,20 @@ export class IMessageSyncService {
     });
 
     if (formattedParticipants.length === 0) {
-      return "Unknown";
+      return 'Unknown';
     } else if (formattedParticipants.length === 1) {
       return formattedParticipants[0];
     } else {
       // Group chat
-      return `Group: ${formattedParticipants.slice(0, 3).join(", ")}${
-        formattedParticipants.length > 3
-          ? ` +${formattedParticipants.length - 3}`
-          : ""
+      return `Group: ${formattedParticipants.slice(0, 3).join(', ')}${
+        formattedParticipants.length > 3 ? ` +${formattedParticipants.length - 3}` : ''
       }`;
     }
   }
 
   private formatPhoneDisplay(phone: string): string {
     // Remove country code for display
-    const cleaned = phone.replace(/^\+1/, "").replace(/^\+/, "");
+    const cleaned = phone.replace(/^\+1/, '').replace(/^\+/, '');
 
     // Format US phone numbers
     if (cleaned.length === 10 && /^\d+$/.test(cleaned)) {
@@ -244,7 +232,7 @@ export class IMessageSyncService {
       message: IMessageData;
       channelId: string;
       conversationId: string;
-    }>,
+    }>
   ): Promise<{ synced: number; errors: number }> {
     const result = { synced: 0, errors: 0 };
 
@@ -267,7 +255,7 @@ export class IMessageSyncService {
 
       // Create lookup map: channelId-externalId -> id
       const existingMap = new Map(
-        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id]),
+        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id])
       );
 
       // Step 2: Separate into creates and updates
@@ -301,9 +289,7 @@ export class IMessageSyncService {
         const messageData = {
           from: message.sender,
           content: message.text,
-          direction: message.isFromMe
-            ? MessageDirection.OUTBOUND
-            : MessageDirection.INBOUND,
+          direction: message.isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
           isRead: !isInbound, // AppMeee read status - INBOUND starts unread, OUTBOUND is read
           platformIsRead: true, // iMessage doesn't provide read status in the database
           sentAt: message.date,
@@ -349,14 +335,14 @@ export class IMessageSyncService {
                 sentAt: update.sentAt,
                 metadata: update.metadata,
               },
-            }),
-          ),
+            })
+          )
         );
       });
 
       result.synced = messagesToSave.length;
     } catch (error) {
-      console.error("Error batch saving iMessage messages:", error);
+      console.error('Error batch saving iMessage messages:', error);
       result.errors = messagesToSave.length;
     }
 
@@ -366,7 +352,7 @@ export class IMessageSyncService {
   async sendMessage(
     conversationId: string,
     recipient: string,
-    text: string,
+    text: string
   ): Promise<{ success: boolean; error?: string }> {
     // This method would be called when sending messages through the desktop app
     // The actual sending happens via AppleScript in the desktop app
@@ -377,7 +363,7 @@ export class IMessageSyncService {
     });
 
     if (!conversation) {
-      return { success: false, error: "Conversation not found" };
+      return { success: false, error: 'Conversation not found' };
     }
 
     // Save the outbound message
@@ -387,7 +373,7 @@ export class IMessageSyncService {
         channelId: conversation.channelId,
         conversationId: conversation.id,
         externalId: `sent-${Date.now()}`, // Temporary ID until desktop confirms
-        from: "Me",
+        from: 'Me',
         content: text,
         direction: MessageDirection.OUTBOUND,
         isRead: true,

@@ -22,13 +22,13 @@
  * Reasons why a completion may be dismissed.
  */
 export type GhostTextDismissalReason =
-  | "typing" // User continued typing, invalidating the suggestion
-  | "escape" // User pressed Escape to dismiss
-  | "accepted" // User accepted the completion (resets counters)
-  | "timeout" // Completion timed out before display
-  | "error" // Error occurred during generation
-  | "blocked" // Content was blocked by policy/filter
-  | "navigation"; // User navigated away from editor
+  | 'typing' // User continued typing, invalidating the suggestion
+  | 'escape' // User pressed Escape to dismiss
+  | 'accepted' // User accepted the completion (resets counters)
+  | 'timeout' // Completion timed out before display
+  | 'error' // Error occurred during generation
+  | 'blocked' // Content was blocked by policy/filter
+  | 'navigation'; // User navigated away from editor
 
 /**
  * A dismissal event record for tracking history.
@@ -50,14 +50,14 @@ export interface DismissalEvent {
  * Telemetry event types emitted by the controller.
  */
 export type TelemetryEventType =
-  | "regeneration_allowed"
-  | "regeneration_blocked_rate_limit"
-  | "regeneration_blocked_dismissal_limit"
-  | "regeneration_blocked_backoff"
-  | "backoff_increased"
-  | "backoff_reset"
-  | "budget_exhausted"
-  | "budget_restored";
+  | 'regeneration_allowed'
+  | 'regeneration_blocked_rate_limit'
+  | 'regeneration_blocked_dismissal_limit'
+  | 'regeneration_blocked_backoff'
+  | 'backoff_increased'
+  | 'backoff_reset'
+  | 'budget_exhausted'
+  | 'budget_restored';
 
 /**
  * Telemetry event payload.
@@ -287,7 +287,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns Result indicating if request is allowed and why
    */
-  canRequestNow(editorId: string = "default"): RegenerationCheckResult {
+  canRequestNow(editorId: string = 'default'): RegenerationCheckResult {
     const state = this.getOrCreateEditorState(editorId);
     const now = Date.now();
 
@@ -295,7 +295,7 @@ export class GhostTextRegenerationController {
     if (state.isBlocked) {
       const waitMs = this.getBlockWaitTime(state, now);
       if (waitMs > 0) {
-        this.emitTelemetry("regeneration_blocked_backoff", editorId, {
+        this.emitTelemetry('regeneration_blocked_backoff', editorId, {
           backoffMs: state.currentBackoffMs,
           waitMs,
           blockCount: state.blockCount,
@@ -316,7 +316,7 @@ export class GhostTextRegenerationController {
     const timeSinceLastRequest = now - state.lastRequestTime;
     if (timeSinceLastRequest < this.config.minRequestIntervalMs) {
       const waitMs = this.config.minRequestIntervalMs - timeSinceLastRequest;
-      this.emitTelemetry("regeneration_blocked_rate_limit", editorId, {
+      this.emitTelemetry('regeneration_blocked_rate_limit', editorId, {
         timeSinceLastRequest,
         minInterval: this.config.minRequestIntervalMs,
         waitMs,
@@ -345,7 +345,7 @@ export class GhostTextRegenerationController {
     if (state.requestTimestamps.length >= this.config.maxRequestsPerWindow) {
       const oldestRequest = state.requestTimestamps[0];
       const waitMs = oldestRequest + this.config.rateLimitWindowMs - now;
-      this.emitTelemetry("budget_exhausted", editorId, {
+      this.emitTelemetry('budget_exhausted', editorId, {
         requestCount: state.requestTimestamps.length,
         maxRequests: this.config.maxRequestsPerWindow,
         windowMs: this.config.rateLimitWindowMs,
@@ -361,7 +361,7 @@ export class GhostTextRegenerationController {
 
     // Check dismissal limit
     if (state.consecutiveDismissals >= this.config.consecutiveDismissalLimit) {
-      this.emitTelemetry("regeneration_blocked_dismissal_limit", editorId, {
+      this.emitTelemetry('regeneration_blocked_dismissal_limit', editorId, {
         consecutiveDismissals: state.consecutiveDismissals,
         limit: this.config.consecutiveDismissalLimit,
       });
@@ -373,14 +373,14 @@ export class GhostTextRegenerationController {
       };
     }
 
-    this.emitTelemetry("regeneration_allowed", editorId, {
+    this.emitTelemetry('regeneration_allowed', editorId, {
       consecutiveDismissals: state.consecutiveDismissals,
       pendingRequests: state.pendingRequests,
     });
 
     return {
       allowed: true,
-      reason: "Request allowed",
+      reason: 'Request allowed',
       backoffMs: state.currentBackoffMs,
       consecutiveDismissals: state.consecutiveDismissals,
     };
@@ -391,7 +391,7 @@ export class GhostTextRegenerationController {
    *
    * @param editorId - The editor/thread identifier
    */
-  recordRequestStart(editorId: string = "default"): void {
+  recordRequestStart(editorId: string = 'default'): void {
     const state = this.getOrCreateEditorState(editorId);
     const now = Date.now();
 
@@ -405,7 +405,7 @@ export class GhostTextRegenerationController {
    *
    * @param editorId - The editor/thread identifier
    */
-  recordRequestComplete(editorId: string = "default"): void {
+  recordRequestComplete(editorId: string = 'default'): void {
     const state = this.editorStates.get(editorId);
     if (state && state.pendingRequests > 0) {
       state.pendingRequests--;
@@ -420,9 +420,9 @@ export class GhostTextRegenerationController {
    * @param metadata - Optional additional metadata
    */
   trackDismissal(
-    editorId: string = "default",
+    editorId: string = 'default',
     reason: GhostTextDismissalReason,
-    metadata?: { displayDurationMs?: number; completionLength?: number },
+    metadata?: { displayDurationMs?: number; completionLength?: number }
   ): void {
     const state = this.getOrCreateEditorState(editorId);
     const now = Date.now();
@@ -442,7 +442,7 @@ export class GhostTextRegenerationController {
     this.pruneDismissalHistory(state, now);
 
     // Handle based on reason
-    if (reason === "accepted") {
+    if (reason === 'accepted') {
       // Acceptance resets the counters
       state.consecutiveDismissals = 0;
       this.resetBackoff(editorId);
@@ -458,7 +458,7 @@ export class GhostTextRegenerationController {
     }
 
     // Additional handling for blocked content
-    if (reason === "blocked") {
+    if (reason === 'blocked') {
       this.increaseBackoff(editorId);
     }
   }
@@ -471,8 +471,8 @@ export class GhostTextRegenerationController {
    * @returns True if regeneration should proceed
    */
   shouldRegenerate(
-    editorId: string = "default",
-    lastDismissalReason: GhostTextDismissalReason | string,
+    editorId: string = 'default',
+    lastDismissalReason: GhostTextDismissalReason | string
   ): boolean {
     const state = this.getOrCreateEditorState(editorId);
     const now = Date.now();
@@ -502,35 +502,33 @@ export class GhostTextRegenerationController {
     }
 
     // If the user just accepted, always allow
-    if (lastDismissalReason === "accepted") {
+    if (lastDismissalReason === 'accepted') {
       return true;
     }
 
     // If actively typing, allow regeneration (this is the normal flow)
-    if (lastDismissalReason === "typing") {
+    if (lastDismissalReason === 'typing') {
       return true;
     }
 
     // For escape dismissals, be more conservative
-    if (lastDismissalReason === "escape") {
+    if (lastDismissalReason === 'escape') {
       // Only allow if we haven't had many consecutive dismissals
-      return (
-        state.consecutiveDismissals < this.config.consecutiveDismissalLimit - 1
-      );
+      return state.consecutiveDismissals < this.config.consecutiveDismissalLimit - 1;
     }
 
     // For navigation, allow if they come back
-    if (lastDismissalReason === "navigation") {
+    if (lastDismissalReason === 'navigation') {
       return true;
     }
 
     // For errors and timeouts, allow retry
-    if (lastDismissalReason === "error" || lastDismissalReason === "timeout") {
+    if (lastDismissalReason === 'error' || lastDismissalReason === 'timeout') {
       return true;
     }
 
     // For blocked content, be very conservative
-    if (lastDismissalReason === "blocked") {
+    if (lastDismissalReason === 'blocked') {
       return state.consecutiveDismissals === 0;
     }
 
@@ -543,7 +541,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns Time in milliseconds, 0 if immediate request is allowed
    */
-  getTimeUntilNextRequest(editorId: string = "default"): number {
+  getTimeUntilNextRequest(editorId: string = 'default'): number {
     const check = this.canRequestNow(editorId);
     return check.waitMs ?? 0;
   }
@@ -554,7 +552,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns Current backoff in milliseconds
    */
-  getBackoffMs(editorId: string = "default"): number {
+  getBackoffMs(editorId: string = 'default'): number {
     const state = this.editorStates.get(editorId);
     return state?.currentBackoffMs ?? 0;
   }
@@ -565,7 +563,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns Number of consecutive dismissals
    */
-  getConsecutiveDismissals(editorId: string = "default"): number {
+  getConsecutiveDismissals(editorId: string = 'default'): number {
     const state = this.editorStates.get(editorId);
     return state?.consecutiveDismissals ?? 0;
   }
@@ -576,7 +574,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns The last dismissal event, or undefined
    */
-  getLastDismissal(editorId: string = "default"): DismissalEvent | undefined {
+  getLastDismissal(editorId: string = 'default'): DismissalEvent | undefined {
     const state = this.editorStates.get(editorId);
     if (!state || state.dismissalHistory.length === 0) {
       return undefined;
@@ -590,7 +588,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns True if blocked
    */
-  isCurrentlyBlocked(editorId: string = "default"): boolean {
+  isCurrentlyBlocked(editorId: string = 'default'): boolean {
     const state = this.editorStates.get(editorId);
     if (!state) {
       return false;
@@ -608,7 +606,7 @@ export class GhostTextRegenerationController {
    *
    * @param editorId - The editor/thread identifier
    */
-  unblock(editorId: string = "default"): void {
+  unblock(editorId: string = 'default'): void {
     this.unblockEditor(editorId);
   }
 
@@ -617,12 +615,12 @@ export class GhostTextRegenerationController {
    *
    * @param editorId - The editor/thread identifier
    */
-  resetBackoff(editorId: string = "default"): void {
+  resetBackoff(editorId: string = 'default'): void {
     const state = this.editorStates.get(editorId);
     if (state) {
       state.currentBackoffMs = 0;
       state.isBlocked = false;
-      this.emitTelemetry("backoff_reset", editorId, {
+      this.emitTelemetry('backoff_reset', editorId, {
         previousBackoff: state.currentBackoffMs,
       });
     }
@@ -634,7 +632,7 @@ export class GhostTextRegenerationController {
    * @param editorId - The editor/thread identifier
    * @returns State snapshot, or undefined if no state exists
    */
-  getEditorState(editorId: string = "default"): EditorState | undefined {
+  getEditorState(editorId: string = 'default'): EditorState | undefined {
     const state = this.editorStates.get(editorId);
     if (!state) {
       return undefined;
@@ -661,7 +659,7 @@ export class GhostTextRegenerationController {
    *
    * @param editorId - The editor/thread identifier
    */
-  resetEditor(editorId: string = "default"): void {
+  resetEditor(editorId: string = 'default'): void {
     this.editorStates.delete(editorId);
   }
 
@@ -720,10 +718,10 @@ export class GhostTextRegenerationController {
     state.currentBackoffMs = Math.min(
       this.config.baseBackoffMs *
         Math.pow(this.config.blockBackoffMultiplier, state.blockCount),
-      this.config.maxBlockBackoffMs,
+      this.config.maxBlockBackoffMs
     );
 
-    this.emitTelemetry("backoff_increased", editorId, {
+    this.emitTelemetry('backoff_increased', editorId, {
       backoffMs: state.currentBackoffMs,
       blockCount: state.blockCount,
       consecutiveDismissals: state.consecutiveDismissals,
@@ -752,14 +750,14 @@ export class GhostTextRegenerationController {
     state.currentBackoffMs = Math.min(
       Math.max(state.currentBackoffMs, this.config.baseBackoffMs) *
         this.config.blockBackoffMultiplier,
-      this.config.maxBlockBackoffMs,
+      this.config.maxBlockBackoffMs
     );
 
     if (state.currentBackoffMs !== previousBackoff) {
-      this.emitTelemetry("backoff_increased", editorId, {
+      this.emitTelemetry('backoff_increased', editorId, {
         previousBackoff,
         newBackoff: state.currentBackoffMs,
-        reason: "blocked_content",
+        reason: 'blocked_content',
       });
     }
   }
@@ -797,9 +795,7 @@ export class GhostTextRegenerationController {
    */
   private pruneRequestTimestamps(state: EditorState, now: number): void {
     const cutoff = now - this.config.rateLimitWindowMs;
-    state.requestTimestamps = state.requestTimestamps.filter(
-      (ts) => ts > cutoff,
-    );
+    state.requestTimestamps = state.requestTimestamps.filter((ts) => ts > cutoff);
   }
 
   /**
@@ -808,13 +804,13 @@ export class GhostTextRegenerationController {
   private pruneDismissalHistory(state: EditorState, now: number): void {
     const cutoff = now - this.config.dismissalExpiryMs;
     state.dismissalHistory = state.dismissalHistory.filter(
-      (event) => event.timestamp > cutoff,
+      (event) => event.timestamp > cutoff
     );
 
     // Also limit to window size
     if (state.dismissalHistory.length > this.config.dismissalWindowSize) {
       state.dismissalHistory = state.dismissalHistory.slice(
-        -this.config.dismissalWindowSize,
+        -this.config.dismissalWindowSize
       );
     }
   }
@@ -825,7 +821,7 @@ export class GhostTextRegenerationController {
   private emitTelemetry(
     type: TelemetryEventType,
     editorId: string,
-    context: Record<string, unknown>,
+    context: Record<string, unknown>
   ): void {
     if (this.telemetryCallback) {
       this.telemetryCallback({
@@ -854,14 +850,10 @@ export class GhostTextRegenerationController {
         const lastActivity = Math.max(
           state.lastRequestTime,
           state.dismissalHistory.length > 0
-            ? state.dismissalHistory[state.dismissalHistory.length - 1]
-                .timestamp
-            : 0,
+            ? state.dismissalHistory[state.dismissalHistory.length - 1].timestamp
+            : 0
         );
-        if (
-          now - lastActivity > this.config.dismissalExpiryMs &&
-          !state.isBlocked
-        ) {
+        if (now - lastActivity > this.config.dismissalExpiryMs && !state.isBlocked) {
           this.editorStates.delete(editorId);
         }
       }
@@ -876,8 +868,7 @@ export class GhostTextRegenerationController {
 /**
  * Default singleton instance of the GhostTextRegenerationController.
  */
-export const ghostTextRegenerationController =
-  new GhostTextRegenerationController();
+export const ghostTextRegenerationController = new GhostTextRegenerationController();
 
 /**
  * Create a new GhostTextRegenerationController instance with custom configuration.
@@ -886,7 +877,7 @@ export const ghostTextRegenerationController =
  * @returns A new GhostTextRegenerationController instance
  */
 export function createGhostTextRegenerationController(
-  config?: Partial<GhostTextRegenerationConfig>,
+  config?: Partial<GhostTextRegenerationConfig>
 ): GhostTextRegenerationController {
   return new GhostTextRegenerationController(config);
 }
@@ -902,7 +893,7 @@ export function createGhostTextRegenerationController(
  * @returns True if the dismissal was a user rejection
  */
 export function isUserRejection(reason: GhostTextDismissalReason): boolean {
-  return reason === "escape" || reason === "typing";
+  return reason === 'escape' || reason === 'typing';
 }
 
 /**
@@ -911,10 +902,8 @@ export function isUserRejection(reason: GhostTextDismissalReason): boolean {
  * @param reason - The dismissal reason to check
  * @returns True if the dismissal was successful (acceptance)
  */
-export function isSuccessfulCompletion(
-  reason: GhostTextDismissalReason,
-): boolean {
-  return reason === "accepted";
+export function isSuccessfulCompletion(reason: GhostTextDismissalReason): boolean {
+  return reason === 'accepted';
 }
 
 /**
@@ -924,7 +913,7 @@ export function isSuccessfulCompletion(
  * @returns True if the dismissal was due to an error
  */
 export function isErrorDismissal(reason: GhostTextDismissalReason): boolean {
-  return reason === "error" || reason === "timeout" || reason === "blocked";
+  return reason === 'error' || reason === 'timeout' || reason === 'blocked';
 }
 
 /**
@@ -938,7 +927,7 @@ export function calculateAcceptanceRate(history: DismissalEvent[]): number {
     return 0;
   }
 
-  const acceptances = history.filter((e) => e.reason === "accepted").length;
+  const acceptances = history.filter((e) => e.reason === 'accepted').length;
   return acceptances / history.length;
 }
 
@@ -949,7 +938,7 @@ export function calculateAcceptanceRate(history: DismissalEvent[]): number {
  * @returns Record of reason counts
  */
 export function summarizeDismissals(
-  history: DismissalEvent[],
+  history: DismissalEvent[]
 ): Record<GhostTextDismissalReason, number> {
   const summary: Record<GhostTextDismissalReason, number> = {
     typing: 0,

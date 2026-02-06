@@ -1,12 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
-import { Resend } from "resend";
-import { z } from "zod";
-import { tosUpdateBroadcastEmail } from "@/lib/emails/templates";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { Resend } from 'resend';
+import { z } from 'zod';
+import { tosUpdateBroadcastEmail } from '@/lib/emails/templates';
+import { prisma } from '@/lib/db/prisma';
 
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // Token for CI/CD authentication
 const BROADCAST_API_TOKEN = process.env.BROADCAST_API_TOKEN;
@@ -23,12 +21,12 @@ const requestSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     // Authenticate via Bearer token (for CI/CD)
-    const authHeader = request.headers.get("Authorization");
-    const token = authHeader?.replace("Bearer ", "");
+    const authHeader = request.headers.get('Authorization');
+    const token = authHeader?.replace('Bearer ', '');
 
     if (!token || token !== BROADCAST_API_TOKEN) {
-      console.error("[ToS Broadcast] Invalid or missing token");
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      console.error('[ToS Broadcast] Invalid or missing token');
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Validate request body
@@ -37,8 +35,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error.errors[0]?.message || "Invalid input" },
-        { status: 400 },
+        { error: result.error.errors[0]?.message || 'Invalid input' },
+        { status: 400 }
       );
     }
 
@@ -46,13 +44,13 @@ export async function POST(request: NextRequest) {
 
     if (!resend) {
       return NextResponse.json(
-        { error: "Email service not configured (RESEND_API_KEY missing)" },
-        { status: 500 },
+        { error: 'Email service not configured (RESEND_API_KEY missing)' },
+        { status: 500 }
       );
     }
 
     // Log the broadcast event
-    console.log("[ToS Broadcast] Triggering broadcast:", {
+    console.log('[ToS Broadcast] Triggering broadcast:', {
       effectiveDate,
       termsChanged,
       privacyChanged,
@@ -68,57 +66,51 @@ export async function POST(request: NextRequest) {
         // Create the broadcast first
         const broadcast = await resend.broadcasts.create({
           audienceId: RESEND_AUDIENCE_ID,
-          from: "AppMeee <updates@mail.appmeee.com>",
-          subject:
-            "Important: Our Terms of Service and Privacy Policy Have Been Updated",
+          from: 'AppMeee <updates@mail.appmeee.com>',
+          subject: 'Important: Our Terms of Service and Privacy Policy Have Been Updated',
           html: tosUpdateBroadcastEmail(effectiveDate),
         });
 
         if (!broadcast.data?.id) {
-          throw new Error("Failed to create broadcast");
+          throw new Error('Failed to create broadcast');
         }
 
-        console.log("[ToS Broadcast] Broadcast created:", broadcast.data.id);
+        console.log('[ToS Broadcast] Broadcast created:', broadcast.data.id);
 
         // Send the broadcast immediately
         await resend.broadcasts.send(broadcast.data.id);
 
-        console.log("[ToS Broadcast] Broadcast sent successfully");
+        console.log('[ToS Broadcast] Broadcast sent successfully');
 
         // Log to database for audit
         await prisma.auditLog.create({
           data: {
-            action: "TOS_BROADCAST_SENT",
-            level: "INFO",
+            action: 'TOS_BROADCAST_SENT',
+            level: 'INFO',
             message: `ToS/Privacy broadcast sent via Resend Broadcast API`,
             metadata: {
               effectiveDate,
               termsChanged,
               privacyChanged,
               broadcastId: broadcast.data.id,
-              method: "resend_broadcast",
+              method: 'resend_broadcast',
             },
           },
         });
 
         return NextResponse.json({
           success: true,
-          message: "Broadcast sent successfully",
+          message: 'Broadcast sent successfully',
           broadcastId: broadcast.data.id,
         });
       } catch (broadcastError) {
-        console.error(
-          "[ToS Broadcast] Resend Broadcast failed:",
-          broadcastError,
-        );
+        console.error('[ToS Broadcast] Resend Broadcast failed:', broadcastError);
         // Fall through to Option 2 if broadcast fails
       }
     }
 
     // Option 2: Fallback - Send individual emails to all verified users
-    console.log(
-      "[ToS Broadcast] Using individual emails (no RESEND_AUDIENCE_ID or broadcast failed)",
-    );
+    console.log('[ToS Broadcast] Using individual emails (no RESEND_AUDIENCE_ID or broadcast failed)');
 
     const users = await prisma.user.findMany({
       where: {
@@ -148,21 +140,17 @@ export async function POST(request: NextRequest) {
 
           try {
             await resend.emails.send({
-              from: "AppMeee <updates@mail.appmeee.com>",
+              from: 'AppMeee <updates@mail.appmeee.com>',
               to: user.email,
-              subject:
-                "Important: Our Terms of Service and Privacy Policy Have Been Updated",
+              subject: 'Important: Our Terms of Service and Privacy Policy Have Been Updated',
               html: tosUpdateBroadcastEmail(effectiveDate),
             });
             successCount++;
           } catch (err) {
-            console.error(
-              `[ToS Broadcast] Failed to send to ${user.email}:`,
-              err,
-            );
+            console.error(`[ToS Broadcast] Failed to send to ${user.email}:`, err);
             failCount++;
           }
-        }),
+        })
       );
 
       // Small delay between batches to respect rate limits
@@ -174,14 +162,14 @@ export async function POST(request: NextRequest) {
     // Log to database for audit
     await prisma.auditLog.create({
       data: {
-        action: "TOS_BROADCAST_SENT",
-        level: "INFO",
+        action: 'TOS_BROADCAST_SENT',
+        level: 'INFO',
         message: `ToS/Privacy broadcast sent to ${successCount}/${users.length} users via individual emails`,
         metadata: {
           effectiveDate,
           termsChanged,
           privacyChanged,
-          method: "individual_emails",
+          method: 'individual_emails',
           totalUsers: users.length,
           successCount,
           failCount,
@@ -191,7 +179,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Broadcast completed",
+      message: 'Broadcast completed',
       stats: {
         total: users.length,
         sent: successCount,
@@ -199,10 +187,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[ToS Broadcast] Error:", error);
+    console.error('[ToS Broadcast] Error:', error);
     return NextResponse.json(
-      { error: "Failed to send broadcast" },
-      { status: 500 },
+      { error: 'Failed to send broadcast' },
+      { status: 500 }
     );
   }
 }

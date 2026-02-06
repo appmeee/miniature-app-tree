@@ -14,26 +14,26 @@
  */
 
 // Shared types
-export type { IconProps, IconComponent } from "./types";
+export type { IconProps, IconComponent } from './types'
 
 // Cute icon system (organized by category)
-export * from "./cute-icons-core";
-export * from "./cute-icons-status";
-export * from "./cute-icons-content";
+export * from './cute-icons-core'
+export * from './cute-icons-status'
+export * from './cute-icons-content'
 
 // Channel/Platform icons
-export * from "./channel-icons";
+export * from './channel-icons'
 
 // App branding
-export * from "./app-logo";
+export * from './app-logo'
 
 // Custom styled icons
-export * from "./custom-icons";
-export * from "./sad-wave-icon";
+export * from './custom-icons'
+export * from './sad-wave-icon'
 
 // Landing page specific
-export * from "./landing-icons";
-export * from "./feature-icons";
+export * from './landing-icons'
+export * from './feature-icons'
 
 // Pricing icons - export only unique animated icons (avoid conflicts with cute-icons)
 export {
@@ -49,4 +49,4 @@ export {
   // Note: CuteShieldIcon, CuteClockIcon, CuteMessageIcon, CuteEyeIcon, CuteUsersIcon
   // are intentionally NOT exported here to avoid conflicts with cute-icons-*.tsx
   // Import directly from pricing-icons.tsx if you need the animated versions
-} from "./pricing-icons";
+} from './pricing-icons'

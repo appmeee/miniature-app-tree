@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 
 const createTeamSnippetSchema = z.object({
   name: z.string().min(1).max(100),
@@ -10,7 +10,7 @@ const createTeamSnippetSchema = z.object({
   shortcut: z
     .string()
     .max(20)
-    .regex(/^[a-z0-9_-]+$/i, "Shortcut must be alphanumeric with _ or -")
+    .regex(/^[a-z0-9_-]+$/i, 'Shortcut must be alphanumeric with _ or -')
     .optional()
     .nullable(),
   category: z.string().max(50).optional().nullable(),
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -49,8 +49,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       if (existing) {
         return NextResponse.json(
           { error: `Team shortcut "${shortcut}" is already in use` },
-          { status: 409 },
+          { status: 409 }
         );
       }
     }
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log("[TeamSnippets] Created:", {
+    console.log('[TeamSnippets] Created:', {
       id: snippet.id,
       name: snippet.name,
       createdBy: session.user.id,
@@ -111,10 +111,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[TeamSnippets] Create error:", error);
+    console.error('[TeamSnippets] Create error:', error);
     return NextResponse.json(
-      { error: "Failed to create team snippet" },
-      { status: 500 },
+      { error: 'Failed to create team snippet' },
+      { status: 500 }
     );
   }
 }
@@ -135,14 +135,14 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const teamId = searchParams.get("teamId");
-    const category = searchParams.get("category");
-    const search = searchParams.get("search");
-    const sortBy = searchParams.get("sortBy") || "usage";
+    const teamId = searchParams.get('teamId');
+    const category = searchParams.get('category');
+    const search = searchParams.get('search');
+    const sortBy = searchParams.get('sortBy') || 'usage';
 
     // Build where clause
     // SECURITY: Team snippets require membership validation
@@ -165,8 +165,8 @@ export async function GET(request: NextRequest) {
 
       if (!userHasTeamAccess) {
         return NextResponse.json(
-          { error: "You do not have access to this team's snippets" },
-          { status: 403 },
+          { error: 'You do not have access to this team\'s snippets' },
+          { status: 403 }
         );
       }
       where.teamId = teamId;
@@ -184,25 +184,25 @@ export async function GET(request: NextRequest) {
 
     if (search) {
       where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { content: { contains: search, mode: "insensitive" } },
-        { shortcut: { contains: search, mode: "insensitive" } },
+        { name: { contains: search, mode: 'insensitive' } },
+        { content: { contains: search, mode: 'insensitive' } },
+        { shortcut: { contains: search, mode: 'insensitive' } },
       ];
     }
 
     // Sort order
-    type OrderBy = { usageCount?: "desc"; updatedAt?: "desc"; name?: "asc" };
+    type OrderBy = { usageCount?: 'desc'; updatedAt?: 'desc'; name?: 'asc' };
     let orderBy: OrderBy[];
     switch (sortBy) {
-      case "recent":
-        orderBy = [{ updatedAt: "desc" }];
+      case 'recent':
+        orderBy = [{ updatedAt: 'desc' }];
         break;
-      case "name":
-        orderBy = [{ name: "asc" }];
+      case 'name':
+        orderBy = [{ name: 'asc' }];
         break;
-      case "usage":
+      case 'usage':
       default:
-        orderBy = [{ usageCount: "desc" }, { updatedAt: "desc" }];
+        orderBy = [{ usageCount: 'desc' }, { updatedAt: 'desc' }];
     }
 
     const snippets = await prisma.snippet.findMany({
@@ -236,7 +236,7 @@ export async function GET(request: NextRequest) {
 
     // Get category counts
     const categories = await prisma.snippet.groupBy({
-      by: ["category"],
+      by: ['category'],
       where: { isTeam: true, category: { not: null } },
       _count: true,
     });
@@ -260,10 +260,10 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[TeamSnippets] List error:", error);
+    console.error('[TeamSnippets] List error:', error);
     return NextResponse.json(
-      { error: "Failed to list team snippets" },
-      { status: 500 },
+      { error: 'Failed to list team snippets' },
+      { status: 500 }
     );
   }
 }

@@ -1,18 +1,12 @@
-import { CRYPTO_STORE_NAME } from "../constants";
+import { CRYPTO_STORE_NAME } from '../constants';
 
 /**
  * Clear IndexedDB stores for Matrix
  * @param excludeDeviceId - Don't delete stores for this device
  * @param forceAll - If true, also delete SDK crypto stores (for key conflict recovery)
  */
-export async function clearStores(
-  excludeDeviceId?: string,
-  forceAll = false,
-): Promise<void> {
-  console.log("[Matrix] Cleaning up IndexedDB stores...", {
-    excludeDeviceId,
-    forceAll,
-  });
+export async function clearStores(excludeDeviceId?: string, forceAll = false): Promise<void> {
+  console.log('[Matrix] Cleaning up IndexedDB stores...', { excludeDeviceId, forceAll });
 
   try {
     const databases = await window.indexedDB.databases();
@@ -22,11 +16,7 @@ export async function clearStores(
       if (!db.name) continue;
 
       // Only process Matrix-related databases
-      if (
-        !db.name.includes("appmeee-matrix") &&
-        !db.name.includes("matrix-js-sdk")
-      )
-        continue;
+      if (!db.name.includes('appmeee-matrix') && !db.name.includes('matrix-js-sdk')) continue;
 
       // Skip the current device's stores if specified
       if (excludeDeviceId && db.name.includes(excludeDeviceId)) {
@@ -35,11 +25,7 @@ export async function clearStores(
       }
 
       // If forceAll is true, delete everything including SDK crypto stores
-      if (
-        !forceAll &&
-        (db.name === "matrix-js-sdk::matrix-sdk-crypto" ||
-          db.name === "matrix-js-sdk::matrix-sdk-crypto-meta")
-      ) {
+      if (!forceAll && (db.name === 'matrix-js-sdk::matrix-sdk-crypto' || db.name === 'matrix-js-sdk::matrix-sdk-crypto-meta')) {
         console.log(`[Matrix] Keeping SDK crypto store: ${db.name}`);
         continue;
       }
@@ -47,49 +33,41 @@ export async function clearStores(
       console.log(`[Matrix] Deleting store: ${db.name}`);
 
       const dbName = db.name;
-      deletePromises.push(
-        new Promise<void>((resolve) => {
-          const request = window.indexedDB.deleteDatabase(dbName);
-          request.onsuccess = () => {
-            console.log(`[Matrix] Successfully deleted: ${dbName}`);
-            resolve();
-          };
-          request.onerror = () => {
-            console.warn(`[Matrix] Failed to delete: ${dbName}`, request.error);
-            resolve(); // Resolve anyway to continue with other deletions
-          };
-          request.onblocked = () => {
-            console.warn(
-              `[Matrix] Delete blocked for: ${dbName} - database in use`,
-            );
-            resolve();
-          };
-        }),
-      );
+      deletePromises.push(new Promise<void>((resolve) => {
+        const request = window.indexedDB.deleteDatabase(dbName);
+        request.onsuccess = () => {
+          console.log(`[Matrix] Successfully deleted: ${dbName}`);
+          resolve();
+        };
+        request.onerror = () => {
+          console.warn(`[Matrix] Failed to delete: ${dbName}`, request.error);
+          resolve(); // Resolve anyway to continue with other deletions
+        };
+        request.onblocked = () => {
+          console.warn(`[Matrix] Delete blocked for: ${dbName} - database in use`);
+          resolve();
+        };
+      }));
     }
 
     if (deletePromises.length > 0) {
-      console.log(
-        `[Matrix] Waiting for ${deletePromises.length} database deletions...`,
-      );
+      console.log(`[Matrix] Waiting for ${deletePromises.length} database deletions...`);
       await Promise.all(deletePromises);
-      console.log("[Matrix] All database deletions completed");
+      console.log('[Matrix] All database deletions completed');
     }
   } catch (err) {
-    console.warn("[Matrix] Failed to enumerate databases:", err);
+    console.warn('[Matrix] Failed to enumerate databases:', err);
   }
 }
 
 /**
  * Check if crypto store exists for a specific device
  */
-export async function checkCryptoStoreExists(
-  deviceId: string,
-): Promise<boolean> {
+export async function checkCryptoStoreExists(deviceId: string): Promise<boolean> {
   try {
     const databases = await window.indexedDB.databases();
     const cryptoStoreName = `${CRYPTO_STORE_NAME}-${deviceId}`;
-    return databases.some((db) => db.name === cryptoStoreName);
+    return databases.some(db => db.name === cryptoStoreName);
   } catch {
     return false;
   }
@@ -110,25 +88,25 @@ async function getDeviceEncryptionKey(): Promise<CryptoKey> {
 
   // Import the salt as key material
   const keyMaterial = await crypto.subtle.importKey(
-    "raw",
+    'raw',
     salt,
-    "PBKDF2",
+    'PBKDF2',
     false,
-    ["deriveBits", "deriveKey"],
+    ['deriveBits', 'deriveKey']
   );
 
   // Derive AES-GCM key
   return crypto.subtle.deriveKey(
     {
-      name: "PBKDF2",
-      salt: encoder.encode("appmeee-recovery-key-encryption"),
+      name: 'PBKDF2',
+      salt: encoder.encode('appmeee-recovery-key-encryption'),
       iterations: 100000,
-      hash: "SHA-256",
+      hash: 'SHA-256',
     },
     keyMaterial,
-    { name: "AES-GCM", length: 256 },
+    { name: 'AES-GCM', length: 256 },
     false,
-    ["encrypt", "decrypt"],
+    ['encrypt', 'decrypt']
   );
 }
 
@@ -142,9 +120,9 @@ async function encryptRecoveryKey(recoveryKey: string): Promise<string> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
     const encrypted = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
+      { name: 'AES-GCM', iv },
       key,
-      encoder.encode(recoveryKey),
+      encoder.encode(recoveryKey)
     );
 
     // Combine IV + ciphertext
@@ -152,9 +130,9 @@ async function encryptRecoveryKey(recoveryKey: string): Promise<string> {
     combined.set(iv, 0);
     combined.set(new Uint8Array(encrypted), iv.length);
 
-    return "encrypted:" + btoa(String.fromCharCode(...combined));
+    return 'encrypted:' + btoa(String.fromCharCode(...combined));
   } catch (err) {
-    console.error("[Matrix Crypto] Failed to encrypt recovery key:", err);
+    console.error('[Matrix Crypto] Failed to encrypt recovery key:', err);
     throw err;
   }
 }
@@ -164,31 +142,27 @@ async function encryptRecoveryKey(recoveryKey: string): Promise<string> {
  */
 async function decryptRecoveryKey(encryptedData: string): Promise<string> {
   try {
-    if (!encryptedData.startsWith("encrypted:")) {
+    if (!encryptedData.startsWith('encrypted:')) {
       // Legacy unencrypted data - return as-is but log warning
-      console.warn(
-        "[Matrix Crypto] Found unencrypted recovery key - will re-encrypt on next save",
-      );
+      console.warn('[Matrix Crypto] Found unencrypted recovery key - will re-encrypt on next save');
       return encryptedData;
     }
 
     const key = await getDeviceEncryptionKey();
-    const data = Uint8Array.from(atob(encryptedData.slice(10)), (c) =>
-      c.charCodeAt(0),
-    );
+    const data = Uint8Array.from(atob(encryptedData.slice(10)), c => c.charCodeAt(0));
 
     const iv = data.slice(0, 12);
     const ciphertext = data.slice(12);
 
     const decrypted = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv },
+      { name: 'AES-GCM', iv },
       key,
-      ciphertext,
+      ciphertext
     );
 
     return new TextDecoder().decode(decrypted);
   } catch (err) {
-    console.error("[Matrix Crypto] Failed to decrypt recovery key:", err);
+    console.error('[Matrix Crypto] Failed to decrypt recovery key:', err);
     throw err;
   }
 }
@@ -199,9 +173,7 @@ async function decryptRecoveryKey(encryptedData: string): Promise<string> {
  * SECURITY: Recovery keys are encrypted with a device-specific key
  * using AES-256-GCM before being stored in localStorage.
  */
-export async function getCachedRecoveryKey(
-  userId: string,
-): Promise<string | null> {
+export async function getCachedRecoveryKey(userId: string): Promise<string | null> {
   try {
     const storageKey = `appmeee_recovery_key_${userId}`;
     const stored = localStorage.getItem(storageKey);
@@ -211,10 +183,10 @@ export async function getCachedRecoveryKey(
     const decrypted = await decryptRecoveryKey(stored);
 
     // Re-encrypt if was stored unencrypted (migration)
-    if (!stored.startsWith("encrypted:")) {
+    if (!stored.startsWith('encrypted:')) {
       const encrypted = await encryptRecoveryKey(decrypted);
       localStorage.setItem(storageKey, encrypted);
-      console.log("[Matrix Crypto] Migrated recovery key to encrypted format");
+      console.log('[Matrix Crypto] Migrated recovery key to encrypted format');
     }
 
     return decrypted;
@@ -229,17 +201,14 @@ export async function getCachedRecoveryKey(
  * SECURITY: Key is encrypted with device-specific AES-256-GCM
  * before storage. Cannot be decrypted on another device.
  */
-export async function cacheRecoveryKey(
-  userId: string,
-  recoveryKey: string,
-): Promise<void> {
+export async function cacheRecoveryKey(userId: string, recoveryKey: string): Promise<void> {
   try {
     const storageKey = `appmeee_recovery_key_${userId}`;
     const encrypted = await encryptRecoveryKey(recoveryKey);
     localStorage.setItem(storageKey, encrypted);
-    console.log("[Matrix Crypto] Recovery key cached (encrypted)");
+    console.log('[Matrix Crypto] Recovery key cached (encrypted)');
   } catch (err) {
-    console.warn("[Matrix Crypto] Failed to cache recovery key:", err);
+    console.warn('[Matrix Crypto] Failed to cache recovery key:', err);
   }
 }
 
@@ -263,12 +232,12 @@ export function clearAllRecoveryKeys(): void {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith("appmeee_recovery_key_")) {
+      if (key?.startsWith('appmeee_recovery_key_')) {
         keysToRemove.push(key);
       }
     }
-    keysToRemove.forEach((key) => localStorage.removeItem(key));
-    console.log("[Matrix Crypto] Cleared all recovery keys from storage");
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    console.log('[Matrix Crypto] Cleared all recovery keys from storage');
   } catch {
     // Ignore
   }
@@ -278,16 +247,16 @@ export function clearAllRecoveryKeys(): void {
  * Get read receipt privacy setting from localStorage
  */
 export function getReadReceiptPrivacy(): boolean {
-  if (typeof window === "undefined") return false;
-  const stored = localStorage.getItem("matrix-read-receipt-privacy");
-  return stored === "true";
+  if (typeof window === 'undefined') return false;
+  const stored = localStorage.getItem('matrix-read-receipt-privacy');
+  return stored === 'true';
 }
 
 /**
  * Set read receipt privacy setting in localStorage
  */
 export function setReadReceiptPrivacy(isPrivate: boolean): void {
-  if (typeof window !== "undefined") {
-    localStorage.setItem("matrix-read-receipt-privacy", String(isPrivate));
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('matrix-read-receipt-privacy', String(isPrivate));
   }
 }

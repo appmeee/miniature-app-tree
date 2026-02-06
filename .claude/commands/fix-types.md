@@ -16,35 +16,32 @@ pnpm -F appmeee-desktop type-check
 ## Common Fixes
 
 ### Missing types
-
 ```typescript
 // Bad
-const data = response.json();
+const data = response.json()
 
 // Good
 interface ResponseData {
-  id: string;
-  name: string;
+  id: string
+  name: string
 }
-const data: ResponseData = await response.json();
+const data: ResponseData = await response.json()
 ```
 
 ### Nullable access
-
 ```typescript
 // Bad
-user.name.toUpperCase();
+user.name.toUpperCase()
 
 // Good
-user?.name?.toUpperCase() ?? "";
+user?.name?.toUpperCase() ?? ''
 // OR
 if (user?.name) {
-  user.name.toUpperCase();
+  user.name.toUpperCase()
 }
 ```
 
 ### Event handlers
-
 ```typescript
 // Bad
 onClick={(e) => handleClick(e)}
@@ -54,16 +51,15 @@ onClick={(e: React.MouseEvent<HTMLButtonElement>) => handleClick(e)}
 ```
 
 ### Async functions
-
 ```typescript
 // Bad
 async function getData() {
-  return fetch("/api/data");
+  return fetch('/api/data')
 }
 
 // Good
 async function getData(): Promise<Response> {
-  return fetch("/api/data");
+  return fetch('/api/data')
 }
 ```
 

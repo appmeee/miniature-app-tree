@@ -5,13 +5,10 @@
  * DELETE - Remove a reviewer
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import {
-  shareDraftWithReviewers,
-  removeReviewer,
-} from "@/lib/email/shared-drafts";
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { shareDraftWithReviewers, removeReviewer } from '@/lib/email/shared-drafts';
 
 // Schema for sharing a draft
 const shareSchema = z.object({
@@ -34,7 +31,7 @@ interface RouteContext {
 export async function POST(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -45,21 +42,17 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.format() },
+        { status: 400 }
       );
     }
 
-    const draft = await shareDraftWithReviewers(
-      session.user.id,
-      id,
-      result.data.reviewerIds,
-    );
+    const draft = await shareDraftWithReviewers(session.user.id, id, result.data.reviewerIds);
 
     if (!draft) {
       return NextResponse.json(
-        { error: "Draft not found or not authorized" },
-        { status: 404 },
+        { error: 'Draft not found or not authorized' },
+        { status: 404 }
       );
     }
 
@@ -69,10 +62,10 @@ export async function POST(request: Request, context: RouteContext) {
       reviewers: draft.reviewers,
     });
   } catch (error) {
-    console.error("Failed to share draft:", error);
+    console.error('Failed to share draft:', error);
     return NextResponse.json(
-      { error: "Failed to share draft" },
-      { status: 500 },
+      { error: 'Failed to share draft' },
+      { status: 500 }
     );
   }
 }
@@ -84,7 +77,7 @@ export async function POST(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -95,34 +88,30 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.format() },
+        { status: 400 }
       );
     }
 
-    const draft = await removeReviewer(
-      session.user.id,
-      id,
-      result.data.reviewerId,
-    );
+    const draft = await removeReviewer(session.user.id, id, result.data.reviewerId);
 
     if (!draft) {
       return NextResponse.json(
-        { error: "Draft not found or not authorized" },
-        { status: 404 },
+        { error: 'Draft not found or not authorized' },
+        { status: 404 }
       );
     }
 
     return NextResponse.json({
       draft,
-      message: "Reviewer removed",
+      message: 'Reviewer removed',
       reviewers: draft.reviewers,
     });
   } catch (error) {
-    console.error("Failed to remove reviewer:", error);
+    console.error('Failed to remove reviewer:', error);
     return NextResponse.json(
-      { error: "Failed to remove reviewer" },
-      { status: 500 },
+      { error: 'Failed to remove reviewer' },
+      { status: 500 }
     );
   }
 }

@@ -1,4 +1,4 @@
-import { IMessageService, Message } from "./imessage-service";
+import { IMessageService, Message } from './imessage-service';
 
 interface MessageSyncOptions {
   messageService: IMessageService;
@@ -23,21 +23,19 @@ export function startMessageSync(options: MessageSyncOptions) {
     const isConnected = messageService.isConnected();
     const status = messageService.getBridgeStatus();
 
-    console.log(
-      `Bridge status: ${status.state}, Messages processed: ${status.messagesProcessed}`,
-    );
+    console.log(`Bridge status: ${status.state}, Messages processed: ${status.messagesProcessed}`);
 
     if (onConnectionChange) {
       onConnectionChange(isConnected);
     }
   }, 5000);
 
-  console.log("Message sync started with iMessage bridge");
+  console.log('Message sync started with iMessage bridge');
 
   // Return cleanup function
   return () => {
     messageService.removeMessageHandler(messageHandler);
     clearInterval(statusInterval);
-    console.log("Message sync stopped");
+    console.log('Message sync stopped');
   };
 }

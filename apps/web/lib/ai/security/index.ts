@@ -10,15 +10,15 @@
  * - OWASP LLM Prompt Injection Prevention Cheat Sheet
  */
 
-export * from "./types";
-export * from "./injection-detector";
-export * from "./output-validator";
-export * from "./prompt-hardening";
-export * from "./input-sanitizer";
+export * from './types';
+export * from './injection-detector';
+export * from './output-validator';
+export * from './prompt-hardening';
+export * from './input-sanitizer';
 
 // Re-export main classes for convenience
-export { InjectionDetector, injectionDetector } from "./injection-detector";
-export { OutputValidator, outputValidator } from "./output-validator";
+export { InjectionDetector, injectionDetector } from './injection-detector';
+export { OutputValidator, outputValidator } from './output-validator';
 
 // Re-export prompt hardening utilities
 export {
@@ -31,16 +31,12 @@ export {
   createSecurePrompt,
   detectPromptLeakageAttempt,
   runDefenseLayers,
-} from "./prompt-hardening";
+} from './prompt-hardening';
 
 // Convenience function for scanning content before AI processing
-import { injectionDetector } from "./injection-detector";
-import { outputValidator } from "./output-validator";
-import type {
-  ContentToScan,
-  ContentScanResult,
-  OutputValidationResult,
-} from "./types";
+import { injectionDetector } from './injection-detector';
+import { outputValidator } from './output-validator';
+import type { ContentToScan, ContentScanResult, OutputValidationResult } from './types';
 
 /**
  * Scan content for prompt injection before sending to AI
@@ -54,7 +50,7 @@ export function scanContent(content: ContentToScan): ContentScanResult {
  */
 export function validateOutput(
   output: string,
-  originalInput?: string,
+  originalInput?: string
 ): OutputValidationResult {
   return outputValidator.validate(output, { originalInput });
 }

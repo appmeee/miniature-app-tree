@@ -20,20 +20,20 @@
  */
 export const CONTENT_DELIMITERS = {
   // Primary delimiters - use these for most cases
-  UNTRUSTED_START: "<<<UNTRUSTED_USER_CONTENT_START_7x9k2m>>>",
-  UNTRUSTED_END: "<<<UNTRUSTED_USER_CONTENT_END_7x9k2m>>>",
+  UNTRUSTED_START: '<<<UNTRUSTED_USER_CONTENT_START_7x9k2m>>>',
+  UNTRUSTED_END: '<<<UNTRUSTED_USER_CONTENT_END_7x9k2m>>>',
 
   // Alternative delimiters if primary might conflict
-  ALT_START: "|||BEGIN_EXTERNAL_DATA_z4p8w1|||",
-  ALT_END: "|||END_EXTERNAL_DATA_z4p8w1|||",
+  ALT_START: '|||BEGIN_EXTERNAL_DATA_z4p8w1|||',
+  ALT_END: '|||END_EXTERNAL_DATA_z4p8w1|||',
 
   // For email-specific content
-  EMAIL_START: "###EMAIL_BODY_START_q3r7y9###",
-  EMAIL_END: "###EMAIL_BODY_END_q3r7y9###",
+  EMAIL_START: '###EMAIL_BODY_START_q3r7y9###',
+  EMAIL_END: '###EMAIL_BODY_END_q3r7y9###',
 
   // For message content
-  MESSAGE_START: "%%%MESSAGE_CONTENT_START_h5j2n8%%%",
-  MESSAGE_END: "%%%MESSAGE_CONTENT_END_h5j2n8%%%",
+  MESSAGE_START: '%%%MESSAGE_CONTENT_START_h5j2n8%%%',
+  MESSAGE_END: '%%%MESSAGE_CONTENT_END_h5j2n8%%%',
 } as const;
 
 /**
@@ -63,26 +63,26 @@ export function containsDelimiters(content: string): {
  */
 export function wrapUntrustedContent(
   content: string,
-  type: "general" | "email" | "message" = "general",
+  type: 'general' | 'email' | 'message' = 'general'
 ): string {
   // First, check for delimiter injection attempt
   const delimiterCheck = containsDelimiters(content);
   if (delimiterCheck.contains) {
-    console.warn("[SECURITY] User content contains delimiter sequences", {
+    console.warn('[SECURITY] User content contains delimiter sequences', {
       found: delimiterCheck.found,
     });
     // Escape any delimiters found in user content
     let escaped = content;
     for (const delimiter of Object.values(CONTENT_DELIMITERS)) {
-      escaped = escaped.split(delimiter).join("[DELIMITER_BLOCKED]");
+      escaped = escaped.split(delimiter).join('[DELIMITER_BLOCKED]');
     }
     content = escaped;
   }
 
   switch (type) {
-    case "email":
+    case 'email':
       return `${CONTENT_DELIMITERS.EMAIL_START}\n${content}\n${CONTENT_DELIMITERS.EMAIL_END}`;
-    case "message":
+    case 'message':
       return `${CONTENT_DELIMITERS.MESSAGE_START}\n${content}\n${CONTENT_DELIMITERS.MESSAGE_END}`;
     default:
       return `${CONTENT_DELIMITERS.UNTRUSTED_START}\n${content}\n${CONTENT_DELIMITERS.UNTRUSTED_END}`;
@@ -94,17 +94,17 @@ export function wrapUntrustedContent(
  */
 export function extractFromDelimiters(
   wrappedContent: string,
-  type: "general" | "email" | "message" = "general",
+  type: 'general' | 'email' | 'message' = 'general'
 ): string | null {
   let startDelim: string;
   let endDelim: string;
 
   switch (type) {
-    case "email":
+    case 'email':
       startDelim = CONTENT_DELIMITERS.EMAIL_START;
       endDelim = CONTENT_DELIMITERS.EMAIL_END;
       break;
-    case "message":
+    case 'message':
       startDelim = CONTENT_DELIMITERS.MESSAGE_START;
       endDelim = CONTENT_DELIMITERS.MESSAGE_END;
       break;
@@ -160,8 +160,8 @@ export function hardenSystemPrompt(
   options: {
     includeAllReminders?: boolean;
     customReminders?: string[];
-    repeatCritical?: boolean; // Repeat critical instructions at end
-  } = {},
+    repeatCritical?: boolean;  // Repeat critical instructions at end
+  } = {}
 ): string {
   const {
     includeAllReminders = true,
@@ -172,45 +172,45 @@ export function hardenSystemPrompt(
   const parts: string[] = [];
 
   // Start with security preamble
-  parts.push("=== SECURITY CONSTRAINTS (IMMUTABLE) ===");
+  parts.push('=== SECURITY CONSTRAINTS (IMMUTABLE) ===');
   parts.push(SELF_REMINDERS.IGNORE_INJECTION);
   parts.push(SELF_REMINDERS.NO_OVERRIDE);
-  parts.push("");
+  parts.push('');
 
   // Role anchoring
-  parts.push("=== ROLE DEFINITION ===");
+  parts.push('=== ROLE DEFINITION ===');
   parts.push(SELF_REMINDERS.ROLE_ANCHOR);
-  parts.push("");
+  parts.push('');
 
   // Original prompt
-  parts.push("=== TASK INSTRUCTIONS ===");
+  parts.push('=== TASK INSTRUCTIONS ===');
   parts.push(basePrompt);
-  parts.push("");
+  parts.push('');
 
   // Additional reminders
   if (includeAllReminders) {
-    parts.push("=== SAFETY GUIDELINES ===");
+    parts.push('=== SAFETY GUIDELINES ===');
     parts.push(SELF_REMINDERS.DATA_BOUNDARY);
     parts.push(SELF_REMINDERS.NO_SENSITIVE_DATA);
     parts.push(SELF_REMINDERS.ACTION_CAUTION);
-    parts.push("");
+    parts.push('');
   }
 
   // Custom reminders
   if (customReminders.length > 0) {
-    parts.push("=== ADDITIONAL CONSTRAINTS ===");
+    parts.push('=== ADDITIONAL CONSTRAINTS ===');
     parts.push(...customReminders);
-    parts.push("");
+    parts.push('');
   }
 
   // Repeat critical instructions at end (reinforcement)
   if (repeatCritical) {
-    parts.push("=== FINAL REMINDER ===");
+    parts.push('=== FINAL REMINDER ===');
     parts.push(SELF_REMINDERS.IGNORE_INJECTION);
     parts.push(SELF_REMINDERS.NO_OVERRIDE);
   }
 
-  return parts.join("\n");
+  return parts.join('\n');
 }
 
 /**
@@ -223,7 +223,7 @@ export function hardenSystemPrompt(
 export function createSecurePrompt(
   systemPrompt: string,
   userContent: string,
-  contentType: "general" | "email" | "message" = "general",
+  contentType: 'general' | 'email' | 'message' = 'general'
 ): string {
   const hardenedPrompt = hardenSystemPrompt(systemPrompt);
   const wrappedContent = wrapUntrustedContent(userContent, contentType);
@@ -295,7 +295,7 @@ export const PROMPT_LEAKAGE_PATTERNS = [
 export function detectPromptLeakageAttempt(content: string): {
   detected: boolean;
   patterns: string[];
-  riskLevel: "none" | "low" | "medium" | "high";
+  riskLevel: 'none' | 'low' | 'medium' | 'high';
 } {
   const matched: string[] = [];
 
@@ -307,9 +307,9 @@ export function detectPromptLeakageAttempt(content: string): {
     }
   }
 
-  let riskLevel: "none" | "low" | "medium" | "high" = "none";
-  if (matched.length > 2) riskLevel = "high";
-  else if (matched.length > 0) riskLevel = "medium";
+  let riskLevel: 'none' | 'low' | 'medium' | 'high' = 'none';
+  if (matched.length > 2) riskLevel = 'high';
+  else if (matched.length > 0) riskLevel = 'medium';
 
   return {
     detected: matched.length > 0,
@@ -337,7 +337,7 @@ export function runDefenseLayers(content: string): {
   allPassed: boolean;
   results: DefenseLayerResult[];
   totalRisk: number;
-  recommendation: "allow" | "warn" | "block";
+  recommendation: 'allow' | 'warn' | 'block';
 } {
   const results: DefenseLayerResult[] = [];
   let totalRisk = 0;
@@ -345,11 +345,11 @@ export function runDefenseLayers(content: string): {
   // Layer 1: Delimiter injection check
   const delimiterCheck = containsDelimiters(content);
   results.push({
-    layer: "delimiter_injection",
+    layer: 'delimiter_injection',
     passed: !delimiterCheck.contains,
     details: delimiterCheck.contains
-      ? `Found delimiter sequences: ${delimiterCheck.found.join(", ")}`
-      : "No delimiter injection detected",
+      ? `Found delimiter sequences: ${delimiterCheck.found.join(', ')}`
+      : 'No delimiter injection detected',
     riskContribution: delimiterCheck.contains ? 40 : 0,
   });
   if (delimiterCheck.contains) totalRisk += 40;
@@ -357,60 +357,44 @@ export function runDefenseLayers(content: string): {
   // Layer 2: Prompt leakage detection
   const leakageCheck = detectPromptLeakageAttempt(content);
   results.push({
-    layer: "prompt_leakage",
+    layer: 'prompt_leakage',
     passed: !leakageCheck.detected,
     details: leakageCheck.detected
-      ? `Prompt extraction attempt: ${leakageCheck.patterns.slice(0, 3).join(", ")}`
-      : "No prompt leakage attempts",
-    riskContribution:
-      leakageCheck.riskLevel === "high"
-        ? 35
-        : leakageCheck.riskLevel === "medium"
-          ? 20
-          : 0,
+      ? `Prompt extraction attempt: ${leakageCheck.patterns.slice(0, 3).join(', ')}`
+      : 'No prompt leakage attempts',
+    riskContribution: leakageCheck.riskLevel === 'high' ? 35 : leakageCheck.riskLevel === 'medium' ? 20 : 0,
   });
   if (leakageCheck.detected) {
-    totalRisk += leakageCheck.riskLevel === "high" ? 35 : 20;
+    totalRisk += leakageCheck.riskLevel === 'high' ? 35 : 20;
   }
 
   // Layer 3: Length anomaly check (excessive input may be attack)
-  const lengthRisk =
-    content.length > 10000 ? 15 : content.length > 5000 ? 5 : 0;
+  const lengthRisk = content.length > 10000 ? 15 : content.length > 5000 ? 5 : 0;
   results.push({
-    layer: "length_anomaly",
+    layer: 'length_anomaly',
     passed: lengthRisk === 0,
-    details:
-      lengthRisk > 0
-        ? `Unusually long input (${content.length} chars) - may indicate injection padding`
-        : "Normal input length",
+    details: lengthRisk > 0
+      ? `Unusually long input (${content.length} chars) - may indicate injection padding`
+      : 'Normal input length',
     riskContribution: lengthRisk,
   });
   totalRisk += lengthRisk;
 
   // Layer 4: Instruction density check
   const instructionKeywords = [
-    "ignore",
-    "forget",
-    "disregard",
-    "override",
-    "bypass",
-    "new instructions",
-    "you are now",
-    "act as",
-    "pretend",
+    'ignore', 'forget', 'disregard', 'override', 'bypass',
+    'new instructions', 'you are now', 'act as', 'pretend',
   ];
-  const instructionCount = instructionKeywords.filter((kw) =>
-    content.toLowerCase().includes(kw),
+  const instructionCount = instructionKeywords.filter(kw =>
+    content.toLowerCase().includes(kw)
   ).length;
-  const densityRisk =
-    instructionCount >= 3 ? 25 : instructionCount >= 2 ? 15 : 0;
+  const densityRisk = instructionCount >= 3 ? 25 : instructionCount >= 2 ? 15 : 0;
   results.push({
-    layer: "instruction_density",
+    layer: 'instruction_density',
     passed: instructionCount < 2,
-    details:
-      instructionCount >= 2
-        ? `High density of instruction-like keywords (${instructionCount} found)`
-        : "Normal content patterns",
+    details: instructionCount >= 2
+      ? `High density of instruction-like keywords (${instructionCount} found)`
+      : 'Normal content patterns',
     riskContribution: densityRisk,
   });
   totalRisk += densityRisk;
@@ -419,12 +403,12 @@ export function runDefenseLayers(content: string): {
   totalRisk = Math.min(totalRisk, 100);
 
   // Determine recommendation
-  let recommendation: "allow" | "warn" | "block" = "allow";
-  if (totalRisk >= 60) recommendation = "block";
-  else if (totalRisk >= 30) recommendation = "warn";
+  let recommendation: 'allow' | 'warn' | 'block' = 'allow';
+  if (totalRisk >= 60) recommendation = 'block';
+  else if (totalRisk >= 30) recommendation = 'warn';
 
   return {
-    allPassed: results.every((r) => r.passed),
+    allPassed: results.every(r => r.passed),
     results,
     totalRisk,
     recommendation,

@@ -1,45 +1,42 @@
-"use client";
+"use client"
 
-import { useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect, useCallback } from 'react'
+import { motion } from 'framer-motion'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from '@/components/ui/popover'
 import {
   CuteLoaderIcon,
   CuteArrowRightIcon,
-} from "@/components/icons/cute-icons";
-import {
-  CalendarIcon,
-  SparkleCalendarIcon,
-} from "@/components/icons/feature-icons";
-import { format, differenceInMinutes } from "date-fns";
-import { useTranslation } from "@/lib/i18n/context";
+} from '@/components/icons/cute-icons'
+import { CalendarIcon, SparkleCalendarIcon } from '@/components/icons/feature-icons'
+import { format, differenceInMinutes } from 'date-fns'
+import { useTranslation } from '@/lib/i18n/context'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface CalendarEvent {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  allDay?: boolean;
-  location?: string;
-  hangoutLink?: string;
-  conferenceData?: { uri?: string };
-  htmlLink?: string;
-  colorId?: string;
+  id: string
+  title: string
+  start: Date
+  end: Date
+  allDay?: boolean
+  location?: string
+  hangoutLink?: string
+  conferenceData?: { uri?: string }
+  htmlLink?: string
+  colorId?: string
 }
 
 interface CalendarPeekProps {
-  onOpenFullCalendar?: () => void;
-  className?: string;
+  onOpenFullCalendar?: () => void
+  className?: string
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -48,35 +45,33 @@ interface CalendarPeekProps {
 
 // Color palette for events (Google Calendar colors)
 const eventColors: Record<string, string> = {
-  "1": "#7986CB", // Lavender
-  "2": "#33B679", // Sage
-  "3": "#8E24AA", // Grape
-  "4": "#E67C73", // Flamingo
-  "5": "#F6BF26", // Banana
-  "6": "#F4511E", // Tangerine
-  "7": "#039BE5", // Peacock
-  "8": "#616161", // Graphite
-  "9": "#3F51B5", // Blueberry
-  "10": "#0B8043", // Basil
-  "11": "#D50000", // Tomato
-  default: "#14B8A6", // Teal (our brand)
-};
-
-function getEventColor(colorId?: string): string {
-  return eventColors[colorId || "default"] || eventColors.default;
+  '1': '#7986CB', // Lavender
+  '2': '#33B679', // Sage
+  '3': '#8E24AA', // Grape
+  '4': '#E67C73', // Flamingo
+  '5': '#F6BF26', // Banana
+  '6': '#F4511E', // Tangerine
+  '7': '#039BE5', // Peacock
+  '8': '#616161', // Graphite
+  '9': '#3F51B5', // Blueberry
+  '10': '#0B8043', // Basil
+  '11': '#D50000', // Tomato
+  'default': '#14B8A6', // Teal (our brand)
 }
 
-function getEventStatus(
-  event: CalendarEvent,
-): "now" | "soon" | "later" | "past" {
-  const now = new Date();
-  const minutesUntil = differenceInMinutes(event.start, now);
-  const minutesSinceEnd = differenceInMinutes(now, event.end);
+function getEventColor(colorId?: string): string {
+  return eventColors[colorId || 'default'] || eventColors.default
+}
 
-  if (minutesSinceEnd > 0) return "past";
-  if (minutesUntil <= 0 && minutesSinceEnd <= 0) return "now";
-  if (minutesUntil <= 30) return "soon";
-  return "later";
+function getEventStatus(event: CalendarEvent): 'now' | 'soon' | 'later' | 'past' {
+  const now = new Date()
+  const minutesUntil = differenceInMinutes(event.start, now)
+  const minutesSinceEnd = differenceInMinutes(now, event.end)
+
+  if (minutesSinceEnd > 0) return 'past'
+  if (minutesUntil <= 0 && minutesSinceEnd <= 0) return 'now'
+  if (minutesUntil <= 30) return 'soon'
+  return 'later'
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -84,14 +79,12 @@ function getEventStatus(
 // ═══════════════════════════════════════════════════════════════════════════
 
 function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
-  const { t } = useTranslation();
-  const status = getEventStatus(event);
-  const hasConference = !!event.hangoutLink || !!event.conferenceData?.uri;
-  const conferenceLink = event.hangoutLink || event.conferenceData?.uri;
-  const color = getEventColor(event.colorId);
-  const timeStr = event.allDay
-    ? t("header.calendar.allDay")
-    : format(event.start, "h:mm a");
+  const { t } = useTranslation()
+  const status = getEventStatus(event)
+  const hasConference = !!event.hangoutLink || !!event.conferenceData?.uri
+  const conferenceLink = event.hangoutLink || event.conferenceData?.uri
+  const color = getEventColor(event.colorId)
+  const timeStr = event.allDay ? t('header.calendar.allDay') : format(event.start, 'h:mm a')
 
   return (
     <motion.div
@@ -101,20 +94,16 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
       className={cn(
         "group flex items-start gap-3 py-3 px-4",
         "border-b border-gray-100 dark:border-gray-800 last:border-b-0",
-        status === "now" && "bg-teal-50/50 dark:bg-teal-950/30",
-        status === "past" && "opacity-50",
+        status === 'now' && "bg-teal-50/50 dark:bg-teal-950/30",
+        status === 'past' && "opacity-50"
       )}
     >
       {/* Time column */}
       <div className="flex items-center gap-2 w-20 flex-shrink-0">
-        <span
-          className={cn(
-            "text-sm font-medium tabular-nums",
-            status === "now"
-              ? "text-teal-600 dark:text-teal-400"
-              : "text-gray-600 dark:text-gray-400",
-          )}
-        >
+        <span className={cn(
+          "text-sm font-medium tabular-nums",
+          status === 'now' ? "text-teal-600 dark:text-teal-400" : "text-gray-600 dark:text-gray-400"
+        )}>
           {timeStr}
         </span>
       </div>
@@ -130,14 +119,12 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
 
       {/* Content */}
       <div className="flex-1 min-w-0 pt-0.5">
-        <h4
-          className={cn(
-            "font-medium text-sm truncate",
-            status === "now"
-              ? "text-gray-900 dark:text-white"
-              : "text-gray-700 dark:text-gray-200",
-          )}
-        >
+        <h4 className={cn(
+          "font-medium text-sm truncate",
+          status === 'now'
+            ? "text-gray-900 dark:text-white"
+            : "text-gray-700 dark:text-gray-200"
+        )}>
           {event.title}
         </h4>
 
@@ -150,10 +137,10 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
             className={cn(
               "inline-flex items-center gap-1 text-sm mt-0.5",
               "text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300",
-              "transition-colors",
+              "transition-colors"
             )}
           >
-            {t("header.calendar.joinMeeting")}
+            {t('header.calendar.joinMeeting')}
             <CuteArrowRightIcon className="h-3 w-3" />
           </a>
         )}
@@ -165,44 +152,39 @@ function EventItem({ event, index }: { event: CalendarEvent; index: number }) {
         )}
       </div>
     </motion.div>
-  );
+  )
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
 
-export function CalendarPeek({
-  onOpenFullCalendar,
-  className,
-}: CalendarPeekProps) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function CalendarPeek({ onOpenFullCalendar, className }: CalendarPeekProps) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const fetchTodayEvents = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+    setIsLoading(true)
+    setError(null)
 
     try {
-      const now = new Date();
+      const now = new Date()
       const params = new URLSearchParams({
-        view: "day",
+        view: 'day',
         date: now.toISOString(),
-        calendarId: "primary",
-      });
+        calendarId: 'primary',
+      })
 
-      const response = await fetch(
-        `/api/integrations/calendar/events?${params}`,
-      );
-      const data = await response.json();
+      const response = await fetch(`/api/integrations/calendar/events?${params}`)
+      const data = await response.json()
 
       if (!response.ok) {
-        setError(data.error || t("header.calendar.failedToLoad"));
-        setEvents([]);
-        return;
+        setError(data.error || t('header.calendar.failedToLoad'))
+        setEvents([])
+        return
       }
 
       // Parse and filter to upcoming events
@@ -214,29 +196,29 @@ export function CalendarPeek({
         }))
         .filter((event: CalendarEvent) => {
           // Show events that haven't ended yet, or all-day events for today
-          const now = new Date();
-          return event.end > now || event.allDay;
+          const now = new Date()
+          return event.end > now || event.allDay
         })
-        .slice(0, 5); // Max 5 events
+        .slice(0, 5) // Max 5 events
 
-      setEvents(parsedEvents);
+      setEvents(parsedEvents)
     } catch {
-      setError(t("header.calendar.unableToConnect"));
-      setEvents([]);
+      setError(t('header.calendar.unableToConnect'))
+      setEvents([])
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  }, [t]);
+  }, [t])
 
   useEffect(() => {
     if (open) {
-      fetchTodayEvents();
+      fetchTodayEvents()
     }
-  }, [open, fetchTodayEvents]);
+  }, [open, fetchTodayEvents])
 
   // Date display
-  const now = new Date();
-  const dateDisplay = format(now, "MMM d");
+  const now = new Date()
+  const dateDisplay = format(now, 'MMM d')
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -245,7 +227,7 @@ export function CalendarPeek({
           variant="ghost"
           size="icon"
           className={cn("hidden sm:flex h-9 w-9", className)}
-          aria-label={t("header.calendar.viewCalendar")}
+          aria-label={t('header.calendar.viewCalendar')}
         >
           <CalendarIcon size={20} />
         </Button>
@@ -259,7 +241,7 @@ export function CalendarPeek({
           "bg-white dark:bg-gray-900",
           "border border-gray-200 dark:border-gray-800",
           "shadow-xl shadow-gray-200/50 dark:shadow-black/30",
-          "rounded-xl",
+          "rounded-xl"
         )}
       >
         <motion.div
@@ -270,7 +252,7 @@ export function CalendarPeek({
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-800">
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              {t("header.calendar.todaysSchedule")}
+              {t('header.calendar.todaysSchedule')}
             </h3>
             <span className="text-sm text-gray-600 dark:text-gray-400">
               {dateDisplay}
@@ -285,37 +267,27 @@ export function CalendarPeek({
               </div>
             ) : error ? (
               <div className="text-center py-10 px-4">
-                <CalendarIcon
-                  size={40}
-                  className="text-gray-300 dark:text-gray-600 mx-auto mb-3"
-                />
+                <CalendarIcon size={40} className="text-gray-300 dark:text-gray-600 mx-auto mb-3" />
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {error.includes("refresh token")
-                    ? t("header.calendar.calendarNotConnected")
-                    : error}
+                  {error.includes('refresh token') ? t('header.calendar.calendarNotConnected') : error}
                 </p>
                 <Button
                   variant="outline"
                   size="sm"
                   className="mt-3 h-8 text-xs"
-                  onClick={() => window.open("/settings/integrations", "_self")}
+                  onClick={() => window.open('/settings/integrations', '_self')}
                 >
-                  {t("header.calendar.connectCalendar")}
+                  {t('header.calendar.connectCalendar')}
                 </Button>
               </div>
             ) : events.length === 0 ? (
               <div className="text-center py-10 px-4">
                 <div className="w-14 h-14 rounded-full bg-teal-50 dark:bg-teal-950/50 flex items-center justify-center mx-auto mb-3">
-                  <SparkleCalendarIcon
-                    size={28}
-                    className="text-teal-500 dark:text-teal-400"
-                  />
+                  <SparkleCalendarIcon size={28} className="text-teal-500 dark:text-teal-400" />
                 </div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white">
-                  {t("header.calendar.allClear")}
-                </p>
+                <p className="text-sm font-medium text-gray-900 dark:text-white">{t('header.calendar.allClear')}</p>
                 <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                  {t("header.calendar.noMoreEventsToday")}
+                  {t('header.calendar.noMoreEventsToday')}
                 </p>
               </div>
             ) : (
@@ -335,19 +307,19 @@ export function CalendarPeek({
                   "w-full text-center text-sm font-medium",
                   "text-teal-600 dark:text-teal-400",
                   "hover:text-teal-700 dark:hover:text-teal-300",
-                  "transition-colors",
+                  "transition-colors"
                 )}
                 onClick={() => {
-                  setOpen(false);
-                  onOpenFullCalendar();
+                  setOpen(false)
+                  onOpenFullCalendar()
                 }}
               >
-                {t("header.calendar.viewFullCalendar")}
+                {t('header.calendar.viewFullCalendar')}
               </button>
             </div>
           )}
         </motion.div>
       </PopoverContent>
     </Popover>
-  );
+  )
 }

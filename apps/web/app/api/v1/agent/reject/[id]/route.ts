@@ -6,11 +6,11 @@
  * Authentication: API Key (X-API-Key header)
  */
 
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { prisma } from "@/lib/db/prisma";
-import { validateApiKey, hasScopes } from "@/lib/api/api-keys";
-import { dispatchWebhook } from "@/lib/api/webhook-dispatcher";
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/db/prisma';
+import { validateApiKey, hasScopes } from '@/lib/api/api-keys';
+import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -26,15 +26,15 @@ const rejectSchema = z.object({
  */
 export async function POST(
   request: NextRequest,
-  routeContext: RouteContext,
+  routeContext: RouteContext
 ): Promise<NextResponse> {
   // Validate API key
-  const apiKey = request.headers.get("x-api-key");
+  const apiKey = request.headers.get('x-api-key');
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: "Missing API key. Include X-API-Key header." },
-      { status: 401 },
+      { error: 'Missing API key. Include X-API-Key header.' },
+      { status: 401 }
     );
   }
 
@@ -42,15 +42,15 @@ export async function POST(
 
   if (!keyData) {
     return NextResponse.json(
-      { error: "Invalid or expired API key" },
-      { status: 401 },
+      { error: 'Invalid or expired API key' },
+      { status: 401 }
     );
   }
 
-  if (!hasScopes(keyData.scopes, ["agent:reject"])) {
+  if (!hasScopes(keyData.scopes, ['agent:reject'])) {
     return NextResponse.json(
-      { error: "Insufficient permissions. Missing scope: agent:reject" },
-      { status: 403 },
+      { error: 'Insufficient permissions. Missing scope: agent:reject' },
+      { status: 403 }
     );
   }
 
@@ -76,8 +76,8 @@ export async function POST(
 
     if (!agentSettings) {
       return NextResponse.json(
-        { error: "No agent settings found for user" },
-        { status: 404 },
+        { error: 'No agent settings found for user' },
+        { status: 404 }
       );
     }
 
@@ -86,14 +86,14 @@ export async function POST(
       where: {
         id: actionId,
         agentSettingsId: agentSettings.id,
-        status: "PENDING",
+        status: 'PENDING',
       },
     });
 
     if (!pendingAction) {
       return NextResponse.json(
-        { error: "Pending action not found or already processed" },
-        { status: 404 },
+        { error: 'Pending action not found or already processed' },
+        { status: 404 }
       );
     }
 
@@ -102,7 +102,7 @@ export async function POST(
       prisma.agentPendingAction.update({
         where: { id: actionId },
         data: {
-          status: "REJECTED",
+          status: 'REJECTED',
           processedAt: new Date(),
         },
       }),
@@ -111,7 +111,7 @@ export async function POST(
         data: {
           agentSettingsId: agentSettings.id,
           action: pendingAction.action,
-          status: "REJECTED",
+          status: 'REJECTED',
           confidence: pendingAction.confidence,
           proposedContent: pendingAction.proposedContent,
           executedContent: null,
@@ -130,12 +130,12 @@ export async function POST(
         data: {
           agentSettingsId: agentSettings.id,
           action: pendingAction.action,
-          feedbackType: "REJECTED",
+          feedbackType: 'REJECTED',
           proposedContent: pendingAction.proposedContent,
           finalContent: null,
           confidence: pendingAction.confidence,
           metadata: {
-            rejectedVia: "api",
+            rejectedVia: 'api',
             reason: reason || null,
           },
         },
@@ -143,15 +143,13 @@ export async function POST(
     ]);
 
     // Dispatch webhook for rejected action (fire-and-forget)
-    dispatchWebhook(keyData.userId, "agent.action_rejected", {
+    dispatchWebhook(keyData.userId, 'agent.action_rejected', {
       pendingId: actionId,
       action: pendingAction.action,
       reason: reason || null,
       rejectedAt: new Date().toISOString(),
-      rejectedVia: "api",
-    }).catch((err) =>
-      console.error("[Agent Reject API] Webhook dispatch error:", err),
-    );
+      rejectedVia: 'api',
+    }).catch(err => console.error('[Agent Reject API] Webhook dispatch error:', err));
 
     return NextResponse.json({
       data: {
@@ -160,13 +158,13 @@ export async function POST(
         status: updatedAction.status,
         processedAt: updatedAction.processedAt,
       },
-      message: "Action rejected successfully",
+      message: 'Action rejected successfully',
     });
   } catch (error) {
-    console.error("[API v1] Agent reject error:", error);
+    console.error('[API v1] Agent reject error:', error);
     return NextResponse.json(
-      { error: "Failed to reject action" },
-      { status: 500 },
+      { error: 'Failed to reject action' },
+      { status: 500 }
     );
   }
 }

@@ -11,43 +11,43 @@
 import {
   messageObserver as _messageObserver,
   initializeMessageObserver as _initializeMessageObserver,
-} from "./message-observer";
+} from './message-observer';
 import {
   calendarObserver as _calendarObserver,
   initializeCalendarObserver as _initializeCalendarObserver,
-} from "./calendar-observer";
+} from './calendar-observer';
 import {
   typingObserver as _typingObserver,
   initializeTypingObserver as _initializeTypingObserver,
-} from "./typing-observer";
+} from './typing-observer';
 
 // Message observer - handles incoming/outgoing messages
 export {
   MessageObserver,
   messageObserver,
   initializeMessageObserver,
-} from "./message-observer";
-export type { MessageObserverConfig } from "./message-observer";
+} from './message-observer';
+export type { MessageObserverConfig } from './message-observer';
 
 // Calendar observer - syncs calendar data
 export {
   CalendarObserver,
   calendarObserver,
   initializeCalendarObserver,
-} from "./calendar-observer";
+} from './calendar-observer';
 export type {
   CalendarObserverConfig,
   CalendarSyncResult,
   AvailabilityWindow,
-} from "./calendar-observer";
+} from './calendar-observer';
 
 // Typing observer - tracks user composition
 export {
   TypingObserver,
   typingObserver,
   initializeTypingObserver,
-} from "./typing-observer";
-export type { TypingObserverConfig } from "./typing-observer";
+} from './typing-observer';
+export type { TypingObserverConfig } from './typing-observer';
 
 /**
  * Initialize all observers with user ID

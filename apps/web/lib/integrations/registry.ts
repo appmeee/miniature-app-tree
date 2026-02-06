@@ -3,13 +3,13 @@
  * Enables dynamic discovery and easy addition of new integrations.
  */
 
-import type { ChannelType } from "@prisma/client";
+import type { ChannelType } from '@prisma/client';
 import type {
   AdapterFactory,
   EncryptedCredentials,
   IntegrationAdapter,
   ChannelCapabilities,
-} from "./types";
+} from './types';
 
 /**
  * Registry for integration adapter factories.
@@ -50,7 +50,7 @@ export class AdapterRegistry {
   register(
     type: ChannelType,
     factory: AdapterFactory,
-    capabilities: ChannelCapabilities,
+    capabilities: ChannelCapabilities
   ): void {
     if (this.factories.has(type)) {
       console.warn(`Overwriting existing adapter factory for ${type}`);
@@ -78,13 +78,13 @@ export class AdapterRegistry {
   create(
     type: ChannelType,
     channelId: string,
-    credentials: EncryptedCredentials,
+    credentials: EncryptedCredentials
   ): IntegrationAdapter {
     const factory = this.factories.get(type);
     if (!factory) {
       throw new Error(
         `No adapter registered for channel type: ${type}. ` +
-          `Available types: ${this.getSupportedTypes().join(", ")}`,
+        `Available types: ${this.getSupportedTypes().join(', ')}`
       );
     }
     return factory.create(channelId, credentials);
@@ -122,7 +122,7 @@ export class AdapterRegistry {
    * Find channel types that support a specific capability.
    */
   findByCapability(
-    predicate: (capabilities: ChannelCapabilities) => boolean,
+    predicate: (capabilities: ChannelCapabilities) => boolean
   ): ChannelType[] {
     const results: ChannelType[] = [];
     for (const [type, caps] of this.capabilities) {
@@ -147,7 +147,7 @@ export function getAdapterRegistry(): AdapterRegistry {
 export function registerAdapter(
   type: ChannelType,
   factory: AdapterFactory,
-  capabilities: ChannelCapabilities,
+  capabilities: ChannelCapabilities
 ): void {
   getAdapterRegistry().register(type, factory, capabilities);
 }
@@ -158,7 +158,7 @@ export function registerAdapter(
 export function createAdapter(
   type: ChannelType,
   channelId: string,
-  credentials: EncryptedCredentials,
+  credentials: EncryptedCredentials
 ): IntegrationAdapter {
   return getAdapterRegistry().create(type, channelId, credentials);
 }

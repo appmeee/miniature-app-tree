@@ -4,57 +4,46 @@
  * Shared types for settings components
  */
 
-import type { ReactNode } from "react";
-import type { ControlMode, AgentAction } from "@prisma/client";
+import type { ReactNode } from 'react'
+import type { ControlMode, AgentAction } from '@prisma/client'
 
 export interface SettingsModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initialTab?: SettingsTab;
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialTab?: SettingsTab
 }
 
 export type SettingsTab =
-  | "profile"
-  | "channels"
-  | "preferences"
-  | "notifications"
-  | "security"
-  | "passkeys"
-  | "automation"
-  | "agent";
+  | 'profile'
+  | 'channels'
+  | 'preferences'
+  | 'notifications'
+  | 'security'
+  | 'passkeys'
+  | 'automation'
+  | 'agent'
 
 export interface ChannelConfig {
-  id: string;
-  name: string;
-  icon: React.ComponentType<{ className?: string }>;
-  bridgeType:
-    | "imessage"
-    | "whatsapp"
-    | "discord"
-    | "slack"
-    | "signal"
-    | "gmail"
-    | "outlook"
-    | "googlemessages"
-    | "googlevoice"
-    | "linkedin"
-    | null;
-  description: string;
+  id: string
+  name: string
+  icon: React.ComponentType<{ className?: string }>
+  bridgeType: 'imessage' | 'whatsapp' | 'discord' | 'slack' | 'signal' | 'gmail' | 'outlook' | 'googlemessages' | 'googlevoice' | 'linkedin' | null
+  description: string
 }
 
 export interface ModeConfig {
-  label: string;
-  description: string;
-  icon: ReactNode;
-  gradient: string;
-  features: string[];
+  label: string
+  description: string
+  icon: ReactNode
+  gradient: string
+  features: string[]
 }
 
 export interface AgentFeature {
-  action: AgentAction;
-  label: string;
-  description: string;
-  icon: ReactNode;
+  action: AgentAction
+  label: string
+  description: string
+  icon: ReactNode
 }
 
-export type ModeConfigRecord = Record<ControlMode, ModeConfig>;
+export type ModeConfigRecord = Record<ControlMode, ModeConfig>

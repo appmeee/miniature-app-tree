@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   createContext,
@@ -8,16 +8,16 @@ import {
   useCallback,
   useRef,
   type ReactNode,
-} from "react";
-import { useTheme } from "next-themes";
-import { useSession } from "next-auth/react";
+} from 'react';
+import { useTheme } from 'next-themes';
+import { useSession } from 'next-auth/react';
 import {
   premiumThemes,
   defaultTheme,
   getThemeById,
   type PremiumTheme,
-} from "@/lib/themes/premium-themes";
-import { useSubscription } from "@/hooks/use-subscription";
+} from '@/lib/themes/premium-themes';
+import { useSubscription } from '@/hooks/use-subscription';
 
 interface PremiumThemeContextValue {
   // Premium color themes
@@ -37,13 +37,11 @@ interface PremiumThemeContextValue {
   isSyncing: boolean;
 }
 
-const PremiumThemeContext = createContext<PremiumThemeContextValue | null>(
-  null,
-);
+const PremiumThemeContext = createContext<PremiumThemeContextValue | null>(null);
 
 const STORAGE_KEYS = {
-  theme: "appmeee-premium-theme",
-  accent: "appmeee-accent-color",
+  theme: 'appmeee-premium-theme',
+  accent: 'appmeee-accent-color',
 } as const;
 
 interface PremiumThemeProviderProps {
@@ -58,17 +56,14 @@ async function fetchPreferences(): Promise<{
   accentColor: string | null;
 } | null> {
   try {
-    const response = await fetch("/api/user/preferences");
+    const response = await fetch('/api/user/preferences');
     if (!response.ok) {
-      console.error(
-        "[PremiumTheme] Failed to fetch preferences:",
-        response.status,
-      );
+      console.error('[PremiumTheme] Failed to fetch preferences:', response.status);
       return null;
     }
     return await response.json();
   } catch (error) {
-    console.error("[PremiumTheme] Error fetching preferences:", error);
+    console.error('[PremiumTheme] Error fetching preferences:', error);
     return null;
   }
 }
@@ -81,26 +76,25 @@ async function updatePreferences(data: {
   accentColor?: string | null;
 }): Promise<boolean> {
   try {
-    const response = await fetch("/api/user/preferences", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+    const response = await fetch('/api/user/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      console.error(
-        "[PremiumTheme] Failed to update preferences:",
-        response.status,
-      );
+      console.error('[PremiumTheme] Failed to update preferences:', response.status);
       return false;
     }
     return true;
   } catch (error) {
-    console.error("[PremiumTheme] Error updating preferences:", error);
+    console.error('[PremiumTheme] Error updating preferences:', error);
     return false;
   }
 }
 
-export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
+export function PremiumThemeProvider({
+  children,
+}: PremiumThemeProviderProps) {
   const { resolvedTheme } = useTheme();
   const { data: session, status: sessionStatus } = useSession();
   const { isPro } = useSubscription();
@@ -116,7 +110,7 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
 
   // Premium access: Pro, Business, or Enterprise users can access premium themes
   const isPremium = isPro;
-  const isAuthenticated = sessionStatus === "authenticated" && !!session?.user;
+  const isAuthenticated = sessionStatus === 'authenticated' && !!session?.user;
 
   // Load persisted values on mount (localStorage first, then API if authenticated)
   useEffect(() => {
@@ -176,11 +170,11 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
     if (!mounted) return;
 
     const root = document.documentElement;
-    const isDark = resolvedTheme === "dark";
+    const isDark = resolvedTheme === 'dark';
     const themeVars = isDark ? currentTheme.dark : currentTheme.light;
 
     // Only apply if not default theme (default uses base CSS)
-    if (currentTheme.id !== "default") {
+    if (currentTheme.id !== 'default') {
       Object.entries(themeVars).forEach(([key, value]) => {
         root.style.setProperty(key, value);
       });
@@ -188,56 +182,50 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
 
     // Apply custom accent color if set
     if (accentColor) {
-      root.style.setProperty("--primary", accentColor);
-      root.style.setProperty("--ring", accentColor);
+      root.style.setProperty('--primary', accentColor);
+      root.style.setProperty('--ring', accentColor);
     }
 
     // Cleanup when theme changes
     return () => {
-      if (currentTheme.id !== "default") {
+      if (currentTheme.id !== 'default') {
         Object.keys(themeVars).forEach((key) => {
           root.style.removeProperty(key);
         });
       }
       if (accentColor) {
-        root.style.removeProperty("--primary");
-        root.style.removeProperty("--ring");
+        root.style.removeProperty('--primary');
+        root.style.removeProperty('--ring');
       }
     };
   }, [currentTheme, accentColor, resolvedTheme, mounted]);
 
-  const setTheme = useCallback(
-    (themeId: string) => {
-      const theme = getThemeById(themeId);
-      if (theme) {
-        setCurrentTheme(theme);
-        localStorage.setItem(STORAGE_KEYS.theme, themeId);
-
-        // Sync to API if authenticated (fire and forget)
-        if (isAuthenticated) {
-          updatePreferences({ premiumTheme: themeId });
-        }
-      }
-    },
-    [isAuthenticated],
-  );
-
-  const setAccentColor = useCallback(
-    (color: string | null) => {
-      setAccentColorState(color);
-      if (color) {
-        localStorage.setItem(STORAGE_KEYS.accent, color);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.accent);
-      }
+  const setTheme = useCallback((themeId: string) => {
+    const theme = getThemeById(themeId);
+    if (theme) {
+      setCurrentTheme(theme);
+      localStorage.setItem(STORAGE_KEYS.theme, themeId);
 
       // Sync to API if authenticated (fire and forget)
       if (isAuthenticated) {
-        updatePreferences({ accentColor: color });
+        updatePreferences({ premiumTheme: themeId });
       }
-    },
-    [isAuthenticated],
-  );
+    }
+  }, [isAuthenticated]);
+
+  const setAccentColor = useCallback((color: string | null) => {
+    setAccentColorState(color);
+    if (color) {
+      localStorage.setItem(STORAGE_KEYS.accent, color);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.accent);
+    }
+
+    // Sync to API if authenticated (fire and forget)
+    if (isAuthenticated) {
+      updatePreferences({ accentColor: color });
+    }
+  }, [isAuthenticated]);
 
   const resetAccentColor = useCallback(() => {
     setAccentColorState(null);
@@ -270,9 +258,7 @@ export function PremiumThemeProvider({ children }: PremiumThemeProviderProps) {
 export function usePremiumTheme() {
   const context = useContext(PremiumThemeContext);
   if (!context) {
-    throw new Error(
-      "usePremiumTheme must be used within a PremiumThemeProvider",
-    );
+    throw new Error('usePremiumTheme must be used within a PremiumThemeProvider');
   }
   return context;
 }

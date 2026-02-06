@@ -1,10 +1,10 @@
-import { IMessageBridge } from "./imessage/bridge/bridge";
-import { IMessageRegistrationProvider } from "./imessage/registration/provider";
-import { MacAuthManager } from "./imessage/registration/mac-auth";
-import { isNativeBindingAvailable } from "./imessage/native";
-import { BridgeMessage, BridgeConnectionState } from "./imessage/bridge/types";
-import { homedir } from "os";
-import { join } from "path";
+import { IMessageBridge } from './imessage/bridge/bridge';
+import { IMessageRegistrationProvider } from './imessage/registration/provider';
+import { MacAuthManager } from './imessage/registration/mac-auth';
+import { isNativeBindingAvailable } from './imessage/native';
+import { BridgeMessage, BridgeConnectionState } from './imessage/bridge/types';
+import { homedir } from 'os';
+import { join } from 'path';
 
 export interface Message {
   id: string;
@@ -36,7 +36,7 @@ export class IMessageService {
 
   constructor() {
     // dbPath is used internally by the bridge for accessing chat.db
-    const _dbPath = join(homedir(), "Library", "Messages", "chat.db");
+    const _dbPath = join(homedir(), 'Library', 'Messages', 'chat.db');
     void _dbPath; // Mark as intentionally unused (bridge handles DB access)
     this.authManager = new MacAuthManager();
     this.registrationProvider = new IMessageRegistrationProvider();
@@ -51,44 +51,40 @@ export class IMessageService {
 
   private setupBridgeHandlers(): void {
     // Handle incoming messages
-    this.bridge.on("message", (bridgeMessage: BridgeMessage) => {
+    this.bridge.on('message', (bridgeMessage: BridgeMessage) => {
       const message: Message = {
         id: bridgeMessage.id,
-        conversationId: bridgeMessage.conversationId || "",
+        conversationId: bridgeMessage.conversationId || '',
         text: bridgeMessage.text,
         date: new Date(bridgeMessage.timestamp),
         isFromMe: bridgeMessage.isFromMe,
         sender: bridgeMessage.from,
         recipient: bridgeMessage.to,
-        attachments: bridgeMessage.attachments?.map((a) => a.url) || [],
-        readReceipts: bridgeMessage.status === "read",
-        delivered:
-          bridgeMessage.status === "delivered" ||
-          bridgeMessage.status === "read",
+        attachments: bridgeMessage.attachments?.map(a => a.url) || [],
+        readReceipts: bridgeMessage.status === 'read',
+        delivered: bridgeMessage.status === 'delivered' || bridgeMessage.status === 'read',
       };
 
       // Notify all message handlers
-      this.messageHandlers.forEach((handler) => handler(message));
+      this.messageHandlers.forEach(handler => handler(message));
     });
 
-    this.bridge.on("connected", () => {
-      console.log("iMessage bridge connected");
+    this.bridge.on('connected', () => {
+      console.log('iMessage bridge connected');
     });
 
-    this.bridge.on("disconnected", () => {
-      console.log("iMessage bridge disconnected");
+    this.bridge.on('disconnected', () => {
+      console.log('iMessage bridge disconnected');
     });
 
-    this.bridge.on("error", (error) => {
-      console.error("iMessage bridge error:", error);
+    this.bridge.on('error', (error) => {
+      console.error('iMessage bridge error:', error);
     });
   }
 
   async initialize(): Promise<void> {
     if (!isNativeBindingAvailable()) {
-      throw new Error(
-        "iMessage native binding not available. Please build native modules.",
-      );
+      throw new Error('iMessage native binding not available. Please build native modules.');
     }
 
     await this.bridge.initialize();
@@ -122,9 +118,7 @@ export class IMessageService {
   async getRecentMessages(_limit = 50): Promise<Message[]> {
     // TODO: Implement message history retrieval from native binding
     // For now, return empty array
-    console.warn(
-      "Message history retrieval not yet implemented in bridge mode",
-    );
+    console.warn('Message history retrieval not yet implemented in bridge mode');
     return [];
   }
 
@@ -135,21 +129,17 @@ export class IMessageService {
 
   async getConversations(_limit = 20): Promise<Conversation[]> {
     // TODO: Implement conversation retrieval from native binding
-    console.warn("Conversation retrieval not yet implemented in bridge mode");
+    console.warn('Conversation retrieval not yet implemented in bridge mode');
     return [];
   }
 
   async sendMessage(recipient: string, message: string): Promise<boolean> {
     try {
       const bridgeMessage = await this.bridge.sendMessage(recipient, message);
-      return (
-        bridgeMessage.status === "sent" || bridgeMessage.status === "delivered"
-      );
+      return bridgeMessage.status === 'sent' || bridgeMessage.status === 'delivered';
     } catch (error) {
-      console.error("Failed to send iMessage:", error);
-      throw new Error(
-        `Failed to send message: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
+      console.error('Failed to send iMessage:', error);
+      throw new Error(`Failed to send message: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
@@ -159,11 +149,11 @@ export class IMessageService {
   }
 
   formatPhoneNumber(phone: string): string {
-    const cleaned = phone.replace(/\D/g, "");
+    const cleaned = phone.replace(/\D/g, '');
 
     if (cleaned.length === 10) {
       return `+1${cleaned}`;
-    } else if (cleaned.length === 11 && cleaned.startsWith("1")) {
+    } else if (cleaned.length === 11 && cleaned.startsWith('1')) {
       return `+${cleaned}`;
     }
 

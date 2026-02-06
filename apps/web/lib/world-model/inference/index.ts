@@ -18,8 +18,8 @@ export {
   EntityExtractor,
   entityExtractor,
   extractEntities,
-} from "./entity-extractor";
-export type { InferenceResult } from "./entity-extractor";
+} from './entity-extractor';
+export type { InferenceResult } from './entity-extractor';
 
 // =============================================================================
 // OBLIGATION DETECTION
@@ -32,7 +32,7 @@ export {
   detectCommitments,
   extractDueDate,
   detectUrgency,
-} from "./obligation-detector";
+} from './obligation-detector';
 
 // =============================================================================
 // INTENT CLASSIFICATION
@@ -45,7 +45,7 @@ export {
   extractSlots,
   getSupportedActions,
   detectIntent,
-} from "./intent-classifier";
+} from './intent-classifier';
 
 // =============================================================================
 // GROUNDING (COREFERENCE RESOLUTION)
@@ -55,8 +55,8 @@ export {
   GroundingResolver,
   groundingResolver,
   resolveGrounding,
-} from "./grounding";
-export type { ConversationContext } from "./grounding";
+} from './grounding';
+export type { ConversationContext } from './grounding';
 
 // =============================================================================
 // RULES ENGINE
@@ -81,7 +81,7 @@ export {
   hasTimeExpressions,
   hasSchedulingIntent,
   extractMeetingTime,
-} from "./rules";
+} from './rules';
 
 export type {
   TimePattern,
@@ -94,27 +94,27 @@ export type {
   OwnerRole,
   RuleExtractionResult,
   RuleEngineConfig,
-} from "./rules";
+} from './rules';
 
 // =============================================================================
 // UNIFIED INFERENCE PIPELINE
 // =============================================================================
 
-import { entityExtractor, type InferenceResult } from "./entity-extractor";
+import { entityExtractor, type InferenceResult } from './entity-extractor';
 import {
   obligationDetector,
   type InferenceResult as ObligationInferenceResult,
-} from "./obligation-detector";
+} from './obligation-detector';
 import {
   intentClassifier,
   type InferenceResult as IntentInferenceResult,
-} from "./intent-classifier";
+} from './intent-classifier';
 import {
   groundingResolver,
   type ConversationContext,
   type InferenceResult as GroundingInferenceResult,
-} from "./grounding";
-import { ruleEngine } from "./rules";
+} from './grounding';
+import { ruleEngine } from './rules';
 import type {
   EntityMention,
   IntentState,
@@ -122,7 +122,7 @@ import type {
   Commitment,
   GroundingState,
   InferenceProvenance,
-} from "../types";
+} from '../types';
 
 /**
  * Complete inference result from all extractors
@@ -179,7 +179,7 @@ export interface FullInferenceResult {
 export function runInference(
   text: string,
   messageId: string,
-  context?: ConversationContext,
+  context?: ConversationContext
 ): FullInferenceResult {
   const timestamp = Date.now();
 
@@ -187,16 +187,8 @@ export function runInference(
   const entities = entityExtractor.extractEntities(text);
 
   // Step 2: Detect obligations
-  const openLoops = obligationDetector.detectOpenLoops(
-    text,
-    messageId,
-    timestamp,
-  );
-  const commitments = obligationDetector.detectCommitments(
-    text,
-    messageId,
-    timestamp,
-  );
+  const openLoops = obligationDetector.detectOpenLoops(text, messageId, timestamp);
+  const commitments = obligationDetector.detectCommitments(text, messageId, timestamp);
 
   // Step 3: Classify intent
   const intent = intentClassifier.classifyIntent(text);
@@ -205,7 +197,7 @@ export function runInference(
   const grounding = groundingResolver.resolveReferences(
     text,
     entities.value,
-    context,
+    context
   );
 
   // Compute overall confidence as minimum of all sub-confidences
@@ -218,12 +210,12 @@ export function runInference(
     openLoops.provenance.confidence,
     commitments.provenance.confidence,
     intent.provenance.confidence,
-    grounding.provenance.confidence,
+    grounding.provenance.confidence
   );
 
   // Combine provenance
   const provenance: InferenceProvenance = {
-    modelVersion: "rules-v1.0.0",
+    modelVersion: 'rules-v1.0.0',
     confidence,
     sourceMessageIds: [messageId],
     sourceEventIds: [],
@@ -255,10 +247,7 @@ export function runLightInference(text: string): {
 } {
   const entities = entityExtractor.extractEntities(text);
   const intent = intentClassifier.classifyIntent(text);
-  const confidence = Math.min(
-    entities.confidence,
-    intent.provenance.confidence,
-  );
+  const confidence = Math.min(entities.confidence, intent.provenance.confidence);
 
   return { entities, intent, confidence };
 }

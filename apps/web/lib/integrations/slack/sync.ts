@@ -1,6 +1,6 @@
-import { SlackClient, SlackMessage, SlackChannel } from "./client";
-import { prisma } from "@/lib/db/prisma";
-import { MessageDirection, ChannelType } from "@prisma/client";
+import { SlackClient, SlackMessage, SlackChannel } from './client';
+import { prisma } from '@/lib/db/prisma';
+import { MessageDirection, ChannelType } from '@prisma/client';
 
 interface SyncResult {
   synced: number;
@@ -33,7 +33,7 @@ export class SlackSyncService {
     });
 
     if (!channel) {
-      throw new Error("Slack channel not found");
+      throw new Error('Slack channel not found');
     }
 
     if (slackChannels.length === 0) {
@@ -51,7 +51,7 @@ export class SlackSyncService {
     });
 
     const existingByExternalId = new Map(
-      existingConversations.map((c) => [c.externalId, c.id]),
+      existingConversations.map((c) => [c.externalId, c.id])
     );
 
     // Separate into creates and updates
@@ -117,10 +117,10 @@ export class SlackSyncService {
 
   private getChannelName(channel: SlackChannel): string {
     if (channel.is_im) {
-      return `DM - ${channel.name || "Direct Message"}`;
+      return `DM - ${channel.name || 'Direct Message'}`;
     }
     if (channel.is_mpim) {
-      return `Group DM - ${channel.name || "Group Message"}`;
+      return `Group DM - ${channel.name || 'Group Message'}`;
     }
     return channel.is_private ? `🔒 ${channel.name}` : `# ${channel.name}`;
   }
@@ -159,10 +159,7 @@ export class SlackSyncService {
             options.oldest = (since.getTime() / 1000).toString();
           }
 
-          const messages = await this.client.getMessages(
-            conversation.externalId,
-            options,
-          );
+          const messages = await this.client.getMessages(conversation.externalId, options);
 
           // Collect all messages (main + thread) for this conversation
           const messagesToSave: Array<{
@@ -179,14 +176,11 @@ export class SlackSyncService {
             });
 
             // If it's a thread parent, collect thread messages too
-            if (
-              slackMessage.threadTimestamp &&
-              slackMessage.timestamp === slackMessage.threadTimestamp
-            ) {
+            if (slackMessage.threadTimestamp && slackMessage.timestamp === slackMessage.threadTimestamp) {
               try {
                 const threadMessages = await this.client.getThreadMessages(
                   slackMessage.channelId,
-                  slackMessage.threadTimestamp,
+                  slackMessage.threadTimestamp
                 );
 
                 // Add thread replies (skip parent which is already in main messages)
@@ -213,7 +207,7 @@ export class SlackSyncService {
           // Update conversation last message time
           if (messages.length > 0) {
             const latestMessage = messages.reduce((latest, msg) =>
-              msg.date > latest.date ? msg : latest,
+              msg.date > latest.date ? msg : latest
             );
 
             await prisma.conversation.update({
@@ -226,26 +220,21 @@ export class SlackSyncService {
         } catch (error: unknown) {
           // Handle "not_in_channel" errors gracefully
           const slackError = error as { data?: { error?: string } };
-          if (slackError?.data?.error === "not_in_channel") {
-            console.log(
-              `Bot not in channel ${conversation.externalId} (${conversation.title}). Skipping...`,
-            );
+          if (slackError?.data?.error === 'not_in_channel') {
+            console.log(`Bot not in channel ${conversation.externalId} (${conversation.title}). Skipping...`);
             // Optionally mark conversation as inaccessible
             await prisma.conversation.update({
               where: { id: conversation.id },
               data: {
                 metadata: {
-                  ...((conversation.metadata as object) || {}),
+                  ...(conversation.metadata as object || {}),
                   bot_access: false,
-                  bot_access_error: "not_in_channel",
-                },
-              },
+                  bot_access_error: 'not_in_channel'
+                }
+              }
             });
           } else {
-            console.error(
-              `Error syncing messages for conversation ${conversation.externalId}:`,
-              error,
-            );
+            console.error(`Error syncing messages for conversation ${conversation.externalId}:`, error);
             result.errors++;
           }
         }
@@ -263,7 +252,7 @@ export class SlackSyncService {
         },
       });
     } catch (error) {
-      console.error("Slack sync error:", error);
+      console.error('Slack sync error:', error);
       throw error;
     }
 
@@ -280,7 +269,7 @@ export class SlackSyncService {
       slackMessage: SlackMessage;
       channelId: string;
       conversationId: string;
-    }>,
+    }>
   ): Promise<{ synced: number; errors: number }> {
     const result = { synced: 0, errors: 0 };
 
@@ -323,7 +312,7 @@ export class SlackSyncService {
           if (user) {
             processedText = processedText.replace(
               mention,
-              `@${user.real_name || user.name}`,
+              `@${user.real_name || user.name}`
             );
           }
         }
@@ -338,9 +327,7 @@ export class SlackSyncService {
 
       // Step 3: Batch query for existing messages
       const externalIds = processedMessages.map((m) => m.slackMessage.id);
-      const channelIds = [
-        ...new Set(processedMessages.map((m) => m.channelId)),
-      ];
+      const channelIds = [...new Set(processedMessages.map((m) => m.channelId))];
 
       const existingMessages = await prisma.message.findMany({
         where: {
@@ -352,7 +339,7 @@ export class SlackSyncService {
 
       // Create lookup map: channelId-externalId -> id
       const existingMap = new Map(
-        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id]),
+        existingMessages.map((m) => [`${m.channelId}-${m.externalId}`, m.id])
       );
 
       // Step 4: Separate into creates and updates
@@ -381,12 +368,7 @@ export class SlackSyncService {
         metadata: object;
       }> = [];
 
-      for (const {
-        slackMessage,
-        channelId,
-        conversationId,
-        processedText,
-      } of processedMessages) {
+      for (const { slackMessage, channelId, conversationId, processedText } of processedMessages) {
         const messageData = {
           from: `${slackMessage.userName} (${slackMessage.userId})`,
           content: processedText,
@@ -445,7 +427,7 @@ export class SlackSyncService {
 
       result.synced = processedMessages.length;
     } catch (error) {
-      console.error("Error batch saving messages:", error);
+      console.error('Error batch saving messages:', error);
       result.errors = messages.length;
     }
 
@@ -466,7 +448,7 @@ export class SlackSyncService {
 
         await this.syncMessages(channel?.lastSyncAt || undefined);
       } catch (error) {
-        console.error("Slack realtime sync error:", error);
+        console.error('Slack realtime sync error:', error);
       }
     }, 120000); // 2 minutes
   }
@@ -474,7 +456,7 @@ export class SlackSyncService {
   async sendMessage(
     conversationId: string,
     text: string,
-    threadTimestamp?: string,
+    threadTimestamp?: string
   ): Promise<void> {
     const conversation = await prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -482,14 +464,14 @@ export class SlackSyncService {
     });
 
     if (!conversation) {
-      throw new Error("Conversation not found");
+      throw new Error('Conversation not found');
     }
 
     // Send message via Slack
     const timestamp = await this.client.sendMessage(
       conversation.externalId,
       text,
-      threadTimestamp,
+      threadTimestamp
     );
 
     // Save sent message to database
@@ -499,7 +481,7 @@ export class SlackSyncService {
         channelId: conversation.channelId,
         conversationId: conversation.id,
         externalId: `${conversation.externalId}-${timestamp}`,
-        from: "Me",
+        from: 'Me',
         content: text,
         direction: MessageDirection.OUTBOUND,
         isRead: true,

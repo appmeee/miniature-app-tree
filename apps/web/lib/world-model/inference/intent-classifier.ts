@@ -11,7 +11,7 @@ import type {
   SlotValue,
   SupportedAction,
   InferenceProvenance,
-} from "../types";
+} from '../types';
 
 // =============================================================================
 // TYPES
@@ -25,7 +25,7 @@ export interface InferenceResult<T> {
 
 /** Pattern definition for intent matching */
 interface IntentPattern {
-  intent: IntentState["detectedGoal"];
+  intent: IntentState['detectedGoal'];
   patterns: RegExp[];
   keywords: string[];
   weight: number;
@@ -40,7 +40,7 @@ interface SlotPattern {
 
 /** Match result with confidence scoring */
 interface IntentMatch {
-  intent: IntentState["detectedGoal"];
+  intent: IntentState['detectedGoal'];
   score: number;
   matchedPatterns: string[];
 }
@@ -49,63 +49,67 @@ interface IntentMatch {
 // CONSTANTS
 // =============================================================================
 
-const MODEL_VERSION = "1.0.0";
+const MODEL_VERSION = '1.0.0';
 
 /** Required slots for each intent type */
-const REQUIRED_SLOTS: Record<IntentState["detectedGoal"], string[]> = {
-  schedule_meeting: ["time", "participants"],
-  request_action: ["action"],
-  request_information: ["information_needed"],
+const REQUIRED_SLOTS: Record<IntentState['detectedGoal'], string[]> = {
+  schedule_meeting: ['time', 'participants'],
+  request_action: ['action'],
+  request_information: ['information_needed'],
   provide_update: [],
-  follow_up: ["topic"],
+  follow_up: ['topic'],
   confirm_receipt: [],
-  make_introduction: ["introduced_parties"],
+  make_introduction: ['introduced_parties'],
   maintain_relationship: [],
-  decline_gracefully: ["declined_item"],
+  decline_gracefully: ['declined_item'],
   unknown: [],
 };
 
 /** Supported actions for each intent type */
-const INTENT_ACTIONS: Record<IntentState["detectedGoal"], SupportedAction[]> = {
+const INTENT_ACTIONS: Record<IntentState['detectedGoal'], SupportedAction[]> = {
   schedule_meeting: [
-    { type: "propose_times", available: true },
-    { type: "check_calendar", available: true },
-    { type: "send_calendar_invite", available: true },
-    { type: "suggest_duration", available: true },
+    { type: 'propose_times', available: true },
+    { type: 'check_calendar', available: true },
+    { type: 'send_calendar_invite', available: true },
+    { type: 'suggest_duration', available: true },
   ],
   request_action: [
-    { type: "acknowledge_request", available: true },
-    { type: "clarify_requirements", available: true },
-    { type: "provide_timeline", available: true },
+    { type: 'acknowledge_request', available: true },
+    { type: 'clarify_requirements', available: true },
+    { type: 'provide_timeline', available: true },
   ],
   request_information: [
-    { type: "provide_answer", available: true },
-    { type: "redirect_to_resource", available: true },
-    { type: "request_clarification", available: true },
+    { type: 'provide_answer', available: true },
+    { type: 'redirect_to_resource', available: true },
+    { type: 'request_clarification', available: true },
   ],
   provide_update: [
-    { type: "acknowledge_update", available: true },
-    { type: "request_more_details", available: true },
+    { type: 'acknowledge_update', available: true },
+    { type: 'request_more_details', available: true },
   ],
   follow_up: [
-    { type: "provide_status", available: true },
-    { type: "apologize_for_delay", available: true },
-    { type: "set_reminder", available: true },
+    { type: 'provide_status', available: true },
+    { type: 'apologize_for_delay', available: true },
+    { type: 'set_reminder', available: true },
   ],
-  confirm_receipt: [{ type: "acknowledge", available: true }],
+  confirm_receipt: [
+    { type: 'acknowledge', available: true },
+  ],
   make_introduction: [
-    { type: "accept_introduction", available: true },
-    { type: "suggest_meeting_time", available: true },
+    { type: 'accept_introduction', available: true },
+    { type: 'suggest_meeting_time', available: true },
   ],
   maintain_relationship: [
-    { type: "reciprocate_greeting", available: true },
-    { type: "share_update", available: true },
+    { type: 'reciprocate_greeting', available: true },
+    { type: 'share_update', available: true },
   ],
   decline_gracefully: [
-    { type: "offer_alternative", available: true },
-    { type: "suggest_future_time", available: true },
+    { type: 'offer_alternative', available: true },
+    { type: 'suggest_future_time', available: true },
   ],
-  unknown: [{ type: "request_clarification", available: true }],
+  unknown: [
+    { type: 'request_clarification', available: true },
+  ],
 };
 
 // =============================================================================
@@ -115,7 +119,7 @@ const INTENT_ACTIONS: Record<IntentState["detectedGoal"], SupportedAction[]> = {
 const INTENT_PATTERNS: IntentPattern[] = [
   // Schedule Meeting
   {
-    intent: "schedule_meeting",
+    intent: 'schedule_meeting',
     patterns: [
       /\b(let'?s?\s+)?meet\b/i,
       /\bschedule\s+(a\s+)?(meeting|call|chat|sync)\b/i,
@@ -127,22 +131,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bhow\s+about\s+(we\s+)?(meet|talk|chat)\b/i,
       /\b(zoom|teams|google\s+meet)\s+call\b/i,
     ],
-    keywords: [
-      "meet",
-      "meeting",
-      "call",
-      "schedule",
-      "calendar",
-      "availability",
-      "sync",
-      "catch up",
-    ],
+    keywords: ['meet', 'meeting', 'call', 'schedule', 'calendar', 'availability', 'sync', 'catch up'],
     weight: 1.0,
   },
 
   // Request Action
   {
-    intent: "request_action",
+    intent: 'request_action',
     patterns: [
       /\b(please|pls|kindly)\s+\w+/i,
       /\b(can|could|would)\s+you\s+(please\s+)?\w+/i,
@@ -155,24 +150,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bwould\s+you\s+mind\b/i,
       /\b(asap|urgently|immediately)\b/i,
     ],
-    keywords: [
-      "please",
-      "need",
-      "send",
-      "share",
-      "complete",
-      "review",
-      "approve",
-      "submit",
-      "forward",
-      "asap",
-    ],
+    keywords: ['please', 'need', 'send', 'share', 'complete', 'review', 'approve', 'submit', 'forward', 'asap'],
     weight: 0.9,
   },
 
   // Request Information
   {
-    intent: "request_information",
+    intent: 'request_information',
     patterns: [
       /^(who|what|when|where|why|how|which)\b/i,
       /\b(who|what|when|where|why|how|which)\s+(is|are|was|were|do|does|did|can|could|would|should)\b/i,
@@ -184,23 +168,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bcurious\s+(about|to\s+know)\b/i,
       /\bwhat'?s\s+the\s+(status|update)\b/i,
     ],
-    keywords: [
-      "who",
-      "what",
-      "when",
-      "where",
-      "why",
-      "how",
-      "which",
-      "status",
-      "update",
-    ],
+    keywords: ['who', 'what', 'when', 'where', 'why', 'how', 'which', 'status', 'update'],
     weight: 0.85,
   },
 
   // Provide Update
   {
-    intent: "provide_update",
+    intent: 'provide_update',
     patterns: [
       /\b(just\s+)?(wanted\s+to\s+)?(update|let\s+you\s+know|inform\s+you)\b/i,
       /\bfyi\b/i,
@@ -211,21 +185,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bthe\s+latest\s+(is|update)\b/i,
       /\bto\s+keep\s+you\s+(in\s+the\s+loop|informed|posted)\b/i,
     ],
-    keywords: [
-      "update",
-      "fyi",
-      "letting you know",
-      "heads up",
-      "share",
-      "inform",
-      "news",
-    ],
+    keywords: ['update', 'fyi', 'letting you know', 'heads up', 'share', 'inform', 'news'],
     weight: 0.8,
   },
 
   // Follow Up
   {
-    intent: "follow_up",
+    intent: 'follow_up',
     patterns: [
       /\b(following\s+up|follow-?up|circling\s+back)\b/i,
       /\b(checking|just\s+checking)\s+(in|on)\b/i,
@@ -237,20 +203,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bwhere\s+(are\s+we|do\s+we\s+stand)\b/i,
       /\bstatus\s+check\b/i,
     ],
-    keywords: [
-      "following up",
-      "checking in",
-      "reminder",
-      "any update",
-      "circling back",
-      "bump",
-    ],
+    keywords: ['following up', 'checking in', 'reminder', 'any update', 'circling back', 'bump'],
     weight: 0.85,
   },
 
   // Confirm Receipt
   {
-    intent: "confirm_receipt",
+    intent: 'confirm_receipt',
     patterns: [
       /\b(got\s+it|received|noted)\b/i,
       /\b(thanks\s+for\s+)?sending\b/i,
@@ -260,20 +219,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bwill\s+(do|take\s+a\s+look|review)\b/i,
       /\b(sounds\s+good|perfect|great|excellent)\b/i,
     ],
-    keywords: [
-      "got it",
-      "received",
-      "confirmed",
-      "acknowledged",
-      "thanks for sending",
-      "will do",
-    ],
+    keywords: ['got it', 'received', 'confirmed', 'acknowledged', 'thanks for sending', 'will do'],
     weight: 0.75,
   },
 
   // Make Introduction
   {
-    intent: "make_introduction",
+    intent: 'make_introduction',
     patterns: [
       /\b(i'?d?\s+like\s+to\s+)?introduc(e|ing)\b/i,
       /\bmeet\s+\w+\s*,\s*\w+/i, // "Meet John, he..."
@@ -283,19 +235,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bi\s+think\s+you\s+(two\s+)?should\s+(meet|connect)\b/i,
       /\byou\s+should\s+(meet|know|talk\s+to)\b/i,
     ],
-    keywords: [
-      "introducing",
-      "meet",
-      "connect you with",
-      "in touch",
-      "this is",
-    ],
+    keywords: ['introducing', 'meet', 'connect you with', 'in touch', 'this is'],
     weight: 0.9,
   },
 
   // Maintain Relationship
   {
-    intent: "maintain_relationship",
+    intent: 'maintain_relationship',
     patterns: [
       /^(hi|hey|hello|good\s+(morning|afternoon|evening))\b/i,
       /\bhow\s+(are\s+you|have\s+you\s+been|is\s+everything)\b/i,
@@ -306,20 +252,13 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bhope\s+all\s+is\s+well\b/i,
       /\bhappy\s+(monday|friday|weekend|holidays?|birthday|new\s+year)\b/i,
     ],
-    keywords: [
-      "hi",
-      "hello",
-      "how are you",
-      "hope you're well",
-      "long time",
-      "checking in",
-    ],
+    keywords: ['hi', 'hello', 'how are you', 'hope you\'re well', 'long time', 'checking in'],
     weight: 0.7,
   },
 
   // Decline Gracefully
   {
-    intent: "decline_gracefully",
+    intent: 'decline_gracefully',
     patterns: [
       /\bunfortunately\b/i,
       /\b(i\s+)?can'?t\s+(make\s+it|attend|do\s+that|help)\b/i,
@@ -331,15 +270,7 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /\bnot\s+(right\s+now|at\s+this\s+time|this\s+time)\b/i,
       /\bi'?ll\s+have\s+to\s+(pass|decline|say\s+no)\b/i,
     ],
-    keywords: [
-      "unfortunately",
-      "can't",
-      "won't be able",
-      "regret",
-      "sorry but",
-      "pass",
-      "decline",
-    ],
+    keywords: ['unfortunately', 'can\'t', 'won\'t be able', 'regret', 'sorry but', 'pass', 'decline'],
     weight: 0.85,
   },
 ];
@@ -350,7 +281,7 @@ const INTENT_PATTERNS: IntentPattern[] = [
 
 const TIME_PATTERNS: SlotPattern[] = [
   {
-    slotName: "time",
+    slotName: 'time',
     patterns: [
       /\b(at\s+)?(\d{1,2})(:\d{2})?\s*(am|pm|a\.m\.|p\.m\.)\b/i,
       /\b(at\s+)?(\d{1,2})(:\d{2})?\s*(o'?clock)?\b/i,
@@ -363,7 +294,7 @@ const TIME_PATTERNS: SlotPattern[] = [
     extractor: (match) => match[0],
   },
   {
-    slotName: "duration",
+    slotName: 'duration',
     patterns: [
       /\b(for\s+)?(\d+)\s*(minutes?|mins?|hours?|hrs?)\b/i,
       /\b(half\s+an?\s+hour|an?\s+hour|30\s+min(ute)?s?)\b/i,
@@ -372,7 +303,7 @@ const TIME_PATTERNS: SlotPattern[] = [
     extractor: (match) => match[0],
   },
   {
-    slotName: "location",
+    slotName: 'location',
     patterns: [
       /\b(on\s+)?(zoom|teams|google\s+meet|skype|webex)\b/i,
       /\b(at|in)\s+(the\s+)?(office|conference\s+room|room\s+\w+)\b/i,
@@ -381,20 +312,19 @@ const TIME_PATTERNS: SlotPattern[] = [
     extractor: (match) => match[0],
   },
   {
-    slotName: "participants",
+    slotName: 'participants',
     patterns: [
       /\bwith\s+(\w+(?:\s+(?:and|&)\s+\w+)*)\b/i,
       /\binvite\s+(\w+(?:\s*,\s*\w+)*)\b/i,
       /\bincluding\s+(\w+(?:\s*,\s*\w+)*)\b/i,
     ],
-    extractor: (match) =>
-      match[1]?.split(/\s*(?:,|and|&)\s*/i).filter(Boolean) || [],
+    extractor: (match) => match[1]?.split(/\s*(?:,|and|&)\s*/i).filter(Boolean) || [],
   },
 ];
 
 const ACTION_PATTERNS: SlotPattern[] = [
   {
-    slotName: "action",
+    slotName: 'action',
     patterns: [
       /\b(please|pls|kindly)\s+(\w+(?:\s+\w+){0,5})/i,
       /\b(can|could|would)\s+you\s+(?:please\s+)?(\w+(?:\s+\w+){0,5})/i,
@@ -407,7 +337,7 @@ const ACTION_PATTERNS: SlotPattern[] = [
 
 const INFORMATION_PATTERNS: SlotPattern[] = [
   {
-    slotName: "information_needed",
+    slotName: 'information_needed',
     patterns: [
       /\b(what|when|where|who|how|why|which)\s+(is|are|was|were|do|does|did|can|could|would|should)\s+(\w+(?:\s+\w+){0,10})/i,
       /\b(can|could)\s+you\s+(tell|explain|clarify)\s+(\w+(?:\s+\w+){0,10})/i,
@@ -419,19 +349,19 @@ const INFORMATION_PATTERNS: SlotPattern[] = [
 
 const FOLLOW_UP_PATTERNS: SlotPattern[] = [
   {
-    slotName: "topic",
+    slotName: 'topic',
     patterns: [
       /\b(following\s+up|checking\s+in)\s+(on|about|regarding)\s+(\w+(?:\s+\w+){0,5})/i,
       /\bany\s+(update|progress)\s+(on|about|regarding)\s+(\w+(?:\s+\w+){0,5})/i,
       /\breminder\s+(about|regarding)\s+(\w+(?:\s+\w+){0,5})/i,
     ],
-    extractor: (match) => match[3] || match[2] || "previous conversation",
+    extractor: (match) => match[3] || match[2] || 'previous conversation',
   },
 ];
 
 const INTRODUCTION_PATTERNS: SlotPattern[] = [
   {
-    slotName: "introduced_parties",
+    slotName: 'introduced_parties',
     patterns: [
       /\bintroduc(?:e|ing)\s+(\w+)\s+(?:to|and)\s+(\w+)/i,
       /\bconnect(?:ing)?\s+(\w+)\s+with\s+(\w+)/i,
@@ -443,13 +373,13 @@ const INTRODUCTION_PATTERNS: SlotPattern[] = [
 
 const DECLINE_PATTERNS: SlotPattern[] = [
   {
-    slotName: "declined_item",
+    slotName: 'declined_item',
     patterns: [
       /\bcan'?t\s+(make\s+it\s+to|attend|do)\s+(?:the\s+)?(\w+(?:\s+\w+){0,3})/i,
       /\bwon'?t\s+be\s+able\s+to\s+(attend|join|make)\s+(?:the\s+)?(\w+(?:\s+\w+){0,3})/i,
       /\bhave\s+to\s+(pass|decline)\s+(?:on\s+)?(?:the\s+)?(\w+(?:\s+\w+){0,3})/i,
     ],
-    extractor: (match) => match[2] || match[1] || "request",
+    extractor: (match) => match[2] || match[1] || 'request',
   },
 ];
 
@@ -468,12 +398,12 @@ export class IntentClassifier {
   constructor() {
     this.patterns = INTENT_PATTERNS;
     this.slotPatterns = new Map([
-      ["schedule_meeting", TIME_PATTERNS],
-      ["request_action", ACTION_PATTERNS],
-      ["request_information", INFORMATION_PATTERNS],
-      ["follow_up", FOLLOW_UP_PATTERNS],
-      ["make_introduction", INTRODUCTION_PATTERNS],
-      ["decline_gracefully", DECLINE_PATTERNS],
+      ['schedule_meeting', TIME_PATTERNS],
+      ['request_action', ACTION_PATTERNS],
+      ['request_information', INFORMATION_PATTERNS],
+      ['follow_up', FOLLOW_UP_PATTERNS],
+      ['make_introduction', INTRODUCTION_PATTERNS],
+      ['decline_gracefully', DECLINE_PATTERNS],
     ]);
   }
 
@@ -492,25 +422,20 @@ export class IntentClassifier {
     const secondBestMatch = matches[1];
 
     // Determine confidence based on score gap
-    const confidence = bestMatch
-      ? this.calculateConfidence(bestMatch, secondBestMatch)
-      : 0;
+    const confidence = bestMatch ? this.calculateConfidence(bestMatch, secondBestMatch) : 0;
 
-    const detectedGoal = bestMatch?.intent ?? "unknown";
+    const detectedGoal = bestMatch?.intent ?? 'unknown';
 
     // Extract slots for the detected intent
     const filledSlots = this.extractSlots(text, detectedGoal);
     const requiredSlots = REQUIRED_SLOTS[detectedGoal];
-    const missingSlots = requiredSlots.filter((slot) => !filledSlots.has(slot));
+    const missingSlots = requiredSlots.filter(slot => !filledSlots.has(slot));
 
     // Determine goal owner heuristically
     const goalOwner = this.inferGoalOwner(text, detectedGoal);
 
     // Generate success criteria based on intent
-    const successCriteria = this.generateSuccessCriteria(
-      detectedGoal,
-      filledSlots,
-    );
+    const successCriteria = this.generateSuccessCriteria(detectedGoal, filledSlots);
 
     // Get supported actions
     const supportedActions = this.getSupportedActions(detectedGoal);
@@ -554,15 +479,11 @@ export class IntentClassifier {
         const match = text.match(regex);
         if (match) {
           const value = pattern.extractor(match);
-          if (
-            value &&
-            (!slots.has(pattern.slotName) ||
-              this.isMoreSpecific(value, slots.get(pattern.slotName)?.value))
-          ) {
+          if (value && (!slots.has(pattern.slotName) || this.isMoreSpecific(value, slots.get(pattern.slotName)?.value))) {
             slots.set(pattern.slotName, {
               value,
               confidence: 0.8, // Base confidence for pattern match
-              source: "pattern_extraction",
+              source: 'pattern_extraction',
             });
           }
         }
@@ -576,10 +497,7 @@ export class IntentClassifier {
    * Get available actions for a given intent type.
    */
   getSupportedActions(intent: string): SupportedAction[] {
-    return (
-      INTENT_ACTIONS[intent as IntentState["detectedGoal"]] ??
-      INTENT_ACTIONS.unknown
-    );
+    return INTENT_ACTIONS[intent as IntentState['detectedGoal']] ?? INTENT_ACTIONS.unknown;
   }
 
   // =========================================================================
@@ -587,7 +505,10 @@ export class IntentClassifier {
   // =========================================================================
 
   private normalizeText(text: string): string {
-    return text.toLowerCase().replace(/\s+/g, " ").trim();
+    return text
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private findAllMatches(text: string): IntentMatch[] {
@@ -608,13 +529,11 @@ export class IntentClassifier {
 
       // Early exit if high confidence match found after pattern matching
       if (score > HIGH_CONFIDENCE_THRESHOLD) {
-        return [
-          {
-            intent: intentPattern.intent,
-            score,
-            matchedPatterns,
-          },
-        ];
+        return [{
+          intent: intentPattern.intent,
+          score,
+          matchedPatterns,
+        }];
       }
 
       // Check keywords only if needed
@@ -627,13 +546,11 @@ export class IntentClassifier {
 
       // Early exit if high confidence match found after keyword matching
       if (score > HIGH_CONFIDENCE_THRESHOLD) {
-        return [
-          {
-            intent: intentPattern.intent,
-            score,
-            matchedPatterns,
-          },
-        ];
+        return [{
+          intent: intentPattern.intent,
+          score,
+          matchedPatterns,
+        }];
       }
 
       if (score > 0) {
@@ -648,10 +565,7 @@ export class IntentClassifier {
     return matches;
   }
 
-  private calculateConfidence(
-    bestMatch: IntentMatch,
-    secondBest?: IntentMatch,
-  ): number {
+  private calculateConfidence(bestMatch: IntentMatch, secondBest?: IntentMatch): number {
     const baseConfidence = Math.min(bestMatch.score, 1);
 
     if (!secondBest) {
@@ -665,73 +579,69 @@ export class IntentClassifier {
     return Math.max(0.1, Math.min(1, baseConfidence - gapPenalty));
   }
 
-  private inferGoalOwner(
-    text: string,
-    intent: IntentState["detectedGoal"],
-  ): "me" | "them" | "shared" {
+  private inferGoalOwner(text: string, intent: IntentState['detectedGoal']): 'me' | 'them' | 'shared' {
     const normalizedText = text.toLowerCase();
 
     // Check for explicit ownership indicators
     const iMePatterns = /\bi('| a)m\b|\bmy\b|\bi('ll| will)\b|\bi need\b/i;
-    const theyPatterns =
-      /\byou('re| are)\b|\byour\b|\byou('ll| will)\b|\byou need\b/i;
+    const theyPatterns = /\byou('re| are)\b|\byour\b|\byou('ll| will)\b|\byou need\b/i;
 
     const iIndicators = (normalizedText.match(iMePatterns) || []).length;
     const theyIndicators = (normalizedText.match(theyPatterns) || []).length;
 
     // Intent-specific defaults
-    if (intent === "request_action" || intent === "request_information") {
-      return iIndicators > theyIndicators ? "me" : "them";
+    if (intent === 'request_action' || intent === 'request_information') {
+      return iIndicators > theyIndicators ? 'me' : 'them';
     }
 
-    if (intent === "provide_update" || intent === "follow_up") {
-      return "me";
+    if (intent === 'provide_update' || intent === 'follow_up') {
+      return 'me';
     }
 
-    if (intent === "schedule_meeting" || intent === "make_introduction") {
-      return "shared";
+    if (intent === 'schedule_meeting' || intent === 'make_introduction') {
+      return 'shared';
     }
 
     // Default heuristic
-    if (iIndicators > theyIndicators) return "me";
-    if (theyIndicators > iIndicators) return "them";
-    return "shared";
+    if (iIndicators > theyIndicators) return 'me';
+    if (theyIndicators > iIndicators) return 'them';
+    return 'shared';
   }
 
   private generateSuccessCriteria(
-    intent: IntentState["detectedGoal"],
-    filledSlots: Map<string, SlotValue>,
+    intent: IntentState['detectedGoal'],
+    filledSlots: Map<string, SlotValue>
   ): string {
     switch (intent) {
-      case "schedule_meeting": {
-        const time = filledSlots.get("time")?.value;
+      case 'schedule_meeting': {
+        const time = filledSlots.get('time')?.value;
         return time
           ? `Meeting scheduled for ${time}`
-          : "Meeting time agreed upon and calendar invite sent";
+          : 'Meeting time agreed upon and calendar invite sent';
       }
-      case "request_action": {
-        const action = filledSlots.get("action")?.value;
+      case 'request_action': {
+        const action = filledSlots.get('action')?.value;
         return action
           ? `Requested action "${action}" completed`
-          : "Requested action acknowledged and completed";
+          : 'Requested action acknowledged and completed';
       }
-      case "request_information":
-        return "Question answered satisfactorily";
-      case "provide_update":
-        return "Update acknowledged by recipient";
-      case "follow_up":
-        return "Status or response received";
-      case "confirm_receipt":
-        return "Receipt confirmed and any next steps acknowledged";
-      case "make_introduction":
-        return "Both parties connected and introduction acknowledged";
-      case "maintain_relationship":
-        return "Friendly exchange completed";
-      case "decline_gracefully":
-        return "Decline accepted without relationship damage";
-      case "unknown":
+      case 'request_information':
+        return 'Question answered satisfactorily';
+      case 'provide_update':
+        return 'Update acknowledged by recipient';
+      case 'follow_up':
+        return 'Status or response received';
+      case 'confirm_receipt':
+        return 'Receipt confirmed and any next steps acknowledged';
+      case 'make_introduction':
+        return 'Both parties connected and introduction acknowledged';
+      case 'maintain_relationship':
+        return 'Friendly exchange completed';
+      case 'decline_gracefully':
+        return 'Decline accepted without relationship damage';
+      case 'unknown':
       default:
-        return "Intent unclear - clarification may be needed";
+        return 'Intent unclear - clarification may be needed';
     }
   }
 
@@ -762,10 +672,7 @@ export function classifyIntent(text: string): InferenceResult<IntentState> {
  * Extract slots from text for a given intent.
  * Convenience function using the singleton instance.
  */
-export function extractSlots(
-  text: string,
-  intent: string,
-): Map<string, SlotValue> {
+export function extractSlots(text: string, intent: string): Map<string, SlotValue> {
   return intentClassifier.extractSlots(text, intent);
 }
 
@@ -781,10 +688,7 @@ export function getSupportedActions(intent: string): SupportedAction[] {
  * Quick intent detection returning just the intent type and confidence.
  * Useful for lightweight classification without full slot extraction.
  */
-export function detectIntent(text: string): {
-  intent: IntentState["detectedGoal"];
-  confidence: number;
-} {
+export function detectIntent(text: string): { intent: IntentState['detectedGoal']; confidence: number } {
   const result = intentClassifier.classifyIntent(text);
   return {
     intent: result.result.detectedGoal,

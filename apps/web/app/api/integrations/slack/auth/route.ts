@@ -1,13 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { SlackClient } from "@/lib/integrations/slack/client";
-import { z } from "zod";
-import { prisma } from "@/lib/db/prisma";
-import { ChannelType } from "@prisma/client";
-import {
-  canAddIntegrationAccount,
-  canAddAnyIntegration,
-} from "@/lib/billing/subscription";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { SlackClient } from '@/lib/integrations/slack/client';
+import { z } from 'zod';
+import { prisma } from '@/lib/db/prisma';
+import { ChannelType } from '@prisma/client';
+import { canAddIntegrationAccount, canAddAnyIntegration } from '@/lib/billing/subscription';
 
 const stateSchema = z.object({
   userId: z.string(),
@@ -18,19 +15,19 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const code = searchParams.get("code");
-    const state = searchParams.get("state");
-    const error = searchParams.get("error");
+    const code = searchParams.get('code');
+    const state = searchParams.get('state');
+    const error = searchParams.get('error');
 
     // Handle OAuth error
     if (error) {
-      console.error("Slack OAuth error:", error);
+      console.error('Slack OAuth error:', error);
       return NextResponse.redirect(
-        new URL(`/integrations?error=${error}`, request.url),
+        new URL(`/integrations?error=${error}`, request.url)
       );
     }
 
@@ -42,54 +39,33 @@ export async function GET(request: NextRequest) {
       // ═══════════════════════════════════════════════════════════════════════
       const [slackChannelCount, totalChannelCount] = await Promise.all([
         prisma.channel.count({
-          where: {
-            userId: session.user.id,
-            type: ChannelType.SLACK,
-            isActive: true,
-          },
+          where: { userId: session.user.id, type: ChannelType.SLACK, isActive: true },
         }),
         // Exclude Matrix from total count - it's core infrastructure, not a user integration
         prisma.channel.count({
-          where: {
-            userId: session.user.id,
-            isActive: true,
-            type: { not: ChannelType.MATRIX },
-          },
+          where: { userId: session.user.id, isActive: true, type: { not: ChannelType.MATRIX } },
         }),
       ]);
 
       // Check per-integration limit
       const integrationCheck = await canAddIntegrationAccount(
         session.user.id,
-        "slack",
-        slackChannelCount,
+        'slack',
+        slackChannelCount
       );
       if (!integrationCheck.allowed) {
-        console.warn(
-          `[Slack OAuth] User ${session.user.id} blocked: ${integrationCheck.reason}`,
-        );
+        console.warn(`[Slack OAuth] User ${session.user.id} blocked: ${integrationCheck.reason}`);
         return NextResponse.redirect(
-          new URL(
-            `/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || "Limit reached")}`,
-            request.url,
-          ),
+          new URL(`/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || 'Limit reached')}`, request.url)
         );
       }
 
       // Check total integrations limit
-      const totalCheck = await canAddAnyIntegration(
-        session.user.id,
-        totalChannelCount,
-      );
+      const totalCheck = await canAddAnyIntegration(session.user.id, totalChannelCount);
       if (!totalCheck.allowed) {
-        console.warn(
-          `[Slack OAuth] User ${session.user.id} blocked (total): ${totalCheck.reason}`,
-        );
+        console.warn(`[Slack OAuth] User ${session.user.id} blocked (total): ${totalCheck.reason}`);
         return NextResponse.redirect(
-          new URL(
-            `/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || "Limit reached")}`,
-            request.url,
-          ),
+          new URL(`/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || 'Limit reached')}`, request.url)
         );
       }
 
@@ -98,11 +74,11 @@ export async function GET(request: NextRequest) {
       // Create state parameter
       const stateData = {
         userId: session.user.id,
-        returnUrl: searchParams.get("returnUrl") || "/integrations",
+        returnUrl: searchParams.get('returnUrl') || '/integrations',
       };
 
       const authUrl = slackClient.getAuthUrl(
-        Buffer.from(JSON.stringify(stateData)).toString("base64"),
+        Buffer.from(JSON.stringify(stateData)).toString('base64')
       );
 
       return NextResponse.redirect(authUrl);
@@ -113,12 +89,12 @@ export async function GET(request: NextRequest) {
       try {
         // Decode state
         const stateData = stateSchema.parse(
-          JSON.parse(Buffer.from(state, "base64").toString()),
+          JSON.parse(Buffer.from(state, 'base64').toString())
         );
 
         // Verify user matches
         if (stateData.userId !== session.user.id) {
-          throw new Error("State mismatch");
+          throw new Error('State mismatch');
         }
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -128,52 +104,31 @@ export async function GET(request: NextRequest) {
         // ═══════════════════════════════════════════════════════════════════════
         const [slackChannelCount, totalChannelCount] = await Promise.all([
           prisma.channel.count({
-            where: {
-              userId: session.user.id,
-              type: ChannelType.SLACK,
-              isActive: true,
-            },
+            where: { userId: session.user.id, type: ChannelType.SLACK, isActive: true },
           }),
           // Exclude Matrix from total count - it's core infrastructure, not a user integration
           prisma.channel.count({
-            where: {
-              userId: session.user.id,
-              isActive: true,
-              type: { not: ChannelType.MATRIX },
-            },
+            where: { userId: session.user.id, isActive: true, type: { not: ChannelType.MATRIX } },
           }),
         ]);
 
         const integrationCheck = await canAddIntegrationAccount(
           session.user.id,
-          "slack",
-          slackChannelCount,
+          'slack',
+          slackChannelCount
         );
         if (!integrationCheck.allowed) {
-          console.warn(
-            `[Slack OAuth] Callback blocked - user ${session.user.id} hit limit during OAuth: ${integrationCheck.reason}`,
-          );
+          console.warn(`[Slack OAuth] Callback blocked - user ${session.user.id} hit limit during OAuth: ${integrationCheck.reason}`);
           return NextResponse.redirect(
-            new URL(
-              `/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || "Limit reached")}`,
-              request.url,
-            ),
+            new URL(`/app?error=limit_reached&details=${encodeURIComponent(integrationCheck.reason || 'Limit reached')}`, request.url)
           );
         }
 
-        const totalCheck = await canAddAnyIntegration(
-          session.user.id,
-          totalChannelCount,
-        );
+        const totalCheck = await canAddAnyIntegration(session.user.id, totalChannelCount);
         if (!totalCheck.allowed) {
-          console.warn(
-            `[Slack OAuth] Callback blocked - user ${session.user.id} hit total limit during OAuth: ${totalCheck.reason}`,
-          );
+          console.warn(`[Slack OAuth] Callback blocked - user ${session.user.id} hit total limit during OAuth: ${totalCheck.reason}`);
           return NextResponse.redirect(
-            new URL(
-              `/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || "Limit reached")}`,
-              request.url,
-            ),
+            new URL(`/app?error=limit_reached&details=${encodeURIComponent(totalCheck.reason || 'Limit reached')}`, request.url)
           );
         }
 
@@ -185,23 +140,23 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(
           new URL(
             `${stateData.returnUrl}?success=slack&team=${encodeURIComponent(teamName)}`,
-            request.url,
-          ),
+            request.url
+          )
         );
       } catch (error) {
-        console.error("Slack OAuth callback error:", error);
+        console.error('Slack OAuth callback error:', error);
         return NextResponse.redirect(
-          new URL("/integrations?error=oauth_failed", request.url),
+          new URL('/integrations?error=oauth_failed', request.url)
         );
       }
     }
 
-    return NextResponse.json({ error: "Bad request" }, { status: 400 });
+    return NextResponse.json({ error: 'Bad request' }, { status: 400 });
   } catch (error) {
-    console.error("Slack auth route error:", error);
+    console.error('Slack auth route error:', error);
     return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
+      { error: 'Internal server error' },
+      { status: 500 }
     );
   }
 }

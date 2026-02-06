@@ -1,71 +1,37 @@
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-  type Mock,
-} from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { PersistentVoiceIndicator } from "../persistent-voice-indicator";
-import type { VoiceParticipant } from "@/hooks/use-voice-connection";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { PersistentVoiceIndicator } from '../persistent-voice-indicator';
+import type { VoiceParticipant } from '@/hooks/use-voice-connection';
 
 // Mock framer-motion
-vi.mock("framer-motion", () => ({
+vi.mock('framer-motion', () => ({
   motion: {
-    div: ({
-      children,
-      className,
-      ...props
-    }: React.HTMLAttributes<HTMLDivElement> & { className?: string }) => (
+    div: ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { className?: string }) => (
       <div data-testid="motion-div" className={className} {...props}>
         {children}
       </div>
     ),
   },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 // Mock cute icons
-vi.mock("@/components/icons", () => ({
+vi.mock('@/components/icons', () => ({
   CuteMicIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="mic-icon"
-      className={className}
-      aria-label="Microphone on"
-    />
+    <svg data-testid="mic-icon" className={className} aria-label="Microphone on" />
   ),
   CuteMicOffIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="mic-off-icon"
-      className={className}
-      aria-label="Microphone off"
-    />
+    <svg data-testid="mic-off-icon" className={className} aria-label="Microphone off" />
   ),
   CuteHeadphonesIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="headphones-icon"
-      className={className}
-      aria-label="Headphones on"
-    />
+    <svg data-testid="headphones-icon" className={className} aria-label="Headphones on" />
   ),
   CuteHeadphonesOffIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="headphones-off-icon"
-      className={className}
-      aria-label="Headphones off"
-    />
+    <svg data-testid="headphones-off-icon" className={className} aria-label="Headphones off" />
   ),
   CuteCallEndIcon: ({ className }: { className?: string }) => (
-    <svg
-      data-testid="call-end-icon"
-      className={className}
-      aria-label="End call"
-    />
+    <svg data-testid="call-end-icon" className={className} aria-label="End call" />
   ),
 }));
 
@@ -94,41 +60,33 @@ let mockVoiceState: MockVoiceState = {
   leave: mockLeave,
 };
 
-vi.mock("@/hooks/use-voice-connection", () => ({
+vi.mock('@/hooks/use-voice-connection', () => ({
   useVoiceConnection: () => mockVoiceState,
 }));
 
 // Mock remote participants
 let mockRemoteParticipants: VoiceParticipant[] = [];
 
-vi.mock("@/stores/voice-connection-store", () => ({
+vi.mock('@/stores/voice-connection-store', () => ({
   useRemoteParticipants: () => mockRemoteParticipants,
 }));
 
 // Mock tooltip components
-vi.mock("@/components/ui/tooltip", () => ({
+vi.mock('@/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TooltipTrigger: ({
-    children,
-    asChild,
-  }: {
-    children: React.ReactNode;
-    asChild?: boolean;
-  }) => <div data-testid="tooltip-trigger">{children}</div>,
+  TooltipTrigger: ({ children, asChild }: { children: React.ReactNode; asChild?: boolean }) => (
+    <div data-testid="tooltip-trigger">{children}</div>
+  ),
   TooltipContent: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="tooltip-content" role="tooltip">
-      {children}
-    </div>
+    <div data-testid="tooltip-content" role="tooltip">{children}</div>
   ),
 }));
 
 // Helper to create mock participants
-function createMockParticipant(
-  overrides: Partial<VoiceParticipant> = {},
-): VoiceParticipant {
+function createMockParticipant(overrides: Partial<VoiceParticipant> = {}): VoiceParticipant {
   return {
-    id: "participant-1",
-    name: "Test User",
+    id: 'participant-1',
+    name: 'Test User',
     isLocal: false,
     isMuted: false,
     isSpeaking: false,
@@ -158,7 +116,7 @@ function resetMocks() {
   mockRemoteParticipants = [];
 }
 
-describe("PersistentVoiceIndicator", () => {
+describe('PersistentVoiceIndicator', () => {
   beforeEach(() => {
     resetMocks();
     vi.clearAllMocks();
@@ -171,36 +129,36 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Visibility Logic Tests
   // ==========================================
-  describe("visibility logic", () => {
-    it("renders nothing when not connected and not connecting", () => {
+  describe('visibility logic', () => {
+    it('renders nothing when not connected and not connecting', () => {
       setMockVoiceState({ isConnected: false, isConnecting: false });
       const { container } = render(<PersistentVoiceIndicator />);
       expect(container.firstChild).toBeNull();
     });
 
-    it("renders when connected", () => {
+    it('renders when connected', () => {
       setMockVoiceState({ isConnected: true, isConnecting: false });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
     });
 
-    it("renders when connecting", () => {
+    it('renders when connecting', () => {
       setMockVoiceState({ isConnected: false, isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
     });
 
-    it("renders when both connected and connecting", () => {
+    it('renders when both connected and connecting', () => {
       setMockVoiceState({ isConnected: true, isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
     });
 
-    it("disappears when connection is lost", () => {
+    it('disappears when connection is lost', () => {
       setMockVoiceState({ isConnected: true });
       const { rerender, container } = render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
 
       setMockVoiceState({ isConnected: false, isConnecting: false });
       rerender(<PersistentVoiceIndicator />);
@@ -208,7 +166,7 @@ describe("PersistentVoiceIndicator", () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it("appears when connection starts", () => {
+    it('appears when connection starts', () => {
       setMockVoiceState({ isConnected: false, isConnecting: false });
       const { rerender, container } = render(<PersistentVoiceIndicator />);
 
@@ -217,69 +175,69 @@ describe("PersistentVoiceIndicator", () => {
       setMockVoiceState({ isConnecting: true });
       rerender(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
     });
 
-    it("transitions from connecting to connected state", () => {
+    it('transitions from connecting to connected state', () => {
       setMockVoiceState({ isConnected: false, isConnecting: true });
       const { rerender } = render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("...")).toBeInTheDocument();
+      expect(screen.getByText('...')).toBeInTheDocument();
 
       setMockVoiceState({ isConnected: true, isConnecting: false });
       rerender(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("Voice")).toBeInTheDocument();
+      expect(screen.getByText('Voice')).toBeInTheDocument();
     });
   });
 
   // ==========================================
   // Connection State Indicator Tests
   // ==========================================
-  describe("connection state indicator", () => {
-    it("shows amber pulsing indicator when connecting", () => {
+  describe('connection state indicator', () => {
+    it('shows amber pulsing indicator when connecting', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
 
-      const indicator = document.querySelector(".bg-amber-500");
+      const indicator = document.querySelector('.bg-amber-500');
       expect(indicator).toBeInTheDocument();
-      expect(indicator).toHaveClass("animate-pulse");
+      expect(indicator).toHaveClass('animate-pulse');
     });
 
-    it("shows green indicator when connected", () => {
+    it('shows green indicator when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const indicator = document.querySelector(".bg-emerald-500");
+      const indicator = document.querySelector('.bg-emerald-500');
       expect(indicator).toBeInTheDocument();
-      expect(indicator).not.toHaveClass("animate-pulse");
+      expect(indicator).not.toHaveClass('animate-pulse');
     });
 
     it('displays "..." text when connecting', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByText("...")).toBeInTheDocument();
+      expect(screen.getByText('...')).toBeInTheDocument();
     });
 
     it('displays "Voice" text when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByText("Voice")).toBeInTheDocument();
+      expect(screen.getByText('Voice')).toBeInTheDocument();
     });
 
-    it("status indicator dot has correct size", () => {
+    it('status indicator dot has correct size', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const dot = document.querySelector(".w-1\\.5.h-1\\.5");
+      const dot = document.querySelector('.w-1\\.5.h-1\\.5');
       expect(dot).toBeInTheDocument();
     });
 
-    it("status indicator dot is rounded", () => {
+    it('status indicator dot is rounded', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const dot = document.querySelector(".rounded-full");
+      const dot = document.querySelector('.rounded-full');
       expect(dot).toBeInTheDocument();
     });
   });
@@ -287,8 +245,8 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Participant Count Tests
   // ==========================================
-  describe("participant count display", () => {
-    it("does not show participant count when not connected", () => {
+  describe('participant count display', () => {
+    it('does not show participant count when not connected', () => {
       setMockVoiceState({ isConnecting: true });
       mockRemoteParticipants = [createMockParticipant()];
       render(<PersistentVoiceIndicator />);
@@ -296,7 +254,7 @@ describe("PersistentVoiceIndicator", () => {
       expect(screen.queryByText(/\+1/)).not.toBeInTheDocument();
     });
 
-    it("does not show participant count when no remote participants", () => {
+    it('does not show participant count when no remote participants', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [];
       render(<PersistentVoiceIndicator />);
@@ -304,454 +262,444 @@ describe("PersistentVoiceIndicator", () => {
       expect(screen.queryByText(/\+/)).not.toBeInTheDocument();
     });
 
-    it("shows participant count with one remote participant", () => {
+    it('shows participant count with one remote participant', () => {
+      setMockVoiceState({ isConnected: true });
+      mockRemoteParticipants = [createMockParticipant({ id: '1', name: 'User 1' })];
+      render(<PersistentVoiceIndicator />);
+
+      expect(screen.getByText('+1')).toBeInTheDocument();
+    });
+
+    it('shows participant count with multiple remote participants', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "User 1" }),
+        createMockParticipant({ id: '1', name: 'User 1' }),
+        createMockParticipant({ id: '2', name: 'User 2' }),
+        createMockParticipant({ id: '3', name: 'User 3' }),
       ];
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+1")).toBeInTheDocument();
+      expect(screen.getByText('+3')).toBeInTheDocument();
     });
 
-    it("shows participant count with multiple remote participants", () => {
+    it('excludes discord-voice bots from participant count', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "User 1" }),
-        createMockParticipant({ id: "2", name: "User 2" }),
-        createMockParticipant({ id: "3", name: "User 3" }),
+        createMockParticipant({ id: '1', name: 'discord-voice-bridge' }),
+        createMockParticipant({ id: '2', name: 'User 1' }),
       ];
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+3")).toBeInTheDocument();
+      expect(screen.getByText('+1')).toBeInTheDocument();
     });
 
-    it("excludes discord-voice bots from participant count", () => {
+    it('does not show count when all participants are bots', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "discord-voice-bridge" }),
-        createMockParticipant({ id: "2", name: "User 1" }),
-      ];
-      render(<PersistentVoiceIndicator />);
-
-      expect(screen.getByText("+1")).toBeInTheDocument();
-    });
-
-    it("does not show count when all participants are bots", () => {
-      setMockVoiceState({ isConnected: true });
-      mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "discord-voice-bot-1" }),
-        createMockParticipant({ id: "2", name: "discord-voice-bot-2" }),
+        createMockParticipant({ id: '1', name: 'discord-voice-bot-1' }),
+        createMockParticipant({ id: '2', name: 'discord-voice-bot-2' }),
       ];
       render(<PersistentVoiceIndicator />);
 
       expect(screen.queryByText(/\+/)).not.toBeInTheDocument();
     });
 
-    it("updates participant count when participants change", () => {
+    it('updates participant count when participants change', () => {
       setMockVoiceState({ isConnected: true });
-      mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "User 1" }),
-      ];
+      mockRemoteParticipants = [createMockParticipant({ id: '1', name: 'User 1' })];
       const { rerender } = render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+1")).toBeInTheDocument();
+      expect(screen.getByText('+1')).toBeInTheDocument();
 
       mockRemoteParticipants = [
-        createMockParticipant({ id: "1", name: "User 1" }),
-        createMockParticipant({ id: "2", name: "User 2" }),
+        createMockParticipant({ id: '1', name: 'User 1' }),
+        createMockParticipant({ id: '2', name: 'User 2' }),
       ];
       rerender(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+2")).toBeInTheDocument();
+      expect(screen.getByText('+2')).toBeInTheDocument();
     });
 
-    it("participant count has tabular-nums class for consistent width", () => {
+    it('participant count has tabular-nums class for consistent width', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [createMockParticipant()];
       render(<PersistentVoiceIndicator />);
 
-      const countElement = screen.getByText("+1");
-      expect(countElement).toHaveClass("tabular-nums");
+      const countElement = screen.getByText('+1');
+      expect(countElement).toHaveClass('tabular-nums');
     });
   });
 
   // ==========================================
   // Control Buttons - Mute
   // ==========================================
-  describe("mute button", () => {
-    it("renders mute button when connected", () => {
+  describe('mute button', () => {
+    it('renders mute button when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("mic-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('mic-icon')).toBeInTheDocument();
     });
 
-    it("does not render mute button when only connecting", () => {
+    it('does not render mute button when only connecting', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.queryByTestId("mic-icon")).not.toBeInTheDocument();
+      expect(screen.queryByTestId('mic-icon')).not.toBeInTheDocument();
     });
 
-    it("shows mic icon when not muted", () => {
+    it('shows mic icon when not muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: false });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("mic-icon")).toBeInTheDocument();
-      expect(screen.queryByTestId("mic-off-icon")).not.toBeInTheDocument();
+      expect(screen.getByTestId('mic-icon')).toBeInTheDocument();
+      expect(screen.queryByTestId('mic-off-icon')).not.toBeInTheDocument();
     });
 
-    it("shows mic-off icon when muted", () => {
+    it('shows mic-off icon when muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("mic-off-icon")).toBeInTheDocument();
-      expect(screen.queryByTestId("mic-icon")).not.toBeInTheDocument();
+      expect(screen.getByTestId('mic-off-icon')).toBeInTheDocument();
+      expect(screen.queryByTestId('mic-icon')).not.toBeInTheDocument();
     });
 
-    it("calls toggleMute when mute button is clicked", () => {
+    it('calls toggleMute when mute button is clicked', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const muteButton = buttons[0];
       fireEvent.click(muteButton);
 
       expect(mockToggleMute).toHaveBeenCalledTimes(1);
     });
 
-    it("mute button has red styling when muted", () => {
+    it('mute button has red styling when muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const muteButton = buttons[0];
-      expect(muteButton).toHaveClass("text-red-500/80");
+      expect(muteButton).toHaveClass('text-red-500/80');
     });
 
-    it("mute button has default styling when not muted", () => {
+    it('mute button has default styling when not muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: false });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const muteButton = buttons[0];
-      expect(muteButton).toHaveClass("text-foreground/50");
+      expect(muteButton).toHaveClass('text-foreground/50');
     });
 
     it('shows "Mute" tooltip when not muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: false });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
-      expect(tooltipContents[0]).toHaveTextContent("Mute");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
+      expect(tooltipContents[0]).toHaveTextContent('Mute');
     });
 
     it('shows "Unmute" tooltip when muted', () => {
       setMockVoiceState({ isConnected: true, localMuted: true });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
-      expect(tooltipContents[0]).toHaveTextContent("Unmute");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
+      expect(tooltipContents[0]).toHaveTextContent('Unmute');
     });
 
-    it("mute button has correct size classes", () => {
+    it('mute button has correct size classes', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const muteButton = buttons[0];
-      expect(muteButton).toHaveClass("h-5");
-      expect(muteButton).toHaveClass("w-5");
+      expect(muteButton).toHaveClass('h-5');
+      expect(muteButton).toHaveClass('w-5');
     });
   });
 
   // ==========================================
   // Control Buttons - Deafen
   // ==========================================
-  describe("deafen button", () => {
-    it("renders deafen button when connected", () => {
+  describe('deafen button', () => {
+    it('renders deafen button when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("headphones-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('headphones-icon')).toBeInTheDocument();
     });
 
-    it("does not render deafen button when only connecting", () => {
+    it('does not render deafen button when only connecting', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.queryByTestId("headphones-icon")).not.toBeInTheDocument();
+      expect(screen.queryByTestId('headphones-icon')).not.toBeInTheDocument();
     });
 
-    it("shows headphones icon when not deafened", () => {
+    it('shows headphones icon when not deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: false });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("headphones-icon")).toBeInTheDocument();
-      expect(
-        screen.queryByTestId("headphones-off-icon"),
-      ).not.toBeInTheDocument();
+      expect(screen.getByTestId('headphones-icon')).toBeInTheDocument();
+      expect(screen.queryByTestId('headphones-off-icon')).not.toBeInTheDocument();
     });
 
-    it("shows headphones-off icon when deafened", () => {
+    it('shows headphones-off icon when deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("headphones-off-icon")).toBeInTheDocument();
-      expect(screen.queryByTestId("headphones-icon")).not.toBeInTheDocument();
+      expect(screen.getByTestId('headphones-off-icon')).toBeInTheDocument();
+      expect(screen.queryByTestId('headphones-icon')).not.toBeInTheDocument();
     });
 
-    it("calls toggleDeafen when deafen button is clicked", () => {
+    it('calls toggleDeafen when deafen button is clicked', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const deafenButton = buttons[1];
       fireEvent.click(deafenButton);
 
       expect(mockToggleDeafen).toHaveBeenCalledTimes(1);
     });
 
-    it("deafen button has red styling when deafened", () => {
+    it('deafen button has red styling when deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const deafenButton = buttons[1];
-      expect(deafenButton).toHaveClass("text-red-500/80");
+      expect(deafenButton).toHaveClass('text-red-500/80');
     });
 
-    it("deafen button has default styling when not deafened", () => {
+    it('deafen button has default styling when not deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: false });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const deafenButton = buttons[1];
-      expect(deafenButton).toHaveClass("text-foreground/50");
+      expect(deafenButton).toHaveClass('text-foreground/50');
     });
 
     it('shows "Deafen" tooltip when not deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: false });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
-      expect(tooltipContents[1]).toHaveTextContent("Deafen");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
+      expect(tooltipContents[1]).toHaveTextContent('Deafen');
     });
 
     it('shows "Undeafen" tooltip when deafened', () => {
       setMockVoiceState({ isConnected: true, localDeafened: true });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
-      expect(tooltipContents[1]).toHaveTextContent("Undeafen");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
+      expect(tooltipContents[1]).toHaveTextContent('Undeafen');
     });
   });
 
   // ==========================================
   // Control Buttons - Leave
   // ==========================================
-  describe("leave button", () => {
-    it("renders leave button when connected", () => {
+  describe('leave button', () => {
+    it('renders leave button when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.getByTestId("call-end-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('call-end-icon')).toBeInTheDocument();
     });
 
-    it("does not render leave button when only connecting", () => {
+    it('does not render leave button when only connecting', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
-      expect(screen.queryByTestId("call-end-icon")).not.toBeInTheDocument();
+      expect(screen.queryByTestId('call-end-icon')).not.toBeInTheDocument();
     });
 
-    it("calls leave when leave button is clicked", () => {
+    it('calls leave when leave button is clicked', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const leaveButton = buttons[2];
       fireEvent.click(leaveButton);
 
       expect(mockLeave).toHaveBeenCalledTimes(1);
     });
 
-    it("leave button has red styling by default", () => {
+    it('leave button has red styling by default', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const leaveButton = buttons[2];
-      expect(leaveButton).toHaveClass("text-red-500/70");
+      expect(leaveButton).toHaveClass('text-red-500/70');
     });
 
     it('shows "Leave" tooltip', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
-      expect(tooltipContents[2]).toHaveTextContent("Leave");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
+      expect(tooltipContents[2]).toHaveTextContent('Leave');
     });
   });
 
   // ==========================================
   // Combined State Tests
   // ==========================================
-  describe("combined audio states", () => {
-    it("shows both muted and deafened state simultaneously", () => {
-      setMockVoiceState({
-        isConnected: true,
-        localMuted: true,
-        localDeafened: true,
-      });
+  describe('combined audio states', () => {
+    it('shows both muted and deafened state simultaneously', () => {
+      setMockVoiceState({ isConnected: true, localMuted: true, localDeafened: true });
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("mic-off-icon")).toBeInTheDocument();
-      expect(screen.getByTestId("headphones-off-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('mic-off-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('headphones-off-icon')).toBeInTheDocument();
     });
 
-    it("toggles mute state correctly", () => {
+    it('toggles mute state correctly', () => {
       setMockVoiceState({ isConnected: true, localMuted: false });
       const { rerender } = render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("mic-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('mic-icon')).toBeInTheDocument();
 
       setMockVoiceState({ isConnected: true, localMuted: true });
       rerender(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("mic-off-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('mic-off-icon')).toBeInTheDocument();
     });
 
-    it("toggles deafen state correctly", () => {
+    it('toggles deafen state correctly', () => {
       setMockVoiceState({ isConnected: true, localDeafened: false });
       const { rerender } = render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("headphones-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('headphones-icon')).toBeInTheDocument();
 
       setMockVoiceState({ isConnected: true, localDeafened: true });
       rerender(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("headphones-off-icon")).toBeInTheDocument();
+      expect(screen.getByTestId('headphones-off-icon')).toBeInTheDocument();
     });
   });
 
   // ==========================================
   // Positioning Tests
   // ==========================================
-  describe("positioning", () => {
-    it("has fixed positioning", () => {
+  describe('positioning', () => {
+    it('has fixed positioning', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("fixed");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('fixed');
     });
 
-    it("is positioned at bottom of screen", () => {
+    it('is positioned at bottom of screen', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("bottom-2");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('bottom-2');
     });
 
-    it("is horizontally centered", () => {
+    it('is horizontally centered', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("left-1/2");
-      expect(container).toHaveClass("-translate-x-1/2");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('left-1/2');
+      expect(container).toHaveClass('-translate-x-1/2');
     });
 
-    it("has high z-index for visibility", () => {
+    it('has high z-index for visibility', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("z-50");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('z-50');
     });
   });
 
   // ==========================================
   // Styling Tests
   // ==========================================
-  describe("styling", () => {
-    it("applies rounded-full class to container", () => {
+  describe('styling', () => {
+    it('applies rounded-full class to container', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("rounded-full");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('rounded-full');
     });
 
-    it("has backdrop blur effect", () => {
+    it('has backdrop blur effect', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("backdrop-blur-md");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('backdrop-blur-md');
     });
 
-    it("has border styling", () => {
+    it('has border styling', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("border");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('border');
     });
 
-    it("has shadow styling", () => {
+    it('has shadow styling', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("shadow-sm");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('shadow-sm');
     });
 
-    it("applies custom className when provided", () => {
+    it('applies custom className when provided', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator className="custom-class" />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("custom-class");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('custom-class');
     });
 
-    it("has flex container with centered items", () => {
+    it('has flex container with centered items', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("flex");
-      expect(container).toHaveClass("items-center");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('flex');
+      expect(container).toHaveClass('items-center');
     });
 
-    it("has gap between items", () => {
+    it('has gap between items', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("gap-1.5");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('gap-1.5');
     });
 
-    it("has appropriate padding", () => {
+    it('has appropriate padding', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("px-2");
-      expect(container).toHaveClass("py-1");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('px-2');
+      expect(container).toHaveClass('py-1');
     });
   });
 
   // ==========================================
   // Separator Tests
   // ==========================================
-  describe("separator", () => {
-    it("renders separator div", () => {
+  describe('separator', () => {
+    it('renders separator div', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const separator = document.querySelector(".w-px.h-3");
+      const separator = document.querySelector('.w-px.h-3');
       expect(separator).toBeInTheDocument();
     });
 
-    it("separator has foreground opacity styling", () => {
+    it('separator has foreground opacity styling', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const separator = document.querySelector(".bg-foreground\\/10");
+      const separator = document.querySelector('.bg-foreground\\/10');
       expect(separator).toBeInTheDocument();
     });
   });
@@ -759,94 +707,90 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Accessibility Tests
   // ==========================================
-  describe("accessibility", () => {
-    it("all control buttons are accessible via role", () => {
+  describe('accessibility', () => {
+    it('all control buttons are accessible via role', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       expect(buttons.length).toBe(3);
     });
 
-    it("icons have appropriate aria labels", () => {
+    it('icons have appropriate aria labels', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByLabelText("Microphone on")).toBeInTheDocument();
-      expect(screen.getByLabelText("Headphones on")).toBeInTheDocument();
-      expect(screen.getByLabelText("End call")).toBeInTheDocument();
+      expect(screen.getByLabelText('Microphone on')).toBeInTheDocument();
+      expect(screen.getByLabelText('Headphones on')).toBeInTheDocument();
+      expect(screen.getByLabelText('End call')).toBeInTheDocument();
     });
 
-    it("muted state icons have appropriate aria labels", () => {
-      setMockVoiceState({
-        isConnected: true,
-        localMuted: true,
-        localDeafened: true,
-      });
+    it('muted state icons have appropriate aria labels', () => {
+      setMockVoiceState({ isConnected: true, localMuted: true, localDeafened: true });
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByLabelText("Microphone off")).toBeInTheDocument();
-      expect(screen.getByLabelText("Headphones off")).toBeInTheDocument();
+      expect(screen.getByLabelText('Microphone off')).toBeInTheDocument();
+      expect(screen.getByLabelText('Headphones off')).toBeInTheDocument();
     });
 
-    it("buttons can be focused", async () => {
+    it('buttons can be focused', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
       await user.tab();
-      expect(document.activeElement?.tagName).toBe("BUTTON");
+      expect(document.activeElement?.tagName).toBe('BUTTON');
     });
 
-    it("mute button can be activated with keyboard (Enter)", async () => {
+    it('mute button can be activated with keyboard (Enter)', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       buttons[0].focus();
-      await user.keyboard("{Enter}");
+      await user.keyboard('{Enter}');
 
       expect(mockToggleMute).toHaveBeenCalledTimes(1);
     });
 
-    it("deafen button can be activated with keyboard (Space)", async () => {
+    it('deafen button can be activated with keyboard (Space)', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       buttons[1].focus();
-      await user.keyboard(" ");
+      await user.keyboard(' ');
 
       expect(mockToggleDeafen).toHaveBeenCalledTimes(1);
     });
 
-    it("leave button can be activated with keyboard", async () => {
+    it('leave button can be activated with keyboard', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       buttons[2].focus();
-      await user.keyboard("{Enter}");
+      await user.keyboard('{Enter}');
 
       expect(mockLeave).toHaveBeenCalledTimes(1);
     });
 
-    it("tooltips are present for all buttons", () => {
+    it('tooltips are present for all buttons', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const tooltipContents = screen.getAllByTestId("tooltip-content");
+      const tooltipContents = screen.getAllByTestId('tooltip-content');
       expect(tooltipContents.length).toBe(3);
     });
 
-    it("tooltip content is accessible via role", () => {
+    it('tooltip content is accessible via role', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const tooltips = screen.getAllByRole("tooltip");
+      const tooltips = screen.getAllByRole('tooltip');
       expect(tooltips.length).toBe(3);
     });
   });
@@ -854,13 +798,13 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Keyboard Navigation Tests
   // ==========================================
-  describe("keyboard navigation", () => {
-    it("allows tabbing through all controls", async () => {
+  describe('keyboard navigation', () => {
+    it('allows tabbing through all controls', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
 
       await user.tab();
       expect(buttons[0]).toHaveFocus();
@@ -872,12 +816,12 @@ describe("PersistentVoiceIndicator", () => {
       expect(buttons[2]).toHaveFocus();
     });
 
-    it("allows shift-tabbing through controls in reverse", async () => {
+    it('allows shift-tabbing through controls in reverse', async () => {
       const user = userEvent.setup();
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       buttons[2].focus();
 
       await user.tab({ shift: true });
@@ -891,12 +835,12 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Edge Cases
   // ==========================================
-  describe("edge cases", () => {
-    it("handles rapid toggle clicks", () => {
+  describe('edge cases', () => {
+    it('handles rapid toggle clicks', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       const muteButton = buttons[0];
 
       fireEvent.click(muteButton);
@@ -906,11 +850,11 @@ describe("PersistentVoiceIndicator", () => {
       expect(mockToggleMute).toHaveBeenCalledTimes(3);
     });
 
-    it("handles clicking all buttons in sequence", () => {
+    it('handles clicking all buttons in sequence', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
 
       fireEvent.click(buttons[0]);
       fireEvent.click(buttons[1]);
@@ -921,35 +865,33 @@ describe("PersistentVoiceIndicator", () => {
       expect(mockLeave).toHaveBeenCalledTimes(1);
     });
 
-    it("handles many participants without breaking", () => {
+    it('handles many participants without breaking', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = Array.from({ length: 50 }, (_, i) =>
-        createMockParticipant({ id: `${i}`, name: `User ${i}` }),
+        createMockParticipant({ id: `${i}`, name: `User ${i}` })
       );
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+50")).toBeInTheDocument();
+      expect(screen.getByText('+50')).toBeInTheDocument();
     });
 
-    it("handles participant with empty name", () => {
+    it('handles participant with empty name', () => {
       setMockVoiceState({ isConnected: true });
-      mockRemoteParticipants = [createMockParticipant({ name: "" })];
+      mockRemoteParticipants = [createMockParticipant({ name: '' })];
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+1")).toBeInTheDocument();
+      expect(screen.getByText('+1')).toBeInTheDocument();
     });
 
-    it("handles participant with special characters in name", () => {
+    it('handles participant with special characters in name', () => {
       setMockVoiceState({ isConnected: true });
-      mockRemoteParticipants = [
-        createMockParticipant({ name: 'User <script>alert("xss")</script>' }),
-      ];
+      mockRemoteParticipants = [createMockParticipant({ name: 'User <script>alert("xss")</script>' })];
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByText("+1")).toBeInTheDocument();
+      expect(screen.getByText('+1')).toBeInTheDocument();
     });
 
-    it("does not break when voice hook returns undefined functions", () => {
+    it('does not break when voice hook returns undefined functions', () => {
       setMockVoiceState({
         isConnected: true,
         toggleMute: undefined as unknown as Mock,
@@ -966,60 +908,60 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Animation Wrapper Tests
   // ==========================================
-  describe("animation wrapper", () => {
-    it("wraps content in AnimatePresence", () => {
+  describe('animation wrapper', () => {
+    it('wraps content in AnimatePresence', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      expect(screen.getByTestId("motion-div")).toBeInTheDocument();
+      expect(screen.getByTestId('motion-div')).toBeInTheDocument();
     });
 
-    it("motion.div receives className prop", () => {
+    it('motion.div receives className prop', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator className="test-class" />);
 
-      const motionDiv = screen.getByTestId("motion-div");
-      expect(motionDiv).toHaveClass("test-class");
+      const motionDiv = screen.getByTestId('motion-div');
+      expect(motionDiv).toHaveClass('test-class');
     });
 
-    it("motion wrapper contains all content", () => {
+    it('motion wrapper contains all content', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const motionDiv = screen.getByTestId("motion-div");
-      expect(motionDiv).toContainElement(screen.getByText("Voice"));
+      const motionDiv = screen.getByTestId('motion-div');
+      expect(motionDiv).toContainElement(screen.getByText('Voice'));
     });
   });
 
   // ==========================================
   // Controls Container Tests
   // ==========================================
-  describe("controls container", () => {
-    it("controls are rendered in a container", () => {
+  describe('controls container', () => {
+    it('controls are rendered in a container', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       // Buttons exist within the motion-div container
-      const motionDiv = screen.getByTestId("motion-div");
-      buttons.forEach((button) => {
+      const motionDiv = screen.getByTestId('motion-div');
+      buttons.forEach(button => {
         expect(motionDiv).toContainElement(button);
       });
     });
 
-    it("renders exactly 3 buttons when connected", () => {
+    it('renders exactly 3 buttons when connected', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
+      const buttons = screen.getAllByRole('button');
       expect(buttons.length).toBe(3);
     });
 
-    it("renders 0 buttons when not connected", () => {
+    it('renders 0 buttons when not connected', () => {
       setMockVoiceState({ isConnecting: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.queryAllByRole("button");
+      const buttons = screen.queryAllByRole('button');
       expect(buttons.length).toBe(0);
     });
   });
@@ -1027,104 +969,104 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Status Text Styling Tests
   // ==========================================
-  describe("status text styling", () => {
-    it("status text has small font size", () => {
+  describe('status text styling', () => {
+    it('status text has small font size', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const statusText = screen.getByText("Voice");
-      expect(statusText).toHaveClass("text-[9px]");
+      const statusText = screen.getByText('Voice');
+      expect(statusText).toHaveClass('text-[9px]');
     });
 
-    it("status text has medium font weight", () => {
+    it('status text has medium font weight', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const statusText = screen.getByText("Voice");
-      expect(statusText).toHaveClass("font-medium");
+      const statusText = screen.getByText('Voice');
+      expect(statusText).toHaveClass('font-medium');
     });
 
-    it("status text has foreground opacity styling", () => {
+    it('status text has foreground opacity styling', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const statusText = screen.getByText("Voice");
-      expect(statusText).toHaveClass("text-foreground/70");
+      const statusText = screen.getByText('Voice');
+      expect(statusText).toHaveClass('text-foreground/70');
     });
 
-    it("participant count has small font size", () => {
+    it('participant count has small font size', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [createMockParticipant()];
       render(<PersistentVoiceIndicator />);
 
-      const countText = screen.getByText("+1");
-      expect(countText).toHaveClass("text-[9px]");
+      const countText = screen.getByText('+1');
+      expect(countText).toHaveClass('text-[9px]');
     });
 
-    it("participant count has muted foreground color", () => {
+    it('participant count has muted foreground color', () => {
       setMockVoiceState({ isConnected: true });
       mockRemoteParticipants = [createMockParticipant()];
       render(<PersistentVoiceIndicator />);
 
-      const countText = screen.getByText("+1");
-      expect(countText).toHaveClass("text-foreground/50");
+      const countText = screen.getByText('+1');
+      expect(countText).toHaveClass('text-foreground/50');
     });
   });
 
   // ==========================================
   // Button Icon Styling Tests
   // ==========================================
-  describe("button icon styling", () => {
-    it("mic icon has correct size classes", () => {
+  describe('button icon styling', () => {
+    it('mic icon has correct size classes', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const micIcon = screen.getByTestId("mic-icon");
-      expect(micIcon).toHaveClass("h-3");
-      expect(micIcon).toHaveClass("w-3");
+      const micIcon = screen.getByTestId('mic-icon');
+      expect(micIcon).toHaveClass('h-3');
+      expect(micIcon).toHaveClass('w-3');
     });
 
-    it("headphones icon has correct size classes", () => {
+    it('headphones icon has correct size classes', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const headphonesIcon = screen.getByTestId("headphones-icon");
-      expect(headphonesIcon).toHaveClass("h-3");
-      expect(headphonesIcon).toHaveClass("w-3");
+      const headphonesIcon = screen.getByTestId('headphones-icon');
+      expect(headphonesIcon).toHaveClass('h-3');
+      expect(headphonesIcon).toHaveClass('w-3');
     });
 
-    it("call-end icon has correct size classes", () => {
+    it('call-end icon has correct size classes', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const callEndIcon = screen.getByTestId("call-end-icon");
-      expect(callEndIcon).toHaveClass("h-3");
-      expect(callEndIcon).toHaveClass("w-3");
+      const callEndIcon = screen.getByTestId('call-end-icon');
+      expect(callEndIcon).toHaveClass('h-3');
+      expect(callEndIcon).toHaveClass('w-3');
     });
   });
 
   // ==========================================
   // Button Variant Tests
   // ==========================================
-  describe("button variants", () => {
-    it("all buttons use ghost variant", () => {
+  describe('button variants', () => {
+    it('all buttons use ghost variant', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
-      buttons.forEach((button) => {
-        expect(button).toHaveClass("rounded-full");
+      const buttons = screen.getAllByRole('button');
+      buttons.forEach(button => {
+        expect(button).toHaveClass('rounded-full');
       });
     });
 
-    it("all buttons use icon size", () => {
+    it('all buttons use icon size', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const buttons = screen.getAllByRole("button");
-      buttons.forEach((button) => {
-        expect(button).toHaveClass("h-5");
-        expect(button).toHaveClass("w-5");
+      const buttons = screen.getAllByRole('button');
+      buttons.forEach(button => {
+        expect(button).toHaveClass('h-5');
+        expect(button).toHaveClass('w-5');
       });
     });
   });
@@ -1132,38 +1074,38 @@ describe("PersistentVoiceIndicator", () => {
   // ==========================================
   // Props Tests
   // ==========================================
-  describe("props", () => {
-    it("accepts className prop", () => {
+  describe('props', () => {
+    it('accepts className prop', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator className="my-custom-class" />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("my-custom-class");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('my-custom-class');
     });
 
-    it("merges custom className with default classes", () => {
+    it('merges custom className with default classes', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator className="my-custom-class" />);
 
-      const container = screen.getByTestId("motion-div");
-      expect(container).toHaveClass("fixed");
-      expect(container).toHaveClass("bottom-2");
-      expect(container).toHaveClass("my-custom-class");
+      const container = screen.getByTestId('motion-div');
+      expect(container).toHaveClass('fixed');
+      expect(container).toHaveClass('bottom-2');
+      expect(container).toHaveClass('my-custom-class');
     });
 
-    it("renders without className prop", () => {
+    it('renders without className prop', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator />);
 
-      const container = screen.getByTestId("motion-div");
+      const container = screen.getByTestId('motion-div');
       expect(container).toBeInTheDocument();
     });
 
-    it("handles undefined className", () => {
+    it('handles undefined className', () => {
       setMockVoiceState({ isConnected: true });
       render(<PersistentVoiceIndicator className={undefined} />);
 
-      const container = screen.getByTestId("motion-div");
+      const container = screen.getByTestId('motion-div');
       expect(container).toBeInTheDocument();
     });
   });

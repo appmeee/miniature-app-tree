@@ -5,9 +5,9 @@
  * leveraging contact metadata and optional conversation context.
  */
 
-import { prisma } from "@/lib/db/prisma";
-import { complete } from "./provider";
-import { getCachedInstantIntroPrompt } from "./system-prompt-cache";
+import { prisma } from '@/lib/db/prisma';
+import { complete } from './provider';
+import { getCachedInstantIntroPrompt } from './system-prompt-cache';
 
 /**
  * Contact information for generating intros
@@ -35,7 +35,7 @@ export interface IntroGenerationOptions {
   /** Reason or context for the introduction */
   context?: string;
   /** Tone of the email */
-  tone?: "professional" | "friendly" | "casual" | "formal";
+  tone?: 'professional' | 'friendly' | 'casual' | 'formal';
   /** Whether to include recent conversation topics */
   includeConversationContext?: boolean;
   /** User's preferred name to sign off with */
@@ -56,12 +56,7 @@ export interface GeneratedIntro {
 /**
  * Intro tracking status
  */
-export type IntroStatus =
-  | "draft"
-  | "sent"
-  | "replied"
-  | "connected"
-  | "declined";
+export type IntroStatus = 'draft' | 'sent' | 'replied' | 'connected' | 'declined';
 
 /**
  * Service for generating introduction emails
@@ -74,16 +69,16 @@ export class InstantIntroService {
     userId: string,
     contact1: IntroContact,
     contact2: IntroContact,
-    options: IntroGenerationOptions = {},
+    options: IntroGenerationOptions = {}
   ): Promise<GeneratedIntro> {
     // Validate contacts have emails
     if (!contact1.email || !contact2.email) {
-      throw new Error("Both contacts must have email addresses");
+      throw new Error('Both contacts must have email addresses');
     }
 
     // Fetch conversation context if requested
-    let conversationContext1 = "";
-    let conversationContext2 = "";
+    let conversationContext1 = '';
+    let conversationContext2 = '';
 
     if (options.includeConversationContext) {
       [conversationContext1, conversationContext2] = await Promise.all([
@@ -98,7 +93,7 @@ export class InstantIntroService {
       contact2,
       conversationContext1,
       conversationContext2,
-      options,
+      options
     );
 
     // Generate using AI provider
@@ -112,17 +107,15 @@ export class InstantIntroService {
     try {
       const parsed = JSON.parse(responseText);
       return {
-        subject:
-          parsed.subject ||
-          `Intro: ${contact1.name || "Contact"} <> ${contact2.name || "Contact"}`,
-        body: parsed.body || "",
+        subject: parsed.subject || `Intro: ${contact1.name || 'Contact'} <> ${contact2.name || 'Contact'}`,
+        body: parsed.body || '',
         htmlBody: parsed.htmlBody,
         confidence: parsed.confidence || 0.8,
         reasoning: parsed.reasoning,
       };
     } catch (error) {
-      console.error("Error parsing AI response:", error);
-      console.error("Raw response:", responseText?.substring(0, 500));
+      console.error('Error parsing AI response:', error);
+      console.error('Raw response:', responseText?.substring(0, 500));
 
       // Fallback: Generate a basic intro
       return this.generateFallbackIntro(contact1, contact2, options);
@@ -135,7 +128,7 @@ export class InstantIntroService {
   private async getConversationContext(
     userId: string,
     contactId: string,
-    limit: number = 5,
+    limit: number = 5
   ): Promise<string> {
     try {
       // Find conversations involving this contact
@@ -146,32 +139,32 @@ export class InstantIntroService {
             some: { contactId },
           },
         },
-        orderBy: { lastMessageAt: "desc" },
+        orderBy: { lastMessageAt: 'desc' },
         take: 3,
         include: {
           messages: {
             take: limit,
-            orderBy: { sentAt: "desc" },
+            orderBy: { sentAt: 'desc' },
             select: { content: true, sentAt: true },
           },
         },
       });
 
-      if (conversations.length === 0) return "";
+      if (conversations.length === 0) return '';
 
       // Extract key topics from recent messages
       const recentMessages = conversations
-        .flatMap((c) => c.messages)
+        .flatMap(c => c.messages)
         .slice(0, limit)
-        .map((m) => m.content)
-        .filter((content) => content.length > 10 && content.length < 500);
+        .map(m => m.content)
+        .filter(content => content.length > 10 && content.length < 500);
 
-      if (recentMessages.length === 0) return "";
+      if (recentMessages.length === 0) return '';
 
-      return `Recent topics: ${recentMessages.join("; ").substring(0, 500)}`;
+      return `Recent topics: ${recentMessages.join('; ').substring(0, 500)}`;
     } catch (error) {
-      console.error("Error fetching conversation context:", error);
-      return "";
+      console.error('Error fetching conversation context:', error);
+      return '';
     }
   }
 
@@ -183,23 +176,19 @@ export class InstantIntroService {
     contact2: IntroContact,
     context1: string,
     context2: string,
-    options: IntroGenerationOptions,
+    options: IntroGenerationOptions
   ): string {
-    const formatContactInfo = (
-      contact: IntroContact,
-      context: string,
-    ): string => {
+    const formatContactInfo = (contact: IntroContact, context: string): string => {
       const parts: string[] = [];
       if (contact.name) parts.push(`Name: ${contact.name}`);
       if (contact.email) parts.push(`Email: ${contact.email}`);
-      if (contact.metadata?.company)
-        parts.push(`Company: ${contact.metadata.company}`);
+      if (contact.metadata?.company) parts.push(`Company: ${contact.metadata.company}`);
       if (contact.metadata?.role || contact.metadata?.title) {
         parts.push(`Role: ${contact.metadata.role || contact.metadata.title}`);
       }
       if (contact.metadata?.bio) parts.push(`Bio: ${contact.metadata.bio}`);
       if (context) parts.push(context);
-      return parts.join("\n");
+      return parts.join('\n');
     };
 
     let prompt = `Generate an introduction email connecting these two people:\n\n`;
@@ -214,7 +203,7 @@ export class InstantIntroService {
       prompt += `SENDER'S NAME: ${options.senderName}\n\n`;
     }
 
-    prompt += `Generate a ${options.tone || "professional"} introduction email.`;
+    prompt += `Generate a ${options.tone || 'professional'} introduction email.`;
 
     return prompt;
   }
@@ -224,14 +213,14 @@ export class InstantIntroService {
    */
   private getSystemPrompt(options: IntroGenerationOptions): string {
     // Use cached system prompt based on tone
-    const tone = options.tone || "professional";
+    const tone = options.tone || 'professional';
 
     return getCachedInstantIntroPrompt(tone, () => {
       const toneDescriptions = {
-        professional: "professional, clear, and business-appropriate",
-        friendly: "warm, approachable, and personable",
-        casual: "relaxed, conversational, and informal",
-        formal: "formal, respectful, and properly structured",
+        professional: 'professional, clear, and business-appropriate',
+        friendly: 'warm, approachable, and personable',
+        casual: 'relaxed, conversational, and informal',
+        formal: 'formal, respectful, and properly structured',
       };
 
       return `You are an expert at writing professional introduction emails that connect people effectively.
@@ -276,21 +265,19 @@ Guidelines:
   private generateFallbackIntro(
     contact1: IntroContact,
     contact2: IntroContact,
-    options: IntroGenerationOptions,
+    options: IntroGenerationOptions
   ): GeneratedIntro {
-    const name1 = contact1.name || "Contact 1";
-    const name2 = contact2.name || "Contact 2";
-    const firstName1 = name1.split(" ")[0];
-    const firstName2 = name2.split(" ")[0];
-    const senderName = options.senderName || "[Your name]";
+    const name1 = contact1.name || 'Contact 1';
+    const name2 = contact2.name || 'Contact 2';
+    const firstName1 = name1.split(' ')[0];
+    const firstName2 = name2.split(' ')[0];
+    const senderName = options.senderName || '[Your name]';
 
     const subject = `Intro: ${firstName1} <> ${firstName2}`;
 
     const parts1: string[] = [];
     if (contact1.metadata?.role && contact1.metadata?.company) {
-      parts1.push(
-        `${name1} is a ${contact1.metadata.role} at ${contact1.metadata.company}`,
-      );
+      parts1.push(`${name1} is a ${contact1.metadata.role} at ${contact1.metadata.company}`);
     } else if (contact1.metadata?.role) {
       parts1.push(`${name1} is a ${contact1.metadata.role}`);
     } else if (contact1.metadata?.company) {
@@ -301,9 +288,7 @@ Guidelines:
 
     const parts2: string[] = [];
     if (contact2.metadata?.role && contact2.metadata?.company) {
-      parts2.push(
-        `${name2} is a ${contact2.metadata.role} at ${contact2.metadata.company}`,
-      );
+      parts2.push(`${name2} is a ${contact2.metadata.role} at ${contact2.metadata.company}`);
     } else if (contact2.metadata?.role) {
       parts2.push(`${name2} is a ${contact2.metadata.role}`);
     } else if (contact2.metadata?.company) {
@@ -316,9 +301,9 @@ Guidelines:
 
 I wanted to introduce you two as I think you'd have a lot to talk about.
 
-${firstName1} - ${parts2.join(". ")}.
+${firstName1} - ${parts2.join('. ')}.
 
-${firstName2} - ${parts1.join(". ")}.
+${firstName2} - ${parts1.join('. ')}.
 
 ${options.context ? `I thought you might connect because ${options.context}.` : "I'll let you take it from here!"}
 
@@ -329,7 +314,7 @@ ${senderName}`;
       subject,
       body,
       confidence: 0.6,
-      reasoning: "Fallback template due to AI generation failure",
+      reasoning: 'Fallback template due to AI generation failure',
     };
   }
 
@@ -338,7 +323,7 @@ ${senderName}`;
    */
   async getContactsForIntro(
     userId: string,
-    contactIds: [string, string],
+    contactIds: [string, string]
   ): Promise<[IntroContact | null, IntroContact | null]> {
     const contacts = await prisma.contact.findMany({
       where: {
@@ -348,14 +333,14 @@ ${senderName}`;
     });
 
     const findContact = (id: string): IntroContact | null => {
-      const contact = contacts.find((c) => c.id === id);
+      const contact = contacts.find(c => c.id === id);
       if (!contact) return null;
       return {
         id: contact.id,
         name: contact.name,
         email: contact.email,
         avatarUrl: contact.avatarUrl,
-        metadata: contact.metadata as IntroContact["metadata"],
+        metadata: contact.metadata as IntroContact['metadata'],
       };
     };
 

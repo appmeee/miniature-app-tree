@@ -6,9 +6,9 @@
  * Uses session auth (web UI), not API key auth.
  */
 
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { revokeApiKey, deleteApiKey } from "@/lib/api/api-keys";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { revokeApiKey, deleteApiKey } from '@/lib/api/api-keys';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -23,17 +23,17 @@ interface RouteContext {
  */
 export async function DELETE(
   request: Request,
-  context: RouteContext,
+  context: RouteContext
 ): Promise<NextResponse> {
   const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id: keyId } = await context.params;
   const { searchParams } = new URL(request.url);
-  const permanent = searchParams.get("permanent") === "true";
+  const permanent = searchParams.get('permanent') === 'true';
 
   try {
     let success: boolean;
@@ -46,20 +46,20 @@ export async function DELETE(
 
     if (!success) {
       return NextResponse.json(
-        { error: "API key not found or already revoked" },
-        { status: 404 },
+        { error: 'API key not found or already revoked' },
+        { status: 404 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: permanent ? "API key permanently deleted" : "API key revoked",
+      message: permanent ? 'API key permanently deleted' : 'API key revoked',
     });
   } catch (error) {
-    console.error("[API Keys] Delete error:", error);
+    console.error('[API Keys] Delete error:', error);
     return NextResponse.json(
-      { error: "Failed to delete API key" },
-      { status: 500 },
+      { error: 'Failed to delete API key' },
+      { status: 500 }
     );
   }
 }

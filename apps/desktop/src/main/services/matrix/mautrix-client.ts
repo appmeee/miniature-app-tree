@@ -1,4 +1,4 @@
-import { EventEmitter } from "events";
+import { EventEmitter } from 'events';
 
 /**
  * Mautrix Bridge Provisioning Client
@@ -7,13 +7,13 @@ import { EventEmitter } from "events";
  */
 
 export interface MautrixBridgeConfig {
-  bridgeUrl: string; // e.g., http://localhost:29318
-  sharedSecret?: string; // Provisioning API shared secret
+  bridgeUrl: string;  // e.g., http://localhost:29318
+  sharedSecret?: string;  // Provisioning API shared secret
 }
 
 export interface QRCodeData {
-  qrCode: string; // Base64 encoded QR code image or raw data
-  timeout: number; // Seconds until QR expires
+  qrCode: string;  // Base64 encoded QR code image or raw data
+  timeout: number;  // Seconds until QR expires
 }
 
 export interface LoginStatus {
@@ -27,12 +27,12 @@ export class MautrixClient extends EventEmitter {
   private bridgeUrl: string;
   private sharedSecret: string;
   private pollInterval: NodeJS.Timeout | null = null;
-  private userId: string = "";
+  private userId: string = '';
 
   constructor(config: MautrixBridgeConfig) {
     super();
     this.bridgeUrl = config.bridgeUrl;
-    this.sharedSecret = config.sharedSecret || "";
+    this.sharedSecret = config.sharedSecret || '';
   }
 
   /**
@@ -47,10 +47,10 @@ export class MautrixClient extends EventEmitter {
    */
   private getHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     };
     if (this.sharedSecret) {
-      headers["Authorization"] = `Bearer ${this.sharedSecret}`;
+      headers['Authorization'] = `Bearer ${this.sharedSecret}`;
     }
     return headers;
   }
@@ -60,13 +60,10 @@ export class MautrixClient extends EventEmitter {
    */
   async checkHealth(): Promise<boolean> {
     try {
-      const response = await fetch(
-        `${this.bridgeUrl}/_matrix/mau/bridge/v1/ping`,
-        {
-          method: "GET",
-          headers: this.getHeaders(),
-        },
-      );
+      const response = await fetch(`${this.bridgeUrl}/_matrix/mau/bridge/v1/ping`, {
+        method: 'GET',
+        headers: this.getHeaders(),
+      });
       return response.ok;
     } catch {
       return false;
@@ -81,9 +78,9 @@ export class MautrixClient extends EventEmitter {
       const response = await fetch(
         `${this.bridgeUrl}/_matrix/provision/v1/whoami?user_id=${encodeURIComponent(this.userId)}`,
         {
-          method: "GET",
+          method: 'GET',
           headers: this.getHeaders(),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -92,18 +89,13 @@ export class MautrixClient extends EventEmitter {
 
       const data = await response.json();
       return {
-        logged_in:
-          data.whatsapp?.logged_in ||
-          data.signal?.logged_in ||
-          data.telegram?.logged_in ||
-          false,
-        phone:
-          data.whatsapp?.phone || data.signal?.phone || data.telegram?.phone,
+        logged_in: data.whatsapp?.logged_in || data.signal?.logged_in || data.telegram?.logged_in || false,
+        phone: data.whatsapp?.phone || data.signal?.phone || data.telegram?.phone,
         username: data.username,
         displayName: data.displayname,
       };
     } catch (error) {
-      console.error("Error getting login status:", error);
+      console.error('Error getting login status:', error);
       return { logged_in: false };
     }
   }
@@ -118,12 +110,12 @@ export class MautrixClient extends EventEmitter {
       const response = await fetch(
         `${this.bridgeUrl}/_matrix/provision/v1/login`,
         {
-          method: "POST",
+          method: 'POST',
           headers: this.getHeaders(),
           body: JSON.stringify({
             user_id: this.userId,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -134,8 +126,8 @@ export class MautrixClient extends EventEmitter {
       // Start polling for QR codes
       this.startQRPolling();
     } catch (error) {
-      console.error("Error starting QR login:", error);
-      this.emit("error", error);
+      console.error('Error starting QR login:', error);
+      this.emit('error', error);
       throw error;
     }
   }
@@ -154,9 +146,9 @@ export class MautrixClient extends EventEmitter {
         const response = await fetch(
           `${this.bridgeUrl}/_matrix/provision/v1/login/qr?user_id=${encodeURIComponent(this.userId)}`,
           {
-            method: "GET",
+            method: 'GET',
             headers: this.getHeaders(),
-          },
+          }
         );
 
         if (response.ok) {
@@ -164,14 +156,14 @@ export class MautrixClient extends EventEmitter {
 
           if (data.qr) {
             // Emit QR code for display
-            this.emit("qr", {
+            this.emit('qr', {
               qrCode: data.qr,
               timeout: data.timeout || 60,
             } as QRCodeData);
           } else if (data.success || data.logged_in) {
             // Login successful
             this.stopQRPolling();
-            this.emit("logged_in", {
+            this.emit('logged_in', {
               phone: data.phone,
               displayName: data.displayname,
             });
@@ -179,10 +171,10 @@ export class MautrixClient extends EventEmitter {
         } else if (response.status === 404) {
           // No active login session
           this.stopQRPolling();
-          this.emit("login_cancelled");
+          this.emit('login_cancelled');
         }
       } catch (error) {
-        console.error("Error polling QR:", error);
+        console.error('Error polling QR:', error);
       }
     };
 
@@ -191,15 +183,12 @@ export class MautrixClient extends EventEmitter {
     this.pollInterval = setInterval(poll, 2000);
 
     // Stop polling after 5 minutes (QR codes typically expire)
-    setTimeout(
-      () => {
-        if (this.pollInterval) {
-          this.stopQRPolling();
-          this.emit("qr_timeout");
-        }
-      },
-      5 * 60 * 1000,
-    );
+    setTimeout(() => {
+      if (this.pollInterval) {
+        this.stopQRPolling();
+        this.emit('qr_timeout');
+      }
+    }, 5 * 60 * 1000);
   }
 
   /**
@@ -219,15 +208,18 @@ export class MautrixClient extends EventEmitter {
     this.stopQRPolling();
 
     try {
-      await fetch(`${this.bridgeUrl}/_matrix/provision/v1/login/cancel`, {
-        method: "POST",
-        headers: this.getHeaders(),
-        body: JSON.stringify({
-          user_id: this.userId,
-        }),
-      });
+      await fetch(
+        `${this.bridgeUrl}/_matrix/provision/v1/login/cancel`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify({
+            user_id: this.userId,
+          }),
+        }
+      );
     } catch (error) {
-      console.error("Error cancelling login:", error);
+      console.error('Error cancelling login:', error);
     }
   }
 
@@ -241,12 +233,12 @@ export class MautrixClient extends EventEmitter {
       const response = await fetch(
         `${this.bridgeUrl}/_matrix/provision/v1/logout`,
         {
-          method: "POST",
+          method: 'POST',
           headers: this.getHeaders(),
           body: JSON.stringify({
             user_id: this.userId,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -254,9 +246,9 @@ export class MautrixClient extends EventEmitter {
         throw new Error(`Failed to logout: ${error}`);
       }
 
-      this.emit("logged_out");
+      this.emit('logged_out');
     } catch (error) {
-      console.error("Error logging out:", error);
+      console.error('Error logging out:', error);
       throw error;
     }
   }
@@ -274,7 +266,7 @@ export class MautrixClient extends EventEmitter {
 export class WhatsAppMautrixClient extends MautrixClient {
   constructor(sharedSecret?: string) {
     super({
-      bridgeUrl: "http://localhost:29318",
+      bridgeUrl: 'http://localhost:29318',
       sharedSecret,
     });
   }
@@ -283,7 +275,7 @@ export class WhatsAppMautrixClient extends MautrixClient {
 export class SignalMautrixClient extends MautrixClient {
   constructor(sharedSecret?: string) {
     super({
-      bridgeUrl: "http://localhost:29322",
+      bridgeUrl: 'http://localhost:29322',
       sharedSecret,
     });
   }
@@ -292,7 +284,7 @@ export class SignalMautrixClient extends MautrixClient {
 export class TelegramMautrixClient extends MautrixClient {
   constructor(sharedSecret?: string) {
     super({
-      bridgeUrl: "http://localhost:29321",
+      bridgeUrl: 'http://localhost:29321',
       sharedSecret,
     });
   }
@@ -303,15 +295,15 @@ export class TelegramMautrixClient extends MautrixClient {
   async startPhoneLogin(phoneNumber: string): Promise<void> {
     try {
       const response = await fetch(
-        `${this["bridgeUrl"]}/_matrix/provision/v1/login/phone`,
+        `${this['bridgeUrl']}/_matrix/provision/v1/login/phone`,
         {
-          method: "POST",
-          headers: this["getHeaders"](),
+          method: 'POST',
+          headers: this['getHeaders'](),
           body: JSON.stringify({
-            user_id: this["userId"],
+            user_id: this['userId'],
             phone: phoneNumber,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -319,9 +311,9 @@ export class TelegramMautrixClient extends MautrixClient {
         throw new Error(`Failed to start phone login: ${error}`);
       }
 
-      this.emit("code_requested", { phone: phoneNumber });
+      this.emit('code_requested', { phone: phoneNumber });
     } catch (error) {
-      console.error("Error starting phone login:", error);
+      console.error('Error starting phone login:', error);
       throw error;
     }
   }
@@ -332,15 +324,15 @@ export class TelegramMautrixClient extends MautrixClient {
   async submitCode(code: string): Promise<void> {
     try {
       const response = await fetch(
-        `${this["bridgeUrl"]}/_matrix/provision/v1/login/code`,
+        `${this['bridgeUrl']}/_matrix/provision/v1/login/code`,
         {
-          method: "POST",
-          headers: this["getHeaders"](),
+          method: 'POST',
+          headers: this['getHeaders'](),
           body: JSON.stringify({
-            user_id: this["userId"],
+            user_id: this['userId'],
             code,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -349,9 +341,9 @@ export class TelegramMautrixClient extends MautrixClient {
       }
 
       const data = await response.json();
-      this.emit("logged_in", data);
+      this.emit('logged_in', data);
     } catch (error) {
-      console.error("Error submitting code:", error);
+      console.error('Error submitting code:', error);
       throw error;
     }
   }
@@ -360,7 +352,7 @@ export class TelegramMautrixClient extends MautrixClient {
 export class DiscordMautrixClient extends MautrixClient {
   constructor(sharedSecret?: string) {
     super({
-      bridgeUrl: "http://localhost:29319",
+      bridgeUrl: 'http://localhost:29319',
       sharedSecret,
     });
   }
@@ -371,15 +363,15 @@ export class DiscordMautrixClient extends MautrixClient {
   async loginWithToken(token: string): Promise<void> {
     try {
       const response = await fetch(
-        `${this["bridgeUrl"]}/_matrix/provision/v1/login/token`,
+        `${this['bridgeUrl']}/_matrix/provision/v1/login/token`,
         {
-          method: "POST",
-          headers: this["getHeaders"](),
+          method: 'POST',
+          headers: this['getHeaders'](),
           body: JSON.stringify({
-            user_id: this["userId"],
+            user_id: this['userId'],
             token,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -388,9 +380,9 @@ export class DiscordMautrixClient extends MautrixClient {
       }
 
       const data = await response.json();
-      this.emit("logged_in", data);
+      this.emit('logged_in', data);
     } catch (error) {
-      console.error("Error logging in with token:", error);
+      console.error('Error logging in with token:', error);
       throw error;
     }
   }
@@ -399,7 +391,7 @@ export class DiscordMautrixClient extends MautrixClient {
 export class SlackMautrixClient extends MautrixClient {
   constructor(sharedSecret?: string) {
     super({
-      bridgeUrl: "http://localhost:29320",
+      bridgeUrl: 'http://localhost:29320',
       sharedSecret,
     });
   }
@@ -410,16 +402,16 @@ export class SlackMautrixClient extends MautrixClient {
   async loginWithOAuth(token: string, cookieToken?: string): Promise<void> {
     try {
       const response = await fetch(
-        `${this["bridgeUrl"]}/_matrix/provision/v1/login/token`,
+        `${this['bridgeUrl']}/_matrix/provision/v1/login/token`,
         {
-          method: "POST",
-          headers: this["getHeaders"](),
+          method: 'POST',
+          headers: this['getHeaders'](),
           body: JSON.stringify({
-            user_id: this["userId"],
+            user_id: this['userId'],
             token,
             cookie_token: cookieToken,
           }),
-        },
+        }
       );
 
       if (!response.ok) {
@@ -428,9 +420,9 @@ export class SlackMautrixClient extends MautrixClient {
       }
 
       const data = await response.json();
-      this.emit("logged_in", data);
+      this.emit('logged_in', data);
     } catch (error) {
-      console.error("Error logging in with OAuth:", error);
+      console.error('Error logging in with OAuth:', error);
       throw error;
     }
   }

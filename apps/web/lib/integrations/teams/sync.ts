@@ -1,7 +1,7 @@
-import { TeamsClient, TeamsMessage, TeamsChannel, TeamsTeam } from "./client";
-import { prisma } from "@/lib/db/prisma";
-import { MessageDirection, ChannelType } from "@prisma/client";
-import { htmlToText } from "@/lib/utils";
+import { TeamsClient, TeamsMessage, TeamsChannel, TeamsTeam } from './client';
+import { prisma } from '@/lib/db/prisma';
+import { MessageDirection, ChannelType } from '@prisma/client';
+import { htmlToText } from '@/lib/utils';
 
 interface SyncResult {
   synced: number;
@@ -35,7 +35,7 @@ export class TeamsSyncService {
     });
 
     if (!channel) {
-      throw new Error("Teams channel not found");
+      throw new Error('Teams channel not found');
     }
 
     // Collect all team channels first
@@ -65,7 +65,7 @@ export class TeamsSyncService {
     }
 
     // Batch optimization: Query all existing conversations in one call
-    const externalIds = allTeamChannels.map((tc) => tc.externalId);
+    const externalIds = allTeamChannels.map(tc => tc.externalId);
     const existingConversations = await prisma.conversation.findMany({
       where: {
         channelId: channel.id,
@@ -75,7 +75,7 @@ export class TeamsSyncService {
     });
 
     const existingByExternalId = new Map(
-      existingConversations.map((c) => [c.externalId, c.id]),
+      existingConversations.map(c => [c.externalId, c.id])
     );
 
     // Separate into creates and updates
@@ -139,7 +139,7 @@ export class TeamsSyncService {
   }
 
   private getChannelName(team: TeamsTeam, channel: TeamsChannel): string {
-    const prefix = channel.membershipType === "private" ? "🔒 " : "";
+    const prefix = channel.membershipType === 'private' ? '🔒 ' : '';
     return `${team.displayName} > ${prefix}${channel.displayName}`;
   }
 
@@ -192,17 +192,11 @@ export class TeamsSyncService {
           const teamsChannelId = metadata?.channelId as string | undefined;
 
           if (!teamId || !teamsChannelId) {
-            console.warn(
-              `Missing team/channel ID for conversation ${conversation.id}`,
-            );
+            console.warn(`Missing team/channel ID for conversation ${conversation.id}`);
             continue;
           }
 
-          const messages = await this.client.getMessages(
-            teamId,
-            teamsChannelId,
-            50,
-          );
+          const messages = await this.client.getMessages(teamId, teamsChannelId, 50);
 
           for (const teamsMessage of messages) {
             // Skip messages older than since date
@@ -217,10 +211,7 @@ export class TeamsSyncService {
             });
           }
         } catch (error) {
-          console.error(
-            `Error syncing messages for conversation ${conversation.id}:`,
-            error,
-          );
+          console.error(`Error syncing messages for conversation ${conversation.id}:`, error);
           result.errors++;
         }
       }
@@ -229,13 +220,13 @@ export class TeamsSyncService {
       if (allMessagesToSave.length > 0) {
         const saveResult = await this.batchSaveMessages(
           allMessagesToSave,
-          channelRecord?.accountId,
+          channelRecord?.accountId
         );
         result.synced = saveResult.synced;
         result.errors += saveResult.errors;
       }
     } catch (error) {
-      console.error("Error during Teams sync:", error);
+      console.error('Error during Teams sync:', error);
       throw error;
     }
 
@@ -253,7 +244,7 @@ export class TeamsSyncService {
       channelId: string;
       conversationId: string;
     }>,
-    currentUserAccountId?: string | null,
+    currentUserAccountId?: string | null
   ): Promise<{ synced: number; errors: number }> {
     const result = { synced: 0, errors: 0 };
 
@@ -263,10 +254,8 @@ export class TeamsSyncService {
 
     try {
       // Step 1: Batch query for existing messages
-      const externalIds = messages.map((m) => m.msg.id);
-      const conversationIds = [
-        ...new Set(messages.map((m) => m.conversationId)),
-      ];
+      const externalIds = messages.map(m => m.msg.id);
+      const conversationIds = [...new Set(messages.map(m => m.conversationId))];
 
       const existingMessages = await prisma.message.findMany({
         where: {
@@ -278,7 +267,7 @@ export class TeamsSyncService {
 
       // Create lookup set: conversationId-externalId (for skip check)
       const existingSet = new Set(
-        existingMessages.map((m) => `${m.conversationId}-${m.externalId}`),
+        existingMessages.map(m => `${m.conversationId}-${m.externalId}`)
       );
 
       // Step 2: Filter out existing messages and prepare creates
@@ -309,9 +298,7 @@ export class TeamsSyncService {
           externalId: msg.id,
           from: msg.from,
           content: htmlToText(msg.body),
-          direction: isFromMe
-            ? MessageDirection.OUTBOUND
-            : MessageDirection.INBOUND,
+          direction: isFromMe ? MessageDirection.OUTBOUND : MessageDirection.INBOUND,
           sentAt: msg.date,
           metadata: {
             teamId: msg.teamId,
@@ -335,12 +322,13 @@ export class TeamsSyncService {
 
       result.synced = toCreate.length;
     } catch (error) {
-      console.error("Error batch saving Teams messages:", error);
+      console.error('Error batch saving Teams messages:', error);
       result.errors = messages.length;
     }
 
     return result;
   }
+
 
   async sendMessage(conversationId: string, text: string): Promise<void> {
     await this.client.initialize();
@@ -351,7 +339,7 @@ export class TeamsSyncService {
     });
 
     if (!conversation) {
-      throw new Error("Conversation not found");
+      throw new Error('Conversation not found');
     }
 
     const metadata = conversation.metadata as any;
@@ -359,14 +347,10 @@ export class TeamsSyncService {
     const teamsChannelId = metadata?.channelId;
 
     if (!teamId || !teamsChannelId) {
-      throw new Error("Missing team or channel ID in conversation metadata");
+      throw new Error('Missing team or channel ID in conversation metadata');
     }
 
-    const messageId = await this.client.sendMessage(
-      teamId,
-      teamsChannelId,
-      text,
-    );
+    const messageId = await this.client.sendMessage(teamId, teamsChannelId, text);
 
     // Save the sent message
     await prisma.message.create({
@@ -375,7 +359,7 @@ export class TeamsSyncService {
         channelId: conversation.channelId,
         conversationId,
         externalId: messageId,
-        from: "You",
+        from: 'You',
         content: text,
         direction: MessageDirection.OUTBOUND,
         sentAt: new Date(),
@@ -397,7 +381,7 @@ export class TeamsSyncService {
         const since = new Date(Date.now() - pollInterval);
         await this.syncMessages(since);
       } catch (error) {
-        console.error("[Teams] Polling error:", error);
+        console.error('[Teams] Polling error:', error);
       }
     };
 

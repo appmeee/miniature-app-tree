@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
-import { processDueReminders } from "@/lib/email/auto-reminders";
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db/prisma';
+import { processDueReminders } from '@/lib/email/auto-reminders';
 
 /**
  * POST /api/cron/auto-reminders
@@ -16,19 +16,19 @@ import { processDueReminders } from "@/lib/email/auto-reminders";
  */
 export async function POST(request: NextRequest) {
   // Verify cron secret (skip in development for testing)
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== 'development') {
     if (!cronSecret) {
-      console.error("[AutoReminders] CRON_SECRET not configured");
+      console.error('[AutoReminders] CRON_SECRET not configured');
       return NextResponse.json(
-        { error: "Server misconfiguration" },
-        { status: 500 },
+        { error: 'Server misconfiguration' },
+        { status: 500 }
       );
     }
     if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
   }
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const stats = await processDueReminders();
 
     const duration = Date.now() - startTime;
-    console.log("[AutoReminders] Processing complete:", {
+    console.log('[AutoReminders] Processing complete:', {
       ...stats,
       durationMs: duration,
     });
@@ -50,14 +50,14 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const duration = Date.now() - startTime;
-    console.error("[AutoReminders] Fatal error:", error);
+    console.error('[AutoReminders] Fatal error:', error);
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Processing failed",
+        error: error instanceof Error ? error.message : 'Processing failed',
         durationMs: duration,
       },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
  * Without auth: returns health info for monitoring
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
   // If valid auth header, run the processor
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
   }
 
   // In development without auth, also run processor
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.NODE_ENV === 'development') {
     return POST(request);
   }
 
@@ -91,13 +91,13 @@ export async function GET(request: NextRequest) {
       // Total pending reminders
       prisma.autoReminder.count({
         where: {
-          status: "PENDING",
+          status: 'PENDING',
         },
       }),
       // Due reminders (should be processed)
       prisma.autoReminder.count({
         where: {
-          status: "PENDING",
+          status: 'PENDING',
           remindAt: {
             lte: now,
           },
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
       // Reminders triggered today
       prisma.autoReminder.count({
         where: {
-          status: "TRIGGERED",
+          status: 'TRIGGERED',
           remindAt: {
             gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
           },
@@ -115,20 +115,20 @@ export async function GET(request: NextRequest) {
     ]);
 
     return NextResponse.json({
-      status: "healthy",
+      status: 'healthy',
       pending: pendingCount,
       due: dueCount,
       triggeredToday: triggeredTodayCount,
       timestamp: now.toISOString(),
     });
   } catch (error) {
-    console.error("[AutoReminders] Health check error:", error);
+    console.error('[AutoReminders] Health check error:', error);
     return NextResponse.json(
       {
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

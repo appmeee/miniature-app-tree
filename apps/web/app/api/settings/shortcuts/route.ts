@@ -5,23 +5,23 @@
  * POST - Save user's custom shortcut overrides
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
-import { Prisma } from "@prisma/client";
+import { auth } from '@/auth'
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/db/prisma'
+import { Prisma } from '@prisma/client'
 import {
   shortcutOverridesSchema,
   type ShortcutOverride,
-} from "@/lib/keyboard/shortcuts";
+} from '@/lib/keyboard/shortcuts'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GET - Retrieve user's shortcut overrides
 // ═══════════════════════════════════════════════════════════════════════════
 
 export async function GET() {
-  const session = await auth();
+  const session = await auth()
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   try {
@@ -33,25 +33,25 @@ export async function GET() {
         // For now, return from custom labels JSON field structure
         customLabels: true,
       },
-    });
+    })
 
     // Parse shortcut overrides from preferences
     // Since schema doesn't have a dedicated field, we'll use a convention
     // In production, you'd add a `shortcutOverrides Json?` field to UserPreferences
-    const overrides: ShortcutOverride[] = [];
+    const overrides: ShortcutOverride[] = []
 
     // Check if we have stored overrides in customLabels (temporary storage)
     if (preferences?.customLabels) {
-      const customData = preferences.customLabels as Record<string, unknown>;
+      const customData = preferences.customLabels as Record<string, unknown>
       if (
         customData._shortcutOverrides &&
         Array.isArray(customData._shortcutOverrides)
       ) {
         const parsed = shortcutOverridesSchema.safeParse(
-          customData._shortcutOverrides,
-        );
+          customData._shortcutOverrides
+        )
         if (parsed.success) {
-          overrides.push(...parsed.data);
+          overrides.push(...parsed.data)
         }
       }
     }
@@ -59,13 +59,13 @@ export async function GET() {
     return NextResponse.json({
       overrides,
       count: overrides.length,
-    });
+    })
   } catch (error) {
-    console.error("Failed to get shortcut overrides:", error);
+    console.error('Failed to get shortcut overrides:', error)
     return NextResponse.json(
-      { error: "Failed to get shortcut overrides" },
-      { status: 500 },
-    );
+      { error: 'Failed to get shortcut overrides' },
+      { status: 500 }
+    )
   }
 }
 
@@ -74,41 +74,41 @@ export async function GET() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export async function POST(request: Request) {
-  const session = await auth();
+  const session = await auth()
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   try {
-    const body = await request.json();
+    const body = await request.json()
 
     // Validate input
-    const result = shortcutOverridesSchema.safeParse(body.overrides);
+    const result = shortcutOverridesSchema.safeParse(body.overrides)
     if (!result.success) {
       return NextResponse.json(
         {
-          error: "Invalid request",
+          error: 'Invalid request',
           details: result.error.format(),
         },
-        { status: 400 },
-      );
+        { status: 400 }
+      )
     }
 
-    const overrides = result.data;
+    const overrides = result.data
 
     // Get existing preferences
     const existingPrefs = await prisma.userPreferences.findUnique({
       where: { userId: session.user.id },
-    });
+    })
 
     // Merge shortcut overrides into customLabels (temporary storage)
     // In production, add a dedicated `shortcutOverrides` field
     const existingCustomLabels =
-      (existingPrefs?.customLabels as Record<string, unknown>) || {};
+      (existingPrefs?.customLabels as Record<string, unknown>) || {}
     const updatedCustomLabels = {
       ...existingCustomLabels,
       _shortcutOverrides: overrides,
-    };
+    }
 
     // Upsert preferences
     await prisma.userPreferences.upsert({
@@ -120,18 +120,18 @@ export async function POST(request: Request) {
       update: {
         customLabels: updatedCustomLabels,
       },
-    });
+    })
 
     return NextResponse.json({
       overrides,
-      message: "Shortcut overrides saved successfully",
-    });
+      message: 'Shortcut overrides saved successfully',
+    })
   } catch (error) {
-    console.error("Failed to save shortcut overrides:", error);
+    console.error('Failed to save shortcut overrides:', error)
     return NextResponse.json(
-      { error: "Failed to save shortcut overrides" },
-      { status: 500 },
-    );
+      { error: 'Failed to save shortcut overrides' },
+      { status: 500 }
+    )
   }
 }
 
@@ -140,25 +140,23 @@ export async function POST(request: Request) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export async function DELETE() {
-  const session = await auth();
+  const session = await auth()
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   try {
     // Get existing preferences
     const existingPrefs = await prisma.userPreferences.findUnique({
       where: { userId: session.user.id },
-    });
+    })
 
     if (existingPrefs?.customLabels) {
       // Remove shortcut overrides from customLabels
-      const existingCustomLabels = existingPrefs.customLabels as Record<
-        string,
-        unknown
-      >;
+      const existingCustomLabels =
+        existingPrefs.customLabels as Record<string, unknown>
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { _shortcutOverrides, ...restLabels } = existingCustomLabels;
+      const { _shortcutOverrides, ...restLabels } = existingCustomLabels
 
       await prisma.userPreferences.update({
         where: { userId: session.user.id },
@@ -168,17 +166,17 @@ export async function DELETE() {
               ? (restLabels as Prisma.InputJsonValue)
               : Prisma.JsonNull,
         },
-      });
+      })
     }
 
     return NextResponse.json({
-      message: "Shortcut overrides reset to defaults",
-    });
+      message: 'Shortcut overrides reset to defaults',
+    })
   } catch (error) {
-    console.error("Failed to reset shortcut overrides:", error);
+    console.error('Failed to reset shortcut overrides:', error)
     return NextResponse.json(
-      { error: "Failed to reset shortcut overrides" },
-      { status: 500 },
-    );
+      { error: 'Failed to reset shortcut overrides' },
+      { status: 500 }
+    )
   }
 }

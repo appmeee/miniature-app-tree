@@ -12,14 +12,14 @@
  * - Ordered: Events are returned in timestamp order
  */
 
-import { prisma } from "@/lib/db/prisma";
-import type { Prisma } from "@prisma/client";
+import { prisma } from '@/lib/db/prisma';
+import type { Prisma } from '@prisma/client';
 import type {
   WorldEvent,
   ObservationEvent,
   InferenceProvenance,
   Timestamp,
-} from "./types";
+} from './types';
 
 // Type for WorldEvent from Prisma with included relations
 type PrismaWorldEventWithSources = Prisma.WorldEventGetPayload<{
@@ -65,7 +65,7 @@ export interface QueryOptions {
   /** Optional thread ID to filter events by */
   threadId?: string;
   /** Filter by event kind: observation or inference */
-  kind?: "observation" | "inference";
+  kind?: 'observation' | 'inference';
   /** Filter by specific event types */
   eventTypes?: string[];
   /** Return events after this timestamp */
@@ -132,14 +132,14 @@ export class EventLog {
   async appendObservation(
     userId: string,
     event: ObservationEvent,
-    threadId?: string,
+    threadId?: string
   ): Promise<AppendResult> {
     const created = await prisma.worldEvent.create({
       data: {
         userId,
         threadId: threadId ?? null,
         eventType: event.type,
-        kind: "observation",
+        kind: 'observation',
         payload: event.payload as unknown as Prisma.InputJsonValue,
         schemaVersion: 1,
         timestamp: new Date(event.timestamp),
@@ -179,7 +179,7 @@ export class EventLog {
     eventType: string,
     payload: unknown,
     provenance: InferenceProvenance,
-    threadId?: string,
+    threadId?: string
   ): Promise<AppendResult> {
     // Use a transaction to ensure both the event and source links are created atomically
     const result = await prisma.$transaction(async (tx) => {
@@ -189,7 +189,7 @@ export class EventLog {
           userId,
           threadId: threadId ?? null,
           eventType,
-          kind: "inference",
+          kind: 'inference',
           payload: payload as Prisma.InputJsonValue,
           schemaVersion: 1,
           timestamp: new Date(),
@@ -235,7 +235,7 @@ export class EventLog {
    */
   async invalidateEvent(
     eventId: string,
-    invalidatedByEventId: string,
+    invalidatedByEventId: string
   ): Promise<void> {
     const event = await prisma.worldEvent.findUnique({
       where: { id: eventId },
@@ -246,7 +246,7 @@ export class EventLog {
       throw new Error(`Event not found: ${eventId}`);
     }
 
-    if (event.kind !== "inference") {
+    if (event.kind !== 'inference') {
       throw new Error(`Cannot invalidate observation event: ${eventId}`);
     }
 
@@ -287,7 +287,7 @@ export class EventLog {
 
     const effectiveLimit = Math.min(
       limit ?? this.config.maxEventsPerQuery,
-      this.config.maxEventsPerQuery,
+      this.config.maxEventsPerQuery
     );
 
     const events = await prisma.worldEvent.findMany({
@@ -295,13 +295,12 @@ export class EventLog {
         userId,
         ...(threadId !== undefined && { threadId }),
         ...(kind && { kind }),
-        ...(eventTypes &&
-          eventTypes.length > 0 && { eventType: { in: eventTypes } }),
+        ...(eventTypes && eventTypes.length > 0 && { eventType: { in: eventTypes } }),
         ...(since && { timestamp: { gte: new Date(since) } }),
         ...(until && { timestamp: { lte: new Date(until) } }),
         ...(!includeInvalidated && { invalidatedByEventId: null }),
       },
-      orderBy: { timestamp: "asc" },
+      orderBy: { timestamp: 'asc' },
       take: effectiveLimit,
       include: {
         asInferenceEvent: {
@@ -311,7 +310,7 @@ export class EventLog {
     });
 
     return events.map((event: PrismaWorldEventWithSources) =>
-      this.mapToWorldEvent(event),
+      this.mapToWorldEvent(event)
     );
   }
 
@@ -329,7 +328,7 @@ export class EventLog {
   async getEventsSince(
     userId: string,
     threadId: string,
-    sinceEventId: string,
+    sinceEventId: string
   ): Promise<WorldEvent[]> {
     // First, get the timestamp of the reference event
     const referenceEvent = await prisma.worldEvent.findUnique({
@@ -348,7 +347,7 @@ export class EventLog {
         timestamp: { gt: referenceEvent.timestamp },
         invalidatedByEventId: null,
       },
-      orderBy: { timestamp: "asc" },
+      orderBy: { timestamp: 'asc' },
       take: this.config.maxEventsPerQuery,
       include: {
         asInferenceEvent: {
@@ -358,7 +357,7 @@ export class EventLog {
     });
 
     return events.map((event: PrismaWorldEventWithSources) =>
-      this.mapToWorldEvent(event),
+      this.mapToWorldEvent(event)
     );
   }
 
@@ -371,7 +370,7 @@ export class EventLog {
    */
   async getLatestEvent(
     userId: string,
-    threadId: string,
+    threadId: string
   ): Promise<WorldEvent | null> {
     const event = await prisma.worldEvent.findFirst({
       where: {
@@ -379,7 +378,7 @@ export class EventLog {
         threadId,
         invalidatedByEventId: null,
       },
-      orderBy: { timestamp: "desc" },
+      orderBy: { timestamp: 'desc' },
       include: {
         asInferenceEvent: {
           select: { sourceEventId: true },
@@ -408,7 +407,7 @@ export class EventLog {
   async replayEvents(
     userId: string,
     threadId: string,
-    callback: (event: WorldEvent) => void,
+    callback: (event: WorldEvent) => void
   ): Promise<number> {
     let count = 0;
     let cursor: string | undefined;
@@ -423,7 +422,7 @@ export class EventLog {
           threadId,
           invalidatedByEventId: null,
         },
-        orderBy: { timestamp: "asc" },
+        orderBy: { timestamp: 'asc' },
         take: batchSize,
         ...(cursor && {
           skip: 1,
@@ -465,14 +464,14 @@ export class EventLog {
       userId: event.userId,
       threadId: event.threadId,
       eventType: event.eventType,
-      kind: event.kind as "observation" | "inference",
+      kind: event.kind as 'observation' | 'inference',
       payload: event.payload,
       schemaVersion: event.schemaVersion,
       timestamp: event.timestamp.getTime(),
       modelVersion: event.modelVersion,
       confidence: event.confidence,
       sourceEventIds: event.asInferenceEvent.map(
-        (s: { sourceEventId: string }) => s.sourceEventId,
+        (s: { sourceEventId: string }) => s.sourceEventId
       ),
       invalidatedByEventId: event.invalidatedByEventId,
       invalidatedAt: event.invalidatedAt?.getTime() ?? null,

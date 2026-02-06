@@ -1,9 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { z } from "zod";
-import { prisma } from "@/lib/db/prisma";
-import { generateShareSlug, buildShareUrl } from "@/lib/calendar/availability";
-import { CalendarClient } from "@/lib/integrations/calendar/client";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { z } from 'zod';
+import { prisma } from '@/lib/db/prisma';
+import {
+  generateShareSlug,
+  buildShareUrl,
+} from '@/lib/calendar/availability';
+import { CalendarClient } from '@/lib/integrations/calendar/client';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SCHEMAS
@@ -15,8 +18,8 @@ const timeSlotSchema = z.object({
 });
 
 const availabilitySelectionSchema = z.object({
-  slots: z.array(timeSlotSchema).min(1, "At least one slot is required"),
-  timezone: z.string().min(1, "Timezone is required"),
+  slots: z.array(timeSlotSchema).min(1, 'At least one slot is required'),
+  timezone: z.string().min(1, 'Timezone is required'),
   preferredDuration: z.number().optional(),
   meetingTitle: z.string().optional(),
 });
@@ -29,8 +32,8 @@ const createShareSchema = z.object({
 const bookSlotSchema = z.object({
   shareId: z.string(),
   slot: timeSlotSchema,
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Valid email is required"),
+  name: z.string().min(1, 'Name is required'),
+  email: z.string().email('Valid email is required'),
   notes: z.string().optional(),
 });
 
@@ -42,7 +45,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -53,15 +56,15 @@ export async function POST(request: NextRequest) {
     for (const slot of input.selection.slots) {
       if (slot.start < now) {
         return NextResponse.json(
-          { error: "Cannot share availability for past times" },
-          { status: 400 },
+          { error: 'Cannot share availability for past times' },
+          { status: 400 }
         );
       }
     }
 
     // Generate unique share slug
     const shareSlug = generateShareSlug();
-    const locale = request.headers.get("X-Locale") || "en";
+    const locale = request.headers.get('X-Locale') || 'en';
     const shareUrl = buildShareUrl(shareSlug, locale);
 
     // Calculate expiration
@@ -94,14 +97,11 @@ export async function POST(request: NextRequest) {
       expiresAt: expiresAt.toISOString(),
     });
   } catch (error) {
-    console.error("Create shared availability error:", error);
+    console.error('Create shared availability error:', error);
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to create shared availability";
+    const message = error instanceof Error ? error.message : 'Failed to create shared availability';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -113,8 +113,8 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const slug = searchParams.get("slug");
-    const id = searchParams.get("id");
+    const slug = searchParams.get('slug');
+    const id = searchParams.get('id');
 
     // If slug provided, this is a public lookup
     if (slug) {
@@ -123,18 +123,12 @@ export async function GET(request: NextRequest) {
       });
 
       if (!availability) {
-        return NextResponse.json(
-          { error: "Availability not found" },
-          { status: 404 },
-        );
+        return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
       }
 
       // Check if expired
       if (new Date() > availability.expiresAt) {
-        return NextResponse.json(
-          { error: "This availability has expired" },
-          { status: 410 },
-        );
+        return NextResponse.json({ error: 'This availability has expired' }, { status: 410 });
       }
 
       // Return public info (without user ID)
@@ -156,7 +150,7 @@ export async function GET(request: NextRequest) {
     if (id) {
       const session = await auth();
       if (!session?.user?.id) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
 
       const availability = await prisma.sharedAvailability.findUnique({
@@ -164,13 +158,10 @@ export async function GET(request: NextRequest) {
       });
 
       if (!availability || availability.userId !== session.user.id) {
-        return NextResponse.json(
-          { error: "Availability not found" },
-          { status: 404 },
-        );
+        return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
       }
 
-      const locale = request.headers.get("X-Locale") || "en";
+      const locale = request.headers.get('X-Locale') || 'en';
       return NextResponse.json({
         id: availability.id,
         shareUrl: buildShareUrl(availability.shareSlug, locale),
@@ -193,15 +184,15 @@ export async function GET(request: NextRequest) {
     // List user's shared availabilities (authenticated)
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const userAvailabilities = await prisma.sharedAvailability.findMany({
       where: { userId: session.user.id },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
     });
 
-    const locale = request.headers.get("X-Locale") || "en";
+    const locale = request.headers.get('X-Locale') || 'en';
     return NextResponse.json({
       availabilities: userAvailabilities.map((a) => ({
         id: a.id,
@@ -215,11 +206,8 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("Get shared availability error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to get shared availability";
+    console.error('Get shared availability error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to get shared availability';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -238,26 +226,17 @@ export async function PUT(request: NextRequest) {
     });
 
     if (!availability) {
-      return NextResponse.json(
-        { error: "Availability not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
     }
 
     // Check if expired
     if (new Date() > availability.expiresAt) {
-      return NextResponse.json(
-        { error: "This availability has expired" },
-        { status: 410 },
-      );
+      return NextResponse.json({ error: 'This availability has expired' }, { status: 410 });
     }
 
     // Check if already booked
     if (availability.isBooked) {
-      return NextResponse.json(
-        { error: "This availability has already been booked" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'This availability has already been booked' }, { status: 400 });
     }
 
     // Validate the slot is one of the available slots
@@ -265,14 +244,11 @@ export async function PUT(request: NextRequest) {
     const isValidSlot = slots.some(
       (s) =>
         new Date(s.start).getTime() === input.slot.start.getTime() &&
-        new Date(s.end).getTime() === input.slot.end.getTime(),
+        new Date(s.end).getTime() === input.slot.end.getTime()
     );
 
     if (!isValidSlot) {
-      return NextResponse.json(
-        { error: "Invalid time slot selected" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'Invalid time slot selected' }, { status: 400 });
     }
 
     // Update availability with booking
@@ -298,29 +274,28 @@ export async function PUT(request: NextRequest) {
       const calendarClient = new CalendarClient(availability.userId);
       await calendarClient.createEvent({
         title: availability.meetingTitle || `Meeting with ${input.name}`,
-        description: `Booked via Share Availability\n\nBooked by: ${input.name} (${input.email})${input.notes ? `\n\nNotes: ${input.notes}` : ""}`,
+        description: `Booked via Share Availability\n\nBooked by: ${input.name} (${input.email})${input.notes ? `\n\nNotes: ${input.notes}` : ''}`,
         start: input.slot.start,
         end: input.slot.end,
         attendees: [input.email],
-        conferenceType: "hangoutsMeet",
+        conferenceType: 'hangoutsMeet',
       });
     } catch (calendarError) {
       // Log but don't fail the booking
-      console.error("Failed to create calendar event:", calendarError);
+      console.error('Failed to create calendar event:', calendarError);
     }
 
     return NextResponse.json({
       success: true,
       bookedSlot: bookedSlotJson,
-      message: "Time slot booked successfully",
+      message: 'Time slot booked successfully',
     });
   } catch (error) {
-    console.error("Book slot error:", error);
+    console.error('Book slot error:', error);
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error ? error.message : "Failed to book slot";
+    const message = error instanceof Error ? error.message : 'Failed to book slot';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -333,14 +308,14 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const id = searchParams.get("id");
+    const id = searchParams.get('id');
 
     if (!id) {
-      return NextResponse.json({ error: "ID is required" }, { status: 400 });
+      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
 
     const availability = await prisma.sharedAvailability.findUnique({
@@ -348,14 +323,11 @@ export async function DELETE(request: NextRequest) {
     });
 
     if (!availability) {
-      return NextResponse.json(
-        { error: "Availability not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Availability not found' }, { status: 404 });
     }
 
     if (availability.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
     // Delete from database
@@ -365,11 +337,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Delete shared availability error:", error);
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to delete shared availability";
+    console.error('Delete shared availability error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to delete shared availability';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

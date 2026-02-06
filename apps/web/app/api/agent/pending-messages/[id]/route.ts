@@ -1,17 +1,17 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * PATCH - Update a pending message after it's been sent (or failed)
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -32,7 +32,10 @@ export async function PATCH(
     });
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Message not found' },
+        { status: 404 }
+      );
     }
 
     const currentMetadata = (message.metadata as Record<string, unknown>) || {};
@@ -60,7 +63,7 @@ export async function PATCH(
         data: updateData,
       });
 
-      console.log("[PendingMessages] Marked as sent:", id);
+      console.log('[PendingMessages] Marked as sent:', id);
     } else if (error) {
       // Message failed to send - mark with error
       const updatedMetadata = {
@@ -75,15 +78,15 @@ export async function PATCH(
         data: { metadata: updatedMetadata },
       });
 
-      console.log("[PendingMessages] Marked as failed:", id, error);
+      console.log('[PendingMessages] Marked as failed:', id, error);
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[PendingMessages] Error updating:", error);
+    console.error('[PendingMessages] Error updating:', error);
     return NextResponse.json(
-      { error: "Failed to update message" },
-      { status: 500 },
+      { error: 'Failed to update message' },
+      { status: 500 }
     );
   }
 }

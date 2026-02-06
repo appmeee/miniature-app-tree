@@ -1,25 +1,25 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { applyTemplate } from "@/lib/email/templates.shared";
+} from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { applyTemplate } from '@/lib/email/templates.shared';
 import {
   CuteSearchIcon,
   CuteFileTextIcon,
   CuteLoaderIcon,
-} from "@/components/icons";
+} from '@/components/icons';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -92,9 +92,11 @@ function TemplateListItem({
       onClick={onSelect}
       onMouseEnter={onHover}
       className={cn(
-        "w-full px-3 py-2.5 text-left transition-colors rounded-md",
-        "flex flex-col gap-1",
-        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+        'w-full px-3 py-2.5 text-left transition-colors rounded-md',
+        'flex flex-col gap-1',
+        isSelected
+          ? 'bg-accent text-accent-foreground'
+          : 'hover:bg-accent/50'
       )}
     >
       <div className="flex items-center gap-2">
@@ -132,20 +134,18 @@ function PreviewPanel({
   onVariableChange,
   onApply,
   t,
-}: PreviewPanelProps & {
-  t: (key: string, params?: Record<string, string | number>) => string;
-}) {
+}: PreviewPanelProps & { t: (key: string, params?: Record<string, string | number>) => string }) {
   if (!template) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-        {t("compose.templatePicker.selectToPreview")}
+        {t('compose.templatePicker.selectToPreview')}
       </div>
     );
   }
 
   const preview = applyTemplate(template, variableValues);
   const missingVars = template.variables.filter(
-    (v) => !variableValues[v] || variableValues[v].trim() === "",
+    (v) => !variableValues[v] || variableValues[v].trim() === ''
   );
 
   return (
@@ -153,9 +153,7 @@ function PreviewPanel({
       {/* Variable inputs */}
       {template.variables.length > 0 && (
         <div className="p-4 border-b space-y-3">
-          <h4 className="text-sm font-medium">
-            {t("compose.templatePicker.variables")}
-          </h4>
+          <h4 className="text-sm font-medium">{t('compose.templatePicker.variables')}</h4>
           <div className="grid gap-2">
             {template.variables.map((variable) => (
               <div key={variable} className="flex items-center gap-2">
@@ -167,7 +165,7 @@ function PreviewPanel({
                 </Label>
                 <Input
                   id={`var-${variable}`}
-                  value={variableValues[variable] || ""}
+                  value={variableValues[variable] || ''}
                   onChange={(e) => onVariableChange(variable, e.target.value)}
                   placeholder={variable}
                   className="h-8 text-sm"
@@ -180,23 +178,17 @@ function PreviewPanel({
 
       {/* Preview */}
       <div className="flex-1 p-4 overflow-auto">
-        <h4 className="text-sm font-medium mb-2">
-          {t("compose.templatePicker.preview")}
-        </h4>
+        <h4 className="text-sm font-medium mb-2">{t('compose.templatePicker.preview')}</h4>
         {preview.subject && (
           <div className="mb-3">
-            <div className="text-xs text-muted-foreground mb-1">
-              {t("compose.templatePicker.subjectLabel")}
-            </div>
+            <div className="text-xs text-muted-foreground mb-1">{t('compose.templatePicker.subjectLabel')}</div>
             <div className="text-sm p-2 bg-muted/50 rounded">
               <VariableHighlight content={preview.subject} />
             </div>
           </div>
         )}
         <div>
-          <div className="text-xs text-muted-foreground mb-1">
-            {t("compose.templatePicker.bodyLabel")}
-          </div>
+          <div className="text-xs text-muted-foreground mb-1">{t('compose.templatePicker.bodyLabel')}</div>
           <div className="text-sm p-2 bg-muted/50 rounded whitespace-pre-wrap max-h-[200px] overflow-auto">
             <VariableHighlight content={preview.body} />
           </div>
@@ -212,13 +204,9 @@ function PreviewPanel({
         >
           {missingVars.length > 0
             ? missingVars.length > 1
-              ? t("compose.templatePicker.fillVariablesPlural", {
-                  count: missingVars.length,
-                })
-              : t("compose.templatePicker.fillVariables", {
-                  count: missingVars.length,
-                })
-            : t("compose.templatePicker.useTemplate")}
+              ? t('compose.templatePicker.fillVariablesPlural', { count: missingVars.length })
+              : t('compose.templatePicker.fillVariables', { count: missingVars.length })
+            : t('compose.templatePicker.useTemplate')}
         </Button>
       </div>
     </div>
@@ -241,13 +229,10 @@ export function TemplatePicker({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [selectedTemplate, setSelectedTemplate] =
-    useState<EmailTemplate | null>(null);
-  const [variableValues, setVariableValues] = useState<Record<string, string>>(
-    {},
-  );
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
 
   // Fetch templates
   const fetchTemplates = useCallback(async () => {
@@ -256,20 +241,20 @@ export function TemplatePicker({
 
     try {
       const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (activeCategory !== "all") params.set("category", activeCategory);
+      if (search) params.set('search', search);
+      if (activeCategory !== 'all') params.set('category', activeCategory);
 
       const response = await fetch(`/api/templates?${params}`);
       if (!response.ok) {
-        throw new Error("Failed to fetch templates");
+        throw new Error('Failed to fetch templates');
       }
 
       const data = await response.json();
       setTemplates(data.templates);
       setCategories(data.categories);
     } catch (err) {
-      console.error("Failed to fetch templates:", err);
-      setError(t("compose.templatePicker.errors.failedToLoad"));
+      console.error('Failed to fetch templates:', err);
+      setError(t('compose.templatePicker.errors.failedToLoad'));
     } finally {
       setIsLoading(false);
     }
@@ -285,8 +270,8 @@ export function TemplatePicker({
   // Reset state when closing
   useEffect(() => {
     if (!open) {
-      setSearch("");
-      setActiveCategory("all");
+      setSearch('');
+      setActiveCategory('all');
       setSelectedTemplate(null);
       setVariableValues({});
     }
@@ -298,7 +283,7 @@ export function TemplatePicker({
       const initial: Record<string, string> = { ...defaultVariables };
       selectedTemplate.variables.forEach((v) => {
         if (!initial[v]) {
-          initial[v] = "";
+          initial[v] = '';
         }
       });
       setVariableValues(initial);
@@ -328,7 +313,7 @@ export function TemplatePicker({
       (t) =>
         t.name.toLowerCase().includes(lowerSearch) ||
         t.subject.toLowerCase().includes(lowerSearch) ||
-        t.body.toLowerCase().includes(lowerSearch),
+        t.body.toLowerCase().includes(lowerSearch)
     );
   }, [templates, search]);
 
@@ -336,7 +321,7 @@ export function TemplatePicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl h-[600px] flex flex-col p-0 z-[10001]">
         <DialogHeader className="px-6 py-4 border-b shrink-0">
-          <DialogTitle>{t("compose.templatePicker.title")}</DialogTitle>
+          <DialogTitle>{t('compose.templatePicker.title')}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-1 overflow-hidden">
@@ -347,7 +332,7 @@ export function TemplatePicker({
               <div className="relative">
                 <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder={t("compose.templatePicker.searchPlaceholder")}
+                  placeholder={t('compose.templatePicker.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9 h-9"
@@ -363,7 +348,7 @@ export function TemplatePicker({
             >
               <TabsList className="mx-3 mt-2 shrink-0 justify-start w-auto h-auto p-1 overflow-x-auto">
                 <TabsTrigger value="all" className="text-xs px-2 py-1">
-                  {t("compose.templatePicker.all")}
+                  {t('compose.templatePicker.all')}
                 </TabsTrigger>
                 {categories.map((cat) => (
                   <TabsTrigger
@@ -376,10 +361,7 @@ export function TemplatePicker({
                 ))}
               </TabsList>
 
-              <TabsContent
-                value={activeCategory}
-                className="flex-1 overflow-hidden m-0"
-              >
+              <TabsContent value={activeCategory} className="flex-1 overflow-hidden m-0">
                 <ScrollArea className="h-full">
                   <div className="p-2 space-y-1">
                     {isLoading ? (
@@ -392,9 +374,7 @@ export function TemplatePicker({
                       </div>
                     ) : filteredTemplates.length === 0 ? (
                       <div className="text-center py-8 text-sm text-muted-foreground">
-                        {search
-                          ? t("compose.templatePicker.noTemplatesMatch")
-                          : t("compose.templatePicker.noTemplatesYet")}
+                        {search ? t('compose.templatePicker.noTemplatesMatch') : t('compose.templatePicker.noTemplatesYet')}
                       </div>
                     ) : (
                       filteredTemplates.map((template) => (
@@ -454,10 +434,10 @@ export function TemplatePickerButton({
         variant="ghost"
         size="sm"
         onClick={() => setOpen(true)}
-        className={cn("gap-2", className)}
+        className={cn('gap-2', className)}
       >
         <CuteFileTextIcon className="w-4 h-4" />
-        <span className="hidden sm:inline">{t("compose.templates")}</span>
+        <span className="hidden sm:inline">{t('compose.templates')}</span>
       </Button>
       <TemplatePicker
         open={open}

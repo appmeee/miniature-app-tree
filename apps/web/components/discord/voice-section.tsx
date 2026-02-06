@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { useDiscordVoice } from "@/hooks/use-discord-voice";
-import { VoiceChannelList } from "./voice-channel-list";
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useDiscordVoice } from '@/hooks/use-discord-voice';
+import { VoiceChannelList } from './voice-channel-list';
 import {
   CuteChevronRightIcon,
   CuteChevronDownIcon,
   CuteLoaderIcon,
   CuteRefreshIcon,
-} from "@/components/icons/cute-icons";
+} from '@/components/icons/cute-icons';
 
 interface VoiceSectionProps {
   /** Whether Discord is connected */
@@ -29,11 +29,7 @@ interface VoiceSectionProps {
  * Uses polling to fetch voice state (not real-time).
  * Voice connection happens via our voice relay server (LiveKit + Discord bot).
  */
-export function VoiceSection({
-  isConnected,
-  onJoinVoice,
-  className,
-}: VoiceSectionProps) {
+export function VoiceSection({ isConnected, onJoinVoice, className }: VoiceSectionProps) {
   const [expanded, setExpanded] = useState(false);
 
   const {
@@ -61,7 +57,7 @@ export function VoiceSection({
   }
 
   return (
-    <div className={cn("mt-2", className)}>
+    <div className={cn('mt-2', className)}>
       {/* Voice channels header */}
       <Button
         variant="ghost"
@@ -77,9 +73,7 @@ export function VoiceSection({
         <VoiceIcon className="h-3.5 w-3.5 mr-2 text-emerald-500" />
         <span className="flex-1 text-left">Voice Channels</span>
         {totalVoiceUsers > 0 && (
-          <span className="text-xs text-emerald-500 tabular-nums">
-            {totalVoiceUsers}
-          </span>
+          <span className="text-xs text-emerald-500 tabular-nums">{totalVoiceUsers}</span>
         )}
       </Button>
 
@@ -88,7 +82,7 @@ export function VoiceSection({
         {expanded && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
+            animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
@@ -106,69 +100,57 @@ export function VoiceSection({
               {error && !isLoading && (
                 <div className="flex items-center gap-2 py-2 px-2 text-xs text-red-500">
                   <span>{error}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2"
-                    onClick={refresh}
-                  >
+                  <Button variant="ghost" size="sm" className="h-6 px-2" onClick={refresh}>
                     Retry
                   </Button>
                 </div>
               )}
 
               {/* Voice channels by guild */}
-              {!error &&
-                voiceStates.map((guildState) => {
-                  // Only show guilds with voice channels that have participants
-                  const activeChannels = guildState.channels.filter(
-                    (c) => c.participants.length > 0,
-                  );
+              {!error && voiceStates.map((guildState) => {
+                // Only show guilds with voice channels that have participants
+                const activeChannels = guildState.channels.filter(
+                  (c) => c.participants.length > 0
+                );
 
-                  if (
-                    activeChannels.length === 0 &&
-                    guildState.channels.length === 0
-                  ) {
-                    return null;
-                  }
+                if (activeChannels.length === 0 && guildState.channels.length === 0) {
+                  return null;
+                }
 
-                  return (
-                    <div key={guildState.guildId} className="space-y-0.5">
-                      {/* Guild name */}
-                      <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                        {guildState.guildIcon && (
-                          <img
-                            src={guildState.guildIcon}
-                            alt={`${guildState.guildName} icon`}
-                            className="h-3 w-3 rounded-full"
-                          />
-                        )}
-                        <span className="truncate">{guildState.guildName}</span>
-                        {activeChannels.length > 0 && (
-                          <span className="text-emerald-500 ml-auto">
-                            {activeChannels.reduce(
-                              (sum, c) => sum + c.participants.length,
-                              0,
-                            )}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Voice channel list */}
-                      <VoiceChannelList
-                        guildState={{
-                          ...guildState,
-                          // Only show channels with participants, or all if none have participants
-                          channels:
-                            activeChannels.length > 0
-                              ? activeChannels
-                              : guildState.channels.slice(0, 5), // Show first 5 if none active
-                        }}
-                        onJoinVoice={onJoinVoice}
-                      />
+                return (
+                  <div key={guildState.guildId} className="space-y-0.5">
+                    {/* Guild name */}
+                    <div className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                      {guildState.guildIcon && (
+                        <img
+                          src={guildState.guildIcon}
+                          alt={`${guildState.guildName} icon`}
+                          className="h-3 w-3 rounded-full"
+                        />
+                      )}
+                      <span className="truncate">{guildState.guildName}</span>
+                      {activeChannels.length > 0 && (
+                        <span className="text-emerald-500 ml-auto">
+                          {activeChannels.reduce((sum, c) => sum + c.participants.length, 0)}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+
+                    {/* Voice channel list */}
+                    <VoiceChannelList
+                      guildState={{
+                        ...guildState,
+                        // Only show channels with participants, or all if none have participants
+                        channels:
+                          activeChannels.length > 0
+                            ? activeChannels
+                            : guildState.channels.slice(0, 5), // Show first 5 if none active
+                      }}
+                      onJoinVoice={onJoinVoice}
+                    />
+                  </div>
+                );
+              })}
 
               {/* Empty state */}
               {!isLoading && !error && voiceStates.length === 0 && (
@@ -225,9 +207,9 @@ function VoiceIcon({ className }: { className?: string }) {
 function formatTimeAgo(date: Date): string {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
 
-  if (seconds < 60) return "just now";
-  if (seconds < 120) return "1m ago";
+  if (seconds < 60) return 'just now';
+  if (seconds < 120) return '1m ago';
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 7200) return "1h ago";
+  if (seconds < 7200) return '1h ago';
   return `${Math.floor(seconds / 3600)}h ago`;
 }

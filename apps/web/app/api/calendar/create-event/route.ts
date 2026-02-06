@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { CalendarClient } from "@/lib/integrations/calendar/client";
-import { z } from "zod";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { CalendarClient } from '@/lib/integrations/calendar/client';
+import { z } from 'zod';
+import { prisma } from '@/lib/db/prisma';
 
 /**
  * POST /api/calendar/create-event
@@ -29,14 +29,14 @@ import { prisma } from "@/lib/db/prisma";
 
 const createEventSchema = z.object({
   // Event details
-  title: z.string().min(1, "Title is required"),
+  title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
   start: z.string().transform((s) => new Date(s)),
   end: z.string().transform((s) => new Date(s)),
   location: z.string().optional(),
   attendees: z.array(z.string().email()).optional(),
   addVideoConference: z.boolean().optional().default(true),
-  calendarId: z.string().optional().default("primary"),
+  calendarId: z.string().optional().default('primary'),
   // Context (optional - for linking back)
   messageId: z.string().optional(),
   conversationId: z.string().optional(),
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -56,8 +56,8 @@ export async function POST(request: NextRequest) {
     // Validate dates
     if (input.start >= input.end) {
       return NextResponse.json(
-        { error: "End time must be after start time" },
-        { status: 400 },
+        { error: 'End time must be after start time' },
+        { status: 400 }
       );
     }
 
@@ -65,12 +65,12 @@ export async function POST(request: NextRequest) {
     const now = new Date();
     if (input.start < now) {
       return NextResponse.json(
-        { error: "Cannot create events in the past" },
-        { status: 400 },
+        { error: 'Cannot create events in the past' },
+        { status: 400 }
       );
     }
 
-    console.log("[Create Event] Creating calendar event:", {
+    console.log('[Create Event] Creating calendar event:', {
       title: input.title,
       start: input.start.toISOString(),
       end: input.end.toISOString(),
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       start: input.start,
       end: input.end,
       attendees: input.attendees,
-      conferenceType: input.addVideoConference ? "hangoutsMeet" : "none",
+      conferenceType: input.addVideoConference ? 'hangoutsMeet' : 'none',
     });
 
     // If we have conversation context, create an agent action history entry
@@ -104,8 +104,8 @@ export async function POST(request: NextRequest) {
           await prisma.agentActionHistory.create({
             data: {
               agentSettingsId: agentSettings.id,
-              action: "AUTO_CALENDAR",
-              status: "APPROVED",
+              action: 'AUTO_CALENDAR',
+              status: 'APPROVED',
               proposedContent: input.title,
               executedContent: `Created: ${input.title}`,
               reasoning: `User created calendar event from detected meeting in message`,
@@ -115,20 +115,17 @@ export async function POST(request: NextRequest) {
               executedAt: new Date(),
               messageId: input.messageId,
               conversationId: input.conversationId,
-              platform: (input.platform as any) || null,
+              platform: input.platform as any || null,
             },
           });
         }
       } catch (historyError) {
         // Don't fail if history creation fails
-        console.error(
-          "[Create Event] Failed to create action history:",
-          historyError,
-        );
+        console.error('[Create Event] Failed to create action history:', historyError);
       }
     }
 
-    console.log("[Create Event] Event created successfully:", event.id);
+    console.log('[Create Event] Event created successfully:', event.id);
 
     return NextResponse.json({
       success: true,
@@ -144,28 +141,26 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[Create Event] Error:", error);
+    console.error('[Create Event] Error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request", details: error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: error.errors },
+        { status: 400 }
       );
     }
 
-    const message =
-      error instanceof Error ? error.message : "Failed to create event";
+    const message = error instanceof Error ? error.message : 'Failed to create event';
 
     // Handle specific error cases
-    if (message.includes("not connected") || message.includes("Gmail")) {
+    if (message.includes('not connected') || message.includes('Gmail')) {
       return NextResponse.json(
         {
-          error: "Calendar not connected",
-          details:
-            "Please connect your Gmail account to use calendar features.",
-          code: "CALENDAR_NOT_CONNECTED",
+          error: 'Calendar not connected',
+          details: 'Please connect your Gmail account to use calendar features.',
+          code: 'CALENDAR_NOT_CONNECTED',
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -183,18 +178,18 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const startStr = searchParams.get("start");
-    const endStr = searchParams.get("end");
-    const durationStr = searchParams.get("duration");
+    const startStr = searchParams.get('start');
+    const endStr = searchParams.get('end');
+    const durationStr = searchParams.get('duration');
 
     if (!startStr || !endStr) {
       return NextResponse.json(
-        { error: "start and end parameters are required" },
-        { status: 400 },
+        { error: 'start and end parameters are required' },
+        { status: 400 }
       );
     }
 
@@ -205,7 +200,7 @@ export async function GET(request: NextRequest) {
     const calendarClient = new CalendarClient(session.user.id);
 
     // Get events in the time range
-    const events = await calendarClient.listEvents("primary", {
+    const events = await calendarClient.listEvents('primary', {
       timeMin: start,
       timeMax: end,
     });
@@ -215,7 +210,8 @@ export async function GET(request: NextRequest) {
     const proposedEnd = new Date(start.getTime() + duration * 60 * 1000);
 
     const conflicts = events.filter(
-      (event) => proposedStart < event.end && proposedEnd > event.start,
+      (event) =>
+        proposedStart < event.end && proposedEnd > event.start
     );
 
     // If there are conflicts, find alternative slots
@@ -228,7 +224,7 @@ export async function GET(request: NextRequest) {
       alternatives = await calendarClient.findAvailableSlots(
         duration,
         start,
-        weekLater,
+        weekLater
       );
     }
 
@@ -243,9 +239,8 @@ export async function GET(request: NextRequest) {
       alternatives: alternatives.slice(0, 5),
     });
   } catch (error) {
-    console.error("[Check Availability] Error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to check availability";
+    console.error('[Check Availability] Error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to check availability';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

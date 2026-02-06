@@ -12,44 +12,32 @@
  * - "What was in that Slack thread about deployment?" -> Searches Slack, summarizes
  */
 
-import type { AgentAction } from "@prisma/client";
-import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
-import { prisma } from "@/lib/db/prisma";
+import type { AgentAction } from '@prisma/client';
+import type { AgentContext, AgentEvent, AgentCapability } from '../core/types';
+import { prisma } from '@/lib/db/prisma';
 import {
   executeUnifiedSearch,
   type SearchResultWithCitation,
   type SearchablePlatform,
   SEARCHABLE_PLATFORMS,
-} from "./unified-search";
+} from './unified-search';
 
 // Lazy-loaded Google AI SDK
-let modelInstance: import("@google/generative-ai").GenerativeModel | null =
-  null;
+let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
 
-async function getModel(): Promise<
-  import("@google/generative-ai").GenerativeModel
-> {
+async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
   if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GOOGLE_AI_API_KEY ||
-    "";
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
   const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
   return modelInstance;
 }
 
 /**
  * Supported action types for context bridging
  */
-export type BridgeActionType =
-  | "reply"
-  | "forward"
-  | "share"
-  | "summarize"
-  | "view"
-  | "compose";
+export type BridgeActionType = 'reply' | 'forward' | 'share' | 'summarize' | 'view' | 'compose';
 
 /**
  * Supported platforms for bridging
@@ -78,14 +66,14 @@ export interface BridgeIntent {
 
   // Time constraints for finding content
   timeframe?: {
-    type: "relative" | "absolute";
+    type: 'relative' | 'absolute';
     value: string;
     startDate?: Date;
     endDate?: Date;
   };
 
   // Specific content types mentioned
-  contentType?: "message" | "attachment" | "thread" | "conversation";
+  contentType?: 'message' | 'attachment' | 'thread' | 'conversation';
 
   // Original query for fallback
   originalQuery: string;
@@ -178,24 +166,19 @@ export interface ContextBridgeOutput {
 /**
  * ContextBridgeCapability - cross-platform action routing
  */
-export class ContextBridgeCapability implements AgentCapability<
-  { query: string; userId: string; currentPlatform?: string },
-  ContextBridgeOutput
-> {
-  readonly name = "Context Bridge";
-  readonly action: AgentAction = "AUTO_REPLY"; // Uses reply action type for compose
-  readonly description =
-    "Cross-platform action routing based on natural language requests";
+export class ContextBridgeCapability
+  implements AgentCapability<{ query: string; userId: string; currentPlatform?: string }, ContextBridgeOutput>
+{
+  readonly name = 'Context Bridge';
+  readonly action: AgentAction = 'AUTO_REPLY'; // Uses reply action type for compose
+  readonly description = 'Cross-platform action routing based on natural language requests';
 
   canHandle(_context: AgentContext, event: AgentEvent): boolean {
     // This capability is invoked directly via API
-    return event.type === "scheduled";
+    return event.type === 'scheduled';
   }
 
-  async estimateConfidence(
-    _context: AgentContext,
-    _event: AgentEvent,
-  ): Promise<number> {
+  async estimateConfidence(_context: AgentContext, _event: AgentEvent): Promise<number> {
     return 0.75;
   }
 
@@ -204,7 +187,7 @@ export class ContextBridgeCapability implements AgentCapability<
    */
   async execute(
     input: { query: string; userId: string; currentPlatform?: string },
-    _context: AgentContext,
+    _context: AgentContext
   ): Promise<ContextBridgeOutput> {
     const { query, userId, currentPlatform } = input;
 
@@ -215,50 +198,30 @@ export class ContextBridgeCapability implements AgentCapability<
     const searchResults = await this.findSourceContent(userId, intent);
 
     // Step 3: Extract and prepare source content
-    const sourceContent = await this.prepareSourceContent(
-      searchResults,
-      intent,
-      userId,
-    );
+    const sourceContent = await this.prepareSourceContent(searchResults, intent, userId);
 
     // Step 4: Generate compose data based on action type
-    const composeData = await this.generateComposeData(
-      intent,
-      sourceContent,
-      userId,
-    );
+    const composeData = await this.generateComposeData(intent, sourceContent, userId);
 
     // Step 5: Generate summary if needed
     const summary =
-      intent.actionType === "summarize"
+      intent.actionType === 'summarize'
         ? await this.generateSummary(sourceContent, intent)
         : undefined;
 
     // Step 6: Generate suggested actions
-    const suggestedActions = this.generateSuggestedActions(
-      intent,
-      sourceContent,
-      composeData,
-    );
+    const suggestedActions = this.generateSuggestedActions(intent, sourceContent, composeData);
 
     // Step 7: Calculate overall confidence
-    const confidence = this.calculateConfidence(
-      intent,
-      sourceContent,
-      searchResults,
-    );
+    const confidence = this.calculateConfidence(intent, sourceContent, searchResults);
 
     // Collect warnings
     const warnings: string[] = [];
-    if (!sourceContent?.message && intent.actionType !== "compose") {
-      warnings.push(
-        "Could not find the specific content referenced. Try being more specific.",
-      );
+    if (!sourceContent?.message && intent.actionType !== 'compose') {
+      warnings.push('Could not find the specific content referenced. Try being more specific.');
     }
     if (intent.confidence < 0.6) {
-      warnings.push(
-        "The request was ambiguous. Please verify the suggested action.",
-      );
+      warnings.push('The request was ambiguous. Please verify the suggested action.');
     }
 
     return {
@@ -276,16 +239,13 @@ export class ContextBridgeCapability implements AgentCapability<
   /**
    * Parse natural language into bridge intent
    */
-  async parseIntent(
-    query: string,
-    currentPlatform?: string,
-  ): Promise<BridgeIntent> {
+  async parseIntent(query: string, currentPlatform?: string): Promise<BridgeIntent> {
     const model = await getModel();
 
     const prompt = `Parse this cross-platform messaging request into structured intent.
 
 User request: "${query}"
-${currentPlatform ? `Current platform: ${currentPlatform}` : ""}
+${currentPlatform ? `Current platform: ${currentPlatform}` : ''}
 
 Return JSON with this structure:
 {
@@ -331,11 +291,11 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 512,
-          responseMimeType: "application/json",
+          responseMimeType: 'application/json',
         },
       });
 
@@ -349,7 +309,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
       }
 
       return {
-        actionType: parsed.actionType || "view",
+        actionType: parsed.actionType || 'view',
         sourcePlatform: parsed.sourcePlatform || undefined,
         targetPlatform: parsed.targetPlatform || undefined,
         referencedPeople: parsed.referencedPeople || [],
@@ -360,7 +320,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         confidence: parsed.confidence || 0.5,
       };
     } catch (error) {
-      console.error("[ContextBridge] Intent parsing failed:", error);
+      console.error('[ContextBridge] Intent parsing failed:', error);
       // Fallback: basic keyword extraction
       return this.fallbackIntentParse(query);
     }
@@ -373,32 +333,25 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
     const lowerQuery = query.toLowerCase();
 
     // Detect action type
-    let actionType: BridgeActionType = "view";
-    if (lowerQuery.includes("reply")) actionType = "reply";
-    else if (lowerQuery.includes("forward")) actionType = "forward";
-    else if (lowerQuery.includes("share") || lowerQuery.includes("send"))
-      actionType = "share";
-    else if (
-      lowerQuery.includes("summarize") ||
-      lowerQuery.includes("what was")
-    )
-      actionType = "summarize";
-    else if (lowerQuery.includes("compose") || lowerQuery.includes("write"))
-      actionType = "compose";
+    let actionType: BridgeActionType = 'view';
+    if (lowerQuery.includes('reply')) actionType = 'reply';
+    else if (lowerQuery.includes('forward')) actionType = 'forward';
+    else if (lowerQuery.includes('share') || lowerQuery.includes('send')) actionType = 'share';
+    else if (lowerQuery.includes('summarize') || lowerQuery.includes('what was')) actionType = 'summarize';
+    else if (lowerQuery.includes('compose') || lowerQuery.includes('write')) actionType = 'compose';
 
     // Detect platform
     let sourcePlatform: BridgeablePlatform | undefined;
-    if (lowerQuery.includes("email")) sourcePlatform = "gmail";
-    else if (lowerQuery.includes("slack")) sourcePlatform = "slack";
-    else if (lowerQuery.includes("discord")) sourcePlatform = "discord";
-    else if (lowerQuery.includes("imessage") || lowerQuery.includes("text"))
-      sourcePlatform = "imessage";
-    else if (lowerQuery.includes("whatsapp")) sourcePlatform = "whatsapp";
+    if (lowerQuery.includes('email')) sourcePlatform = 'gmail';
+    else if (lowerQuery.includes('slack')) sourcePlatform = 'slack';
+    else if (lowerQuery.includes('discord')) sourcePlatform = 'discord';
+    else if (lowerQuery.includes('imessage') || lowerQuery.includes('text')) sourcePlatform = 'imessage';
+    else if (lowerQuery.includes('whatsapp')) sourcePlatform = 'whatsapp';
 
     // Extract words as potential topics
     const topics = query
       .split(/\s+/)
-      .filter((w) => w.length > 3)
+      .filter(w => w.length > 3)
       .slice(0, 5);
 
     return {
@@ -414,31 +367,28 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
   /**
    * Parse timeframe string into dates
    */
-  private parseTimeframeToDate(value: string): {
-    startDate?: Date;
-    endDate?: Date;
-  } {
+  private parseTimeframeToDate(value: string): { startDate?: Date; endDate?: Date } {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const lowerValue = value.toLowerCase();
 
     switch (lowerValue) {
-      case "today":
+      case 'today':
         return { startDate: today, endDate: now };
-      case "yesterday": {
+      case 'yesterday': {
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
         return { startDate: yesterday, endDate: today };
       }
-      case "last week":
-      case "this week":
-      case "past week": {
+      case 'last week':
+      case 'this week':
+      case 'past week': {
         const weekAgo = new Date(today);
         weekAgo.setDate(weekAgo.getDate() - 7);
         return { startDate: weekAgo, endDate: now };
       }
-      case "last month":
-      case "this month": {
+      case 'last month':
+      case 'this month': {
         const monthAgo = new Date(today);
         monthAgo.setMonth(monthAgo.getMonth() - 1);
         return { startDate: monthAgo, endDate: now };
@@ -456,37 +406,26 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
   /**
    * Search for content referenced in the intent
    */
-  async findSourceContent(
-    userId: string,
-    intent: BridgeIntent,
-  ): Promise<SearchResultWithCitation[]> {
+  async findSourceContent(userId: string, intent: BridgeIntent): Promise<SearchResultWithCitation[]> {
     // Build search query from intent
     const searchTerms = [...intent.referencedPeople, ...intent.topics];
-    const searchQuery =
-      searchTerms.length > 0 ? searchTerms.join(" ") : intent.originalQuery;
+    const searchQuery = searchTerms.length > 0 ? searchTerms.join(' ') : intent.originalQuery;
 
     // Configure search options
-    const searchOptions: {
-      platforms?: SearchablePlatform[];
-      dateRange?: "today" | "week" | "month" | "all";
-    } = {};
+    const searchOptions: { platforms?: SearchablePlatform[]; dateRange?: 'today' | 'week' | 'month' | 'all' } = {};
     if (intent.sourcePlatform) {
       searchOptions.platforms = [intent.sourcePlatform];
     }
     if (intent.timeframe) {
       // Map timeframe to search option
       const value = intent.timeframe.value.toLowerCase();
-      if (value.includes("today")) searchOptions.dateRange = "today";
-      else if (value.includes("week")) searchOptions.dateRange = "week";
-      else if (value.includes("month")) searchOptions.dateRange = "month";
+      if (value.includes('today')) searchOptions.dateRange = 'today';
+      else if (value.includes('week')) searchOptions.dateRange = 'week';
+      else if (value.includes('month')) searchOptions.dateRange = 'month';
     }
 
     // Execute search
-    const searchResult = await executeUnifiedSearch(
-      searchQuery,
-      userId,
-      searchOptions,
-    );
+    const searchResult = await executeUnifiedSearch(searchQuery, userId, searchOptions);
     return searchResult.results;
   }
 
@@ -496,7 +435,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
   async prepareSourceContent(
     searchResults: SearchResultWithCitation[],
     intent: BridgeIntent,
-    userId: string,
+    userId: string
   ): Promise<BridgeSourceContent | undefined> {
     if (searchResults.length === 0) return undefined;
 
@@ -540,13 +479,13 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         conversationId: message.conversationId,
         userId,
       },
-      orderBy: { sentAt: "desc" },
+      orderBy: { sentAt: 'desc' },
       take: 10,
     });
 
     const threadContext = threadMessages
-      .filter((m) => m.id !== message.id)
-      .map((m) => ({
+      .filter(m => m.id !== message.id)
+      .map(m => ({
         id: m.id,
         content: m.content,
         sender: m.from,
@@ -554,8 +493,8 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
       }));
 
     // Extract attachments if looking for them
-    let attachments: BridgeSourceContent["attachments"];
-    if (intent.contentType === "attachment" && message.attachments) {
+    let attachments: BridgeSourceContent['attachments'];
+    if (intent.contentType === 'attachment' && message.attachments) {
       const attachmentData = message.attachments as Array<{
         filename?: string;
         mimeType?: string;
@@ -564,8 +503,8 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
       }>;
       attachments = attachmentData.map((att, idx) => ({
         id: att.attachmentId || `att-${idx}`,
-        filename: att.filename || "attachment",
-        mimeType: att.mimeType || "application/octet-stream",
+        filename: att.filename || 'attachment',
+        mimeType: att.mimeType || 'application/octet-stream',
         size: att.size || 0,
         messageId: message.id,
       }));
@@ -593,22 +532,20 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
   async generateComposeData(
     intent: BridgeIntent,
     sourceContent: BridgeSourceContent | undefined,
-    userId: string,
-  ): Promise<ContextBridgeOutput["composeData"] | undefined> {
-    const targetPlatform =
-      intent.targetPlatform || intent.sourcePlatform || "gmail";
+    userId: string
+  ): Promise<ContextBridgeOutput['composeData'] | undefined> {
+    const targetPlatform = intent.targetPlatform || intent.sourcePlatform || 'gmail';
 
     switch (intent.actionType) {
-      case "reply": {
+      case 'reply': {
         if (!sourceContent?.message) return undefined;
 
         // Get sender's email/contact for reply
-        const senderEmail =
-          sourceContent.message.senderEmail || sourceContent.message.sender;
+        const senderEmail = sourceContent.message.senderEmail || sourceContent.message.sender;
 
         // Generate reply subject
-        const originalSubject = sourceContent.message.conversationTitle || "";
-        const replySubject = originalSubject.startsWith("Re:")
+        const originalSubject = sourceContent.message.conversationTitle || '';
+        const replySubject = originalSubject.startsWith('Re:')
           ? originalSubject
           : `Re: ${originalSubject}`;
 
@@ -626,21 +563,20 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         };
       }
 
-      case "forward": {
+      case 'forward': {
         if (!sourceContent?.message) return undefined;
 
         // Find the target person's contact info
         const targetPerson = intent.referencedPeople.find(
-          (p) =>
-            p.toLowerCase() !== sourceContent.message?.sender.toLowerCase(),
+          p => p.toLowerCase() !== sourceContent.message?.sender.toLowerCase()
         );
         const targetContact = targetPerson
           ? await this.findContactEmail(userId, targetPerson)
           : undefined;
 
         // Generate forward subject
-        const originalSubject = sourceContent.message.conversationTitle || "";
-        const forwardSubject = originalSubject.startsWith("Fwd:")
+        const originalSubject = sourceContent.message.conversationTitle || '';
+        const forwardSubject = originalSubject.startsWith('Fwd:')
           ? originalSubject
           : `Fwd: ${originalSubject}`;
 
@@ -656,21 +592,20 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         };
       }
 
-      case "share": {
+      case 'share': {
         if (!sourceContent) return undefined;
 
         // Find target person
-        const targetPerson =
-          intent.referencedPeople[intent.referencedPeople.length - 1];
+        const targetPerson = intent.referencedPeople[intent.referencedPeople.length - 1];
         const targetContact = targetPerson
           ? await this.findContactEmail(userId, targetPerson)
           : undefined;
 
         return {
           to: targetContact ? [targetContact] : [],
-          subject: sourceContent.message?.conversationTitle || "Shared content",
-          body: sourceContent.message?.content || "",
-          attachments: sourceContent.attachments?.map((a) => ({
+          subject: sourceContent.message?.conversationTitle || 'Shared content',
+          body: sourceContent.message?.content || '',
+          attachments: sourceContent.attachments?.map(a => ({
             id: a.id,
             filename: a.filename,
           })),
@@ -679,7 +614,7 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
         };
       }
 
-      case "compose": {
+      case 'compose': {
         // Find target person
         const targetPerson = intent.referencedPeople[0];
         const targetContact = targetPerson
@@ -687,13 +622,12 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
           : undefined;
 
         // Generate subject from topics
-        const subject =
-          intent.topics.length > 0 ? intent.topics.join(" - ") : "";
+        const subject = intent.topics.length > 0 ? intent.topics.join(' - ') : '';
 
         return {
           to: targetContact ? [targetContact] : [],
           subject,
-          body: "",
+          body: '',
           targetPlatform,
         };
       }
@@ -708,9 +642,9 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
    */
   private async generateReplyBody(
     sourceContent: BridgeSourceContent,
-    intent: BridgeIntent,
+    intent: BridgeIntent
   ): Promise<string> {
-    if (!sourceContent.message) return "";
+    if (!sourceContent.message) return '';
 
     const model = await getModel();
 
@@ -719,24 +653,24 @@ Be thorough - extract ALL people mentioned and relevant topics. Set high confide
 Original message from ${sourceContent.message.sender}:
 "${sourceContent.message.content.substring(0, 500)}"
 
-Topics mentioned in user's request: ${intent.topics.join(", ") || "none"}
+Topics mentioned in user's request: ${intent.topics.join(', ') || 'none'}
 
 Generate just 1-2 sentences to start the reply, acknowledging the original message.
 Keep it professional and concise. Do NOT write the full reply, just the opening.`;
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.3,
           maxOutputTokens: 100,
         },
       });
 
-      return result.response.text().trim() + "\n\n";
+      return result.response.text().trim() + '\n\n';
     } catch {
       // Fallback generic opening
-      return `Regarding your message about ${sourceContent.message.conversationTitle || "the previous discussion"}:\n\n`;
+      return `Regarding your message about ${sourceContent.message.conversationTitle || 'the previous discussion'}:\n\n`;
     }
   }
 
@@ -744,17 +678,17 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
    * Build forward body with quoted original
    */
   private buildForwardBody(sourceContent: BridgeSourceContent): string {
-    if (!sourceContent.message) return "";
+    if (!sourceContent.message) return '';
 
     const originalDate = sourceContent.message.timestamp.toLocaleString();
     const sender = sourceContent.message.sender;
-    const subject = sourceContent.message.conversationTitle || "";
+    const subject = sourceContent.message.conversationTitle || '';
 
-    let body = "\n\n---------- Forwarded message ----------\n";
+    let body = '\n\n---------- Forwarded message ----------\n';
     body += `From: ${sender}\n`;
     body += `Date: ${originalDate}\n`;
     if (subject) body += `Subject: ${subject}\n`;
-    body += "\n";
+    body += '\n';
     body += sourceContent.message.content;
 
     return body;
@@ -763,16 +697,13 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
   /**
    * Find contact email by name
    */
-  private async findContactEmail(
-    userId: string,
-    name: string,
-  ): Promise<string | undefined> {
+  private async findContactEmail(userId: string, name: string): Promise<string | undefined> {
     const contact = await prisma.contact.findFirst({
       where: {
         userId,
         OR: [
-          { name: { contains: name, mode: "insensitive" } },
-          { email: { contains: name, mode: "insensitive" } },
+          { name: { contains: name, mode: 'insensitive' } },
+          { email: { contains: name, mode: 'insensitive' } },
         ],
       },
     });
@@ -785,30 +716,27 @@ Keep it professional and concise. Do NOT write the full reply, just the opening.
    */
   async generateSummary(
     sourceContent: BridgeSourceContent | undefined,
-    intent: BridgeIntent,
+    intent: BridgeIntent
   ): Promise<string | undefined> {
     if (!sourceContent?.message) {
-      return "Could not find the content to summarize.";
+      return 'Could not find the content to summarize.';
     }
 
     const model = await getModel();
 
     // Combine main message with thread context
     const allContent = [
-      {
-        sender: sourceContent.message.sender,
-        content: sourceContent.message.content,
-      },
+      { sender: sourceContent.message.sender, content: sourceContent.message.content },
       ...(sourceContent.threadContext || []),
     ];
 
     const messagesText = allContent
-      .map((m) => `${m.sender}: ${m.content.substring(0, 300)}`)
-      .join("\n\n");
+      .map(m => `${m.sender}: ${m.content.substring(0, 300)}`)
+      .join('\n\n');
 
     const prompt = `Summarize this ${sourceContent.message.platform} conversation.
 
-Topics the user is interested in: ${intent.topics.join(", ") || "general"}
+Topics the user is interested in: ${intent.topics.join(', ') || 'general'}
 
 Messages:
 ${messagesText}
@@ -820,7 +748,7 @@ Provide a concise summary (2-4 sentences) focusing on:
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.3,
           maxOutputTokens: 300,
@@ -829,7 +757,7 @@ Provide a concise summary (2-4 sentences) focusing on:
 
       return result.response.text().trim();
     } catch (error) {
-      console.error("[ContextBridge] Summary generation failed:", error);
+      console.error('[ContextBridge] Summary generation failed:', error);
       return `${sourceContent.message.sender} discussed: ${sourceContent.message.content.substring(0, 200)}...`;
     }
   }
@@ -840,41 +768,41 @@ Provide a concise summary (2-4 sentences) focusing on:
   generateSuggestedActions(
     intent: BridgeIntent,
     sourceContent: BridgeSourceContent | undefined,
-    composeData: ContextBridgeOutput["composeData"] | undefined,
-  ): ContextBridgeOutput["suggestedActions"] {
-    const actions: ContextBridgeOutput["suggestedActions"] = [];
+    composeData: ContextBridgeOutput['composeData'] | undefined
+  ): ContextBridgeOutput['suggestedActions'] {
+    const actions: ContextBridgeOutput['suggestedActions'] = [];
 
     // Primary action based on intent
-    if (intent.actionType === "reply" && composeData) {
+    if (intent.actionType === 'reply' && composeData) {
       actions.push({
-        label: `Reply to ${sourceContent?.message?.sender || "message"}`,
-        actionType: "reply",
+        label: `Reply to ${sourceContent?.message?.sender || 'message'}`,
+        actionType: 'reply',
         metadata: { composeData },
       });
-    } else if (intent.actionType === "forward" && composeData) {
+    } else if (intent.actionType === 'forward' && composeData) {
       actions.push({
-        label: "Forward this message",
-        actionType: "forward",
+        label: 'Forward this message',
+        actionType: 'forward',
         metadata: { composeData },
       });
-    } else if (intent.actionType === "share" && composeData) {
+    } else if (intent.actionType === 'share' && composeData) {
       actions.push({
-        label: "Share content",
-        actionType: "share",
+        label: 'Share content',
+        actionType: 'share',
         metadata: { composeData },
       });
-    } else if (intent.actionType === "summarize") {
+    } else if (intent.actionType === 'summarize') {
       actions.push({
-        label: "View summary",
-        actionType: "summarize",
+        label: 'View summary',
+        actionType: 'summarize',
       });
     }
 
     // Secondary actions
     if (sourceContent?.message) {
       actions.push({
-        label: "View original message",
-        actionType: "view",
+        label: 'View original message',
+        actionType: 'view',
         metadata: {
           messageId: sourceContent.message.id,
           conversationId: sourceContent.message.conversationId,
@@ -882,17 +810,17 @@ Provide a concise summary (2-4 sentences) focusing on:
         },
       });
 
-      if (intent.actionType !== "reply") {
+      if (intent.actionType !== 'reply') {
         actions.push({
-          label: "Reply instead",
-          actionType: "reply",
+          label: 'Reply instead',
+          actionType: 'reply',
         });
       }
 
-      if (intent.actionType !== "forward") {
+      if (intent.actionType !== 'forward') {
         actions.push({
-          label: "Forward instead",
-          actionType: "forward",
+          label: 'Forward instead',
+          actionType: 'forward',
         });
       }
     }
@@ -906,7 +834,7 @@ Provide a concise summary (2-4 sentences) focusing on:
   calculateConfidence(
     intent: BridgeIntent,
     sourceContent: BridgeSourceContent | undefined,
-    searchResults: SearchResultWithCitation[],
+    searchResults: SearchResultWithCitation[]
   ): number {
     let confidence = intent.confidence;
 
@@ -922,7 +850,7 @@ Provide a concise summary (2-4 sentences) focusing on:
 
     // Reduce confidence if action couldn't be prepared
     if (
-      ["reply", "forward", "share"].includes(intent.actionType) &&
+      ['reply', 'forward', 'share'].includes(intent.actionType) &&
       !sourceContent?.message
     ) {
       confidence = Math.max(0, confidence - 0.3);
@@ -941,16 +869,16 @@ export const contextBridgeCapability = new ContextBridgeCapability();
 export async function executeContextBridge(
   query: string,
   userId: string,
-  currentPlatform?: string,
+  currentPlatform?: string
 ): Promise<ContextBridgeOutput> {
   const capability = new ContextBridgeCapability();
 
   // Create minimal context for standalone execution
   const mockContext: AgentContext = {
     settings: {
-      id: "",
+      id: '',
       userId,
-      controlMode: "MANUAL",
+      controlMode: 'MANUAL',
       minConfidenceThreshold: 0.85,
       autoApprovalThreshold: 0.95,
       maxActionsPerHour: 20,
@@ -969,10 +897,10 @@ export async function executeContextBridge(
       platformSettings: [],
       contactRules: [],
     },
-    controlMode: "MANUAL",
+    controlMode: 'MANUAL',
     conversation: {
-      id: "",
-      platform: "GMAIL",
+      id: '',
+      platform: 'GMAIL',
       recentMessages: [],
     },
     user: { id: userId },

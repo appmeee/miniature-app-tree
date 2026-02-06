@@ -1,39 +1,39 @@
-"use client";
+'use client'
 
-import { useState, useCallback, useEffect } from "react";
-import { ChannelType } from "@prisma/client";
-import { cn } from "@/lib/utils";
+import { useState, useCallback, useEffect } from 'react'
+import { ChannelType } from '@prisma/client'
+import { cn } from '@/lib/utils'
 import {
   CuteUserIcon,
   CuteRefreshIcon,
   CuteCheckIcon,
   CuteClockIcon,
   CuteAlertCircleIcon,
-} from "@/components/icons";
+} from '@/components/icons'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface ContactSyncStatus {
-  platform: ChannelType;
-  lastSyncAt: string | null;
-  contactCount: number;
-  isConnected: boolean;
-  isSyncing: boolean;
+  platform: ChannelType
+  lastSyncAt: string | null
+  contactCount: number
+  isConnected: boolean
+  isSyncing: boolean
 }
 
 interface SyncResult {
-  created: number;
-  updated: number;
-  skipped: number;
-  errors: number;
-  total: number;
+  created: number
+  updated: number
+  skipped: number
+  errors: number
+  total: number
 }
 
 interface ContactSyncStatusProps {
-  className?: string;
-  onSyncComplete?: (results: Record<string, SyncResult>) => void;
+  className?: string
+  onSyncComplete?: (results: Record<string, SyncResult>) => void
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -41,42 +41,42 @@ interface ContactSyncStatusProps {
 // ═══════════════════════════════════════════════════════════════════════════
 
 const platformConfig: Record<ChannelType, { name: string; color: string }> = {
-  GMAIL: { name: "Gmail", color: "bg-red-500" },
-  SLACK: { name: "Slack", color: "bg-purple-500" },
-  DISCORD: { name: "Discord", color: "bg-indigo-500" },
-  IMESSAGE: { name: "iMessage", color: "bg-green-500" },
-  MATRIX: { name: "Matrix", color: "bg-emerald-500" },
-  TWITTER: { name: "Twitter", color: "bg-sky-500" },
-  OUTLOOK: { name: "Outlook", color: "bg-blue-500" },
-  TEAMS: { name: "Teams", color: "bg-violet-500" },
-  WHATSAPP: { name: "WhatsApp", color: "bg-green-600" },
-  TELEGRAM: { name: "Telegram", color: "bg-blue-400" },
-  SIGNAL: { name: "Signal", color: "bg-blue-600" },
-  GOOGLEMESSAGES: { name: "Messages", color: "bg-blue-500" },
-  GOOGLEVOICE: { name: "Voice", color: "bg-green-500" },
-  LINKEDIN: { name: "LinkedIn", color: "bg-blue-700" },
-};
+  GMAIL: { name: 'Gmail', color: 'bg-red-500' },
+  SLACK: { name: 'Slack', color: 'bg-purple-500' },
+  DISCORD: { name: 'Discord', color: 'bg-indigo-500' },
+  IMESSAGE: { name: 'iMessage', color: 'bg-green-500' },
+  MATRIX: { name: 'Matrix', color: 'bg-emerald-500' },
+  TWITTER: { name: 'Twitter', color: 'bg-sky-500' },
+  OUTLOOK: { name: 'Outlook', color: 'bg-blue-500' },
+  TEAMS: { name: 'Teams', color: 'bg-violet-500' },
+  WHATSAPP: { name: 'WhatsApp', color: 'bg-green-600' },
+  TELEGRAM: { name: 'Telegram', color: 'bg-blue-400' },
+  SIGNAL: { name: 'Signal', color: 'bg-blue-600' },
+  GOOGLEMESSAGES: { name: 'Messages', color: 'bg-blue-500' },
+  GOOGLEVOICE: { name: 'Voice', color: 'bg-green-500' },
+  LINKEDIN: { name: 'LinkedIn', color: 'bg-blue-700' },
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════
 
 function formatRelativeTime(dateString: string | null): string {
-  if (!dateString) return "Never";
+  if (!dateString) return 'Never'
 
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
+  const date = new Date(dateString)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffMins = Math.floor(diffMs / 60000)
+  const diffHours = Math.floor(diffMs / 3600000)
+  const diffDays = Math.floor(diffMs / 86400000)
 
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return 'Just now'
+  if (diffMins < 60) return `${diffMins}m ago`
+  if (diffHours < 24) return `${diffHours}h ago`
+  if (diffDays < 7) return `${diffDays}d ago`
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -88,20 +88,20 @@ function PlatformSyncRow({
   onSync,
   isSyncing,
 }: {
-  status: ContactSyncStatus;
-  onSync: (platform: ChannelType) => void;
-  isSyncing: boolean;
+  status: ContactSyncStatus
+  onSync: (platform: ChannelType) => void
+  isSyncing: boolean
 }) {
   const config = platformConfig[status.platform] || {
     name: status.platform,
-    color: "bg-gray-500",
-  };
+    color: 'bg-gray-500',
+  }
 
   return (
     <div className="flex items-center justify-between py-3 border-b border-border/50 last:border-0">
       <div className="flex items-center gap-3">
         {/* Platform indicator */}
-        <div className={cn("w-2 h-2 rounded-full", config.color)} />
+        <div className={cn('w-2 h-2 rounded-full', config.color)} />
 
         {/* Platform info */}
         <div>
@@ -125,21 +125,21 @@ function PlatformSyncRow({
         onClick={() => onSync(status.platform)}
         disabled={isSyncing || !status.isConnected}
         className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
           isSyncing
-            ? "bg-muted text-muted-foreground cursor-not-allowed"
+            ? 'bg-muted text-muted-foreground cursor-not-allowed'
             : status.isConnected
-              ? "bg-primary/10 text-primary hover:bg-primary/20"
-              : "bg-muted text-muted-foreground cursor-not-allowed",
+              ? 'bg-primary/10 text-primary hover:bg-primary/20'
+              : 'bg-muted text-muted-foreground cursor-not-allowed'
         )}
       >
         <CuteRefreshIcon
-          className={cn("w-3.5 h-3.5", isSyncing && "animate-spin")}
+          className={cn('w-3.5 h-3.5', isSyncing && 'animate-spin')}
         />
-        {isSyncing ? "Syncing..." : "Sync"}
+        {isSyncing ? 'Syncing...' : 'Sync'}
       </button>
     </div>
-  );
+  )
 }
 
 /** Progress bar component for contact sync - exported for use in other components */
@@ -147,10 +147,10 @@ export function SyncProgress({
   progress,
   total,
 }: {
-  progress: number;
-  total: number;
+  progress: number
+  total: number
 }) {
-  const percentage = total > 0 ? Math.round((progress / total) * 100) : 0;
+  const percentage = total > 0 ? Math.round((progress / total) * 100) : 0
 
   return (
     <div className="space-y-2">
@@ -165,24 +165,20 @@ export function SyncProgress({
         />
       </div>
     </div>
-  );
+  )
 }
 
-function SyncResultsSummary({
-  results,
-}: {
-  results: Record<string, SyncResult>;
-}) {
+function SyncResultsSummary({ results }: { results: Record<string, SyncResult> }) {
   const totals = {
     created: 0,
     updated: 0,
     errors: 0,
-  };
+  }
 
   for (const result of Object.values(results)) {
-    totals.created += result.created;
-    totals.updated += result.updated;
-    totals.errors += result.errors;
+    totals.created += result.created
+    totals.updated += result.updated
+    totals.errors += result.errors
   }
 
   if (totals.created === 0 && totals.updated === 0 && totals.errors === 0) {
@@ -191,7 +187,7 @@ function SyncResultsSummary({
         <CuteCheckIcon className="w-4 h-4 text-green-500" />
         <span>All contacts up to date</span>
       </div>
-    );
+    )
   }
 
   return (
@@ -215,7 +211,7 @@ function SyncResultsSummary({
         </span>
       )}
     </div>
-  );
+  )
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -226,114 +222,109 @@ export function ContactSyncStatus({
   className,
   onSyncComplete,
 }: ContactSyncStatusProps) {
-  const [statuses, setStatuses] = useState<ContactSyncStatus[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncingPlatform, setSyncingPlatform] = useState<ChannelType | null>(
-    null,
-  );
-  const [lastResults, setLastResults] = useState<Record<
-    string,
-    SyncResult
-  > | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [statuses, setStatuses] = useState<ContactSyncStatus[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncingPlatform, setSyncingPlatform] = useState<ChannelType | null>(null)
+  const [lastResults, setLastResults] = useState<Record<string, SyncResult> | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   // Fetch sync status
   const fetchStatus = useCallback(async () => {
     try {
-      const response = await fetch("/api/contacts/sync");
-      if (!response.ok) throw new Error("Failed to fetch sync status");
+      const response = await fetch('/api/contacts/sync')
+      if (!response.ok) throw new Error('Failed to fetch sync status')
 
-      const data = await response.json();
-      setStatuses(data.status || []);
-      setError(null);
+      const data = await response.json()
+      setStatuses(data.status || [])
+      setError(null)
     } catch (err) {
-      console.error("Failed to fetch sync status:", err);
-      setError("Failed to load sync status");
+      console.error('Failed to fetch sync status:', err)
+      setError('Failed to load sync status')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  }, []);
+  }, [])
 
   // Initial fetch
   useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
+    fetchStatus()
+  }, [fetchStatus])
 
   // Sync a specific platform
   const syncPlatform = useCallback(
     async (platform: ChannelType) => {
-      setIsSyncing(true);
-      setSyncingPlatform(platform);
-      setLastResults(null);
-      setError(null);
+      setIsSyncing(true)
+      setSyncingPlatform(platform)
+      setLastResults(null)
+      setError(null)
 
       try {
-        const response = await fetch("/api/contacts/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/contacts/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ platform }),
-        });
+        })
 
         if (!response.ok) {
-          const data = await response.json();
-          throw new Error(data.error || "Sync failed");
+          const data = await response.json()
+          throw new Error(data.error || 'Sync failed')
         }
 
-        const data = await response.json();
-        setLastResults(data.results);
-        onSyncComplete?.(data.results);
+        const data = await response.json()
+        setLastResults(data.results)
+        onSyncComplete?.(data.results)
 
         // Refresh status
-        await fetchStatus();
+        await fetchStatus()
       } catch (err) {
-        console.error("Sync failed:", err);
-        setError(err instanceof Error ? err.message : "Sync failed");
+        console.error('Sync failed:', err)
+        setError(err instanceof Error ? err.message : 'Sync failed')
       } finally {
-        setIsSyncing(false);
-        setSyncingPlatform(null);
+        setIsSyncing(false)
+        setSyncingPlatform(null)
       }
     },
-    [fetchStatus, onSyncComplete],
-  );
+    [fetchStatus, onSyncComplete]
+  )
 
   // Sync all platforms
   const syncAll = useCallback(async () => {
-    setIsSyncing(true);
-    setSyncingPlatform(null);
-    setLastResults(null);
-    setError(null);
+    setIsSyncing(true)
+    setSyncingPlatform(null)
+    setLastResults(null)
+    setError(null)
 
     try {
-      const response = await fetch("/api/contacts/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const response = await fetch('/api/contacts/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
-      });
+      })
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Sync failed");
+        const data = await response.json()
+        throw new Error(data.error || 'Sync failed')
       }
 
-      const data = await response.json();
-      setLastResults(data.results);
-      onSyncComplete?.(data.results);
+      const data = await response.json()
+      setLastResults(data.results)
+      onSyncComplete?.(data.results)
 
       // Refresh status
-      await fetchStatus();
+      await fetchStatus()
     } catch (err) {
-      console.error("Sync all failed:", err);
-      setError(err instanceof Error ? err.message : "Sync failed");
+      console.error('Sync all failed:', err)
+      setError(err instanceof Error ? err.message : 'Sync failed')
     } finally {
-      setIsSyncing(false);
+      setIsSyncing(false)
     }
-  }, [fetchStatus, onSyncComplete]);
+  }, [fetchStatus, onSyncComplete])
 
   // Loading state
   if (isLoading) {
     return (
-      <div className={cn("p-4 rounded-lg border bg-card", className)}>
+      <div className={cn('p-4 rounded-lg border bg-card', className)}>
         <div className="animate-pulse space-y-3">
           <div className="h-5 bg-muted rounded w-1/3" />
           <div className="h-4 bg-muted rounded w-full" />
@@ -341,21 +332,20 @@ export function ContactSyncStatus({
           <div className="h-4 bg-muted rounded w-2/3" />
         </div>
       </div>
-    );
+    )
   }
 
   // Filter to only connected platforms
-  const connectedStatuses = statuses.filter((s) => s.isConnected);
+  const connectedStatuses = statuses.filter((s) => s.isConnected)
 
   return (
-    <div className={cn("p-4 rounded-lg border bg-card", className)}>
+    <div className={cn('p-4 rounded-lg border bg-card', className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-sm">Contact Sync</h3>
           <p className="text-xs text-muted-foreground">
-            {connectedStatuses.length} platform
-            {connectedStatuses.length !== 1 ? "s" : ""} connected
+            {connectedStatuses.length} platform{connectedStatuses.length !== 1 ? 's' : ''} connected
           </p>
         </div>
 
@@ -364,17 +354,14 @@ export function ContactSyncStatus({
           onClick={syncAll}
           disabled={isSyncing || connectedStatuses.length === 0}
           className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+            'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             isSyncing
-              ? "bg-muted text-muted-foreground cursor-not-allowed"
-              : "bg-primary text-primary-foreground hover:bg-primary/90",
+              ? 'bg-muted text-muted-foreground cursor-not-allowed'
+              : 'bg-primary text-primary-foreground hover:bg-primary/90'
           )}
         >
           <CuteRefreshIcon
-            className={cn(
-              "w-3.5 h-3.5",
-              isSyncing && !syncingPlatform && "animate-spin",
-            )}
+            className={cn('w-3.5 h-3.5', isSyncing && !syncingPlatform && 'animate-spin')}
           />
           Sync All
         </button>
@@ -399,10 +386,7 @@ export function ContactSyncStatus({
               key={status.platform}
               status={status}
               onSync={syncPlatform}
-              isSyncing={
-                isSyncing &&
-                (syncingPlatform === status.platform || !syncingPlatform)
-              }
+              isSyncing={isSyncing && (syncingPlatform === status.platform || !syncingPlatform)}
             />
           ))}
         </div>
@@ -414,7 +398,7 @@ export function ContactSyncStatus({
         </div>
       )}
     </div>
-  );
+  )
 }
 
-export default ContactSyncStatus;
+export default ContactSyncStatus

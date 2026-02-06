@@ -1,16 +1,16 @@
-"use client";
+'use client'
 
-import * as React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
+import * as React from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n/context'
 import {
   useSnippetTrigger,
   useSnippetPickerShortcut,
   type ContactContext,
   type SnippetData,
-} from "@/hooks/use-snippet-trigger";
+} from '@/hooks/use-snippet-trigger'
 
 // Lightning icon for shortcuts
 function LightningIcon({ className }: { className?: string }) {
@@ -26,12 +26,12 @@ function LightningIcon({ className }: { className?: string }) {
     >
       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
-  );
+  )
 }
 
 // Variable highlight component
 function VariableHighlight({ content }: { content: string }) {
-  const parts = content.split(/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/g);
+  const parts = content.split(/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/g)
 
   return (
     <span>
@@ -44,25 +44,25 @@ function VariableHighlight({ content }: { content: string }) {
             >
               {part}
             </span>
-          );
+          )
         }
-        return <span key={i}>{part}</span>;
+        return <span key={i}>{part}</span>
       })}
     </span>
-  );
+  )
 }
 
 /**
  * Props for the autocomplete dropdown
  */
 interface SnippetAutocompleteDropdownProps {
-  suggestions: SnippetData[];
-  selectedIndex: number;
-  isLoading: boolean;
-  onSelect: (index: number) => void;
-  onHover: (index: number) => void;
-  position: { top: number; left: number } | null;
-  triggerShortcut: string;
+  suggestions: SnippetData[]
+  selectedIndex: number
+  isLoading: boolean
+  onSelect: (index: number) => void
+  onHover: (index: number) => void
+  position: { top: number; left: number } | null
+  triggerShortcut: string
 }
 
 /**
@@ -77,21 +77,21 @@ function SnippetAutocompleteDropdown({
   position,
   triggerShortcut,
 }: SnippetAutocompleteDropdownProps) {
-  const { t } = useTranslation();
-  const listRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation()
+  const listRef = useRef<HTMLDivElement>(null)
 
   // Scroll selected item into view
   useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
+    const list = listRef.current
+    if (!list) return
 
-    const selectedEl = list.children[selectedIndex] as HTMLElement | undefined;
+    const selectedEl = list.children[selectedIndex] as HTMLElement | undefined
     if (selectedEl) {
-      selectedEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      selectedEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }
-  }, [selectedIndex]);
+  }, [selectedIndex])
 
-  if (!position) return null;
+  if (!position) return null
 
   return (
     <motion.div
@@ -99,11 +99,11 @@ function SnippetAutocompleteDropdown({
       initial={{ opacity: 0, y: -4, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -4, scale: 0.98 }}
-      transition={{ duration: 0.15, ease: "easeOut" }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
       className={cn(
-        "fixed z-[100] min-w-[280px] max-w-[400px] max-h-[240px]",
-        "overflow-auto rounded-lg border border-border/50",
-        "bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/20",
+        'fixed z-[100] min-w-[280px] max-w-[400px] max-h-[240px]',
+        'overflow-auto rounded-lg border border-border/50',
+        'bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/20'
       )}
       style={{
         top: position.top,
@@ -115,10 +115,7 @@ function SnippetAutocompleteDropdown({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <LightningIcon className="w-3 h-3 text-brand-500" />
           <span>
-            {t("compose.snippetAutocomplete.snippetsMatching")}{" "}
-            <code className="font-mono text-foreground">
-              ;{triggerShortcut}
-            </code>
+            {t('compose.snippetAutocomplete.snippetsMatching')} <code className="font-mono text-foreground">;{triggerShortcut}</code>
           </span>
         </div>
       </div>
@@ -127,13 +124,13 @@ function SnippetAutocompleteDropdown({
         <div className="px-3 py-4 flex items-center justify-center">
           <motion.div
             animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             className="w-4 h-4 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
           />
         </div>
       ) : suggestions.length === 0 ? (
         <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-          {t("compose.snippetAutocomplete.noSnippetsFound")}
+          {t('compose.snippetAutocomplete.noSnippetsFound')}
         </div>
       ) : (
         <div className="py-1">
@@ -144,27 +141,25 @@ function SnippetAutocompleteDropdown({
               onClick={() => onSelect(index)}
               onMouseEnter={() => onHover(index)}
               className={cn(
-                "w-full px-3 py-2 text-left transition-colors",
-                "flex items-start gap-3",
+                'w-full px-3 py-2 text-left transition-colors',
+                'flex items-start gap-3',
                 index === selectedIndex
-                  ? "bg-accent text-accent-foreground"
-                  : "hover:bg-accent/50",
+                  ? 'bg-accent text-accent-foreground'
+                  : 'hover:bg-accent/50'
               )}
             >
               <div className="shrink-0 mt-0.5">
                 <div
                   className={cn(
-                    "px-1.5 py-0.5 rounded text-[10px] font-mono",
-                    "bg-brand-500/10 text-brand-500",
+                    'px-1.5 py-0.5 rounded text-[10px] font-mono',
+                    'bg-brand-500/10 text-brand-500'
                   )}
                 >
                   ;{snippet.shortcut}
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">
-                  {snippet.name}
-                </div>
+                <div className="text-sm font-medium truncate">{snippet.name}</div>
                 <div className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                   <VariableHighlight content={snippet.content} />
                 </div>
@@ -181,10 +176,10 @@ function SnippetAutocompleteDropdown({
 
       {/* Footer hint */}
       <div className="sticky bottom-0 px-3 py-1.5 border-t border-border/50 bg-muted/50 text-[10px] text-muted-foreground">
-        {t("compose.snippetAutocomplete.tabOrEnter")}
+        {t('compose.snippetAutocomplete.tabOrEnter')}
       </div>
     </motion.div>
-  );
+  )
 }
 
 /**
@@ -192,26 +187,22 @@ function SnippetAutocompleteDropdown({
  */
 export interface SnippetAutocompleteProps {
   /** Current input value */
-  value: string;
+  value: string
   /** Callback when value changes (after snippet expansion) */
-  onChange: (value: string) => void;
+  onChange: (value: string) => void
   /** Contact context for variable expansion */
-  contactContext?: ContactContext;
+  contactContext?: ContactContext
   /** Callback to open the full snippet picker panel */
-  onOpenPicker?: () => void;
+  onOpenPicker?: () => void
   /** Whether the component is enabled */
-  enabled?: boolean;
+  enabled?: boolean
   /** Children (the input element) */
   children: React.ReactElement<{
-    value?: string;
-    onChange?: (
-      e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>,
-    ) => void;
-    onKeyDown?: (
-      e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
-    ) => void;
-    ref?: React.Ref<HTMLTextAreaElement | HTMLInputElement>;
-  }>;
+    value?: string
+    onChange?: (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => void
+    onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => void
+    ref?: React.Ref<HTMLTextAreaElement | HTMLInputElement>
+  }>
 }
 
 /**
@@ -240,12 +231,12 @@ export function SnippetAutocomplete({
   enabled = true,
   children,
 }: SnippetAutocompleteProps) {
-  const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null)
   const [dropdownPosition, setDropdownPosition] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    top: number
+    left: number
+  } | null>(null)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
   const {
     triggerMatch,
@@ -261,112 +252,112 @@ export function SnippetAutocomplete({
     contactContext,
     enabled,
     onExpand: (expanded, snippet) => {
-      console.debug("[SnippetAutocomplete] Expanded snippet:", snippet.name);
+      console.debug('[SnippetAutocomplete] Expanded snippet:', snippet.name)
     },
-  });
+  })
 
   // Use keyboard index unless hovering
-  const selectedIndex = hoveredIndex ?? keyboardIndex;
+  const selectedIndex = hoveredIndex ?? keyboardIndex
 
   // Register global shortcut for snippet picker
   useSnippetPickerShortcut(() => {
-    onOpenPicker?.();
-  }, enabled && !!onOpenPicker);
+    onOpenPicker?.()
+  }, enabled && !!onOpenPicker)
 
   /**
    * Calculate dropdown position based on caret position
    */
   const updateDropdownPosition = useCallback(() => {
-    const input = inputRef.current;
+    const input = inputRef.current
     if (!input || !triggerMatch) {
-      setDropdownPosition(null);
-      return;
+      setDropdownPosition(null)
+      return
     }
 
     // Get input element's bounding rect
-    const rect = input.getBoundingClientRect();
+    const rect = input.getBoundingClientRect()
 
     // For textareas, try to get caret position
     // This is a simplified approach - for more accurate positioning,
     // you'd need a library like textarea-caret-position
-    const lineHeight = parseInt(getComputedStyle(input).lineHeight) || 20;
-    const paddingTop = parseInt(getComputedStyle(input).paddingTop) || 0;
-    const paddingLeft = parseInt(getComputedStyle(input).paddingLeft) || 0;
+    const lineHeight = parseInt(getComputedStyle(input).lineHeight) || 20
+    const paddingTop = parseInt(getComputedStyle(input).paddingTop) || 0
+    const paddingLeft = parseInt(getComputedStyle(input).paddingLeft) || 0
 
     // Estimate caret position based on text before cursor
-    const textBeforeCaret = value.slice(0, triggerMatch.startIndex);
-    const lines = textBeforeCaret.split("\n");
-    const currentLine = lines.length - 1;
-    const currentLineText = lines[currentLine] || "";
+    const textBeforeCaret = value.slice(0, triggerMatch.startIndex)
+    const lines = textBeforeCaret.split('\n')
+    const currentLine = lines.length - 1
+    const currentLineText = lines[currentLine] || ''
 
     // Approximate character width (varies by font)
-    const charWidth = 8;
+    const charWidth = 8
 
     setDropdownPosition({
       top: rect.top + paddingTop + (currentLine + 1) * lineHeight + 4,
       left: Math.min(
         rect.left + paddingLeft + currentLineText.length * charWidth,
-        rect.right - 300, // Keep dropdown within input bounds
+        rect.right - 300 // Keep dropdown within input bounds
       ),
-    });
-  }, [triggerMatch, value]);
+    })
+  }, [triggerMatch, value])
 
   // Update dropdown position when trigger match changes
   useEffect(() => {
     if (isOpen && triggerMatch) {
-      updateDropdownPosition();
+      updateDropdownPosition()
     } else {
-      setDropdownPosition(null);
+      setDropdownPosition(null)
     }
-  }, [isOpen, triggerMatch, updateDropdownPosition]);
+  }, [isOpen, triggerMatch, updateDropdownPosition])
 
   // Reset hovered index when suggestions change
   useEffect(() => {
-    setHoveredIndex(null);
-  }, [suggestions]);
+    setHoveredIndex(null)
+  }, [suggestions])
 
   /**
    * Handle selecting a snippet
    */
   const handleSelectSnippet = useCallback(
     async (index: number) => {
-      const snippet = suggestions[index];
-      if (!snippet) return;
+      const snippet = suggestions[index]
+      if (!snippet) return
 
-      const cursorPos = inputRef.current?.selectionStart ?? value.length;
-      const result = await expandAndReplace(snippet, value, cursorPos);
+      const cursorPos = inputRef.current?.selectionStart ?? value.length
+      const result = await expandAndReplace(snippet, value, cursorPos)
 
       if (result) {
-        onChange(result.newValue);
+        onChange(result.newValue)
 
         // Set cursor position after insertion
         requestAnimationFrame(() => {
           if (inputRef.current) {
-            inputRef.current.selectionStart = result.newCursorPos;
-            inputRef.current.selectionEnd = result.newCursorPos;
-            inputRef.current.focus();
+            inputRef.current.selectionStart = result.newCursorPos
+            inputRef.current.selectionEnd = result.newCursorPos
+            inputRef.current.focus()
           }
-        });
+        })
       }
 
-      close();
+      close()
     },
-    [suggestions, value, expandAndReplace, onChange, close],
-  );
+    [suggestions, value, expandAndReplace, onChange, close]
+  )
 
   /**
    * Handle input change
    */
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
-      const newValue = e.target.value;
-      const cursorPos = e.target.selectionStart ?? newValue.length;
+      const newValue = e.target.value
+      const cursorPos = e.target.selectionStart ?? newValue.length
 
       // Check for snippet trigger
-      checkForTrigger(newValue, cursorPos);
+      checkForTrigger(newValue, cursorPos)
     },
-    [checkForTrigger],
-  );
+    [checkForTrigger]
+  )
 
   /**
    * Handle key down on input
@@ -376,37 +367,33 @@ export function SnippetAutocomplete({
       // Handle snippet autocomplete keys first
       if (handleSnippetKeyDown(e)) {
         // If Enter or Tab was pressed on a selection, handle it
-        if (e.key === "Enter" || e.key === "Tab") {
-          handleSelectSnippet(selectedIndex);
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          handleSelectSnippet(selectedIndex)
         }
-        return;
+        return
       }
     },
-    [handleSnippetKeyDown, handleSelectSnippet, selectedIndex],
-  );
+    [handleSnippetKeyDown, handleSelectSnippet, selectedIndex]
+  )
 
   // Clone the child element with enhanced props
   const enhancedChild = React.cloneElement(children, {
     ref: inputRef,
-    onChange: (
-      e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>,
-    ) => {
+    onChange: (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
       // Call the original onChange if it exists
-      children.props.onChange?.(e);
+      children.props.onChange?.(e)
       // Then check for triggers
-      handleInputChange(e);
+      handleInputChange(e)
     },
-    onKeyDown: (
-      e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
-    ) => {
+    onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
       // Handle snippet keys first
-      handleInputKeyDown(e);
+      handleInputKeyDown(e)
       // Call original onKeyDown if event wasn't handled
       if (!e.defaultPrevented) {
-        children.props.onKeyDown?.(e);
+        children.props.onKeyDown?.(e)
       }
     },
-  });
+  })
 
   return (
     <div className="relative">
@@ -421,12 +408,12 @@ export function SnippetAutocomplete({
             onSelect={handleSelectSnippet}
             onHover={setHoveredIndex}
             position={dropdownPosition}
-            triggerShortcut={triggerMatch?.shortcut || ""}
+            triggerShortcut={triggerMatch?.shortcut || ''}
           />
         )}
       </AnimatePresence>
     </div>
-  );
+  )
 }
 
 /**
@@ -435,8 +422,5 @@ export function SnippetAutocomplete({
  *
  * Re-exported from the hook file for convenience.
  */
-export {
-  useSnippetTrigger,
-  useSnippetPickerShortcut,
-} from "@/hooks/use-snippet-trigger";
-export type { ContactContext, SnippetData } from "@/hooks/use-snippet-trigger";
+export { useSnippetTrigger, useSnippetPickerShortcut } from '@/hooks/use-snippet-trigger'
+export type { ContactContext, SnippetData } from '@/hooks/use-snippet-trigger'

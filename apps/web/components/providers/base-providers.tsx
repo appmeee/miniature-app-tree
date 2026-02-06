@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { SessionProvider } from "next-auth/react";
-import { ThemeProvider } from "next-themes";
-import { ReactNode } from "react";
-import { AmbientModeProvider } from "@/contexts/ambient-mode-context";
-import { UserPreferencesProvider } from "@/contexts/user-preferences-context";
-import { PremiumThemeProvider } from "@/contexts/premium-theme-context";
-import { FocusModeProvider } from "@/contexts/focus-mode-context";
+import { SessionProvider } from 'next-auth/react';
+import { ThemeProvider } from 'next-themes';
+import { ReactNode } from 'react';
+import { AmbientModeProvider } from '@/contexts/ambient-mode-context';
+import { UserPreferencesProvider } from '@/contexts/user-preferences-context';
+import { PremiumThemeProvider } from '@/contexts/premium-theme-context';
+import { FocusModeProvider } from '@/contexts/focus-mode-context';
 
 /**
  * Base providers for all routes - lightweight, no heavy SDK dependencies.
@@ -24,7 +24,9 @@ export function BaseProviders({ children }: { children: ReactNode }) {
         <UserPreferencesProvider>
           <PremiumThemeProvider>
             <FocusModeProvider>
-              <AmbientModeProvider>{children}</AmbientModeProvider>
+              <AmbientModeProvider>
+                {children}
+              </AmbientModeProvider>
             </FocusModeProvider>
           </PremiumThemeProvider>
         </UserPreferencesProvider>

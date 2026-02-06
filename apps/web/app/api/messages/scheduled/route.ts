@@ -1,18 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import { getUserPlanId } from "@/lib/billing/subscription";
-import type { PlanId } from "@/lib/billing/plans";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import { getUserPlanId } from '@/lib/billing/subscription';
+import type { PlanId } from '@/lib/billing/plans';
 
 /**
  * Check if user has Pro+ tier access (message scheduling feature)
  */
 async function hasSchedulingAccess(userId: string): Promise<boolean> {
   const planId = await getUserPlanId(userId);
-  const tierOrder: PlanId[] = ["free", "pro", "business", "enterprise"];
+  const tierOrder: PlanId[] = ['free', 'pro', 'business', 'enterprise'];
   const userTierIndex = tierOrder.indexOf(planId);
-  const proTierIndex = tierOrder.indexOf("pro");
+  const proTierIndex = tierOrder.indexOf('pro');
   return userTierIndex >= proTierIndex;
 }
 
@@ -30,25 +30,24 @@ const createScheduledMessageSchema = z.object({
 
 // Preset schedule helpers
 const SCHEDULE_PRESETS = {
-  "1h": () => new Date(Date.now() + 60 * 60 * 1000),
-  "2h": () => new Date(Date.now() + 2 * 60 * 60 * 1000),
-  tomorrow_8am: () => {
+  '1h': () => new Date(Date.now() + 60 * 60 * 1000),
+  '2h': () => new Date(Date.now() + 2 * 60 * 60 * 1000),
+  'tomorrow_8am': () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(8, 0, 0, 0);
     return tomorrow;
   },
-  tomorrow_9am: () => {
+  'tomorrow_9am': () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
     return tomorrow;
   },
-  monday_9am: () => {
+  'monday_9am': () => {
     const now = new Date();
     const dayOfWeek = now.getDay();
-    const daysUntilMonday =
-      dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
+    const daysUntilMonday = dayOfWeek === 0 ? 1 : dayOfWeek === 1 ? 7 : 8 - dayOfWeek;
     const monday = new Date(now);
     monday.setDate(monday.getDate() + daysUntilMonday);
     monday.setHours(9, 0, 0, 0);
@@ -64,7 +63,7 @@ const presetSchema = z.object({
   subject: z.string().optional(),
   body: z.string().min(1),
   htmlBody: z.string().optional(),
-  preset: z.enum(["1h", "2h", "tomorrow_8am", "tomorrow_9am", "monday_9am"]),
+  preset: z.enum(['1h', '2h', 'tomorrow_8am', 'tomorrow_9am', 'monday_9am']),
   timezone: z.string().optional(),
 });
 
@@ -81,7 +80,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Check Pro+ subscription for message scheduling
@@ -89,10 +88,10 @@ export async function POST(request: NextRequest) {
     if (!hasAccess) {
       return NextResponse.json(
         {
-          error: "Message scheduling requires Pro or higher subscription",
-          code: "UPGRADE_REQUIRED",
+          error: 'Message scheduling requires Pro or higher subscription',
+          code: 'UPGRADE_REQUIRED',
         },
-        { status: 403 },
+        { status: 403 }
       );
     }
 
@@ -119,8 +118,8 @@ export async function POST(request: NextRequest) {
       const customResult = createScheduledMessageSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: "Invalid request", details: customResult.error.errors },
-          { status: 400 },
+          { error: 'Invalid request', details: customResult.error.errors },
+          { status: 400 }
         );
       }
       scheduledAt = customResult.data.scheduledAt;
@@ -131,8 +130,8 @@ export async function POST(request: NextRequest) {
     const minScheduleTime = new Date(Date.now() + 60 * 1000);
     if (scheduledAt <= minScheduleTime) {
       return NextResponse.json(
-        { error: "Schedule time must be at least 1 minute in the future" },
-        { status: 400 },
+        { error: 'Schedule time must be at least 1 minute in the future' },
+        { status: 400 }
       );
     }
 
@@ -141,14 +140,14 @@ export async function POST(request: NextRequest) {
       where: {
         id: messageData.channelId,
         userId: session.user.id,
-        type: { in: ["GMAIL", "OUTLOOK"] }, // Only email channels support scheduling
+        type: { in: ['GMAIL', 'OUTLOOK'] }, // Only email channels support scheduling
       },
     });
 
     if (!channel) {
       return NextResponse.json(
-        { error: "Channel not found or not an email channel" },
-        { status: 404 },
+        { error: 'Channel not found or not an email channel' },
+        { status: 404 }
       );
     }
 
@@ -164,11 +163,11 @@ export async function POST(request: NextRequest) {
         htmlBody: messageData.htmlBody,
         scheduledAt,
         timezone: messageData.timezone,
-        status: "PENDING",
+        status: 'PENDING',
       },
     });
 
-    console.log("[ScheduledMessage] Created:", {
+    console.log('[ScheduledMessage] Created:', {
       id: scheduledMessage.id,
       scheduledAt,
       to: messageData.to,
@@ -184,10 +183,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[ScheduledMessage] Create error:", error);
+    console.error('[ScheduledMessage] Create error:', error);
     return NextResponse.json(
-      { error: "Failed to schedule message" },
-      { status: 500 },
+      { error: 'Failed to schedule message' },
+      { status: 500 }
     );
   }
 }
@@ -203,7 +202,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Check Pro+ subscription for message scheduling
@@ -211,19 +210,19 @@ export async function GET(request: NextRequest) {
     if (!hasAccess) {
       return NextResponse.json(
         {
-          error: "Message scheduling requires Pro or higher subscription",
-          code: "UPGRADE_REQUIRED",
+          error: 'Message scheduling requires Pro or higher subscription',
+          code: 'UPGRADE_REQUIRED',
         },
-        { status: 403 },
+        { status: 403 }
       );
     }
 
     const { searchParams } = new URL(request.url);
-    const statusParam = searchParams.get("status");
+    const statusParam = searchParams.get('status');
     const status =
       statusParam &&
-      ["PENDING", "SENT", "CANCELLED", "FAILED"].includes(statusParam)
-        ? (statusParam as "PENDING" | "SENT" | "CANCELLED" | "FAILED")
+      ['PENDING', 'SENT', 'CANCELLED', 'FAILED'].includes(statusParam)
+        ? (statusParam as 'PENDING' | 'SENT' | 'CANCELLED' | 'FAILED')
         : undefined;
 
     const messages = await prisma.scheduledMessage.findMany({
@@ -239,15 +238,15 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      orderBy: { scheduledAt: "asc" },
+      orderBy: { scheduledAt: 'asc' },
     });
 
     // Group by status for UI
     const grouped = {
-      pending: messages.filter((m) => m.status === "PENDING"),
-      sent: messages.filter((m) => m.status === "SENT"),
-      cancelled: messages.filter((m) => m.status === "CANCELLED"),
-      failed: messages.filter((m) => m.status === "FAILED"),
+      pending: messages.filter((m) => m.status === 'PENDING'),
+      sent: messages.filter((m) => m.status === 'SENT'),
+      cancelled: messages.filter((m) => m.status === 'CANCELLED'),
+      failed: messages.filter((m) => m.status === 'FAILED'),
     };
 
     return NextResponse.json({
@@ -256,10 +255,10 @@ export async function GET(request: NextRequest) {
       total: messages.length,
     });
   } catch (error) {
-    console.error("[ScheduledMessage] List error:", error);
+    console.error('[ScheduledMessage] List error:', error);
     return NextResponse.json(
-      { error: "Failed to list scheduled messages" },
-      { status: 500 },
+      { error: 'Failed to list scheduled messages' },
+      { status: 500 }
     );
   }
 }

@@ -1,5 +1,5 @@
-import { create } from "zustand";
-import { useShallow } from "zustand/react/shallow";
+import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
 // ============================================
 // Security Note: NO PERSISTENCE
@@ -14,45 +14,45 @@ import { useShallow } from "zustand/react/shallow";
 // Types
 // ============================================
 
-export type ActiveView = "inbox" | "conversation" | "email" | "calendar";
-export type MobileTab = "inbox" | "channels" | "agent" | "settings";
-export type AmbientMode = "none" | "flow" | "zen" | "focus";
+export type ActiveView = 'inbox' | 'conversation' | 'email' | 'calendar'
+export type MobileTab = 'inbox' | 'channels' | 'agent' | 'settings'
+export type AmbientMode = 'none' | 'flow' | 'zen' | 'focus'
 
 export type ActiveModal =
-  | "command"
-  | "search"
-  | "settings"
-  | "calendar"
-  | "contacts"
-  | "integrations"
-  | "addChannel"
-  | null;
+  | 'command'
+  | 'search'
+  | 'settings'
+  | 'calendar'
+  | 'contacts'
+  | 'integrations'
+  | 'addChannel'
+  | null
 
 export interface DiscordFilter {
-  type: "all" | "dms" | "guild" | "channel";
-  guildId?: string;
-  guildName?: string;
-  channelId?: string;
-  channelName?: string;
-  matrixRoomId?: string;
+  type: 'all' | 'dms' | 'guild' | 'channel'
+  guildId?: string
+  guildName?: string
+  channelId?: string
+  channelName?: string
+  matrixRoomId?: string
 }
 
 export interface SlackFilter {
-  type: "all" | "dms" | "workspace" | "channel";
-  workspaceId?: string;
-  workspaceName?: string;
-  channelId?: string;
-  channelName?: string;
-  matrixRoomId?: string;
+  type: 'all' | 'dms' | 'workspace' | 'channel'
+  workspaceId?: string
+  workspaceName?: string
+  channelId?: string
+  channelName?: string
+  matrixRoomId?: string
 }
 
 export interface PendingAgentAction {
-  id: string;
-  type: "reply" | "archive" | "label" | "forward" | "schedule";
-  title: string;
-  description?: string;
-  conversationId?: string;
-  createdAt: Date;
+  id: string
+  type: 'reply' | 'archive' | 'label' | 'forward' | 'schedule'
+  title: string
+  description?: string
+  conversationId?: string
+  createdAt: Date
 }
 
 // ============================================
@@ -61,32 +61,32 @@ export interface PendingAgentAction {
 
 interface AppState {
   // Navigation
-  activeView: ActiveView;
-  selectedChannel: string;
-  selectedConversation: string | null;
-  discordFilter: DiscordFilter | null;
-  slackFilter: SlackFilter | null;
-  mobileTab: MobileTab;
+  activeView: ActiveView
+  selectedChannel: string
+  selectedConversation: string | null
+  discordFilter: DiscordFilter | null
+  slackFilter: SlackFilter | null
+  mobileTab: MobileTab
 
   // UI Panels
-  priorityPanelOpen: boolean;
-  contactsPanelOpen: boolean;
+  priorityPanelOpen: boolean
+  contactsPanelOpen: boolean
 
   // Modals (single active modal pattern)
-  activeModal: ActiveModal;
-  modalData: Record<string, unknown>;
+  activeModal: ActiveModal
+  modalData: Record<string, unknown>
 
   // Agent State
-  agentActive: boolean;
-  agentProcessing: boolean;
-  pendingActions: PendingAgentAction[];
+  agentActive: boolean
+  agentProcessing: boolean
+  pendingActions: PendingAgentAction[]
 
   // View Preferences
-  ambientMode: AmbientMode;
+  ambientMode: AmbientMode
 
   // Channel Connection Status (cached)
-  channelConnected: Record<string, boolean>;
-  channelCounts: Record<string, number>;
+  channelConnected: Record<string, boolean>
+  channelCounts: Record<string, number>
 }
 
 // ============================================
@@ -95,42 +95,37 @@ interface AppState {
 
 interface AppActions {
   // Navigation
-  setActiveView: (view: ActiveView) => void;
-  selectChannel: (
-    channelId: string,
-    filter?: DiscordFilter | SlackFilter,
-  ) => void;
-  selectConversation: (id: string | null) => void;
-  setMobileTab: (tab: MobileTab) => void;
+  setActiveView: (view: ActiveView) => void
+  selectChannel: (channelId: string, filter?: DiscordFilter | SlackFilter) => void
+  selectConversation: (id: string | null) => void
+  setMobileTab: (tab: MobileTab) => void
 
   // UI Panels
-  togglePriorityPanel: () => void;
-  toggleContactsPanel: () => void;
-  closePanels: () => void;
+  togglePriorityPanel: () => void
+  toggleContactsPanel: () => void
+  closePanels: () => void
 
   // Modals
-  openModal: (modal: ActiveModal, data?: Record<string, unknown>) => void;
-  closeModal: () => void;
+  openModal: (modal: ActiveModal, data?: Record<string, unknown>) => void
+  closeModal: () => void
 
   // Agent
-  setAgentActive: (active: boolean) => void;
-  setAgentProcessing: (processing: boolean) => void;
-  addPendingAction: (
-    action: Omit<PendingAgentAction, "id" | "createdAt">,
-  ) => void;
-  removePendingAction: (id: string) => void;
-  clearPendingActions: () => void;
+  setAgentActive: (active: boolean) => void
+  setAgentProcessing: (processing: boolean) => void
+  addPendingAction: (action: Omit<PendingAgentAction, 'id' | 'createdAt'>) => void
+  removePendingAction: (id: string) => void
+  clearPendingActions: () => void
 
   // View Preferences
-  setAmbientMode: (mode: AmbientMode) => void;
+  setAmbientMode: (mode: AmbientMode) => void
 
   // Channel Status
-  setChannelConnected: (channelId: string, connected: boolean) => void;
-  setChannelCount: (channelId: string, count: number) => void;
-  setChannelCounts: (counts: Record<string, number>) => void;
+  setChannelConnected: (channelId: string, connected: boolean) => void
+  setChannelCount: (channelId: string, count: number) => void
+  setChannelCounts: (counts: Record<string, number>) => void
 
   // Bulk actions
-  reset: () => void;
+  reset: () => void
 }
 
 // ============================================
@@ -138,12 +133,12 @@ interface AppActions {
 // ============================================
 
 const initialState: AppState = {
-  activeView: "inbox",
-  selectedChannel: "all",
+  activeView: 'inbox',
+  selectedChannel: 'all',
   selectedConversation: null,
   discordFilter: null,
   slackFilter: null,
-  mobileTab: "inbox",
+  mobileTab: 'inbox',
   priorityPanelOpen: false,
   contactsPanelOpen: false,
   activeModal: null,
@@ -151,10 +146,10 @@ const initialState: AppState = {
   agentActive: false,
   agentProcessing: false,
   pendingActions: [],
-  ambientMode: "none",
+  ambientMode: 'none',
   channelConnected: {},
   channelCounts: {},
-};
+}
 
 // ============================================
 // Store
@@ -166,127 +161,113 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
   // Navigation
   setActiveView: (view) => set({ activeView: view }),
 
-  selectChannel: (channelId, filter) =>
-    set({
-      selectedChannel: channelId,
-      // Set appropriate filter based on channel type
-      discordFilter:
-        channelId === "discord" ? (filter as DiscordFilter) || null : null,
-      slackFilter:
-        channelId === "slack" ? (filter as SlackFilter) || null : null,
-      selectedConversation: null, // Clear conversation when switching channels
-      activeView: "inbox",
-    }),
+  selectChannel: (channelId, filter) => set({
+    selectedChannel: channelId,
+    // Set appropriate filter based on channel type
+    discordFilter: channelId === 'discord' ? (filter as DiscordFilter) || null : null,
+    slackFilter: channelId === 'slack' ? (filter as SlackFilter) || null : null,
+    selectedConversation: null, // Clear conversation when switching channels
+    activeView: 'inbox',
+  }),
 
-  selectConversation: (id) =>
-    set({
-      selectedConversation: id,
-      activeView: id ? "conversation" : "inbox",
-    }),
+  selectConversation: (id) => set({
+    selectedConversation: id,
+    activeView: id ? 'conversation' : 'inbox',
+  }),
 
   setMobileTab: (tab) => {
     // Map mobile tabs to appropriate state
     switch (tab) {
-      case "inbox":
-        set({ mobileTab: tab, activeView: "inbox" });
-        break;
-      case "channels":
-        set({ mobileTab: tab, activeModal: "integrations" });
-        break;
-      case "agent":
+      case 'inbox':
+        set({ mobileTab: tab, activeView: 'inbox' })
+        break
+      case 'channels':
+        set({ mobileTab: tab, activeModal: 'integrations' })
+        break
+      case 'agent':
         // Toggle agent panel or show pending actions
-        set({ mobileTab: tab });
-        break;
-      case "settings":
-        set({ mobileTab: tab, activeModal: "settings" });
-        break;
+        set({ mobileTab: tab })
+        break
+      case 'settings':
+        set({ mobileTab: tab, activeModal: 'settings' })
+        break
     }
   },
 
   // UI Panels
-  togglePriorityPanel: () =>
-    set((state) => ({
-      priorityPanelOpen: !state.priorityPanelOpen,
-      contactsPanelOpen: false, // Close other panel
-    })),
+  togglePriorityPanel: () => set((state) => ({
+    priorityPanelOpen: !state.priorityPanelOpen,
+    contactsPanelOpen: false, // Close other panel
+  })),
 
-  toggleContactsPanel: () =>
-    set((state) => ({
-      contactsPanelOpen: !state.contactsPanelOpen,
-      priorityPanelOpen: false, // Close other panel
-    })),
+  toggleContactsPanel: () => set((state) => ({
+    contactsPanelOpen: !state.contactsPanelOpen,
+    priorityPanelOpen: false, // Close other panel
+  })),
 
-  closePanels: () =>
-    set({
-      priorityPanelOpen: false,
-      contactsPanelOpen: false,
-    }),
+  closePanels: () => set({
+    priorityPanelOpen: false,
+    contactsPanelOpen: false,
+  }),
 
   // Modals
-  openModal: (modal, data = {}) =>
-    set({
-      activeModal: modal,
-      modalData: data,
-    }),
+  openModal: (modal, data = {}) => set({
+    activeModal: modal,
+    modalData: data,
+  }),
 
-  closeModal: () =>
-    set({
-      activeModal: null,
-      modalData: {},
-    }),
+  closeModal: () => set({
+    activeModal: null,
+    modalData: {},
+  }),
 
   // Agent
   setAgentActive: (active) => set({ agentActive: active }),
 
   setAgentProcessing: (processing) => set({ agentProcessing: processing }),
 
-  addPendingAction: (action) =>
-    set((state) => ({
-      pendingActions: [
-        ...state.pendingActions,
-        {
-          ...action,
-          id: crypto.randomUUID(),
-          createdAt: new Date(),
-        },
-      ],
-      agentActive: true,
-    })),
+  addPendingAction: (action) => set((state) => ({
+    pendingActions: [
+      ...state.pendingActions,
+      {
+        ...action,
+        id: crypto.randomUUID(),
+        createdAt: new Date(),
+      },
+    ],
+    agentActive: true,
+  })),
 
-  removePendingAction: (id) =>
-    set((state) => {
-      const updated = state.pendingActions.filter((a) => a.id !== id);
-      return {
-        pendingActions: updated,
-        agentActive: updated.length > 0,
-      };
-    }),
+  removePendingAction: (id) => set((state) => {
+    const updated = state.pendingActions.filter((a) => a.id !== id)
+    return {
+      pendingActions: updated,
+      agentActive: updated.length > 0,
+    }
+  }),
 
-  clearPendingActions: () =>
-    set({
-      pendingActions: [],
-      agentActive: false,
-    }),
+  clearPendingActions: () => set({
+    pendingActions: [],
+    agentActive: false,
+  }),
 
   // View Preferences
   setAmbientMode: (mode) => set({ ambientMode: mode }),
 
   // Channel Status
-  setChannelConnected: (channelId, connected) =>
-    set((state) => ({
-      channelConnected: { ...state.channelConnected, [channelId]: connected },
-    })),
+  setChannelConnected: (channelId, connected) => set((state) => ({
+    channelConnected: { ...state.channelConnected, [channelId]: connected },
+  })),
 
-  setChannelCount: (channelId, count) =>
-    set((state) => ({
-      channelCounts: { ...state.channelCounts, [channelId]: count },
-    })),
+  setChannelCount: (channelId, count) => set((state) => ({
+    channelCounts: { ...state.channelCounts, [channelId]: count },
+  })),
 
   setChannelCounts: (counts) => set({ channelCounts: counts }),
 
   // Reset - IMPORTANT: Call on logout to clear all state
   reset: () => set(initialState),
-}));
+}))
 
 // ============================================
 // Selectors (for optimized re-renders)
@@ -295,67 +276,59 @@ export const useAppStore = create<AppState & AppActions>()((set) => ({
 // infinite re-render loops from new object references
 
 // Primitive selectors (no useShallow needed)
-export const useSelectedChannel = () => useAppStore((s) => s.selectedChannel);
-export const useSelectedConversation = () =>
-  useAppStore((s) => s.selectedConversation);
-export const useActiveView = () => useAppStore((s) => s.activeView);
-export const useActiveModal = () => useAppStore((s) => s.activeModal);
-export const usePriorityPanelOpen = () =>
-  useAppStore((s) => s.priorityPanelOpen);
-export const useContactsPanelOpen = () =>
-  useAppStore((s) => s.contactsPanelOpen);
+export const useSelectedChannel = () => useAppStore((s) => s.selectedChannel)
+export const useSelectedConversation = () => useAppStore((s) => s.selectedConversation)
+export const useActiveView = () => useAppStore((s) => s.activeView)
+export const useActiveModal = () => useAppStore((s) => s.activeModal)
+export const usePriorityPanelOpen = () => useAppStore((s) => s.priorityPanelOpen)
+export const useContactsPanelOpen = () => useAppStore((s) => s.contactsPanelOpen)
 
 // Object selectors (useShallow prevents re-renders from new references)
-export const useAgentState = () =>
-  useAppStore(
-    useShallow((s) => ({
-      active: s.agentActive,
-      processing: s.agentProcessing,
-      pendingActions: s.pendingActions,
-    })),
-  );
+export const useAgentState = () => useAppStore(
+  useShallow((s) => ({
+    active: s.agentActive,
+    processing: s.agentProcessing,
+    pendingActions: s.pendingActions,
+  }))
+)
 
-export const useChannelStatus = () =>
-  useAppStore(
-    useShallow((s) => ({
-      connected: s.channelConnected,
-      counts: s.channelCounts,
-    })),
-  );
+export const useChannelStatus = () => useAppStore(
+  useShallow((s) => ({
+    connected: s.channelConnected,
+    counts: s.channelCounts,
+  }))
+)
 
 // Navigation state selector for page component
-export const useNavigationState = () =>
-  useAppStore(
-    useShallow((s) => ({
-      selectedChannel: s.selectedChannel,
-      selectedConversation: s.selectedConversation,
-      discordFilter: s.discordFilter,
-      slackFilter: s.slackFilter,
-      channelCounts: s.channelCounts,
-    })),
-  );
+export const useNavigationState = () => useAppStore(
+  useShallow((s) => ({
+    selectedChannel: s.selectedChannel,
+    selectedConversation: s.selectedConversation,
+    discordFilter: s.discordFilter,
+    slackFilter: s.slackFilter,
+    channelCounts: s.channelCounts,
+  }))
+)
 
 // UI state selector for page component
-export const useUIState = () =>
-  useAppStore(
-    useShallow((s) => ({
-      priorityPanelOpen: s.priorityPanelOpen,
-      contactsPanelOpen: s.contactsPanelOpen,
-      activeModal: s.activeModal,
-    })),
-  );
+export const useUIState = () => useAppStore(
+  useShallow((s) => ({
+    priorityPanelOpen: s.priorityPanelOpen,
+    contactsPanelOpen: s.contactsPanelOpen,
+    activeModal: s.activeModal,
+  }))
+)
 
 // Actions selector (stable references, no useShallow needed)
-export const useAppActions = () =>
-  useAppStore(
-    useShallow((s) => ({
-      selectChannel: s.selectChannel,
-      selectConversation: s.selectConversation,
-      togglePriorityPanel: s.togglePriorityPanel,
-      toggleContactsPanel: s.toggleContactsPanel,
-      openModal: s.openModal,
-      closeModal: s.closeModal,
-      setChannelCounts: s.setChannelCounts,
-      reset: s.reset,
-    })),
-  );
+export const useAppActions = () => useAppStore(
+  useShallow((s) => ({
+    selectChannel: s.selectChannel,
+    selectConversation: s.selectConversation,
+    togglePriorityPanel: s.togglePriorityPanel,
+    toggleContactsPanel: s.toggleContactsPanel,
+    openModal: s.openModal,
+    closeModal: s.closeModal,
+    setChannelCounts: s.setChannelCounts,
+    reset: s.reset,
+  }))
+)

@@ -1,33 +1,33 @@
-"use client";
+'use client'
 
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { motion } from 'framer-motion'
+import { Button } from '@/components/ui/button'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from '@/components/ui/tooltip'
 import {
   CuteChevronLeftIcon,
   CuteMaximize2Icon,
   CuteMinimize2Icon,
-} from "@/components/icons/cute-icons";
-import { ConversationView } from "@/components/conversation/conversation-view";
+} from '@/components/icons/cute-icons'
+import { ConversationView } from '@/components/conversation/conversation-view'
 
 interface SmartReply {
-  text: string;
-  confidence: number;
+  text: string
+  confidence: number
 }
 
 interface ConversationPanelProps {
-  isMobile: boolean;
-  conversationMaximized: boolean;
-  selectedConversation?: string;
-  smartReplies: SmartReply[];
-  smartRepliesLoading: boolean;
-  onSetConversationMaximized: (maximized: boolean) => void;
-  onSetSelectedConversation: (id: string | undefined) => void;
-  onSmartReplyUsed: () => void;
+  isMobile: boolean
+  conversationMaximized: boolean
+  selectedConversation?: string
+  smartReplies: SmartReply[]
+  smartRepliesLoading: boolean
+  onSetConversationMaximized: (maximized: boolean) => void
+  onSetSelectedConversation: (id: string | undefined) => void
+  onSmartReplyUsed: () => void
 }
 
 export function ConversationPanel({
@@ -43,7 +43,7 @@ export function ConversationPanel({
   // Mobile: Only show when conversation selected
   // Desktop: Always show
   if (isMobile && !selectedConversation) {
-    return null;
+    return null
   }
 
   return (
@@ -73,21 +73,13 @@ export function ConversationPanel({
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() =>
-                  onSetConversationMaximized(!conversationMaximized)
-                }
+                onClick={() => onSetConversationMaximized(!conversationMaximized)}
                 className="bg-gray-900/50 backdrop-blur-sm"
               >
-                {conversationMaximized ? (
-                  <CuteMinimize2Icon className="h-4 w-4" />
-                ) : (
-                  <CuteMaximize2Icon className="h-4 w-4" />
-                )}
+                {conversationMaximized ? <CuteMinimize2Icon className="h-4 w-4" /> : <CuteMaximize2Icon className="h-4 w-4" />}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>
-              {conversationMaximized ? "Exit Full Screen" : "Full Screen"}
-            </TooltipContent>
+            <TooltipContent>{conversationMaximized ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
           </Tooltip>
         </div>
       )}
@@ -100,5 +92,5 @@ export function ConversationPanel({
         onSmartReplyUsed={onSmartReplyUsed}
       />
     </motion.div>
-  );
+  )
 }

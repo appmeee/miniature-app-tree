@@ -1,21 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { auditLogger } from "./audit-logger";
-import { performanceMonitor } from "./performance-monitor";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { auditLogger } from './audit-logger';
+import { performanceMonitor } from './performance-monitor';
 
 export async function withMonitoring(
   request: NextRequest,
-  handler: () => Promise<NextResponse>,
+  handler: () => Promise<NextResponse>
 ): Promise<NextResponse> {
   const perfContext = performanceMonitor.startTracking(
     request.nextUrl.pathname,
-    request.method,
+    request.method
   );
 
-  let response: NextResponse = NextResponse.json(
-    { error: "Not initialized" },
-    { status: 500 },
-  );
+  let response: NextResponse = NextResponse.json({ error: 'Not initialized' }, { status: 500 });
   let error: Error | undefined;
 
   try {
@@ -37,19 +34,19 @@ export async function withMonitoring(
   } catch (err) {
     error = err as Error;
     response = NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
+      { error: 'Internal server error' },
+      { status: 500 }
     );
 
     // Log error
     await auditLogger.logError(
-      "CHANNEL_ERROR",
+      'CHANNEL_ERROR',
       `API error: ${error.message}`,
       error,
       {
         endpoint: request.nextUrl.pathname,
         method: request.method,
-      },
+      }
     );
 
     throw err;
@@ -58,9 +55,9 @@ export async function withMonitoring(
     await performanceMonitor.endTracking(
       perfContext,
       response.status,
-      response.headers.get("content-length")
-        ? parseInt(response.headers.get("content-length")!)
-        : undefined,
+      response.headers.get('content-length')
+        ? parseInt(response.headers.get('content-length')!)
+        : undefined
     );
   }
 }
@@ -75,42 +72,42 @@ function shouldAuditEndpoint(pathname: string, method: string): boolean {
     /^\/api\/integrations/,
   ];
 
-  return auditPatterns.some((pattern) => pattern.test(pathname));
+  return auditPatterns.some(pattern => pattern.test(pathname));
 }
 
 async function logApiCall(
   request: NextRequest,
   response: NextResponse,
-  userId?: string,
+  userId?: string
 ) {
   const pathname = request.nextUrl.pathname;
   const method = request.method;
 
   // Map API endpoints to audit actions
-  if (pathname.includes("/api/auth/login")) {
-    await auditLogger.logLogin(userId || "", response.status === 200);
-  } else if (pathname.includes("/api/channels") && method === "POST") {
+  if (pathname.includes('/api/auth/login')) {
+    await auditLogger.logLogin(userId || '', response.status === 200);
+  } else if (pathname.includes('/api/channels') && method === 'POST') {
     await auditLogger.log({
       userId,
-      action: "CHANNEL_CONNECTED",
-      level: "INFO",
-      message: "Channel connection attempted",
+      action: 'CHANNEL_CONNECTED',
+      level: 'INFO',
+      message: 'Channel connection attempted',
       statusCode: response.status,
     });
-  } else if (pathname.includes("/api/messages/send")) {
+  } else if (pathname.includes('/api/messages/send')) {
     await auditLogger.log({
       userId,
-      action: "MESSAGE_SENT",
-      level: "INFO",
-      message: "Message sent via API",
+      action: 'MESSAGE_SENT',
+      level: 'INFO',
+      message: 'Message sent via API',
       statusCode: response.status,
     });
-  } else if (pathname.includes("/api/ai/smart-reply")) {
+  } else if (pathname.includes('/api/ai/smart-reply')) {
     await auditLogger.log({
       userId,
-      action: method === "POST" ? "SMART_REPLY_GENERATED" : "SMART_REPLY_USED",
-      level: "INFO",
-      message: `Smart reply ${method === "POST" ? "generated" : "used"}`,
+      action: method === 'POST' ? 'SMART_REPLY_GENERATED' : 'SMART_REPLY_USED',
+      level: 'INFO',
+      message: `Smart reply ${method === 'POST' ? 'generated' : 'used'}`,
       statusCode: response.status,
     });
   }
@@ -121,11 +118,11 @@ export async function checkRateLimit(
   userId: string | undefined,
   endpoint: string,
   limit = 100,
-  window = 60000, // 1 minute
+  window = 60000 // 1 minute
 ): Promise<boolean> {
   // This is a simple in-memory rate limiter
   // In production, use Redis or a similar solution
-  const key = `rate-limit:${userId || "anonymous"}:${endpoint}`;
+  const key = `rate-limit:${userId || 'anonymous'}:${endpoint}`;
   const now = Date.now();
 
   // Get request count from your preferred storage
@@ -135,7 +132,7 @@ export async function checkRateLimit(
   const requestCount = 0; // TODO: Implement actual counting
 
   if (requestCount >= limit) {
-    await auditLogger.logRateLimitExceeded(userId || "anonymous", endpoint, {
+    await auditLogger.logRateLimitExceeded(userId || 'anonymous', endpoint, {
       limit,
       window,
       requestCount,

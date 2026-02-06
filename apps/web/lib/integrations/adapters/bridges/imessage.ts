@@ -10,13 +10,9 @@
  * Login flow: Native (no login required, runs on macOS with iMessage configured)
  */
 
-import type { MatrixClient } from "matrix-js-sdk";
-import type { BridgeType } from "../../../matrix/client";
-import {
-  sendBridgeCommand,
-  imessageBridge,
-  getBridgeStatus,
-} from "../../../matrix/bridges";
+import type { MatrixClient } from 'matrix-js-sdk';
+import type { BridgeType } from '../../../matrix/client';
+import { sendBridgeCommand, imessageBridge, getBridgeStatus } from '../../../matrix/bridges';
 import {
   type BridgeAdapter,
   type BridgeLoginMethod,
@@ -31,12 +27,12 @@ import {
   ok,
   err,
   integrationError,
-} from "../../types";
+} from '../../types';
 
 export class IMessageBridgeAdapter implements BridgeAdapter {
-  readonly bridgeType: BridgeType = "imessage";
+  readonly bridgeType: BridgeType = 'imessage';
   readonly capabilities: BridgeCapabilities = IMESSAGE_BRIDGE_CAPABILITIES;
-  readonly loginMethod: BridgeLoginMethod = "native";
+  readonly loginMethod: BridgeLoginMethod = 'native';
 
   private matrixClient: MatrixClient | null = null;
   private initialized = false;
@@ -55,9 +51,7 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
 
   async startLogin(): Promise<Result<BridgeLoginResult>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
@@ -66,39 +60,31 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
       return ok({
         success: result.success,
         message: result.success
-          ? "iMessage bridge is connected"
-          : "iMessage bridge is not running. Ensure the desktop app is running on macOS.",
+          ? 'iMessage bridge is connected'
+          : 'iMessage bridge is not running. Ensure the desktop app is running on macOS.',
         pendingAction: !result.success,
       });
     } catch (error) {
-      return err(
-        integrationError(
-          "AUTH_REVOKED",
-          error instanceof Error
-            ? error.message
-            : "iMessage status check failed",
-        ),
-      );
+      return err(integrationError(
+        'AUTH_REVOKED',
+        error instanceof Error ? error.message : 'iMessage status check failed'
+      ));
     }
   }
 
   async checkLoginStatus(): Promise<Result<BridgeStatus>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
-      const status = await getBridgeStatus(this.matrixClient, "imessage");
+      const status = await getBridgeStatus(this.matrixClient, 'imessage');
       return ok(status);
     } catch (error) {
-      return err(
-        integrationError(
-          "UNKNOWN",
-          error instanceof Error ? error.message : "Failed to check status",
-        ),
-      );
+      return err(integrationError(
+        'UNKNOWN',
+        error instanceof Error ? error.message : 'Failed to check status'
+      ));
     }
   }
 
@@ -109,16 +95,16 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
 
   async getStatus(): Promise<BridgeStatus> {
     if (!this.initialized || !this.matrixClient) {
-      return { bridge: "imessage", connected: false, error: "Not initialized" };
+      return { bridge: 'imessage', connected: false, error: 'Not initialized' };
     }
 
     try {
-      return await getBridgeStatus(this.matrixClient, "imessage");
+      return await getBridgeStatus(this.matrixClient, 'imessage');
     } catch (error) {
       return {
-        bridge: "imessage",
+        bridge: 'imessage',
         connected: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: error instanceof Error ? error.message : 'Unknown error',
       };
     }
   }
@@ -126,22 +112,14 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
   async ping(): Promise<Result<{ latencyMs: number }>> {
     const start = Date.now();
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
-      await sendBridgeCommand(this.matrixClient, "imessage", "ping");
+      await sendBridgeCommand(this.matrixClient, 'imessage', 'ping');
       return ok({ latencyMs: Date.now() - start });
     } catch (error) {
-      return err(
-        integrationError(
-          "NETWORK_ERROR",
-          error instanceof Error ? error.message : "Ping failed",
-          { retryable: true },
-        ),
-      );
+      return err(integrationError('NETWORK_ERROR', error instanceof Error ? error.message : 'Ping failed', { retryable: true }));
     }
   }
 
@@ -154,21 +132,14 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
    */
   async listContacts(): Promise<Result<string>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
       const response = await imessageBridge.contacts(this.matrixClient);
       return ok(response);
     } catch (error) {
-      return err(
-        integrationError(
-          "UNKNOWN",
-          error instanceof Error ? error.message : "Failed to list contacts",
-        ),
-      );
+      return err(integrationError('UNKNOWN', error instanceof Error ? error.message : 'Failed to list contacts'));
     }
   }
 
@@ -177,29 +148,20 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
    */
   async listChats(): Promise<Result<string>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
       const response = await imessageBridge.chats(this.matrixClient);
       return ok(response);
     } catch (error) {
-      return err(
-        integrationError(
-          "UNKNOWN",
-          error instanceof Error ? error.message : "Failed to list chats",
-        ),
-      );
+      return err(integrationError('UNKNOWN', error instanceof Error ? error.message : 'Failed to list chats'));
     }
   }
 
   async sync(_options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     const startTime = Date.now();
@@ -213,20 +175,13 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      return err(
-        integrationError(
-          "SERVICE_UNAVAILABLE",
-          error instanceof Error ? error.message : "iMessage sync failed",
-        ),
-      );
+      return err(integrationError('SERVICE_UNAVAILABLE', error instanceof Error ? error.message : 'iMessage sync failed'));
     }
   }
 
   async send(roomId: string, content: string): Promise<Result<SendResult>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
@@ -237,33 +192,21 @@ export class IMessageBridgeAdapter implements BridgeAdapter {
         sentAt: new Date(),
       });
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Send failed";
-      return err(integrationError("UNKNOWN", errorMessage));
+      const errorMessage = error instanceof Error ? error.message : 'Send failed';
+      return err(integrationError('UNKNOWN', errorMessage));
     }
   }
 
   async sendCommand(command: string): Promise<Result<string>> {
     if (!this.matrixClient) {
-      return err(
-        integrationError("INVALID_CHANNEL", "Matrix client not initialized"),
-      );
+      return err(integrationError('INVALID_CHANNEL', 'Matrix client not initialized'));
     }
 
     try {
-      const response = await sendBridgeCommand(
-        this.matrixClient,
-        "imessage",
-        command,
-      );
+      const response = await sendBridgeCommand(this.matrixClient, 'imessage', command);
       return ok(response);
     } catch (error) {
-      return err(
-        integrationError(
-          "UNKNOWN",
-          error instanceof Error ? error.message : "Command failed",
-        ),
-      );
+      return err(integrationError('UNKNOWN', error instanceof Error ? error.message : 'Command failed'));
     }
   }
 }

@@ -46,12 +46,12 @@ Entry point: `@src/main/index.ts`
 
 ### Responsibilities
 
-| Component         | Purpose                              |
-| ----------------- | ------------------------------------ |
+| Component | Purpose |
+|-----------|---------|
 | Window Management | BrowserWindow with security settings |
-| IPC Handlers      | Communication with renderer process  |
-| Tray Icon         | System tray integration              |
-| Protocol Handlers | OAuth callback URLs (`appmeee://`)   |
+| IPC Handlers | Communication with renderer process |
+| Tray Icon | System tray integration |
+| Protocol Handlers | OAuth callback URLs (`appmeee://`) |
 
 ### Security Settings
 
@@ -72,27 +72,27 @@ All IPC via `ipcMain.handle()`. Renderer calls via `window.electron.invoke()`.
 
 ### Handler Categories
 
-| Category       | Handlers                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **App**        | `get-app-version`, `minimize-to-tray`, `get-settings`, `set-settings`                                                         |
-| **Matrix**     | `matrix:initialize`, `matrix:isConnected`, `matrix:getRooms`, `matrix:joinRoom`, `matrix:sendMessage`, `matrix:sync`          |
-| **Bridges**    | `bridge:enable`, `bridge:disable`, `bridge:getStatus`, `bridge:startQRLogin`, `bridge:sendMessage`                            |
-| **iMessage**   | `imessage-bridge:initialize`, `imessage-bridge:getStatus`, `imessage-bridge:sendMessage`, `imessage-bridge:getRoomForContact` |
-| **Encryption** | `encryption:backupKeys`, `encryption:importKeys`, `encryption:verifyDevice`                                                   |
+| Category | Handlers |
+|----------|----------|
+| **App** | `get-app-version`, `minimize-to-tray`, `get-settings`, `set-settings` |
+| **Matrix** | `matrix:initialize`, `matrix:isConnected`, `matrix:getRooms`, `matrix:joinRoom`, `matrix:sendMessage`, `matrix:sync` |
+| **Bridges** | `bridge:enable`, `bridge:disable`, `bridge:getStatus`, `bridge:startQRLogin`, `bridge:sendMessage` |
+| **iMessage** | `imessage-bridge:initialize`, `imessage-bridge:getStatus`, `imessage-bridge:sendMessage`, `imessage-bridge:getRoomForContact` |
+| **Encryption** | `encryption:backupKeys`, `encryption:importKeys`, `encryption:verifyDevice` |
 
 ### Adding New IPC Handler
 
 ```typescript
 // In src/main/index.ts
-ipcMain.handle("my-service:action", async (event, arg1, arg2) => {
+ipcMain.handle('my-service:action', async (event, arg1, arg2) => {
   // Validate inputs
-  if (!arg1) throw new Error("arg1 required");
+  if (!arg1) throw new Error('arg1 required')
 
   // Call service
-  const result = await myService.doAction(arg1, arg2);
+  const result = await myService.doAction(arg1, arg2)
 
-  return result;
-});
+  return result
+})
 ```
 
 ## Services
@@ -124,15 +124,15 @@ Full matrix-js-sdk client with E2E encryption:
 
 Orchestrates bridges to external platforms via Matrix:
 
-| Bridge   | Method                                   |
-| -------- | ---------------------------------------- |
+| Bridge | Method |
+|--------|--------|
 | iMessage | Native macOS (requires Full Disk Access) |
-| WhatsApp | Mautrix container                        |
-| Discord  | Direct API                               |
-| Slack    | Direct API                               |
-| Gmail    | Google API                               |
-| Telegram | Mautrix container                        |
-| Signal   | Mautrix container                        |
+| WhatsApp | Mautrix container |
+| Discord | Direct API |
+| Slack | Direct API |
+| Gmail | Google API |
+| Telegram | Mautrix container |
+| Signal | Mautrix container |
 
 ## Native Modules
 
@@ -140,14 +140,13 @@ Orchestrates bridges to external platforms via Matrix:
 
 Location: `@src/main/services/imessage/native/`
 
-| Component     | Purpose                           |
-| ------------- | --------------------------------- |
+| Component | Purpose |
+|-----------|---------|
 | Swift Library | Accesses macOS Messages framework |
-| C++ Binding   | node-addon-api wrapper            |
-| `build.sh`    | Compiles native code              |
+| C++ Binding | node-addon-api wrapper |
+| `build.sh` | Compiles native code |
 
 **Requirements:**
-
 - macOS only
 - Full Disk Access permission (System Preferences → Security & Privacy)
 - Xcode Command Line Tools
@@ -196,23 +195,23 @@ Exposes safe APIs to renderer via `contextBridge`:
 
 ```typescript
 // In preload
-contextBridge.exposeInMainWorld("electron", {
+contextBridge.exposeInMainWorld('electron', {
   invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
   on: (channel, callback) => ipcRenderer.on(channel, callback),
-});
+})
 
 // In renderer (web app)
-const version = await window.electron.invoke("get-app-version");
+const version = await window.electron.invoke('get-app-version')
 ```
 
 ## Environment
 
 ### Connection to Web App
 
-| Environment | URL                          |
-| ----------- | ---------------------------- |
-| Development | `https://localhost:3000`     |
-| Production  | `https://appmeee.vercel.app` |
+| Environment | URL |
+|-------------|-----|
+| Development | `https://localhost:3000` |
+| Production | `https://appmeee.vercel.app` |
 
 Configure via app settings or `electron-store`.
 
@@ -232,24 +231,24 @@ NODE_ENV=development pnpm start
 
 ### Common Issues
 
-| Issue                | Solution                                     |
-| -------------------- | -------------------------------------------- |
+| Issue | Solution |
+|-------|----------|
 | iMessage not working | Grant Full Disk Access in System Preferences |
-| Native module crash  | Rebuild with `pnpm build:native`             |
-| Can't connect to web | Check web app is running on HTTPS            |
-| Certificate errors   | Regenerate localhost certs                   |
+| Native module crash | Rebuild with `pnpm build:native` |
+| Can't connect to web | Check web app is running on HTTPS |
+| Certificate errors | Regenerate localhost certs |
 
 ## Singleton Pattern
 
 Services use singleton pattern for shared state:
 
 ```typescript
-let matrixService: MatrixService | null = null;
+let matrixService: MatrixService | null = null
 
 export function getMatrixService(): MatrixService {
   if (!matrixService) {
-    matrixService = new MatrixService();
+    matrixService = new MatrixService()
   }
-  return matrixService;
+  return matrixService
 }
 ```

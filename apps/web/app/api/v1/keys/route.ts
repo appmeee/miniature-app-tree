@@ -7,27 +7,30 @@
  * These endpoints use session auth (web UI), not API key auth.
  */
 
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { z } from "zod";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { z } from 'zod';
 import {
   createApiKey,
   listApiKeys,
   API_SCOPES,
   type ApiScope,
-} from "@/lib/api/api-keys";
+} from '@/lib/api/api-keys';
 
 const validScopes = Object.keys(API_SCOPES) as ApiScope[];
 
 const createKeySchema = z.object({
   name: z
     .string()
-    .min(1, "Name is required")
-    .max(100, "Name must be 100 characters or less"),
+    .min(1, 'Name is required')
+    .max(100, 'Name must be 100 characters or less'),
   scopes: z
     .array(z.enum(validScopes as [ApiScope, ...ApiScope[]]))
-    .min(1, "At least one scope is required"),
-  expiresIn: z.enum(["never", "30d", "90d", "1y"]).optional().default("never"),
+    .min(1, 'At least one scope is required'),
+  expiresIn: z
+    .enum(['never', '30d', '90d', '1y'])
+    .optional()
+    .default('never'),
 });
 
 /**
@@ -38,7 +41,7 @@ export async function GET() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -57,10 +60,10 @@ export async function GET() {
       availableScopes: API_SCOPES,
     });
   } catch (error) {
-    console.error("[API Keys] List error:", error);
+    console.error('[API Keys] List error:', error);
     return NextResponse.json(
-      { error: "Failed to list API keys" },
-      { status: 500 },
+      { error: 'Failed to list API keys' },
+      { status: 500 }
     );
   }
 }
@@ -76,7 +79,7 @@ export async function POST(request: Request) {
   const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -85,8 +88,8 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
-        { status: 400 },
+        { error: 'Validation failed', details: parsed.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -94,22 +97,27 @@ export async function POST(request: Request) {
 
     // Calculate expiration date
     let expiresAt: Date | undefined;
-    if (expiresIn !== "never") {
+    if (expiresIn !== 'never') {
       expiresAt = new Date();
       switch (expiresIn) {
-        case "30d":
+        case '30d':
           expiresAt.setDate(expiresAt.getDate() + 30);
           break;
-        case "90d":
+        case '90d':
           expiresAt.setDate(expiresAt.getDate() + 90);
           break;
-        case "1y":
+        case '1y':
           expiresAt.setFullYear(expiresAt.getFullYear() + 1);
           break;
       }
     }
 
-    const apiKey = await createApiKey(session.user.id, name, scopes, expiresAt);
+    const apiKey = await createApiKey(
+      session.user.id,
+      name,
+      scopes,
+      expiresAt
+    );
 
     return NextResponse.json(
       {
@@ -120,15 +128,15 @@ export async function POST(request: Request) {
         scopes: apiKey.scopes,
         expiresAt: apiKey.expiresAt,
         createdAt: apiKey.createdAt,
-        warning: "Store this key securely. It will not be shown again.",
+        warning: 'Store this key securely. It will not be shown again.',
       },
-      { status: 201 },
+      { status: 201 }
     );
   } catch (error) {
-    console.error("[API Keys] Create error:", error);
+    console.error('[API Keys] Create error:', error);
     return NextResponse.json(
-      { error: "Failed to create API key" },
-      { status: 500 },
+      { error: 'Failed to create API key' },
+      { status: 500 }
     );
   }
 }

@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { usePendingAgentMessages } from "@/hooks/use-pending-agent-messages";
+import { usePendingAgentMessages } from '@/hooks/use-pending-agent-messages';
 
 /**
  * Invisible component that handles sending pending agent messages

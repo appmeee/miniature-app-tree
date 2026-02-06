@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
 
 /**
  * GET /api/tracking/batch
@@ -20,19 +20,19 @@ export async function GET(request: NextRequest) {
     // Authenticate user
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Parse and validate query params
     const { searchParams } = new URL(request.url);
-    const messageIds = searchParams.getAll("messageIds");
+    const messageIds = searchParams.getAll('messageIds');
 
     const result = querySchema.safeParse({ messageIds });
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid parameters", details: result.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid parameters', details: result.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     const opensByMessage = new Map<string, string[]>();
     opens.forEach((o) => {
       const existing = opensByMessage.get(o.messageId) || [];
-      existing.push(o.ipHash || "");
+      existing.push(o.ipHash || '');
       opensByMessage.set(o.messageId, existing);
     });
 
@@ -94,10 +94,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error("[TrackingBatch] Error:", error);
+    console.error('[TrackingBatch] Error:', error);
     return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
+      { error: 'Internal server error' },
+      { status: 500 }
     );
   }
 }

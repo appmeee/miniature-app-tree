@@ -4,7 +4,7 @@
  * enabling the UI and business logic to adapt dynamically.
  */
 
-import type { ChannelType } from "@prisma/client";
+import type { ChannelType } from '@prisma/client';
 
 export interface ChannelCapabilities {
   // Message features
@@ -291,19 +291,19 @@ export const TEAMS_CAPABILITIES: ChannelCapabilities = {
  */
 export function getCapabilities(channelType: ChannelType): ChannelCapabilities {
   switch (channelType) {
-    case "DISCORD":
+    case 'DISCORD':
       return DISCORD_CAPABILITIES;
-    case "SLACK":
+    case 'SLACK':
       return SLACK_CAPABILITIES;
-    case "GMAIL":
+    case 'GMAIL':
       return GMAIL_CAPABILITIES;
-    case "IMESSAGE":
+    case 'IMESSAGE':
       return IMESSAGE_CAPABILITIES;
-    case "MATRIX":
+    case 'MATRIX':
       return MATRIX_CAPABILITIES;
-    case "OUTLOOK":
+    case 'OUTLOOK':
       return OUTLOOK_CAPABILITIES;
-    case "TEAMS":
+    case 'TEAMS':
       return TEAMS_CAPABILITIES;
     default:
       return DEFAULT_CAPABILITIES;
@@ -315,13 +315,13 @@ export function getCapabilities(channelType: ChannelType): ChannelCapabilities {
  */
 export function hasCapability(
   capabilities: ChannelCapabilities,
-  capability: keyof ChannelCapabilities,
+  capability: keyof ChannelCapabilities
 ): boolean {
   const value = capabilities[capability];
-  if (typeof value === "boolean") {
+  if (typeof value === 'boolean') {
     return value;
   }
-  if (typeof value === "number") {
+  if (typeof value === 'number') {
     return value > 0;
   }
   return value !== null;

@@ -7,14 +7,9 @@
  * - Handle expirations
  */
 
-import { prisma } from "@/lib/db/prisma";
-import type { AgentAction, ChannelType } from "@prisma/client";
-import type {
-  AgentActionPayload,
-  AgentDecision,
-  AgentContext,
-  AgentEvent,
-} from "../core/types";
+import { prisma } from '@/lib/db/prisma';
+import type { AgentAction, ChannelType } from '@prisma/client';
+import type { AgentActionPayload, AgentDecision, AgentContext, AgentEvent } from '../core/types';
 
 const DEFAULT_EXPIRATION_MINUTES = 60;
 
@@ -25,7 +20,7 @@ export async function queueForApproval(
   decision: AgentDecision,
   context: AgentContext,
   event: AgentEvent,
-  expirationMinutes: number = DEFAULT_EXPIRATION_MINUTES,
+  expirationMinutes: number = DEFAULT_EXPIRATION_MINUTES
 ): Promise<string> {
   const expiresAt = new Date(Date.now() + expirationMinutes * 60 * 1000);
 
@@ -33,7 +28,7 @@ export async function queueForApproval(
     data: {
       agentSettingsId: context.settings.id,
       action: decision.action,
-      status: "PENDING",
+      status: 'PENDING',
       proposedContent: decision.proposedContent,
       confidence: decision.confidence,
       reasoning: decision.reasoning,
@@ -54,13 +49,13 @@ export async function queueForApproval(
 export async function approveAction(
   pendingId: string,
   userId: string,
-  modifiedContent?: string,
+  modifiedContent?: string
 ): Promise<AgentActionPayload | null> {
   // Find and validate the pending action
   const pending = await prisma.agentPendingAction.findFirst({
     where: {
       id: pendingId,
-      status: "PENDING",
+      status: 'PENDING',
       agentSettings: { userId },
       expiresAt: { gt: new Date() },
     },
@@ -74,7 +69,7 @@ export async function approveAction(
   await prisma.agentPendingAction.update({
     where: { id: pendingId },
     data: {
-      status: "APPROVED",
+      status: 'APPROVED',
       processedAt: new Date(),
     },
   });
@@ -108,16 +103,16 @@ export async function approveAction(
 export async function rejectAction(
   pendingId: string,
   userId: string,
-  _reason?: string,
+  _reason?: string
 ): Promise<boolean> {
   const result = await prisma.agentPendingAction.updateMany({
     where: {
       id: pendingId,
-      status: "PENDING",
+      status: 'PENDING',
       agentSettings: { userId },
     },
     data: {
-      status: "REJECTED",
+      status: 'REJECTED',
       processedAt: new Date(),
     },
   });
@@ -134,7 +129,7 @@ export async function rejectAction(
         data: {
           agentSettingsId: pending.agentSettingsId,
           action: pending.action,
-          feedbackType: "REJECTED",
+          feedbackType: 'REJECTED',
           proposedContent: pending.proposedContent,
           confidence: pending.confidence,
         },
@@ -154,24 +149,22 @@ export async function getPendingActions(
     action?: AgentAction;
     platform?: ChannelType;
     limit?: number;
-  },
-): Promise<
-  Array<{
-    id: string;
-    action: AgentAction;
-    proposedContent: string | null;
-    confidence: number;
-    reasoning: string;
-    platform: ChannelType | null;
-    conversationId: string | null;
-    messageId: string | null;
-    createdAt: Date;
-    expiresAt: Date;
-  }>
-> {
+  }
+): Promise<Array<{
+  id: string;
+  action: AgentAction;
+  proposedContent: string | null;
+  confidence: number;
+  reasoning: string;
+  platform: ChannelType | null;
+  conversationId: string | null;
+  messageId: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+}>> {
   const where: Record<string, unknown> = {
     agentSettings: { userId },
-    status: "PENDING",
+    status: 'PENDING',
     expiresAt: { gt: new Date() },
   };
 
@@ -186,7 +179,7 @@ export async function getPendingActions(
   const pending = await prisma.agentPendingAction.findMany({
     where,
     take: options?.limit ?? 50,
-    orderBy: { createdAt: "desc" },
+    orderBy: { createdAt: 'desc' },
     select: {
       id: true,
       action: true,
@@ -210,11 +203,11 @@ export async function getPendingActions(
 export async function expirePendingActions(): Promise<number> {
   const result = await prisma.agentPendingAction.updateMany({
     where: {
-      status: "PENDING",
+      status: 'PENDING',
       expiresAt: { lte: new Date() },
     },
     data: {
-      status: "EXPIRED",
+      status: 'EXPIRED',
     },
   });
 
@@ -226,7 +219,7 @@ export async function expirePendingActions(): Promise<number> {
  */
 export async function batchApprove(
   pendingIds: string[],
-  userId: string,
+  userId: string
 ): Promise<{
   approved: string[];
   failed: string[];
@@ -252,7 +245,7 @@ export async function batchApprove(
 export async function batchReject(
   pendingIds: string[],
   userId: string,
-  reason?: string,
+  reason?: string
 ): Promise<{
   rejected: string[];
   failed: string[];

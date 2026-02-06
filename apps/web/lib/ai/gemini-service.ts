@@ -1,8 +1,8 @@
-import { complete } from "./provider";
-import { htmlToText } from "@/lib/utils";
+import { complete } from './provider';
+import { htmlToText } from '@/lib/utils';
 
 // Re-export provider utilities for consumers
-export { getActiveProvider } from "./provider";
+export { getActiveProvider } from './provider';
 
 /**
  * Strip HTML tags and extract readable text content for AI processing.
@@ -19,9 +19,9 @@ function smartTruncate(text: string, maxLength: number): string {
 
   // Try to find a sentence boundary
   const truncated = text.substring(0, maxLength);
-  const lastPeriod = truncated.lastIndexOf(". ");
-  const lastQuestion = truncated.lastIndexOf("? ");
-  const lastExclaim = truncated.lastIndexOf("! ");
+  const lastPeriod = truncated.lastIndexOf('. ');
+  const lastQuestion = truncated.lastIndexOf('? ');
+  const lastExclaim = truncated.lastIndexOf('! ');
 
   const lastSentence = Math.max(lastPeriod, lastQuestion, lastExclaim);
 
@@ -30,12 +30,12 @@ function smartTruncate(text: string, maxLength: number): string {
   }
 
   // Fall back to word boundary
-  const lastSpace = truncated.lastIndexOf(" ");
+  const lastSpace = truncated.lastIndexOf(' ');
   if (lastSpace > maxLength * 0.8) {
-    return truncated.substring(0, lastSpace) + "...";
+    return truncated.substring(0, lastSpace) + '...';
   }
 
-  return truncated + "...";
+  return truncated + '...';
 }
 
 /**
@@ -43,11 +43,10 @@ function smartTruncate(text: string, maxLength: number): string {
  */
 function prepareContentForAI(content: string, maxLength = 500): string {
   // Check if content looks like HTML
-  const isHtml =
-    content.includes("<!DOCTYPE") ||
-    content.includes("<html") ||
-    content.includes("<div") ||
-    content.includes("<table") ||
+  const isHtml = content.includes('<!DOCTYPE') ||
+    content.includes('<html') ||
+    content.includes('<div') ||
+    content.includes('<table') ||
     /<[a-z][\s\S]*>/i.test(content);
 
   const text = isHtml ? stripHtmlToText(content) : content;
@@ -57,18 +56,16 @@ function prepareContentForAI(content: string, maxLength = 500): string {
 /**
  * Detect if messages are emails (from different senders) or a conversation (back-and-forth)
  */
-function detectMessageType(messages: Message[]): "emails" | "conversation" {
-  const uniqueSenders = new Set(messages.map((m) => m.senderName || m.sender));
-  const hasEmailChannel = messages.some(
-    (m) => m.channel.toLowerCase() === "gmail",
-  );
+function detectMessageType(messages: Message[]): 'emails' | 'conversation' {
+  const uniqueSenders = new Set(messages.map(m => m.senderName || m.sender));
+  const hasEmailChannel = messages.some(m => m.channel.toLowerCase() === 'gmail');
 
   // If mostly different senders or from email channel, treat as emails
   if (uniqueSenders.size > messages.length * 0.7 || hasEmailChannel) {
-    return "emails";
+    return 'emails';
   }
 
-  return "conversation";
+  return 'conversation';
 }
 
 export interface Message {
@@ -83,7 +80,7 @@ export interface Message {
 
 export interface MessagePriority {
   messageId: string;
-  priority: "urgent" | "high" | "normal" | "low";
+  priority: 'urgent' | 'high' | 'normal' | 'low';
   reason: string;
   suggestedAction?: string;
 }
@@ -92,13 +89,13 @@ export interface ConversationSummary {
   summary: string;
   keyPoints: string[];
   actionItems: string[];
-  sentiment: "positive" | "neutral" | "negative" | "mixed";
+  sentiment: 'positive' | 'neutral' | 'negative' | 'mixed';
   participants: string[];
 }
 
 export interface SmartReply {
   text: string;
-  tone: "professional" | "casual" | "friendly" | "formal";
+  tone: 'professional' | 'casual' | 'friendly' | 'formal';
   confidence: number;
 }
 
@@ -106,9 +103,7 @@ export interface SmartReply {
  * Prioritize messages based on content and context
  * Limited to 20 messages to avoid response truncation
  */
-export async function prioritizeMessages(
-  messages: Message[],
-): Promise<MessagePriority[]> {
+export async function prioritizeMessages(messages: Message[]): Promise<MessagePriority[]> {
   if (messages.length === 0) return [];
 
   // Limit to 20 messages to avoid timeout and response truncation
@@ -117,17 +112,13 @@ export async function prioritizeMessages(
 
   const prompt = `Analyze these ${messageType} and assign priority levels. Consider urgency, action requirements, and importance.
 
-${messageType === "emails" ? "Emails" : "Messages"}:
-${limitedMessages
-  .map(
-    (m, i) => `[${i + 1}] From: ${m.senderName || m.sender} (${m.channel})
+${messageType === 'emails' ? 'Emails' : 'Messages'}:
+${limitedMessages.map((m, i) => `[${i + 1}] From: ${m.senderName || m.sender} (${m.channel})
 Time: ${m.timestamp.toISOString()}
 Content: ${prepareContentForAI(m.content, 400)}
-`,
-  )
-  .join("\n")}
+`).join('\n')}
 
-For each ${messageType === "emails" ? "email" : "message"}, respond with JSON array:
+For each ${messageType === 'emails' ? 'email' : 'message'}, respond with JSON array:
 [
   {
     "index": 1,
@@ -150,10 +141,7 @@ Return only valid JSON array, no markdown code blocks.`;
     let response = await complete(prompt, { maxTokens: 4096 });
 
     // Strip markdown code blocks if present
-    response = response
-      .replace(/```json\n?/gi, "")
-      .replace(/```\n?/g, "")
-      .trim();
+    response = response.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
 
     // Extract JSON from response - try complete array first
     let jsonMatch = response.match(/\[[\s\S]*\]/);
@@ -166,14 +154,12 @@ Return only valid JSON array, no markdown code blocks.`;
         // Try to repair truncated JSON by finding last complete object
         let partialJson = partialMatch[0];
         // Find the last complete object (ends with })
-        const lastCompleteObject = partialJson.lastIndexOf("}");
+        const lastCompleteObject = partialJson.lastIndexOf('}');
         if (lastCompleteObject > 0) {
-          partialJson = partialJson.substring(0, lastCompleteObject + 1) + "]";
+          partialJson = partialJson.substring(0, lastCompleteObject + 1) + ']';
           try {
             const salvaged = JSON.parse(partialJson);
-            console.log(
-              `[Prioritize] Salvaged ${salvaged.length} items from truncated response`,
-            );
+            console.log(`[Prioritize] Salvaged ${salvaged.length} items from truncated response`);
             jsonMatch = [partialJson];
           } catch {
             // Couldn't salvage, will fall through to default
@@ -183,14 +169,11 @@ Return only valid JSON array, no markdown code blocks.`;
     }
 
     if (!jsonMatch) {
-      console.error(
-        "Failed to parse priority response:",
-        response.substring(0, 500),
-      );
-      return limitedMessages.map((m) => ({
+      console.error('Failed to parse priority response:', response.substring(0, 500));
+      return limitedMessages.map(m => ({
         messageId: m.id,
-        priority: "normal" as const,
-        reason: "Unable to analyze",
+        priority: 'normal' as const,
+        reason: 'Unable to analyze',
       }));
     }
 
@@ -199,39 +182,30 @@ Return only valid JSON array, no markdown code blocks.`;
     try {
       priorities = JSON.parse(jsonMatch[0]);
     } catch {
-      console.error("Priority JSON was truncated - response cut off");
-      return limitedMessages.map((m) => ({
+      console.error('Priority JSON was truncated - response cut off');
+      return limitedMessages.map(m => ({
         messageId: m.id,
-        priority: "normal" as const,
-        reason: "Response truncated",
+        priority: 'normal' as const,
+        reason: 'Response truncated',
       }));
     }
     return priorities
       .filter((p: { index: number }) => {
         const idx = p.index - 1;
-        return (
-          idx >= 0 && idx < limitedMessages.length && limitedMessages[idx]?.id
-        );
+        return idx >= 0 && idx < limitedMessages.length && limitedMessages[idx]?.id;
       })
-      .map(
-        (p: {
-          index: number;
-          priority: string;
-          reason: string;
-          suggestedAction?: string;
-        }) => ({
-          messageId: limitedMessages[p.index - 1].id,
-          priority: p.priority as MessagePriority["priority"],
-          reason: p.reason,
-          suggestedAction: p.suggestedAction,
-        }),
-      );
+      .map((p: { index: number; priority: string; reason: string; suggestedAction?: string }) => ({
+        messageId: limitedMessages[p.index - 1].id,
+        priority: p.priority as MessagePriority['priority'],
+        reason: p.reason,
+        suggestedAction: p.suggestedAction,
+      }));
   } catch (error) {
-    console.error("Error prioritizing messages:", error);
-    return limitedMessages.map((m) => ({
+    console.error('Error prioritizing messages:', error);
+    return limitedMessages.map(m => ({
       messageId: m.id,
-      priority: "normal" as const,
-      reason: "Analysis failed",
+      priority: 'normal' as const,
+      reason: 'Analysis failed',
     }));
   }
 }
@@ -239,17 +213,15 @@ Return only valid JSON array, no markdown code blocks.`;
 /**
  * Summarize messages - adapts prompt for emails vs conversations
  */
-export async function summarizeConversation(
-  messages: Message[],
-): Promise<ConversationSummary> {
-  console.log("[AI Summarize] Input messages count:", messages.length);
+export async function summarizeConversation(messages: Message[]): Promise<ConversationSummary> {
+  console.log('[AI Summarize] Input messages count:', messages.length);
 
   if (messages.length === 0) {
     return {
-      summary: "No messages to summarize",
+      summary: 'No messages to summarize',
       keyPoints: [],
       actionItems: [],
-      sentiment: "neutral",
+      sentiment: 'neutral',
       participants: [],
     };
   }
@@ -259,30 +231,22 @@ export async function summarizeConversation(
   const messageType = detectMessageType(limitedMessages);
 
   // Prepare content - strip HTML and truncate intelligently
-  const preparedMessages = limitedMessages.map((m) => ({
+  const preparedMessages = limitedMessages.map(m => ({
     sender: m.senderName || m.sender,
     content: prepareContentForAI(m.content, 400),
     channel: m.channel,
   }));
 
-  console.log(
-    "[AI Summarize] Prepared messages:",
-    JSON.stringify(preparedMessages.slice(0, 3), null, 2),
-  );
+  console.log('[AI Summarize] Prepared messages:', JSON.stringify(preparedMessages.slice(0, 3), null, 2));
 
   // Different prompts for emails vs conversations
-  const prompt =
-    messageType === "emails"
-      ? `Summarize these emails. Group by topic or sender if helpful.
+  const prompt = messageType === 'emails'
+    ? `Summarize these emails. Group by topic or sender if helpful.
 
 Emails:
-${preparedMessages
-  .map(
-    (m) => `From: ${m.sender}
+${preparedMessages.map(m => `From: ${m.sender}
 ${m.content}
----`,
-  )
-  .join("\n")}
+---`).join('\n')}
 
 Respond with JSON:
 {
@@ -294,10 +258,10 @@ Respond with JSON:
 }
 
 Focus on the actual content, ignore email signatures and formatting. Return only valid JSON.`
-      : `Summarize this conversation concisely.
+    : `Summarize this conversation concisely.
 
 Conversation:
-${preparedMessages.map((m) => `${m.sender}: ${m.content}`).join("\n")}
+${preparedMessages.map(m => `${m.sender}: ${m.content}`).join('\n')}
 
 Respond with JSON:
 {
@@ -310,46 +274,35 @@ Respond with JSON:
 
 Return only valid JSON.`;
 
-  console.log("[AI Summarize] Message type:", messageType);
+  console.log('[AI Summarize] Message type:', messageType);
 
   try {
     // Use higher maxTokens for detailed summaries
     const response = await complete(prompt, { maxTokens: 4096 });
 
-    console.log("[AI Summarize] Raw AI response:", response);
+    console.log('[AI Summarize] Raw AI response:', response);
 
     // Strip markdown code blocks if present
-    const cleanedResponse = response
-      .replace(/```json\n?/gi, "")
-      .replace(/```\n?/g, "")
-      .trim();
+    const cleanedResponse = response.replace(/```json\n?/gi, '').replace(/```\n?/g, '').trim();
 
     const jsonMatch = cleanedResponse.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      console.error(
-        "[AI Summarize] Failed to extract JSON from:",
-        cleanedResponse,
-      );
-      throw new Error("Invalid response format");
+      console.error('[AI Summarize] Failed to extract JSON from:', cleanedResponse);
+      throw new Error('Invalid response format');
     }
 
     const parsed = JSON.parse(jsonMatch[0]);
-    console.log(
-      "[AI Summarize] Parsed response:",
-      JSON.stringify(parsed, null, 2),
-    );
+    console.log('[AI Summarize] Parsed response:', JSON.stringify(parsed, null, 2));
 
     return parsed;
   } catch (error) {
-    console.error("Error summarizing conversation:", error);
-    const participants = [
-      ...new Set(messages.map((m) => m.senderName || m.sender)),
-    ];
+    console.error('Error summarizing conversation:', error);
+    const participants = [...new Set(messages.map(m => m.senderName || m.sender))];
     return {
-      summary: "Unable to generate summary",
+      summary: 'Unable to generate summary',
       keyPoints: [],
       actionItems: [],
-      sentiment: "neutral",
+      sentiment: 'neutral',
       participants,
     };
   }
@@ -360,7 +313,7 @@ Return only valid JSON.`;
  */
 export async function generateSmartReplies(
   messages: Message[],
-  userContext?: { name?: string; role?: string },
+  userContext?: { name?: string; role?: string }
 ): Promise<SmartReply[]> {
   if (messages.length === 0) return [];
 
@@ -370,13 +323,13 @@ export async function generateSmartReplies(
   const prompt = `Generate 3 smart reply suggestions for this conversation.
 
 Context:
-${contextMessages.map((m) => `${m.senderName || m.sender}: ${m.content}`).join("\n")}
+${contextMessages.map(m => `${m.senderName || m.sender}: ${m.content}`).join('\n')}
 
 Last message to reply to:
 ${lastMessage.senderName || lastMessage.sender}: ${lastMessage.content}
 
-${userContext?.name ? `User's name: ${userContext.name}` : ""}
-${userContext?.role ? `User's role: ${userContext.role}` : ""}
+${userContext?.name ? `User's name: ${userContext.name}` : ''}
+${userContext?.role ? `User's role: ${userContext.role}` : ''}
 
 Generate 3 different reply options with varying tones.
 
@@ -396,12 +349,12 @@ Keep replies concise (1-2 sentences max). Return only valid JSON array.`;
 
     const jsonMatch = response.match(/\[[\s\S]*\]/);
     if (!jsonMatch) {
-      throw new Error("Invalid response format");
+      throw new Error('Invalid response format');
     }
 
     return JSON.parse(jsonMatch[0]);
   } catch (error) {
-    console.error("Error generating smart replies:", error);
+    console.error('Error generating smart replies:', error);
     return [];
   }
 }
@@ -435,12 +388,12 @@ Return only valid JSON.`;
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error("Invalid response format");
+      throw new Error('Invalid response format');
     }
 
     return JSON.parse(jsonMatch[0]);
   } catch (error) {
-    console.error("Error detecting urgency:", error);
+    console.error('Error detecting urgency:', error);
     return {
       isUrgent: false,
       confidence: 0,
@@ -465,8 +418,8 @@ export async function extractActionItems(messages: Message[]): Promise<{
 
   const prompt = `Extract action items from these ${messageType}.
 
-${messageType === "emails" ? "Emails" : "Messages"}:
-${limitedMessages.map((m) => `${m.senderName || m.sender}: ${prepareContentForAI(m.content, 400)}`).join("\n")}
+${messageType === 'emails' ? 'Emails' : 'Messages'}:
+${limitedMessages.map(m => `${m.senderName || m.sender}: ${prepareContentForAI(m.content, 400)}`).join('\n')}
 
 Identify tasks, assignments, deadlines, and requests that require action.
 
@@ -489,12 +442,12 @@ Return only valid JSON.`;
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error("Invalid response format");
+      throw new Error('Invalid response format');
     }
 
     return JSON.parse(jsonMatch[0]);
   } catch (error) {
-    console.error("Error extracting action items:", error);
+    console.error('Error extracting action items:', error);
     return { actionItems: [] };
   }
 }
@@ -527,12 +480,12 @@ Return only valid JSON.`;
 
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error("Invalid response format");
+      throw new Error('Invalid response format');
     }
 
     return JSON.parse(jsonMatch[0]);
   } catch (error) {
-    console.error("Error categorizing message:", error);
+    console.error('Error categorizing message:', error);
     return { categories: [], tags: [] };
   }
 }

@@ -3,27 +3,27 @@
  * Transforms Slack Web API message format to normalized format.
  */
 
-import type { ChannelType } from "@prisma/client";
+import type { ChannelType } from '@prisma/client';
 import type {
   NormalizedMessage,
   NormalizedAttachment,
   NormalizedReaction,
   SlackMetadata,
   MessagePreview,
-} from "../types";
-import { getAttachmentType } from "../types";
-import { BaseNormalizer } from "./base";
-import type { SlackMessage } from "../slack/client";
+} from '../types';
+import { getAttachmentType } from '../types';
+import { BaseNormalizer } from './base';
+import type { SlackMessage } from '../slack/client';
 
 /**
  * Slack-specific message normalizer.
  */
 export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
-  readonly platform: ChannelType = "SLACK";
+  readonly platform: ChannelType = 'SLACK';
 
   private teamId: string;
 
-  constructor(teamId: string = "unknown") {
+  constructor(teamId: string = 'unknown') {
     super();
     this.teamId = teamId;
   }
@@ -34,7 +34,7 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
 
   normalize(raw: SlackMessage): NormalizedMessage {
     const platformMetadata: SlackMetadata = {
-      type: "SLACK",
+      type: 'SLACK',
       teamId: this.teamId,
       channelId: raw.channelId,
       threadTs: raw.threadTimestamp,
@@ -45,7 +45,7 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
       externalId: raw.id,
       conversationId: raw.channelId,
       content: raw.text,
-      contentType: "rich_text", // Slack uses mrkdwn
+      contentType: 'rich_text', // Slack uses mrkdwn
       sender: {
         id: this.generateId(raw.userId),
         externalId: raw.userId,
@@ -56,8 +56,7 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
       sentAt: raw.date,
       editedAt: undefined, // Slack edit info would be in message_changed events
       threadId: raw.threadTimestamp,
-      replyToId:
-        raw.threadTimestamp !== raw.timestamp ? raw.threadTimestamp : undefined,
+      replyToId: raw.threadTimestamp !== raw.timestamp ? raw.threadTimestamp : undefined,
       attachments: this.normalizeAttachments(raw.attachments || []),
       reactions: this.normalizeReactions(raw.reactions || []),
       platform: platformMetadata,
@@ -77,13 +76,13 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
       timestamp: this.extractTimestamp(normalized.externalId),
       threadTimestamp: normalized.threadId,
       date: normalized.sentAt,
-      attachments: normalized.attachments.map((att) => ({
+      attachments: normalized.attachments.map(att => ({
         name: att.filename,
         mimetype: att.mimeType,
         url_private: att.url,
       })),
-      reactions: normalized.reactions.map((r) => ({
-        name: r.emoji.replace(/:/g, ""),
+      reactions: normalized.reactions.map(r => ({
+        name: r.emoji.replace(/:/g, ''),
         users: r.users,
         count: r.count,
       })),
@@ -109,25 +108,23 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
   }
 
   normalizeAttachments(
-    rawAttachments: NonNullable<SlackMessage["attachments"]>,
+    rawAttachments: NonNullable<SlackMessage['attachments']>
   ): NormalizedAttachment[] {
     return rawAttachments.map((att, index) => ({
       id: `attachment_${index}`,
-      type: getAttachmentType(att.mimetype || "application/octet-stream"),
+      type: getAttachmentType(att.mimetype || 'application/octet-stream'),
       filename: att.name,
-      mimeType: att.mimetype || "application/octet-stream",
+      mimeType: att.mimetype || 'application/octet-stream',
       sizeBytes: 0, // Slack doesn't always provide size in basic attachment info
       url: att.url_private,
-      thumbnailUrl: this.isImageType(att.mimetype)
-        ? att.url_private
-        : undefined,
+      thumbnailUrl: this.isImageType(att.mimetype) ? att.url_private : undefined,
     }));
   }
 
   normalizeReactions(
-    rawReactions: NonNullable<SlackMessage["reactions"]>,
+    rawReactions: NonNullable<SlackMessage['reactions']>
   ): NormalizedReaction[] {
-    return rawReactions.map((reaction) => ({
+    return rawReactions.map(reaction => ({
       emoji: `:${reaction.name}:`,
       count: reaction.count,
       users: reaction.users,
@@ -139,12 +136,12 @@ export class SlackNormalizer extends BaseNormalizer<SlackMessage> {
    * Extract Slack timestamp from message ID (format: channelId-ts)
    */
   private extractTimestamp(messageId: string): string {
-    const parts = messageId.split("-");
-    return parts.length > 1 ? parts.slice(1).join("-") : messageId;
+    const parts = messageId.split('-');
+    return parts.length > 1 ? parts.slice(1).join('-') : messageId;
   }
 
   private isImageType(mimeType?: string): boolean {
-    return mimeType?.startsWith("image/") ?? false;
+    return mimeType?.startsWith('image/') ?? false;
   }
 }
 

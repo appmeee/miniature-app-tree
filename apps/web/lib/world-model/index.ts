@@ -13,11 +13,11 @@
  */
 
 // Type exports
-export * from "./types";
+export * from './types';
 
 // Event log
-export { EventLog, eventLog } from "./event-log";
-export type { EventLogConfig, AppendResult, QueryOptions } from "./event-log";
+export { EventLog, eventLog } from './event-log';
+export type { EventLogConfig, AppendResult, QueryOptions } from './event-log';
 
 // State machine
 export {
@@ -32,8 +32,8 @@ export {
   addEntity,
   recomputeUncertainty,
   recomputeRisk,
-} from "./state-machine";
-export type { TransitionResult, StateEffect } from "./state-machine";
+} from './state-machine';
+export type { TransitionResult, StateEffect } from './state-machine';
 
 // State management
 export {
@@ -49,7 +49,7 @@ export {
   getCacheStats,
   getStateVersion,
   computeStateHash,
-} from "./state";
+} from './state';
 
 // Observers (Phase 2)
 export {
@@ -64,14 +64,14 @@ export {
   initializeTypingObserver,
   initializeAllObservers,
   disposeAllObservers,
-} from "./observers";
+} from './observers';
 export type {
   MessageObserverConfig,
   CalendarObserverConfig,
   CalendarSyncResult,
   AvailabilityWindow,
   TypingObserverConfig,
-} from "./observers";
+} from './observers';
 
 // Normalizers (Phase 2)
 export {
@@ -86,14 +86,14 @@ export {
   DiscordNormalizer,
   IMessageNormalizer,
   MatrixNormalizer,
-} from "./normalizers";
+} from './normalizers';
 export type {
   NormalizedMessage,
   MessageNormalizer,
   MessageParticipant,
   MessageAttachment,
   MessageContent,
-} from "./normalizers";
+} from './normalizers';
 
 // Inference (Phase 3)
 export {
@@ -134,7 +134,7 @@ export {
   runInference,
   runLightInference,
   hasSchedulingContent,
-} from "./inference";
+} from './inference';
 export type {
   InferenceResult,
   ConversationContext,
@@ -144,4 +144,4 @@ export type {
   CommitmentPattern,
   CommitmentPhrase,
   RuleExtractionResult,
-} from "./inference";
+} from './inference';

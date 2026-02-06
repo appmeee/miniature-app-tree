@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
 
 const expandSchema = z.object({
   variables: z.record(z.string()),
@@ -19,12 +19,12 @@ const expandSchema = z.object({
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -33,8 +33,8 @@ export async function POST(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -47,7 +47,7 @@ export async function POST(
     });
 
     if (!snippet) {
-      return NextResponse.json({ error: "Snippet not found" }, { status: 404 });
+      return NextResponse.json({ error: 'Snippet not found' }, { status: 404 });
     }
 
     // Expand variables in content
@@ -81,10 +81,10 @@ export async function POST(
       usageCount: snippet.usageCount + 1,
     });
   } catch (error) {
-    console.error("[Snippets] Expand error:", error);
+    console.error('[Snippets] Expand error:', error);
     return NextResponse.json(
-      { error: "Failed to expand snippet" },
-      { status: 500 },
+      { error: 'Failed to expand snippet' },
+      { status: 500 }
     );
   }
 }

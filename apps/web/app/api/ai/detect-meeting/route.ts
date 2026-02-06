@@ -1,11 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import {
-  detectMeeting,
-  mightContainMeeting,
-} from "@/lib/agent/capabilities/meeting-detector";
-import { z } from "zod";
-import type { ChannelType } from "@prisma/client";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { detectMeeting, mightContainMeeting } from '@/lib/agent/capabilities/meeting-detector';
+import { z } from 'zod';
+import type { ChannelType } from '@prisma/client';
 
 const detectMeetingSchema = z.object({
   messageId: z.string(),
@@ -13,20 +10,9 @@ const detectMeetingSchema = z.object({
   senderName: z.string(),
   senderEmail: z.string().email().optional(),
   platform: z.enum([
-    "GMAIL",
-    "SLACK",
-    "DISCORD",
-    "IMESSAGE",
-    "WHATSAPP",
-    "TELEGRAM",
-    "SIGNAL",
-    "MATRIX",
-    "TEAMS",
-    "OUTLOOK",
-    "TWITTER",
-    "LINKEDIN",
-    "GOOGLEMESSAGES",
-    "GOOGLEVOICE",
+    'GMAIL', 'SLACK', 'DISCORD', 'IMESSAGE', 'WHATSAPP',
+    'TELEGRAM', 'SIGNAL', 'MATRIX', 'TEAMS', 'OUTLOOK',
+    'TWITTER', 'LINKEDIN', 'GOOGLEMESSAGES', 'GOOGLEVOICE'
   ]),
   conversationId: z.string(),
   conversationTitle: z.string().optional(),
@@ -53,7 +39,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -64,11 +50,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         isMeetingRequest: false,
         confidence: 0,
-        reason: "No meeting indicators found",
+        reason: 'No meeting indicators found',
       });
     }
 
-    console.log("[Detect Meeting] Analyzing message:", {
+    console.log('[Detect Meeting] Analyzing message:', {
       platform: input.platform,
       messageLength: input.messageContent.length,
       sender: input.senderName,
@@ -106,22 +92,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       isMeetingRequest: false,
       confidence: result.confidence,
-      reason:
-        result.confidence < 0.6 ? "Low confidence" : "Not a meeting request",
+      reason: result.confidence < 0.6 ? 'Low confidence' : 'Not a meeting request',
     });
   } catch (error) {
-    console.error("[Detect Meeting] Error:", error);
+    console.error('[Detect Meeting] Error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request", details: error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: error.errors },
+        { status: 400 }
       );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Detection failed" },
-      { status: 500 },
+      { error: error instanceof Error ? error.message : 'Detection failed' },
+      { status: 500 }
     );
   }
 }
@@ -136,16 +121,16 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const content = searchParams.get("content");
+    const content = searchParams.get('content');
 
     if (!content) {
       return NextResponse.json(
-        { error: "content parameter required" },
-        { status: 400 },
+        { error: 'content parameter required' },
+        { status: 400 }
       );
     }
 
@@ -156,7 +141,10 @@ export async function GET(request: NextRequest) {
       shouldAnalyze: mightBeMeeting,
     });
   } catch (error) {
-    console.error("[Detect Meeting Quick Check] Error:", error);
-    return NextResponse.json({ error: "Check failed" }, { status: 500 });
+    console.error('[Detect Meeting Quick Check] Error:', error);
+    return NextResponse.json(
+      { error: 'Check failed' },
+      { status: 500 }
+    );
   }
 }

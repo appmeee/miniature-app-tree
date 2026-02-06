@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   createContext,
@@ -8,7 +8,7 @@ import {
   useCallback,
   useRef,
   type ReactNode,
-} from "react";
+} from 'react';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -35,15 +35,16 @@ interface UserPreferencesContextValue {
   setSyncInterval: (interval: number) => void;
 }
 
-const UserPreferencesContext =
-  createContext<UserPreferencesContextValue | null>(null);
+const UserPreferencesContext = createContext<UserPreferencesContextValue | null>(
+  null
+);
 
 // localStorage keys for fast initial load (cache)
 const STORAGE_KEYS = {
-  highContrast: "appmeee-high-contrast",
-  soundEnabled: "appmeee-sound-enabled",
-  autoSync: "appmeee-auto-sync",
-  syncInterval: "appmeee-sync-interval",
+  highContrast: 'appmeee-high-contrast',
+  soundEnabled: 'appmeee-sound-enabled',
+  autoSync: 'appmeee-auto-sync',
+  syncInterval: 'appmeee-sync-interval',
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -76,9 +77,9 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     const savedAutoSync = localStorage.getItem(STORAGE_KEYS.autoSync);
     const savedSyncInterval = localStorage.getItem(STORAGE_KEYS.syncInterval);
 
-    if (savedHighContrast === "true") setHighContrastState(true);
-    if (savedSoundEnabled === "false") setSoundEnabledState(false);
-    if (savedAutoSync === "false") setAutoSyncState(false);
+    if (savedHighContrast === 'true') setHighContrastState(true);
+    if (savedSoundEnabled === 'false') setSoundEnabledState(false);
+    if (savedAutoSync === 'false') setAutoSyncState(false);
     if (savedSyncInterval) {
       const interval = parseInt(savedSyncInterval, 10);
       if (!isNaN(interval) && interval > 0) setSyncIntervalState(interval);
@@ -93,7 +94,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
 
   const fetchFromDatabase = async (signal?: AbortSignal) => {
     try {
-      const response = await fetch("/api/preferences", { signal });
+      const response = await fetch('/api/preferences', { signal });
       if (!response.ok) {
         // User might not be logged in - use localStorage values
         setIsLoading(false);
@@ -113,28 +114,14 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       setSyncIntervalState(preferences.syncInterval ?? 5);
 
       // Sync localStorage cache
-      localStorage.setItem(
-        STORAGE_KEYS.highContrast,
-        String(preferences.highContrast ?? false),
-      );
-      localStorage.setItem(
-        STORAGE_KEYS.soundEnabled,
-        String(preferences.soundEnabled ?? true),
-      );
-      localStorage.setItem(
-        STORAGE_KEYS.autoSync,
-        String(preferences.autoSync ?? true),
-      );
-      localStorage.setItem(
-        STORAGE_KEYS.syncInterval,
-        String(preferences.syncInterval ?? 5),
-      );
+      localStorage.setItem(STORAGE_KEYS.highContrast, String(preferences.highContrast ?? false));
+      localStorage.setItem(STORAGE_KEYS.soundEnabled, String(preferences.soundEnabled ?? true));
+      localStorage.setItem(STORAGE_KEYS.autoSync, String(preferences.autoSync ?? true));
+      localStorage.setItem(STORAGE_KEYS.syncInterval, String(preferences.syncInterval ?? 5));
     } catch (err) {
       // Ignore abort errors, use localStorage values for other errors
-      if (err instanceof Error && err.name === "AbortError") return;
-      console.warn(
-        "Failed to fetch preferences from database, using localStorage",
-      );
+      if (err instanceof Error && err.name === 'AbortError') return;
+      console.warn('Failed to fetch preferences from database, using localStorage');
     } finally {
       setIsLoading(false);
     }
@@ -159,13 +146,13 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
 
       setIsSaving(true);
       try {
-        await fetch("/api/preferences", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+        await fetch('/api/preferences', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(updates),
         });
       } catch (err) {
-        console.warn("Failed to save preferences to database:", err);
+        console.warn('Failed to save preferences to database:', err);
         // localStorage already updated, so user won't lose their settings
       } finally {
         setIsSaving(false);
@@ -182,9 +169,9 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
 
     const root = document.documentElement;
     if (highContrast) {
-      root.classList.add("high-contrast");
+      root.classList.add('high-contrast');
     } else {
-      root.classList.remove("high-contrast");
+      root.classList.remove('high-contrast');
     }
   }, [highContrast, mounted]);
 
@@ -192,15 +179,12 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   // SETTERS (update state, localStorage, and queue database save)
   // ─────────────────────────────────────────────────────────────────────────
 
-  const setHighContrast = useCallback(
-    (enabled: boolean) => {
-      setHighContrastState(enabled);
-      localStorage.setItem(STORAGE_KEYS.highContrast, String(enabled));
-      pendingUpdates.current.highContrast = enabled;
-      saveToDatabase();
-    },
-    [saveToDatabase],
-  );
+  const setHighContrast = useCallback((enabled: boolean) => {
+    setHighContrastState(enabled);
+    localStorage.setItem(STORAGE_KEYS.highContrast, String(enabled));
+    pendingUpdates.current.highContrast = enabled;
+    saveToDatabase();
+  }, [saveToDatabase]);
 
   const toggleHighContrast = useCallback(() => {
     setHighContrastState((prev) => {
@@ -212,35 +196,26 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     });
   }, [saveToDatabase]);
 
-  const setSoundEnabled = useCallback(
-    (enabled: boolean) => {
-      setSoundEnabledState(enabled);
-      localStorage.setItem(STORAGE_KEYS.soundEnabled, String(enabled));
-      pendingUpdates.current.soundEnabled = enabled;
-      saveToDatabase();
-    },
-    [saveToDatabase],
-  );
+  const setSoundEnabled = useCallback((enabled: boolean) => {
+    setSoundEnabledState(enabled);
+    localStorage.setItem(STORAGE_KEYS.soundEnabled, String(enabled));
+    pendingUpdates.current.soundEnabled = enabled;
+    saveToDatabase();
+  }, [saveToDatabase]);
 
-  const setAutoSync = useCallback(
-    (enabled: boolean) => {
-      setAutoSyncState(enabled);
-      localStorage.setItem(STORAGE_KEYS.autoSync, String(enabled));
-      pendingUpdates.current.autoSync = enabled;
-      saveToDatabase();
-    },
-    [saveToDatabase],
-  );
+  const setAutoSync = useCallback((enabled: boolean) => {
+    setAutoSyncState(enabled);
+    localStorage.setItem(STORAGE_KEYS.autoSync, String(enabled));
+    pendingUpdates.current.autoSync = enabled;
+    saveToDatabase();
+  }, [saveToDatabase]);
 
-  const setSyncInterval = useCallback(
-    (interval: number) => {
-      setSyncIntervalState(interval);
-      localStorage.setItem(STORAGE_KEYS.syncInterval, String(interval));
-      pendingUpdates.current.syncInterval = interval;
-      saveToDatabase();
-    },
-    [saveToDatabase],
-  );
+  const setSyncInterval = useCallback((interval: number) => {
+    setSyncIntervalState(interval);
+    localStorage.setItem(STORAGE_KEYS.syncInterval, String(interval));
+    pendingUpdates.current.syncInterval = interval;
+    saveToDatabase();
+  }, [saveToDatabase]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // CLEANUP
@@ -279,7 +254,7 @@ export function useUserPreferences() {
   const context = useContext(UserPreferencesContext);
   if (!context) {
     throw new Error(
-      "useUserPreferences must be used within a UserPreferencesProvider",
+      'useUserPreferences must be used within a UserPreferencesProvider'
     );
   }
   return context;

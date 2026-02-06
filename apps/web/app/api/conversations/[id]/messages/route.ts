@@ -1,25 +1,25 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/auth'
+import { prisma } from '@/lib/db/prisma'
 
 // Get all messages in a conversation (for threaded email view)
 // Note: This endpoint is designed for full email viewing where htmlContent is needed
 // For bandwidth-sensitive use cases, use /api/messages with includeHtml=false
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth();
+    const session = await auth()
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: conversationId } = await params;
-    const { searchParams } = new URL(request.url);
+    const { id: conversationId } = await params
+    const { searchParams } = new URL(request.url)
     // Default to true for this endpoint (email reader needs HTML)
     // Pass includeHtml=false to exclude for bandwidth optimization
-    const includeHtml = searchParams.get("includeHtml") !== "false";
+    const includeHtml = searchParams.get('includeHtml') !== 'false'
 
     // First verify the conversation belongs to this user
     const conversation = await prisma.conversation.findFirst({
@@ -34,16 +34,13 @@ export async function GET(
         channel: {
           select: {
             type: true,
-          },
-        },
-      },
-    });
+          }
+        }
+      }
+    })
 
     if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Conversation not found' }, { status: 404 })
     }
 
     // Fetch all messages in this conversation, ordered by date (oldest first for threading)
@@ -52,7 +49,7 @@ export async function GET(
         conversationId,
       },
       orderBy: {
-        sentAt: "asc", // Oldest first for thread view
+        sentAt: 'asc', // Oldest first for thread view
       },
       select: {
         id: true,
@@ -65,31 +62,26 @@ export async function GET(
         isRead: true,
         direction: true,
         metadata: true,
-      },
-    });
+      }
+    })
 
     // Format messages for the email reader
     const formattedMessages = messages.map((msg) => {
       // Parse sender name and email from "Name <email@example.com>" format
-      const fromRaw = msg.from || "Unknown";
-      const parseEmailHeader = (
-        header: string,
-      ): { name: string; email: string } => {
-        const match = header.match(/^(.+?)\s*<([^>]+)>$/);
+      const fromRaw = msg.from || 'Unknown'
+      const parseEmailHeader = (header: string): { name: string; email: string } => {
+        const match = header.match(/^(.+?)\s*<([^>]+)>$/)
         if (match) {
-          return {
-            name: match[1].trim().replace(/^["']|["']$/g, ""),
-            email: match[2].trim(),
-          };
+          return { name: match[1].trim().replace(/^["']|["']$/g, ''), email: match[2].trim() }
         }
-        if (header.includes("@")) {
-          return { name: header.split("@")[0], email: header };
+        if (header.includes('@')) {
+          return { name: header.split('@')[0], email: header }
         }
-        return { name: header, email: "" };
-      };
-      const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw);
+        return { name: header, email: '' }
+      }
+      const { name: fromName, email: fromEmail } = parseEmailHeader(fromRaw)
 
-      const metadata = msg.metadata as Record<string, unknown> | null;
+      const metadata = msg.metadata as Record<string, unknown> | null
 
       return {
         id: msg.id,
@@ -106,8 +98,8 @@ export async function GET(
         timestamp: msg.sentAt,
         isRead: msg.isRead,
         direction: msg.direction,
-      };
-    });
+      }
+    })
 
     return NextResponse.json({
       conversationId,
@@ -115,12 +107,12 @@ export async function GET(
       subject: conversation.title,
       messageCount: formattedMessages.length,
       messages: formattedMessages,
-    });
+    })
   } catch (error) {
-    console.error("Get conversation messages error:", error);
+    console.error('Get conversation messages error:', error)
     return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
   }
 }

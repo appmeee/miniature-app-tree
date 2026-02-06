@@ -3,27 +3,27 @@
  * Transforms Discord.js message format to normalized format.
  */
 
-import type { ChannelType } from "@prisma/client";
+import type { ChannelType } from '@prisma/client';
 import type {
   NormalizedMessage,
   NormalizedAttachment,
   NormalizedReaction,
   DiscordMetadata,
   MessagePreview,
-} from "../types";
-import { getAttachmentType } from "../types";
-import { BaseNormalizer } from "./base";
-import type { DiscordMessageData } from "../discord/client";
+} from '../types';
+import { getAttachmentType } from '../types';
+import { BaseNormalizer } from './base';
+import type { DiscordMessageData } from '../discord/client';
 
 /**
  * Discord-specific message normalizer.
  */
 export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
-  readonly platform: ChannelType = "DISCORD";
+  readonly platform: ChannelType = 'DISCORD';
 
   normalize(raw: DiscordMessageData): NormalizedMessage {
     const platformMetadata: DiscordMetadata = {
-      type: "DISCORD",
+      type: 'DISCORD',
       guildId: raw.guildId,
       channelId: raw.channelId,
     };
@@ -33,7 +33,7 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
       externalId: raw.id,
       conversationId: raw.threadId || raw.channelId,
       content: raw.content,
-      contentType: "text", // Discord uses markdown
+      contentType: 'text', // Discord uses markdown
       sender: {
         id: this.generateId(raw.author.id),
         externalId: raw.author.id,
@@ -63,7 +63,7 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
       author: {
         id: normalized.sender.externalId,
         username: normalized.sender.name,
-        discriminator: "0", // Legacy field
+        discriminator: '0', // Legacy field
         avatar: normalized.sender.avatarUrl
           ? this.extractAvatarHash(normalized.sender.avatarUrl)
           : undefined,
@@ -71,7 +71,7 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
       content: normalized.content,
       createdAt: normalized.sentAt,
       editedAt: normalized.editedAt,
-      attachments: normalized.attachments.map((att) => ({
+      attachments: normalized.attachments.map(att => ({
         name: att.filename,
         url: att.url,
         contentType: att.mimeType,
@@ -105,13 +105,13 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
   }
 
   normalizeAttachments(
-    rawAttachments: DiscordMessageData["attachments"],
+    rawAttachments: DiscordMessageData['attachments']
   ): NormalizedAttachment[] {
     return rawAttachments.map((att, index) => ({
       id: `attachment_${index}`,
-      type: getAttachmentType(att.contentType || "application/octet-stream"),
+      type: getAttachmentType(att.contentType || 'application/octet-stream'),
       filename: att.name,
-      mimeType: att.contentType || "application/octet-stream",
+      mimeType: att.contentType || 'application/octet-stream',
       sizeBytes: att.size,
       url: att.url,
       thumbnailUrl: this.isImageType(att.contentType) ? att.url : undefined,
@@ -121,7 +121,7 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
   normalizeReactions(rawReactions: unknown[]): NormalizedReaction[] {
     // Discord reactions from gateway events
     // Format: { emoji: { name: string, id?: string }, count: number, me: boolean }
-    return (rawReactions as DiscordReaction[]).map((reaction) => ({
+    return (rawReactions as DiscordReaction[]).map(reaction => ({
       emoji: reaction.emoji.id
         ? `<:${reaction.emoji.name}:${reaction.emoji.id}>`
         : reaction.emoji.name,
@@ -137,7 +137,7 @@ export class DiscordNormalizer extends BaseNormalizer<DiscordMessageData> {
   }
 
   private isImageType(contentType?: string): boolean {
-    return contentType?.startsWith("image/") ?? false;
+    return contentType?.startsWith('image/') ?? false;
   }
 }
 

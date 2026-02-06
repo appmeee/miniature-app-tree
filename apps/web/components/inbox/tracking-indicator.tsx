@@ -1,20 +1,16 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import { formatDistanceToNow, format } from "date-fns";
+import { useState, useEffect } from 'react';
+import { cn } from '@/lib/utils';
+import { formatDistanceToNow, format } from 'date-fns';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  CuteEyeIcon,
-  CuteEyeOffIcon,
-  CuteLoaderIcon,
-} from "@/components/icons";
-import { useTranslation } from "@/lib/i18n";
+} from '@/components/ui/tooltip';
+import { CuteEyeIcon, CuteEyeOffIcon, CuteLoaderIcon } from '@/components/icons';
+import { useTranslation } from '@/lib/i18n';
 
 /**
  * Open statistics from the API
@@ -67,9 +63,7 @@ export function TrackingIndicator({
 
     const fetchStats = async () => {
       try {
-        const res = await fetch(
-          `/api/tracking/stats?messageId=${encodeURIComponent(messageId)}`,
-        );
+        const res = await fetch(`/api/tracking/stats?messageId=${encodeURIComponent(messageId)}`);
         if (res.ok) {
           const data = await res.json();
           setStats(data);
@@ -77,11 +71,11 @@ export function TrackingIndicator({
           // No tracking for this message
           setStats(null);
         } else {
-          setError("Failed to load tracking stats");
+          setError('Failed to load tracking stats');
         }
       } catch (err) {
-        console.error("[TrackingIndicator] Fetch error:", err);
-        setError("Failed to load");
+        console.error('[TrackingIndicator] Fetch error:', err);
+        setError('Failed to load');
       } finally {
         setIsLoading(false);
       }
@@ -93,7 +87,7 @@ export function TrackingIndicator({
   // Loading state
   if (isLoading) {
     return (
-      <span className={cn("inline-flex items-center", className)}>
+      <span className={cn('inline-flex items-center', className)}>
         <CuteLoaderIcon className="h-4 w-4 text-slate-400 animate-spin" />
       </span>
     );
@@ -113,10 +107,10 @@ export function TrackingIndicator({
 
   // Format dates for tooltip
   const firstOpenFormatted = stats.firstOpenAt
-    ? format(new Date(stats.firstOpenAt), "MMM d, yyyy h:mm a")
+    ? format(new Date(stats.firstOpenAt), 'MMM d, yyyy h:mm a')
     : null;
   const lastOpenFormatted = stats.lastOpenAt
-    ? format(new Date(stats.lastOpenAt), "MMM d, yyyy h:mm a")
+    ? format(new Date(stats.lastOpenAt), 'MMM d, yyyy h:mm a')
     : null;
   const lastOpenRelative = stats.lastOpenAt
     ? formatDistanceToNow(new Date(stats.lastOpenAt), { addSuffix: true })
@@ -124,10 +118,10 @@ export function TrackingIndicator({
 
   // Generate aria-label
   const ariaLabel = hasOpens
-    ? stats.openCount === 1
-      ? t("inbox.tracking.openedTimes", { count: stats.openCount })
-      : t("inbox.tracking.openedTimesPlural", { count: stats.openCount })
-    : t("inbox.tracking.notOpenedYet");
+    ? (stats.openCount === 1
+        ? t('inbox.tracking.openedTimes', { count: stats.openCount })
+        : t('inbox.tracking.openedTimesPlural', { count: stats.openCount }))
+    : t('inbox.tracking.notOpenedYet');
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -135,11 +129,11 @@ export function TrackingIndicator({
         <TooltipTrigger asChild>
           <span
             className={cn(
-              "inline-flex items-center gap-1 cursor-default",
+              'inline-flex items-center gap-1 cursor-default',
               hasOpens
-                ? "text-teal-600 dark:text-teal-400"
-                : "text-slate-400 dark:text-slate-500",
-              className,
+                ? 'text-teal-600 dark:text-teal-400'
+                : 'text-slate-400 dark:text-slate-500',
+              className
             )}
             role="status"
             aria-label={ariaLabel}
@@ -158,52 +152,39 @@ export function TrackingIndicator({
           </span>
         </TooltipTrigger>
 
-        <TooltipContent side="top" className="max-w-[240px] p-3">
+        <TooltipContent
+          side="top"
+          className="max-w-[240px] p-3"
+        >
           {hasOpens ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <CuteEyeIcon
-                  className="h-4 w-4 text-teal-500"
-                  aria-hidden="true"
-                />
+                <CuteEyeIcon className="h-4 w-4 text-teal-500" aria-hidden="true" />
                 <span className="font-medium text-sm">
                   {stats.openCount === 1
-                    ? t("inbox.tracking.openedTimes", {
-                        count: stats.openCount,
-                      })
-                    : t("inbox.tracking.openedTimesPlural", {
-                        count: stats.openCount,
-                      })}
+                    ? t('inbox.tracking.openedTimes', { count: stats.openCount })
+                    : t('inbox.tracking.openedTimesPlural', { count: stats.openCount })}
                 </span>
               </div>
 
-              {stats.uniqueOpens > 0 &&
-                stats.uniqueOpens !== stats.openCount && (
-                  <p className="text-xs text-muted-foreground">
-                    {stats.uniqueOpens === 1
-                      ? t("inbox.tracking.uniqueOpens", {
-                          count: stats.uniqueOpens,
-                        })
-                      : t("inbox.tracking.uniqueOpensPlural", {
-                          count: stats.uniqueOpens,
-                        })}
-                  </p>
-                )}
+              {stats.uniqueOpens > 0 && stats.uniqueOpens !== stats.openCount && (
+                <p className="text-xs text-muted-foreground">
+                  {stats.uniqueOpens === 1
+                    ? t('inbox.tracking.uniqueOpens', { count: stats.uniqueOpens })
+                    : t('inbox.tracking.uniqueOpensPlural', { count: stats.uniqueOpens })}
+                </p>
+              )}
 
               <div className="space-y-1 text-xs text-muted-foreground border-t pt-2">
                 {firstOpenFormatted && (
                   <p>
-                    <span className="font-medium">
-                      {t("inbox.tracking.firstOpened")}
-                    </span>{" "}
+                    <span className="font-medium">{t('inbox.tracking.firstOpened')}</span>{' '}
                     {firstOpenFormatted}
                   </p>
                 )}
                 {lastOpenFormatted && stats.openCount > 1 && (
                   <p>
-                    <span className="font-medium">
-                      {t("inbox.tracking.lastOpened")}
-                    </span>{" "}
+                    <span className="font-medium">{t('inbox.tracking.lastOpened')}</span>{' '}
                     {lastOpenRelative}
                   </p>
                 )}
@@ -211,12 +192,9 @@ export function TrackingIndicator({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <CuteEyeOffIcon
-                className="h-4 w-4 text-slate-400"
-                aria-hidden="true"
-              />
+              <CuteEyeOffIcon className="h-4 w-4 text-slate-400" aria-hidden="true" />
               <span className="text-sm text-muted-foreground">
-                {t("inbox.tracking.notOpenedYet")}
+                {t('inbox.tracking.notOpenedYet')}
               </span>
             </div>
           )}
@@ -250,10 +228,9 @@ export function TrackingBadge({
     ? formatDistanceToNow(new Date(lastOpenAt), { addSuffix: true })
     : null;
 
-  const openedText =
-    openCount === 1
-      ? t("inbox.tracking.openedTimes", { count: openCount })
-      : t("inbox.tracking.openedTimesPlural", { count: openCount });
+  const openedText = openCount === 1
+    ? t('inbox.tracking.openedTimes', { count: openCount })
+    : t('inbox.tracking.openedTimesPlural', { count: openCount });
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -261,11 +238,11 @@ export function TrackingBadge({
         <TooltipTrigger asChild>
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded",
-              "bg-teal-100 dark:bg-teal-900/30",
-              "text-teal-700 dark:text-teal-300",
-              "text-[11px] font-medium",
-              className,
+              'inline-flex items-center gap-1 px-1.5 py-0.5 rounded',
+              'bg-teal-100 dark:bg-teal-900/30',
+              'text-teal-700 dark:text-teal-300',
+              'text-[11px] font-medium',
+              className
             )}
           >
             <CuteEyeIcon className="h-3 w-3" aria-hidden="true" />
@@ -295,7 +272,7 @@ export function useTrackingStats(messageIds: string[]) {
   const [isLoading, setIsLoading] = useState(false);
 
   // Memoize the message IDs string for dependency comparison
-  const messageIdsKey = messageIds.join(",");
+  const messageIdsKey = messageIds.join(',');
 
   useEffect(() => {
     if (messageIds.length === 0) {
@@ -306,7 +283,7 @@ export function useTrackingStats(messageIds: string[]) {
       setIsLoading(true);
       try {
         const params = new URLSearchParams();
-        messageIds.forEach((id) => params.append("messageIds", id));
+        messageIds.forEach((id) => params.append('messageIds', id));
 
         const res = await fetch(`/api/tracking/batch?${params.toString()}`);
         if (res.ok) {
@@ -316,7 +293,7 @@ export function useTrackingStats(messageIds: string[]) {
           setStatsMap(map);
         }
       } catch (err) {
-        console.error("[useTrackingStats] Fetch error:", err);
+        console.error('[useTrackingStats] Fetch error:', err);
       } finally {
         setIsLoading(false);
       }

@@ -9,7 +9,7 @@
  * Set AI_PROVIDER env var to force a specific provider.
  */
 
-export * from "./gemini-service";
+export * from './gemini-service';
 
 // Re-export provider utilities
 export {
@@ -19,7 +19,7 @@ export {
   type AIProviderType,
   type AICompletionOptions,
   type AICompletionResult,
-} from "./provider";
+} from './provider';
 
 // Re-export for backward compatibility
-export { SmartReplyService } from "./smart-reply";
+export { SmartReplyService } from './smart-reply';

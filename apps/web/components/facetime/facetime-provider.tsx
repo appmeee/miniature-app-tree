@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useEffect } from "react";
-import { useFaceTime } from "@/hooks/use-facetime";
-import { IncomingCallNotification } from "./incoming-call-notification";
+import { useEffect } from 'react';
+import { useFaceTime } from '@/hooks/use-facetime';
+import { IncomingCallNotification } from './incoming-call-notification';
 
 interface FaceTimeProviderProps {
   children: React.ReactNode;
@@ -28,7 +28,7 @@ export function FaceTimeProvider({ children }: FaceTimeProviderProps) {
   // Start monitoring when available
   useEffect(() => {
     if (isAvailable) {
-      console.log("[FaceTimeProvider] Starting call monitoring...");
+      console.log('[FaceTimeProvider] Starting call monitoring...');
       startCallMonitoring();
     }
   }, [isAvailable, startCallMonitoring]);
@@ -36,14 +36,14 @@ export function FaceTimeProvider({ children }: FaceTimeProviderProps) {
   const handleAccept = async (callId: string) => {
     const success = await acceptCall(callId);
     if (success) {
-      console.log("[FaceTimeProvider] Call accepted");
+      console.log('[FaceTimeProvider] Call accepted');
     }
   };
 
   const handleDecline = async (callId: string) => {
     const success = await declineCall(callId);
     if (success) {
-      console.log("[FaceTimeProvider] Call declined");
+      console.log('[FaceTimeProvider] Call declined');
     }
   };
 

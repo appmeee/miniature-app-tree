@@ -1,12 +1,10 @@
-"use client";
+'use client';
 
-import { createContext, useContext } from "react";
-import type { BridgeContextValue } from "../../types";
+import { createContext, useContext } from 'react';
+import type { BridgeContextValue } from '../../types';
 
 // Slack bridge context
-export const SlackBridgeContext = createContext<BridgeContextValue | null>(
-  null,
-);
+export const SlackBridgeContext = createContext<BridgeContextValue | null>(null);
 
 /**
  * Hook to access Slack bridge functionality
@@ -27,7 +25,7 @@ export const SlackBridgeContext = createContext<BridgeContextValue | null>(
 export function useSlackBridge(): BridgeContextValue {
   const context = useContext(SlackBridgeContext);
   if (!context) {
-    throw new Error("useSlackBridge must be used within a SlackBridgeProvider");
+    throw new Error('useSlackBridge must be used within a SlackBridgeProvider');
   }
   return context;
 }

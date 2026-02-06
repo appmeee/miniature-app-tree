@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import * as React from "react";
+import * as React from 'react';
 
 /**
  * Scheduled message status types
  */
-export type ScheduleStatus = "PENDING" | "SENT" | "CANCELLED" | "FAILED";
+export type ScheduleStatus = 'PENDING' | 'SENT' | 'CANCELLED' | 'FAILED';
 
 /**
  * Scheduled message type from API
@@ -113,14 +113,9 @@ interface UseScheduledMessagesResult {
   /** Requires upgrade (Pro+ only) */
   requiresUpgrade: boolean;
   /** Create a new scheduled message */
-  createMessage: (
-    payload: CreateScheduledMessagePayload,
-  ) => Promise<CreateMessageResponse>;
+  createMessage: (payload: CreateScheduledMessagePayload) => Promise<CreateMessageResponse>;
   /** Update an existing scheduled message */
-  updateMessage: (
-    id: string,
-    payload: UpdateScheduledMessagePayload,
-  ) => Promise<ScheduledMessage>;
+  updateMessage: (id: string, payload: UpdateScheduledMessagePayload) => Promise<ScheduledMessage>;
   /** Cancel a scheduled message */
   cancelMessage: (id: string) => Promise<void>;
   /** Get a single scheduled message */
@@ -161,11 +156,10 @@ interface UseScheduledMessagesResult {
  * ```
  */
 export function useScheduledMessages(
-  status?: ScheduleStatus,
+  status?: ScheduleStatus
 ): UseScheduledMessagesResult {
   const [messages, setMessages] = React.useState<ScheduledMessage[]>([]);
-  const [groupedMessages, setGroupedMessages] =
-    React.useState<GroupedMessages | null>(null);
+  const [groupedMessages, setGroupedMessages] = React.useState<GroupedMessages | null>(null);
   const [total, setTotal] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -180,21 +174,21 @@ export function useScheduledMessages(
     try {
       const params = new URLSearchParams();
       if (status) {
-        params.set("status", status);
+        params.set('status', status);
       }
 
       const response = await fetch(`/api/messages/scheduled?${params}`);
       const data = await response.json();
 
       if (!response.ok) {
-        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+        if (response.status === 403 && data.code === 'UPGRADE_REQUIRED') {
           setRequiresUpgrade(true);
           setMessages([]);
           setGroupedMessages(null);
           setTotal(0);
           return;
         }
-        throw new Error(data.error || "Failed to fetch scheduled messages");
+        throw new Error(data.error || 'Failed to fetch scheduled messages');
       }
 
       const result = data as ScheduledMessagesResponse;
@@ -202,12 +196,9 @@ export function useScheduledMessages(
       setGroupedMessages(result.grouped);
       setTotal(result.total);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Failed to fetch scheduled messages";
+      const message = err instanceof Error ? err.message : 'Failed to fetch scheduled messages';
       setError(message);
-      console.error("[useScheduledMessages] Fetch error:", err);
+      console.error('[useScheduledMessages] Fetch error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -220,12 +211,10 @@ export function useScheduledMessages(
 
   // Create message
   const createMessage = React.useCallback(
-    async (
-      payload: CreateScheduledMessagePayload,
-    ): Promise<CreateMessageResponse> => {
-      const response = await fetch("/api/messages/scheduled", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+    async (payload: CreateScheduledMessagePayload): Promise<CreateMessageResponse> => {
+      const response = await fetch('/api/messages/scheduled', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...payload,
           scheduledAt: payload.scheduledAt.toISOString(),
@@ -235,10 +224,10 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
-        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+        if (response.status === 403 && data.code === 'UPGRADE_REQUIRED') {
           setRequiresUpgrade(true);
         }
-        throw new Error(data.error || "Failed to schedule message");
+        throw new Error(data.error || 'Failed to schedule message');
       }
 
       // Refresh the list
@@ -246,18 +235,15 @@ export function useScheduledMessages(
 
       return data as CreateMessageResponse;
     },
-    [fetchMessages],
+    [fetchMessages]
   );
 
   // Update message
   const updateMessage = React.useCallback(
-    async (
-      id: string,
-      payload: UpdateScheduledMessagePayload,
-    ): Promise<ScheduledMessage> => {
+    async (id: string, payload: UpdateScheduledMessagePayload): Promise<ScheduledMessage> => {
       const response = await fetch(`/api/messages/scheduled/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...payload,
           scheduledAt: payload.scheduledAt?.toISOString(),
@@ -267,45 +253,43 @@ export function useScheduledMessages(
       const data = await response.json();
 
       if (!response.ok) {
-        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+        if (response.status === 403 && data.code === 'UPGRADE_REQUIRED') {
           setRequiresUpgrade(true);
         }
-        throw new Error(data.error || "Failed to update scheduled message");
+        throw new Error(data.error || 'Failed to update scheduled message');
       }
 
       // Update local state
       setMessages((prev) =>
-        prev.map((msg) => (msg.id === id ? data.message : msg)),
+        prev.map((msg) => (msg.id === id ? data.message : msg))
       );
 
       return data.message as ScheduledMessage;
     },
-    [],
+    []
   );
 
   // Cancel message
   const cancelMessage = React.useCallback(
     async (id: string): Promise<void> => {
       const response = await fetch(`/api/messages/scheduled/${id}`, {
-        method: "DELETE",
+        method: 'DELETE',
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
+        if (response.status === 403 && data.code === 'UPGRADE_REQUIRED') {
           setRequiresUpgrade(true);
         }
-        throw new Error(data.error || "Failed to cancel scheduled message");
+        throw new Error(data.error || 'Failed to cancel scheduled message');
       }
 
       // Update local state - change status to CANCELLED
       setMessages((prev) =>
         prev.map((msg) =>
-          msg.id === id
-            ? { ...msg, status: "CANCELLED" as ScheduleStatus }
-            : msg,
-        ),
+          msg.id === id ? { ...msg, status: 'CANCELLED' as ScheduleStatus } : msg
+        )
       );
 
       // Update grouped messages
@@ -317,32 +301,29 @@ export function useScheduledMessages(
             pending: groupedMessages.pending.filter((m) => m.id !== id),
             cancelled: [
               ...groupedMessages.cancelled,
-              { ...message, status: "CANCELLED" },
+              { ...message, status: 'CANCELLED' },
             ],
           });
         }
       }
     },
-    [messages, groupedMessages],
+    [messages, groupedMessages]
   );
 
   // Get single message
-  const getMessage = React.useCallback(
-    async (id: string): Promise<ScheduledMessage> => {
-      const response = await fetch(`/api/messages/scheduled/${id}`);
-      const data = await response.json();
+  const getMessage = React.useCallback(async (id: string): Promise<ScheduledMessage> => {
+    const response = await fetch(`/api/messages/scheduled/${id}`);
+    const data = await response.json();
 
-      if (!response.ok) {
-        if (response.status === 403 && data.code === "UPGRADE_REQUIRED") {
-          setRequiresUpgrade(true);
-        }
-        throw new Error(data.error || "Failed to fetch scheduled message");
+    if (!response.ok) {
+      if (response.status === 403 && data.code === 'UPGRADE_REQUIRED') {
+        setRequiresUpgrade(true);
       }
+      throw new Error(data.error || 'Failed to fetch scheduled message');
+    }
 
-      return (data as SingleMessageResponse).message;
-    },
-    [],
-  );
+    return (data as SingleMessageResponse).message;
+  }, []);
 
   return {
     messages,

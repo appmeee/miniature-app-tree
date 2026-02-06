@@ -11,14 +11,14 @@
  * 4. Name + other signal - Name alone is ambiguous
  */
 
-import { prisma } from "@/lib/db/prisma";
-import type { ChannelType } from "@prisma/client";
+import { prisma } from '@/lib/db/prisma';
+import type { ChannelType } from '@prisma/client';
 import type {
   CrossPlatformContext,
   CrossPlatformConversation,
   ConversationMessage,
   RelationshipSignals,
-} from "../core/types";
+} from '../core/types';
 
 export interface BuildCrossPlatformContextInput {
   userId: string;
@@ -51,24 +51,14 @@ const DEFAULT_OPTIONS: Required<BuildCrossPlatformContextOptions> = {
  */
 export async function buildCrossPlatformContext(
   input: BuildCrossPlatformContextInput,
-  options: BuildCrossPlatformContextOptions = {},
+  options: BuildCrossPlatformContextOptions = {}
 ): Promise<CrossPlatformContext | undefined> {
   const opts = { ...DEFAULT_OPTIONS, ...options };
-  const {
-    userId,
-    senderEmail,
-    senderName,
-    senderPhone,
-    currentConversationId,
-  } = input;
+  const { userId, senderEmail, senderName, senderPhone, currentConversationId } =
+    input;
 
   // Step 1: Find the contact using priority-based detection
-  const contact = await findContact(
-    userId,
-    senderEmail,
-    senderName,
-    senderPhone,
-  );
+  const contact = await findContact(userId, senderEmail, senderName, senderPhone);
   if (!contact) {
     return undefined;
   }
@@ -78,20 +68,20 @@ export async function buildCrossPlatformContext(
     userId,
     contact,
     currentConversationId,
-    opts,
+    opts
   );
 
   // Step 3: Build relationship signals
   const relationshipSignals = await buildRelationshipSignals(
     userId,
     contact,
-    relatedConversations,
+    relatedConversations
   );
 
   // Step 4: Fetch recent messages from related conversations
   const conversationsWithMessages = await fetchRecentMessages(
     relatedConversations,
-    opts.messagesPerConversation,
+    opts.messagesPerConversation
   );
 
   const platforms = extractPlatforms(contact, relatedConversations);
@@ -99,7 +89,7 @@ export async function buildCrossPlatformContext(
   return {
     contact: {
       id: contact.id,
-      name: contact.name || senderName || "Unknown",
+      name: contact.name || senderName || 'Unknown',
       email: contact.email || senderEmail,
       phone: extractPhone(contact),
       platforms,
@@ -114,9 +104,9 @@ export async function buildCrossPlatformContext(
  * Strips non-digits and handles US country code
  */
 function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
+  const digits = phone.replace(/\D/g, '');
   // Handle US numbers: if 11 digits starting with 1, take last 10
-  if (digits.length === 11 && digits.startsWith("1")) {
+  if (digits.length === 11 && digits.startsWith('1')) {
     return digits.slice(1);
   }
   return digits;
@@ -132,7 +122,7 @@ async function findContact(
   userId: string,
   email?: string,
   name?: string,
-  phone?: string,
+  phone?: string
 ): Promise<{
   id: string;
   name: string | null;
@@ -152,14 +142,14 @@ async function findContact(
   if (phone) {
     const normalizedPhone = normalizePhone(phone);
     const orConditions = [
-      { metadata: { path: ["phone"], string_contains: normalizedPhone } },
+      { metadata: { path: ['phone'], string_contains: normalizedPhone } },
     ];
 
     // Also check last 10 digits in case stored format differs
     if (normalizedPhone.length >= 10) {
       orConditions.push({
         metadata: {
-          path: ["phone"],
+          path: ['phone'],
           string_contains: normalizedPhone.slice(-10),
         },
       });
@@ -178,12 +168,12 @@ async function findContact(
   // Priority 3: Try name (least reliable, requires min 2 chars)
   if (name && name.length >= 2) {
     // Clean platform suffixes like "(Slack)" or "(via Gmail)"
-    const cleanName = name.replace(/\s*\([^)]+\)\s*$/, "").trim();
+    const cleanName = name.replace(/\s*\([^)]+\)\s*$/, '').trim();
     if (cleanName.length >= 2) {
       const contact = await prisma.contact.findFirst({
         where: {
           userId,
-          name: { contains: cleanName, mode: "insensitive" },
+          name: { contains: cleanName, mode: 'insensitive' },
         },
         select: { id: true, name: true, email: true, metadata: true },
       });
@@ -206,7 +196,7 @@ async function findRelatedConversations(
     metadata: unknown;
   },
   excludeConversationId: string,
-  options: Required<BuildCrossPlatformContextOptions>,
+  options: Required<BuildCrossPlatformContextOptions>
 ): Promise<
   Array<{
     id: string;
@@ -225,18 +215,18 @@ async function findRelatedConversations(
   // Search by email in conversation title
   if (contact.email) {
     searchConditions.push({
-      title: { contains: contact.email, mode: "insensitive" },
+      title: { contains: contact.email, mode: 'insensitive' },
     });
   }
 
   // Search by name in conversation title
   if (contact.name) {
     const cleanName = contact.name
-      .replace(/\s*\([^)]+\)\s*$/, "") // Remove platform suffixes
+      .replace(/\s*\([^)]+\)\s*$/, '') // Remove platform suffixes
       .trim();
     if (cleanName.length >= 2) {
       searchConditions.push({
-        title: { contains: cleanName, mode: "insensitive" },
+        title: { contains: cleanName, mode: 'insensitive' },
       });
     }
   }
@@ -244,7 +234,7 @@ async function findRelatedConversations(
   // Search by phone in conversation title
   const phone = extractPhone(contact);
   if (phone) {
-    const phoneDigits = phone.replace(/\D/g, "");
+    const phoneDigits = phone.replace(/\D/g, '');
     searchConditions.push({ title: { contains: phoneDigits } });
     // Also try last 10 digits for US numbers
     if (phoneDigits.length > 10) {
@@ -272,7 +262,7 @@ async function findRelatedConversations(
       channel: { select: { type: true } },
       _count: { select: { messages: true } },
     },
-    orderBy: { lastMessageAt: "desc" },
+    orderBy: { lastMessageAt: 'desc' },
     take: options.maxRelatedConversations,
   });
 
@@ -296,7 +286,7 @@ async function buildRelationshipSignals(
     platform: ChannelType;
     messageCount: number;
     lastMessageAt: Date;
-  }>,
+  }>
 ): Promise<RelationshipSignals> {
   // Build OR conditions for counting total interactions
   const orConditions: Array<Record<string, unknown>> = [];
@@ -304,9 +294,7 @@ async function buildRelationshipSignals(
     orConditions.push({ from: contact.email });
   }
   if (contact.name) {
-    orConditions.push({
-      from: { contains: contact.name, mode: "insensitive" },
-    });
+    orConditions.push({ from: { contains: contact.name, mode: 'insensitive' } });
   }
 
   // Count total interactions from this contact
@@ -326,11 +314,11 @@ async function buildRelationshipSignals(
       acc[conv.platform] = (acc[conv.platform] || 0) + conv.messageCount;
       return acc;
     },
-    {} as Record<ChannelType, number>,
+    {} as Record<ChannelType, number>
   );
 
   const primaryPlatform = Object.entries(platformCounts).sort(
-    ([, a], [, b]) => b - a,
+    ([, a], [, b]) => b - a
   )[0]?.[0] as ChannelType | undefined;
 
   // Find last interaction
@@ -339,14 +327,14 @@ async function buildRelationshipSignals(
       ? conversations.reduce(
           (latest, conv) =>
             conv.lastMessageAt > latest ? conv.lastMessageAt : latest,
-          conversations[0].lastMessageAt,
+          conversations[0].lastMessageAt
         )
       : undefined;
 
   // Find pending commitments from user's outbound messages
   const pendingCommitments = await findPendingCommitments(
     userId,
-    conversations.map((c) => c.id),
+    conversations.map((c) => c.id)
   );
 
   return {
@@ -363,7 +351,7 @@ async function buildRelationshipSignals(
  */
 async function findPendingCommitments(
   userId: string,
-  conversationIds: string[],
+  conversationIds: string[]
 ): Promise<string[]> {
   if (conversationIds.length === 0) {
     return [];
@@ -386,10 +374,10 @@ async function findPendingCommitments(
     where: {
       userId,
       conversationId: { in: conversationIds },
-      direction: "OUTBOUND",
+      direction: 'OUTBOUND',
       sentAt: { gte: lookbackDate },
     },
-    orderBy: { sentAt: "desc" },
+    orderBy: { sentAt: 'desc' },
     take: 50, // Limit to recent messages
     select: {
       content: true,
@@ -433,8 +421,8 @@ function extractCommitmentSnippet(content: string, match: string): string {
   let snippet = content.slice(start, end).trim();
 
   // Add ellipsis if truncated
-  if (start > 0) snippet = "..." + snippet;
-  if (end < content.length) snippet = snippet + "...";
+  if (start > 0) snippet = '...' + snippet;
+  if (end < content.length) snippet = snippet + '...';
 
   return snippet;
 }
@@ -451,7 +439,7 @@ async function fetchRecentMessages(
     lastMessageAt: Date;
     messageCount: number;
   }>,
-  messagesPerConversation: number,
+  messagesPerConversation: number
 ): Promise<CrossPlatformConversation[]> {
   if (conversations.length === 0) {
     return [];
@@ -464,7 +452,7 @@ async function fetchRecentMessages(
   // to avoid multiple round trips
   const allMessages = await prisma.message.findMany({
     where: { conversationId: { in: conversationIds } },
-    orderBy: { sentAt: "desc" },
+    orderBy: { sentAt: 'desc' },
     select: {
       id: true,
       content: true,
@@ -505,7 +493,7 @@ async function fetchRecentMessages(
         id: msg.id,
         content: msg.content,
         sender: msg.from,
-        isFromUser: msg.direction === "OUTBOUND",
+        isFromUser: msg.direction === 'OUTBOUND',
         timestamp: msg.sentAt,
       }));
 
@@ -533,7 +521,7 @@ function extractPhone(contact: { metadata: unknown }): string | undefined {
  */
 function extractPlatforms(
   contact: { metadata: unknown },
-  conversations: Array<{ platform: ChannelType }>,
+  conversations: Array<{ platform: ChannelType }>
 ): ChannelType[] {
   const metadata = contact.metadata as Record<string, unknown> | null;
   const storedPlatforms = (metadata?.platforms as ChannelType[]) || [];

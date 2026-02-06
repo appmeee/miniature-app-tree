@@ -9,7 +9,7 @@ export {
   DiscordAdapterFactory,
   registerDiscordAdapter,
   createDiscordAdapter,
-} from "./discord";
+} from './discord';
 
 // Slack
 export {
@@ -17,7 +17,7 @@ export {
   SlackAdapterFactory,
   registerSlackAdapter,
   createSlackAdapter,
-} from "./slack";
+} from './slack';
 
 // Gmail
 export {
@@ -25,7 +25,7 @@ export {
   GmailAdapterFactory,
   registerGmailAdapter,
   createGmailAdapter,
-} from "./gmail";
+} from './gmail';
 
 // Outlook
 export {
@@ -33,7 +33,7 @@ export {
   OutlookAdapterFactory,
   registerOutlookAdapter,
   createOutlookAdapter,
-} from "./outlook";
+} from './outlook';
 
 // Teams
 export {
@@ -41,18 +41,18 @@ export {
   TeamsAdapterFactory,
   registerTeamsAdapter,
   createTeamsAdapter,
-} from "./teams";
+} from './teams';
 
 /**
  * Register all adapters with the global registry.
  * Call this once at application startup.
  */
 export function registerAllAdapters(): void {
-  const { registerDiscordAdapter } = require("./discord");
-  const { registerSlackAdapter } = require("./slack");
-  const { registerGmailAdapter } = require("./gmail");
-  const { registerOutlookAdapter } = require("./outlook");
-  const { registerTeamsAdapter } = require("./teams");
+  const { registerDiscordAdapter } = require('./discord');
+  const { registerSlackAdapter } = require('./slack');
+  const { registerGmailAdapter } = require('./gmail');
+  const { registerOutlookAdapter } = require('./outlook');
+  const { registerTeamsAdapter } = require('./teams');
 
   registerDiscordAdapter();
   registerSlackAdapter();

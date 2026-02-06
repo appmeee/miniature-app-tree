@@ -1,8 +1,8 @@
-import { EventEmitter } from "events";
-import Store from "electron-store";
-import { getMatrixService } from "./matrix-service";
-import { getIMessageBridge, IMessageBridge } from "./imessage-bridge";
-import { getGmailBridge, GmailBridge } from "./gmail-bridge";
+import { EventEmitter } from 'events';
+import Store from 'electron-store';
+import { getMatrixService } from './matrix-service';
+import { getIMessageBridge, IMessageBridge } from './imessage-bridge';
+import { getGmailBridge, GmailBridge } from './gmail-bridge';
 import {
   MautrixClient,
   WhatsAppMautrixClient,
@@ -11,16 +11,16 @@ import {
   DiscordMautrixClient,
   SlackMautrixClient,
   QRCodeData,
-} from "./mautrix-client";
+} from './mautrix-client';
 
 export type BridgeType =
-  | "imessage"
-  | "whatsapp"
-  | "discord"
-  | "slack"
-  | "telegram"
-  | "signal"
-  | "gmail";
+  | 'imessage'
+  | 'whatsapp'
+  | 'discord'
+  | 'slack'
+  | 'telegram'
+  | 'signal'
+  | 'gmail';
 
 export interface BridgeStatus {
   type: BridgeType;
@@ -54,16 +54,16 @@ export class BridgeManager extends EventEmitter {
 
   // Docker bridge endpoints (for mautrix bridges)
   private dockerBridgeEndpoints: Record<string, string> = {
-    whatsapp: "http://localhost:29318",
-    discord: "http://localhost:29319",
-    slack: "http://localhost:29320",
-    telegram: "http://localhost:29321",
-    signal: "http://localhost:29322",
+    whatsapp: 'http://localhost:29318',
+    discord: 'http://localhost:29319',
+    slack: 'http://localhost:29320',
+    telegram: 'http://localhost:29321',
+    signal: 'http://localhost:29322',
   };
 
   constructor() {
     super();
-    this.store = new Store({ name: "bridge-manager" });
+    this.store = new Store({ name: 'bridge-manager' });
     this.loadConfigs();
   }
 
@@ -71,9 +71,7 @@ export class BridgeManager extends EventEmitter {
    * Load bridge configurations from store
    */
   private loadConfigs(): void {
-    const savedConfigs = this.store.get("bridgeConfigs") as
-      | Record<string, BridgeConfig>
-      | undefined;
+    const savedConfigs = this.store.get('bridgeConfigs') as Record<string, BridgeConfig> | undefined;
     if (savedConfigs) {
       for (const [type, config] of Object.entries(savedConfigs)) {
         this.bridgeConfigs.set(type as BridgeType, config);
@@ -81,15 +79,7 @@ export class BridgeManager extends EventEmitter {
     }
 
     // Initialize default configs for all bridge types
-    const allBridgeTypes: BridgeType[] = [
-      "imessage",
-      "whatsapp",
-      "discord",
-      "slack",
-      "telegram",
-      "signal",
-      "gmail",
-    ];
+    const allBridgeTypes: BridgeType[] = ['imessage', 'whatsapp', 'discord', 'slack', 'telegram', 'signal', 'gmail'];
     for (const type of allBridgeTypes) {
       if (!this.bridgeConfigs.has(type)) {
         this.bridgeConfigs.set(type, {
@@ -115,7 +105,7 @@ export class BridgeManager extends EventEmitter {
     for (const [type, config] of this.bridgeConfigs) {
       configObject[type] = config;
     }
-    this.store.set("bridgeConfigs", configObject);
+    this.store.set('bridgeConfigs', configObject);
   }
 
   /**
@@ -127,7 +117,7 @@ export class BridgeManager extends EventEmitter {
     userId: string;
   }): Promise<void> {
     if (this.isInitialized) {
-      console.log("Bridge manager already initialized");
+      console.log('Bridge manager already initialized');
       return;
     }
 
@@ -149,11 +139,11 @@ export class BridgeManager extends EventEmitter {
       }
 
       this.isInitialized = true;
-      this.emit("initialized");
-      console.log("Bridge manager initialized");
+      this.emit('initialized');
+      console.log('Bridge manager initialized');
     } catch (error) {
-      console.error("Failed to initialize bridge manager:", error);
-      this.emit("error", error);
+      console.error('Failed to initialize bridge manager:', error);
+      this.emit('error', error);
       throw error;
     }
   }
@@ -166,17 +156,17 @@ export class BridgeManager extends EventEmitter {
 
     try {
       switch (type) {
-        case "imessage":
+        case 'imessage':
           await this.initializeImessageBridge();
           break;
-        case "gmail":
+        case 'gmail':
           await this.initializeGmailBridge();
           break;
-        case "whatsapp":
-        case "discord":
-        case "slack":
-        case "telegram":
-        case "signal":
+        case 'whatsapp':
+        case 'discord':
+        case 'slack':
+        case 'telegram':
+        case 'signal':
           await this.initializeDockerBridge(type);
           break;
         default:
@@ -184,12 +174,11 @@ export class BridgeManager extends EventEmitter {
       }
 
       this.updateBridgeStatus(type, { connected: true });
-      this.emit("bridge:connected", type);
+      this.emit('bridge:connected', type);
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       this.updateBridgeStatus(type, { connected: false, error: errorMessage });
-      this.emit("bridge:error", { type, error: errorMessage });
+      this.emit('bridge:error', { type, error: errorMessage });
       throw error;
     }
   }
@@ -201,29 +190,27 @@ export class BridgeManager extends EventEmitter {
     this.imessageBridge = getIMessageBridge();
 
     // Set up event handlers
-    this.imessageBridge.on("message:bridged", (message) => {
-      this.emit("message", { bridge: "imessage", ...message });
+    this.imessageBridge.on('message:bridged', (message) => {
+      this.emit('message', { bridge: 'imessage', ...message });
     });
 
-    this.imessageBridge.on("room:created", (room) => {
-      this.emit("room:created", { bridge: "imessage", ...room });
+    this.imessageBridge.on('room:created', (room) => {
+      this.emit('room:created', { bridge: 'imessage', ...room });
     });
 
-    this.imessageBridge.on("error", (error) => {
-      this.emit("bridge:error", { type: "imessage", error });
+    this.imessageBridge.on('error', (error) => {
+      this.emit('bridge:error', { type: 'imessage', error });
     });
 
     // Get Matrix credentials from store
-    const matrixConfig = this.store.get("matrixConfig") as
-      | {
-          homeserverUrl: string;
-          accessToken: string;
-          userId: string;
-        }
-      | undefined;
+    const matrixConfig = this.store.get('matrixConfig') as {
+      homeserverUrl: string;
+      accessToken: string;
+      userId: string;
+    } | undefined;
 
     if (!matrixConfig) {
-      throw new Error("Matrix configuration not found");
+      throw new Error('Matrix configuration not found');
     }
 
     await this.imessageBridge.initialize({
@@ -240,44 +227,37 @@ export class BridgeManager extends EventEmitter {
     this.gmailBridge = getGmailBridge();
 
     // Set up event handlers
-    this.gmailBridge.on("email:bridged", (email) => {
-      this.emit("message", { bridge: "gmail", ...email });
+    this.gmailBridge.on('email:bridged', (email) => {
+      this.emit('message', { bridge: 'gmail', ...email });
     });
 
-    this.gmailBridge.on("room:created", (room) => {
-      this.emit("room:created", { bridge: "gmail", ...room });
+    this.gmailBridge.on('room:created', (room) => {
+      this.emit('room:created', { bridge: 'gmail', ...room });
     });
 
-    this.gmailBridge.on("error", (error) => {
-      this.emit("bridge:error", { type: "gmail", error });
+    this.gmailBridge.on('error', (error) => {
+      this.emit('bridge:error', { type: 'gmail', error });
     });
 
-    this.gmailBridge.on("token:expired", () => {
-      this.emit("bridge:error", {
-        type: "gmail",
-        error: "Gmail token expired. Please re-authenticate.",
-      });
+    this.gmailBridge.on('token:expired', () => {
+      this.emit('bridge:error', { type: 'gmail', error: 'Gmail token expired. Please re-authenticate.' });
     });
 
     // Get credentials from store
-    const matrixConfig = this.store.get("matrixConfig") as
-      | {
-          homeserverUrl: string;
-          accessToken: string;
-          userId: string;
-        }
-      | undefined;
+    const matrixConfig = this.store.get('matrixConfig') as {
+      homeserverUrl: string;
+      accessToken: string;
+      userId: string;
+    } | undefined;
 
-    const gmailCredentials = this.bridgeConfigs.get("gmail")?.credentials;
+    const gmailCredentials = this.bridgeConfigs.get('gmail')?.credentials;
 
     if (!matrixConfig) {
-      throw new Error("Matrix configuration not found");
+      throw new Error('Matrix configuration not found');
     }
 
     if (!gmailCredentials?.accessToken || !gmailCredentials?.email) {
-      throw new Error(
-        "Gmail credentials not found. Please connect your Gmail account.",
-      );
+      throw new Error('Gmail credentials not found. Please connect your Gmail account.');
     }
 
     await this.gmailBridge.initialize({
@@ -285,7 +265,7 @@ export class BridgeManager extends EventEmitter {
       matrixAccessToken: matrixConfig.accessToken,
       matrixUserId: matrixConfig.userId,
       gmailAccessToken: gmailCredentials.accessToken,
-      gmailRefreshToken: gmailCredentials.refreshToken || "",
+      gmailRefreshToken: gmailCredentials.refreshToken || '',
       gmailEmail: gmailCredentials.email,
     });
   }
@@ -306,11 +286,9 @@ export class BridgeManager extends EventEmitter {
     }
 
     // Set the Matrix user ID
-    const matrixConfig = this.store.get("matrixConfig") as
-      | {
-          userId: string;
-        }
-      | undefined;
+    const matrixConfig = this.store.get('matrixConfig') as {
+      userId: string;
+    } | undefined;
     if (matrixConfig?.userId) {
       client.setUserId(matrixConfig.userId);
     }
@@ -318,9 +296,7 @@ export class BridgeManager extends EventEmitter {
     // Check if the bridge is running
     const isRunning = await client.checkHealth();
     if (!isRunning) {
-      throw new Error(
-        `${type} bridge is not running. Start it with: docker compose up -d ${type}`,
-      );
+      throw new Error(`${type} bridge is not running. Start it with: docker compose up -d ${type}`);
     }
 
     // Set up event handlers for QR code and login events
@@ -333,13 +309,9 @@ export class BridgeManager extends EventEmitter {
     const status = await client.getLoginStatus();
     if (status.logged_in) {
       this.updateBridgeStatus(type, { connected: true });
-      console.log(
-        `${type} bridge already logged in as ${status.phone || status.username}`,
-      );
+      console.log(`${type} bridge already logged in as ${status.phone || status.username}`);
     } else {
-      console.log(
-        `${type} bridge connected but not logged in - QR code required`,
-      );
+      console.log(`${type} bridge connected but not logged in - QR code required`);
     }
   }
 
@@ -347,19 +319,18 @@ export class BridgeManager extends EventEmitter {
    * Create the appropriate mautrix client for a bridge type
    */
   private createMautrixClient(type: BridgeType): MautrixClient | null {
-    const sharedSecret =
-      this.bridgeConfigs.get(type)?.credentials?.sharedSecret;
+    const sharedSecret = this.bridgeConfigs.get(type)?.credentials?.sharedSecret;
 
     switch (type) {
-      case "whatsapp":
+      case 'whatsapp':
         return new WhatsAppMautrixClient(sharedSecret);
-      case "signal":
+      case 'signal':
         return new SignalMautrixClient(sharedSecret);
-      case "telegram":
+      case 'telegram':
         return new TelegramMautrixClient(sharedSecret);
-      case "discord":
+      case 'discord':
         return new DiscordMautrixClient(sharedSecret);
-      case "slack":
+      case 'slack':
         return new SlackMautrixClient(sharedSecret);
       default:
         return null;
@@ -369,47 +340,44 @@ export class BridgeManager extends EventEmitter {
   /**
    * Set up event handlers for mautrix client
    */
-  private setupMautrixEventHandlers(
-    type: BridgeType,
-    client: MautrixClient,
-  ): void {
+  private setupMautrixEventHandlers(type: BridgeType, client: MautrixClient): void {
     // QR code received - forward to renderer
-    client.on("qr", (data: QRCodeData) => {
+    client.on('qr', (data: QRCodeData) => {
       console.log(`QR code received for ${type} bridge`);
-      this.emit("bridge:qr", { type, ...data });
+      this.emit('bridge:qr', { type, ...data });
     });
 
     // Login successful
-    client.on("logged_in", (data: { phone?: string; displayName?: string }) => {
+    client.on('logged_in', (data: { phone?: string; displayName?: string }) => {
       console.log(`${type} bridge logged in:`, data);
       this.updateBridgeStatus(type, { connected: true, error: undefined });
-      this.emit("bridge:connected", type);
-      this.emit("bridge:login_success", { type, ...data });
+      this.emit('bridge:connected', type);
+      this.emit('bridge:login_success', { type, ...data });
     });
 
     // Login cancelled
-    client.on("login_cancelled", () => {
+    client.on('login_cancelled', () => {
       console.log(`${type} bridge login cancelled`);
-      this.emit("bridge:login_cancelled", type);
+      this.emit('bridge:login_cancelled', type);
     });
 
     // QR timeout
-    client.on("qr_timeout", () => {
+    client.on('qr_timeout', () => {
       console.log(`${type} bridge QR code timed out`);
-      this.emit("bridge:qr_timeout", type);
+      this.emit('bridge:qr_timeout', type);
     });
 
     // Logged out
-    client.on("logged_out", () => {
+    client.on('logged_out', () => {
       console.log(`${type} bridge logged out`);
       this.updateBridgeStatus(type, { connected: false });
-      this.emit("bridge:disconnected", type);
+      this.emit('bridge:disconnected', type);
     });
 
     // Error
-    client.on("error", (error: Error) => {
+    client.on('error', (error: Error) => {
       console.error(`${type} bridge error:`, error);
-      this.emit("bridge:error", { type, error: error.message });
+      this.emit('bridge:error', { type, error: error.message });
     });
   }
 
@@ -448,10 +416,7 @@ export class BridgeManager extends EventEmitter {
   /**
    * Enable a bridge
    */
-  async enableBridge(
-    type: BridgeType,
-    credentials?: Record<string, string>,
-  ): Promise<void> {
+  async enableBridge(type: BridgeType, credentials?: Record<string, string>): Promise<void> {
     const config = this.bridgeConfigs.get(type);
     if (config) {
       config.enabled = true;
@@ -478,28 +443,25 @@ export class BridgeManager extends EventEmitter {
       this.saveConfigs();
 
       // Stop the bridge if running
-      if (type === "imessage" && this.imessageBridge) {
+      if (type === 'imessage' && this.imessageBridge) {
         await this.imessageBridge.stop();
         this.imessageBridge = null;
       }
 
-      if (type === "gmail" && this.gmailBridge) {
+      if (type === 'gmail' && this.gmailBridge) {
         await this.gmailBridge.stop();
         this.gmailBridge = null;
       }
 
       this.updateBridgeStatus(type, { connected: false });
-      this.emit("bridge:disconnected", type);
+      this.emit('bridge:disconnected', type);
     }
   }
 
   /**
    * Update bridge status
    */
-  private updateBridgeStatus(
-    type: BridgeType,
-    updates: Partial<BridgeStatus>,
-  ): void {
+  private updateBridgeStatus(type: BridgeType, updates: Partial<BridgeStatus>): void {
     const current = this.bridgeStatuses.get(type);
     if (current) {
       this.bridgeStatuses.set(type, { ...current, ...updates });
@@ -555,7 +517,7 @@ export class BridgeManager extends EventEmitter {
     accessToken: string;
     userId: string;
   }): void {
-    this.store.set("matrixConfig", config);
+    this.store.set('matrixConfig', config);
   }
 
   /**
@@ -564,25 +526,22 @@ export class BridgeManager extends EventEmitter {
   async sendMessage(
     bridgeType: BridgeType,
     recipient: string,
-    content: string,
+    content: string
   ): Promise<string> {
     switch (bridgeType) {
-      case "imessage":
+      case 'imessage':
         if (!this.imessageBridge) {
-          throw new Error("iMessage bridge not initialized");
+          throw new Error('iMessage bridge not initialized');
         }
-        const message = await this.imessageBridge.sendImessage(
-          recipient,
-          content,
-        );
+        const message = await this.imessageBridge.sendImessage(recipient, content);
         return message.id;
 
       default:
         // For Docker bridges, send via Matrix
         // The bridge will forward to the appropriate platform
         const rooms = this.matrixService.getRooms();
-        const targetRoom = rooms.find((r) =>
-          r.name.toLowerCase().includes(recipient.toLowerCase()),
+        const targetRoom = rooms.find(
+          (r) => r.name.toLowerCase().includes(recipient.toLowerCase())
         );
         if (!targetRoom) {
           throw new Error(`No bridged room found for ${recipient}`);
@@ -613,7 +572,7 @@ export class BridgeManager extends EventEmitter {
     }
 
     this.isInitialized = false;
-    this.emit("stopped");
+    this.emit('stopped');
   }
 }
 

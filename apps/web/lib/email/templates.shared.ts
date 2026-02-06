@@ -4,7 +4,7 @@
 // This file contains pure functions and types that can be used in both
 // client components and server-side code. No Prisma/database imports.
 
-import { z } from "zod";
+import { z } from 'zod';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -29,12 +29,12 @@ export interface EmailTemplate {
  * Template category for organizing templates
  */
 export type TemplateCategory =
-  | "sales"
-  | "support"
-  | "follow-up"
-  | "introduction"
-  | "scheduling"
-  | "custom";
+  | 'sales'
+  | 'support'
+  | 'follow-up'
+  | 'introduction'
+  | 'scheduling'
+  | 'custom';
 
 /**
  * Variable values for template application
@@ -49,20 +49,20 @@ export type VariableValues = Record<string, string>;
 
 /** Translation keys for template validation messages */
 export const TEMPLATE_VALIDATION_I18N_KEYS = {
-  nameRequired: "templates.validation.nameRequired",
-  nameTooLong: "templates.validation.nameTooLong",
-  subjectTooLong: "templates.validation.subjectTooLong",
-  bodyRequired: "templates.validation.bodyRequired",
-  bodyTooLong: "templates.validation.bodyTooLong",
+  nameRequired: 'templates.validation.nameRequired',
+  nameTooLong: 'templates.validation.nameTooLong',
+  subjectTooLong: 'templates.validation.subjectTooLong',
+  bodyRequired: 'templates.validation.bodyRequired',
+  bodyTooLong: 'templates.validation.bodyTooLong',
 } as const;
 
 /** Default validation messages (English fallback for server-side) */
 export const TEMPLATE_VALIDATION_DEFAULTS = {
-  nameRequired: "Name is required",
-  nameTooLong: "Name too long",
-  subjectTooLong: "Subject too long",
-  bodyRequired: "Body is required",
-  bodyTooLong: "Body too long",
+  nameRequired: 'Name is required',
+  nameTooLong: 'Name too long',
+  subjectTooLong: 'Subject too long',
+  bodyRequired: 'Body is required',
+  bodyTooLong: 'Body too long',
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -70,18 +70,9 @@ export const TEMPLATE_VALIDATION_DEFAULTS = {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const createTemplateSchema = z.object({
-  name: z
-    .string()
-    .min(1, TEMPLATE_VALIDATION_DEFAULTS.nameRequired)
-    .max(100, TEMPLATE_VALIDATION_DEFAULTS.nameTooLong),
-  subject: z
-    .string()
-    .max(500, TEMPLATE_VALIDATION_DEFAULTS.subjectTooLong)
-    .default(""),
-  body: z
-    .string()
-    .min(1, TEMPLATE_VALIDATION_DEFAULTS.bodyRequired)
-    .max(50000, TEMPLATE_VALIDATION_DEFAULTS.bodyTooLong),
+  name: z.string().min(1, TEMPLATE_VALIDATION_DEFAULTS.nameRequired).max(100, TEMPLATE_VALIDATION_DEFAULTS.nameTooLong),
+  subject: z.string().max(500, TEMPLATE_VALIDATION_DEFAULTS.subjectTooLong).default(''),
+  body: z.string().min(1, TEMPLATE_VALIDATION_DEFAULTS.bodyRequired).max(50000, TEMPLATE_VALIDATION_DEFAULTS.bodyTooLong),
   category: z.string().max(50).nullable().optional(),
 });
 
@@ -95,10 +86,7 @@ export const listTemplatesSchema = z.object({
 });
 
 /** Translator function type for i18n support */
-export type TranslatorFn = (
-  key: string,
-  params?: Record<string, string>,
-) => string;
+export type TranslatorFn = (key: string, params?: Record<string, string>) => string;
 
 /**
  * Creates a template schema with translated validation messages.
@@ -107,18 +95,9 @@ export type TranslatorFn = (
  */
 export function createLocalizedTemplateSchema(t: TranslatorFn) {
   return z.object({
-    name: z
-      .string()
-      .min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.nameRequired))
-      .max(100, t(TEMPLATE_VALIDATION_I18N_KEYS.nameTooLong)),
-    subject: z
-      .string()
-      .max(500, t(TEMPLATE_VALIDATION_I18N_KEYS.subjectTooLong))
-      .default(""),
-    body: z
-      .string()
-      .min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyRequired))
-      .max(50000, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyTooLong)),
+    name: z.string().min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.nameRequired)).max(100, t(TEMPLATE_VALIDATION_I18N_KEYS.nameTooLong)),
+    subject: z.string().max(500, t(TEMPLATE_VALIDATION_I18N_KEYS.subjectTooLong)).default(''),
+    body: z.string().min(1, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyRequired)).max(50000, t(TEMPLATE_VALIDATION_I18N_KEYS.bodyTooLong)),
     category: z.string().max(50).nullable().optional(),
   });
 }
@@ -177,11 +156,8 @@ export function extractAllVariables(subject: string, body: string): string[] {
  * applyVariables("Hi {firstName}!", { firstName: "John" })
  * // Returns: "Hi John!"
  */
-export function applyVariables(
-  content: string,
-  values: VariableValues,
-): string {
-  if (!content) return "";
+export function applyVariables(content: string, values: VariableValues): string {
+  if (!content) return '';
 
   return content.replace(VARIABLE_PATTERN, (match, varName) => {
     const value = values[varName];
@@ -195,8 +171,8 @@ export function applyVariables(
  * Returns the expanded subject and body.
  */
 export function applyTemplate(
-  template: Pick<EmailTemplate, "subject" | "body">,
-  values: VariableValues,
+  template: Pick<EmailTemplate, 'subject' | 'body'>,
+  values: VariableValues
 ): { subject: string; body: string } {
   return {
     subject: applyVariables(template.subject, values),
@@ -208,11 +184,11 @@ export function applyTemplate(
  * Get missing required variables for a template
  */
 export function getMissingVariables(
-  template: Pick<EmailTemplate, "variables">,
-  values: VariableValues,
+  template: Pick<EmailTemplate, 'variables'>,
+  values: VariableValues
 ): string[] {
   return template.variables.filter(
-    (v) => values[v] === undefined || values[v] === "",
+    (v) => values[v] === undefined || values[v] === ''
   );
 }
 
@@ -225,11 +201,11 @@ export function getMissingVariables(
  */
 export const DEFAULT_TEMPLATES: Omit<
   EmailTemplate,
-  "id" | "userId" | "createdAt" | "updatedAt"
+  'id' | 'userId' | 'createdAt' | 'updatedAt'
 >[] = [
   {
-    name: "Meeting Follow-up",
-    subject: "Great meeting {today}, {firstName}!",
+    name: 'Meeting Follow-up',
+    subject: 'Great meeting {today}, {firstName}!',
     body: `Hi {firstName},
 
 Thank you for taking the time to meet with me {today}. I really enjoyed our conversation about {topic}.
@@ -243,12 +219,12 @@ Please let me know if you have any questions or need anything else from my end.
 Looking forward to staying in touch!
 
 Best regards`,
-    variables: ["today", "firstName", "topic", "action1", "action2"],
-    category: "follow-up",
+    variables: ['today', 'firstName', 'topic', 'action1', 'action2'],
+    category: 'follow-up',
   },
   {
-    name: "Introduction",
-    subject: "Introduction: {myName} from {company}",
+    name: 'Introduction',
+    subject: 'Introduction: {myName} from {company}',
     body: `Hi {firstName},
 
 I hope this email finds you well. My name is {myName}, and I'm reaching out from {company}.
@@ -259,12 +235,12 @@ I'd love to schedule a brief call to discuss how we might be able to work togeth
 
 Best regards,
 {myName}`,
-    variables: ["firstName", "myName", "company", "introduction"],
-    category: "introduction",
+    variables: ['firstName', 'myName', 'company', 'introduction'],
+    category: 'introduction',
   },
   {
-    name: "Meeting Request",
-    subject: "Quick call about {topic}?",
+    name: 'Meeting Request',
+    subject: 'Quick call about {topic}?',
     body: `Hi {firstName},
 
 I wanted to reach out about {topic}.
@@ -279,12 +255,12 @@ Here are a few slots that work for me:
 Let me know what works best for you, or feel free to suggest an alternative time.
 
 Thanks!`,
-    variables: ["firstName", "topic", "duration", "slot1", "slot2", "slot3"],
-    category: "scheduling",
+    variables: ['firstName', 'topic', 'duration', 'slot1', 'slot2', 'slot3'],
+    category: 'scheduling',
   },
   {
-    name: "Thank You",
-    subject: "Thank you, {firstName}!",
+    name: 'Thank You',
+    subject: 'Thank you, {firstName}!',
     body: `Hi {firstName},
 
 I just wanted to take a moment to thank you for {reason}.
@@ -294,7 +270,7 @@ I just wanted to take a moment to thank you for {reason}.
 It really means a lot, and I truly appreciate it.
 
 Warm regards`,
-    variables: ["firstName", "reason", "personalNote"],
-    category: "follow-up",
+    variables: ['firstName', 'reason', 'personalNote'],
+    category: 'follow-up',
   },
 ];

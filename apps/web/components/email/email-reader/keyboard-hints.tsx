@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 /**
  * Email Reader Keyboard Hints
@@ -7,8 +7,8 @@
  */
 
 interface HintProps {
-  keys: string[];
-  action: string;
+  keys: string[]
+  action: string
 }
 
 function Hint({ keys, action }: HintProps) {
@@ -26,31 +26,31 @@ function Hint({ keys, action }: HintProps) {
       </div>
       <span>{action}</span>
     </div>
-  );
+  )
 }
 
 interface KeyboardHintsProps {
-  isReading: boolean;
+  isReading: boolean
 }
 
 export function KeyboardHints({ isReading }: KeyboardHintsProps) {
   return (
     <div className="absolute bottom-0 left-0 right-0 h-12 px-6 flex items-center justify-center gap-6 border-t border-gray-200 dark:border-white/5 bg-gray-100/90 dark:bg-[#0a0a0b]/90 backdrop-blur-sm">
-      <Hint keys={["j", "k"]} action="navigate" />
-      <Hint keys={["Enter"]} action={isReading ? "open" : "read"} />
+      <Hint keys={['j', 'k']} action="navigate" />
+      <Hint keys={['Enter']} action={isReading ? 'open' : 'read'} />
       {isReading && (
         <>
-          <Hint keys={["Esc"]} action="back" />
+          <Hint keys={['Esc']} action="back" />
           <div className="w-px h-4 bg-gray-300 dark:bg-white/10" />
-          <Hint keys={["r"]} action="reply" />
-          <Hint keys={["a"]} action="reply all" />
-          <Hint keys={["f"]} action="forward" />
+          <Hint keys={['r']} action="reply" />
+          <Hint keys={['a']} action="reply all" />
+          <Hint keys={['f']} action="forward" />
         </>
       )}
       <div className="w-px h-4 bg-gray-300 dark:bg-white/10" />
-      <Hint keys={["e"]} action="archive" />
-      <Hint keys={["s"]} action="star" />
-      <Hint keys={["/"]} action="commands" />
+      <Hint keys={['e']} action="archive" />
+      <Hint keys={['s']} action="star" />
+      <Hint keys={['/']} action="commands" />
     </div>
-  );
+  )
 }

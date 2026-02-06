@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-
 - Docker deployment with `docker-compose.yml`
 - Multi-stage Dockerfile for optimized production builds
 - Matrix Synapse container with bridge support
@@ -19,7 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI workflow for Docker image builds
 
 ### Changed
-
 - License changed from MIT to AGPL-3.0 with enterprise provisions
 - Simplified README with Docker-first approach
 - Streamlined project structure
@@ -28,7 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-01-31
 
 ### Added
-
 - Unified inbox for 14+ messaging platforms
 - Gmail, Discord, Slack, Outlook, Teams integrations via OAuth
 - Matrix bridges for WhatsApp, Signal, Discord, Slack, Google Messages, Google Voice, LinkedIn
@@ -44,7 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Device verification UI for encryption setup
 
 ### Security
-
 - AES-256-GCM encryption for OAuth tokens
 - Zero-trust architecture
 - Client-side recovery key encryption

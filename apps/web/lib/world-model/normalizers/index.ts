@@ -62,7 +62,7 @@ export interface NormalizedMessage {
   /** Thread/conversation identifier */
   threadId: string;
   /** The communication channel */
-  channel: "email" | "slack" | "discord" | "imessage" | "matrix";
+  channel: 'email' | 'slack' | 'discord' | 'imessage' | 'matrix';
   /** The message sender */
   from: MessageParticipant;
   /** The message recipients */
@@ -109,22 +109,22 @@ export interface MessageNormalizer {
 // NORMALIZER EXPORTS
 // =============================================================================
 
-export { SlackNormalizer } from "./slack-normalizer";
-export { EmailNormalizer } from "./email-normalizer";
-export { DiscordNormalizer } from "./discord-normalizer";
-export { IMessageNormalizer } from "./imessage-normalizer";
-export { MatrixNormalizer } from "./matrix-normalizer";
+export { SlackNormalizer } from './slack-normalizer';
+export { EmailNormalizer } from './email-normalizer';
+export { DiscordNormalizer } from './discord-normalizer';
+export { IMessageNormalizer } from './imessage-normalizer';
+export { MatrixNormalizer } from './matrix-normalizer';
 
 // =============================================================================
 // NORMALIZER REGISTRY
 // =============================================================================
 
 // Import normalizers
-import { SlackNormalizer } from "./slack-normalizer";
-import { EmailNormalizer } from "./email-normalizer";
-import { DiscordNormalizer } from "./discord-normalizer";
-import { IMessageNormalizer } from "./imessage-normalizer";
-import { MatrixNormalizer } from "./matrix-normalizer";
+import { SlackNormalizer } from './slack-normalizer';
+import { EmailNormalizer } from './email-normalizer';
+import { DiscordNormalizer } from './discord-normalizer';
+import { IMessageNormalizer } from './imessage-normalizer';
+import { MatrixNormalizer } from './matrix-normalizer';
 
 /**
  * Registry mapping channel names to their normalizers.
@@ -183,16 +183,11 @@ export function getSupportedChannels(): string[] {
  * console.log(normalized.content.text); // 'Hello'
  * ```
  */
-export function normalizeMessage(
-  channel: string,
-  rawMessage: unknown,
-): NormalizedMessage {
+export function normalizeMessage(channel: string, rawMessage: unknown): NormalizedMessage {
   const normalizer = normalizers[channel.toLowerCase()];
   if (!normalizer) {
-    const supported = Object.keys(normalizers).join(", ");
-    throw new Error(
-      `No normalizer for channel: ${channel}. Supported channels: ${supported}`,
-    );
+    const supported = Object.keys(normalizers).join(', ');
+    throw new Error(`No normalizer for channel: ${channel}. Supported channels: ${supported}`);
   }
   return normalizer.normalize(rawMessage);
 }
@@ -212,16 +207,11 @@ export function normalizeMessage(
  * await slackClient.postMessage(slackMessage);
  * ```
  */
-export function denormalizeMessage(
-  channel: string,
-  normalized: NormalizedMessage,
-): unknown {
+export function denormalizeMessage(channel: string, normalized: NormalizedMessage): unknown {
   const normalizer = normalizers[channel.toLowerCase()];
   if (!normalizer) {
-    const supported = Object.keys(normalizers).join(", ");
-    throw new Error(
-      `No normalizer for channel: ${channel}. Supported channels: ${supported}`,
-    );
+    const supported = Object.keys(normalizers).join(', ');
+    throw new Error(`No normalizer for channel: ${channel}. Supported channels: ${supported}`);
   }
   if (!normalizer.denormalize) {
     throw new Error(`Denormalization not supported for channel: ${channel}`);
@@ -244,17 +234,12 @@ export function denormalizeMessage(
  */
 export function normalizeMessages(
   channel: string,
-  rawMessages: unknown[],
-): {
-  normalized: NormalizedMessage[];
-  errors: Array<{ index: number; error: Error }>;
-} {
+  rawMessages: unknown[]
+): { normalized: NormalizedMessage[]; errors: Array<{ index: number; error: Error }> } {
   const normalizer = normalizers[channel.toLowerCase()];
   if (!normalizer) {
-    const supported = Object.keys(normalizers).join(", ");
-    throw new Error(
-      `No normalizer for channel: ${channel}. Supported channels: ${supported}`,
-    );
+    const supported = Object.keys(normalizers).join(', ');
+    throw new Error(`No normalizer for channel: ${channel}. Supported channels: ${supported}`);
   }
 
   const normalized: NormalizedMessage[] = [];

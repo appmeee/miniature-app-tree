@@ -1,19 +1,19 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   CuteCheckIcon,
   CuteXIcon,
   CuteAlertTriangleIcon,
   CuteClockIcon,
   CuteInfoIcon,
-} from "@/components/icons";
-import type { WorldState } from "@/lib/world-model/types";
-import type { ValidationResult, ValidatedCandidate } from "@/lib/autocomplete";
+} from '@/components/icons';
+import type { WorldState } from '@/lib/world-model/types';
+import type { ValidationResult, ValidatedCandidate } from '@/lib/autocomplete';
 
 // =============================================================================
 // V1 REALISM CONSTRAINTS
@@ -51,11 +51,11 @@ export interface Warning {
   /** Warning message */
   message: string;
   /** Severity level */
-  severity: "low" | "medium" | "high";
+  severity: 'low' | 'medium' | 'high';
   /** Whether the warning can be ignored */
   canIgnore: boolean;
   /** Resolution action type */
-  resolutionType?: "fix" | "edit" | "confirm";
+  resolutionType?: 'fix' | 'edit' | 'confirm';
   /** Callback to fix the warning */
   onFix?: () => void;
 }
@@ -63,9 +63,9 @@ export interface Warning {
 /** Response window prediction with confidence labeling */
 export interface ResponseWindow {
   /** Predicted response time bucket */
-  bucket: "fast" | "normal" | "slow" | "unknown";
+  bucket: 'fast' | 'normal' | 'slow' | 'unknown';
   /** Confidence level in the prediction */
-  confidence: "high" | "medium" | "low";
+  confidence: 'high' | 'medium' | 'low';
   /** Display string for the user */
   display: string;
   /** Whether to show the prediction (based on data availability) */
@@ -74,19 +74,19 @@ export interface ResponseWindow {
 
 /** Telemetry event types for the outcome preview */
 export type OutcomePreviewTelemetryEvent =
-  | "preview_shown"
-  | "preview_dismissed"
-  | "warning_ignored"
-  | "warning_fixed"
-  | "element_added"
-  | "send_clicked"
-  | "send_anyway_clicked"
-  | "cancel_clicked";
+  | 'preview_shown'
+  | 'preview_dismissed'
+  | 'warning_ignored'
+  | 'warning_fixed'
+  | 'element_added'
+  | 'send_clicked'
+  | 'send_anyway_clicked'
+  | 'cancel_clicked';
 
 /** Telemetry callback for tracking user interactions */
 export type OutcomePreviewTelemetryCallback = (
   event: OutcomePreviewTelemetryEvent,
-  context: Record<string, unknown>,
+  context: Record<string, unknown>
 ) => void;
 
 /** Props for the OutcomePreview component */
@@ -126,7 +126,7 @@ export interface OutcomePreviewProps {
  */
 function buildChecklist(
   validationResult: ValidationResult | null,
-  worldState: WorldState | null,
+  worldState: WorldState | null
 ): ElementChecklistItem[] {
   if (!validationResult || !worldState) {
     return [];
@@ -160,46 +160,37 @@ function buildChecklist(
       label: slot,
       included: false,
       priority: 4,
-      description: "Required for this message type",
+      description: 'Required for this message type',
     });
   });
 
   // Check for common elements based on intent
-  if (intent.detectedGoal === "schedule_meeting") {
-    const hasTimeSlot = _validated.elementsPresent.some(
-      (e) =>
-        e.toLowerCase().includes("time") || e.toLowerCase().includes("date"),
+  if (intent.detectedGoal === 'schedule_meeting') {
+    const hasTimeSlot = _validated.elementsPresent.some((e) =>
+      e.toLowerCase().includes('time') || e.toLowerCase().includes('date')
     );
-    if (
-      !hasTimeSlot &&
-      !items.find((i) => i.label.toLowerCase().includes("time"))
-    ) {
+    if (!hasTimeSlot && !items.find((i) => i.label.toLowerCase().includes('time'))) {
       items.push({
-        id: "missing-time",
-        label: "Meeting time/date",
+        id: 'missing-time',
+        label: 'Meeting time/date',
         included: false,
         priority: 5,
-        description: "Suggested for scheduling messages",
+        description: 'Suggested for scheduling messages',
       });
     }
   }
 
-  if (intent.detectedGoal === "request_action") {
-    const hasClearAsk = _validated.elementsPresent.some(
-      (e) =>
-        e.toLowerCase().includes("request") ||
-        e.toLowerCase().includes("action"),
+  if (intent.detectedGoal === 'request_action') {
+    const hasClearAsk = _validated.elementsPresent.some((e) =>
+      e.toLowerCase().includes('request') || e.toLowerCase().includes('action')
     );
-    if (
-      !hasClearAsk &&
-      !items.find((i) => i.label.toLowerCase().includes("action"))
-    ) {
+    if (!hasClearAsk && !items.find((i) => i.label.toLowerCase().includes('action'))) {
       items.push({
-        id: "missing-clear-ask",
-        label: "Clear action request",
+        id: 'missing-clear-ask',
+        label: 'Clear action request',
         included: false,
         priority: 4,
-        description: "Helps ensure recipient understands what you need",
+        description: 'Helps ensure recipient understands what you need',
       });
     }
   }
@@ -219,7 +210,7 @@ function buildChecklist(
 function buildWarnings(
   validationResult: ValidationResult | null,
   worldState: WorldState | null,
-  onFix?: (warningId: string) => void,
+  onFix?: (warningId: string) => void
 ): Warning[] {
   if (!validationResult || !worldState) {
     return [];
@@ -230,17 +221,13 @@ function buildWarnings(
   // Add validation errors as warnings
   validationResult.errors.forEach((error, index) => {
     const severity =
-      error.severity === "block"
-        ? "high"
-        : error.severity === "downgrade"
-          ? "medium"
-          : "low";
+      error.severity === 'block' ? 'high' : error.severity === 'downgrade' ? 'medium' : 'low';
     warnings.push({
       id: `error-${index}`,
       message: error.message,
       severity,
-      canIgnore: error.severity !== "block",
-      resolutionType: "edit",
+      canIgnore: error.severity !== 'block',
+      resolutionType: 'edit',
       onFix: onFix ? () => onFix(`error-${index}`) : undefined,
     });
   });
@@ -250,9 +237,9 @@ function buildWarnings(
     warnings.push({
       id: `warning-${index}`,
       message: warning.message,
-      severity: "low",
+      severity: 'low',
       canIgnore: true,
-      resolutionType: "confirm",
+      resolutionType: 'confirm',
     });
   });
 
@@ -260,61 +247,59 @@ function buildWarnings(
   const { risk } = worldState;
   if (risk.recipientRisk.isExternalDomain) {
     warnings.push({
-      id: "external-domain",
-      message: "Sending to external domain",
-      severity: "medium",
+      id: 'external-domain',
+      message: 'Sending to external domain',
+      severity: 'medium',
       canIgnore: true,
-      resolutionType: "confirm",
+      resolutionType: 'confirm',
     });
   }
 
   if (risk.recipientRisk.isUnknownContact) {
     warnings.push({
-      id: "unknown-contact",
-      message: "Recipient not in your contacts",
-      severity: "low",
+      id: 'unknown-contact',
+      message: 'Recipient not in your contacts',
+      severity: 'low',
       canIgnore: true,
-      resolutionType: "confirm",
+      resolutionType: 'confirm',
     });
   }
 
   if (risk.recipientRisk.isLargeGroup) {
     warnings.push({
-      id: "large-group",
-      message: "Message will be sent to a large group",
-      severity: "medium",
+      id: 'large-group',
+      message: 'Message will be sent to a large group',
+      severity: 'medium',
       canIgnore: true,
-      resolutionType: "confirm",
+      resolutionType: 'confirm',
     });
   }
 
   // Check sensitivity flags
   if (risk.sensitivityFlags.containsPII) {
     warnings.push({
-      id: "contains-pii",
-      message: "Message may contain personal information",
-      severity: "medium",
+      id: 'contains-pii',
+      message: 'Message may contain personal information',
+      severity: 'medium',
       canIgnore: false,
-      resolutionType: "edit",
-      onFix: onFix ? () => onFix("contains-pii") : undefined,
+      resolutionType: 'edit',
+      onFix: onFix ? () => onFix('contains-pii') : undefined,
     });
   }
 
   if (risk.sensitivityFlags.containsFinancial) {
     warnings.push({
-      id: "contains-financial",
-      message: "Message contains financial information",
-      severity: "medium",
+      id: 'contains-financial',
+      message: 'Message contains financial information',
+      severity: 'medium',
       canIgnore: true,
-      resolutionType: "confirm",
+      resolutionType: 'confirm',
     });
   }
 
   // Sort by severity
   const severityOrder = { high: 0, medium: 1, low: 2 };
-  return warnings.sort(
-    (a, b) => severityOrder[a.severity] - severityOrder[b.severity],
-  );
+  return warnings.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
 }
 
 /**
@@ -322,13 +307,13 @@ function buildWarnings(
  */
 function computeResponseWindow(
   worldState: WorldState | null,
-  recipientInteractionCount: number,
+  recipientInteractionCount: number
 ): ResponseWindow {
   if (!worldState) {
     return {
-      bucket: "unknown",
-      confidence: "low",
-      display: "Response time unknown",
+      bucket: 'unknown',
+      confidence: 'low',
+      display: 'Response time unknown',
       shouldShow: false,
     };
   }
@@ -338,48 +323,48 @@ function computeResponseWindow(
   // Check if we have enough data to make a prediction
   if (recipientInteractionCount < MIN_INTERACTIONS_FOR_PREDICTION) {
     return {
-      bucket: "unknown",
-      confidence: "low",
+      bucket: 'unknown',
+      confidence: 'low',
       display: `Response time uncertain (${recipientInteractionCount} previous interactions)`,
       shouldShow: true,
     };
   }
 
   // Map outcome model bucket to our buckets
-  const bucketMap: Record<string, "fast" | "normal" | "slow" | "unknown"> = {
-    "<1h": "fast",
-    "1-4h": "fast",
-    "4-24h": "normal",
-    "1-3d": "slow",
-    ">3d": "slow",
-    unknown: "unknown",
+  const bucketMap: Record<string, 'fast' | 'normal' | 'slow' | 'unknown'> = {
+    '<1h': 'fast',
+    '1-4h': 'fast',
+    '4-24h': 'normal',
+    '1-3d': 'slow',
+    '>3d': 'slow',
+    unknown: 'unknown',
   };
 
-  const bucket = bucketMap[outcomeModel.timeToResponse.bucket] ?? "unknown";
+  const bucket = bucketMap[outcomeModel.timeToResponse.bucket] ?? 'unknown';
   const modelConfidence = outcomeModel.timeToResponse.confidence;
 
   // Determine confidence level
-  let confidence: "high" | "medium" | "low";
+  let confidence: 'high' | 'medium' | 'low';
   if (modelConfidence >= MIN_CONFIDENCE_FOR_PRECISE_TIME) {
-    confidence = "high";
+    confidence = 'high';
   } else if (modelConfidence >= 0.4) {
-    confidence = "medium";
+    confidence = 'medium';
   } else {
-    confidence = "low";
+    confidence = 'low';
   }
 
   // Build display string based on bucket and confidence
   const bucketLabels: Record<string, string> = {
-    fast: "Usually responds quickly",
-    normal: "Typically responds within a day",
-    slow: "May take a few days to respond",
-    unknown: "Response time uncertain",
+    fast: 'Usually responds quickly',
+    normal: 'Typically responds within a day',
+    slow: 'May take a few days to respond',
+    unknown: 'Response time uncertain',
   };
 
   const confidenceLabels: Record<string, string> = {
-    high: "high confidence",
-    medium: "based on limited data",
-    low: "low data",
+    high: 'high confidence',
+    medium: 'based on limited data',
+    low: 'low data',
   };
 
   const display = `${bucketLabels[bucket]} (${confidenceLabels[confidence]})`;
@@ -405,16 +390,16 @@ function ChecklistItem({ item, onAdd }: ChecklistItemProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2 py-1.5 px-2 rounded-md",
-        item.included ? "bg-green-500/5" : "bg-amber-500/5",
+        'flex items-center gap-2 py-1.5 px-2 rounded-md',
+        item.included ? 'bg-green-500/5' : 'bg-amber-500/5'
       )}
     >
       <div
         className={cn(
-          "flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center",
+          'flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center',
           item.included
-            ? "bg-green-500/20 text-green-600 dark:text-green-400"
-            : "bg-amber-500/20 text-amber-600 dark:text-amber-400",
+            ? 'bg-green-500/20 text-green-600 dark:text-green-400'
+            : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
         )}
       >
         {item.included ? (
@@ -426,16 +411,14 @@ function ChecklistItem({ item, onAdd }: ChecklistItemProps) {
       <div className="flex-1 min-w-0">
         <span
           className={cn(
-            "text-sm",
-            item.included ? "text-foreground" : "text-muted-foreground",
+            'text-sm',
+            item.included ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
           {item.label}
         </span>
         {item.description && !item.included && (
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {item.description}
-          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
         )}
       </div>
       {!item.included && onAdd && (
@@ -460,36 +443,30 @@ interface WarningItemProps {
 
 function WarningItem({ warning, onFix, onIgnore }: WarningItemProps) {
   const severityColors = {
-    high: "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400",
-    medium:
-      "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400",
-    low: "bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-400",
+    high: 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400',
+    medium: 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400',
+    low: 'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-400',
   };
 
   const iconColors = {
-    high: "text-red-500",
-    medium: "text-amber-500",
-    low: "text-blue-500",
+    high: 'text-red-500',
+    medium: 'text-amber-500',
+    low: 'text-blue-500',
   };
 
   return (
     <div
       className={cn(
-        "flex items-start gap-2 p-2 rounded-lg border",
-        severityColors[warning.severity],
+        'flex items-start gap-2 p-2 rounded-lg border',
+        severityColors[warning.severity]
       )}
     >
-      <CuteAlertTriangleIcon
-        className={cn(
-          "w-4 h-4 flex-shrink-0 mt-0.5",
-          iconColors[warning.severity],
-        )}
-      />
+      <CuteAlertTriangleIcon className={cn('w-4 h-4 flex-shrink-0 mt-0.5', iconColors[warning.severity])} />
       <div className="flex-1 min-w-0">
         <p className="text-sm">{warning.message}</p>
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
-        {warning.onFix && warning.resolutionType === "fix" && (
+        {warning.onFix && warning.resolutionType === 'fix' && (
           <Button
             variant="ghost"
             size="sm"
@@ -499,7 +476,7 @@ function WarningItem({ warning, onFix, onIgnore }: WarningItemProps) {
             Fix
           </Button>
         )}
-        {warning.onFix && warning.resolutionType === "edit" && (
+        {warning.onFix && warning.resolutionType === 'edit' && (
           <Button
             variant="ghost"
             size="sm"
@@ -534,35 +511,30 @@ function ResponseWindowDisplay({ responseWindow }: ResponseWindowDisplayProps) {
   }
 
   const bucketColors = {
-    fast: "text-green-600 dark:text-green-400",
-    normal: "text-blue-600 dark:text-blue-400",
-    slow: "text-amber-600 dark:text-amber-400",
-    unknown: "text-muted-foreground",
+    fast: 'text-green-600 dark:text-green-400',
+    normal: 'text-blue-600 dark:text-blue-400',
+    slow: 'text-amber-600 dark:text-amber-400',
+    unknown: 'text-muted-foreground',
   };
 
   const confidenceOpacity = {
-    high: "opacity-100",
-    medium: "opacity-80",
-    low: "opacity-60",
+    high: 'opacity-100',
+    medium: 'opacity-80',
+    low: 'opacity-60',
   };
 
   return (
     <div
       className={cn(
-        "flex items-center gap-2 p-2 rounded-lg bg-muted/50",
-        confidenceOpacity[responseWindow.confidence],
+        'flex items-center gap-2 p-2 rounded-lg bg-muted/50',
+        confidenceOpacity[responseWindow.confidence]
       )}
     >
-      <CuteClockIcon
-        className={cn(
-          "w-4 h-4 flex-shrink-0",
-          bucketColors[responseWindow.bucket],
-        )}
-      />
-      <span className={cn("text-sm", bucketColors[responseWindow.bucket])}>
+      <CuteClockIcon className={cn('w-4 h-4 flex-shrink-0', bucketColors[responseWindow.bucket])} />
+      <span className={cn('text-sm', bucketColors[responseWindow.bucket])}>
         {responseWindow.display}
       </span>
-      {responseWindow.confidence === "low" && (
+      {responseWindow.confidence === 'low' && (
         <CuteInfoIcon className="w-3.5 h-3.5 text-muted-foreground" />
       )}
     </div>
@@ -613,19 +585,19 @@ function DesktopTooltip({
           initial={{ opacity: 0, y: 10, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 10, scale: 0.95 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
           style={{
-            position: "fixed",
+            position: 'fixed',
             left: position.x,
             top: position.y,
-            transform: "translateX(-100%)",
+            transform: 'translateX(-100%)',
           }}
           className={cn(
-            "w-80 max-h-96 overflow-hidden",
-            "bg-white dark:bg-gray-900",
-            "rounded-xl shadow-xl border border-border/50",
-            "z-50",
-            className,
+            'w-80 max-h-96 overflow-hidden',
+            'bg-white dark:bg-gray-900',
+            'rounded-xl shadow-xl border border-border/50',
+            'z-50',
+            className
           )}
         >
           <div className="p-4 space-y-4 overflow-y-auto max-h-80">
@@ -633,16 +605,14 @@ function DesktopTooltip({
             {checklist.length > 0 && (
               <div>
                 <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                  {t("compose.outcomePreview.checklist") || "Message Elements"}
+                  {t('compose.outcomePreview.checklist') || 'Message Elements'}
                 </h4>
                 <div className="space-y-1">
                   {checklist.slice(0, 5).map((item) => (
                     <ChecklistItem
                       key={item.id}
                       item={item}
-                      onAdd={
-                        !item.included ? () => onElementAdd(item.id) : undefined
-                      }
+                      onAdd={!item.included ? () => onElementAdd(item.id) : undefined}
                     />
                   ))}
                 </div>
@@ -653,7 +623,7 @@ function DesktopTooltip({
             {warnings.length > 0 && (
               <div>
                 <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                  {t("compose.outcomePreview.warnings") || "Warnings"}
+                  {t('compose.outcomePreview.warnings') || 'Warnings'}
                 </h4>
                 <div className="space-y-2">
                   {warnings.map((warning) => (
@@ -661,11 +631,7 @@ function DesktopTooltip({
                       key={warning.id}
                       warning={warning}
                       onFix={() => onWarningFix(warning.id)}
-                      onIgnore={
-                        warning.canIgnore
-                          ? () => onWarningIgnore(warning.id)
-                          : undefined
-                      }
+                      onIgnore={warning.canIgnore ? () => onWarningIgnore(warning.id) : undefined}
                     />
                   ))}
                 </div>
@@ -685,7 +651,7 @@ function DesktopTooltip({
                 onClick={onCancel}
                 className="flex-1"
               >
-                {t("common.cancel") || "Cancel"}
+                {t('common.cancel') || 'Cancel'}
               </Button>
               {warnings.length > 0 && !hasBlockingWarnings ? (
                 <Button
@@ -694,7 +660,7 @@ function DesktopTooltip({
                   onClick={onSendAnyway}
                   className="flex-1"
                 >
-                  {t("compose.outcomePreview.sendAnyway") || "Send anyway"}
+                  {t('compose.outcomePreview.sendAnyway') || 'Send anyway'}
                 </Button>
               ) : null}
               <Button
@@ -703,7 +669,7 @@ function DesktopTooltip({
                 disabled={hasBlockingWarnings}
                 className="flex-1"
               >
-                {t("common.send") || "Send"}
+                {t('common.send') || 'Send'}
               </Button>
             </div>
           </div>
@@ -751,23 +717,23 @@ function MobileBottomSheet({
   // Handle escape key
   React.useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isVisible) {
+      if (e.key === 'Escape' && isVisible) {
         onCancel();
       }
     };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
   }, [isVisible, onCancel]);
 
   // Prevent body scroll when open
   React.useEffect(() => {
     if (isVisible) {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
     }
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
     };
   }, [isVisible]);
 
@@ -786,16 +752,16 @@ function MobileBottomSheet({
 
           {/* Sheet */}
           <motion.div
-            initial={{ y: "100%" }}
+            initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             className={cn(
-              "absolute bottom-0 inset-x-0",
-              "bg-white dark:bg-gray-950",
-              "rounded-t-2xl shadow-2xl",
-              "max-h-[85vh] overflow-hidden",
-              className,
+              'absolute bottom-0 inset-x-0',
+              'bg-white dark:bg-gray-950',
+              'rounded-t-2xl shadow-2xl',
+              'max-h-[85vh] overflow-hidden',
+              className
             )}
           >
             {/* Handle */}
@@ -806,7 +772,7 @@ function MobileBottomSheet({
             {/* Header */}
             <div className="flex items-center justify-between px-4 pb-3 border-b border-border/50">
               <h2 className="text-lg font-semibold">
-                {t("compose.outcomePreview.title") || "Before you send"}
+                {t('compose.outcomePreview.title') || 'Before you send'}
               </h2>
               <Button variant="ghost" size="icon" onClick={onCancel}>
                 <CuteXIcon className="h-5 w-5" />
@@ -819,19 +785,14 @@ function MobileBottomSheet({
               {checklist.length > 0 && (
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground mb-3">
-                    {t("compose.outcomePreview.checklist") ||
-                      "Message Elements"}
+                    {t('compose.outcomePreview.checklist') || 'Message Elements'}
                   </h4>
                   <div className="space-y-2">
                     {checklist.map((item) => (
                       <ChecklistItem
                         key={item.id}
                         item={item}
-                        onAdd={
-                          !item.included
-                            ? () => onElementAdd(item.id)
-                            : undefined
-                        }
+                        onAdd={!item.included ? () => onElementAdd(item.id) : undefined}
                       />
                     ))}
                   </div>
@@ -842,7 +803,7 @@ function MobileBottomSheet({
               {warnings.length > 0 && (
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground mb-3">
-                    {t("compose.outcomePreview.warnings") || "Things to check"}
+                    {t('compose.outcomePreview.warnings') || 'Things to check'}
                   </h4>
                   <div className="space-y-2">
                     {warnings.map((warning) => (
@@ -850,11 +811,7 @@ function MobileBottomSheet({
                         key={warning.id}
                         warning={warning}
                         onFix={() => onWarningFix(warning.id)}
-                        onIgnore={
-                          warning.canIgnore
-                            ? () => onWarningIgnore(warning.id)
-                            : undefined
-                        }
+                        onIgnore={warning.canIgnore ? () => onWarningIgnore(warning.id) : undefined}
                       />
                     ))}
                   </div>
@@ -865,8 +822,7 @@ function MobileBottomSheet({
               {responseWindow.shouldShow && (
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground mb-3">
-                    {t("compose.outcomePreview.expectedResponse") ||
-                      "Expected Response"}
+                    {t('compose.outcomePreview.expectedResponse') || 'Expected Response'}
                   </h4>
                   <ResponseWindowDisplay responseWindow={responseWindow} />
                 </div>
@@ -882,7 +838,7 @@ function MobileBottomSheet({
                   disabled={hasBlockingWarnings}
                   className="w-full"
                 >
-                  {t("common.send") || "Send"}
+                  {t('common.send') || 'Send'}
                 </Button>
                 {warnings.length > 0 && !hasBlockingWarnings && (
                   <Button
@@ -891,7 +847,7 @@ function MobileBottomSheet({
                     onClick={onSendAnyway}
                     className="w-full"
                   >
-                    {t("compose.outcomePreview.sendAnyway") || "Send anyway"}
+                    {t('compose.outcomePreview.sendAnyway') || 'Send anyway'}
                   </Button>
                 )}
                 <Button
@@ -900,7 +856,7 @@ function MobileBottomSheet({
                   onClick={onCancel}
                   className="w-full"
                 >
-                  {t("common.cancel") || "Cancel"}
+                  {t('common.cancel') || 'Cancel'}
                 </Button>
               </div>
             </div>
@@ -945,14 +901,12 @@ export function OutcomePreview({
   position = { x: 0, y: 0 },
   className,
 }: OutcomePreviewProps) {
-  const [ignoredWarnings, setIgnoredWarnings] = React.useState<Set<string>>(
-    new Set(),
-  );
+  const [ignoredWarnings, setIgnoredWarnings] = React.useState<Set<string>>(new Set());
 
   // Track preview shown
   React.useEffect(() => {
     if (isVisible) {
-      onTelemetry?.("preview_shown", {
+      onTelemetry?.('preview_shown', {
         isMobile,
         warningCount: buildWarnings(validationResult, worldState).length,
         checklistCount: buildChecklist(validationResult, worldState).length,
@@ -963,59 +917,59 @@ export function OutcomePreview({
   // Build data
   const checklist = React.useMemo(
     () => buildChecklist(validationResult, worldState),
-    [validationResult, worldState],
+    [validationResult, worldState]
   );
 
   const allWarnings = React.useMemo(
     () => buildWarnings(validationResult, worldState),
-    [validationResult, worldState],
+    [validationResult, worldState]
   );
 
   // Filter out ignored warnings
   const warnings = React.useMemo(
     () => allWarnings.filter((w) => !ignoredWarnings.has(w.id)),
-    [allWarnings, ignoredWarnings],
+    [allWarnings, ignoredWarnings]
   );
 
   const responseWindow = React.useMemo(
     () => computeResponseWindow(worldState, recipientInteractionCount),
-    [worldState, recipientInteractionCount],
+    [worldState, recipientInteractionCount]
   );
 
   const hasBlockingWarnings = React.useMemo(
-    () => warnings.some((w) => w.severity === "high" && !w.canIgnore),
-    [warnings],
+    () => warnings.some((w) => w.severity === 'high' && !w.canIgnore),
+    [warnings]
   );
 
   // Handlers
   const handleWarningFix = React.useCallback(
     (warningId: string) => {
-      onTelemetry?.("warning_fixed", { warningId });
+      onTelemetry?.('warning_fixed', { warningId });
       // The actual fix action is handled by the warning's onFix callback
       const warning = warnings.find((w) => w.id === warningId);
       warning?.onFix?.();
     },
-    [warnings, onTelemetry],
+    [warnings, onTelemetry]
   );
 
   const handleWarningIgnore = React.useCallback(
     (warningId: string) => {
-      onTelemetry?.("warning_ignored", { warningId });
+      onTelemetry?.('warning_ignored', { warningId });
       setIgnoredWarnings((prev) => new Set(prev).add(warningId));
     },
-    [onTelemetry],
+    [onTelemetry]
   );
 
   const handleElementAdd = React.useCallback(
     (elementId: string) => {
-      onTelemetry?.("element_added", { elementId });
+      onTelemetry?.('element_added', { elementId });
       // Element addition would trigger re-composition
     },
-    [onTelemetry],
+    [onTelemetry]
   );
 
   const handleSend = React.useCallback(() => {
-    onTelemetry?.("send_clicked", {
+    onTelemetry?.('send_clicked', {
       warningsIgnored: ignoredWarnings.size,
       warningsRemaining: warnings.length,
     });
@@ -1023,7 +977,7 @@ export function OutcomePreview({
   }, [onSend, ignoredWarnings.size, warnings.length, onTelemetry]);
 
   const handleSendAnyway = React.useCallback(() => {
-    onTelemetry?.("send_anyway_clicked", {
+    onTelemetry?.('send_anyway_clicked', {
       warningsIgnored: ignoredWarnings.size,
       warningsRemaining: warnings.length,
     });
@@ -1031,7 +985,7 @@ export function OutcomePreview({
   }, [onSendAnyway, ignoredWarnings.size, warnings.length, onTelemetry]);
 
   const handleCancel = React.useCallback(() => {
-    onTelemetry?.("cancel_clicked", {});
+    onTelemetry?.('cancel_clicked', {});
     onCancel();
   }, [onCancel, onTelemetry]);
 
@@ -1089,20 +1043,17 @@ export function useOutcomePreview(options?: {
   const [position, setPosition] = React.useState({ x: 0, y: 0 });
   const sendButtonRef = React.useRef<HTMLButtonElement | null>(null);
 
-  const show = React.useCallback(
-    (buttonRef?: React.RefObject<HTMLButtonElement | null>) => {
-      if (buttonRef?.current) {
-        sendButtonRef.current = buttonRef.current;
-        const rect = buttonRef.current.getBoundingClientRect();
-        setPosition({
-          x: rect.left - 8,
-          y: rect.top,
-        });
-      }
-      setIsVisible(true);
-    },
-    [],
-  );
+  const show = React.useCallback((buttonRef?: React.RefObject<HTMLButtonElement | null>) => {
+    if (buttonRef?.current) {
+      sendButtonRef.current = buttonRef.current;
+      const rect = buttonRef.current.getBoundingClientRect();
+      setPosition({
+        x: rect.left - 8,
+        y: rect.top,
+      });
+    }
+    setIsVisible(true);
+  }, []);
 
   const hide = React.useCallback(() => {
     setIsVisible(false);
@@ -1116,7 +1067,7 @@ export function useOutcomePreview(options?: {
         show(buttonRef);
       }
     },
-    [isVisible, show, hide],
+    [isVisible, show, hide]
   );
 
   return {

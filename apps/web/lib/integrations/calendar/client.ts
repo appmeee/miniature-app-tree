@@ -1,7 +1,7 @@
-import { google, calendar_v3 } from "googleapis";
-import { prisma } from "@/lib/db/prisma";
-import { decryptCredentials } from "@/lib/security/encryption";
-import { ChannelType } from "@prisma/client";
+import { google, calendar_v3 } from 'googleapis';
+import { prisma } from '@/lib/db/prisma';
+import { decryptCredentials } from '@/lib/security/encryption';
+import { ChannelType } from '@prisma/client';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -16,7 +16,7 @@ export interface CalendarEvent {
   start: Date;
   end: Date;
   allDay: boolean;
-  status: "confirmed" | "tentative" | "cancelled";
+  status: 'confirmed' | 'tentative' | 'cancelled';
   organizer?: {
     email: string;
     displayName?: string;
@@ -25,18 +25,18 @@ export interface CalendarEvent {
   attendees?: Array<{
     email: string;
     displayName?: string;
-    responseStatus: "needsAction" | "declined" | "tentative" | "accepted";
+    responseStatus: 'needsAction' | 'declined' | 'tentative' | 'accepted';
     self?: boolean;
   }>;
   hangoutLink?: string;
   conferenceData?: {
-    type: "hangoutsMeet" | "addOn";
+    type: 'hangoutsMeet' | 'addOn';
     uri?: string;
   };
   recurrence?: string[];
   recurringEventId?: string;
   color?: string;
-  visibility?: "default" | "public" | "private" | "confidential";
+  visibility?: 'default' | 'public' | 'private' | 'confidential';
   htmlLink?: string;
 }
 
@@ -47,7 +47,7 @@ export interface CalendarInfo {
   primary?: boolean;
   backgroundColor?: string;
   foregroundColor?: string;
-  accessRole: "freeBusyReader" | "reader" | "writer" | "owner";
+  accessRole: 'freeBusyReader' | 'reader' | 'writer' | 'owner';
   selected?: boolean;
 }
 
@@ -60,11 +60,11 @@ export interface CreateEventInput {
   end: Date;
   allDay?: boolean;
   attendees?: string[];
-  conferenceType?: "hangoutsMeet" | "none";
+  conferenceType?: 'hangoutsMeet' | 'none';
   recurrence?: string[];
   reminders?: {
     useDefault?: boolean;
-    overrides?: Array<{ method: "email" | "popup"; minutes: number }>;
+    overrides?: Array<{ method: 'email' | 'popup'; minutes: number }>;
   };
 }
 
@@ -92,12 +92,12 @@ export class CalendarClient {
     this.userId = userId;
 
     if (!CALENDAR_CLIENT_ID || !CALENDAR_CLIENT_SECRET) {
-      throw new Error("Google OAuth credentials not configured");
+      throw new Error('Google OAuth credentials not configured');
     }
 
     this.oauth2Client = new google.auth.OAuth2(
       CALENDAR_CLIENT_ID,
-      CALENDAR_CLIENT_SECRET,
+      CALENDAR_CLIENT_SECRET
     );
   }
 
@@ -112,9 +112,7 @@ export class CalendarClient {
     });
 
     if (!channel || !channel.credentials) {
-      throw new Error(
-        "Gmail/Calendar not connected. Please connect Gmail first.",
-      );
+      throw new Error('Gmail/Calendar not connected. Please connect Gmail first.');
     }
 
     // Decrypt stored tokens
@@ -122,14 +120,12 @@ export class CalendarClient {
     this.oauth2Client.setCredentials(tokens);
 
     // Initialize Calendar API
-    this.calendar = google.calendar({ version: "v3", auth: this.oauth2Client });
+    this.calendar = google.calendar({ version: 'v3', auth: this.oauth2Client });
   }
 
   private getCalendar(): calendar_v3.Calendar {
     if (!this.calendar) {
-      throw new Error(
-        "Calendar client not initialized. Call initialize() first.",
-      );
+      throw new Error('Calendar client not initialized. Call initialize() first.');
     }
     return this.calendar;
   }
@@ -146,13 +142,13 @@ export class CalendarClient {
     const items = response.data.items || [];
 
     return items.map((cal) => ({
-      id: cal.id || "",
-      summary: cal.summary || "Untitled Calendar",
+      id: cal.id || '',
+      summary: cal.summary || 'Untitled Calendar',
       description: cal.description || undefined,
       primary: cal.primary || false,
       backgroundColor: cal.backgroundColor || undefined,
       foregroundColor: cal.foregroundColor || undefined,
-      accessRole: (cal.accessRole as CalendarInfo["accessRole"]) || "reader",
+      accessRole: (cal.accessRole as CalendarInfo['accessRole']) || 'reader',
       selected: cal.selected || false,
     }));
   }
@@ -160,7 +156,7 @@ export class CalendarClient {
   async getPrimaryCalendarId(): Promise<string> {
     const calendars = await this.listCalendars();
     const primary = calendars.find((c) => c.primary);
-    return primary?.id || "primary";
+    return primary?.id || 'primary';
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -168,15 +164,15 @@ export class CalendarClient {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async listEvents(
-    calendarId: string = "primary",
+    calendarId: string = 'primary',
     options: {
       timeMin?: Date;
       timeMax?: Date;
       maxResults?: number;
       singleEvents?: boolean;
-      orderBy?: "startTime" | "updated";
+      orderBy?: 'startTime' | 'updated';
       q?: string;
-    } = {},
+    } = {}
   ): Promise<CalendarEvent[]> {
     await this.initialize();
     const calendar = this.getCalendar();
@@ -186,7 +182,7 @@ export class CalendarClient {
       timeMax,
       maxResults = 250,
       singleEvents = true,
-      orderBy = "startTime",
+      orderBy = 'startTime',
       q,
     } = options;
 
@@ -204,17 +200,14 @@ export class CalendarClient {
     return events.map(this.mapEventToCalendarEvent);
   }
 
-  async getEventsForDay(
-    date: Date,
-    calendarIds?: string[],
-  ): Promise<CalendarEvent[]> {
+  async getEventsForDay(date: Date, calendarIds?: string[]): Promise<CalendarEvent[]> {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);
 
     const endOfDay = new Date(date);
     endOfDay.setHours(23, 59, 59, 999);
 
-    const calendarsToFetch = calendarIds || ["primary"];
+    const calendarsToFetch = calendarIds || ['primary'];
     const allEvents: CalendarEvent[] = [];
 
     for (const calendarId of calendarsToFetch) {
@@ -225,11 +218,7 @@ export class CalendarClient {
         });
         allEvents.push(...events);
       } catch (error) {
-        console.error(
-          "Error fetching events from calendar:",
-          calendarId,
-          error,
-        );
+        console.error('Error fetching events from calendar:', calendarId, error);
       }
     }
 
@@ -237,10 +226,7 @@ export class CalendarClient {
     return allEvents.sort((a, b) => a.start.getTime() - b.start.getTime());
   }
 
-  async getEventsForWeek(
-    startDate: Date,
-    calendarIds?: string[],
-  ): Promise<CalendarEvent[]> {
+  async getEventsForWeek(startDate: Date, calendarIds?: string[]): Promise<CalendarEvent[]> {
     const startOfWeek = new Date(startDate);
     startOfWeek.setHours(0, 0, 0, 0);
 
@@ -248,7 +234,7 @@ export class CalendarClient {
     endOfWeek.setDate(endOfWeek.getDate() + 7);
     endOfWeek.setHours(23, 59, 59, 999);
 
-    const calendarsToFetch = calendarIds || ["primary"];
+    const calendarsToFetch = calendarIds || ['primary'];
     const allEvents: CalendarEvent[] = [];
 
     for (const calendarId of calendarsToFetch) {
@@ -259,11 +245,7 @@ export class CalendarClient {
         });
         allEvents.push(...events);
       } catch (error) {
-        console.error(
-          "Error fetching events from calendar:",
-          calendarId,
-          error,
-        );
+        console.error('Error fetching events from calendar:', calendarId, error);
       }
     }
 
@@ -286,17 +268,17 @@ export class CalendarClient {
     await this.initialize();
     const calendar = this.getCalendar();
 
-    const calendarId = input.calendarId || "primary";
+    const calendarId = input.calendarId || 'primary';
 
     const eventResource: calendar_v3.Schema$Event = {
       summary: input.title,
       description: input.description,
       location: input.location,
       start: input.allDay
-        ? { date: input.start.toISOString().split("T")[0] }
+        ? { date: input.start.toISOString().split('T')[0] }
         : { dateTime: input.start.toISOString() },
       end: input.allDay
-        ? { date: input.end.toISOString().split("T")[0] }
+        ? { date: input.end.toISOString().split('T')[0] }
         : { dateTime: input.end.toISOString() },
       attendees: input.attendees?.map((email) => ({ email })),
       recurrence: input.recurrence,
@@ -304,11 +286,11 @@ export class CalendarClient {
     };
 
     // Add conference data if requested
-    if (input.conferenceType === "hangoutsMeet") {
+    if (input.conferenceType === 'hangoutsMeet') {
       eventResource.conferenceData = {
         createRequest: {
           requestId: `meet-${Date.now()}`,
-          conferenceSolutionKey: { type: "hangoutsMeet" },
+          conferenceSolutionKey: { type: 'hangoutsMeet' },
         },
       };
     }
@@ -316,8 +298,8 @@ export class CalendarClient {
     const response = await calendar.events.insert({
       calendarId,
       requestBody: eventResource,
-      conferenceDataVersion: input.conferenceType === "hangoutsMeet" ? 1 : 0,
-      sendUpdates: input.attendees?.length ? "all" : "none",
+      conferenceDataVersion: input.conferenceType === 'hangoutsMeet' ? 1 : 0,
+      sendUpdates: input.attendees?.length ? 'all' : 'none',
     });
 
     return this.mapEventToCalendarEvent(response.data);
@@ -327,7 +309,7 @@ export class CalendarClient {
     await this.initialize();
     const calendar = this.getCalendar();
 
-    const calendarId = input.calendarId || "primary";
+    const calendarId = input.calendarId || 'primary';
 
     // Get existing event first
     const existing = await this.getEvent(calendarId, input.eventId);
@@ -340,13 +322,13 @@ export class CalendarClient {
 
     if (input.start) {
       eventResource.start = input.allDay
-        ? { date: input.start.toISOString().split("T")[0] }
+        ? { date: input.start.toISOString().split('T')[0] }
         : { dateTime: input.start.toISOString() };
     }
 
     if (input.end) {
       eventResource.end = input.allDay
-        ? { date: input.end.toISOString().split("T")[0] }
+        ? { date: input.end.toISOString().split('T')[0] }
         : { dateTime: input.end.toISOString() };
     }
 
@@ -358,7 +340,7 @@ export class CalendarClient {
       calendarId,
       eventId: input.eventId,
       requestBody: eventResource,
-      sendUpdates: "all",
+      sendUpdates: 'all',
     });
 
     return this.mapEventToCalendarEvent(response.data);
@@ -367,7 +349,7 @@ export class CalendarClient {
   async deleteEvent(
     calendarId: string,
     eventId: string,
-    sendUpdates: "all" | "externalOnly" | "none" = "all",
+    sendUpdates: 'all' | 'externalOnly' | 'none' = 'all'
   ): Promise<void> {
     await this.initialize();
     const calendar = this.getCalendar();
@@ -386,7 +368,7 @@ export class CalendarClient {
   async getFreeBusy(
     timeMin: Date,
     timeMax: Date,
-    calendarIds: string[] = ["primary"],
+    calendarIds: string[] = ['primary']
   ): Promise<Map<string, Array<{ start: Date; end: Date }>>> {
     await this.initialize();
     const calendar = this.getCalendar();
@@ -404,8 +386,8 @@ export class CalendarClient {
     if (response.data.calendars) {
       for (const [calId, calData] of Object.entries(response.data.calendars)) {
         const busy = (calData.busy || []).map((slot) => ({
-          start: new Date(slot.start || ""),
-          end: new Date(slot.end || ""),
+          start: new Date(slot.start || ''),
+          end: new Date(slot.end || ''),
         }));
         result.set(calId, busy);
       }
@@ -418,8 +400,8 @@ export class CalendarClient {
     duration: number, // in minutes
     timeMin: Date,
     timeMax: Date,
-    calendarIds: string[] = ["primary"],
-    workingHours: { start: number; end: number } = { start: 9, end: 17 },
+    calendarIds: string[] = ['primary'],
+    workingHours: { start: number; end: number } = { start: 9, end: 17 }
   ): Promise<Array<{ start: Date; end: Date }>> {
     const freeBusy = await this.getFreeBusy(timeMin, timeMax, calendarIds);
 
@@ -457,7 +439,7 @@ export class CalendarClient {
 
       // Check if this slot overlaps with any busy period
       const isAvailable = !allBusy.some(
-        (busy) => current < busy.end && slotEnd > busy.start,
+        (busy) => current < busy.end && slotEnd > busy.start
       );
 
       if (isAvailable && slotEnd.getHours() <= workingHours.end) {
@@ -475,55 +457,45 @@ export class CalendarClient {
   // HELPERS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  private mapEventToCalendarEvent(
-    event: calendar_v3.Schema$Event,
-  ): CalendarEvent {
+  private mapEventToCalendarEvent(event: calendar_v3.Schema$Event): CalendarEvent {
     const isAllDay = !event.start?.dateTime;
 
     return {
-      id: event.id || "",
-      calendarId: event.organizer?.email || "primary",
-      title: event.summary || "Untitled Event",
+      id: event.id || '',
+      calendarId: event.organizer?.email || 'primary',
+      title: event.summary || 'Untitled Event',
       description: event.description || undefined,
       location: event.location || undefined,
-      start: new Date(event.start?.dateTime || event.start?.date || ""),
-      end: new Date(event.end?.dateTime || event.end?.date || ""),
+      start: new Date(event.start?.dateTime || event.start?.date || ''),
+      end: new Date(event.end?.dateTime || event.end?.date || ''),
       allDay: isAllDay,
-      status: (event.status as CalendarEvent["status"]) || "confirmed",
+      status: (event.status as CalendarEvent['status']) || 'confirmed',
       organizer: event.organizer
         ? {
-            email: event.organizer.email || "",
+            email: event.organizer.email || '',
             displayName: event.organizer.displayName || undefined,
             self: event.organizer.self || false,
           }
         : undefined,
       attendees: event.attendees?.map((a) => ({
-        email: a.email || "",
+        email: a.email || '',
         displayName: a.displayName || undefined,
-        responseStatus:
-          (a.responseStatus as
-            | "needsAction"
-            | "declined"
-            | "tentative"
-            | "accepted") || "needsAction",
+        responseStatus: (a.responseStatus as 'needsAction' | 'declined' | 'tentative' | 'accepted') || 'needsAction',
         self: a.self || false,
       })),
       hangoutLink: event.hangoutLink || undefined,
       conferenceData: event.conferenceData?.entryPoints?.[0]
         ? {
-            type:
-              event.conferenceData.conferenceSolution?.key?.type ===
-              "hangoutsMeet"
-                ? "hangoutsMeet"
-                : "addOn",
+            type: event.conferenceData.conferenceSolution?.key?.type === 'hangoutsMeet'
+              ? 'hangoutsMeet'
+              : 'addOn',
             uri: event.conferenceData.entryPoints[0].uri || undefined,
           }
         : undefined,
       recurrence: event.recurrence || undefined,
       recurringEventId: event.recurringEventId || undefined,
       color: event.colorId || undefined,
-      visibility:
-        (event.visibility as CalendarEvent["visibility"]) || "default",
+      visibility: (event.visibility as CalendarEvent['visibility']) || 'default',
       htmlLink: event.htmlLink || undefined,
     };
   }

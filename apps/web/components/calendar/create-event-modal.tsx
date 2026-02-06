@@ -1,18 +1,18 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog'
 import {
   CuteCalendarIcon,
   CuteClockIcon,
@@ -23,25 +23,25 @@ import {
   CuteLoaderIcon,
   CutePlusIcon,
   CuteSparklesIcon,
-} from "@/components/icons/cute-icons";
-import { format, addHours, setMinutes, setHours } from "date-fns";
-import { toast } from "sonner";
-import { useCalendar } from "@/hooks/use-calendar";
+} from '@/components/icons/cute-icons'
+import { format, addHours, setMinutes, setHours } from 'date-fns'
+import { toast } from 'sonner'
+import { useCalendar } from '@/hooks/use-calendar'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface CreateEventModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen: boolean
+  onClose: () => void
   initialData?: {
-    title?: string;
-    description?: string;
-    attendees?: string[];
-    suggestedTime?: Date;
-  };
-  onEventCreated?: () => void;
+    title?: string
+    description?: string
+    attendees?: string[]
+    suggestedTime?: Date
+  }
+  onEventCreated?: () => void
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -49,29 +49,29 @@ interface CreateEventModalProps {
 // ═══════════════════════════════════════════════════════════════════════════
 
 function roundToNext30Minutes(date: Date): Date {
-  const minutes = date.getMinutes();
-  const roundedMinutes = minutes < 30 ? 30 : 0;
-  const roundedDate = setMinutes(date, roundedMinutes);
+  const minutes = date.getMinutes()
+  const roundedMinutes = minutes < 30 ? 30 : 0
+  const roundedDate = setMinutes(date, roundedMinutes)
   if (roundedMinutes === 0) {
-    return addHours(roundedDate, 1);
+    return addHours(roundedDate, 1)
   }
-  return roundedDate;
+  return roundedDate
 }
 
 function parseTime(timeStr: string): { hours: number; minutes: number } | null {
-  const match = timeStr.match(/^(\d{1,2}):?(\d{2})?\s*(am|pm)?$/i);
-  if (!match) return null;
+  const match = timeStr.match(/^(\d{1,2}):?(\d{2})?\s*(am|pm)?$/i)
+  if (!match) return null
 
-  let hours = parseInt(match[1], 10);
-  const minutes = match[2] ? parseInt(match[2], 10) : 0;
-  const meridiem = match[3]?.toLowerCase();
+  let hours = parseInt(match[1], 10)
+  const minutes = match[2] ? parseInt(match[2], 10) : 0
+  const meridiem = match[3]?.toLowerCase()
 
-  if (meridiem === "pm" && hours < 12) hours += 12;
-  if (meridiem === "am" && hours === 12) hours = 0;
+  if (meridiem === 'pm' && hours < 12) hours += 12
+  if (meridiem === 'am' && hours === 12) hours = 0
 
-  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null
 
-  return { hours, minutes };
+  return { hours, minutes }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -84,84 +84,78 @@ export function CreateEventModal({
   initialData,
   onEventCreated,
 }: CreateEventModalProps) {
-  const { createEvent, isLoading } = useCalendar({ autoFetch: false });
+  const { createEvent, isLoading } = useCalendar({ autoFetch: false })
 
   // Form state
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [attendeesInput, setAttendeesInput] = useState("");
-  const [attendees, setAttendees] = useState<string[]>([]);
-  const [addMeetLink, setAddMeetLink] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [location, setLocation] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [startTime, setStartTime] = useState('')
+  const [endTime, setEndTime] = useState('')
+  const [attendeesInput, setAttendeesInput] = useState('')
+  const [attendees, setAttendees] = useState<string[]>([])
+  const [addMeetLink, setAddMeetLink] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Initialize form when modal opens or initialData changes
   useEffect(() => {
     if (isOpen) {
-      const defaultStart =
-        initialData?.suggestedTime || roundToNext30Minutes(new Date());
-      const defaultEnd = addHours(defaultStart, 1);
+      const defaultStart = initialData?.suggestedTime || roundToNext30Minutes(new Date())
+      const defaultEnd = addHours(defaultStart, 1)
 
-      setTitle(initialData?.title || "");
-      setDescription(initialData?.description || "");
-      setLocation("");
-      setStartDate(format(defaultStart, "yyyy-MM-dd"));
-      setStartTime(format(defaultStart, "HH:mm"));
-      setEndTime(format(defaultEnd, "HH:mm"));
-      setAttendees(initialData?.attendees || []);
-      setAttendeesInput("");
-      setAddMeetLink(false);
+      setTitle(initialData?.title || '')
+      setDescription(initialData?.description || '')
+      setLocation('')
+      setStartDate(format(defaultStart, 'yyyy-MM-dd'))
+      setStartTime(format(defaultStart, 'HH:mm'))
+      setEndTime(format(defaultEnd, 'HH:mm'))
+      setAttendees(initialData?.attendees || [])
+      setAttendeesInput('')
+      setAddMeetLink(false)
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData])
 
   const handleAddAttendee = () => {
-    const email = attendeesInput.trim().toLowerCase();
-    if (email && email.includes("@") && !attendees.includes(email)) {
-      setAttendees([...attendees, email]);
-      setAttendeesInput("");
+    const email = attendeesInput.trim().toLowerCase()
+    if (email && email.includes('@') && !attendees.includes(email)) {
+      setAttendees([...attendees, email])
+      setAttendeesInput('')
     }
-  };
+  }
 
   const handleRemoveAttendee = (email: string) => {
-    setAttendees(attendees.filter((a) => a !== email));
-  };
+    setAttendees(attendees.filter((a) => a !== email))
+  }
 
   // Combine loading states
-  const formDisabled = isLoading || isSubmitting;
+  const formDisabled = isLoading || isSubmitting
 
   const handleSubmit = async () => {
-    console.log("[CreateEvent] handleSubmit called", {
-      title,
-      startDate,
-      startTime,
-      endTime,
-    });
+    console.log('[CreateEvent] handleSubmit called', { title, startDate, startTime, endTime })
 
     if (!title.trim()) {
-      toast.error("Please enter an event title");
-      return;
+      toast.error('Please enter an event title')
+      return
     }
 
-    const startDateTime = new Date(`${startDate}T${startTime}`);
-    let endDateTime = new Date(`${startDate}T${endTime}`);
+    const startDateTime = new Date(`${startDate}T${startTime}`)
+    let endDateTime = new Date(`${startDate}T${endTime}`)
 
     // Handle crossing midnight - if end time appears before start time, add a day
     if (endDateTime <= startDateTime) {
-      endDateTime = new Date(endDateTime.getTime() + 24 * 60 * 60 * 1000);
+      endDateTime = new Date(endDateTime.getTime() + 24 * 60 * 60 * 1000)
     }
 
-    console.log("[CreateEvent] Parsed dates", { startDateTime, endDateTime });
+    console.log('[CreateEvent] Parsed dates', { startDateTime, endDateTime })
 
     if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
-      toast.error("Invalid date or time");
-      return;
+      toast.error('Invalid date or time')
+      return
     }
 
-    setIsSubmitting(true);
-    console.log("[CreateEvent] Calling createEvent API...");
+    setIsSubmitting(true)
+    console.log('[CreateEvent] Calling createEvent API...')
 
     try {
       const result = await createEvent({
@@ -171,24 +165,24 @@ export function CreateEventModal({
         start: startDateTime,
         end: endDateTime,
         attendees: attendees.length > 0 ? attendees : undefined,
-        conferenceType: addMeetLink ? "hangoutsMeet" : "none",
-      });
+        conferenceType: addMeetLink ? 'hangoutsMeet' : 'none',
+      })
 
-      console.log("[CreateEvent] Success:", result);
+      console.log('[CreateEvent] Success:', result)
 
-      toast.success("Event created", {
-        description: `${title} on ${format(startDateTime, "MMM d")} at ${format(startDateTime, "h:mm a")}`,
-      });
+      toast.success('Event created', {
+        description: `${title} on ${format(startDateTime, 'MMM d')} at ${format(startDateTime, 'h:mm a')}`,
+      })
 
-      onEventCreated?.();
-      onClose();
+      onEventCreated?.()
+      onClose()
     } catch (error) {
-      console.error("[CreateEvent] Failed:", error);
-      toast.error("Failed to create event");
+      console.error('[CreateEvent] Failed:', error)
+      toast.error('Failed to create event')
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -205,8 +199,7 @@ export function CreateEventModal({
             )}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Create a new calendar event with title, date, time, and optional
-            location.
+            Create a new calendar event with title, date, time, and optional location.
           </DialogDescription>
         </DialogHeader>
 
@@ -267,22 +260,18 @@ export function CreateEventModal({
 
           {/* Quick Time Shortcuts */}
           <div className="flex flex-wrap gap-2">
-            {["30m", "1h", "2h"].map((duration) => {
-              const durationMinutes =
-                duration === "30m" ? 30 : duration === "1h" ? 60 : 120;
+            {['30m', '1h', '2h'].map((duration) => {
+              const durationMinutes = duration === '30m' ? 30 : duration === '1h' ? 60 : 120
               return (
                 <button
                   key={duration}
                   type="button"
                   onClick={() => {
                     if (startTime) {
-                      const parsed = parseTime(startTime);
+                      const parsed = parseTime(startTime)
                       if (parsed) {
-                        const endDate = setMinutes(
-                          setHours(new Date(), parsed.hours),
-                          parsed.minutes + durationMinutes,
-                        );
-                        setEndTime(format(endDate, "HH:mm"));
+                        const endDate = setMinutes(setHours(new Date(), parsed.hours), parsed.minutes + durationMinutes)
+                        setEndTime(format(endDate, 'HH:mm'))
                       }
                     }
                   }}
@@ -291,11 +280,9 @@ export function CreateEventModal({
                 >
                   {duration}
                 </button>
-              );
+              )
             })}
-            <span className="text-[10px] text-muted-foreground/60 self-center ml-1">
-              duration
-            </span>
+            <span className="text-[10px] text-muted-foreground/60 self-center ml-1">duration</span>
           </div>
 
           {/* Location */}
@@ -321,7 +308,7 @@ export function CreateEventModal({
                 "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors w-full",
                 addMeetLink
                   ? "bg-teal-500/20 text-teal-300 border border-teal-500/30"
-                  : "bg-muted/30 text-muted-foreground hover:bg-muted/50 border border-transparent",
+                  : "bg-muted/30 text-muted-foreground hover:bg-muted/50 border border-transparent"
               )}
             >
               <CuteVideoIcon className="h-4 w-4" />
@@ -344,9 +331,9 @@ export function CreateEventModal({
                 value={attendeesInput}
                 onChange={(e) => setAttendeesInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddAttendee();
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleAddAttendee()
                   }
                 }}
                 className="bg-transparent border-border/30 focus:border-teal-500/50"
@@ -356,7 +343,7 @@ export function CreateEventModal({
                 variant="ghost"
                 size="icon"
                 onClick={handleAddAttendee}
-                disabled={!attendeesInput.includes("@")}
+                disabled={!attendeesInput.includes('@')}
               >
                 <CutePlusIcon className="h-4 w-4" />
               </Button>
@@ -429,5 +416,5 @@ export function CreateEventModal({
         </div>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

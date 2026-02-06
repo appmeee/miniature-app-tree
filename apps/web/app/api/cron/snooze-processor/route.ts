@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db/prisma';
 
 /**
  * POST /api/cron/snooze-processor
@@ -17,19 +17,19 @@ import { prisma } from "@/lib/db/prisma";
  */
 export async function POST(request: NextRequest) {
   // Verify cron secret (skip in development for testing)
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== 'development') {
     if (!cronSecret) {
-      console.error("[SnoozeProcessor] CRON_SECRET not configured");
+      console.error('[SnoozeProcessor] CRON_SECRET not configured');
       return NextResponse.json(
-        { error: "Server misconfiguration" },
-        { status: 500 },
+        { error: 'Server misconfiguration' },
+        { status: 500 }
       );
     }
     if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
   }
 
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     });
 
     console.log(
-      `[SnoozeProcessor] Found ${expiredSnoozes.length} expired snoozes to process`,
+      `[SnoozeProcessor] Found ${expiredSnoozes.length} expired snoozes to process`
     );
 
     // Process each conversation
@@ -75,9 +75,8 @@ export async function POST(request: NextRequest) {
       try {
         // Check NO_REPLY condition: skip if new message arrived since snooze was SET
         // We compare lastMessageAt against snoozedAt (not snoozedUntil)
-        if (conversation.reminderType === "NO_REPLY") {
-          const snoozeStartTime =
-            conversation.snoozedAt ?? conversation.snoozedUntil;
+        if (conversation.reminderType === 'NO_REPLY') {
+          const snoozeStartTime = conversation.snoozedAt ?? conversation.snoozedUntil;
 
           // If there's a message newer than when we SET the snooze, don't remind
           if (
@@ -101,7 +100,7 @@ export async function POST(request: NextRequest) {
             console.log(
               `[SnoozeProcessor] Skipped ${conversation.id} (NO_REPLY) - ` +
                 `received reply at ${conversation.lastMessageAt.toISOString()} ` +
-                `after snooze at ${snoozeStartTime.toISOString()}`,
+                `after snooze at ${snoozeStartTime.toISOString()}`
             );
             continue;
           }
@@ -122,7 +121,7 @@ export async function POST(request: NextRequest) {
         stats.resurfaced++;
         console.log(
           `[SnoozeProcessor] Resurfaced conversation ${conversation.id}: ` +
-            `"${conversation.title ?? "Untitled"}" for user ${conversation.userId}`,
+            `"${conversation.title ?? 'Untitled'}" for user ${conversation.userId}`
         );
 
         // TODO: Send push notification to user
@@ -140,14 +139,14 @@ export async function POST(request: NextRequest) {
         stats.errors++;
         console.error(
           `[SnoozeProcessor] Error processing conversation ${conversation.id}:`,
-          convError,
+          convError
         );
         // Continue processing other conversations
       }
     }
 
     const duration = Date.now() - startTime;
-    console.log("[SnoozeProcessor] Complete:", {
+    console.log('[SnoozeProcessor] Complete:', {
       ...stats,
       durationMs: duration,
     });
@@ -159,14 +158,14 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const duration = Date.now() - startTime;
-    console.error("[SnoozeProcessor] Fatal error:", error);
+    console.error('[SnoozeProcessor] Fatal error:', error);
 
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Processing failed",
+        error: error instanceof Error ? error.message : 'Processing failed',
         durationMs: duration,
       },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }
@@ -179,7 +178,7 @@ export async function POST(request: NextRequest) {
  * Without auth: returns health info for monitoring
  */
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
+  const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
   // If valid auth header, run the processor
@@ -188,7 +187,7 @@ export async function GET(request: NextRequest) {
   }
 
   // In development without auth, also run processor
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.NODE_ENV === 'development') {
     return POST(request);
   }
 
@@ -214,19 +213,19 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({
-      status: "healthy",
+      status: 'healthy',
       pending: pendingCount,
       upcoming: upcomingCount,
       timestamp: now.toISOString(),
     });
   } catch (error) {
-    console.error("[SnoozeProcessor] Health check error:", error);
+    console.error('[SnoozeProcessor] Health check error:', error);
     return NextResponse.json(
       {
-        status: "error",
-        error: error instanceof Error ? error.message : "Unknown error",
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

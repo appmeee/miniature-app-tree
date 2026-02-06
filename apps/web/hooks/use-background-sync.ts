@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useCallback } from "react";
-import { useSession } from "next-auth/react";
-import { HOOK_ERROR_CODES } from "./error-codes";
+import { useEffect, useRef, useCallback } from 'react';
+import { useSession } from 'next-auth/react';
+import { HOOK_ERROR_CODES } from './error-codes';
 
 interface BackgroundSyncOptions {
   /** Sync interval in milliseconds (default: 300000 = 5 minutes) */
@@ -15,12 +15,7 @@ interface BackgroundSyncOptions {
 
 interface SyncResult {
   gmail?: { success: boolean; synced?: number; error?: string };
-  contacts?: {
-    success: boolean;
-    created?: number;
-    updated?: number;
-    error?: string;
-  };
+  contacts?: { success: boolean; created?: number; updated?: number; error?: string };
 }
 
 /**
@@ -44,10 +39,10 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
   const lastSyncRef = useRef<Date | null>(null);
   const isSyncingRef = useRef(false);
 
-  const syncGmail = useCallback(async (): Promise<SyncResult["gmail"]> => {
+  const syncGmail = useCallback(async (): Promise<SyncResult['gmail']> => {
     try {
       // First check if Gmail is connected
-      const statusRes = await fetch("/api/integrations/gmail/status");
+      const statusRes = await fetch('/api/integrations/gmail/status');
       const statusData = await statusRes.json();
 
       if (!statusData.connected) {
@@ -55,42 +50,34 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
       }
 
       // Trigger sync
-      const syncRes = await fetch("/api/integrations/gmail/sync", {
-        method: "POST",
+      const syncRes = await fetch('/api/integrations/gmail/sync', {
+        method: 'POST',
       });
 
       if (!syncRes.ok) {
         const error = await syncRes.json();
-        console.warn("[BackgroundSync] Gmail sync failed:", error);
-        return {
-          success: false,
-          error: error.error || HOOK_ERROR_CODES.SYNC.FAILED,
-        };
+        console.warn('[BackgroundSync] Gmail sync failed:', error);
+        return { success: false, error: error.error || HOOK_ERROR_CODES.SYNC.FAILED };
       }
 
       const data = await syncRes.json();
       return { success: true, synced: data.synced };
     } catch (error) {
-      console.error("[BackgroundSync] Gmail sync error:", error);
+      console.error('[BackgroundSync] Gmail sync error:', error);
       return { success: false, error: String(error) };
     }
   }, []);
 
-  const syncContacts = useCallback(async (): Promise<
-    SyncResult["contacts"]
-  > => {
+  const syncContacts = useCallback(async (): Promise<SyncResult['contacts']> => {
     try {
-      const res = await fetch("/api/contacts/sync", {
-        method: "POST",
+      const res = await fetch('/api/contacts/sync', {
+        method: 'POST',
       });
 
       if (!res.ok) {
         const error = await res.json();
-        console.warn("[BackgroundSync] Contacts sync failed:", error);
-        return {
-          success: false,
-          error: error.error || HOOK_ERROR_CODES.SYNC.FAILED,
-        };
+        console.warn('[BackgroundSync] Contacts sync failed:', error);
+        return { success: false, error: error.error || HOOK_ERROR_CODES.SYNC.FAILED };
       }
 
       const data = await res.json();
@@ -100,7 +87,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
         updated: data.stats?.updated,
       };
     } catch (error) {
-      console.error("[BackgroundSync] Contacts sync error:", error);
+      console.error('[BackgroundSync] Contacts sync error:', error);
       return { success: false, error: String(error) };
     }
   }, []);
@@ -128,14 +115,10 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
 
       // Log sync results (only if something happened)
       if (gmailResult?.synced && gmailResult.synced > 0) {
-        console.log(
-          `[BackgroundSync] Gmail: synced ${gmailResult.synced} messages`,
-        );
+        console.log(`[BackgroundSync] Gmail: synced ${gmailResult.synced} messages`);
       }
       if (contactsResult?.created || contactsResult?.updated) {
-        console.log(
-          `[BackgroundSync] Contacts: ${contactsResult.created || 0} created, ${contactsResult.updated || 0} updated`,
-        );
+        console.log(`[BackgroundSync] Contacts: ${contactsResult.created || 0} created, ${contactsResult.updated || 0} updated`);
       }
     } finally {
       isSyncingRef.current = false;
@@ -146,7 +129,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
 
   // Set up interval
   useEffect(() => {
-    if (!enabled || status !== "authenticated" || !session?.user) {
+    if (!enabled || status !== 'authenticated' || !session?.user) {
       return;
     }
 
@@ -162,7 +145,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
   }, [enabled, status, session, syncOnMount, runSync]);
 
   useEffect(() => {
-    if (!enabled || status !== "authenticated" || !session?.user) {
+    if (!enabled || status !== 'authenticated' || !session?.user) {
       return;
     }
 

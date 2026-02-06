@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { ReactNode } from "react";
-import { MatrixCoreProvider, useMatrixCore } from "./matrix/core-provider";
-import { MatrixBridgesProvider } from "./matrix/providers/matrix-bridges-provider";
-import { NotificationConnector } from "./matrix/notification-connector";
-import { SecuritySetupWrapper } from "../security/security-setup-wrapper";
-import { PendingMessageSender } from "../agent/pending-message-sender";
-import { KeyboardShortcutsProvider } from "./keyboard-shortcuts-provider";
-import { QuickComposeOverlay } from "../compose/quick-compose-overlay";
+import { ReactNode } from 'react';
+import { MatrixCoreProvider, useMatrixCore } from './matrix/core-provider';
+import { MatrixBridgesProvider } from './matrix/providers/matrix-bridges-provider';
+import { NotificationConnector } from './matrix/notification-connector';
+import { SecuritySetupWrapper } from '../security/security-setup-wrapper';
+import { PendingMessageSender } from '../agent/pending-message-sender';
+import { KeyboardShortcutsProvider } from './keyboard-shortcuts-provider';
+import { QuickComposeOverlay } from '../compose/quick-compose-overlay';
 
 // Polyfill for Promise.withResolvers (ES2024) - needed for matrix-js-sdk in older Chromium
-if (typeof Promise.withResolvers === "undefined") {
+if (typeof Promise.withResolvers === 'undefined') {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (Promise as any).withResolvers = function <T>() {
     let resolve: (value: T | PromiseLike<T>) => void;

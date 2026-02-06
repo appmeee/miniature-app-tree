@@ -5,7 +5,7 @@
  * Handles iMessage features like tapbacks (reactions), attachments, group chats, and message effects.
  */
 
-import type { MessageNormalizer, NormalizedMessage } from "./index";
+import type { MessageNormalizer, NormalizedMessage } from './index';
 
 // =============================================================================
 // IMESSAGE-SPECIFIC TYPES
@@ -38,28 +38,16 @@ interface IMessageTapback {
 }
 
 enum TapbackType {
-  LOVE = "love",
-  LIKE = "like",
-  DISLIKE = "dislike",
-  LAUGH = "laugh",
-  EMPHASIS = "emphasis",
-  QUESTION = "question",
+  LOVE = 'love',
+  LIKE = 'like',
+  DISLIKE = 'dislike',
+  LAUGH = 'laugh',
+  EMPHASIS = 'emphasis',
+  QUESTION = 'question',
 }
 
 interface IMessageEffect {
-  type:
-    | "slam"
-    | "loud"
-    | "gentle"
-    | "invisible"
-    | "echo"
-    | "spotlight"
-    | "balloons"
-    | "confetti"
-    | "love"
-    | "lasers"
-    | "fireworks"
-    | "celebration";
+  type: 'slam' | 'loud' | 'gentle' | 'invisible' | 'echo' | 'spotlight' | 'balloons' | 'confetti' | 'love' | 'lasers' | 'fireworks' | 'celebration';
 }
 
 interface IMessageChat {
@@ -129,9 +117,7 @@ export class IMessageNormalizer implements MessageNormalizer {
    * Parse attributed body (rich text) to extract plain text
    * The attributedBody contains NSAttributedString data
    */
-  private parseAttributedBody(
-    attributedBody: string | undefined,
-  ): string | null {
+  private parseAttributedBody(attributedBody: string | undefined): string | null {
     if (!attributedBody) return null;
 
     // Basic extraction - the attributed body often contains the text
@@ -149,7 +135,7 @@ export class IMessageNormalizer implements MessageNormalizer {
     mentions: string[];
   } {
     if (!text) {
-      return { cleanText: "", mentions: [] };
+      return { cleanText: '', mentions: [] };
     }
 
     const mentions: string[] = [];
@@ -165,10 +151,7 @@ export class IMessageNormalizer implements MessageNormalizer {
   /**
    * Extract contact identifier (phone or email) from handle
    */
-  private getContactIdentifier(
-    handle: IMessageHandle | undefined,
-    handleId: string,
-  ): {
+  private getContactIdentifier(handle: IMessageHandle | undefined, handleId: string): {
     id: string;
     email?: string;
     handle?: string;
@@ -182,7 +165,7 @@ export class IMessageNormalizer implements MessageNormalizer {
     }
 
     // Parse handle ID format: can be phone number or email
-    if (handleId.includes("@")) {
+    if (handleId.includes('@')) {
       return {
         id: handleId,
         email: handleId,
@@ -202,12 +185,12 @@ export class IMessageNormalizer implements MessageNormalizer {
    */
   private tapbackToEmoji(type: TapbackType): string {
     const emojiMap: Record<TapbackType, string> = {
-      [TapbackType.LOVE]: "heart",
-      [TapbackType.LIKE]: "thumbsup",
-      [TapbackType.DISLIKE]: "thumbsdown",
-      [TapbackType.LAUGH]: "laugh",
-      [TapbackType.EMPHASIS]: "exclamation",
-      [TapbackType.QUESTION]: "question",
+      [TapbackType.LOVE]: 'heart',
+      [TapbackType.LIKE]: 'thumbsup',
+      [TapbackType.DISLIKE]: 'thumbsdown',
+      [TapbackType.LAUGH]: 'laugh',
+      [TapbackType.EMPHASIS]: 'exclamation',
+      [TapbackType.QUESTION]: 'question',
     };
     return emojiMap[type] || type;
   }
@@ -233,34 +216,28 @@ export class IMessageNormalizer implements MessageNormalizer {
 
     // Validate required fields
     if (!msg.guid || !msg.chatGuid) {
-      throw new Error(
-        "Invalid iMessage: missing required fields (guid, chatGuid)",
-      );
+      throw new Error('Invalid iMessage: missing required fields (guid, chatGuid)');
     }
 
     // Parse the message text
-    const textSource =
-      msg.text || this.parseAttributedBody(msg.attributedBody) || "";
+    const textSource = msg.text || this.parseAttributedBody(msg.attributedBody) || '';
     const { cleanText } = this.parseIMessageText(textSource);
 
     // Build sender information
     const senderInfo = this.getContactIdentifier(msg.sender, msg.handleId);
     const from = {
-      id: msg.isFromMe ? "me" : senderInfo.id,
+      id: msg.isFromMe ? 'me' : senderInfo.id,
       name: msg.sender?.displayName,
       email: senderInfo.email,
       handle: senderInfo.handle,
     };
 
     // Build recipient list from chat participants
-    const to: NormalizedMessage["to"] = [];
+    const to: NormalizedMessage['to'] = [];
     if (msg.chat?.participants) {
       for (const participant of msg.chat.participants) {
         if (!participant.isMe) {
-          const participantInfo = this.getContactIdentifier(
-            participant,
-            participant.id,
-          );
+          const participantInfo = this.getContactIdentifier(participant, participant.id);
           to.push({
             id: participantInfo.id,
             name: participant.displayName,
@@ -272,13 +249,13 @@ export class IMessageNormalizer implements MessageNormalizer {
     }
 
     // Normalize attachments
-    const attachments: NormalizedMessage["attachments"] = [];
+    const attachments: NormalizedMessage['attachments'] = [];
     if (msg.attachments) {
       for (const att of msg.attachments) {
         attachments.push({
           id: att.guid,
-          name: att.filename || att.transferName || "attachment",
-          mimeType: att.mimeType || "application/octet-stream",
+          name: att.filename || att.transferName || 'attachment',
+          mimeType: att.mimeType || 'application/octet-stream',
           size: att.fileSize || att.totalBytes || 0,
           url: att.filePath,
         });
@@ -301,9 +278,7 @@ export class IMessageNormalizer implements MessageNormalizer {
       dateDelivered: msg.dateDelivered
         ? this.parseIMessageTimestamp(msg.dateDelivered)
         : undefined,
-      dateRead: msg.dateRead
-        ? this.parseIMessageTimestamp(msg.dateRead)
-        : undefined,
+      dateRead: msg.dateRead ? this.parseIMessageTimestamp(msg.dateRead) : undefined,
       tapbacks: reactions,
       effect: msg.effect,
       threadOriginatorGuid: msg.threadOriginatorGuid,
@@ -327,7 +302,7 @@ export class IMessageNormalizer implements MessageNormalizer {
     return {
       id: `imessage_${msg.guid}`,
       threadId: this.getThreadId(msg),
-      channel: "imessage",
+      channel: 'imessage',
       from,
       to,
       content: {

@@ -5,7 +5,7 @@
  * Handles Slack's unique features like mentions, channels, emojis, and file attachments.
  */
 
-import type { MessageNormalizer, NormalizedMessage } from "./index";
+import type { MessageNormalizer, NormalizedMessage } from './index';
 
 // =============================================================================
 // SLACK-SPECIFIC TYPES
@@ -129,13 +129,9 @@ export class SlackNormalizer implements MessageNormalizer {
    */
   private parseSlackText(text: string): {
     cleanText: string;
-    mentions: Array<{ type: "user" | "channel"; id: string; name?: string }>;
+    mentions: Array<{ type: 'user' | 'channel'; id: string; name?: string }>;
   } {
-    const mentions: Array<{
-      type: "user" | "channel";
-      id: string;
-      name?: string;
-    }> = [];
+    const mentions: Array<{ type: 'user' | 'channel'; id: string; name?: string }> = [];
     let cleanText = text;
 
     // Parse user mentions: <@U123456> or <@U123456|display_name>
@@ -143,7 +139,7 @@ export class SlackNormalizer implements MessageNormalizer {
     let match;
     while ((match = userMentionRegex.exec(text)) !== null) {
       mentions.push({
-        type: "user",
+        type: 'user',
         id: match[1],
         name: match[2],
       });
@@ -156,7 +152,7 @@ export class SlackNormalizer implements MessageNormalizer {
     const channelMentionRegex = /<#([A-Z0-9]+)(?:\|([^>]+))?>/g;
     while ((match = channelMentionRegex.exec(text)) !== null) {
       mentions.push({
-        type: "channel",
+        type: 'channel',
         id: match[1],
         name: match[2],
       });
@@ -184,8 +180,8 @@ export class SlackNormalizer implements MessageNormalizer {
     // Convert @mentions back to Slack format
     // This is a basic implementation - would need user ID lookup in practice
     return text
-      .replace(/@user:([A-Z0-9]+)/g, "<@$1>")
-      .replace(/#channel:([A-Z0-9]+)/g, "<#$1>");
+      .replace(/@user:([A-Z0-9]+)/g, '<@$1>')
+      .replace(/#channel:([A-Z0-9]+)/g, '<#$1>');
   }
 
   /**
@@ -196,20 +192,18 @@ export class SlackNormalizer implements MessageNormalizer {
 
     // Validate required fields
     if (!msg.ts || !msg.channel) {
-      throw new Error(
-        "Invalid Slack message: missing required fields (ts, channel)",
-      );
+      throw new Error('Invalid Slack message: missing required fields (ts, channel)');
     }
 
     // Parse and clean the message text
-    const { cleanText } = this.parseSlackText(msg.text || "");
+    const { cleanText } = this.parseSlackText(msg.text || '');
 
     // Determine thread ID - use thread_ts if it exists, otherwise message ts
     const threadId = msg.thread_ts || msg.ts;
 
     // Build sender information
     const from = {
-      id: msg.user || msg.bot_id || "unknown",
+      id: msg.user || msg.bot_id || 'unknown',
       name: msg.userInfo?.real_name || msg.userInfo?.name,
       email: msg.userInfo?.profile?.email,
       handle: msg.userInfo?.profile?.display_name || msg.userInfo?.name,
@@ -217,7 +211,7 @@ export class SlackNormalizer implements MessageNormalizer {
 
     // Build recipient list (Slack doesn't have explicit recipients, use channel)
     // In a real implementation, you might want to extract mentioned users
-    const to: NormalizedMessage["to"] = [];
+    const to: NormalizedMessage['to'] = [];
     if (msg.recipientUsers) {
       for (const user of msg.recipientUsers) {
         to.push({
@@ -230,7 +224,7 @@ export class SlackNormalizer implements MessageNormalizer {
     }
 
     // Normalize attachments (files)
-    const attachments: NormalizedMessage["attachments"] = [];
+    const attachments: NormalizedMessage['attachments'] = [];
     if (msg.files) {
       for (const file of msg.files) {
         attachments.push({
@@ -267,7 +261,7 @@ export class SlackNormalizer implements MessageNormalizer {
     return {
       id: `slack_${msg.channel}_${msg.ts}`,
       threadId: `slack_thread_${threadId}`,
-      channel: "slack",
+      channel: 'slack',
       from,
       to,
       content: {
@@ -286,8 +280,8 @@ export class SlackNormalizer implements MessageNormalizer {
   denormalize(normalized: NormalizedMessage): SlackMessage {
     // Extract Slack-specific info from metadata if available
     const metadata = normalized.metadata as Record<string, unknown>;
-    const slackChannel = (metadata?.slackChannel as string) || "";
-    const originalTs = (metadata?.slackTs as string) || "";
+    const slackChannel = (metadata?.slackChannel as string) || '';
+    const originalTs = (metadata?.slackTs as string) || '';
 
     // Convert text back to Slack mrkdwn format
     const mrkdwnText = this.toSlackMrkdwn(normalized.content.text);
@@ -295,16 +289,13 @@ export class SlackNormalizer implements MessageNormalizer {
     // Build the Slack message
     const slackMessage: SlackMessage = {
       ts: originalTs || this.toSlackTimestamp(normalized.timestamp),
-      channel: slackChannel || normalized.threadId.replace("slack_thread_", ""),
+      channel: slackChannel || normalized.threadId.replace('slack_thread_', ''),
       text: mrkdwnText,
     };
 
     // Add thread_ts if this is a threaded message
-    if (
-      normalized.threadId &&
-      normalized.threadId !== `slack_thread_${slackMessage.ts}`
-    ) {
-      slackMessage.thread_ts = normalized.threadId.replace("slack_thread_", "");
+    if (normalized.threadId && normalized.threadId !== `slack_thread_${slackMessage.ts}`) {
+      slackMessage.thread_ts = normalized.threadId.replace('slack_thread_', '');
     }
 
     // Reconstruct files array if there were attachments

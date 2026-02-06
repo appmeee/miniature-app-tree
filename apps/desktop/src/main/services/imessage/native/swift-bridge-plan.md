@@ -1,13 +1,11 @@
 # Swift + C++ Native Bridge Implementation Plan
 
 ## Overview
-
 Replace Objective-C++ with Swift for better future compatibility while maintaining C++ interoperability for Node.js bindings.
 
 ## Architecture
 
 ### 1. Swift Framework (Core Logic)
-
 ```swift
 // IMessageBridge.swift
 @objc public class IMessageBridge: NSObject {
@@ -18,7 +16,6 @@ Replace Objective-C++ with Swift for better future compatibility while maintaini
 ```
 
 ### 2. C++ Bridge Layer
-
 ```cpp
 // swift_bridge.cpp
 // Thin C++ wrapper that calls Swift framework
@@ -26,7 +23,6 @@ Replace Objective-C++ with Swift for better future compatibility while maintaini
 ```
 
 ### 3. Node.js Bindings
-
 ```cpp
 // node_bindings.cpp
 // N-API bindings that call the C++ bridge

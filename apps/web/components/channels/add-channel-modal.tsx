@@ -1,24 +1,18 @@
-"use client";
+'use client';
 
-import React from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
+import React from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card } from '@/components/ui/card';
 import {
   GmailIcon,
   SlackIcon,
   DiscordIcon,
-  OutlookIcon,
-} from "@/components/icons/channel-icons";
+  OutlookIcon
+} from '@/components/icons/channel-icons';
 import {
   CuteCheckCircleIcon,
   CuteXCircleIcon,
@@ -30,8 +24,8 @@ import {
   CuteMessageIcon,
   CuteMailIcon,
   CuteHashIcon,
-} from "@/components/icons/cute-icons";
-import { cn } from "@/lib/utils";
+} from '@/components/icons/cute-icons';
+import { cn } from '@/lib/utils';
 
 interface Channel {
   id: string;
@@ -39,66 +33,43 @@ interface Channel {
   icon: React.ComponentType<{ className?: string; size?: number }>;
   description: string;
   features: string[];
-  status?: "connected" | "disconnected" | "syncing";
+  status?: 'connected' | 'disconnected' | 'syncing';
   accountName?: string;
   color: string;
 }
 
 const channels: Channel[] = [
   {
-    id: "gmail",
-    name: "Gmail",
+    id: 'gmail',
+    name: 'Gmail',
     icon: GmailIcon,
-    description:
-      "Connect your Gmail account to sync emails and manage conversations",
-    features: [
-      "Email sync",
-      "Smart replies",
-      "Attachment support",
-      "Label management",
-    ],
-    color: "bg-red-500",
+    description: 'Connect your Gmail account to sync emails and manage conversations',
+    features: ['Email sync', 'Smart replies', 'Attachment support', 'Label management'],
+    color: 'bg-red-500',
   },
   {
-    id: "slack",
-    name: "Slack",
+    id: 'slack',
+    name: 'Slack',
     icon: SlackIcon,
-    description:
-      "Integrate your Slack workspace for seamless team communication",
-    features: [
-      "Channel messages",
-      "Direct messages",
-      "Thread support",
-      "File sharing",
-    ],
-    color: "bg-purple-600",
+    description: 'Integrate your Slack workspace for seamless team communication',
+    features: ['Channel messages', 'Direct messages', 'Thread support', 'File sharing'],
+    color: 'bg-purple-600',
   },
   {
-    id: "discord",
-    name: "Discord",
+    id: 'discord',
+    name: 'Discord',
     icon: DiscordIcon,
-    description: "Connect Discord servers and manage your community messages",
-    features: [
-      "Server channels",
-      "Direct messages",
-      "Voice channels",
-      "Rich embeds",
-    ],
-    color: "bg-indigo-600",
+    description: 'Connect Discord servers and manage your community messages',
+    features: ['Server channels', 'Direct messages', 'Voice channels', 'Rich embeds'],
+    color: 'bg-indigo-600',
   },
   {
-    id: "outlook",
-    name: "Outlook",
+    id: 'outlook',
+    name: 'Outlook',
     icon: OutlookIcon,
-    description:
-      "Sync your Outlook emails and calendar for unified productivity",
-    features: [
-      "Email sync",
-      "Calendar integration",
-      "Contact sync",
-      "Task management",
-    ],
-    color: "bg-blue-600",
+    description: 'Sync your Outlook emails and calendar for unified productivity',
+    features: ['Email sync', 'Calendar integration', 'Contact sync', 'Task management'],
+    color: 'bg-blue-600',
   },
 ];
 
@@ -108,14 +79,8 @@ interface AddChannelModalProps {
   connectedChannels?: string[];
 }
 
-export function AddChannelModal({
-  open,
-  onOpenChange,
-  connectedChannels = [],
-}: AddChannelModalProps) {
-  const [selectedChannel, setSelectedChannel] = React.useState<string | null>(
-    null,
-  );
+export function AddChannelModal({ open, onOpenChange, connectedChannels = [] }: AddChannelModalProps) {
+  const [selectedChannel, setSelectedChannel] = React.useState<string | null>(null);
   const [isConnecting, setIsConnecting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -138,18 +103,16 @@ export function AddChannelModal({
 
   const getChannelStatus = (channelId: string) => {
     if (connectedChannels.includes(channelId)) {
-      return "connected";
+      return 'connected';
     }
-    return "disconnected";
+    return 'disconnected';
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-4 border-b">
-          <DialogTitle className="text-2xl font-bold">
-            Connect Your Channels
-          </DialogTitle>
+          <DialogTitle className="text-2xl font-bold">Connect Your Channels</DialogTitle>
           <DialogDescription className="text-base">
             Add messaging platforms to unify all your conversations in one place
           </DialogDescription>
@@ -161,8 +124,7 @@ export function AddChannelModal({
           <AlertDescription className="text-sm">
             <strong>Secure Integration</strong>
             <br />
-            We use OAuth 2.0 for secure authentication. Your credentials are
-            never stored.
+            We use OAuth 2.0 for secure authentication. Your credentials are never stored.
           </AlertDescription>
         </Alert>
 
@@ -177,9 +139,7 @@ export function AddChannelModal({
           <Tabs defaultValue="available" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
               <TabsTrigger value="available">Available Channels</TabsTrigger>
-              <TabsTrigger value="connected">
-                Connected ({connectedChannels.length})
-              </TabsTrigger>
+              <TabsTrigger value="connected">Connected ({connectedChannels.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="available" className="space-y-4">
@@ -187,44 +147,34 @@ export function AddChannelModal({
                 {channels.map((channel) => {
                   const Icon = channel.icon;
                   const status = getChannelStatus(channel.id);
-                  const isConnected = status === "connected";
-                  const isCurrentlyConnecting =
-                    isConnecting && selectedChannel === channel.id;
+                  const isConnected = status === 'connected';
+                  const isCurrentlyConnecting = isConnecting && selectedChannel === channel.id;
 
                   return (
                     <Card
                       key={channel.id}
                       className={cn(
                         "p-6 transition-all duration-200 border-2",
-                        isConnected
-                          ? "border-green-500 bg-green-50 dark:bg-green-900/10"
-                          : "hover:border-primary/50",
-                        isCurrentlyConnecting && "opacity-75",
+                        isConnected ? "border-green-500 bg-green-50 dark:bg-green-900/10" : "hover:border-primary/50",
+                        isCurrentlyConnecting && "opacity-75"
                       )}
                     >
                       <div className="flex items-start gap-6">
                         {/* Channel Icon */}
-                        <div
-                          className={cn(
-                            "flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center",
-                            channel.color,
-                            "text-white",
-                          )}
-                        >
+                        <div className={cn(
+                          "flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center",
+                          channel.color,
+                          "text-white"
+                        )}>
                           <Icon size={32} />
                         </div>
 
                         {/* Channel Info */}
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-2">
-                            <h3 className="text-lg font-semibold">
-                              {channel.name}
-                            </h3>
+                            <h3 className="text-lg font-semibold">{channel.name}</h3>
                             {isConnected && (
-                              <Badge
-                                variant="secondary"
-                                className="bg-green-100 text-green-700 dark:bg-green-900/20"
-                              >
+                              <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/20">
                                 <CuteCheckCircleIcon className="w-3 h-3 mr-1" />
                                 Connected
                               </Badge>
@@ -238,11 +188,7 @@ export function AddChannelModal({
                           {/* Features */}
                           <div className="flex flex-wrap gap-2 mb-4">
                             {channel.features.map((feature, index) => (
-                              <Badge
-                                key={index}
-                                variant="outline"
-                                className="text-xs"
-                              >
+                              <Badge key={index} variant="outline" className="text-xs">
                                 {feature}
                               </Badge>
                             ))}
@@ -256,7 +202,7 @@ export function AddChannelModal({
                             disabled={isConnected || isConnecting}
                             className={cn(
                               "min-w-[140px]",
-                              isConnected && "bg-green-600 hover:bg-green-700",
+                              isConnected && "bg-green-600 hover:bg-green-700"
                             )}
                           >
                             {isCurrentlyConnecting ? (
@@ -285,44 +231,34 @@ export function AddChannelModal({
 
               {/* Coming Soon Section */}
               <div className="mt-8 pt-8 border-t">
-                <h3 className="text-lg font-semibold mb-4 text-muted-foreground">
-                  Coming Soon
-                </h3>
+                <h3 className="text-lg font-semibold mb-4 text-muted-foreground">Coming Soon</h3>
                 <div className="grid grid-cols-2 gap-4 opacity-60">
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
                     <CuteMessageIcon className="h-8 w-8 text-blue-500" />
                     <div>
                       <p className="font-medium">Microsoft Teams</p>
-                      <p className="text-sm text-muted-foreground">
-                        Enterprise collaboration
-                      </p>
+                      <p className="text-sm text-muted-foreground">Enterprise collaboration</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
                     <CuteHashIcon className="h-8 w-8 text-gray-500" />
                     <div>
                       <p className="font-medium">Twitter/X</p>
-                      <p className="text-sm text-muted-foreground">
-                        Social messaging
-                      </p>
+                      <p className="text-sm text-muted-foreground">Social messaging</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
                     <CuteMailIcon className="h-8 w-8 text-green-500" />
                     <div>
                       <p className="font-medium">WhatsApp Business</p>
-                      <p className="text-sm text-muted-foreground">
-                        Customer communication
-                      </p>
+                      <p className="text-sm text-muted-foreground">Customer communication</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 border rounded-lg">
                     <CuteUsersIcon className="h-8 w-8 text-purple-500" />
                     <div>
                       <p className="font-medium">Telegram</p>
-                      <p className="text-sm text-muted-foreground">
-                        Secure messaging
-                      </p>
+                      <p className="text-sm text-muted-foreground">Secure messaging</p>
                     </div>
                   </div>
                 </div>
@@ -335,20 +271,14 @@ export function AddChannelModal({
                   <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
                     <CuteZapIcon className="h-8 w-8 text-muted-foreground" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    No Connected Channels
-                  </h3>
+                  <h3 className="text-lg font-semibold mb-2">No Connected Channels</h3>
                   <p className="text-muted-foreground mb-6">
-                    Connect your first channel to start managing all your
-                    messages in one place
+                    Connect your first channel to start managing all your messages in one place
                   </p>
                   <Button
                     onClick={() => {
-                      const tabsList =
-                        document.querySelector('[role="tablist"]');
-                      const availableTab = tabsList?.querySelector(
-                        '[value="available"]',
-                      );
+                      const tabsList = document.querySelector('[role="tablist"]');
+                      const availableTab = tabsList?.querySelector('[value="available"]');
                       if (availableTab instanceof HTMLElement) {
                         availableTab.click();
                       }
@@ -360,26 +290,22 @@ export function AddChannelModal({
               ) : (
                 <div className="space-y-4">
                   {channels
-                    .filter((channel) => connectedChannels.includes(channel.id))
-                    .map((channel) => {
+                    .filter(channel => connectedChannels.includes(channel.id))
+                    .map(channel => {
                       const Icon = channel.icon;
                       return (
                         <Card key={channel.id} className="p-6">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
-                              <div
-                                className={cn(
-                                  "w-12 h-12 rounded-lg flex items-center justify-center",
-                                  channel.color,
-                                  "text-white",
-                                )}
-                              >
+                              <div className={cn(
+                                "w-12 h-12 rounded-lg flex items-center justify-center",
+                                channel.color,
+                                "text-white"
+                              )}>
                                 <Icon size={24} />
                               </div>
                               <div>
-                                <h4 className="font-semibold">
-                                  {channel.name}
-                                </h4>
+                                <h4 className="font-semibold">{channel.name}</h4>
                                 <p className="text-sm text-muted-foreground">
                                   Connected • Last synced 5 minutes ago
                                 </p>

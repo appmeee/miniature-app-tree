@@ -12,16 +12,12 @@
  * - Auto-sync at configurable intervals
  */
 
-import { eventLog } from "../event-log";
-import type {
-  CalendarEvent as WorldCalendarEvent,
-  CalendarUpdate,
-  Timestamp,
-} from "../types";
+import { eventLog } from '../event-log';
+import type { CalendarEvent as WorldCalendarEvent, CalendarUpdate, Timestamp } from '../types';
 import {
   CalendarClient,
   CalendarEvent as ClientCalendarEvent,
-} from "@/lib/integrations/calendar/client";
+} from '@/lib/integrations/calendar/client';
 
 // =============================================================================
 // TYPES
@@ -62,7 +58,7 @@ export interface AvailabilityWindow {
   /** End of the availability window */
   end: Date;
   /** Type of availability */
-  type: "free" | "busy" | "tentative";
+  type: 'free' | 'busy' | 'tentative';
 }
 
 /**
@@ -91,7 +87,7 @@ interface StoredCalendarEvent {
   isAllDay: boolean;
   location?: string;
   attendees: string[];
-  status: "confirmed" | "tentative" | "cancelled";
+  status: 'confirmed' | 'tentative' | 'cancelled';
   lastModified: Timestamp;
 }
 
@@ -145,10 +141,8 @@ export class CalendarObserver {
 
   constructor(config: CalendarObserverConfig) {
     this.userId = config.userId;
-    this.syncIntervalMs =
-      config.syncIntervalMs ?? CalendarObserver.DEFAULT_SYNC_INTERVAL_MS;
-    this.lookAheadDays =
-      config.lookAheadDays ?? CalendarObserver.DEFAULT_LOOK_AHEAD_DAYS;
+    this.syncIntervalMs = config.syncIntervalMs ?? CalendarObserver.DEFAULT_SYNC_INTERVAL_MS;
+    this.lookAheadDays = config.lookAheadDays ?? CalendarObserver.DEFAULT_LOOK_AHEAD_DAYS;
   }
 
   /**
@@ -161,9 +155,7 @@ export class CalendarObserver {
     }
 
     if (!this.userId) {
-      throw new Error(
-        "CalendarObserver: userId not set. Call initializeCalendarObserver first.",
-      );
+      throw new Error('CalendarObserver: userId not set. Call initializeCalendarObserver first.');
     }
 
     this.calendarClient = new CalendarClient(this.userId);
@@ -195,35 +187,30 @@ export class CalendarObserver {
     await this.ensureInitialized();
 
     if (!this.calendarClient) {
-      throw new Error("CalendarObserver: Calendar client not initialized");
+      throw new Error('CalendarObserver: Calendar client not initialized');
     }
 
     const now = new Date();
-    const timeMax = new Date(
-      now.getTime() + this.lookAheadDays * 24 * 60 * 60 * 1000,
-    );
+    const timeMax = new Date(now.getTime() + this.lookAheadDays * 24 * 60 * 60 * 1000);
 
     // Fetch events from Google Calendar
-    const fetchedEvents = await this.calendarClient.listEvents("primary", {
+    const fetchedEvents = await this.calendarClient.listEvents('primary', {
       timeMin: now,
       timeMax: timeMax,
       singleEvents: true,
-      orderBy: "startTime",
+      orderBy: 'startTime',
       maxResults: 500,
     });
 
     // Convert to stored format and detect changes
-    const { added, updated, removed, currentEvents } =
-      this.computeEventDiff(fetchedEvents);
+    const { added, updated, removed, currentEvents } = this.computeEventDiff(fetchedEvents);
 
     // Update the event store
     this.eventStore = currentEvents;
     this.lastSyncTimestamp = Date.now();
 
     // Convert to world model CalendarEvent format
-    const worldEvents = this.convertToWorldEvents(
-      Array.from(currentEvents.values()),
-    );
+    const worldEvents = this.convertToWorldEvents(Array.from(currentEvents.values()));
 
     // Create the CalendarUpdate payload
     // Note: The CalendarUpdate type includes events and syncedAt.
@@ -237,12 +224,12 @@ export class CalendarObserver {
     const appendResult = await eventLog.appendObservation(
       this.userId,
       {
-        type: "CALENDAR_SYNC",
+        type: 'CALENDAR_SYNC',
         payload: calendarUpdate,
         timestamp: this.lastSyncTimestamp,
       },
       // Calendar events are global (not thread-specific)
-      undefined,
+      undefined
     );
 
     return {
@@ -264,7 +251,7 @@ export class CalendarObserver {
 
     // Only sync on actual changes (exists or not_exists states)
     // Ignore 'sync' state which is just the initial confirmation
-    if (webhookData.resourceState === "sync") {
+    if (webhookData.resourceState === 'sync') {
       return;
     }
 
@@ -292,7 +279,7 @@ export class CalendarObserver {
 
     for (const event of events) {
       // Skip cancelled events
-      if (event.status === "cancelled") {
+      if (event.status === 'cancelled') {
         continue;
       }
 
@@ -301,7 +288,7 @@ export class CalendarObserver {
         windows.push({
           start: new Date(currentTime),
           end: new Date(event.startTime),
-          type: "free",
+          type: 'free',
         });
       }
 
@@ -310,7 +297,7 @@ export class CalendarObserver {
         windows.push({
           start: new Date(Math.max(event.startTime, currentTime)),
           end: new Date(event.endTime),
-          type: event.status === "tentative" ? "tentative" : "busy",
+          type: event.status === 'tentative' ? 'tentative' : 'busy',
         });
         currentTime = Math.max(currentTime, event.endTime);
       }
@@ -321,7 +308,7 @@ export class CalendarObserver {
       windows.push({
         start: new Date(currentTime),
         end: new Date(endTime),
-        type: "free",
+        type: 'free',
       });
     }
 
@@ -341,7 +328,7 @@ export class CalendarObserver {
 
     for (const event of this.eventStore.values()) {
       // Skip cancelled events
-      if (event.status === "cancelled") {
+      if (event.status === 'cancelled') {
         continue;
       }
 
@@ -364,13 +351,13 @@ export class CalendarObserver {
 
     // Perform an initial sync
     this.sync().catch((error) => {
-      console.error("CalendarObserver: Initial sync failed:", error);
+      console.error('CalendarObserver: Initial sync failed:', error);
     });
 
     // Set up the interval
     this.autoSyncInterval = setInterval(() => {
       this.sync().catch((error) => {
-        console.error("CalendarObserver: Auto-sync failed:", error);
+        console.error('CalendarObserver: Auto-sync failed:', error);
       });
     }, this.syncIntervalMs);
   }
@@ -406,10 +393,7 @@ export class CalendarObserver {
   /**
    * Get all events in a date range from the local store.
    */
-  private getEventsInRange(
-    startDate: Date,
-    endDate: Date,
-  ): StoredCalendarEvent[] {
+  private getEventsInRange(startDate: Date, endDate: Date): StoredCalendarEvent[] {
     const startTime = startDate.getTime();
     const endTime = endDate.getTime();
     const events: StoredCalendarEvent[] = [];
@@ -467,7 +451,7 @@ export class CalendarObserver {
    */
   private hasEventChanged(
     existing: StoredCalendarEvent,
-    updated: StoredCalendarEvent,
+    updated: StoredCalendarEvent
   ): boolean {
     return (
       existing.title !== updated.title ||
@@ -484,9 +468,7 @@ export class CalendarObserver {
   /**
    * Convert a calendar client event to stored format.
    */
-  private convertToStoredEvent(
-    event: ClientCalendarEvent,
-  ): StoredCalendarEvent {
+  private convertToStoredEvent(event: ClientCalendarEvent): StoredCalendarEvent {
     return {
       eventId: event.id,
       title: event.title,
@@ -503,9 +485,7 @@ export class CalendarObserver {
   /**
    * Convert stored events to world model CalendarEvent format.
    */
-  private convertToWorldEvents(
-    events: StoredCalendarEvent[],
-  ): WorldCalendarEvent[] {
+  private convertToWorldEvents(events: StoredCalendarEvent[]): WorldCalendarEvent[] {
     return events.map((event) => ({
       eventId: event.eventId,
       title: event.title,
@@ -535,7 +515,7 @@ export class CalendarObserver {
  * ```
  */
 export const calendarObserver = new CalendarObserver({
-  userId: "",
+  userId: '',
   syncIntervalMs: 5 * 60 * 1000,
   lookAheadDays: 14,
 });

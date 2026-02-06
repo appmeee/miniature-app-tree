@@ -1,34 +1,30 @@
-"use client";
+'use client'
 
-import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  CuteAlertIcon,
-  CuteRefreshIcon,
-  CuteHomeIcon,
-} from "@/components/icons/cute-icons";
-import { useTranslation } from "@/lib/i18n";
+import { useEffect } from 'react'
+import { Button } from '@/components/ui/button'
+import { CuteAlertIcon, CuteRefreshIcon, CuteHomeIcon } from '@/components/icons/cute-icons'
+import { useTranslation } from '@/lib/i18n'
 
-const isDevelopment = process.env.NODE_ENV === "development";
+const isDevelopment = process.env.NODE_ENV === 'development'
 
 interface ErrorPageProps {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: Error & { digest?: string }
+  reset: () => void
 }
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation()
 
   useEffect(() => {
     // Log error to server-side logging service
     // In production, this sends to your logging infrastructure
-    console.error("[Client Error]", {
+    console.error('[Client Error]', {
       message: error.message,
       digest: error.digest,
       stack: isDevelopment ? error.stack : undefined,
       timestamp: new Date().toISOString(),
-    });
-  }, [error]);
+    })
+  }, [error])
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 p-4">
@@ -39,10 +35,12 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
         <div className="space-y-2">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {t("errors.page.title")}
+            {t('errors.page.title')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            {isDevelopment ? error.message : t("errors.page.description")}
+            {isDevelopment
+              ? error.message
+              : t('errors.page.description')}
           </p>
         </div>
 
@@ -56,25 +54,25 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         {/* Error digest for support reference (safe to show) */}
         {error.digest && (
           <p className="text-xs text-gray-500 dark:text-gray-500">
-            {t("errors.page.errorId", { digest: error.digest })}
+            {t('errors.page.errorId', { digest: error.digest })}
           </p>
         )}
 
         <div className="flex items-center justify-center gap-3">
           <Button onClick={reset} variant="default" className="gap-2">
             <CuteRefreshIcon className="h-4 w-4" />
-            {t("errors.page.tryAgain")}
+            {t('errors.page.tryAgain')}
           </Button>
           <Button
-            onClick={() => (window.location.href = "/")}
+            onClick={() => window.location.href = '/'}
             variant="outline"
             className="gap-2"
           >
             <CuteHomeIcon className="h-4 w-4" />
-            {t("errors.page.goHome")}
+            {t('errors.page.goHome')}
           </Button>
         </div>
       </div>
     </div>
-  );
+  )
 }

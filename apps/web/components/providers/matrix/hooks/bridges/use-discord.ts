@@ -1,12 +1,10 @@
-"use client";
+'use client';
 
-import { createContext, useContext } from "react";
-import type { BridgeContextValue } from "../../types";
+import { createContext, useContext } from 'react';
+import type { BridgeContextValue } from '../../types';
 
 // Discord bridge context
-export const DiscordBridgeContext = createContext<BridgeContextValue | null>(
-  null,
-);
+export const DiscordBridgeContext = createContext<BridgeContextValue | null>(null);
 
 /**
  * Hook to access Discord bridge functionality
@@ -27,9 +25,7 @@ export const DiscordBridgeContext = createContext<BridgeContextValue | null>(
 export function useDiscordBridge(): BridgeContextValue {
   const context = useContext(DiscordBridgeContext);
   if (!context) {
-    throw new Error(
-      "useDiscordBridge must be used within a DiscordBridgeProvider",
-    );
+    throw new Error('useDiscordBridge must be used within a DiscordBridgeProvider');
   }
   return context;
 }

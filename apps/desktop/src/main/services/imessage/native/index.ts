@@ -1,17 +1,17 @@
-import { join } from "path";
-import { app } from "electron";
+import { join } from 'path';
+import { app } from 'electron';
 
 // Helper to get native binding path for both dev and production
 function getNativeBindingPath(): string {
-  const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
+  const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 
   if (isDev) {
     // Development: use the local build
-    return join(__dirname, "build/Release/imessage_native.node");
+    return join(__dirname, 'build/Release/imessage_native.node');
   } else {
     // Production: use extraResources
     const resourcesPath = process.resourcesPath || app.getAppPath();
-    return join(resourcesPath, "native", "imessage_native.node");
+    return join(resourcesPath, 'native', 'imessage_native.node');
   }
 }
 
@@ -48,14 +48,12 @@ class IMessageNativeWrapper {
     try {
       // Load the native binding from appropriate location
       const bindingPath = getNativeBindingPath();
-      console.log("[iMessage Native] Loading binding from:", bindingPath);
+      console.log('[iMessage Native] Loading binding from:', bindingPath);
       const binding = require(bindingPath);
       this.native = new binding.IMessageNative();
     } catch (error) {
-      console.error("Failed to load iMessage native binding:", error);
-      throw new Error(
-        "iMessage native binding not available. Please run npm run build:native",
-      );
+      console.error('Failed to load iMessage native binding:', error);
+      throw new Error('iMessage native binding not available. Please run npm run build:native');
     }
   }
 
@@ -143,10 +141,7 @@ class IMessageNativeWrapper {
   /**
    * Send an iMessage
    */
-  async sendMessage(
-    recipient: string,
-    message: string,
-  ): Promise<SendMessageResult> {
+  async sendMessage(recipient: string, message: string): Promise<SendMessageResult> {
     return new Promise((resolve, reject) => {
       try {
         const result = this.native.sendMessage(recipient, message);

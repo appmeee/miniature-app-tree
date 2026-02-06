@@ -5,13 +5,13 @@ import {
   generateWebSiteSchema,
   generateBreadcrumbSchema,
   SEO_CONFIG,
-} from "@/lib/seo/config";
+} from '@/lib/seo/config'
 
 const baseUrl = SEO_CONFIG.siteUrl;
 
 interface StructuredDataProps {
-  type: "organization" | "software" | "faq" | "website" | "breadcrumb" | "all";
-  breadcrumbs?: { name: string; url: string }[];
+  type: 'organization' | 'software' | 'faq' | 'website' | 'breadcrumb' | 'all'
+  breadcrumbs?: { name: string; url: string }[]
 }
 
 /**
@@ -19,26 +19,26 @@ interface StructuredDataProps {
  * Use this component in page layouts for rich search results
  */
 export function StructuredData({ type, breadcrumbs }: StructuredDataProps) {
-  const schemas: object[] = [];
+  const schemas: object[] = []
 
-  if (type === "all" || type === "organization") {
-    schemas.push(generateOrganizationSchema());
+  if (type === 'all' || type === 'organization') {
+    schemas.push(generateOrganizationSchema())
   }
 
-  if (type === "all" || type === "software") {
-    schemas.push(generateSoftwareApplicationSchema());
+  if (type === 'all' || type === 'software') {
+    schemas.push(generateSoftwareApplicationSchema())
   }
 
-  if (type === "all" || type === "faq") {
-    schemas.push(generateFAQSchema());
+  if (type === 'all' || type === 'faq') {
+    schemas.push(generateFAQSchema())
   }
 
-  if (type === "all" || type === "website") {
-    schemas.push(generateWebSiteSchema());
+  if (type === 'all' || type === 'website') {
+    schemas.push(generateWebSiteSchema())
   }
 
-  if (type === "breadcrumb" && breadcrumbs) {
-    schemas.push(generateBreadcrumbSchema(breadcrumbs));
+  if (type === 'breadcrumb' && breadcrumbs) {
+    schemas.push(generateBreadcrumbSchema(breadcrumbs))
   }
 
   return (
@@ -51,14 +51,14 @@ export function StructuredData({ type, breadcrumbs }: StructuredDataProps) {
         />
       ))}
     </>
-  );
+  )
 }
 
 /**
  * Home page structured data - includes all relevant schemas
  */
 export function HomeStructuredData() {
-  return <StructuredData type="all" />;
+  return <StructuredData type="all" />
 }
 
 /**
@@ -71,12 +71,12 @@ export function DownloadStructuredData() {
       <StructuredData
         type="breadcrumb"
         breadcrumbs={[
-          { name: "Home", url: baseUrl },
-          { name: "Download", url: `${baseUrl}/download` },
+          { name: 'Home', url: baseUrl },
+          { name: 'Download', url: `${baseUrl}/download` },
         ]}
       />
     </>
-  );
+  )
 }
 
 /**
@@ -90,10 +90,10 @@ export function FeaturesStructuredData() {
       <StructuredData
         type="breadcrumb"
         breadcrumbs={[
-          { name: "Home", url: baseUrl },
-          { name: "Features", url: `${baseUrl}/features` },
+          { name: 'Home', url: baseUrl },
+          { name: 'Features', url: `${baseUrl}/features` },
         ]}
       />
     </>
-  );
+  )
 }

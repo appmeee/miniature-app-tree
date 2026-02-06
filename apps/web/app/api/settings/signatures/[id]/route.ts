@@ -6,26 +6,22 @@
  * DELETE - Delete a specific signature
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { z } from "zod";
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import {
   getSignature,
   updateSignature,
   deleteSignature,
-} from "@/lib/email/signatures";
+} from '@/lib/email/signatures';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
 const updateSignatureSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Signature name is required")
-    .max(100, "Name too long")
-    .optional(),
-  content: z.string().min(1, "Signature content is required").optional(),
+  name: z.string().min(1, 'Signature name is required').max(100, 'Name too long').optional(),
+  content: z.string().min(1, 'Signature content is required').optional(),
   isDefault: z.boolean().optional(),
   channelId: z.string().nullable().optional(),
 });
@@ -42,7 +38,7 @@ interface RouteContext {
 export async function GET(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -51,18 +47,15 @@ export async function GET(request: Request, context: RouteContext) {
     const signature = await getSignature(session.user.id, id);
 
     if (!signature) {
-      return NextResponse.json(
-        { error: "Signature not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Signature not found' }, { status: 404 });
     }
 
     return NextResponse.json({ signature });
   } catch (error) {
-    console.error("Failed to get signature:", error);
+    console.error('Failed to get signature:', error);
     return NextResponse.json(
-      { error: "Failed to retrieve signature" },
-      { status: 500 },
+      { error: 'Failed to retrieve signature' },
+      { status: 500 }
     );
   }
 }
@@ -75,7 +68,7 @@ export async function GET(request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -86,8 +79,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.format() },
+        { status: 400 }
       );
     }
 
@@ -101,21 +94,18 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
 
     if (!signature) {
-      return NextResponse.json(
-        { error: "Signature not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Signature not found' }, { status: 404 });
     }
 
     return NextResponse.json({
       signature,
-      message: "Signature updated successfully",
+      message: 'Signature updated successfully',
     });
   } catch (error) {
-    console.error("Failed to update signature:", error);
+    console.error('Failed to update signature:', error);
     return NextResponse.json(
-      { error: "Failed to update signature" },
-      { status: 500 },
+      { error: 'Failed to update signature' },
+      { status: 500 }
     );
   }
 }
@@ -128,7 +118,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -137,20 +127,17 @@ export async function DELETE(request: Request, context: RouteContext) {
     const deleted = await deleteSignature(session.user.id, id);
 
     if (!deleted) {
-      return NextResponse.json(
-        { error: "Signature not found" },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: 'Signature not found' }, { status: 404 });
     }
 
     return NextResponse.json({
-      message: "Signature deleted successfully",
+      message: 'Signature deleted successfully',
     });
   } catch (error) {
-    console.error("Failed to delete signature:", error);
+    console.error('Failed to delete signature:', error);
     return NextResponse.json(
-      { error: "Failed to delete signature" },
-      { status: 500 },
+      { error: 'Failed to delete signature' },
+      { status: 500 }
     );
   }
 }

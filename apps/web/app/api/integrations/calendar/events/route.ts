@@ -1,27 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { CalendarClient } from "@/lib/integrations/calendar/client";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { CalendarClient } from '@/lib/integrations/calendar/client';
+import { z } from 'zod';
 
 // GET /api/integrations/calendar/events - List events
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const calendarId = searchParams.get("calendarId") || "primary";
-    const view = searchParams.get("view") || "day"; // 'day' | 'week'
-    const dateStr = searchParams.get("date");
+    const calendarId = searchParams.get('calendarId') || 'primary';
+    const view = searchParams.get('view') || 'day'; // 'day' | 'week'
+    const dateStr = searchParams.get('date');
 
     const date = dateStr ? new Date(dateStr) : new Date();
 
     const calendarClient = new CalendarClient(session.user.id);
 
     let events;
-    if (view === "week") {
+    if (view === 'week') {
       events = await calendarClient.getEventsForWeek(date, [calendarId]);
     } else {
       events = await calendarClient.getEventsForDay(date, [calendarId]);
@@ -29,9 +29,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ events });
   } catch (error) {
-    console.error("Calendar events error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to fetch events";
+    console.error('Calendar events error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to fetch events';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -46,14 +45,14 @@ const createEventSchema = z.object({
   end: z.string().transform((s) => new Date(s)),
   allDay: z.boolean().optional(),
   attendees: z.array(z.string().email()).optional(),
-  conferenceType: z.enum(["hangoutsMeet", "none"]).optional(),
+  conferenceType: z.enum(['hangoutsMeet', 'none']).optional(),
 });
 
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -64,12 +63,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ event });
   } catch (error) {
-    console.error("Create event error:", error);
+    console.error('Create event error:', error);
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error ? error.message : "Failed to create event";
+    const message = error instanceof Error ? error.message : 'Failed to create event';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -81,14 +79,8 @@ const updateEventSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   location: z.string().optional(),
-  start: z
-    .string()
-    .transform((s) => new Date(s))
-    .optional(),
-  end: z
-    .string()
-    .transform((s) => new Date(s))
-    .optional(),
+  start: z.string().transform((s) => new Date(s)).optional(),
+  end: z.string().transform((s) => new Date(s)).optional(),
   allDay: z.boolean().optional(),
   attendees: z.array(z.string().email()).optional(),
 });
@@ -97,7 +89,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -108,12 +100,11 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ event });
   } catch (error) {
-    console.error("Update event error:", error);
+    console.error('Update event error:', error);
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
     }
-    const message =
-      error instanceof Error ? error.message : "Failed to update event";
+    const message = error instanceof Error ? error.message : 'Failed to update event';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -123,18 +114,15 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const eventId = searchParams.get("eventId");
-    const calendarId = searchParams.get("calendarId") || "primary";
+    const eventId = searchParams.get('eventId');
+    const calendarId = searchParams.get('calendarId') || 'primary';
 
     if (!eventId) {
-      return NextResponse.json(
-        { error: "eventId is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'eventId is required' }, { status: 400 });
     }
 
     const calendarClient = new CalendarClient(session.user.id);
@@ -142,9 +130,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Delete event error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to delete event";
+    console.error('Delete event error:', error);
+    const message = error instanceof Error ? error.message : 'Failed to delete event';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

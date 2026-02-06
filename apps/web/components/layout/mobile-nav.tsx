@@ -1,47 +1,41 @@
-"use client";
+"use client"
 
-import React, { useState } from "react";
+import React, { useState } from 'react'
 import {
   CuteInboxIcon,
   CuteBotIcon,
   CuteSettingsIcon,
   CuteChevronLeftIcon,
-} from "@/components/icons/cute-icons";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n";
-import { platformConfig, type PlatformId } from "@/lib/platforms/config";
+} from '@/components/icons/cute-icons'
+import { cn } from '@/lib/utils'
+import { useTranslation } from '@/lib/i18n'
+import { platformConfig, type PlatformId } from '@/lib/platforms/config'
 
-type NavTab = "inbox" | "channels" | "agent" | "settings";
+type NavTab = 'inbox' | 'channels' | 'agent' | 'settings'
 
 interface MobileNavProps {
-  className?: string;
-  activeTab?: NavTab;
-  selectedChannel?: string;
-  agentActive?: boolean;
-  pendingActionsCount?: number;
-  onTabChange?: (tab: NavTab) => void;
-  onChannelSelect?: (channelId: string) => void;
+  className?: string
+  activeTab?: NavTab
+  selectedChannel?: string
+  agentActive?: boolean
+  pendingActionsCount?: number
+  onTabChange?: (tab: NavTab) => void
+  onChannelSelect?: (channelId: string) => void
 }
 
-const channelIds: PlatformId[] = [
-  "gmail",
-  "discord",
-  "slack",
-  "whatsapp",
-  "imessage",
-];
+const channelIds: PlatformId[] = ['gmail', 'discord', 'slack', 'whatsapp', 'imessage']
 
 export function MobileNav({
   className,
-  activeTab = "inbox",
-  selectedChannel = "all",
+  activeTab = 'inbox',
+  selectedChannel = 'all',
   agentActive = false,
   pendingActionsCount = 0,
   onTabChange,
   onChannelSelect,
 }: MobileNavProps) {
-  const { t } = useTranslation();
-  const [showChannels, setShowChannels] = useState(false);
+  const { t } = useTranslation()
+  const [showChannels, setShowChannels] = useState(false)
 
   // When in channels view, show the channel picker
   if (showChannels) {
@@ -52,7 +46,7 @@ export function MobileNav({
           "bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl",
           "border-t border-slate-200 dark:border-gray-800",
           "safe-area-bottom",
-          className,
+          className
         )}
       >
         <div className="flex items-center h-16 px-2">
@@ -62,7 +56,7 @@ export function MobileNav({
             className={cn(
               "flex flex-col items-center justify-center h-full px-3 gap-1",
               "text-slate-500 dark:text-gray-400",
-              "active:scale-95 active:opacity-70",
+              "active:scale-95 active:opacity-70"
             )}
           >
             <CuteChevronLeftIcon className="h-5 w-5" />
@@ -72,15 +66,15 @@ export function MobileNav({
           {/* All messages */}
           <button
             onClick={() => {
-              onChannelSelect?.("all");
-              setShowChannels(false);
+              onChannelSelect?.('all')
+              setShowChannels(false)
             }}
             className={cn(
               "flex flex-col items-center justify-center flex-1 h-full gap-1",
               "transition-colors active:scale-95 active:opacity-70",
-              selectedChannel === "all"
+              selectedChannel === 'all'
                 ? "text-teal-500"
-                : "text-slate-500 dark:text-gray-400",
+                : "text-slate-500 dark:text-gray-400"
             )}
           >
             <CuteInboxIcon className="h-5 w-5" />
@@ -89,61 +83,42 @@ export function MobileNav({
 
           {/* Channel icons */}
           {channelIds.map((platformId) => {
-            const platform = platformConfig[platformId];
-            const PlatformIcon = platform.icon;
-            const isActive = selectedChannel === platformId;
+            const platform = platformConfig[platformId]
+            const PlatformIcon = platform.icon
+            const isActive = selectedChannel === platformId
 
             return (
               <button
                 key={platformId}
                 onClick={() => {
-                  onChannelSelect?.(platformId);
-                  setShowChannels(false);
+                  onChannelSelect?.(platformId)
+                  setShowChannels(false)
                 }}
                 className={cn(
                   "flex flex-col items-center justify-center flex-1 h-full gap-1",
-                  "transition-colors active:scale-95 active:opacity-70",
+                  "transition-colors active:scale-95 active:opacity-70"
                 )}
                 style={{
                   color: isActive ? platform.color : undefined,
                 }}
               >
                 <PlatformIcon className="h-5 w-5" />
-                <span className="text-[10px] font-medium">
-                  {platform.label}
-                </span>
+                <span className="text-[10px] font-medium">{platform.label}</span>
               </button>
-            );
+            )
           })}
         </div>
       </nav>
-    );
+    )
   }
 
   // Main nav tabs
-  const tabs: {
-    id: NavTab;
-    icon: React.ComponentType<{ className?: string }>;
-    label: string;
-  }[] = [
-    {
-      id: "inbox",
-      icon: CuteInboxIcon,
-      label: t("navigation.inbox") || "Inbox",
-    },
-    {
-      id: "channels",
-      icon:
-        platformConfig[selectedChannel as PlatformId]?.icon || CuteInboxIcon,
-      label: platformConfig[selectedChannel as PlatformId]?.label || "Channels",
-    },
-    { id: "agent", icon: CuteBotIcon, label: t("agent.title") || "Agent" },
-    {
-      id: "settings",
-      icon: CuteSettingsIcon,
-      label: t("common.settings") || "Settings",
-    },
-  ];
+  const tabs: { id: NavTab; icon: React.ComponentType<{ className?: string }>; label: string }[] = [
+    { id: 'inbox', icon: CuteInboxIcon, label: t('navigation.inbox') || 'Inbox' },
+    { id: 'channels', icon: platformConfig[selectedChannel as PlatformId]?.icon || CuteInboxIcon, label: platformConfig[selectedChannel as PlatformId]?.label || 'Channels' },
+    { id: 'agent', icon: CuteBotIcon, label: t('agent.title') || 'Agent' },
+    { id: 'settings', icon: CuteSettingsIcon, label: t('common.settings') || 'Settings' },
+  ]
 
   return (
     <nav
@@ -152,26 +127,24 @@ export function MobileNav({
         "bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl",
         "border-t border-slate-200 dark:border-gray-800",
         "safe-area-bottom",
-        className,
+        className
       )}
-      aria-label={t("navigation.mobile") || "Mobile navigation"}
+      aria-label={t('navigation.mobile') || 'Mobile navigation'}
     >
       <div className="flex items-center justify-around h-16 px-2">
         {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive =
-            activeTab === tab.id ||
-            (tab.id === "channels" && selectedChannel !== "all");
-          const showBadge = tab.id === "agent" && pendingActionsCount > 0;
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id || (tab.id === 'channels' && selectedChannel !== 'all')
+          const showBadge = tab.id === 'agent' && pendingActionsCount > 0
 
           return (
             <button
               key={tab.id}
               onClick={() => {
-                if (tab.id === "channels") {
-                  setShowChannels(true);
+                if (tab.id === 'channels') {
+                  setShowChannels(true)
                 } else {
-                  onTabChange?.(tab.id);
+                  onTabChange?.(tab.id)
                 }
               }}
               className={cn(
@@ -180,44 +153,39 @@ export function MobileNav({
                 "active:scale-95 active:opacity-70",
                 isActive
                   ? "text-brand-600 dark:text-brand-400"
-                  : "text-slate-500 dark:text-gray-400",
+                  : "text-slate-500 dark:text-gray-400"
               )}
               style={{
-                color:
-                  tab.id === "channels" && selectedChannel !== "all"
-                    ? platformConfig[selectedChannel as PlatformId]?.color
-                    : undefined,
+                color: tab.id === 'channels' && selectedChannel !== 'all'
+                  ? platformConfig[selectedChannel as PlatformId]?.color
+                  : undefined
               }}
-              aria-current={isActive ? "page" : undefined}
+              aria-current={isActive ? 'page' : undefined}
               aria-label={tab.label}
             >
               <div className="relative">
-                <Icon
-                  className={cn(
-                    "h-6 w-6 transition-transform",
-                    isActive && "scale-110",
-                  )}
-                />
+                <Icon className={cn(
+                  "h-6 w-6 transition-transform",
+                  isActive && "scale-110"
+                )} />
 
                 {/* Agent active indicator */}
-                {tab.id === "agent" && agentActive && (
+                {tab.id === 'agent' && agentActive && (
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-brand-500 rounded-full animate-pulse" />
                 )}
 
                 {/* Pending actions badge */}
                 {showBadge && (
                   <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] flex items-center justify-center px-1 text-[9px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
-                    {pendingActionsCount > 9 ? "9+" : pendingActionsCount}
+                    {pendingActionsCount > 9 ? '9+' : pendingActionsCount}
                   </span>
                 )}
               </div>
 
-              <span
-                className={cn(
-                  "text-[10px] font-medium transition-opacity",
-                  isActive ? "opacity-100" : "opacity-70",
-                )}
-              >
+              <span className={cn(
+                "text-[10px] font-medium transition-opacity",
+                isActive ? "opacity-100" : "opacity-70"
+              )}>
                 {tab.label}
               </span>
 
@@ -226,9 +194,9 @@ export function MobileNav({
                 <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-brand-500 rounded-full" />
               )}
             </button>
-          );
+          )
         })}
       </div>
     </nav>
-  );
+  )
 }

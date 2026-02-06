@@ -1,11 +1,11 @@
-import { EventEmitter } from "events";
-import { spawn, ChildProcess } from "child_process";
-import path from "path";
-import fs from "fs";
-import { app } from "electron";
-import Store from "electron-store";
-import yaml from "yaml";
-import { MacAuthManager } from "../imessage/registration/mac-auth";
+import { EventEmitter } from 'events';
+import { spawn, ChildProcess } from 'child_process';
+import path from 'path';
+import fs from 'fs';
+import { app } from 'electron';
+import Store from 'electron-store';
+import yaml from 'yaml';
+import { MacAuthManager } from '../imessage/registration/mac-auth';
 
 export interface MautrixImessageConfig {
   homeserverUrl: string;
@@ -44,19 +44,19 @@ export class MautrixImessageService extends EventEmitter {
 
   constructor() {
     super();
-    this.store = new Store({ name: "mautrix-imessage" });
+    this.store = new Store({ name: 'mautrix-imessage' });
 
     // Set up paths based on environment
     // In dev mode, __dirname is dist/main/ so we go up 2 levels to apps/desktop/
     // In packaged mode, use process.resourcesPath
     const resourcesPath = app.isPackaged
-      ? path.join(process.resourcesPath, "bridges", "imessage")
-      : path.join(__dirname, "..", "..", "resources", "bridges", "imessage");
+      ? path.join(process.resourcesPath, 'bridges', 'imessage')
+      : path.join(__dirname, '..', '..', 'resources', 'bridges', 'imessage');
 
-    this.binaryPath = path.join(resourcesPath, "mautrix-imessage");
-    this.dataDir = path.join(app.getPath("userData"), "mautrix-imessage");
-    this.configPath = path.join(this.dataDir, "config.yaml");
-    this.logsDir = path.join(this.dataDir, "logs");
+    this.binaryPath = path.join(resourcesPath, 'mautrix-imessage');
+    this.dataDir = path.join(app.getPath('userData'), 'mautrix-imessage');
+    this.configPath = path.join(this.dataDir, 'config.yaml');
+    this.logsDir = path.join(this.dataDir, 'logs');
 
     // Ensure directories exist
     this.ensureDirectories();
@@ -78,7 +78,7 @@ export class MautrixImessageService extends EventEmitter {
    * Persist bridge state for recovery across restarts
    */
   private persistState(): void {
-    this.store.set("lastState", {
+    this.store.set('lastState', {
       wasRunning: this.isRunning,
       wasConnected: this.isConnected,
       lastSync: new Date().toISOString(),
@@ -88,20 +88,12 @@ export class MautrixImessageService extends EventEmitter {
   /**
    * Get persisted state from previous session
    */
-  getPersistedState(): {
-    wasRunning: boolean;
-    wasConnected: boolean;
-    lastSync: string | null;
-  } {
-    return this.store.get("lastState", {
+  getPersistedState(): { wasRunning: boolean; wasConnected: boolean; lastSync: string | null } {
+    return this.store.get('lastState', {
       wasRunning: false,
       wasConnected: false,
       lastSync: null,
-    }) as {
-      wasRunning: boolean;
-      wasConnected: boolean;
-      lastSync: string | null;
-    };
+    }) as { wasRunning: boolean; wasConnected: boolean; lastSync: string | null };
   }
 
   /**
@@ -115,12 +107,10 @@ export class MautrixImessageService extends EventEmitter {
    * Initialize the service with Matrix configuration
    */
   async initialize(config: MautrixImessageConfig): Promise<void> {
-    console.log("[Mautrix iMessage] Initializing service...");
+    console.log('[Mautrix iMessage] Initializing service...');
 
     if (!this.isBinaryAvailable()) {
-      throw new Error(
-        `mautrix-imessage binary not found at ${this.binaryPath}`,
-      );
+      throw new Error(`mautrix-imessage binary not found at ${this.binaryPath}`);
     }
 
     // Check and request contacts permission (non-blocking)
@@ -128,7 +118,7 @@ export class MautrixImessageService extends EventEmitter {
     await this.checkAndRequestContactsPermission();
 
     // Store config for future use (so start() can access it for migrations)
-    this.store.set("matrixConfig", config);
+    this.store.set('matrixConfig', config);
 
     // Create or update configuration
     await this.updateConfig(config);
@@ -136,7 +126,7 @@ export class MautrixImessageService extends EventEmitter {
     // Start the bridge
     await this.start();
 
-    console.log("[Mautrix iMessage] Service initialized");
+    console.log('[Mautrix iMessage] Service initialized');
   }
 
   /**
@@ -146,16 +136,11 @@ export class MautrixImessageService extends EventEmitter {
    */
   private async checkAndRequestContactsPermission(): Promise<void> {
     // Check if we've already prompted in this session or user acknowledged
-    const alreadyPrompted = this.store.get("contactsPermissionPrompted", false);
-    const userAcknowledged = this.store.get(
-      "contactsPermissionAcknowledged",
-      false,
-    );
+    const alreadyPrompted = this.store.get('contactsPermissionPrompted', false);
+    const userAcknowledged = this.store.get('contactsPermissionAcknowledged', false);
 
     if (userAcknowledged) {
-      console.log(
-        "[Mautrix iMessage] Contacts permission already acknowledged by user",
-      );
+      console.log('[Mautrix iMessage] Contacts permission already acknowledged by user');
       return;
     }
 
@@ -163,42 +148,37 @@ export class MautrixImessageService extends EventEmitter {
     const hasAccess = await authManager.checkContactsAccess();
 
     if (hasAccess) {
-      console.log("[Mautrix iMessage] Contacts permission already granted");
+      console.log('[Mautrix iMessage] Contacts permission already granted');
       // Mark as acknowledged so we don't check again
-      this.store.set("contactsPermissionAcknowledged", true);
+      this.store.set('contactsPermissionAcknowledged', true);
       return;
     }
 
     // Only prompt once per app installation to avoid annoying the user
     if (alreadyPrompted) {
-      console.log(
-        "[Mautrix iMessage] Contacts permission not granted, but already prompted user",
-      );
+      console.log('[Mautrix iMessage] Contacts permission not granted, but already prompted user');
       return;
     }
 
-    console.log(
-      "[Mautrix iMessage] Contacts permission not granted, requesting...",
-    );
+    console.log('[Mautrix iMessage] Contacts permission not granted, requesting...');
 
     // Mark that we've prompted (so we don't keep opening System Preferences)
-    this.store.set("contactsPermissionPrompted", true);
+    this.store.set('contactsPermissionPrompted', true);
 
     // Request permission (triggers system dialog or opens preferences)
     const granted = await authManager.requestContactsAccess();
 
     if (granted) {
-      this.store.set("contactsPermissionAcknowledged", true);
+      this.store.set('contactsPermissionAcknowledged', true);
     } else {
       // Emit event so UI can show instructions
-      this.emit("permission:contacts-required", {
-        message:
-          "Contacts access is needed to match iMessage contacts with names.",
+      this.emit('permission:contacts-required', {
+        message: 'Contacts access is needed to match iMessage contacts with names.',
         instructions: [
-          "1. Open System Settings",
-          "2. Go to Privacy & Security → Contacts",
-          "3. Enable access for AppMeee",
-          "4. Restart the app",
+          '1. Open System Settings',
+          '2. Go to Privacy & Security → Contacts',
+          '3. Enable access for AppMeee',
+          '4. Restart the app',
         ],
       });
     }
@@ -208,7 +188,7 @@ export class MautrixImessageService extends EventEmitter {
    * Get stored Matrix config (for config migrations on restart)
    */
   private getStoredConfig(): MautrixImessageConfig | null {
-    return this.store.get("matrixConfig", null) as MautrixImessageConfig | null;
+    return this.store.get('matrixConfig', null) as MautrixImessageConfig | null;
   }
 
   /**
@@ -216,52 +196,34 @@ export class MautrixImessageService extends EventEmitter {
    * Used when start() is called but no stored config exists (e.g., after app update)
    */
   private async syncSecretsFromTemplate(): Promise<void> {
-    const templatePath = path.join(
-      path.dirname(this.binaryPath),
-      "config.yaml",
-    );
+    const templatePath = path.join(path.dirname(this.binaryPath), 'config.yaml');
 
     if (!fs.existsSync(templatePath) || !fs.existsSync(this.configPath)) {
-      console.warn(
-        "[Mautrix iMessage] Cannot sync secrets - template or config not found",
-      );
+      console.warn('[Mautrix iMessage] Cannot sync secrets - template or config not found');
       return;
     }
 
     try {
-      const templateContent = fs.readFileSync(templatePath, "utf8");
-      const templateData = yaml.parse(templateContent) as Record<
-        string,
-        unknown
-      >;
-      const templateHs = templateData?.homeserver as
-        | Record<string, unknown>
-        | undefined;
+      const templateContent = fs.readFileSync(templatePath, 'utf8');
+      const templateData = yaml.parse(templateContent) as Record<string, unknown>;
+      const templateHs = templateData?.homeserver as Record<string, unknown> | undefined;
 
-      const configContent = fs.readFileSync(this.configPath, "utf8");
+      const configContent = fs.readFileSync(this.configPath, 'utf8');
       const configData = yaml.parse(configContent) as Record<string, unknown>;
       const homeserver = configData.homeserver as Record<string, unknown>;
 
       let updated = false;
 
       // Sync sync_proxy_shared_secret
-      if (
-        templateHs?.sync_proxy_shared_secret &&
-        !homeserver.sync_proxy_shared_secret
-      ) {
-        console.log(
-          "[Mautrix iMessage] Syncing sync_proxy_shared_secret from template",
-        );
-        homeserver.sync_proxy_shared_secret =
-          templateHs.sync_proxy_shared_secret;
+      if (templateHs?.sync_proxy_shared_secret && !homeserver.sync_proxy_shared_secret) {
+        console.log('[Mautrix iMessage] Syncing sync_proxy_shared_secret from template');
+        homeserver.sync_proxy_shared_secret = templateHs.sync_proxy_shared_secret;
         updated = true;
       }
 
       // Sync appservice tokens
       const appservice = configData.appservice as Record<string, unknown>;
-      const templateAs = templateData?.appservice as
-        | Record<string, unknown>
-        | undefined;
+      const templateAs = templateData?.appservice as Record<string, unknown> | undefined;
       if (templateAs?.as_token && !appservice.as_token) {
         appservice.as_token = templateAs.as_token;
         updated = true;
@@ -273,15 +235,12 @@ export class MautrixImessageService extends EventEmitter {
 
       if (updated) {
         fs.writeFileSync(this.configPath, yaml.stringify(configData));
-        console.log("[Mautrix iMessage] Secrets synced from template");
+        console.log('[Mautrix iMessage] Secrets synced from template');
       } else {
-        console.log("[Mautrix iMessage] No secrets needed syncing");
+        console.log('[Mautrix iMessage] No secrets needed syncing');
       }
     } catch (err) {
-      console.error(
-        "[Mautrix iMessage] Failed to sync secrets from template:",
-        err,
-      );
+      console.error('[Mautrix iMessage] Failed to sync secrets from template:', err);
     }
   }
 
@@ -292,43 +251,32 @@ export class MautrixImessageService extends EventEmitter {
     // Load template config from resources - ALWAYS load this first
     const templatePath = path.join(
       path.dirname(this.binaryPath),
-      "config.yaml",
+      'config.yaml'
     );
 
     // Always load template to get authoritative values (tokens, secrets from CI/CD)
     let templateData: Record<string, unknown> | null = null;
     if (fs.existsSync(templatePath)) {
-      console.log(
-        "[Mautrix iMessage] Loading template config from:",
-        templatePath,
-      );
-      const templateContent = fs.readFileSync(templatePath, "utf8");
+      console.log('[Mautrix iMessage] Loading template config from:', templatePath);
+      const templateContent = fs.readFileSync(templatePath, 'utf8');
       templateData = yaml.parse(templateContent) as Record<string, unknown>;
-      const templateHs = templateData?.homeserver as
-        | Record<string, unknown>
-        | undefined;
-      console.log(
-        "[Mautrix iMessage] Template has sync_proxy_shared_secret:",
-        !!templateHs?.sync_proxy_shared_secret,
-      );
+      const templateHs = templateData?.homeserver as Record<string, unknown> | undefined;
+      console.log('[Mautrix iMessage] Template has sync_proxy_shared_secret:', !!templateHs?.sync_proxy_shared_secret);
     } else {
-      console.warn(
-        "[Mautrix iMessage] Template config not found at:",
-        templatePath,
-      );
+      console.warn('[Mautrix iMessage] Template config not found at:', templatePath);
     }
 
     let configData: Record<string, unknown>;
 
     if (fs.existsSync(this.configPath)) {
       // Load existing user config
-      const existingConfig = fs.readFileSync(this.configPath, "utf8");
+      const existingConfig = fs.readFileSync(this.configPath, 'utf8');
       configData = yaml.parse(existingConfig) as Record<string, unknown>;
     } else if (templateData) {
       // No user config - use template
       configData = templateData;
     } else {
-      throw new Error("No configuration template found");
+      throw new Error('No configuration template found');
     }
 
     // Update homeserver settings
@@ -338,50 +286,33 @@ export class MautrixImessageService extends EventEmitter {
 
     // ALWAYS sync critical values from template (authoritative source from CI/CD)
     // These secrets should always come from the template, not user config
-    const templateHomeserver = templateData?.homeserver as
-      | Record<string, unknown>
-      | undefined;
+    const templateHomeserver = templateData?.homeserver as Record<string, unknown> | undefined;
 
     // sync_proxy_shared_secret: Required for MSC2409/MSC3202 to-device messages via websocket
     // Priority: env var > existing user config > template
     // IMPORTANT: Don't overwrite a valid existing secret with a potentially bad template value
     const envSecret = process.env.SYNC_PROXY_SHARED_SECRET;
-    const existingSecret = homeserver.sync_proxy_shared_secret as
-      | string
-      | undefined;
-    const templateSecret = templateHomeserver?.sync_proxy_shared_secret as
-      | string
-      | undefined;
+    const existingSecret = homeserver.sync_proxy_shared_secret as string | undefined;
+    const templateSecret = templateHomeserver?.sync_proxy_shared_secret as string | undefined;
 
     // Helper to check if a secret looks valid (not a placeholder like "${VAR}")
     const isValidSecret = (s: string | undefined): s is string =>
-      !!s && s.length > 10 && !s.includes("${") && !s.includes("${{");
+      !!s && s.length > 10 && !s.includes('${') && !s.includes('${{');
 
     if (envSecret) {
-      console.log(
-        "[Mautrix iMessage] Using sync_proxy_shared_secret from environment",
-      );
+      console.log('[Mautrix iMessage] Using sync_proxy_shared_secret from environment');
       homeserver.sync_proxy_shared_secret = envSecret;
     } else if (isValidSecret(existingSecret)) {
       // Keep the existing valid secret - don't overwrite with template
-      console.log(
-        "[Mautrix iMessage] Keeping existing sync_proxy_shared_secret",
-      );
+      console.log('[Mautrix iMessage] Keeping existing sync_proxy_shared_secret');
     } else if (isValidSecret(templateSecret)) {
-      console.log(
-        "[Mautrix iMessage] Migrating sync_proxy_shared_secret from template",
-      );
+      console.log('[Mautrix iMessage] Migrating sync_proxy_shared_secret from template');
       homeserver.sync_proxy_shared_secret = templateSecret;
     } else {
-      console.error(
-        "[Mautrix iMessage] CRITICAL: No valid sync_proxy_shared_secret found!",
-      );
-      console.error("[Mautrix iMessage] Existing:", existingSecret);
-      console.error("[Mautrix iMessage] Template:", templateSecret);
-      console.error(
-        "[Mautrix iMessage] Template path:",
-        path.join(path.dirname(this.binaryPath), "config.yaml"),
-      );
+      console.error('[Mautrix iMessage] CRITICAL: No valid sync_proxy_shared_secret found!');
+      console.error('[Mautrix iMessage] Existing:', existingSecret);
+      console.error('[Mautrix iMessage] Template:', templateSecret);
+      console.error('[Mautrix iMessage] Template path:', path.join(path.dirname(this.binaryPath), 'config.yaml'));
     }
 
     // Also sync websocket_proxy from template if not set
@@ -391,9 +322,7 @@ export class MautrixImessageService extends EventEmitter {
 
     // Sync appservice tokens from template (these are the registration tokens)
     const appservice = configData.appservice as Record<string, unknown>;
-    const templateAppservice = templateData?.appservice as
-      | Record<string, unknown>
-      | undefined;
+    const templateAppservice = templateData?.appservice as Record<string, unknown> | undefined;
     if (templateAppservice?.as_token) {
       appservice.as_token = templateAppservice.as_token;
     }
@@ -407,20 +336,20 @@ export class MautrixImessageService extends EventEmitter {
 
     // Update database path to use data directory
     const database = appservice.database as Record<string, unknown>;
-    database.uri = `file:${path.join(this.dataDir, "mautrix-imessage.db")}?_txlock=immediate`;
+    database.uri = `file:${path.join(this.dataDir, 'mautrix-imessage.db')}?_txlock=immediate`;
 
     // Update logging to use logs directory
     const logging = configData.logging as Record<string, unknown>;
     const writers = logging.writers as Array<Record<string, unknown>>;
     for (const writer of writers) {
-      if (writer.type === "file") {
-        writer.filename = path.join(this.logsDir, "mautrix-imessage.log");
+      if (writer.type === 'file') {
+        writer.filename = path.join(this.logsDir, 'mautrix-imessage.log');
       }
     }
 
     // Write updated config
     fs.writeFileSync(this.configPath, yaml.stringify(configData));
-    console.log("[Mautrix iMessage] Configuration updated");
+    console.log('[Mautrix iMessage] Configuration updated');
   }
 
   /**
@@ -428,25 +357,21 @@ export class MautrixImessageService extends EventEmitter {
    */
   async start(): Promise<void> {
     if (this.isRunning) {
-      console.log("[Mautrix iMessage] Already running");
+      console.log('[Mautrix iMessage] Already running');
       return;
     }
 
-    console.log("[Mautrix iMessage] Starting bridge...");
+    console.log('[Mautrix iMessage] Starting bridge...');
 
     // Run config migration on every start to ensure new secrets/settings are synced
     // This is critical for picking up changes from app updates
     const storedConfig = this.getStoredConfig();
     if (storedConfig) {
-      console.log(
-        "[Mautrix iMessage] Running config migration before start...",
-      );
+      console.log('[Mautrix iMessage] Running config migration before start...');
       await this.updateConfig(storedConfig);
     } else {
       // No stored config, but still sync critical secrets from template
-      console.log(
-        "[Mautrix iMessage] No stored config - syncing secrets from template...",
-      );
+      console.log('[Mautrix iMessage] No stored config - syncing secrets from template...');
       await this.syncSecretsFromTemplate();
     }
 
@@ -454,64 +379,60 @@ export class MautrixImessageService extends EventEmitter {
     const libPath = path.dirname(this.binaryPath);
     const env = {
       ...process.env,
-      DYLD_LIBRARY_PATH: `${libPath}:${process.env.DYLD_LIBRARY_PATH || ""}`,
+      DYLD_LIBRARY_PATH: `${libPath}:${process.env.DYLD_LIBRARY_PATH || ''}`,
     };
 
-    this.process = spawn(this.binaryPath, ["-c", this.configPath], {
+    this.process = spawn(this.binaryPath, ['-c', this.configPath], {
       cwd: this.dataDir,
       env,
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
 
     this.isRunning = true;
     this.restartAttempts = 0;
 
     // Handle stdout
-    this.process.stdout?.on("data", (data: Buffer) => {
+    this.process.stdout?.on('data', (data: Buffer) => {
       const output = data.toString();
-      console.log("[Mautrix iMessage]", output.trim());
+      console.log('[Mautrix iMessage]', output.trim());
       this.parseOutput(output);
     });
 
     // Handle stderr
-    this.process.stderr?.on("data", (data: Buffer) => {
+    this.process.stderr?.on('data', (data: Buffer) => {
       const output = data.toString();
-      console.error("[Mautrix iMessage ERROR]", output.trim());
+      console.error('[Mautrix iMessage ERROR]', output.trim());
       this.parseError(output);
     });
 
     // Handle process exit
-    this.process.on("exit", (code, signal) => {
-      console.log(
-        `[Mautrix iMessage] Process exited with code ${code}, signal ${signal}`,
-      );
+    this.process.on('exit', (code, signal) => {
+      console.log(`[Mautrix iMessage] Process exited with code ${code}, signal ${signal}`);
       this.isRunning = false;
       this.isConnected = false;
       this.process = null;
 
-      this.emit("stopped", { code, signal });
+      this.emit('stopped', { code, signal });
 
       // Auto-restart if unexpected exit
       if (code !== 0 && this.restartAttempts < this.maxRestartAttempts) {
         this.restartAttempts++;
-        console.log(
-          `[Mautrix iMessage] Restarting (attempt ${this.restartAttempts}/${this.maxRestartAttempts})...`,
-        );
+        console.log(`[Mautrix iMessage] Restarting (attempt ${this.restartAttempts}/${this.maxRestartAttempts})...`);
         setTimeout(() => this.start(), this.restartDelay);
       }
     });
 
     // Handle process error
-    this.process.on("error", (err) => {
-      console.error("[Mautrix iMessage] Process error:", err);
+    this.process.on('error', (err) => {
+      console.error('[Mautrix iMessage] Process error:', err);
       this.lastError = err.message;
-      this.emit("error", err);
+      this.emit('error', err);
     });
 
     // Start health check
     this.startHealthCheck();
 
-    this.emit("started", { pid: this.process.pid });
+    this.emit('started', { pid: this.process.pid });
   }
 
   /**
@@ -523,9 +444,9 @@ export class MautrixImessageService extends EventEmitter {
     let message = output;
     try {
       // Handle multi-line JSONL output
-      const lines = output.trim().split("\n");
+      const lines = output.trim().split('\n');
       for (const line of lines) {
-        if (line.trim().startsWith("{")) {
+        if (line.trim().startsWith('{')) {
           const parsed = JSON.parse(line);
           if (parsed.message) {
             message = parsed.message;
@@ -546,45 +467,33 @@ export class MautrixImessageService extends EventEmitter {
     // Check for successful connection indicators
     // Bridge outputs: "Bridge started!", "Connecting to iMessage", "Initialization complete"
     const successIndicators = [
-      "Bridge started!",
-      "Initialization complete",
-      "Connecting to iMessage",
-      "Connected to iMessage",
-      "Successfully logged in",
-      "Startup complete",
-      "Starting iMessage handler",
-      "Already running",
-      "Service initialized",
+      'Bridge started!',
+      'Initialization complete',
+      'Connecting to iMessage',
+      'Connected to iMessage',
+      'Successfully logged in',
+      'Startup complete',
+      'Starting iMessage handler',
+      'Already running',
+      'Service initialized',
     ];
 
-    if (
-      !this.isConnected &&
-      successIndicators.some((s) => message.includes(s))
-    ) {
+    if (!this.isConnected && successIndicators.some(s => message.includes(s))) {
       this.isConnected = true;
       this.persistState();
-      this.emit("connected");
-      console.log(
-        "[Mautrix iMessage] Detected successful connection:",
-        message,
-      );
+      this.emit('connected');
+      console.log('[Mautrix iMessage] Detected successful connection:', message);
     }
 
     // Check for sync completion
-    if (
-      message.includes("Backfill complete") ||
-      message.includes("Initial sync complete")
-    ) {
+    if (message.includes('Backfill complete') || message.includes('Initial sync complete')) {
       this.persistState();
-      this.emit("sync:complete");
+      this.emit('sync:complete');
     }
 
     // Check for new messages
-    if (
-      message.includes("Received message from") ||
-      message.includes("Received incoming message")
-    ) {
-      this.emit("message:received");
+    if (message.includes('Received message from') || message.includes('Received incoming message')) {
+      this.emit('message:received');
     }
   }
 
@@ -596,9 +505,9 @@ export class MautrixImessageService extends EventEmitter {
     // Try to parse as JSON and extract message field
     let message = output;
     try {
-      const lines = output.trim().split("\n");
+      const lines = output.trim().split('\n');
       for (const line of lines) {
-        if (line.trim().startsWith("{")) {
+        if (line.trim().startsWith('{')) {
           const parsed = JSON.parse(line);
           if (parsed.message) {
             message = parsed.message;
@@ -610,27 +519,19 @@ export class MautrixImessageService extends EventEmitter {
     }
 
     // Check for permission errors
-    if (
-      message.includes("Full Disk Access") ||
-      message.includes("kTCCService")
-    ) {
-      this.lastError = "Full Disk Access permission required";
-      this.emit("error:permission", {
-        type: "full_disk_access",
-        message:
-          "Grant Full Disk Access to AppMeee in System Preferences → Security & Privacy → Privacy",
+    if (message.includes('Full Disk Access') || message.includes('kTCCService')) {
+      this.lastError = 'Full Disk Access permission required';
+      this.emit('error:permission', {
+        type: 'full_disk_access',
+        message: 'Grant Full Disk Access to AppMeee in System Preferences → Security & Privacy → Privacy',
       });
     }
 
     // Check for connection errors
-    if (
-      message.includes("connection refused") ||
-      message.includes("failed to connect")
-    ) {
-      this.lastError = "Failed to connect to Matrix homeserver";
-      this.emit("error:connection", {
-        message:
-          "Cannot connect to Matrix homeserver. Check that Synapse is running.",
+    if (message.includes('connection refused') || message.includes('failed to connect')) {
+      this.lastError = 'Failed to connect to Matrix homeserver';
+      this.emit('error:connection', {
+        message: 'Cannot connect to Matrix homeserver. Check that Synapse is running.',
       });
     }
   }
@@ -663,7 +564,7 @@ export class MautrixImessageService extends EventEmitter {
    * Stop the mautrix-imessage process
    */
   async stop(): Promise<void> {
-    console.log("[Mautrix iMessage] Stopping bridge...");
+    console.log('[Mautrix iMessage] Stopping bridge...');
 
     if (this.healthCheckInterval) {
       clearInterval(this.healthCheckInterval);
@@ -672,18 +573,18 @@ export class MautrixImessageService extends EventEmitter {
 
     if (this.process) {
       // Send SIGTERM for graceful shutdown
-      this.process.kill("SIGTERM");
+      this.process.kill('SIGTERM');
 
       // Wait for graceful shutdown or force kill after 5 seconds
       await new Promise<void>((resolve) => {
         const timeout = setTimeout(() => {
           if (this.process) {
-            this.process.kill("SIGKILL");
+            this.process.kill('SIGKILL');
           }
           resolve();
         }, 5000);
 
-        this.process?.on("exit", () => {
+        this.process?.on('exit', () => {
           clearTimeout(timeout);
           resolve();
         });
@@ -695,7 +596,7 @@ export class MautrixImessageService extends EventEmitter {
     this.process = null;
     this.persistState();
 
-    console.log("[Mautrix iMessage] Bridge stopped");
+    console.log('[Mautrix iMessage] Bridge stopped');
   }
 
   /**
@@ -704,8 +605,7 @@ export class MautrixImessageService extends EventEmitter {
   getStatus(): MautrixImessageStatus {
     // If the process is running with no errors, consider it connected
     // (the bridge successfully syncs messages even if we missed the connection log message)
-    const effectivelyConnected =
-      this.isConnected || (this.isRunning && !this.lastError);
+    const effectivelyConnected = this.isConnected || (this.isRunning && !this.lastError);
 
     return {
       running: this.isRunning,
@@ -721,10 +621,10 @@ export class MautrixImessageService extends EventEmitter {
    */
   async checkFullDiskAccess(): Promise<boolean> {
     const chatDbPath = path.join(
-      process.env.HOME || "",
-      "Library",
-      "Messages",
-      "chat.db",
+      process.env.HOME || '',
+      'Library',
+      'Messages',
+      'chat.db'
     );
 
     try {
@@ -740,12 +640,12 @@ export class MautrixImessageService extends EventEmitter {
    */
   getFullDiskAccessInstructions(): string[] {
     return [
-      "1. Open System Preferences (or System Settings on macOS 13+)",
-      "2. Go to Security & Privacy → Privacy",
+      '1. Open System Preferences (or System Settings on macOS 13+)',
+      '2. Go to Security & Privacy → Privacy',
       '3. Click "Full Disk Access" in the left sidebar',
-      "4. Click the lock icon and authenticate",
-      "5. Click the + button and add AppMeee",
-      "6. Restart AppMeee",
+      '4. Click the lock icon and authenticate',
+      '5. Click the + button and add AppMeee',
+      '6. Restart AppMeee',
     ];
   }
 }

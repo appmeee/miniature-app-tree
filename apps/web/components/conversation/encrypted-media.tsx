@@ -1,14 +1,10 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { X } from "lucide-react";
-import {
-  CuteImageIcon,
-  CuteLoaderIcon,
-  CuteAlertIcon,
-} from "@/components/icons/cute-icons";
-import { useTranslation } from "@/lib/i18n";
-import { createPortal } from "react-dom";
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { X } from 'lucide-react';
+import { CuteImageIcon, CuteLoaderIcon, CuteAlertIcon } from '@/components/icons/cute-icons';
+import { useTranslation } from '@/lib/i18n';
+import { createPortal } from 'react-dom';
 
 interface EncryptionInfo {
   key: {
@@ -34,29 +30,25 @@ export interface ImagePreviewModalProps {
   onClose: () => void;
 }
 
-export function ImagePreviewModal({
-  src,
-  alt,
-  onClose,
-}: ImagePreviewModalProps) {
+export function ImagePreviewModal({ src, alt, onClose }: ImagePreviewModalProps) {
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         onClose();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     // Prevent body scroll when modal is open
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
     };
   }, [onClose]);
 
   // Only render on client
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null;
 
   return createPortal(
     <div
@@ -87,7 +79,7 @@ export function ImagePreviewModal({
         />
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -105,29 +97,26 @@ interface EncryptedMediaProps {
  */
 function base64UrlDecode(base64url: string): Uint8Array {
   // Convert base64url to base64
-  let base64 = base64url.replace(/-/g, "+").replace(/_/g, "/");
+  let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
   // Add padding if needed
   const pad = base64.length % 4;
   if (pad) {
-    base64 += "=".repeat(4 - pad);
+    base64 += '='.repeat(4 - pad);
   }
-  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
 }
 
 /**
  * Verify SHA-256 hash of decrypted data
  */
-async function verifyHash(
-  data: ArrayBuffer,
-  expectedHash: string,
-): Promise<boolean> {
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+async function verifyHash(data: ArrayBuffer, expectedHash: string): Promise<boolean> {
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   const hashArray = new Uint8Array(hashBuffer);
   // Convert to unpadded base64url
   const hashBase64 = btoa(String.fromCharCode(...hashArray))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
   return hashBase64 === expectedHash;
 }
 
@@ -138,27 +127,25 @@ async function verifyHash(
  */
 async function decryptMedia(
   encryptedData: ArrayBuffer,
-  encryptionInfo: EncryptionInfo,
+  encryptionInfo: EncryptionInfo
 ): Promise<ArrayBuffer> {
   // Verify SHA-256 hash of CIPHERTEXT (encrypted data) BEFORE decryption
   // Per Matrix spec: hashes contains "a hash of the ciphertext"
   if (encryptionInfo.hashes?.sha256) {
     const valid = await verifyHash(encryptedData, encryptionInfo.hashes.sha256);
     if (!valid) {
-      console.warn(
-        "[EncryptedMedia] Hash verification failed - ciphertext may be corrupted",
-      );
+      console.warn('[EncryptedMedia] Hash verification failed - ciphertext may be corrupted');
       // Continue anyway - some bridges may not compute hashes correctly
     }
   }
 
   // Import the AES key from JWK format
   const key = await crypto.subtle.importKey(
-    "jwk",
+    'jwk',
     encryptionInfo.key,
-    { name: "AES-CTR", length: 256 },
+    { name: 'AES-CTR', length: 256 },
     false,
-    ["decrypt"],
+    ['decrypt']
   );
 
   // Decode the IV from base64url
@@ -167,9 +154,9 @@ async function decryptMedia(
   // Decrypt using AES-CTR with 64-bit counter
   // Note: counter must be an ArrayBuffer for the Web Crypto API
   const decrypted = await crypto.subtle.decrypt(
-    { name: "AES-CTR", counter: iv.buffer as ArrayBuffer, length: 64 },
+    { name: 'AES-CTR', counter: iv.buffer as ArrayBuffer, length: 64 },
     key,
-    encryptedData,
+    encryptedData
   );
 
   return decrypted;
@@ -179,22 +166,15 @@ async function decryptMedia(
  * Convert mxc:// URL to https:// URL
  * Uses authenticated client media endpoint for encrypted media
  */
-function mxcToHttp(
-  mxcUrl: string,
-  matrixClient: unknown,
-  useAuthEndpoint = true,
-): string | null {
-  const client = matrixClient as {
-    mxcUrlToHttp?: (url: string) => string;
-    baseUrl?: string;
-  };
+function mxcToHttp(mxcUrl: string, matrixClient: unknown, useAuthEndpoint = true): string | null {
+  const client = matrixClient as { mxcUrlToHttp?: (url: string) => string; baseUrl?: string };
 
   // Manual conversion - prefer authenticated endpoint for encrypted media
   const match = mxcUrl.match(/^mxc:\/\/([^/]+)\/(.+)$/);
   if (!match) return null;
 
   const [, serverName, mediaId] = match;
-  const baseUrl = client?.baseUrl || "https://matrix.appmeee.com";
+  const baseUrl = client?.baseUrl || 'https://matrix.appmeee.com';
 
   // Use authenticated media endpoint (Matrix 1.11+) for encrypted content
   // Falls back to legacy endpoint if auth endpoint fails
@@ -223,10 +203,10 @@ function getAccessToken(matrixClient: unknown): string | null {
 export function EncryptedMedia({
   mxcUrl,
   encryptionInfo,
-  mimeType = "image/jpeg",
+  mimeType = 'image/jpeg',
   alt,
   matrixClient,
-  className = "",
+  className = '',
 }: EncryptedMediaProps) {
   const { t } = useTranslation();
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -241,11 +221,11 @@ export function EncryptedMedia({
   }, []);
 
   // Default alt text
-  const altText = alt || t("conversation.encryptedMedia.encryptedImage");
+  const altText = alt || t('conversation.encryptedMedia.encryptedImage');
 
   // Serialize encryptionInfo to a stable string for dependency comparison
-  const encryptionKey = encryptionInfo?.key?.k || "";
-  const encryptionIv = encryptionInfo?.iv || "";
+  const encryptionKey = encryptionInfo?.key?.k || '';
+  const encryptionIv = encryptionInfo?.iv || '';
 
   useEffect(() => {
     // Skip if we've already successfully decrypted this exact URL
@@ -266,7 +246,7 @@ export function EncryptedMedia({
         const fetchOptions: RequestInit = {};
         if (accessToken) {
           fetchOptions.headers = {
-            Authorization: `Bearer ${accessToken}`,
+            'Authorization': `Bearer ${accessToken}`,
           };
         }
 
@@ -275,7 +255,7 @@ export function EncryptedMedia({
         let httpUrl = mxcToHttp(mxcUrl, matrixClient, true);
 
         if (!httpUrl) {
-          throw new Error(t("conversation.encryptedMedia.invalidUrl"));
+          throw new Error(t('conversation.encryptedMedia.invalidUrl'));
         }
 
         response = await fetch(httpUrl, fetchOptions);
@@ -284,9 +264,7 @@ export function EncryptedMedia({
         if (!response.ok && response.status === 404) {
           const legacyUrl = mxcToHttp(mxcUrl, matrixClient, false);
           if (legacyUrl) {
-            console.log(
-              "[EncryptedMedia] Auth endpoint 404, trying legacy endpoint",
-            );
+            console.log('[EncryptedMedia] Auth endpoint 404, trying legacy endpoint');
             response = await fetch(legacyUrl, fetchOptions);
             httpUrl = legacyUrl;
           }
@@ -311,8 +289,8 @@ export function EncryptedMedia({
         decryptedUrlRef.current = mxcUrl;
       } catch (err) {
         if (!cancelled) {
-          console.error("[EncryptedMedia] Decryption failed:", err);
-          setError(err instanceof Error ? err.message : "Decryption failed");
+          console.error('[EncryptedMedia] Decryption failed:', err);
+          setError(err instanceof Error ? err.message : 'Decryption failed');
         }
       } finally {
         if (!cancelled) {
@@ -346,7 +324,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
         <CuteLoaderIcon className="h-4 w-4 animate-spin" />
-        <span>{t("conversation.encryptedMedia.decrypting")}</span>
+        <span>{t('conversation.encryptedMedia.decrypting')}</span>
       </div>
     );
   }
@@ -355,7 +333,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-destructive/10 rounded-lg text-destructive text-xs">
         <CuteAlertIcon className="h-4 w-4" />
-        <span>{t("conversation.encryptedMedia.decryptFailed")}</span>
+        <span>{t('conversation.encryptedMedia.decryptFailed')}</span>
       </div>
     );
   }
@@ -364,7 +342,7 @@ export function EncryptedMedia({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg text-muted-foreground text-xs">
         <CuteImageIcon className="h-4 w-4" />
-        <span>{t("conversation.encryptedMedia.encryptedImage")}</span>
+        <span>{t('conversation.encryptedMedia.encryptedImage')}</span>
       </div>
     );
   }

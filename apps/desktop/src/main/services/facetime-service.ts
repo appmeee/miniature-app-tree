@@ -1,7 +1,7 @@
-import { exec } from "child_process";
-import { promisify } from "util";
-import { clipboard } from "electron";
-import { EventEmitter } from "events";
+import { exec } from 'child_process';
+import { promisify } from 'util';
+import { clipboard } from 'electron';
+import { EventEmitter } from 'events';
 
 const execAsync = promisify(exec);
 
@@ -26,7 +26,7 @@ export interface FaceTimeCallInfo {
 }
 
 export interface FaceTimeCallEvent {
-  type: "incoming" | "accepted" | "declined" | "ended" | "missed";
+  type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
   call: FaceTimeCallInfo;
 }
 
@@ -56,17 +56,17 @@ export class FaceTimeService extends EventEmitter {
    * Polls Notification Center to detect incoming calls (AirMessage-style)
    */
   startCallMonitoring(): void {
-    if (this.isMonitoring || process.platform !== "darwin") {
+    if (this.isMonitoring || process.platform !== 'darwin') {
       return;
     }
 
-    console.log("[FaceTime] Starting call monitoring...");
+    console.log('[FaceTime] Starting call monitoring...');
     this.isMonitoring = true;
 
     // Poll every second for incoming calls
     this.monitoringInterval = setInterval(() => {
       this.checkForIncomingCalls().catch((err) => {
-        console.error("[FaceTime] Error checking for calls:", err);
+        console.error('[FaceTime] Error checking for calls:', err);
       });
     }, FaceTimeService.POLL_INTERVAL);
 
@@ -83,7 +83,7 @@ export class FaceTimeService extends EventEmitter {
       this.monitoringInterval = null;
     }
     this.isMonitoring = false;
-    console.log("[FaceTime] Stopped call monitoring");
+    console.log('[FaceTime] Stopped call monitoring');
   }
 
   /**
@@ -136,15 +136,12 @@ export class FaceTimeService extends EventEmitter {
       );
       const result = stdout.trim();
 
-      if (result.startsWith("INCOMING:")) {
+      if (result.startsWith('INCOMING:')) {
         const caller = result.substring(9);
         const callId = `facetime-${Date.now()}`;
 
         // Only emit if this is a new call
-        if (
-          !this.activeCalls.has(callId) &&
-          caller !== this.lastNotificationId
-        ) {
+        if (!this.activeCalls.has(callId) && caller !== this.lastNotificationId) {
           this.lastNotificationId = caller;
 
           const callInfo: FaceTimeCallInfo = {
@@ -156,20 +153,14 @@ export class FaceTimeService extends EventEmitter {
 
           this.activeCalls.set(callId, callInfo);
 
-          console.log("[FaceTime] Incoming call detected from:", caller);
-          this.emit("call", {
-            type: "incoming",
-            call: callInfo,
-          } as FaceTimeCallEvent);
+          console.log('[FaceTime] Incoming call detected from:', caller);
+          this.emit('call', { type: 'incoming', call: callInfo } as FaceTimeCallEvent);
 
           // Auto-clear after 60 seconds if not answered
           setTimeout(() => {
             if (this.activeCalls.has(callId)) {
               this.activeCalls.delete(callId);
-              this.emit("call", {
-                type: "missed",
-                call: callInfo,
-              } as FaceTimeCallEvent);
+              this.emit('call', { type: 'missed', call: callInfo } as FaceTimeCallEvent);
             }
           }, 60000);
         }
@@ -191,7 +182,7 @@ export class FaceTimeService extends EventEmitter {
   async acceptCall(callId: string): Promise<FaceTimeLinkResult> {
     const callInfo = this.activeCalls.get(callId);
     if (!callInfo) {
-      return { success: false, error: "Call not found" };
+      return { success: false, error: 'Call not found' };
     }
 
     try {
@@ -219,21 +210,16 @@ export class FaceTimeService extends EventEmitter {
         return "not_found"
       `;
 
-      const { stdout } = await execAsync(
-        `osascript -e '${script.replace(/'/g, "'\"'\"'")}'`,
-      );
+      const { stdout } = await execAsync(`osascript -e '${script.replace(/'/g, "'\"'\"'")}'`);
 
-      if (stdout.trim() === "accepted") {
-        this.emit("call", {
-          type: "accepted",
-          call: callInfo,
-        } as FaceTimeCallEvent);
+      if (stdout.trim() === 'accepted') {
+        this.emit('call', { type: 'accepted', call: callInfo } as FaceTimeCallEvent);
         return { success: true };
       }
 
-      return { success: false, error: "Could not find Accept button" };
+      return { success: false, error: 'Could not find Accept button' };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : 'Unknown error';
       return { success: false, error: message };
     }
   }
@@ -244,7 +230,7 @@ export class FaceTimeService extends EventEmitter {
   async declineCall(callId: string): Promise<FaceTimeLinkResult> {
     const callInfo = this.activeCalls.get(callId);
     if (!callInfo) {
-      return { success: false, error: "Call not found" };
+      return { success: false, error: 'Call not found' };
     }
 
     try {
@@ -272,22 +258,17 @@ export class FaceTimeService extends EventEmitter {
         return "not_found"
       `;
 
-      const { stdout } = await execAsync(
-        `osascript -e '${script.replace(/'/g, "'\"'\"'")}'`,
-      );
+      const { stdout } = await execAsync(`osascript -e '${script.replace(/'/g, "'\"'\"'")}'`);
 
-      if (stdout.trim() === "declined") {
+      if (stdout.trim() === 'declined') {
         this.activeCalls.delete(callId);
-        this.emit("call", {
-          type: "declined",
-          call: callInfo,
-        } as FaceTimeCallEvent);
+        this.emit('call', { type: 'declined', call: callInfo } as FaceTimeCallEvent);
         return { success: true };
       }
 
-      return { success: false, error: "Could not find Decline button" };
+      return { success: false, error: 'Could not find Decline button' };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : 'Unknown error';
       return { success: false, error: message };
     }
   }
@@ -304,12 +285,12 @@ export class FaceTimeService extends EventEmitter {
    * This opens FaceTime, clicks "Create Link", and captures the generated link
    */
   async createLink(): Promise<FaceTimeLinkResult> {
-    if (process.platform !== "darwin") {
-      return { success: false, error: "FaceTime is only available on macOS" };
+    if (process.platform !== 'darwin') {
+      return { success: false, error: 'FaceTime is only available on macOS' };
     }
 
     if (this.isCreatingLink) {
-      return { success: false, error: "Link creation already in progress" };
+      return { success: false, error: 'Link creation already in progress' };
     }
 
     this.isCreatingLink = true;
@@ -401,10 +382,7 @@ export class FaceTimeService extends EventEmitter {
       // Check clipboard for FaceTime link
       const newClipboard = clipboard.readText();
 
-      if (
-        newClipboard !== previousClipboard &&
-        this.isFaceTimeLink(newClipboard)
-      ) {
+      if (newClipboard !== previousClipboard && this.isFaceTimeLink(newClipboard)) {
         return { success: true, link: newClipboard };
       }
 
@@ -417,12 +395,11 @@ export class FaceTimeService extends EventEmitter {
 
       return {
         success: false,
-        error:
-          "Could not capture FaceTime link. Please check if FaceTime opened correctly.",
+        error: 'Could not capture FaceTime link. Please check if FaceTime opened correctly.',
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      console.error("[FaceTime] Failed to create link:", message);
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      console.error('[FaceTime] Failed to create link:', message);
       return { success: false, error: message };
     } finally {
       this.isCreatingLink = false;
@@ -433,7 +410,7 @@ export class FaceTimeService extends EventEmitter {
    * Check if the app has necessary permissions
    */
   async checkPermissions(): Promise<FaceTimePermissions> {
-    if (process.platform !== "darwin") {
+    if (process.platform !== 'darwin') {
       return { camera: false, microphone: false, automation: false };
     }
 
@@ -463,16 +440,13 @@ export class FaceTimeService extends EventEmitter {
   /**
    * Start a FaceTime call with a specific recipient
    */
-  async startCall(
-    recipient: string,
-    video = true,
-  ): Promise<FaceTimeLinkResult> {
-    if (process.platform !== "darwin") {
-      return { success: false, error: "FaceTime is only available on macOS" };
+  async startCall(recipient: string, video = true): Promise<FaceTimeLinkResult> {
+    if (process.platform !== 'darwin') {
+      return { success: false, error: 'FaceTime is only available on macOS' };
     }
 
     try {
-      const callType = video ? "video" : "audio";
+      const callType = video ? 'video' : 'audio';
       const script = `
         tell application "FaceTime"
           activate
@@ -487,7 +461,7 @@ export class FaceTimeService extends EventEmitter {
             delay 0.5
             -- Look for ${callType} call button
             try
-              click (first button of window 1 whose name contains "${video ? "Video" : "Audio"}")
+              click (first button of window 1 whose name contains "${video ? 'Video' : 'Audio'}")
             end try
           end tell
         end tell
@@ -496,7 +470,7 @@ export class FaceTimeService extends EventEmitter {
       await execAsync(`osascript -e '${script.replace(/'/g, "'\"'\"'")}'`);
       return { success: true };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = error instanceof Error ? error.message : 'Unknown error';
       return { success: false, error: message };
     }
   }
@@ -506,13 +480,13 @@ export class FaceTimeService extends EventEmitter {
    */
   getPermissionInstructions(): string[] {
     return [
-      "Open System Preferences (or System Settings on macOS 13+)",
-      "Go to Privacy & Security",
-      "Select Accessibility in the sidebar",
-      "Click the lock icon to make changes",
-      "Add AppMeee to the list of allowed apps",
-      "Also enable Automation permission for AppMeee to control FaceTime",
-      "Restart AppMeee after granting permissions",
+      'Open System Preferences (or System Settings on macOS 13+)',
+      'Go to Privacy & Security',
+      'Select Accessibility in the sidebar',
+      'Click the lock icon to make changes',
+      'Add AppMeee to the list of allowed apps',
+      'Also enable Automation permission for AppMeee to control FaceTime',
+      'Restart AppMeee after granting permissions',
     ];
   }
 
@@ -521,12 +495,12 @@ export class FaceTimeService extends EventEmitter {
   private isFaceTimeLink(text: string): boolean {
     // FaceTime links look like: https://facetime.apple.com/join#v=1&p=xxx
     // Use URL parsing for proper validation
-    if (text.startsWith("facetime://")) {
+    if (text.startsWith('facetime://')) {
       return true;
     }
     try {
       const url = new URL(text);
-      return url.hostname === "facetime.apple.com";
+      return url.hostname === 'facetime.apple.com';
     } catch {
       return false;
     }
@@ -555,9 +529,7 @@ export class FaceTimeService extends EventEmitter {
         return ""
       `;
 
-      const { stdout } = await execAsync(
-        `osascript -e '${script.replace(/'/g, "'\"'\"'")}'`,
-      );
+      const { stdout } = await execAsync(`osascript -e '${script.replace(/'/g, "'\"'\"'")}'`);
       const link = stdout.trim();
 
       if (link && this.isFaceTimeLink(link)) {
@@ -576,7 +548,7 @@ export class FaceTimeService extends EventEmitter {
       const { stdout } = await execAsync(
         `osascript -e 'tell application "System Events" to return (get the properties of process "FaceTime")' 2>/dev/null || echo "denied"`,
       );
-      return !stdout.includes("denied");
+      return !stdout.includes('denied');
     } catch {
       return false;
     }
@@ -588,7 +560,7 @@ export class FaceTimeService extends EventEmitter {
       const { stdout } = await execAsync(
         `osascript -e 'tell application "System Events" to return "ok"' 2>/dev/null || echo "denied"`,
       );
-      return stdout.trim() === "ok";
+      return stdout.trim() === 'ok';
     } catch {
       return false;
     }
@@ -597,9 +569,7 @@ export class FaceTimeService extends EventEmitter {
   private async checkAutomationAccess(): Promise<boolean> {
     try {
       // Test if we can send events to FaceTime
-      await execAsync(
-        `osascript -e 'tell application "FaceTime" to name' 2>/dev/null`,
-      );
+      await execAsync(`osascript -e 'tell application "FaceTime" to name' 2>/dev/null`);
       return true;
     } catch {
       return false;

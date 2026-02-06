@@ -1,33 +1,23 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import {
-  useQuickCompose,
-  Platform,
-  RecentContact,
-} from "@/hooks/use-quick-compose";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useQuickCompose, Platform, RecentContact } from '@/hooks/use-quick-compose';
 
 // Platform configuration
 const PLATFORMS: { value: Platform; label: string; color: string }[] = [
-  { value: "gmail", label: "Gmail", color: "#EA4335" },
-  { value: "slack", label: "Slack", color: "#4A154B" },
-  { value: "discord", label: "Discord", color: "#5865F2" },
-  { value: "imessage", label: "iMessage", color: "#34C759" },
-  { value: "whatsapp", label: "WhatsApp", color: "#25D366" },
-  { value: "matrix", label: "Matrix", color: "#0DBD8B" },
+  { value: 'gmail', label: 'Gmail', color: '#EA4335' },
+  { value: 'slack', label: 'Slack', color: '#4A154B' },
+  { value: 'discord', label: 'Discord', color: '#5865F2' },
+  { value: 'imessage', label: 'iMessage', color: '#34C759' },
+  { value: 'whatsapp', label: 'WhatsApp', color: '#25D366' },
+  { value: 'matrix', label: 'Matrix', color: '#0DBD8B' },
 ];
 
 // Platform icon component
-function PlatformIcon({
-  platform,
-  className,
-}: {
-  platform: string;
-  className?: string;
-}) {
+function PlatformIcon({ platform, className }: { platform: string; className?: string }) {
   const iconMap: Record<string, React.ReactNode> = {
     gmail: (
       <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -61,34 +51,18 @@ function PlatformIcon({
     ),
   };
 
-  return (
-    iconMap[platform.toLowerCase()] || (
-      <svg
-        className={className}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M8 12h8M12 8v8" />
-      </svg>
-    )
+  return iconMap[platform.toLowerCase()] || (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12h8M12 8v8" />
+    </svg>
   );
 }
 
 // Icons
 function CloseIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
@@ -97,15 +71,7 @@ function CloseIcon({ className }: { className?: string }) {
 
 function SendIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="22" y1="2" x2="11" y2="13" />
       <polygon points="22 2 15 22 11 13 2 9 22 2" />
     </svg>
@@ -114,15 +80,7 @@ function SendIcon({ className }: { className?: string }) {
 
 function UserIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
     </svg>
@@ -131,15 +89,7 @@ function UserIcon({ className }: { className?: string }) {
 
 function CommandIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
     </svg>
   );
@@ -149,11 +99,8 @@ function Spinner({ className }: { className?: string }) {
   return (
     <motion.div
       animate={{ rotate: 360 }}
-      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-      className={cn(
-        "border-2 border-current/30 border-t-current rounded-full",
-        className,
-      )}
+      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+      className={cn('border-2 border-current/30 border-t-current rounded-full', className)}
     />
   );
 }
@@ -170,17 +117,13 @@ function ContactItem({
     <button
       onClick={() => onSelect(contact)}
       className={cn(
-        "flex items-center gap-3 w-full px-3 py-2 rounded-lg",
-        "hover:bg-accent transition-colors text-left",
+        'flex items-center gap-3 w-full px-3 py-2 rounded-lg',
+        'hover:bg-accent transition-colors text-left'
       )}
     >
       <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center overflow-hidden">
         {contact.avatarUrl ? (
-          <img
-            src={contact.avatarUrl}
-            alt={contact.name}
-            className="w-full h-full object-cover"
-          />
+          <img src={contact.avatarUrl} alt={contact.name} className="w-full h-full object-cover" />
         ) : (
           <UserIcon className="w-4 h-4 text-muted-foreground" />
         )}
@@ -188,16 +131,11 @@ function ContactItem({
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium truncate">{contact.name}</div>
         {contact.email && (
-          <div className="text-xs text-muted-foreground truncate">
-            {contact.email}
-          </div>
+          <div className="text-xs text-muted-foreground truncate">{contact.email}</div>
         )}
       </div>
       {contact.platform && (
-        <PlatformIcon
-          platform={contact.platform}
-          className="w-4 h-4 text-muted-foreground flex-shrink-0"
-        />
+        <PlatformIcon platform={contact.platform} className="w-4 h-4 text-muted-foreground flex-shrink-0" />
       )}
     </button>
   );
@@ -243,7 +181,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
       setPlatform(platformValue);
       clearError();
     },
-    [setPlatform, clearError],
+    [setPlatform, clearError]
   );
 
   // Focus recipient input when opened
@@ -274,19 +212,19 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Escape to close
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault();
         close();
       }
       // Cmd/Ctrl+Enter to send
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         send();
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, close, send]);
 
   // Handle contact selection
@@ -300,7 +238,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
       clearError();
       messageInputRef.current?.focus();
     },
-    [setRecipient, setPlatform, clearError],
+    [setRecipient, setPlatform, clearError]
   );
 
   // Memoized contact list rendering
@@ -313,7 +251,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
           onSelect={handleSelectContact}
         />
       )),
-    [searchResults, handleSelectContact],
+    [searchResults, handleSelectContact]
   );
 
   const renderedRecentContacts = React.useMemo(
@@ -325,7 +263,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
           onSelect={handleSelectContact}
         />
       )),
-    [recentContacts, handleSelectContact],
+    [recentContacts, handleSelectContact]
   );
 
   // Memoized platform buttons rendering
@@ -336,17 +274,17 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
           key={p.value}
           onClick={() => handlePlatformClick(p.value)}
           className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-lg border transition-all",
+            'flex items-center gap-2 px-3 py-2 rounded-lg border transition-all',
             platform === p.value
-              ? "border-brand-500 bg-brand-500/10 text-brand-500"
-              : "border-border/50 bg-muted/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground",
+              ? 'border-brand-500 bg-brand-500/10 text-brand-500'
+              : 'border-border/50 bg-muted/30 hover:bg-muted/50 text-muted-foreground hover:text-foreground'
           )}
         >
           <PlatformIcon platform={p.value} className="w-4 h-4" />
           <span className="text-sm">{p.label}</span>
         </button>
       )),
-    [platform, handlePlatformClick],
+    [platform, handlePlatformClick]
   );
 
   // Only render in Electron
@@ -375,9 +313,9 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              "fixed left-1/2 top-[15%] -translate-x-1/2 z-50",
-              "w-full max-w-lg",
-              className,
+              'fixed left-1/2 top-[15%] -translate-x-1/2 z-50',
+              'w-full max-w-lg',
+              className
             )}
           >
             <div className="bg-background border border-border rounded-xl shadow-2xl overflow-hidden">
@@ -404,7 +342,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                 {error && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
+                    animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
                     className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm"
                   >
@@ -435,37 +373,35 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     onFocus={() => setShowSuggestions(true)}
                     placeholder="Name, email, or phone number"
                     className={cn(
-                      "mt-1 w-full px-3 py-2.5 rounded-lg",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm placeholder:text-muted-foreground",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
-                      "transition-all",
+                      'mt-1 w-full px-3 py-2.5 rounded-lg',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm placeholder:text-muted-foreground',
+                      'focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50',
+                      'transition-all'
                     )}
                   />
 
                   {/* Contact suggestions */}
                   <AnimatePresence>
-                    {showSuggestions &&
-                      (recentContacts.length > 0 ||
-                        searchResults.length > 0) && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          className="absolute top-full left-0 right-0 mt-1 py-2 bg-background border border-border rounded-lg shadow-lg z-10 max-h-48 overflow-auto"
-                        >
-                          {searchResults.length > 0 ? (
-                            renderedSearchResults
-                          ) : (
-                            <>
-                              <div className="px-3 py-1 text-xs text-muted-foreground font-medium">
-                                Recent
-                              </div>
-                              {renderedRecentContacts}
-                            </>
-                          )}
-                        </motion.div>
-                      )}
+                    {showSuggestions && (recentContacts.length > 0 || searchResults.length > 0) && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute top-full left-0 right-0 mt-1 py-2 bg-background border border-border rounded-lg shadow-lg z-10 max-h-48 overflow-auto"
+                      >
+                        {searchResults.length > 0 ? (
+                          renderedSearchResults
+                        ) : (
+                          <>
+                            <div className="px-3 py-1 text-xs text-muted-foreground font-medium">
+                              Recent
+                            </div>
+                            {renderedRecentContacts}
+                          </>
+                        )}
+                      </motion.div>
+                    )}
                   </AnimatePresence>
                 </div>
 
@@ -480,7 +416,7 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                 </div>
 
                 {/* Subject field (for email platforms) */}
-                {platform === "gmail" && (
+                {platform === 'gmail' && (
                   <div>
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Subject
@@ -494,11 +430,11 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                       }}
                       placeholder="Email subject"
                       className={cn(
-                        "mt-1 w-full px-3 py-2.5 rounded-lg",
-                        "bg-muted/50 border border-border/50",
-                        "text-sm placeholder:text-muted-foreground",
-                        "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
-                        "transition-all",
+                        'mt-1 w-full px-3 py-2.5 rounded-lg',
+                        'bg-muted/50 border border-border/50',
+                        'text-sm placeholder:text-muted-foreground',
+                        'focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50',
+                        'transition-all'
                       )}
                     />
                   </div>
@@ -519,11 +455,11 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                     placeholder="Type your message..."
                     rows={4}
                     className={cn(
-                      "mt-1 w-full px-3 py-2.5 rounded-lg resize-none",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm placeholder:text-muted-foreground",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
-                      "transition-all",
+                      'mt-1 w-full px-3 py-2.5 rounded-lg resize-none',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm placeholder:text-muted-foreground',
+                      'focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50',
+                      'transition-all'
                     )}
                   />
                 </div>
@@ -533,25 +469,17 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
               <div className="px-4 py-3 border-t border-border/50 bg-muted/30 flex items-center justify-between">
                 <div className="text-xs text-muted-foreground">
                   <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/50 text-[10px]">
-                    {typeof window !== "undefined" &&
-                    navigator.platform.includes("Mac")
-                      ? "Cmd"
-                      : "Ctrl"}
+                    {typeof window !== 'undefined' && navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}
                   </kbd>
-                  {" + "}
+                  {' + '}
                   <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/50 text-[10px]">
                     Enter
                   </kbd>
-                  {" to send"}
+                  {' to send'}
                 </div>
                 <Button
                   onClick={send}
-                  disabled={
-                    !recipient.trim() ||
-                    !message.trim() ||
-                    !platform ||
-                    isSending
-                  }
+                  disabled={!recipient.trim() || !message.trim() || !platform || isSending}
                   className="gap-2"
                 >
                   {isSending ? (

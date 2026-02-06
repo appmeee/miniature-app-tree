@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import { randomBytes } from "crypto";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import { randomBytes } from 'crypto';
 
 const shareSchema = z.object({
   allowComments: z.boolean().default(true),
   allowEdits: z.boolean().default(false),
-  expiresIn: z.enum(["1h", "24h", "7d", "30d", "never"]).default("never"),
+  expiresIn: z.enum(['1h', '24h', '7d', '30d', 'never']).default('never'),
   teamId: z.string().optional(),
 });
 
@@ -16,7 +16,7 @@ const shareSchema = z.object({
  * Uses 16 bytes (128 bits) of entropy for strong security
  */
 function generateShareUrl(): string {
-  return randomBytes(16).toString("base64url");
+  return randomBytes(16).toString('base64url');
 }
 
 /**
@@ -25,13 +25,13 @@ function generateShareUrl(): string {
 function calculateExpiry(expiresIn: string): Date | null {
   const now = Date.now();
   switch (expiresIn) {
-    case "1h":
+    case '1h':
       return new Date(now + 60 * 60 * 1000);
-    case "24h":
+    case '24h':
       return new Date(now + 24 * 60 * 60 * 1000);
-    case "7d":
+    case '7d':
       return new Date(now + 7 * 24 * 60 * 60 * 1000);
-    case "30d":
+    case '30d':
       return new Date(now + 30 * 24 * 60 * 60 * 1000);
     default:
       return null;
@@ -46,12 +46,12 @@ function calculateExpiry(expiresIn: string): Date | null {
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -60,8 +60,8 @@ export async function POST(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -79,8 +79,8 @@ export async function POST(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
+        { error: 'Conversation not found' },
+        { status: 404 }
       );
     }
 
@@ -122,7 +122,7 @@ export async function POST(
       },
     });
 
-    console.log("[SharedConversation] Created share:", {
+    console.log('[SharedConversation] Created share:', {
       conversationId: id,
       shareUrl,
       sharedBy: session.user.id,
@@ -139,10 +139,10 @@ export async function POST(
       isExisting: false,
     });
   } catch (error) {
-    console.error("[SharedConversation] Share error:", error);
+    console.error('[SharedConversation] Share error:', error);
     return NextResponse.json(
-      { error: "Failed to share conversation" },
-      { status: 500 },
+      { error: 'Failed to share conversation' },
+      { status: 500 }
     );
   }
 }
@@ -154,12 +154,12 @@ export async function POST(
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -174,8 +174,8 @@ export async function GET(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
+        { error: 'Conversation not found' },
+        { status: 404 }
       );
     }
 
@@ -213,10 +213,10 @@ export async function GET(
       createdAt: share.createdAt.toISOString(),
     });
   } catch (error) {
-    console.error("[SharedConversation] Get share status error:", error);
+    console.error('[SharedConversation] Get share status error:', error);
     return NextResponse.json(
-      { error: "Failed to get share status" },
-      { status: 500 },
+      { error: 'Failed to get share status' },
+      { status: 500 }
     );
   }
 }
@@ -228,12 +228,12 @@ export async function GET(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -248,8 +248,8 @@ export async function DELETE(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
+        { error: 'Conversation not found' },
+        { status: 404 }
       );
     }
 
@@ -264,23 +264,23 @@ export async function DELETE(
     if (result.count === 0) {
       return NextResponse.json({
         success: true,
-        message: "Conversation was not shared",
+        message: 'Conversation was not shared',
       });
     }
 
-    console.log("[SharedConversation] Revoked share:", {
+    console.log('[SharedConversation] Revoked share:', {
       conversationId: id,
     });
 
     return NextResponse.json({
       success: true,
-      message: "Share revoked",
+      message: 'Share revoked',
     });
   } catch (error) {
-    console.error("[SharedConversation] Revoke error:", error);
+    console.error('[SharedConversation] Revoke error:', error);
     return NextResponse.json(
-      { error: "Failed to revoke share" },
-      { status: 500 },
+      { error: 'Failed to revoke share' },
+      { status: 500 }
     );
   }
 }
@@ -289,5 +289,5 @@ function getBaseUrl(): string {
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
-  return process.env.NEXTAUTH_URL || "http://localhost:3000";
+  return process.env.NEXTAUTH_URL || 'http://localhost:3000';
 }

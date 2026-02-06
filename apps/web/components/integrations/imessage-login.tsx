@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   CuteLoaderIcon,
   CuteCheckCircleIcon,
   CuteAlertIcon,
   CuteRefreshIcon,
-} from "@/components/icons/cute-icons";
-import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
-import { useMatrixCore } from "@/components/providers/matrix/core-provider";
-import { MATRIX_CONFIG } from "@/lib/matrix/client";
+} from '@/components/icons/cute-icons';
+import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider';
+import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+import { MATRIX_CONFIG } from '@/lib/matrix/client';
 
 interface IMessageLoginProps {
   onSuccess: () => void;
@@ -18,14 +18,14 @@ interface IMessageLoginProps {
 }
 
 type LoginStatus =
-  | "checking"
-  | "not_electron"
-  | "missing_binary"
-  | "no_matrix"
-  | "permissions"
-  | "starting"
-  | "connected"
-  | "error";
+  | 'checking'
+  | 'not_electron'
+  | 'missing_binary'
+  | 'no_matrix'
+  | 'permissions'
+  | 'starting'
+  | 'connected'
+  | 'error';
 
 interface LoginState {
   status: LoginStatus;
@@ -37,59 +37,47 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   const { setBridgeConnected } = useMatrixBridges();
   const { isConnected: matrixConnected } = useMatrixCore();
   const [state, setState] = useState<LoginState>({
-    status: "checking",
+    status: 'checking',
     error: null,
     hasFullDiskAccess: false,
   });
 
   // Get electron API
   const getElectronAPI = useCallback(() => {
-    return (
-      window as unknown as {
-        electronAPI?: {
-          mautrixImessage?: {
-            isAvailable: () => Promise<{
-              available: boolean;
-              hasBinary: boolean;
-              hasFullDiskAccess: boolean;
-              reason?: string;
-            }>;
-            initialize: (config: {
-              homeserverUrl: string;
-              userId: string;
-              accessToken: string;
-            }) => Promise<void>;
-            getStatus: () => Promise<{
-              running: boolean;
-              connected: boolean;
-              error?: string;
-            }>;
-            onConnected: (cb: () => void) => () => void;
-            onError: (cb: (data: { error: string }) => void) => () => void;
-          };
-        };
-      }
-    ).electronAPI;
+    return (window as unknown as { electronAPI?: {
+      mautrixImessage?: {
+        isAvailable: () => Promise<{
+          available: boolean;
+          hasBinary: boolean;
+          hasFullDiskAccess: boolean;
+          reason?: string;
+        }>;
+        initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
+        getStatus: () => Promise<{
+          running: boolean;
+          connected: boolean;
+          error?: string;
+        }>;
+        onConnected: (cb: () => void) => () => void;
+        onError: (cb: (data: { error: string }) => void) => () => void;
+      };
+    } }).electronAPI;
   }, []);
 
   // Check availability on mount
   useEffect(() => {
     checkAvailability();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Check if iMessage bridge is available
   const checkAvailability = useCallback(async () => {
-    setState((s) => ({ ...s, status: "checking" }));
+    setState(s => ({ ...s, status: 'checking' }));
 
     const electronAPI = getElectronAPI();
 
     if (!electronAPI?.mautrixImessage) {
-      setState({
-        status: "not_electron",
-        error: null,
-        hasFullDiskAccess: false,
-      });
+      setState({ status: 'not_electron', error: null, hasFullDiskAccess: false });
       return;
     }
 
@@ -98,8 +86,8 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
 
       if (!availability.hasBinary) {
         setState({
-          status: "missing_binary",
-          error: "iMessage bridge not found. Please reinstall the app.",
+          status: 'missing_binary',
+          error: 'iMessage bridge not found. Please reinstall the app.',
           hasFullDiskAccess: false,
         });
         return;
@@ -108,21 +96,20 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
       // Check if already connected
       const bridgeStatus = await electronAPI.mautrixImessage.getStatus();
       if (bridgeStatus.connected) {
-        setState({ status: "connected", error: null, hasFullDiskAccess: true });
-        setBridgeConnected("imessage", true);
+        setState({ status: 'connected', error: null, hasFullDiskAccess: true });
+        setBridgeConnected('imessage', true);
         onSuccess();
         return;
       }
 
       setState({
-        status: "permissions",
+        status: 'permissions',
         error: null,
         hasFullDiskAccess: availability.hasFullDiskAccess,
       });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to check availability";
-      setState({ status: "error", error: message, hasFullDiskAccess: false });
+      const message = err instanceof Error ? err.message : 'Failed to check availability';
+      setState({ status: 'error', error: message, hasFullDiskAccess: false });
       onError(message);
     }
   }, [getElectronAPI, setBridgeConnected, onSuccess, onError]);
@@ -130,13 +117,13 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   // Get Matrix credentials from API
   const getMatrixCredentials = useCallback(async () => {
     try {
-      const response = await fetch("/api/matrix/account", {
-        method: "GET",
-        credentials: "include",
+      const response = await fetch('/api/matrix/account', {
+        method: 'GET',
+        credentials: 'include',
       });
 
       if (!response.ok) {
-        throw new Error("Failed to get Matrix credentials");
+        throw new Error('Failed to get Matrix credentials');
       }
 
       const data = await response.json();
@@ -146,7 +133,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
         accessToken: data.accessToken,
       };
     } catch (err) {
-      console.error("[iMessage] Failed to get Matrix credentials:", err);
+      console.error('[iMessage] Failed to get Matrix credentials:', err);
       return null;
     }
   }, []);
@@ -156,31 +143,27 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
     const electronAPI = getElectronAPI();
     if (!electronAPI?.mautrixImessage || !state.hasFullDiskAccess) return;
 
-    setState((s) => ({ ...s, status: "starting" }));
+    setState(s => ({ ...s, status: 'starting' }));
 
     try {
       // Get Matrix credentials
       const matrixCredentials = await getMatrixCredentials();
 
       if (!matrixCredentials) {
-        setState({
-          status: "no_matrix",
-          error: "Please connect to Matrix first.",
-          hasFullDiskAccess: state.hasFullDiskAccess,
-        });
-        onError("Matrix credentials not available");
+        setState({ status: 'no_matrix', error: 'Please connect to Matrix first.', hasFullDiskAccess: state.hasFullDiskAccess });
+        onError('Matrix credentials not available');
         return;
       }
 
       // Set up listeners before initializing
       const unsubConnected = electronAPI.mautrixImessage.onConnected(() => {
-        setState((s) => ({ ...s, status: "connected" }));
-        setBridgeConnected("imessage", true);
+        setState(s => ({ ...s, status: 'connected' }));
+        setBridgeConnected('imessage', true);
         onSuccess();
       });
 
       const unsubError = electronAPI.mautrixImessage.onError((data) => {
-        setState((s) => ({ ...s, status: "error", error: data.error }));
+        setState(s => ({ ...s, status: 'error', error: data.error }));
         onError(data.error);
       });
 
@@ -192,8 +175,8 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
       if (statusAfterInit.connected) {
         unsubConnected?.();
         unsubError?.();
-        setState((s) => ({ ...s, status: "connected" }));
-        setBridgeConnected("imessage", true);
+        setState(s => ({ ...s, status: 'connected' }));
+        setBridgeConnected('imessage', true);
         onSuccess();
         return;
       }
@@ -210,17 +193,13 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
         if (status.connected) {
           unsubConnected?.();
           unsubError?.();
-          setState((s) => ({ ...s, status: "connected" }));
-          setBridgeConnected("imessage", true);
+          setState(s => ({ ...s, status: 'connected' }));
+          setBridgeConnected('imessage', true);
           onSuccess();
         } else if (status.error) {
           unsubConnected?.();
           unsubError?.();
-          setState((s) => ({
-            ...s,
-            status: "error",
-            error: status.error || null,
-          }));
+          setState(s => ({ ...s, status: 'error', error: status.error || null }));
           onError(status.error);
         } else {
           setTimeout(pollStatus, 1000);
@@ -228,22 +207,14 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
       };
       setTimeout(pollStatus, 1000);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to start bridge";
-      setState((s) => ({ ...s, status: "error", error: message }));
+      const message = err instanceof Error ? err.message : 'Failed to start bridge';
+      setState(s => ({ ...s, status: 'error', error: message }));
       onError(message);
     }
-  }, [
-    getElectronAPI,
-    state.hasFullDiskAccess,
-    getMatrixCredentials,
-    setBridgeConnected,
-    onSuccess,
-    onError,
-  ]);
+  }, [getElectronAPI, state.hasFullDiskAccess, getMatrixCredentials, setBridgeConnected, onSuccess, onError]);
 
   // Loading state
-  if (state.status === "checking") {
+  if (state.status === 'checking') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
@@ -253,7 +224,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   }
 
   // Not in Electron
-  if (state.status === "not_electron") {
+  if (state.status === 'not_electron') {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
@@ -268,18 +239,14 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   }
 
   // Missing binary
-  if (state.status === "missing_binary") {
+  if (state.status === 'missing_binary') {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
           <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span>{state.error}</span>
         </div>
-        <Button
-          onClick={checkAvailability}
-          variant="outline"
-          className="w-full"
-        >
+        <Button onClick={checkAvailability} variant="outline" className="w-full">
           <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
@@ -288,19 +255,14 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   }
 
   // No Matrix connection
-  if (state.status === "no_matrix") {
+  if (state.status === 'no_matrix') {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-sm">
           <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
-          <span>
-            Matrix connection required. Please wait for Matrix to connect.
-          </span>
+          <span>Matrix connection required. Please wait for Matrix to connect.</span>
         </div>
-        <Button
-          onClick={handleAllow}
-          className="w-full bg-green-600 hover:bg-green-700"
-        >
+        <Button onClick={handleAllow} className="w-full bg-green-600 hover:bg-green-700">
           <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
@@ -309,43 +271,36 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
   }
 
   // Connected
-  if (state.status === "connected") {
+  if (state.status === 'connected') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
           <CuteCheckCircleIcon className="h-6 w-6 text-green-600" />
         </div>
-        <p className="font-medium text-green-700 dark:text-green-400">
-          Connected successfully!
-        </p>
+        <p className="font-medium text-green-700 dark:text-green-400">Connected successfully!</p>
       </div>
     );
   }
 
   // Starting
-  if (state.status === "starting") {
+  if (state.status === 'starting') {
     return (
       <div className="flex flex-col items-center justify-center py-8 space-y-3">
         <CuteLoaderIcon className="h-6 w-6 animate-spin text-green-600" />
-        <p className="text-sm text-muted-foreground">
-          Starting iMessage bridge...
-        </p>
+        <p className="text-sm text-muted-foreground">Starting iMessage bridge...</p>
       </div>
     );
   }
 
   // Error
-  if (state.status === "error") {
+  if (state.status === 'error') {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 text-sm">
           <CuteAlertIcon className="h-4 w-4 flex-shrink-0" />
           <span className="line-clamp-2">{state.error}</span>
         </div>
-        <Button
-          onClick={checkAvailability}
-          className="w-full bg-green-600 hover:bg-green-700"
-        >
+        <Button onClick={checkAvailability} className="w-full bg-green-600 hover:bg-green-700">
           <CuteRefreshIcon className="mr-2 h-4 w-4" />
           Try Again
         </Button>
@@ -359,9 +314,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
       {/* Permission status */}
       <div className="space-y-2">
         <div className="flex items-center gap-3 p-2 rounded-lg border border-border">
-          <div
-            className={`w-2 h-2 rounded-full ${state.hasFullDiskAccess ? "bg-green-500" : "bg-amber-500"}`}
-          />
+          <div className={`w-2 h-2 rounded-full ${state.hasFullDiskAccess ? 'bg-green-500' : 'bg-amber-500'}`} />
           <span className="text-sm flex-1">Full Disk Access</span>
           {state.hasFullDiskAccess ? (
             <CuteCheckCircleIcon className="h-4 w-4 text-green-500" />
@@ -370,9 +323,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
           )}
         </div>
         <div className="flex items-center gap-3 p-2 rounded-lg border border-border">
-          <div
-            className={`w-2 h-2 rounded-full ${matrixConnected ? "bg-green-500" : "bg-amber-500"}`}
-          />
+          <div className={`w-2 h-2 rounded-full ${matrixConnected ? 'bg-green-500' : 'bg-amber-500'}`} />
           <span className="text-sm flex-1">Matrix Connection</span>
           {matrixConnected ? (
             <CuteCheckCircleIcon className="h-4 w-4 text-green-500" />
@@ -409,11 +360,7 @@ export function IMessageLogin({ onSuccess, onError }: IMessageLoginProps) {
         disabled={!state.hasFullDiskAccess || !matrixConnected}
         className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50"
       >
-        {!state.hasFullDiskAccess
-          ? "Grant Access First"
-          : !matrixConnected
-            ? "Waiting for Matrix..."
-            : "Allow"}
+        {!state.hasFullDiskAccess ? 'Grant Access First' : !matrixConnected ? 'Waiting for Matrix...' : 'Allow'}
       </Button>
 
       {/* Note */}

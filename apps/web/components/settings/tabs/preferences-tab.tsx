@@ -1,32 +1,28 @@
-"use client";
+'use client';
 
-import { motion } from "framer-motion";
-import { TabsContent } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
+import { motion } from 'framer-motion';
+import { TabsContent } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
   CuteSunIcon,
   CuteMoonIcon,
   CuteMonitorIcon,
   CuteLockIcon,
-} from "@/components/icons/cute-icons";
-import { useTheme } from "next-themes";
-import {
-  useAmbientMode,
-  ambientModeConfig,
-  type AmbientMode,
-} from "@/contexts/ambient-mode-context";
-import { useUserPreferences } from "@/contexts/user-preferences-context";
-import { useSubscription } from "@/hooks/use-subscription";
-import { ThemeSelector, AccentColorPicker } from "../appearance";
-import { cn } from "@/lib/utils";
+} from '@/components/icons/cute-icons';
+import { useTheme } from 'next-themes';
+import { useAmbientMode, ambientModeConfig, type AmbientMode } from '@/contexts/ambient-mode-context';
+import { useUserPreferences } from '@/contexts/user-preferences-context';
+import { useSubscription } from '@/hooks/use-subscription';
+import { ThemeSelector, AccentColorPicker } from '../appearance';
+import { cn } from '@/lib/utils';
 
 export function PreferencesTab() {
   const { theme, setTheme } = useTheme();
@@ -44,15 +40,15 @@ export function PreferencesTab() {
   const { isPro } = useSubscription();
 
   const baseThemes = [
-    { id: "light", name: "Light", icon: CuteSunIcon },
-    { id: "dark", name: "Dark", icon: CuteMoonIcon },
-    { id: "system", name: "Auto", icon: CuteMonitorIcon },
+    { id: 'light', name: 'Light', icon: CuteSunIcon },
+    { id: 'dark', name: 'Dark', icon: CuteMoonIcon },
+    { id: 'system', name: 'Auto', icon: CuteMonitorIcon },
   ];
 
   const ambientModes: { id: AmbientMode; premium: boolean }[] = [
-    { id: "flow", premium: false }, // Free - default balanced mode
-    { id: "focus", premium: true }, // Pro - distraction-free
-    { id: "zen", premium: true }, // Pro - calm/muted
+    { id: 'flow', premium: false },    // Free - default balanced mode
+    { id: 'focus', premium: true },    // Pro - distraction-free
+    { id: 'zen', premium: true },      // Pro - calm/muted
   ];
 
   return (
@@ -60,6 +56,7 @@ export function PreferencesTab() {
       <div>
         <h3 className="text-lg font-medium mb-4">Appearance</h3>
         <div className="space-y-5">
+
           {/* Base Theme - Free */}
           <div className="space-y-3">
             <div>
@@ -79,11 +76,11 @@ export function PreferencesTab() {
                     key={t.id}
                     onClick={() => setTheme(t.id)}
                     className={cn(
-                      "relative px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-                      "flex items-center gap-2",
+                      'relative px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                      'flex items-center gap-2',
                       isSelected
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? 'text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -92,11 +89,7 @@ export function PreferencesTab() {
                       <motion.div
                         layoutId="themeIndicator"
                         className="absolute inset-0 bg-background rounded-lg shadow-sm border border-border/50"
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 30,
-                        }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       />
                     )}
                     <Icon className="relative z-10 w-4 h-4" />
@@ -116,7 +109,7 @@ export function PreferencesTab() {
                   Choose your visual environment
                 </p>
               </div>
-              {mode === "focus" && (
+              {mode === 'focus' && (
                 <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground bg-muted rounded border border-border">
                   <span>⌘⇧F</span>
                 </kbd>
@@ -135,12 +128,12 @@ export function PreferencesTab() {
                     onClick={() => !isLocked && setMode(id)}
                     disabled={isLocked}
                     className={cn(
-                      "relative px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                      "flex flex-col items-center gap-1 min-w-[68px]",
+                      'relative px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                      'flex flex-col items-center gap-1 min-w-[68px]',
                       isSelected
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                      isLocked && "opacity-50 cursor-not-allowed",
+                        ? 'text-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                      isLocked && 'opacity-50 cursor-not-allowed'
                     )}
                     whileHover={{ scale: isLocked ? 1 : 1.02 }}
                     whileTap={{ scale: isLocked ? 1 : 0.98 }}
@@ -149,11 +142,7 @@ export function PreferencesTab() {
                       <motion.div
                         layoutId="ambientIndicator"
                         className="absolute inset-0 bg-background rounded-lg shadow-sm border border-border/50"
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 30,
-                        }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       />
                     )}
                     <span className="relative z-10 flex items-center gap-1">
@@ -174,9 +163,7 @@ export function PreferencesTab() {
 
             <p className="text-xs text-muted-foreground">
               {ambientModeConfig[mode].description}
-              {mode === "focus" && (
-                <span className="text-primary"> • Sidebars hidden</span>
-              )}
+              {mode === 'focus' && <span className="text-primary"> • Sidebars hidden</span>}
             </p>
           </div>
 
@@ -194,8 +181,8 @@ export function PreferencesTab() {
                 <p className="text-xs text-amber-700 dark:text-amber-300">
                   <button className="font-medium hover:underline underline-offset-2">
                     Upgrade to Pro
-                  </button>{" "}
-                  to unlock all themes and accent colors
+                  </button>
+                  {' '}to unlock all themes and accent colors
                 </p>
               </div>
             </div>
@@ -209,7 +196,10 @@ export function PreferencesTab() {
                 Improve visibility for accessibility
               </p>
             </div>
-            <Switch checked={highContrast} onCheckedChange={setHighContrast} />
+            <Switch
+              checked={highContrast}
+              onCheckedChange={setHighContrast}
+            />
           </div>
 
           {/* Sound Effects - Free */}
@@ -220,7 +210,10 @@ export function PreferencesTab() {
                 Play sounds for actions
               </p>
             </div>
-            <Switch checked={soundEnabled} onCheckedChange={setSoundEnabled} />
+            <Switch
+              checked={soundEnabled}
+              onCheckedChange={setSoundEnabled}
+            />
           </div>
         </div>
       </div>
@@ -237,7 +230,10 @@ export function PreferencesTab() {
                 Automatically sync messages
               </p>
             </div>
-            <Switch checked={autoSync} onCheckedChange={setAutoSync} />
+            <Switch
+              checked={autoSync}
+              onCheckedChange={setAutoSync}
+            />
           </div>
 
           <div className="flex items-center justify-between">

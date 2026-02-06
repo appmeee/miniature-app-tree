@@ -57,12 +57,12 @@ Access at https://local.appmeee.com:3000
 
 ## Docker Services
 
-| Service             | Port      | Description            |
-| ------------------- | --------- | ---------------------- |
-| `appmeee`           | 3000      | Web application        |
-| `postgres`          | 5432      | Application database   |
-| `synapse`           | 8008/8448 | Matrix homeserver      |
-| `supabase-realtime` | 4000      | Realtime subscriptions |
+| Service | Port | Description |
+|---------|------|-------------|
+| `appmeee` | 3000 | Web application |
+| `postgres` | 5432 | Application database |
+| `synapse` | 8008/8448 | Matrix homeserver |
+| `supabase-realtime` | 4000 | Realtime subscriptions |
 
 ### Bridge Services (Optional)
 
@@ -119,23 +119,23 @@ AppMeee/
 
 ## Integration Methods
 
-| Type              | Platforms                                   | Method            |
-| ----------------- | ------------------------------------------- | ----------------- |
-| **OAuth**         | Gmail, Discord, Slack, Outlook, Teams       | Direct API        |
-| **Matrix Bridge** | WhatsApp, Signal, Telegram, Google Messages | E2E encrypted     |
-| **Native**        | iMessage                                    | macOS Desktop App |
-| **Voice**         | Discord                                     | LiveKit WebRTC    |
+| Type | Platforms | Method |
+|------|-----------|--------|
+| **OAuth** | Gmail, Discord, Slack, Outlook, Teams | Direct API |
+| **Matrix Bridge** | WhatsApp, Signal, Telegram, Google Messages | E2E encrypted |
+| **Native** | iMessage | macOS Desktop App |
+| **Voice** | Discord | LiveKit WebRTC |
 
 ## Tech Stack
 
-| Component  | Technology                     |
-| ---------- | ------------------------------ |
-| Monorepo   | Turborepo + pnpm               |
-| Web        | Next.js 16, React 19, Tailwind |
-| Database   | PostgreSQL + Prisma            |
-| Auth       | NextAuth.js 5.0                |
-| Encryption | Matrix Synapse                 |
-| AI         | OpenAI GPT-4, Google Gemini    |
+| Component | Technology |
+|-----------|------------|
+| Monorepo | Turborepo + pnpm |
+| Web | Next.js 16, React 19, Tailwind |
+| Database | PostgreSQL + Prisma |
+| Auth | NextAuth.js 5.0 |
+| Encryption | Matrix Synapse |
+| AI | OpenAI GPT-4, Google Gemini |
 
 ## Commands
 
@@ -163,7 +163,6 @@ pnpm dist
 ```
 
 Requires:
-
 - macOS with Full Disk Access for iMessage
 - Apple Developer certificate for distribution
 

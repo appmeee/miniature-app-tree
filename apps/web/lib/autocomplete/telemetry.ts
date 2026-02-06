@@ -15,10 +15,10 @@
  * @module autocomplete/telemetry
  */
 
-import type { GenerationSpec } from "./generation-spec";
-import type { ValidationResult } from "./validator";
-import type { LLMResponse } from "./request-controller";
-import type { UIMode, ModeSelectorDiagnostics } from "./mode-selector";
+import type { GenerationSpec } from './generation-spec';
+import type { ValidationResult } from './validator';
+import type { LLMResponse } from './request-controller';
+import type { UIMode, ModeSelectorDiagnostics } from './mode-selector';
 
 // =============================================================================
 // TELEMETRY EVENT TYPES
@@ -46,9 +46,9 @@ export interface TelemetryEvent {
   /** Number of completion candidates */
   candidateCount: number;
   /** Validation status outcome */
-  validationStatus: "valid" | "downgrade" | "block" | "pending";
+  validationStatus: 'valid' | 'downgrade' | 'block' | 'pending';
   /** Selected UI mode */
-  selectedMode: UIMode["mode"] | "pending";
+  selectedMode: UIMode['mode'] | 'pending';
   /** Latency in milliseconds */
   latencyMs: number;
 }
@@ -57,22 +57,22 @@ export interface TelemetryEvent {
  * Types of telemetry events.
  */
 export type TelemetryEventType =
-  | "request_started"
-  | "request_completed"
-  | "request_cancelled"
-  | "request_error"
-  | "response_received"
-  | "response_discarded"
-  | "validation_completed"
-  | "mode_selected";
+  | 'request_started'
+  | 'request_completed'
+  | 'request_cancelled'
+  | 'request_error'
+  | 'response_received'
+  | 'response_discarded'
+  | 'validation_completed'
+  | 'mode_selected';
 
 /**
  * Request started event with spec-derived metrics.
  */
 export interface RequestStartedEvent extends TelemetryEvent {
-  eventType: "request_started";
+  eventType: 'request_started';
   /** Generation mode from spec */
-  generationMode: GenerationSpec["mode"];
+  generationMode: GenerationSpec['mode'];
   /** Number of candidates requested */
   nCandidatesRequested: number;
   /** Confidence threshold from spec */
@@ -89,7 +89,7 @@ export interface RequestStartedEvent extends TelemetryEvent {
  * Request completed event with response metrics.
  */
 export interface RequestCompletedEvent extends TelemetryEvent {
-  eventType: "request_completed";
+  eventType: 'request_completed';
   /** Whether the request succeeded */
   success: boolean;
   /** Token usage if available */
@@ -106,7 +106,7 @@ export interface RequestCompletedEvent extends TelemetryEvent {
  * Request cancelled event.
  */
 export interface RequestCancelledEvent extends TelemetryEvent {
-  eventType: "request_cancelled";
+  eventType: 'request_cancelled';
   /** Reason for cancellation */
   cancellationReason: string;
 }
@@ -115,7 +115,7 @@ export interface RequestCancelledEvent extends TelemetryEvent {
  * Request error event.
  */
 export interface RequestErrorEvent extends TelemetryEvent {
-  eventType: "request_error";
+  eventType: 'request_error';
   /** Error code (not raw message for privacy) */
   errorCode: string;
 }
@@ -124,7 +124,7 @@ export interface RequestErrorEvent extends TelemetryEvent {
  * Response received event.
  */
 export interface ResponseReceivedEvent extends TelemetryEvent {
-  eventType: "response_received";
+  eventType: 'response_received';
   /** Number of candidates returned */
   candidatesReturned: number;
   /** Average confidence across candidates */
@@ -137,18 +137,18 @@ export interface ResponseReceivedEvent extends TelemetryEvent {
  * Response discarded event.
  */
 export interface ResponseDiscardedEvent extends TelemetryEvent {
-  eventType: "response_discarded";
+  eventType: 'response_discarded';
   /** Reason for discarding */
-  discardReason: "stale" | "context_changed" | "superseded";
+  discardReason: 'stale' | 'context_changed' | 'superseded';
 }
 
 /**
  * Validation completed event.
  */
 export interface ValidationCompletedEvent extends TelemetryEvent {
-  eventType: "validation_completed";
+  eventType: 'validation_completed';
   /** Final validation status */
-  validationStatus: "valid" | "downgrade" | "block";
+  validationStatus: 'valid' | 'downgrade' | 'block';
   /** Number of validation errors */
   errorCount: number;
   /** Number of validation warnings */
@@ -163,9 +163,9 @@ export interface ValidationCompletedEvent extends TelemetryEvent {
  * Mode selected event.
  */
 export interface ModeSelectedEvent extends TelemetryEvent {
-  eventType: "mode_selected";
+  eventType: 'mode_selected';
   /** Selected UI mode */
-  selectedMode: UIMode["mode"];
+  selectedMode: UIMode['mode'];
   /** Reasons for selection */
   selectionReasons: string[];
   /** Number of conditions checked */
@@ -209,12 +209,12 @@ export interface TelemetrySink {
  * Console sink for development.
  */
 export class ConsoleTelemetrySink implements TelemetrySink {
-  readonly name = "console";
+  readonly name = 'console';
   private enabled: boolean;
   private verbose: boolean;
 
   constructor(options: { enabled?: boolean; verbose?: boolean } = {}) {
-    this.enabled = options.enabled ?? process.env.NODE_ENV === "development";
+    this.enabled = options.enabled ?? process.env.NODE_ENV === 'development';
     this.verbose = options.verbose ?? false;
   }
 
@@ -224,9 +224,9 @@ export class ConsoleTelemetrySink implements TelemetrySink {
     for (const event of events) {
       const summary = this.formatEventSummary(event);
       if (this.verbose) {
-        console.log("[Telemetry]", event.eventType, summary, event);
+        console.log('[Telemetry]', event.eventType, summary, event);
       } else {
-        console.log("[Telemetry]", event.eventType, summary);
+        console.log('[Telemetry]', event.eventType, summary);
       }
     }
   }
@@ -242,30 +242,30 @@ export class ConsoleTelemetrySink implements TelemetrySink {
     ];
 
     switch (event.eventType) {
-      case "request_started":
+      case 'request_started':
         parts.push(`mode=${event.generationMode}`);
         parts.push(`draft=${event.draftLength}ch`);
         break;
-      case "response_received":
+      case 'response_received':
         parts.push(`candidates=${event.candidatesReturned}`);
         parts.push(`avgConf=${(event.avgConfidence * 100).toFixed(0)}%`);
         break;
-      case "validation_completed":
+      case 'validation_completed':
         parts.push(`status=${event.validationStatus}`);
         parts.push(`errors=${event.errorCount}`);
         break;
-      case "mode_selected":
+      case 'mode_selected':
         parts.push(`mode=${event.selectedMode}`);
         break;
-      case "request_cancelled":
+      case 'request_cancelled':
         parts.push(`reason=${event.cancellationReason}`);
         break;
-      case "response_discarded":
+      case 'response_discarded':
         parts.push(`reason=${event.discardReason}`);
         break;
     }
 
-    return parts.join(" ");
+    return parts.join(' ');
   }
 }
 
@@ -273,7 +273,7 @@ export class ConsoleTelemetrySink implements TelemetrySink {
  * API sink for production telemetry.
  */
 export class ApiTelemetrySink implements TelemetrySink {
-  readonly name = "api";
+  readonly name = 'api';
   private endpoint: string;
   private enabled: boolean;
   private headers: Record<string, string>;
@@ -284,7 +284,7 @@ export class ApiTelemetrySink implements TelemetrySink {
     headers?: Record<string, string>;
   }) {
     this.endpoint = options.endpoint;
-    this.enabled = options.enabled ?? process.env.NODE_ENV === "production";
+    this.enabled = options.enabled ?? process.env.NODE_ENV === 'production';
     this.headers = options.headers ?? {};
   }
 
@@ -293,20 +293,20 @@ export class ApiTelemetrySink implements TelemetrySink {
 
     try {
       const response = await fetch(this.endpoint, {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
           ...this.headers,
         },
         body: JSON.stringify({ events }),
       });
 
       if (!response.ok) {
-        console.error("[Telemetry] API send failed:", response.status);
+        console.error('[Telemetry] API send failed:', response.status);
       }
     } catch (error) {
       // Silent fail - telemetry should never break the app
-      console.error("[Telemetry] API send error:", error);
+      console.error('[Telemetry] API send error:', error);
     }
   }
 
@@ -319,7 +319,7 @@ export class ApiTelemetrySink implements TelemetrySink {
  * No-op sink for disabling telemetry.
  */
 export class NoopTelemetrySink implements TelemetrySink {
-  readonly name = "noop";
+  readonly name = 'noop';
 
   async send(_events: AutocompleteTelemetryEvent[]): Promise<void> {
     // Do nothing
@@ -398,10 +398,7 @@ export interface EarlyTelemetry {
   /** Log when a request is cancelled */
   logRequestCancelled(requestId: string, reason: string): void;
   /** Log when a response is discarded */
-  logResponseDiscarded(
-    requestId: string,
-    reason: "stale" | "context_changed",
-  ): void;
+  logResponseDiscarded(requestId: string, reason: 'stale' | 'context_changed'): void;
 }
 
 // =============================================================================
@@ -444,15 +441,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     this.requestStartTimes.set(spec.requestId, now);
 
     const event: RequestStartedEvent = {
-      eventType: "request_started",
+      eventType: 'request_started',
       requestId: spec.requestId,
       specHash: spec.specHash,
       timestamp: now,
       sessionId: this.config.sessionId,
       draftLength: spec.draft.text.length,
       candidateCount: 0,
-      validationStatus: "pending",
-      selectedMode: "pending",
+      validationStatus: 'pending',
+      selectedMode: 'pending',
       latencyMs: 0,
       generationMode: spec.mode,
       nCandidatesRequested: spec.nCandidatesRequested,
@@ -479,25 +476,23 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     const candidates = response.candidates;
     const avgConfidence =
       candidates.length > 0
-        ? candidates.reduce((sum, c) => sum + c.confidence, 0) /
-          candidates.length
+        ? candidates.reduce((sum, c) => sum + c.confidence, 0) / candidates.length
         : 0;
     const avgCompletionLength =
       candidates.length > 0
-        ? candidates.reduce((sum, c) => sum + c.text.length, 0) /
-          candidates.length
+        ? candidates.reduce((sum, c) => sum + c.text.length, 0) / candidates.length
         : 0;
 
     const event: ResponseReceivedEvent = {
-      eventType: "response_received",
+      eventType: 'response_received',
       requestId: response.requestId,
       specHash: response.meta.specHash,
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0, // Not available at response time
       candidateCount: candidates.length,
-      validationStatus: "pending",
-      selectedMode: "pending",
+      validationStatus: 'pending',
+      selectedMode: 'pending',
       latencyMs: actualLatency,
       candidatesReturned: candidates.length,
       avgConfidence,
@@ -508,15 +503,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
 
     // Also log completion event
     const completionEvent: RequestCompletedEvent = {
-      eventType: "request_completed",
+      eventType: 'request_completed',
       requestId: response.requestId,
       specHash: response.meta.specHash,
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: candidates.length,
-      validationStatus: "pending",
-      selectedMode: "pending",
+      validationStatus: 'pending',
+      selectedMode: 'pending',
       latencyMs: actualLatency,
       success: response.success,
       usage: response.usage,
@@ -538,19 +533,19 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
 
     const requestId =
       result.validatedCandidates.length > 0
-        ? result.validatedCandidates[0].candidateId.split("-")[0]
+        ? result.validatedCandidates[0].candidateId.split('-')[0]
         : generateRequestId();
 
     const event: ValidationCompletedEvent = {
-      eventType: "validation_completed",
+      eventType: 'validation_completed',
       requestId,
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: result.validatedCandidates.length,
       validationStatus: result.status,
-      selectedMode: "pending",
+      selectedMode: 'pending',
       latencyMs: 0,
       errorCount: result.errors.length,
       warningCount: result.warnings.length,
@@ -569,14 +564,14 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     if (!this.config.enabled) return;
 
     const event: ModeSelectedEvent = {
-      eventType: "mode_selected",
+      eventType: 'mode_selected',
       requestId: this.extractRequestId(mode),
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: this.extractCandidateCount(mode),
-      validationStatus: "valid",
+      validationStatus: 'valid',
       selectedMode: mode.mode,
       latencyMs: 0,
       selectionReasons: reasons,
@@ -598,15 +593,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     const latencyMs = startTime ? Date.now() - startTime : 0;
 
     const event: RequestCancelledEvent = {
-      eventType: "request_cancelled",
+      eventType: 'request_cancelled',
       requestId,
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: 0,
-      validationStatus: "pending",
-      selectedMode: "none",
+      validationStatus: 'pending',
+      selectedMode: 'none',
       latencyMs,
       cancellationReason: reason,
     };
@@ -622,7 +617,7 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
    */
   logResponseDiscarded(
     requestId: string,
-    reason: "stale" | "context_changed",
+    reason: 'stale' | 'context_changed'
   ): void {
     if (!this.config.enabled) return;
 
@@ -630,15 +625,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     const latencyMs = startTime ? Date.now() - startTime : 0;
 
     const event: ResponseDiscardedEvent = {
-      eventType: "response_discarded",
+      eventType: 'response_discarded',
       requestId,
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: 0,
-      validationStatus: "pending",
-      selectedMode: "none",
+      validationStatus: 'pending',
+      selectedMode: 'none',
       latencyMs,
       discardReason: reason,
     };
@@ -655,26 +650,24 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
    */
   logModeSelectionWithDiagnostics(
     mode: UIMode,
-    diagnostics: ModeSelectorDiagnostics,
+    diagnostics: ModeSelectorDiagnostics
   ): void {
     if (!this.config.enabled) return;
 
     const event: ModeSelectedEvent = {
-      eventType: "mode_selected",
+      eventType: 'mode_selected',
       requestId: this.extractRequestId(mode),
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: this.extractCandidateCount(mode),
-      validationStatus: "valid",
+      validationStatus: 'valid',
       selectedMode: mode.mode,
       latencyMs: 0,
       selectionReasons: [diagnostics.selectionReason],
       conditionsCheckedCount: diagnostics.conditionsChecked.length,
-      conditionsPassedCount: diagnostics.conditionsChecked.filter(
-        (c) => c.passed,
-      ).length,
+      conditionsPassedCount: diagnostics.conditionsChecked.filter((c) => c.passed).length,
       selectionTimeMs: diagnostics.selectionTimeMs,
     };
 
@@ -691,15 +684,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     const latencyMs = startTime ? Date.now() - startTime : 0;
 
     const event: RequestErrorEvent = {
-      eventType: "request_error",
+      eventType: 'request_error',
       requestId,
-      specHash: "",
+      specHash: '',
       timestamp: Date.now(),
       sessionId: this.config.sessionId,
       draftLength: 0,
       candidateCount: 0,
-      validationStatus: "pending",
-      selectedMode: "none",
+      validationStatus: 'pending',
+      selectedMode: 'none',
       latencyMs,
       errorCode,
     };
@@ -748,11 +741,9 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
     // Send to all enabled sinks
     const sendPromises = this.config.sinks
       .filter((sink) => sink.isEnabled())
-      .map((sink) =>
-        sink.send(eventsToSend).catch((err) => {
-          console.error(`[Telemetry] Sink ${sink.name} error:`, err);
-        }),
-      );
+      .map((sink) => sink.send(eventsToSend).catch((err) => {
+        console.error(`[Telemetry] Sink ${sink.name} error:`, err);
+      }));
 
     await Promise.all(sendPromises);
   }
@@ -864,15 +855,15 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
    */
   private extractRequestId(mode: UIMode): string {
     switch (mode.mode) {
-      case "ghost_text":
-        return mode.candidate.candidateId.split("-")[0];
-      case "dropdown":
+      case 'ghost_text':
+        return mode.candidate.candidateId.split('-')[0];
+      case 'dropdown':
         return mode.candidates.length > 0
-          ? mode.candidates[0].candidateId.split("-")[0]
+          ? mode.candidates[0].candidateId.split('-')[0]
           : generateRequestId();
-      case "nudge":
-        return mode.candidate?.candidateId.split("-")[0] ?? generateRequestId();
-      case "none":
+      case 'nudge':
+        return mode.candidate?.candidateId.split('-')[0] ?? generateRequestId();
+      case 'none':
         return generateRequestId();
     }
   }
@@ -882,13 +873,13 @@ export class AutocompleteTelemetry implements EarlyTelemetry {
    */
   private extractCandidateCount(mode: UIMode): number {
     switch (mode.mode) {
-      case "ghost_text":
+      case 'ghost_text':
         return 1;
-      case "dropdown":
+      case 'dropdown':
         return mode.candidates.length;
-      case "nudge":
+      case 'nudge':
         return mode.candidate ? 1 : 0;
-      case "none":
+      case 'none':
         return 0;
     }
   }
@@ -926,9 +917,9 @@ export interface TelemetryStatistics {
   /** 95th percentile latency */
   p95LatencyMs: number;
   /** Mode selection breakdown */
-  modeBreakdown: Record<UIMode["mode"], number>;
+  modeBreakdown: Record<UIMode['mode'], number>;
   /** Validation status breakdown */
-  validationBreakdown: Record<ValidationResult["status"], number>;
+  validationBreakdown: Record<ValidationResult['status'], number>;
   /** Average candidates per request */
   avgCandidatesPerRequest: number;
 }
@@ -937,7 +928,7 @@ export interface TelemetryStatistics {
  * Aggregate statistics from a list of events.
  */
 export function aggregateStatistics(
-  events: AutocompleteTelemetryEvent[],
+  events: AutocompleteTelemetryEvent[]
 ): TelemetryStatistics {
   const stats: TelemetryStatistics = {
     totalRequests: 0,
@@ -966,32 +957,32 @@ export function aggregateStatistics(
 
   for (const event of events) {
     switch (event.eventType) {
-      case "request_started":
+      case 'request_started':
         stats.totalRequests++;
         break;
-      case "request_completed":
+      case 'request_completed':
         if ((event as RequestCompletedEvent).success) {
           stats.successfulRequests++;
         }
         latencies.push(event.latencyMs);
         break;
-      case "request_cancelled":
+      case 'request_cancelled':
         stats.cancelledRequests++;
         break;
-      case "response_discarded":
+      case 'response_discarded':
         stats.discardedResponses++;
         break;
-      case "mode_selected": {
+      case 'mode_selected': {
         const modeEvent = event as ModeSelectedEvent;
         stats.modeBreakdown[modeEvent.selectedMode]++;
         break;
       }
-      case "validation_completed": {
+      case 'validation_completed': {
         const validationEvent = event as ValidationCompletedEvent;
         stats.validationBreakdown[validationEvent.validationStatus]++;
         break;
       }
-      case "response_received": {
+      case 'response_received': {
         const responseEvent = event as ResponseReceivedEvent;
         totalCandidates += responseEvent.candidatesReturned;
         requestsWithCandidates++;
@@ -1034,7 +1025,7 @@ export const autocompleteTelemetry = new AutocompleteTelemetry();
  * @returns A new AutocompleteTelemetry instance
  */
 export function createAutocompleteTelemetry(
-  config?: Partial<TelemetryConfig>,
+  config?: Partial<TelemetryConfig>
 ): AutocompleteTelemetry {
   return new AutocompleteTelemetry(config);
 }
@@ -1052,7 +1043,7 @@ export function createProductionTelemetry(
     headers?: Record<string, string>;
     bufferSize?: number;
     flushIntervalMs?: number;
-  } = {},
+  } = {}
 ): AutocompleteTelemetry {
   const apiSink = new ApiTelemetrySink({
     endpoint,

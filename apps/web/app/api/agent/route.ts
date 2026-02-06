@@ -1,8 +1,8 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import { ControlMode } from "@prisma/client";
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { ControlMode } from '@prisma/client';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
@@ -27,7 +27,7 @@ const updateSettingsSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -62,11 +62,7 @@ export async function GET() {
     // Calculate current status
     const now = new Date();
     const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-    const startOfDay = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    );
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const [actionsThisHour, actionsToday, pendingActionsCount, lastAction] =
       await Promise.all([
@@ -85,12 +81,12 @@ export async function GET() {
         prisma.agentPendingAction.count({
           where: {
             agentSettingsId: settings.id,
-            status: "PENDING",
+            status: 'PENDING',
           },
         }),
         prisma.agentActionHistory.findFirst({
           where: { agentSettingsId: settings.id },
-          orderBy: { proposedAt: "desc" },
+          orderBy: { proposedAt: 'desc' },
           select: { proposedAt: true },
         }),
       ]);
@@ -111,10 +107,10 @@ export async function GET() {
 
     return NextResponse.json({ settings, status });
   } catch (error) {
-    console.error("Failed to get agent settings:", error);
+    console.error('Failed to get agent settings:', error);
     return NextResponse.json(
-      { error: "Failed to get agent settings" },
-      { status: 500 },
+      { error: 'Failed to get agent settings' },
+      { status: 500 }
     );
   }
 }
@@ -126,7 +122,7 @@ export async function GET() {
 export async function POST() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -137,8 +133,8 @@ export async function POST() {
 
     if (existing) {
       return NextResponse.json(
-        { error: "Agent settings already exist" },
-        { status: 409 },
+        { error: 'Agent settings already exist' },
+        { status: 409 }
       );
     }
 
@@ -177,10 +173,10 @@ export async function POST() {
 
     return NextResponse.json({ settings, status }, { status: 201 });
   } catch (error) {
-    console.error("Failed to initialize agent settings:", error);
+    console.error('Failed to initialize agent settings:', error);
     return NextResponse.json(
-      { error: "Failed to initialize agent settings" },
-      { status: 500 },
+      { error: 'Failed to initialize agent settings' },
+      { status: 500 }
     );
   }
 }
@@ -192,18 +188,18 @@ export async function POST() {
 export async function PATCH(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
     const body = await request.json();
-    console.log("[Agent API PATCH] Received body:", body);
+    console.log('[Agent API PATCH] Received body:', body);
     const result = updateSettingsSchema.safeParse(body);
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -218,14 +214,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json(
         {
           error:
-            "minConfidenceThreshold cannot be greater than autoApprovalThreshold",
+            'minConfidenceThreshold cannot be greater than autoApprovalThreshold',
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
     // Upsert settings
-    console.log("[Agent API PATCH] Updating with data:", data);
+    console.log('[Agent API PATCH] Updating with data:', data);
     const settings = await prisma.agentSettings.upsert({
       where: { userId: session.user.id },
       create: {
@@ -239,17 +235,14 @@ export async function PATCH(request: Request) {
         contactRules: true,
       },
     });
-    console.log(
-      "[Agent API PATCH] Saved settings, controlMode:",
-      settings.controlMode,
-    );
+    console.log('[Agent API PATCH] Saved settings, controlMode:', settings.controlMode);
 
     return NextResponse.json({ settings });
   } catch (error) {
-    console.error("Failed to update agent settings:", error);
+    console.error('Failed to update agent settings:', error);
     return NextResponse.json(
-      { error: "Failed to update agent settings" },
-      { status: 500 },
+      { error: 'Failed to update agent settings' },
+      { status: 500 }
     );
   }
 }
@@ -261,7 +254,7 @@ export async function PATCH(request: Request) {
 export async function DELETE() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -282,15 +275,12 @@ export async function DELETE() {
       },
     });
 
-    return NextResponse.json({
-      settings,
-      message: "Settings reset to defaults",
-    });
+    return NextResponse.json({ settings, message: 'Settings reset to defaults' });
   } catch (error) {
-    console.error("Failed to reset agent settings:", error);
+    console.error('Failed to reset agent settings:', error);
     return NextResponse.json(
-      { error: "Failed to reset agent settings" },
-      { status: 500 },
+      { error: 'Failed to reset agent settings' },
+      { status: 500 }
     );
   }
 }
@@ -321,17 +311,17 @@ function checkOperatingHours(settings: {
 
   if (settings.operatingTimezone) {
     try {
-      const formatter = new Intl.DateTimeFormat("en-US", {
+      const formatter = new Intl.DateTimeFormat('en-US', {
         timeZone: settings.operatingTimezone,
-        hour: "numeric",
+        hour: 'numeric',
         hour12: false,
-        weekday: "short",
+        weekday: 'short',
       });
       const parts = formatter.formatToParts(now);
       currentHour = parseInt(
-        parts.find((p) => p.type === "hour")?.value || "0",
+        parts.find((p) => p.type === 'hour')?.value || '0'
       );
-      const weekday = parts.find((p) => p.type === "weekday")?.value || "";
+      const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
       const dayMap: Record<string, number> = {
         Sun: 0,
         Mon: 1,

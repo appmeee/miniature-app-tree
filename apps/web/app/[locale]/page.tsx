@@ -1,16 +1,11 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import {
-  CuteMenuIcon,
-  CuteXIcon,
-  CuteDownloadIcon,
-  CuteExternalLinkIcon,
-} from "@/components/icons/cute-icons";
-import { motion, AnimatePresence } from "framer-motion";
-import { AppLogo as AppMeeeIcon, AppLogo } from "@/components/icons/app-logo";
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { CuteMenuIcon, CuteXIcon, CuteDownloadIcon, CuteExternalLinkIcon } from '@/components/icons/cute-icons';
+import { motion, AnimatePresence } from 'framer-motion';
+import { AppLogo as AppMeeeIcon, AppLogo } from '@/components/icons/app-logo';
 import {
   DiscordIcon,
   SlackIcon,
@@ -18,45 +13,25 @@ import {
   IMessageIcon,
   WhatsAppIcon,
   SignalIcon,
-} from "@/components/icons/channel-icons";
-import { useTranslation } from "@/lib/i18n";
+} from '@/components/icons/channel-icons';
+import { useTranslation } from '@/lib/i18n';
 
 // New Starlight Components
-import { StarLightHero } from "@/components/landing/hero-section";
-import { AnimatedInboxDemo } from "@/components/landing/animated-inbox-demo";
-import { StarLightTrust } from "@/components/landing/trust-section";
-import { ProblemSection } from "@/components/landing/problem-section";
-import { PositioningSection } from "@/components/landing/positioning-section";
-import { StarLightBento } from "@/components/landing/bento-grid";
+import { StarLightHero } from '@/components/landing/hero-section';
+import { AnimatedInboxDemo } from '@/components/landing/animated-inbox-demo';
+import { StarLightTrust } from '@/components/landing/trust-section';
+import { ProblemSection } from '@/components/landing/problem-section';
+import { PositioningSection } from '@/components/landing/positioning-section';
+import { StarLightBento } from '@/components/landing/bento-grid';
 
 // Platforms for desktop landing page
 const platforms = [
-  {
-    name: "Discord",
-    icon: DiscordIcon,
-    color: "text-indigo-500 dark:text-indigo-400",
-  },
-  {
-    name: "Slack",
-    icon: SlackIcon,
-    color: "text-purple-500 dark:text-purple-400",
-  },
-  { name: "Gmail", icon: GmailIcon, color: "text-red-500 dark:text-red-400" },
-  {
-    name: "iMessage",
-    icon: IMessageIcon,
-    color: "text-green-500 dark:text-green-400",
-  },
-  {
-    name: "WhatsApp",
-    icon: WhatsAppIcon,
-    color: "text-emerald-500 dark:text-emerald-400",
-  },
-  {
-    name: "Signal",
-    icon: SignalIcon,
-    color: "text-blue-500 dark:text-blue-300",
-  },
+  { name: 'Discord', icon: DiscordIcon, color: 'text-indigo-500 dark:text-indigo-400' },
+  { name: 'Slack', icon: SlackIcon, color: 'text-purple-500 dark:text-purple-400' },
+  { name: 'Gmail', icon: GmailIcon, color: 'text-red-500 dark:text-red-400' },
+  { name: 'iMessage', icon: IMessageIcon, color: 'text-green-500 dark:text-green-400' },
+  { name: 'WhatsApp', icon: WhatsAppIcon, color: 'text-emerald-500 dark:text-emerald-400' },
+  { name: 'Signal', icon: SignalIcon, color: 'text-blue-500 dark:text-blue-300' },
 ];
 
 function WebLandingPage() {
@@ -65,10 +40,12 @@ function WebLandingPage() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-teal-500/30 transition-colors duration-300">
+
       {/* Navigation */}
       <nav className="fixed w-full z-50 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-white/5 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
+
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3 group">
               <div className="relative">
@@ -82,37 +59,25 @@ function WebLandingPage() {
 
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-8">
-              <Link
-                href="/pricing"
-                className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                {t("landing.nav.pricing")}
+              <Link href="/pricing" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                {t('landing.nav.pricing')}
               </Link>
-              <Link
-                href="/status"
-                className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                {t("landing.nav.status")}
+              <Link href="/status" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                {t('landing.nav.status')}
               </Link>
-              <Link
-                href="https://github.com/appmeee"
-                className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                {t("landing.nav.github")}
+              <Link href="https://github.com/appmeee" className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                {t('landing.nav.github')}
               </Link>
               <div className="h-4 w-px bg-slate-200 dark:bg-white/10" />
               <Link href="/auth/signin">
-                <Button
-                  variant="ghost"
-                  className="text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
-                >
-                  {t("landing.nav.signIn")}
+                <Button variant="ghost" className="text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white">
+                  {t('landing.nav.signIn')}
                 </Button>
               </Link>
               <Link href="/download">
                 <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-slate-200 font-semibold border-0">
                   <CuteDownloadIcon className="w-4 h-4 mr-2" />
-                  {t("landing.nav.download")}
+                  {t('landing.nav.download')}
                 </Button>
               </Link>
             </div>
@@ -134,32 +99,17 @@ function WebLandingPage() {
           {mobileMenuOpen && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
+              animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-white/5 overflow-hidden"
             >
               <div className="px-4 py-6 space-y-4">
-                <Link
-                  href="/pricing"
-                  className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2"
-                >
-                  {t("landing.nav.pricing")}
-                </Link>
-                <Link
-                  href="/status"
-                  className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2"
-                >
-                  {t("landing.nav.status")}
-                </Link>
-                <Link
-                  href="/auth/signin"
-                  className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2"
-                >
-                  {t("landing.nav.signIn")}
-                </Link>
+                <Link href="/pricing" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.pricing')}</Link>
+                <Link href="/status" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.status')}</Link>
+                <Link href="/auth/signin" className="block text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white py-2">{t('landing.nav.signIn')}</Link>
                 <Link href="/download">
                   <Button className="w-full bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 hover:bg-teal-500 dark:hover:bg-teal-400 mt-4">
-                    {t("landing.nav.downloadApp")}
+                    {t('landing.nav.downloadApp')}
                   </Button>
                 </Link>
               </div>
@@ -174,10 +124,7 @@ function WebLandingPage() {
         <PositioningSection />
         <StarLightBento />
         {/* Animated Demo Section */}
-        <section
-          id="how-it-works"
-          className="py-24 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden scroll-mt-16"
-        >
+        <section id="how-it-works" className="py-24 px-4 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden scroll-mt-16">
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
             <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-indigo-500/5 rounded-full blur-[100px]" />
@@ -185,18 +132,13 @@ function WebLandingPage() {
           <div className="max-w-6xl mx-auto relative z-10">
             <div className="text-center mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-6 shadow-sm">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                  {t("landing.demo.badge")}
-                </span>
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">{t('landing.demo.badge')}</span>
               </div>
               <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white mb-4">
-                {t("landing.demo.title")}{" "}
-                <span className="text-teal-600 dark:text-teal-400">
-                  {t("landing.demo.titleHighlight")}
-                </span>
+                {t('landing.demo.title')} <span className="text-teal-600 dark:text-teal-400">{t('landing.demo.titleHighlight')}</span>
               </h2>
               <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-                {t("landing.demo.description")}
+                {t('landing.demo.description')}
               </p>
             </div>
             <AnimatedInboxDemo />
@@ -211,32 +153,15 @@ function WebLandingPage() {
           <div className="flex items-center gap-2">
             <AppMeeeIcon size="sm" className="text-slate-600" />
             <span className="text-sm text-slate-500">
-              &copy;{" "}
-              {t("landing.footer.copyright", {
-                year: new Date().getFullYear(),
-              })}
+              &copy; {t('landing.footer.copyright', { year: new Date().getFullYear() })}
             </span>
           </div>
 
           <div className="flex gap-4 text-sm text-slate-500">
-            <Link
-              href="/privacy"
-              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              {t("landing.footer.privacy")}
-            </Link>
-            <Link
-              href="/terms"
-              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              {t("landing.footer.terms")}
-            </Link>
-            <a
-              href="https://github.com/appmeee"
-              className="min-h-[44px] px-2 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              {t("landing.nav.github")}{" "}
-              <CuteExternalLinkIcon className="w-3 h-3" />
+            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">{t('landing.footer.privacy')}</Link>
+            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">{t('landing.footer.terms')}</Link>
+            <a href="https://github.com/appmeee" className="min-h-[44px] px-2 flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors">
+              {t('landing.nav.github')} <CuteExternalLinkIcon className="w-3 h-3" />
             </a>
           </div>
         </div>
@@ -286,11 +211,8 @@ function DesktopLandingPage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          <Link
-            href="/status"
-            className="text-sm text-gray-400 hover:text-teal-400 transition-colors"
-          >
-            {t("landing.nav.status")}
+          <Link href="/status" className="text-sm text-gray-400 hover:text-teal-400 transition-colors">
+            {t('landing.nav.status')}
           </Link>
         </motion.div>
       </header>
@@ -319,7 +241,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            {t("landing.desktop.welcome")}
+            {t('landing.desktop.welcome')}
           </motion.h1>
 
           <motion.p
@@ -328,7 +250,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
           >
-            {t("landing.desktop.tagline")}
+            {t('landing.desktop.tagline')}
           </motion.p>
 
           {/* Action buttons */}
@@ -343,7 +265,7 @@ function DesktopLandingPage() {
                 size="lg"
                 className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0 text-lg py-6 shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/30"
               >
-                {t("landing.nav.signIn")}
+                {t('landing.nav.signIn')}
               </Button>
             </Link>
             <Link href="/auth/signup" className="block">
@@ -352,7 +274,7 @@ function DesktopLandingPage() {
                 variant="outline"
                 className="w-full border-2 border-teal-400/50 bg-teal-500/10 hover:bg-teal-500/20 hover:border-teal-400/70 text-teal-100 text-lg py-6 backdrop-blur-sm"
               >
-                {t("landing.desktop.createAccount")}
+                {t('landing.desktop.createAccount')}
               </Button>
             </Link>
           </motion.div>
@@ -364,9 +286,7 @@ function DesktopLandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9 }}
           >
-            <p className="text-sm text-gray-500 mb-6 uppercase tracking-wider">
-              {t("landing.sections.platforms")}
-            </p>
+            <p className="text-sm text-gray-500 mb-6 uppercase tracking-wider">{t('landing.sections.platforms')}</p>
             <div className="flex items-center justify-center gap-6">
               {platforms.map((platform, index) => (
                 <motion.div
@@ -379,9 +299,7 @@ function DesktopLandingPage() {
                   className="relative"
                 >
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center cursor-pointer transform transition-all hover:scale-110 hover:rotate-3 border border-gray-700 hover:border-teal-500/50">
-                    <platform.icon
-                      className={`h-7 w-7 ${hoveredPlatform === platform.name ? platform.color : "text-gray-400"} transition-colors`}
-                    />
+                    <platform.icon className={`h-7 w-7 ${hoveredPlatform === platform.name ? platform.color : 'text-gray-400'} transition-colors`} />
                   </div>
                   <AnimatePresence>
                     {hoveredPlatform === platform.name && (
@@ -410,10 +328,7 @@ function DesktopLandingPage() {
         transition={{ delay: 1.5 }}
       >
         <p className="text-sm text-gray-600">
-          &copy;{" "}
-          {t("landing.footer.copyrightDesktop", {
-            year: new Date().getFullYear(),
-          })}
+          &copy; {t('landing.footer.copyrightDesktop', { year: new Date().getFullYear() })}
         </p>
       </motion.footer>
     </div>
@@ -426,8 +341,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     // Check if running in Electron
-    const electronAPI =
-      typeof window !== "undefined" ? (window as any).electronAPI : null;
+    const electronAPI = typeof window !== 'undefined' ? (window as any).electronAPI : null;
     setIsElectron(electronAPI?.isElectron?.() ?? false);
     setIsLoading(false);
   }, []);

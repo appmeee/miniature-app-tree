@@ -1,62 +1,62 @@
-"use client";
+"use client"
 
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { CuteXIcon } from "@/components/icons/cute-icons";
+import React from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { CuteXIcon } from '@/components/icons/cute-icons'
 
 interface SlideOverProps {
-  open?: boolean;
-  onClose?: () => void;
-  title?: string;
-  description?: string;
-  side?: "left" | "right";
-  size?: "sm" | "md" | "lg" | "xl" | "full";
-  children?: React.ReactNode;
-  className?: string;
+  open?: boolean
+  onClose?: () => void
+  title?: string
+  description?: string
+  side?: 'left' | 'right'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
+  children?: React.ReactNode
+  className?: string
 }
 
 const sizeClasses = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
-  xl: "max-w-xl",
-  full: "max-w-full",
-};
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  full: 'max-w-full',
+}
 
 export function SlideOver({
   open = false,
   onClose,
   title,
   description,
-  side = "right",
-  size = "md",
+  side = 'right',
+  size = 'md',
   children,
   className,
 }: SlideOverProps) {
   // Handle escape key
   React.useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) {
-        onClose?.();
+      if (e.key === 'Escape' && open) {
+        onClose?.()
       }
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [open, onClose])
 
   // Prevent body scroll when open
   React.useEffect(() => {
     if (open) {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = 'hidden'
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = ''
     }
     return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+      document.body.style.overflow = ''
+    }
+  }, [open])
 
   return (
     <AnimatePresence>
@@ -75,37 +75,31 @@ export function SlideOver({
 
           {/* Panel */}
           <motion.div
-            initial={{ x: side === "right" ? "100%" : "-100%" }}
+            initial={{ x: side === 'right' ? '100%' : '-100%' }}
             animate={{ x: 0 }}
-            exit={{ x: side === "right" ? "100%" : "-100%" }}
+            exit={{ x: side === 'right' ? '100%' : '-100%' }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
             className={cn(
               "absolute inset-y-0 w-full flex",
-              side === "right" ? "right-0" : "left-0",
+              side === 'right' ? 'right-0' : 'left-0',
               sizeClasses[size],
-              className,
+              className
             )}
           >
-            <div
-              className={cn(
-                "flex flex-col w-full h-full",
-                "bg-white dark:bg-gray-950",
-                "shadow-2xl",
-              )}
-            >
+            <div className={cn(
+              "flex flex-col w-full h-full",
+              "bg-white dark:bg-gray-950",
+              "shadow-2xl"
+            )}>
               {/* Header */}
               {(title || description) && (
                 <div className="flex items-start justify-between p-4 border-b border-slate-200 dark:border-gray-800">
                   <div className="min-w-0 pr-4">
                     {title && (
-                      <h2 className="text-lg font-semibold truncate">
-                        {title}
-                      </h2>
+                      <h2 className="text-lg font-semibold truncate">{title}</h2>
                     )}
                     {description && (
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        {description}
-                      </p>
+                      <p className="text-sm text-muted-foreground mt-0.5">{description}</p>
                     )}
                   </div>
                   <Button
@@ -121,22 +115,24 @@ export function SlideOver({
               )}
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto">{children}</div>
+              <div className="flex-1 overflow-y-auto">
+                {children}
+              </div>
             </div>
           </motion.div>
         </div>
       )}
     </AnimatePresence>
-  );
+  )
 }
 
 // Mobile-first sheet variant (slides up from bottom)
 interface BottomSheetProps {
-  open?: boolean;
-  onClose?: () => void;
-  title?: string;
-  children?: React.ReactNode;
-  className?: string;
+  open?: boolean
+  onClose?: () => void
+  title?: string
+  children?: React.ReactNode
+  className?: string
 }
 
 export function BottomSheet({
@@ -149,13 +145,13 @@ export function BottomSheet({
   // Handle escape key
   React.useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) {
-        onClose?.();
+      if (e.key === 'Escape' && open) {
+        onClose?.()
       }
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onClose]);
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [open, onClose])
 
   return (
     <AnimatePresence>
@@ -172,16 +168,16 @@ export function BottomSheet({
 
           {/* Sheet */}
           <motion.div
-            initial={{ y: "100%" }}
+            initial={{ y: '100%' }}
             animate={{ y: 0 }}
-            exit={{ y: "100%" }}
+            exit={{ y: '100%' }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
             className={cn(
               "absolute bottom-0 inset-x-0",
               "bg-white dark:bg-gray-950",
               "rounded-t-2xl shadow-2xl",
               "max-h-[85vh] overflow-hidden",
-              className,
+              className
             )}
           >
             {/* Handle */}
@@ -207,5 +203,5 @@ export function BottomSheet({
         </div>
       )}
     </AnimatePresence>
-  );
+  )
 }

@@ -1,68 +1,47 @@
-"use client";
+'use client'
 
-import { useState, useCallback, useEffect } from "react";
-import { GiphyFetch } from "@giphy/js-fetch-api";
-import { Grid } from "@giphy/react-components";
-import { IGif } from "@giphy/js-types";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import {
-  CuteSearchIcon,
-  CuteXIcon,
-  CuteLoaderIcon,
-} from "@/components/icons/cute-icons";
+import { useState, useCallback, useEffect } from 'react'
+import { GiphyFetch } from '@giphy/js-fetch-api'
+import { Grid } from '@giphy/react-components'
+import { IGif } from '@giphy/js-types'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { CuteSearchIcon, CuteXIcon, CuteLoaderIcon } from '@/components/icons/cute-icons'
 
 interface GifPickerProps {
-  onSelect: (gifUrl: string) => void;
-  onClose: () => void;
-  className?: string;
-  giphyApiKey?: string;
+  onSelect: (gifUrl: string) => void
+  onClose: () => void
+  className?: string
+  giphyApiKey?: string
 }
 
 // Popular GIF categories for quick access
 const TRENDING_CATEGORIES = [
-  "trending",
-  "reactions",
-  "happy",
-  "sad",
-  "angry",
-  "love",
-  "excited",
-  "confused",
-  "thank you",
-  "yes",
-  "no",
-  "thumbs up",
-  "facepalm",
-  "laugh",
-  "cry",
-];
+  'trending', 'reactions', 'happy', 'sad', 'angry',
+  'love', 'excited', 'confused', 'thank you', 'yes',
+  'no', 'thumbs up', 'facepalm', 'laugh', 'cry'
+]
 
-export function GifPicker({
-  onSelect,
-  onClose,
-  className,
-  giphyApiKey,
-}: GifPickerProps) {
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [gf, setGf] = useState<GiphyFetch | null>(null);
+export function GifPicker({ onSelect, onClose, className, giphyApiKey }: GifPickerProps) {
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [gf, setGf] = useState<GiphyFetch | null>(null)
 
   // Initialize GiphyFetch with API key
   useEffect(() => {
     if (giphyApiKey) {
-      setGf(new GiphyFetch(giphyApiKey));
+      setGf(new GiphyFetch(giphyApiKey))
     }
-  }, [giphyApiKey]);
+  }, [giphyApiKey])
 
   // Debounce search
   useEffect(() => {
     const timeout = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [search]);
+      setDebouncedSearch(search)
+    }, 300)
+    return () => clearTimeout(timeout)
+  }, [search])
 
   // Fetch function for Grid component
   const fetchGifs = useCallback(
@@ -72,49 +51,41 @@ export function GifPicker({
         return Promise.resolve({
           data: [] as IGif[],
           pagination: { total_count: 0, count: 0, offset: 0 },
-          meta: { status: 200, msg: "OK", response_id: "" },
-        });
+          meta: { status: 200, msg: 'OK', response_id: '' }
+        })
       }
 
-      if (debouncedSearch && debouncedSearch !== "trending") {
-        return gf.search(debouncedSearch, { offset, limit: 20, rating: "g" });
+      if (debouncedSearch && debouncedSearch !== 'trending') {
+        return gf.search(debouncedSearch, { offset, limit: 20, rating: 'g' })
       }
-      return gf.trending({ offset, limit: 20, rating: "g" });
+      return gf.trending({ offset, limit: 20, rating: 'g' })
     },
-    [gf, debouncedSearch],
-  );
+    [gf, debouncedSearch]
+  )
 
   const handleGifClick = useCallback(
     (gif: IGif, e: React.SyntheticEvent<HTMLElement>) => {
-      e.preventDefault();
+      e.preventDefault()
       // Use the original URL for best quality
-      const url = gif.images.original.url || gif.images.fixed_height.url;
-      onSelect(url);
+      const url = gif.images.original.url || gif.images.fixed_height.url
+      onSelect(url)
     },
-    [onSelect],
-  );
+    [onSelect]
+  )
 
   const handleCategoryClick = (category: string) => {
-    setSearch(category);
-  };
+    setSearch(category)
+  }
 
   if (!giphyApiKey) {
     return (
-      <div
-        className={cn(
-          "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
-          className,
-        )}
-      >
+      <div className={cn(
+        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
+        className
+      )}>
         <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center justify-between">
           <span className="text-sm font-medium">GIFs</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9"
-            onClick={onClose}
-            aria-label="Close GIF picker"
-          >
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose} aria-label="Close GIF picker">
             <CuteXIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
@@ -127,16 +98,14 @@ export function GifPicker({
           </p>
         </div>
       </div>
-    );
+    )
   }
 
   return (
-    <div
-      className={cn(
-        "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
-        className,
-      )}
-    >
+    <div className={cn(
+      "bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-700 shadow-xl w-[360px]",
+      className
+    )}>
       {/* Header */}
       <div className="p-3 border-b border-slate-200 dark:border-gray-700 flex items-center gap-2">
         <div className="relative flex-1">
@@ -148,13 +117,7 @@ export function GifPicker({
             className="pl-9 h-9"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9"
-          onClick={onClose}
-          aria-label="Close GIF picker"
-        >
+        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onClose} aria-label="Close GIF picker">
           <CuteXIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
@@ -169,7 +132,7 @@ export function GifPicker({
               "px-2 py-1 text-xs rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/50",
               search === category
                 ? "bg-teal-500 text-white"
-                : "bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700",
+                : "bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 dark:hover:bg-gray-700"
             )}
           >
             {category}
@@ -207,5 +170,5 @@ export function GifPicker({
         />
       </div>
     </div>
-  );
+  )
 }

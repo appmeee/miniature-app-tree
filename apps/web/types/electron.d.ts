@@ -8,28 +8,15 @@ interface ElectronAPI {
   // Discord Browser Login & Voice
   discord: {
     // Login
-    startBrowserLogin: () => Promise<{
-      success: boolean;
-      token?: string;
-      error?: string;
-    }>;
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
     // Voice Channel Deep Links (Phase 2)
-    joinVoiceChannel: (
-      guildId: string,
-      channelId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
-    openGuild: (
-      guildId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
+    joinVoiceChannel: (guildId: string, channelId: string) => Promise<{ success: boolean; error?: string }>;
+    openGuild: (guildId: string) => Promise<{ success: boolean; error?: string }>;
     openDMs: () => Promise<{ success: boolean; error?: string }>;
-    getChannelUrl: (
-      guildId: string,
-      channelId: string,
-      useAppProtocol?: boolean,
-    ) => Promise<string>;
+    getChannelUrl: (guildId: string, channelId: string, useAppProtocol?: boolean) => Promise<string>;
     // Events
     onLoginSuccess: (callback: (data: { token: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
@@ -38,18 +25,11 @@ interface ElectronAPI {
 
   // Slack Browser Login
   slack: {
-    startBrowserLogin: () => Promise<{
-      success: boolean;
-      token?: string;
-      teamId?: string;
-      error?: string;
-    }>;
+    startBrowserLogin: () => Promise<{ success: boolean; token?: string; teamId?: string; error?: string }>;
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (
-      callback: (data: { token: string; teamId?: string }) => void,
-    ) => () => void;
+    onLoginSuccess: (callback: (data: { token: string; teamId?: string }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
@@ -67,67 +47,37 @@ interface ElectronAPI {
     cancelLogin: () => Promise<void>;
     clearSession: () => Promise<void>;
     hasStoredSession: () => Promise<boolean>;
-    onLoginSuccess: (
-      callback: (data: {
-        cookie_header: string;
-        x_li_track?: string;
-        x_li_page_instance?: string;
-      }) => void,
-    ) => () => void;
+    onLoginSuccess: (callback: (data: {
+      cookie_header: string;
+      x_li_track?: string;
+      x_li_page_instance?: string;
+    }) => void) => () => void;
     onLoginError: (callback: (data: { error: string }) => void) => () => void;
     onLoginCancelled: (callback: () => void) => () => void;
   };
 
   // Matrix
   matrix: {
-    initialize: (config: {
-      homeserverUrl: string;
-      accessToken: string;
-      userId: string;
-      deviceId?: string;
-    }) => Promise<void>;
+    initialize: (config: { homeserverUrl: string; accessToken: string; userId: string; deviceId?: string }) => Promise<void>;
     isConnected: () => Promise<boolean>;
     getUserId: () => Promise<string | null>;
     getRooms: () => Promise<unknown[]>;
-    sendMessage: (
-      roomId: string,
-      message: string,
-      options?: unknown,
-    ) => Promise<string>;
+    sendMessage: (roomId: string, message: string, options?: unknown) => Promise<string>;
     stop: () => Promise<void>;
   };
 
   // Bridges
   bridges: {
-    initialize: (matrixConfig: {
-      homeserverUrl: string;
-      accessToken: string;
-      userId: string;
-    }) => Promise<void>;
+    initialize: (matrixConfig: { homeserverUrl: string; accessToken: string; userId: string }) => Promise<void>;
     getAllStatuses: () => Promise<unknown[]>;
     getStatus: (type: string) => Promise<unknown>;
-    enableBridge: (
-      type: string,
-      credentials?: Record<string, string>,
-    ) => Promise<void>;
+    enableBridge: (type: string, credentials?: Record<string, string>) => Promise<void>;
     disableBridge: (type: string) => Promise<void>;
     startQRLogin: (type: string) => Promise<void>;
     cancelQRLogin: (type: string) => Promise<void>;
     logout: (type: string) => Promise<void>;
-    onQRCode: (
-      callback: (data: {
-        type: string;
-        qrCode: string;
-        timeout: number;
-      }) => void,
-    ) => () => void;
-    onLoginSuccess: (
-      callback: (data: {
-        type: string;
-        phone?: string;
-        displayName?: string;
-      }) => void,
-    ) => () => void;
+    onQRCode: (callback: (data: { type: string; qrCode: string; timeout: number }) => void) => () => void;
+    onLoginSuccess: (callback: (data: { type: string; phone?: string; displayName?: string }) => void) => () => void;
     stopAll: () => Promise<void>;
   };
 
@@ -145,10 +95,7 @@ interface ElectronAPI {
     getStatus: () => Promise<unknown>;
     createKeyBackup: () => Promise<unknown>;
     exportRoomKeys: (password: string) => Promise<string>;
-    importRoomKeys: (
-      encryptedKeys: string,
-      password: string,
-    ) => Promise<number>;
+    importRoomKeys: (encryptedKeys: string, password: string) => Promise<number>;
   };
 
   // Mautrix iMessage Bridge (native macOS)
@@ -159,11 +106,7 @@ interface ElectronAPI {
       hasFullDiskAccess: boolean;
       reason?: string;
     }>;
-    initialize: (config: {
-      homeserverUrl: string;
-      userId: string;
-      accessToken: string;
-    }) => Promise<void>;
+    initialize: (config: { homeserverUrl: string; userId: string; accessToken: string }) => Promise<void>;
     getStatus: () => Promise<{
       running: boolean;
       connected: boolean;
@@ -180,31 +123,16 @@ interface ElectronAPI {
   // FaceTime (macOS only)
   facetime: {
     isAvailable: () => Promise<boolean>;
-    createLink: () => Promise<{
-      success: boolean;
-      link?: string;
-      error?: string;
-    }>;
-    startCall: (
-      recipient: string,
-      video?: boolean,
-    ) => Promise<{ success: boolean; error?: string }>;
-    checkPermissions: () => Promise<{
-      camera: boolean;
-      microphone: boolean;
-      automation: boolean;
-    }>;
+    createLink: () => Promise<{ success: boolean; link?: string; error?: string }>;
+    startCall: (recipient: string, video?: boolean) => Promise<{ success: boolean; error?: string }>;
+    checkPermissions: () => Promise<{ camera: boolean; microphone: boolean; automation: boolean }>;
     requestPermission: () => Promise<boolean>;
     getPermissionInstructions: () => Promise<string[]>;
     startCallMonitoring: () => Promise<{ success: boolean }>;
     stopCallMonitoring: () => Promise<{ success: boolean }>;
     getActiveCalls: () => Promise<FaceTimeCallInfo[]>;
-    acceptCall: (
-      callId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
-    declineCall: (
-      callId: string,
-    ) => Promise<{ success: boolean; error?: string }>;
+    acceptCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
+    declineCall: (callId: string) => Promise<{ success: boolean; error?: string }>;
     onCallEvent: (callback: (event: FaceTimeCallEvent) => void) => () => void;
   };
 
@@ -216,10 +144,7 @@ interface ElectronAPI {
 
   // Window Management (Multi-Window Mode - Business+ tier)
   windows: {
-    openConversation: (
-      conversationId: string,
-      title: string,
-    ) => Promise<{
+    openConversation: (conversationId: string, title: string) => Promise<{
       success: boolean;
       windowId?: number;
       conversationId?: string;
@@ -260,7 +185,7 @@ interface FaceTimeCallInfo {
 }
 
 interface FaceTimeCallEvent {
-  type: "incoming" | "accepted" | "declined" | "ended" | "missed";
+  type: 'incoming' | 'accepted' | 'declined' | 'ended' | 'missed';
   call: FaceTimeCallInfo;
 }
 

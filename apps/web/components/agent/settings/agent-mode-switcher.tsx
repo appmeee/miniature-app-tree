@@ -1,26 +1,26 @@
-"use client";
+'use client';
 
-import React from "react";
-import { ControlMode } from "@prisma/client";
-import { Button } from "@/components/ui/button";
+import React from 'react';
+import { ControlMode } from '@prisma/client';
+import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from '@/components/ui/popover';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import {
   CuteBotIcon,
   CuteHandIcon,
   CuteSlidersIcon,
   CutePauseIcon,
   CutePlayIcon,
-} from "@/components/icons/cute-icons";
+} from '@/components/icons/cute-icons';
 
 const modeConfig: Record<
   ControlMode,
@@ -32,22 +32,22 @@ const modeConfig: Record<
   }
 > = {
   MANUAL: {
-    label: "Manual",
-    description: "AI assists only with /ai commands",
+    label: 'Manual',
+    description: 'AI assists only with /ai commands',
     icon: <CuteHandIcon className="h-4 w-4" />,
-    gradient: "from-slate-500 to-gray-600",
+    gradient: 'from-slate-500 to-gray-600',
   },
   SEMI_AUTO: {
-    label: "Semi-Auto",
-    description: "You control which features automate",
+    label: 'Semi-Auto',
+    description: 'You control which features automate',
     icon: <CuteSlidersIcon className="h-4 w-4" />,
-    gradient: "from-blue-500 to-cyan-500",
+    gradient: 'from-blue-500 to-cyan-500',
   },
   FULL_AUTO: {
-    label: "Full Auto",
-    description: "24/7 autonomous with safety rails",
+    label: 'Full Auto',
+    description: '24/7 autonomous with safety rails',
     icon: <CuteBotIcon className="h-4 w-4" />,
-    gradient: "from-green-500 to-emerald-500",
+    gradient: 'from-green-500 to-emerald-500',
   },
 };
 
@@ -77,7 +77,7 @@ export function AgentModeSwitcher({
 
   // Handle unconfigured state
   const isConfigured = mode !== undefined && mode !== null;
-  const effectiveMode = isConfigured ? mode : "MANUAL";
+  const effectiveMode = isConfigured ? mode : 'MANUAL';
   const currentConfig = modeConfig[effectiveMode];
 
   const handleModeSelect = async (newMode: ControlMode) => {
@@ -123,30 +123,20 @@ export function AgentModeSwitcher({
               size="icon"
               disabled={disabled}
               className={cn(
-                "relative h-8 w-8",
-                isConfigured && isPaused && "opacity-60",
-                !isConfigured &&
-                  "opacity-50 border border-dashed border-gray-500",
-                className,
+                'relative h-8 w-8',
+                isConfigured && isPaused && 'opacity-60',
+                !isConfigured && 'opacity-50 border border-dashed border-gray-500',
+                className
               )}
             >
               <CuteBotIcon
                 className={cn(
-                  "h-5 w-5",
-                  !isConfigured && "text-gray-500",
-                  isConfigured && isPaused && "text-yellow-500",
-                  isConfigured &&
-                    !isPaused &&
-                    effectiveMode === "MANUAL" &&
-                    "text-gray-400",
-                  isConfigured &&
-                    !isPaused &&
-                    effectiveMode === "SEMI_AUTO" &&
-                    "text-blue-500",
-                  isConfigured &&
-                    !isPaused &&
-                    effectiveMode === "FULL_AUTO" &&
-                    "text-green-500",
+                  'h-5 w-5',
+                  !isConfigured && 'text-gray-500',
+                  isConfigured && isPaused && 'text-yellow-500',
+                  isConfigured && !isPaused && effectiveMode === 'MANUAL' && 'text-gray-400',
+                  isConfigured && !isPaused && effectiveMode === 'SEMI_AUTO' && 'text-blue-500',
+                  isConfigured && !isPaused && effectiveMode === 'FULL_AUTO' && 'text-green-500'
                 )}
               />
               {!isConfigured && (
@@ -155,7 +145,7 @@ export function AgentModeSwitcher({
               {isConfigured && isPaused && (
                 <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-yellow-500" />
               )}
-              {isConfigured && !isPaused && effectiveMode === "FULL_AUTO" && (
+              {isConfigured && !isPaused && effectiveMode === 'FULL_AUTO' && (
                 <span className="absolute -right-0.5 -top-0.5 h-2 w-2 animate-pulse rounded-full bg-green-500" />
               )}
             </Button>
@@ -163,12 +153,9 @@ export function AgentModeSwitcher({
         </TooltipTrigger>
         <TooltipContent>
           {isConfigured ? (
-            <>
-              Agent Mode: {currentConfig.label}
-              {isPaused && " (Paused)"}
-            </>
+            <>Agent Mode: {currentConfig.label}{isPaused && ' (Paused)'}</>
           ) : (
-            "Agent Mode: Not configured"
+            'Agent Mode: Not configured'
           )}
         </TooltipContent>
       </Tooltip>
@@ -189,10 +176,10 @@ export function AgentModeSwitcher({
                 onClick={handleTogglePause}
                 disabled={isUpdating || disabled}
                 className={cn(
-                  "h-7 gap-1 px-2 text-xs",
+                  'h-7 gap-1 px-2 text-xs',
                   isPaused
-                    ? "text-green-600 hover:text-green-700"
-                    : "text-yellow-600 hover:text-yellow-700",
+                    ? 'text-green-600 hover:text-green-700'
+                    : 'text-yellow-600 hover:text-yellow-700'
                 )}
               >
                 {isPaused ? (
@@ -253,18 +240,18 @@ export function AgentModeSwitcher({
                       onClick={() => handleModeSelect(modeKey)}
                       disabled={isUpdating || disabled}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-lg p-3 transition-all",
-                        "hover:bg-accent/50",
-                        "disabled:cursor-not-allowed disabled:opacity-50",
-                        isActive && "bg-accent ring-1 ring-primary/20",
-                        isPaused && "opacity-70",
+                        'flex w-full items-center gap-3 rounded-lg p-3 transition-all',
+                        'hover:bg-accent/50',
+                        'disabled:cursor-not-allowed disabled:opacity-50',
+                        isActive && 'bg-accent ring-1 ring-primary/20',
+                        isPaused && 'opacity-70'
                       )}
                     >
                       <div
                         className={cn(
-                          "flex h-9 w-9 items-center justify-center rounded-lg",
+                          'flex h-9 w-9 items-center justify-center rounded-lg',
                           `bg-gradient-to-br ${config.gradient}`,
-                          "text-white",
+                          'text-white'
                         )}
                       >
                         {config.icon}
@@ -278,8 +265,8 @@ export function AgentModeSwitcher({
                       {isActive && (
                         <div
                           className={cn(
-                            "h-2 w-2 rounded-full",
-                            isPaused ? "bg-yellow-500" : "bg-primary",
+                            'h-2 w-2 rounded-full',
+                            isPaused ? 'bg-yellow-500' : 'bg-primary'
                           )}
                         />
                       )}
@@ -289,10 +276,10 @@ export function AgentModeSwitcher({
               </div>
 
               {/* Full Auto Notice */}
-              {mode === "FULL_AUTO" && !isPaused && (
+              {mode === 'FULL_AUTO' && !isPaused && (
                 <div className="rounded-md bg-green-500/10 px-3 py-2 text-xs text-green-600">
-                  Full autonomous mode active. The agent will respond to
-                  messages automatically within your configured boundaries.
+                  Full autonomous mode active. The agent will respond to messages
+                  automatically within your configured boundaries.
                 </div>
               )}
             </>

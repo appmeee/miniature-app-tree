@@ -1,55 +1,47 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
 
 // Default sections for new users
 const DEFAULT_SECTIONS = [
   {
-    name: "Important",
-    icon: "star",
-    color: "#F59E0B",
+    name: 'Important',
+    icon: 'star',
+    color: '#F59E0B',
     order: 0,
-    rules: [{ field: "starred", operator: "equals", value: true }],
+    rules: [{ field: 'starred', operator: 'equals', value: true }],
   },
   {
-    name: "Unread",
-    icon: "mail",
-    color: "#3B82F6",
+    name: 'Unread',
+    icon: 'mail',
+    color: '#3B82F6',
     order: 1,
-    rules: [{ field: "isUnread", operator: "equals", value: true }],
+    rules: [{ field: 'isUnread', operator: 'equals', value: true }],
   },
   {
-    name: "Team",
-    icon: "users",
-    color: "#8B5CF6",
+    name: 'Team',
+    icon: 'users',
+    color: '#8B5CF6',
     order: 2,
     rules: [
-      {
-        field: "platform",
-        operator: "in",
-        value: ["SLACK", "TEAMS", "DISCORD"],
-      },
+      { field: 'platform', operator: 'in', value: ['SLACK', 'TEAMS', 'DISCORD'] },
     ],
   },
   {
-    name: "Personal",
-    icon: "message-circle",
-    color: "#10B981",
+    name: 'Personal',
+    icon: 'message-circle',
+    color: '#10B981',
     order: 3,
     rules: [
-      {
-        field: "platform",
-        operator: "in",
-        value: ["IMESSAGE", "WHATSAPP", "SIGNAL"],
-      },
+      { field: 'platform', operator: 'in', value: ['IMESSAGE', 'WHATSAPP', 'SIGNAL'] },
     ],
   },
   {
-    name: "Email",
-    icon: "inbox",
-    color: "#EF4444",
+    name: 'Email',
+    icon: 'inbox',
+    color: '#EF4444',
     order: 4,
-    rules: [{ field: "platform", operator: "in", value: ["GMAIL", "OUTLOOK"] }],
+    rules: [{ field: 'platform', operator: 'in', value: ['GMAIL', 'OUTLOOK'] }],
   },
 ];
 
@@ -63,7 +55,7 @@ export async function POST(_request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // Check if user already has sections
@@ -75,13 +67,13 @@ export async function POST(_request: NextRequest) {
       // User already has sections, fetch and return them
       const sections = await prisma.splitInboxSection.findMany({
         where: { userId: session.user.id },
-        orderBy: { order: "asc" },
+        orderBy: { order: 'asc' },
       });
 
       return NextResponse.json({
         sections,
         initialized: false,
-        message: "Sections already exist",
+        message: 'Sections already exist',
       });
     }
 
@@ -99,25 +91,22 @@ export async function POST(_request: NextRequest) {
             isDefault: true,
             isVisible: true,
           },
-        }),
-      ),
+        })
+      )
     );
 
-    console.log(
-      "[SplitInbox] Initialized default sections for user:",
-      session.user.id,
-    );
+    console.log('[SplitInbox] Initialized default sections for user:', session.user.id);
 
     return NextResponse.json({
       sections,
       initialized: true,
-      message: "Default sections created",
+      message: 'Default sections created',
     });
   } catch (error) {
-    console.error("[SplitInbox] Initialize error:", error);
+    console.error('[SplitInbox] Initialize error:', error);
     return NextResponse.json(
-      { error: "Failed to initialize sections" },
-      { status: 500 },
+      { error: 'Failed to initialize sections' },
+      { status: 500 }
     );
   }
 }

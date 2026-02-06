@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/db/prisma";
-import os from "os";
+import { prisma } from '@/lib/db/prisma';
+import os from 'os';
 
 interface PerformanceContext {
   endpoint: string;
@@ -11,7 +11,7 @@ interface PerformanceContext {
 export class PerformanceMonitor {
   private static instance: PerformanceMonitor;
 
-  private constructor() {}
+  private constructor() { }
 
   static getInstance(): PerformanceMonitor {
     if (!PerformanceMonitor.instance) {
@@ -20,11 +20,7 @@ export class PerformanceMonitor {
     return PerformanceMonitor.instance;
   }
 
-  startTracking(
-    endpoint: string,
-    method: string,
-    userId?: string,
-  ): PerformanceContext {
+  startTracking(endpoint: string, method: string, userId?: string): PerformanceContext {
     return {
       endpoint,
       method,
@@ -33,11 +29,7 @@ export class PerformanceMonitor {
     };
   }
 
-  async endTracking(
-    context: PerformanceContext,
-    statusCode: number,
-    responseSize?: number,
-  ) {
+  async endTracking(context: PerformanceContext, statusCode: number, responseSize?: number) {
     const duration = Date.now() - context.startTime;
     const cpuUsage = process.cpuUsage();
     const memoryUsage = process.memoryUsage();
@@ -62,7 +54,7 @@ export class PerformanceMonitor {
         },
       });
     } catch (error) {
-      console.error("Failed to record performance metric:", error);
+      console.error('Failed to record performance metric:', error);
     }
   }
 
@@ -82,11 +74,9 @@ export class PerformanceMonitor {
       return null;
     }
 
-    const durations = metrics.map((m) => m.durationMs);
-    const successCount = metrics.filter(
-      (m) => m.statusCode >= 200 && m.statusCode < 300,
-    ).length;
-    const errorCount = metrics.filter((m) => m.statusCode >= 400).length;
+    const durations = metrics.map(m => m.durationMs);
+    const successCount = metrics.filter(m => m.statusCode >= 200 && m.statusCode < 300).length;
+    const errorCount = metrics.filter(m => m.statusCode >= 400).length;
 
     return {
       endpoint,
@@ -107,7 +97,7 @@ export class PerformanceMonitor {
     since.setHours(since.getHours() - hours);
 
     const result = await prisma.performanceMetric.groupBy({
-      by: ["endpoint", "method"],
+      by: ['endpoint', 'method'],
       where: {
         timestamp: { gte: since },
       },
@@ -117,13 +107,13 @@ export class PerformanceMonitor {
       _count: true,
       orderBy: {
         _avg: {
-          durationMs: "desc",
+          durationMs: 'desc',
         },
       },
       take: limit,
     });
 
-    return result.map((item) => ({
+    return result.map(item => ({
       endpoint: item.endpoint,
       method: item.method,
       avgDuration: item._avg.durationMs,
@@ -142,21 +132,14 @@ export class PerformanceMonitor {
       },
     });
 
-    const errorsByEndpoint = metrics.reduce(
-      (acc, metric) => {
-        const key = `${metric.method} ${metric.endpoint}`;
-        if (!acc[key]) {
-          acc[key] = {
-            count: 0,
-            endpoint: metric.endpoint,
-            method: metric.method,
-          };
-        }
-        acc[key].count++;
-        return acc;
-      },
-      {} as Record<string, { count: number; endpoint: string; method: string }>,
-    );
+    const errorsByEndpoint = metrics.reduce((acc, metric) => {
+      const key = `${metric.method} ${metric.endpoint}`;
+      if (!acc[key]) {
+        acc[key] = { count: 0, endpoint: metric.endpoint, method: metric.method };
+      }
+      acc[key].count++;
+      return acc;
+    }, {} as Record<string, { count: number; endpoint: string; method: string }>);
 
     return Object.values(errorsByEndpoint)
       .sort((a, b) => b.count - a.count)
@@ -178,29 +161,24 @@ export class PerformanceMonitor {
         },
       },
       orderBy: {
-        timestamp: "desc",
+        timestamp: 'desc',
       },
       take: 100,
     });
 
-    const avgResponseTime =
-      recentMetrics.length > 0
-        ? recentMetrics.reduce((sum, m) => sum + m.durationMs, 0) /
-          recentMetrics.length
-        : 0;
+    const avgResponseTime = recentMetrics.length > 0
+      ? recentMetrics.reduce((sum, m) => sum + m.durationMs, 0) / recentMetrics.length
+      : 0;
 
-    const errorRate =
-      recentMetrics.length > 0
-        ? (recentMetrics.filter((m) => m.statusCode >= 500).length /
-            recentMetrics.length) *
-          100
-        : 0;
+    const errorRate = recentMetrics.length > 0
+      ? (recentMetrics.filter(m => m.statusCode >= 500).length / recentMetrics.length) * 100
+      : 0;
 
     return {
       system: {
         cpuCount,
-        memoryTotal: Math.round((totalMemory / 1024 / 1024 / 1024) * 100) / 100, // GB
-        memoryUsed: Math.round((usedMemory / 1024 / 1024 / 1024) * 100) / 100, // GB
+        memoryTotal: Math.round(totalMemory / 1024 / 1024 / 1024 * 100) / 100, // GB
+        memoryUsed: Math.round(usedMemory / 1024 / 1024 / 1024 * 100) / 100, // GB
         memoryUsagePercent: Math.round(memoryUsagePercent * 100) / 100,
         loadAverage: os.loadavg(),
         uptime: os.uptime(),
@@ -210,11 +188,7 @@ export class PerformanceMonitor {
         errorRate: Math.round(errorRate * 100) / 100,
         requestsPerMinute: recentMetrics.length / 5,
       },
-      status: this.calculateHealthStatus(
-        memoryUsagePercent,
-        errorRate,
-        avgResponseTime,
-      ),
+      status: this.calculateHealthStatus(memoryUsagePercent, errorRate, avgResponseTime),
     };
   }
 
@@ -227,15 +201,15 @@ export class PerformanceMonitor {
   private calculateHealthStatus(
     memoryUsage: number,
     errorRate: number,
-    avgResponseTime: number,
-  ): "healthy" | "warning" | "critical" {
+    avgResponseTime: number
+  ): 'healthy' | 'warning' | 'critical' {
     if (memoryUsage > 90 || errorRate > 10 || avgResponseTime > 5000) {
-      return "critical";
+      return 'critical';
     }
     if (memoryUsage > 75 || errorRate > 5 || avgResponseTime > 2000) {
-      return "warning";
+      return 'warning';
     }
-    return "healthy";
+    return 'healthy';
   }
 
   // Cleanup old metrics

@@ -1,6 +1,6 @@
-export { OutlookAdapter } from "./adapter";
+export { OutlookAdapter } from './adapter';
 export {
   OutlookAdapterFactory,
   registerOutlookAdapter,
   createOutlookAdapter,
-} from "./factory";
+} from './factory';

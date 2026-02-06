@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { getSmartSendTimeService } from "@/lib/ai/smart-send-time";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { getSmartSendTimeService } from '@/lib/ai/smart-send-time';
+import { z } from 'zod';
 
 const smartSendTimeSchema = z.object({
   recipientEmails: z.array(z.string().email()).min(1).max(50),
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
 
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: validation.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid request', details: validation.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (recipientEmails.length === 1) {
       const prediction = await service.predictOptimalTime(
         recipientEmails[0],
-        session.user.id,
+        session.user.id
       );
 
       return NextResponse.json({
@@ -68,9 +68,7 @@ export async function POST(request: NextRequest) {
         confidence: prediction.confidence,
         reasoning: prediction.reasoning,
         formattedTime: formatTime(prediction.suggestedTime),
-        alternativeTimes: prediction.alternativeTimes.map((t) =>
-          t.toISOString(),
-        ),
+        alternativeTimes: prediction.alternativeTimes.map(t => t.toISOString()),
         metrics: prediction.metrics,
       });
     }
@@ -78,7 +76,7 @@ export async function POST(request: NextRequest) {
     // For multiple recipients, use aggregated prediction
     const aggregated = await service.getOptimalTimeForMultiple(
       recipientEmails,
-      session.user.id,
+      session.user.id
     );
 
     return NextResponse.json({
@@ -86,17 +84,17 @@ export async function POST(request: NextRequest) {
       confidence: aggregated.confidence,
       reasoning: aggregated.reasoning,
       formattedTime: formatTime(aggregated.suggestedTime),
-      recipientBreakdown: aggregated.recipientBreakdown.map((r) => ({
+      recipientBreakdown: aggregated.recipientBreakdown.map(r => ({
         email: r.email,
         optimalTime: r.optimalTime.toISOString(),
         confidence: r.confidence,
       })),
     });
   } catch (error) {
-    console.error("Smart send time error:", error);
+    console.error('Smart send time error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Analysis failed" },
-      { status: 500 },
+      { error: error instanceof Error ? error.message : 'Analysis failed' },
+      { status: 500 }
     );
   }
 }
@@ -115,16 +113,16 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email");
+    const email = searchParams.get('email');
 
     if (!email) {
       return NextResponse.json(
-        { error: "Missing email parameter" },
-        { status: 400 },
+        { error: 'Missing email parameter' },
+        { status: 400 }
       );
     }
 
@@ -134,15 +132,15 @@ export async function GET(request: NextRequest) {
 
     if (!emailValidation.success) {
       return NextResponse.json(
-        { error: "Invalid email format" },
-        { status: 400 },
+        { error: 'Invalid email format' },
+        { status: 400 }
       );
     }
 
     const service = getSmartSendTimeService();
     const activity = await service.analyzeRecipientActivity(
       email,
-      session.user.id,
+      session.user.id
     );
 
     return NextResponse.json({
@@ -150,10 +148,10 @@ export async function GET(request: NextRequest) {
       lastInteraction: activity.lastInteraction?.toISOString() || null,
     });
   } catch (error) {
-    console.error("Activity analysis error:", error);
+    console.error('Activity analysis error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Analysis failed" },
-      { status: 500 },
+      { error: error instanceof Error ? error.message : 'Analysis failed' },
+      { status: 500 }
     );
   }
 }
@@ -162,22 +160,14 @@ export async function GET(request: NextRequest) {
  * Format a date to a human-readable string
  */
 function formatTime(date: Date): string {
-  const days = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ];
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const day = days[date.getDay()];
 
   const hours = date.getHours();
   const minutes = date.getMinutes();
-  const ampm = hours >= 12 ? "PM" : "AM";
+  const ampm = hours >= 12 ? 'PM' : 'AM';
   const hour12 = hours % 12 || 12;
-  const minuteStr = minutes.toString().padStart(2, "0");
+  const minuteStr = minutes.toString().padStart(2, '0');
 
   return `${day} ${hour12}:${minuteStr} ${ampm}`;
 }

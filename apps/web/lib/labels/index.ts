@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db/prisma";
+import { prisma } from '@/lib/db/prisma'
 
 // Re-export types and constants from client-safe types file
 export {
@@ -9,15 +9,10 @@ export {
   createLabelSchema,
   updateLabelSchema,
   DEFAULT_LABEL_COLORS,
-} from "./types";
+} from './types'
 
 // Import types for use in this file
-import type {
-  Label,
-  ConversationLabel,
-  CreateLabelInput,
-  UpdateLabelInput,
-} from "./types";
+import type { Label, ConversationLabel, CreateLabelInput, UpdateLabelInput } from './types'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Label CRUD Operations
@@ -29,9 +24,9 @@ import type {
 export async function getUserLabels(userId: string): Promise<Label[]> {
   const labels = await prisma.label.findMany({
     where: { userId },
-    orderBy: { name: "asc" },
-  });
-  return labels;
+    orderBy: { name: 'asc' },
+  })
+  return labels
 }
 
 /**
@@ -39,15 +34,15 @@ export async function getUserLabels(userId: string): Promise<Label[]> {
  */
 export async function getLabelById(
   labelId: string,
-  userId: string,
+  userId: string
 ): Promise<Label | null> {
   const label = await prisma.label.findFirst({
     where: {
       id: labelId,
       userId,
     },
-  });
-  return label;
+  })
+  return label
 }
 
 /**
@@ -55,18 +50,18 @@ export async function getLabelById(
  */
 export async function createLabel(
   userId: string,
-  data: CreateLabelInput,
+  data: CreateLabelInput
 ): Promise<Label> {
   // Check for duplicate name
   const existing = await prisma.label.findFirst({
     where: {
       userId,
-      name: { equals: data.name, mode: "insensitive" },
+      name: { equals: data.name, mode: 'insensitive' },
     },
-  });
+  })
 
   if (existing) {
-    throw new Error("A label with this name already exists");
+    throw new Error('A label with this name already exists')
   }
 
   const label = await prisma.label.create({
@@ -76,9 +71,9 @@ export async function createLabel(
       color: data.color,
       icon: data.icon,
     },
-  });
+  })
 
-  return label;
+  return label
 }
 
 /**
@@ -87,7 +82,7 @@ export async function createLabel(
 export async function updateLabel(
   labelId: string,
   userId: string,
-  data: UpdateLabelInput,
+  data: UpdateLabelInput
 ): Promise<Label> {
   // Verify ownership
   const existing = await prisma.label.findFirst({
@@ -95,10 +90,10 @@ export async function updateLabel(
       id: labelId,
       userId,
     },
-  });
+  })
 
   if (!existing) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   // Check for duplicate name if updating name
@@ -106,13 +101,13 @@ export async function updateLabel(
     const duplicate = await prisma.label.findFirst({
       where: {
         userId,
-        name: { equals: data.name, mode: "insensitive" },
+        name: { equals: data.name, mode: 'insensitive' },
         NOT: { id: labelId },
       },
-    });
+    })
 
     if (duplicate) {
-      throw new Error("A label with this name already exists");
+      throw new Error('A label with this name already exists')
     }
   }
 
@@ -123,34 +118,31 @@ export async function updateLabel(
       ...(data.color && { color: data.color }),
       ...(data.icon !== undefined && { icon: data.icon }),
     },
-  });
+  })
 
-  return label;
+  return label
 }
 
 /**
  * Delete a label and all its associations
  */
-export async function deleteLabel(
-  labelId: string,
-  userId: string,
-): Promise<void> {
+export async function deleteLabel(labelId: string, userId: string): Promise<void> {
   // Verify ownership
   const existing = await prisma.label.findFirst({
     where: {
       id: labelId,
       userId,
     },
-  });
+  })
 
   if (!existing) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   // Delete label (cascade will handle ConversationLabel entries)
   await prisma.label.delete({
     where: { id: labelId },
-  });
+  })
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -163,7 +155,7 @@ export async function deleteLabel(
 export async function addLabelToConversation(
   conversationId: string,
   labelId: string,
-  userId: string,
+  userId: string
 ): Promise<ConversationLabel> {
   // Verify ownership and check existing in parallel
   const [label, conversation, existing] = await Promise.all([
@@ -176,18 +168,18 @@ export async function addLabelToConversation(
     prisma.conversationLabel.findUnique({
       where: { conversationId_labelId: { conversationId, labelId } },
     }),
-  ]);
+  ])
 
   if (!label) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   if (!conversation) {
-    throw new Error("Conversation not found");
+    throw new Error('Conversation not found')
   }
 
   if (existing) {
-    return existing;
+    return existing
   }
 
   // Create the association
@@ -196,9 +188,9 @@ export async function addLabelToConversation(
       conversationId,
       labelId,
     },
-  });
+  })
 
-  return conversationLabel;
+  return conversationLabel
 }
 
 /**
@@ -207,7 +199,7 @@ export async function addLabelToConversation(
 export async function removeLabelFromConversation(
   conversationId: string,
   labelId: string,
-  userId: string,
+  userId: string
 ): Promise<void> {
   // Verify ownership in parallel
   const [label, conversation] = await Promise.all([
@@ -217,14 +209,14 @@ export async function removeLabelFromConversation(
     prisma.conversation.findFirst({
       where: { id: conversationId, userId },
     }),
-  ]);
+  ])
 
   if (!label) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   if (!conversation) {
-    throw new Error("Conversation not found");
+    throw new Error('Conversation not found')
   }
 
   // Delete the association (if exists)
@@ -233,7 +225,7 @@ export async function removeLabelFromConversation(
       conversationId,
       labelId,
     },
-  });
+  })
 }
 
 /**
@@ -241,7 +233,7 @@ export async function removeLabelFromConversation(
  */
 export async function getLabelsForConversation(
   conversationId: string,
-  userId: string,
+  userId: string
 ): Promise<Label[]> {
   // Verify conversation ownership
   const conversation = await prisma.conversation.findFirst({
@@ -250,10 +242,10 @@ export async function getLabelsForConversation(
       userId,
     },
     select: { id: true },
-  });
+  })
 
   if (!conversation) {
-    throw new Error("Conversation not found");
+    throw new Error('Conversation not found')
   }
 
   const labels = await prisma.label.findMany({
@@ -264,10 +256,10 @@ export async function getLabelsForConversation(
         },
       },
     },
-    orderBy: { name: "asc" },
-  });
+    orderBy: { name: 'asc' },
+  })
 
-  return labels;
+  return labels
 }
 
 /**
@@ -277,12 +269,12 @@ export async function getConversationsByLabel(
   labelId: string,
   userId: string,
   options?: {
-    limit?: number;
-    offset?: number;
-    includeArchived?: boolean;
-  },
+    limit?: number
+    offset?: number
+    includeArchived?: boolean
+  }
 ): Promise<{ conversationId: string; labeledAt: Date }[]> {
-  const { limit = 50, offset = 0, includeArchived = false } = options || {};
+  const { limit = 50, offset = 0, includeArchived = false } = options || {}
 
   // Verify label ownership
   const label = await prisma.label.findFirst({
@@ -290,10 +282,10 @@ export async function getConversationsByLabel(
       id: labelId,
       userId,
     },
-  });
+  })
 
   if (!label) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   const conversationLabels = await prisma.conversationLabel.findMany({
@@ -309,18 +301,16 @@ export async function getConversationsByLabel(
       createdAt: true,
     },
     orderBy: {
-      createdAt: "desc",
+      createdAt: 'desc',
     },
     take: limit,
     skip: offset,
-  });
+  })
 
-  return conversationLabels.map(
-    (cl: { conversationId: string; createdAt: Date }) => ({
-      conversationId: cl.conversationId,
-      labeledAt: cl.createdAt,
-    }),
-  );
+  return conversationLabels.map((cl: { conversationId: string; createdAt: Date }) => ({
+    conversationId: cl.conversationId,
+    labeledAt: cl.createdAt,
+  }))
 }
 
 /**
@@ -328,7 +318,7 @@ export async function getConversationsByLabel(
  */
 export async function getLabelStats(
   labelId: string,
-  userId: string,
+  userId: string
 ): Promise<{ conversationCount: number }> {
   // Verify label ownership
   const label = await prisma.label.findFirst({
@@ -336,10 +326,10 @@ export async function getLabelStats(
       id: labelId,
       userId,
     },
-  });
+  })
 
   if (!label) {
-    throw new Error("Label not found");
+    throw new Error('Label not found')
   }
 
   const count = await prisma.conversationLabel.count({
@@ -349,9 +339,9 @@ export async function getLabelStats(
         userId,
       },
     },
-  });
+  })
 
-  return { conversationCount: count };
+  return { conversationCount: count }
 }
 
 /**
@@ -360,7 +350,7 @@ export async function getLabelStats(
 export async function setConversationLabels(
   conversationId: string,
   labelIds: string[],
-  userId: string,
+  userId: string
 ): Promise<void> {
   // Verify conversation ownership
   const conversation = await prisma.conversation.findFirst({
@@ -368,10 +358,10 @@ export async function setConversationLabels(
       id: conversationId,
       userId,
     },
-  });
+  })
 
   if (!conversation) {
-    throw new Error("Conversation not found");
+    throw new Error('Conversation not found')
   }
 
   // Verify all labels belong to user
@@ -381,13 +371,13 @@ export async function setConversationLabels(
       userId,
     },
     select: { id: true },
-  });
+  })
 
-  const validLabelIds = new Set(labels.map((l: { id: string }) => l.id));
-  const invalidIds = labelIds.filter((id) => !validLabelIds.has(id));
+  const validLabelIds = new Set(labels.map((l: { id: string }) => l.id))
+  const invalidIds = labelIds.filter((id) => !validLabelIds.has(id))
 
   if (invalidIds.length > 0) {
-    throw new Error(`Invalid label IDs: ${invalidIds.join(", ")}`);
+    throw new Error(`Invalid label IDs: ${invalidIds.join(', ')}`)
   }
 
   // Transaction: remove all existing labels, add new ones
@@ -401,5 +391,5 @@ export async function setConversationLabels(
         labelId,
       })),
     }),
-  ]);
+  ])
 }

@@ -1,11 +1,20 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import { useDebounce } from "./use-debounce";
-import { useGhostText, type UseGhostTextConfig } from "./use-ghost-text";
-import { useNudgeFatigue, type NudgeActionType } from "./use-nudge-fatigue";
-import { useWorldModel } from "./use-world-model";
-import type { WorldState } from "@/lib/world-model/types";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  useMemo,
+} from 'react';
+import { useDebounce } from './use-debounce';
+import { useGhostText, type UseGhostTextConfig } from './use-ghost-text';
+import {
+  useNudgeFatigue,
+  type NudgeActionType,
+} from './use-nudge-fatigue';
+import { useWorldModel } from './use-world-model';
+import type { WorldState } from '@/lib/world-model/types';
 import type {
   ValidatedCandidate,
   ModeSelectorResult,
@@ -13,7 +22,7 @@ import type {
   UIMode,
   TelemetryEvent,
   AutocompleteTelemetryEvent,
-} from "@/lib/autocomplete";
+} from '@/lib/autocomplete';
 import {
   autocompleteTelemetry,
   autocompleteAnalytics,
@@ -21,8 +30,8 @@ import {
   createCompletionFeedback,
   computeModificationPercentage,
   determineModificationType,
-} from "@/lib/autocomplete";
-import type { ValidationResult } from "@/lib/autocomplete";
+} from '@/lib/autocomplete';
+import type { ValidationResult } from '@/lib/autocomplete';
 
 // =============================================================================
 // TYPES
@@ -124,11 +133,7 @@ export interface UseAutocompleteResult {
 
   // Feedback
   /** Report that a candidate was accepted */
-  reportAccepted: (
-    candidateId: string,
-    modified: boolean,
-    finalText?: string,
-  ) => void;
+  reportAccepted: (candidateId: string, modified: boolean, finalText?: string) => void;
   /** Report that a candidate was rejected */
   reportRejected: (candidateId: string, reason: string) => void;
 
@@ -165,18 +170,16 @@ interface AutocompleteState {
 // DEFAULT CONFIGURATION
 // =============================================================================
 
-const DEFAULT_OPTIONS: Required<
-  Omit<UseAutocompleteOptions, "onTelemetry" | "ghostTextConfig">
-> & {
+const DEFAULT_OPTIONS: Required<Omit<UseAutocompleteOptions, 'onTelemetry' | 'ghostTextConfig'>> & {
   onTelemetry: undefined;
   ghostTextConfig: undefined;
 } = {
-  threadId: "",
-  channel: "",
+  threadId: '',
+  channel: '',
   recipientIds: [],
   enabled: true,
   onTelemetry: undefined,
-  userId: "default",
+  userId: 'default',
   ghostTextConfig: undefined,
   debounceDelayMs: 300,
   requestTimeoutMs: 5000,
@@ -254,7 +257,7 @@ function createInitialState(): AutocompleteState {
  * ```
  */
 export function useAutocomplete(
-  options: UseAutocompleteOptions,
+  options: UseAutocompleteOptions
 ): UseAutocompleteResult {
   // Merge options with defaults
   const opts = useMemo(
@@ -262,7 +265,7 @@ export function useAutocomplete(
       ...DEFAULT_OPTIONS,
       ...options,
     }),
-    [options],
+    [options]
   );
 
   // ==========================================================================
@@ -273,7 +276,7 @@ export function useAutocomplete(
   // Note: We keep setDraftText for potential local state needs, but the primary
   // draft state is managed by worldModel. Using underscore prefix to indicate
   // the read side is intentionally unused.
-  const [_draftText, setDraftText] = useState("");
+  const [_draftText, setDraftText] = useState('');
   const [, setCursorPosition] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -300,14 +303,7 @@ export function useAutocomplete(
   const worldModel = useWorldModel({
     userId: opts.userId,
     threadId: opts.threadId,
-    channel: opts.channel as
-      | "email"
-      | "slack"
-      | "discord"
-      | "whatsapp"
-      | "imessage"
-      | "matrix"
-      | undefined,
+    channel: opts.channel as 'email' | 'slack' | 'discord' | 'whatsapp' | 'imessage' | 'matrix' | undefined,
   });
 
   // Sync worldState with local state for components that need it
@@ -334,14 +330,14 @@ export function useAutocomplete(
   const fetchCompletion = useCallback(
     async (
       worldState: WorldState,
-      signal: AbortSignal,
+      signal: AbortSignal
     ): Promise<ModeSelectorResult | null> => {
       try {
         // In production, this would call your autocomplete API
         // For now, return a mock result or integrate with your existing endpoint
-        const response = await fetch("/api/autocomplete/complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/autocomplete/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             worldState,
             threadId: opts.threadId,
@@ -353,33 +349,37 @@ export function useAutocomplete(
 
         if (!response.ok) {
           if (response.status === 429) {
-            throw new Error("Rate limited");
+            throw new Error('Rate limited');
           }
-          throw new Error("Completion request failed");
+          throw new Error('Completion request failed');
         }
 
         const data = await response.json();
         return data.result as ModeSelectorResult;
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") {
+        if (err instanceof Error && err.name === 'AbortError') {
           return null;
         }
         throw err;
       }
     },
-    [opts.threadId, opts.channel, opts.recipientIds],
+    [opts.threadId, opts.channel, opts.recipientIds]
   );
 
   // ==========================================================================
   // GHOST TEXT HOOK
   // ==========================================================================
 
-  const ghostTextHook = useGhostText(currentWorldState, fetchCompletion, {
-    enabled: opts.enabled,
-    debounceDelayMs: opts.debounceDelayMs,
-    requestTimeoutMs: opts.requestTimeoutMs,
-    ...opts.ghostTextConfig,
-  });
+  const ghostTextHook = useGhostText(
+    currentWorldState,
+    fetchCompletion,
+    {
+      enabled: opts.enabled,
+      debounceDelayMs: opts.debounceDelayMs,
+      requestTimeoutMs: opts.requestTimeoutMs,
+      ...opts.ghostTextConfig,
+    }
+  );
 
   // ==========================================================================
   // TELEMETRY
@@ -411,7 +411,7 @@ export function useAutocomplete(
     // Log telemetry for mode selection
     autocompleteTelemetry.logModeSelectionWithDiagnostics(
       result.mode,
-      result.diagnostics,
+      result.diagnostics
     );
 
     // Update state based on mode
@@ -423,14 +423,14 @@ export function useAutocomplete(
       };
 
       switch (result.mode.mode) {
-        case "ghost_text":
+        case 'ghost_text':
           newState.showDropdown = false;
           newState.dropdownCandidates = [];
           newState.nudge = null;
           newState.lastCandidateId = result.mode.candidate.candidateId;
           break;
 
-        case "dropdown":
+        case 'dropdown':
           newState.showDropdown = true;
           newState.dropdownCandidates = result.mode.candidates;
           newState.nudge = null;
@@ -439,10 +439,10 @@ export function useAutocomplete(
           }
           break;
 
-        case "nudge": {
+        case 'nudge': {
           const canShow = nudgeFatigue.canShowNudge(
             opts.threadId,
-            result.mode.variant,
+            result.mode.variant
           );
           if (canShow) {
             newState.nudge = result.mode;
@@ -455,7 +455,7 @@ export function useAutocomplete(
           break;
         }
 
-        case "none":
+        case 'none':
           newState.showDropdown = false;
           newState.dropdownCandidates = [];
           newState.nudge = null;
@@ -466,9 +466,9 @@ export function useAutocomplete(
     });
 
     // Track shown event for analytics
-    if (result.mode.mode === "ghost_text" || result.mode.mode === "dropdown") {
+    if (result.mode.mode === 'ghost_text' || result.mode.mode === 'dropdown') {
       const candidate =
-        result.mode.mode === "ghost_text"
+        result.mode.mode === 'ghost_text'
           ? result.mode.candidate
           : result.mode.candidates[0];
 
@@ -477,10 +477,8 @@ export function useAutocomplete(
         autocompleteAnalytics.recordSuggestionShown(
           candidate,
           result.mode,
-          opts.channel.toUpperCase() as Parameters<
-            typeof autocompleteAnalytics.recordSuggestionShown
-          >[2],
-          autocompleteTelemetry.getSessionId(),
+          opts.channel.toUpperCase() as Parameters<typeof autocompleteAnalytics.recordSuggestionShown>[2],
+          autocompleteTelemetry.getSessionId()
         );
       }
     }
@@ -505,7 +503,7 @@ export function useAutocomplete(
       // Update ghost text hook
       ghostTextHook.updateInput(text, cursor);
     },
-    [ghostTextHook, worldModel],
+    [ghostTextHook, worldModel]
   );
 
   // ==========================================================================
@@ -519,7 +517,7 @@ export function useAutocomplete(
   const handleKeyDown = useCallback(
     (event: KeyboardEvent): boolean => {
       // Handle Tab to accept ghost text
-      if (event.key === "Tab" && ghostTextHook.ghostText) {
+      if (event.key === 'Tab' && ghostTextHook.ghostText) {
         const result = ghostTextHook.accept();
         if (result) {
           // Track acceptance
@@ -527,7 +525,7 @@ export function useAutocomplete(
             autocompleteAnalytics.recordSuggestionAccepted(
               state.lastCandidateId,
               ghostTextHook.candidate.candidateHash,
-              false,
+              false
             );
 
             // Send feedback to learning engine
@@ -535,15 +533,14 @@ export function useAutocomplete(
               createCompletionFeedback({
                 candidateId: state.lastCandidateId,
                 accepted: true,
-                mode: "ghost_text",
+                mode: 'ghost_text',
                 channel: opts.channel,
                 recipientId: opts.recipientIds?.[0],
-                completionConfidence:
-                  ghostTextHook.candidate._validated.confidence,
+                completionConfidence: ghostTextHook.candidate._validated.confidence,
                 completionLength: ghostTextHook.ghostText.length,
                 displayDurationMs: Date.now() - shownTimestampRef.current,
                 userId: opts.userId,
-              }),
+              })
             );
           }
           return true;
@@ -551,14 +548,14 @@ export function useAutocomplete(
       }
 
       // Handle Escape to dismiss
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         if (ghostTextHook.ghostText) {
-          ghostTextHook.dismiss("escape");
+          ghostTextHook.dismiss('escape');
           if (state.lastCandidateId && ghostTextHook.candidate) {
             autocompleteAnalytics.recordSuggestionRejected(
               state.lastCandidateId,
               ghostTextHook.candidate.candidateHash,
-              "escaped",
+              'escaped'
             );
           }
           return true;
@@ -571,7 +568,7 @@ export function useAutocomplete(
           nudgeFatigue.trackNudgeDismissed(
             opts.threadId,
             state.nudge.variant,
-            "user_dismissed",
+            'user_dismissed'
           );
           setState((prev) => ({ ...prev, nudge: null }));
           return true;
@@ -579,16 +576,13 @@ export function useAutocomplete(
       }
 
       // Handle arrow keys for dropdown navigation
-      if (
-        state.showDropdown &&
-        (event.key === "ArrowDown" || event.key === "ArrowUp")
-      ) {
+      if (state.showDropdown && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
         // Dropdown navigation would be handled by the dropdown component
         return true;
       }
 
       // Handle Enter to select dropdown item
-      if (state.showDropdown && event.key === "Enter" && !event.shiftKey) {
+      if (state.showDropdown && event.key === 'Enter' && !event.shiftKey) {
         // Dropdown selection would be handled by the dropdown component
         return false;
       }
@@ -605,7 +599,7 @@ export function useAutocomplete(
       opts.channel,
       opts.recipientIds,
       opts.userId,
-    ],
+    ]
   );
 
   // ==========================================================================
@@ -619,7 +613,7 @@ export function useAutocomplete(
       autocompleteAnalytics.recordSuggestionAccepted(
         state.lastCandidateId,
         ghostTextHook.candidate.candidateHash,
-        false,
+        false
       );
 
       // Update state with accepted text for modification tracking
@@ -633,14 +627,14 @@ export function useAutocomplete(
         createCompletionFeedback({
           candidateId: state.lastCandidateId,
           accepted: true,
-          mode: "ghost_text",
+          mode: 'ghost_text',
           channel: opts.channel,
           recipientId: opts.recipientIds?.[0],
           completionConfidence: ghostTextHook.candidate._validated.confidence,
           completionLength: ghostTextHook.ghostText.length,
           displayDurationMs: Date.now() - shownTimestampRef.current,
           userId: opts.userId,
-        }),
+        })
       );
     }
     return result;
@@ -653,25 +647,25 @@ export function useAutocomplete(
   ]);
 
   const dismissGhostText = useCallback(() => {
-    ghostTextHook.dismiss("manual");
+    ghostTextHook.dismiss('manual');
     if (state.lastCandidateId && ghostTextHook.candidate) {
       autocompleteAnalytics.recordSuggestionRejected(
         state.lastCandidateId,
         ghostTextHook.candidate.candidateHash,
-        "explicit_dismiss",
+        'explicit_dismiss'
       );
 
       learningEngine.processFeedback(
         createCompletionFeedback({
           candidateId: state.lastCandidateId,
           accepted: false,
-          mode: "ghost_text",
+          mode: 'ghost_text',
           channel: opts.channel,
           recipientId: opts.recipientIds?.[0],
           completionConfidence: ghostTextHook.candidate._validated.confidence,
           displayDurationMs: Date.now() - shownTimestampRef.current,
           userId: opts.userId,
-        }),
+        })
       );
     }
   }, [
@@ -692,7 +686,7 @@ export function useAutocomplete(
       autocompleteAnalytics.recordSuggestionAccepted(
         candidate.candidateId,
         candidate.candidateHash,
-        false,
+        false
       );
 
       // Close dropdown
@@ -707,17 +701,17 @@ export function useAutocomplete(
         createCompletionFeedback({
           candidateId: candidate.candidateId,
           accepted: true,
-          mode: "dropdown",
+          mode: 'dropdown',
           channel: opts.channel,
           recipientId: opts.recipientIds?.[0],
           completionConfidence: candidate._validated.confidence,
           completionLength: candidate.original.text.length,
           displayDurationMs: Date.now() - shownTimestampRef.current,
           userId: opts.userId,
-        }),
+        })
       );
     },
-    [opts.channel, opts.recipientIds, opts.userId],
+    [opts.channel, opts.recipientIds, opts.userId]
   );
 
   const closeDropdown = useCallback(() => {
@@ -729,7 +723,7 @@ export function useAutocomplete(
       autocompleteAnalytics.recordSuggestionRejected(
         firstCandidate.candidateId,
         firstCandidate.candidateHash,
-        "explicit_dismiss",
+        'explicit_dismiss'
       );
     }
   }, [state.dropdownCandidates]);
@@ -759,7 +753,7 @@ export function useAutocomplete(
       nudgeFatigue.trackNudgeDismissed(
         opts.threadId,
         state.nudge.variant,
-        "user_dismissed",
+        'user_dismissed'
       );
       setState((prev) => ({ ...prev, nudge: null }));
     }
@@ -768,15 +762,11 @@ export function useAutocomplete(
   const handleNudgeAction = useCallback(
     (action: NudgeActionType) => {
       if (state.nudge) {
-        nudgeFatigue.trackNudgeActioned(
-          opts.threadId,
-          state.nudge.variant,
-          action,
-        );
+        nudgeFatigue.trackNudgeActioned(opts.threadId, state.nudge.variant, action);
         setState((prev) => ({ ...prev, nudge: null }));
       }
     },
-    [state.nudge, nudgeFatigue, opts.threadId],
+    [state.nudge, nudgeFatigue, opts.threadId]
   );
 
   // ==========================================================================
@@ -784,10 +774,7 @@ export function useAutocomplete(
   // ==========================================================================
 
   const toggleOutcomePreview = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      showOutcomePreview: !prev.showOutcomePreview,
-    }));
+    setState((prev) => ({ ...prev, showOutcomePreview: !prev.showOutcomePreview }));
   }, []);
 
   const closeOutcomePreview = useCallback(() => {
@@ -799,13 +786,14 @@ export function useAutocomplete(
       return null;
     }
 
-    const candidate = state.validationResult?.validatedCandidates[0] ?? null;
+    const candidate =
+      state.validationResult?.validatedCandidates[0] ?? null;
 
     // Calculate recipient interaction count from world state
     let recipientInteractionCount = 0;
     if (state.worldState.recipients) {
       for (const recipient of state.worldState.recipients.values()) {
-        if (recipient.relationship.familiarity !== "new") {
+        if (recipient.relationship.familiarity !== 'new') {
           recipientInteractionCount += 1;
         }
       }
@@ -826,8 +814,7 @@ export function useAutocomplete(
   const reportAccepted = useCallback(
     (candidateId: string, modified: boolean, finalText?: string) => {
       // O(1) lookup using candidateMap instead of O(n) Array.find()
-      const candidate =
-        candidateMap.get(candidateId) || ghostTextHook.candidate;
+      const candidate = candidateMap.get(candidateId) || ghostTextHook.candidate;
 
       if (!candidate) return;
 
@@ -835,18 +822,18 @@ export function useAutocomplete(
       if (modified && finalText && state.lastAcceptedText) {
         const modificationPercentage = computeModificationPercentage(
           state.lastAcceptedText,
-          finalText,
+          finalText
         );
         const modificationType = determineModificationType(
           state.lastAcceptedText,
-          finalText,
+          finalText
         );
 
         autocompleteAnalytics.recordSuggestionModified(
           candidateId,
           candidate.candidateHash,
           modificationPercentage,
-          modificationType,
+          modificationType
         );
       }
 
@@ -856,13 +843,13 @@ export function useAutocomplete(
           accepted: true,
           modifiedAfterAccept: modified,
           finalText,
-          mode: state.uiMode?.mode === "ghost_text" ? "ghost_text" : "dropdown",
+          mode: state.uiMode?.mode === 'ghost_text' ? 'ghost_text' : 'dropdown',
           channel: opts.channel,
           recipientId: opts.recipientIds?.[0],
           completionConfidence: candidate._validated.confidence,
           completionLength: candidate.original.text.length,
           userId: opts.userId,
-        }),
+        })
       );
     },
     [
@@ -873,33 +860,32 @@ export function useAutocomplete(
       opts.channel,
       opts.recipientIds,
       opts.userId,
-    ],
+    ]
   );
 
   const reportRejected = useCallback(
     (candidateId: string, reason: string) => {
       // O(1) lookup using candidateMap instead of O(n) Array.find()
-      const candidate =
-        candidateMap.get(candidateId) || ghostTextHook.candidate;
+      const candidate = candidateMap.get(candidateId) || ghostTextHook.candidate;
 
       if (!candidate) return;
 
       autocompleteAnalytics.recordSuggestionRejected(
         candidateId,
         candidate.candidateHash,
-        "explicit_dismiss",
+        'explicit_dismiss'
       );
 
       learningEngine.processFeedback(
         createCompletionFeedback({
           candidateId,
           accepted: false,
-          mode: state.uiMode?.mode === "ghost_text" ? "ghost_text" : "dropdown",
+          mode: state.uiMode?.mode === 'ghost_text' ? 'ghost_text' : 'dropdown',
           channel: opts.channel,
           recipientId: opts.recipientIds?.[0],
           completionConfidence: candidate._validated.confidence,
           userId: opts.userId,
-        }),
+        })
       );
     },
     [
@@ -909,7 +895,7 @@ export function useAutocomplete(
       opts.channel,
       opts.recipientIds,
       opts.userId,
-    ],
+    ]
   );
 
   // ==========================================================================
@@ -923,7 +909,7 @@ export function useAutocomplete(
   const reset = useCallback(() => {
     ghostTextHook.reset();
     setState(createInitialState());
-    setDraftText("");
+    setDraftText('');
     setCursorPosition(0);
     setError(null);
     shownTimestampRef.current = 0;
@@ -1024,8 +1010,8 @@ export function useSimpleAutocomplete(options: {
   enabled?: boolean;
   debounceDelayMs?: number;
 }) {
-  const [inputText, setInputText] = useState("");
-  const [ghostText, setGhostText] = useState("");
+  const [inputText, setInputText] = useState('');
+  const [ghostText, setGhostText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const debouncedInput = useDebounce(inputText, options.debounceDelayMs ?? 300);
@@ -1033,7 +1019,7 @@ export function useSimpleAutocomplete(options: {
 
   useEffect(() => {
     if (!options.enabled || !debouncedInput) {
-      setGhostText("");
+      setGhostText('');
       setIsLoading(false);
       return;
     }
@@ -1048,21 +1034,21 @@ export function useSimpleAutocomplete(options: {
 
     setIsLoading(true);
 
-    fetch("/api/autocomplete/simple", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    fetch('/api/autocomplete/simple', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: debouncedInput }),
       signal: controller.signal,
     })
       .then((res) => res.json())
       .then((data) => {
         if (!controller.signal.aborted) {
-          setGhostText(data.completion ?? "");
+          setGhostText(data.completion ?? '');
           setIsLoading(false);
         }
       })
       .catch((err) => {
-        if (err.name !== "AbortError") {
+        if (err.name !== 'AbortError') {
           setIsLoading(false);
         }
       });
@@ -1075,17 +1061,17 @@ export function useSimpleAutocomplete(options: {
   const accept = useCallback((): string | null => {
     if (!ghostText) return null;
     const result = inputText + ghostText;
-    setGhostText("");
+    setGhostText('');
     return result;
   }, [ghostText, inputText]);
 
   const dismiss = useCallback(() => {
-    setGhostText("");
+    setGhostText('');
   }, []);
 
   const updateInput = useCallback((text: string) => {
     setInputText(text);
-    setGhostText("");
+    setGhostText('');
   }, []);
 
   return {

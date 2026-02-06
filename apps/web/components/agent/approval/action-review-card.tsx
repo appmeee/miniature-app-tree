@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import React, { useState, useMemo } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import React, { useState, useMemo } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import {
   CuteCheckIcon,
   CuteXIcon,
@@ -17,8 +17,8 @@ import {
   CuteTagIcon,
   CuteArchiveIcon,
   CuteAlertIcon,
-} from "@/components/icons/cute-icons";
-import type { PendingAction } from "@/hooks/use-pending-actions";
+} from '@/components/icons/cute-icons';
+import type { PendingAction } from '@/hooks/use-pending-actions';
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
   AUTO_REPLY: <CuteMessageIcon className="h-4 w-4" />,
@@ -29,14 +29,14 @@ const ACTION_ICONS: Record<string, React.ReactNode> = {
 };
 
 const ACTION_LABELS: Record<string, string> = {
-  AUTO_REPLY: "Auto Reply",
-  AUTO_DRAFT: "Draft",
-  AUTO_CALENDAR: "Calendar",
-  AUTO_LABEL: "Label",
-  AUTO_ARCHIVE: "Archive",
-  AUTO_PRIORITIZE: "Prioritize",
-  AUTO_SUMMARIZE: "Summarize",
-  AUTO_REMINDER: "Reminder",
+  AUTO_REPLY: 'Auto Reply',
+  AUTO_DRAFT: 'Draft',
+  AUTO_CALENDAR: 'Calendar',
+  AUTO_LABEL: 'Label',
+  AUTO_ARCHIVE: 'Archive',
+  AUTO_PRIORITIZE: 'Prioritize',
+  AUTO_SUMMARIZE: 'Summarize',
+  AUTO_REMINDER: 'Reminder',
 };
 
 interface ActionReviewCardProps {
@@ -57,9 +57,7 @@ export function ActionReviewCard({
   compact = false,
 }: ActionReviewCardProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [editedContent, setEditedContent] = useState(
-    action.proposedContent ?? "",
-  );
+  const [editedContent, setEditedContent] = useState(action.proposedContent ?? '');
   const [isProcessing, setIsProcessing] = useState(false);
 
   const { confidencePercent, minutesRemaining } = useMemo(() => {
@@ -73,10 +71,9 @@ export function ActionReviewCard({
   const handleApprove = async () => {
     setIsProcessing(true);
     try {
-      const content =
-        isEditing && editedContent !== action.proposedContent
-          ? editedContent
-          : undefined;
+      const content = isEditing && editedContent !== action.proposedContent
+        ? editedContent
+        : undefined;
       await onApprove(action.id, content);
     } finally {
       setIsProcessing(false);
@@ -96,11 +93,11 @@ export function ActionReviewCard({
     return (
       <div
         className={cn(
-          "group relative rounded-xl border bg-card transition-all duration-200",
+          'group relative rounded-xl border bg-card transition-all duration-200',
           selected
-            ? "border-primary/50 bg-primary/5 shadow-sm shadow-primary/10"
-            : "border-border/60 hover:border-border hover:shadow-sm",
-          isProcessing && "opacity-50 pointer-events-none",
+            ? 'border-primary/50 bg-primary/5 shadow-sm shadow-primary/10'
+            : 'border-border/60 hover:border-border hover:shadow-sm',
+          isProcessing && 'opacity-50 pointer-events-none'
         )}
       >
         {/* Selection checkbox - positioned absolutely */}
@@ -118,30 +115,26 @@ export function ActionReviewCard({
         )}
 
         {/* Main content area */}
-        <div className={cn("p-4", onSelect && "pl-10")}>
+        <div className={cn('p-4', onSelect && 'pl-10')}>
           {/* Header: Action type + metadata */}
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 text-primary">
-                {ACTION_ICONS[action.action] ?? (
-                  <CuteBotIcon className="h-4 w-4" />
-                )}
+                {ACTION_ICONS[action.action] ?? <CuteBotIcon className="h-4 w-4" />}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-foreground">
                     {ACTION_LABELS[action.action] ?? action.action}
                   </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium tabular-nums",
-                      confidencePercent >= 80
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                        : confidencePercent >= 60
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-red-500/15 text-red-600 dark:text-red-400",
-                    )}
-                  >
+                  <span className={cn(
+                    'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium tabular-nums',
+                    confidencePercent >= 80
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : confidencePercent >= 60
+                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                      : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                  )}>
                     {confidencePercent}%
                   </span>
                 </div>
@@ -242,9 +235,9 @@ export function ActionReviewCard({
   return (
     <Card
       className={cn(
-        "overflow-hidden transition-all",
-        selected && "ring-2 ring-primary",
-        isProcessing && "opacity-50",
+        'overflow-hidden transition-all',
+        selected && 'ring-2 ring-primary',
+        isProcessing && 'opacity-50'
       )}
     >
       {/* Header */}
@@ -279,7 +272,7 @@ export function ActionReviewCard({
               <span>
                 {minutesRemaining > 0
                   ? `Expires in ${minutesRemaining}m`
-                  : "Expired"}
+                  : 'Expired'}
               </span>
             </div>
           </div>
@@ -287,19 +280,11 @@ export function ActionReviewCard({
 
         <div className="flex items-center gap-2">
           <Badge
-            variant={
-              confidencePercent >= 90
-                ? "default"
-                : confidencePercent >= 70
-                  ? "secondary"
-                  : "outline"
-            }
+            variant={confidencePercent >= 90 ? 'default' : confidencePercent >= 70 ? 'secondary' : 'outline'}
             className={cn(
-              confidencePercent >= 90 && "bg-green-500",
-              confidencePercent >= 70 &&
-                confidencePercent < 90 &&
-                "bg-yellow-500",
-              confidencePercent < 70 && "border-orange-300 text-orange-600",
+              confidencePercent >= 90 && 'bg-green-500',
+              confidencePercent >= 70 && confidencePercent < 90 && 'bg-yellow-500',
+              confidencePercent < 70 && 'border-orange-300 text-orange-600'
             )}
           >
             {confidencePercent}% confidence
@@ -320,7 +305,7 @@ export function ActionReviewCard({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Proposed {action.action === "AUTO_REPLY" ? "Reply" : "Content"}
+                Proposed {action.action === 'AUTO_REPLY' ? 'Reply' : 'Content'}
               </span>
               <Button
                 variant="ghost"
@@ -329,7 +314,7 @@ export function ActionReviewCard({
                 onClick={() => setIsEditing(!isEditing)}
               >
                 <CuteEditIcon className="h-3 w-3 mr-1" />
-                {isEditing ? "Cancel" : "Edit"}
+                {isEditing ? 'Cancel' : 'Edit'}
               </Button>
             </div>
 
@@ -368,7 +353,7 @@ export function ActionReviewCard({
           className="bg-green-600 hover:bg-green-700"
         >
           <CuteCheckIcon className="h-4 w-4 mr-1" />
-          {isEditing ? "Approve with Edits" : "Approve"}
+          {isEditing ? 'Approve with Edits' : 'Approve'}
         </Button>
       </div>
     </Card>

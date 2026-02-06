@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { DiscordSyncService } from "@/lib/integrations/discord/sync";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { DiscordSyncService } from '@/lib/integrations/discord/sync';
 
 export async function POST() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const discordSync = new DiscordSyncService(session.user.id);
@@ -25,10 +25,10 @@ export async function POST() {
       channels: syncResult.channels,
     });
   } catch (error) {
-    console.error("Discord sync error:", error);
+    console.error('Discord sync error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Sync failed" },
-      { status: 500 },
+      { error: error instanceof Error ? error.message : 'Sync failed' },
+      { status: 500 }
     );
   }
 }

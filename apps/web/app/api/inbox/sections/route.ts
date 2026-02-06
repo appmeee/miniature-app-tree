@@ -1,28 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
 
 // Rule schema for filtering conversations
 const ruleSchema = z.object({
   field: z.enum([
-    "platform", // Filter by platform (GMAIL, SLACK, etc.)
-    "sender", // Filter by sender email/name pattern
-    "subject", // Filter by subject pattern
-    "label", // Filter by label/category
-    "starred", // Filter by starred status
-    "hasAttachment", // Filter by attachment presence
-    "isUnread", // Filter by read status
+    'platform', // Filter by platform (GMAIL, SLACK, etc.)
+    'sender', // Filter by sender email/name pattern
+    'subject', // Filter by subject pattern
+    'label', // Filter by label/category
+    'starred', // Filter by starred status
+    'hasAttachment', // Filter by attachment presence
+    'isUnread', // Filter by read status
   ]),
   operator: z.enum([
-    "equals",
-    "notEquals",
-    "contains",
-    "notContains",
-    "startsWith",
-    "endsWith",
-    "in", // For arrays
-    "notIn",
+    'equals',
+    'notEquals',
+    'contains',
+    'notContains',
+    'startsWith',
+    'endsWith',
+    'in', // For arrays
+    'notIn',
   ]),
   value: z.union([z.string(), z.boolean(), z.array(z.string())]),
 });
@@ -30,10 +30,7 @@ const ruleSchema = z.object({
 const createSectionSchema = z.object({
   name: z.string().min(1).max(50),
   icon: z.string().optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/)
-    .optional(),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   rules: z.array(ruleSchema).min(1),
   order: z.number().int().min(0).optional(),
   isVisible: z.boolean().default(true),
@@ -49,20 +46,20 @@ export async function GET(_request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const sections = await prisma.splitInboxSection.findMany({
       where: { userId: session.user.id },
-      orderBy: { order: "asc" },
+      orderBy: { order: 'asc' },
     });
 
     return NextResponse.json({ sections });
   } catch (error) {
-    console.error("[SplitInbox] List error:", error);
+    console.error('[SplitInbox] List error:', error);
     return NextResponse.json(
-      { error: "Failed to list inbox sections" },
-      { status: 500 },
+      { error: 'Failed to list inbox sections' },
+      { status: 500 }
     );
   }
 }
@@ -86,7 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -94,8 +91,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -106,7 +103,7 @@ export async function POST(request: NextRequest) {
     if (sectionOrder === undefined) {
       const lastSection = await prisma.splitInboxSection.findFirst({
         where: { userId: session.user.id },
-        orderBy: { order: "desc" },
+        orderBy: { order: 'desc' },
         select: { order: true },
       });
       sectionOrder = (lastSection?.order ?? -1) + 1;
@@ -127,10 +124,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ section });
   } catch (error) {
-    console.error("[SplitInbox] Create error:", error);
+    console.error('[SplitInbox] Create error:', error);
     return NextResponse.json(
-      { error: "Failed to create inbox section" },
-      { status: 500 },
+      { error: 'Failed to create inbox section' },
+      { status: 500 }
     );
   }
 }
@@ -145,7 +142,7 @@ export async function PUT(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -156,8 +153,8 @@ export async function PUT(request: NextRequest) {
     const result = orderSchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -172,22 +169,22 @@ export async function PUT(request: NextRequest) {
             userId: session.user.id,
           },
           data: { order: index },
-        }),
-      ),
+        })
+      )
     );
 
     // Fetch updated sections
     const sections = await prisma.splitInboxSection.findMany({
       where: { userId: session.user.id },
-      orderBy: { order: "asc" },
+      orderBy: { order: 'asc' },
     });
 
     return NextResponse.json({ sections });
   } catch (error) {
-    console.error("[SplitInbox] Reorder error:", error);
+    console.error('[SplitInbox] Reorder error:', error);
     return NextResponse.json(
-      { error: "Failed to reorder sections" },
-      { status: 500 },
+      { error: 'Failed to reorder sections' },
+      { status: 500 }
     );
   }
 }

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
-import type { ValidatedCandidate } from "@/lib/autocomplete";
+import * as React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import type { ValidatedCandidate } from '@/lib/autocomplete';
 
 // =============================================================================
 // TYPES
@@ -13,14 +13,10 @@ import type { ValidatedCandidate } from "@/lib/autocomplete";
  * Events emitted by the ghost text component for telemetry tracking.
  */
 export type GhostTextEvent =
-  | { type: "shown"; candidateId: string; tokenCount: number }
-  | { type: "accepted"; candidateId: string; method: "tab" | "arrow_right" }
-  | {
-      type: "dismissed";
-      candidateId: string;
-      reason: "escape" | "typing" | "timeout" | "arrow_down";
-    }
-  | { type: "dropdown_requested"; candidateId: string };
+  | { type: 'shown'; candidateId: string; tokenCount: number }
+  | { type: 'accepted'; candidateId: string; method: 'tab' | 'arrow_right' }
+  | { type: 'dismissed'; candidateId: string; reason: 'escape' | 'typing' | 'timeout' | 'arrow_down' }
+  | { type: 'dropdown_requested'; candidateId: string };
 
 /**
  * Configuration options for ghost text behavior.
@@ -68,7 +64,7 @@ export interface GhostTextProps {
    * Callback when the ghost text is dismissed.
    * The parent may want to track dismissals or trigger fallback UI.
    */
-  onDismiss: (reason: "escape" | "typing" | "arrow_down") => void;
+  onDismiss: (reason: 'escape' | 'typing' | 'arrow_down') => void;
 
   /**
    * Callback to show dropdown alternatives.
@@ -138,10 +134,10 @@ function truncateToTokenLimit(text: string, maxTokens: number): string {
   }
 
   // Find the last space before the max word count
-  let truncated = words.slice(0, maxWords).join(" ");
+  let truncated = words.slice(0, maxWords).join(' ');
 
   // Add ellipsis to indicate truncation
-  truncated += "...";
+  truncated += '...';
 
   return truncated;
 }
@@ -154,17 +150,14 @@ function truncateToTokenLimit(text: string, maxTokens: number): string {
  * @param completionText - Ghost text to display
  * @returns Whether the completion is valid
  */
-function isGrammaticallyContinuous(
-  precedingText: string,
-  completionText: string,
-): boolean {
+function isGrammaticallyContinuous(precedingText: string, completionText: string): boolean {
   if (!completionText) return false;
 
   const lastChar = precedingText.slice(-1);
   const firstCompletionChar = completionText.charAt(0);
 
   // If preceding ends with space, completion shouldn't start with space
-  if (lastChar === " " && firstCompletionChar === " ") {
+  if (lastChar === ' ' && firstCompletionChar === ' ') {
     return false;
   }
 
@@ -228,7 +221,7 @@ export function GhostText({
 
   // State for debounced visibility
   const [isVisible, setIsVisible] = useState(false);
-  const [displayedText, setDisplayedText] = useState<string>("");
+  const [displayedText, setDisplayedText] = useState<string>('');
 
   // Refs for cleanup and tracking
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -237,8 +230,8 @@ export function GhostText({
   const hasShownTelemetryRef = useRef(false);
 
   // Extract completion text from candidate
-  const completionText = candidate?.original.text ?? "";
-  const candidateId = candidate?.candidateId ?? "";
+  const completionText = candidate?.original.text ?? '';
+  const candidateId = candidate?.candidateId ?? '';
   const isContinuation = candidate?._validated.isContinuation ?? false;
 
   /**
@@ -248,45 +241,45 @@ export function GhostText({
     (event: GhostTextEvent) => {
       onTelemetry?.(event);
     },
-    [onTelemetry],
+    [onTelemetry]
   );
 
   /**
    * Handle accepting the ghost text
    */
   const handleAccept = useCallback(
-    (method: "tab" | "arrow_right") => {
+    (method: 'tab' | 'arrow_right') => {
       if (!displayedText || !candidateId) return;
 
       emitTelemetry({
-        type: "accepted",
+        type: 'accepted',
         candidateId,
         method,
       });
 
       onAccept(displayedText);
       setIsVisible(false);
-      setDisplayedText("");
+      setDisplayedText('');
     },
-    [displayedText, candidateId, onAccept, emitTelemetry],
+    [displayedText, candidateId, onAccept, emitTelemetry]
   );
 
   /**
    * Handle dismissing the ghost text
    */
   const handleDismiss = useCallback(
-    (reason: "escape" | "typing" | "arrow_down") => {
+    (reason: 'escape' | 'typing' | 'arrow_down') => {
       if (!candidateId) return;
 
       emitTelemetry({
-        type: "dismissed",
+        type: 'dismissed',
         candidateId,
         reason,
       });
 
-      if (reason === "arrow_down") {
+      if (reason === 'arrow_down') {
         emitTelemetry({
-          type: "dropdown_requested",
+          type: 'dropdown_requested',
           candidateId,
         });
         onShowDropdown?.();
@@ -294,9 +287,9 @@ export function GhostText({
 
       onDismiss(reason);
       setIsVisible(false);
-      setDisplayedText("");
+      setDisplayedText('');
     },
-    [candidateId, onDismiss, onShowDropdown, emitTelemetry],
+    [candidateId, onDismiss, onShowDropdown, emitTelemetry]
   );
 
   /**
@@ -307,44 +300,44 @@ export function GhostText({
       if (!isVisible || !displayedText) return;
 
       switch (event.key) {
-        case "Tab":
+        case 'Tab':
           event.preventDefault();
           event.stopPropagation();
-          handleAccept("tab");
+          handleAccept('tab');
           break;
 
-        case "ArrowRight":
+        case 'ArrowRight':
           // Only accept if cursor is at end of text
           event.preventDefault();
           event.stopPropagation();
-          handleAccept("arrow_right");
+          handleAccept('arrow_right');
           break;
 
-        case "Escape":
+        case 'Escape':
           event.preventDefault();
           event.stopPropagation();
-          handleDismiss("escape");
+          handleDismiss('escape');
           break;
 
-        case "ArrowDown":
+        case 'ArrowDown':
           if (onShowDropdown) {
             event.preventDefault();
             event.stopPropagation();
-            handleDismiss("arrow_down");
+            handleDismiss('arrow_down');
           }
           break;
       }
     },
-    [isVisible, displayedText, handleAccept, handleDismiss, onShowDropdown],
+    [isVisible, displayedText, handleAccept, handleDismiss, onShowDropdown]
   );
 
   // Set up keyboard event listener
   useEffect(() => {
     if (!isVisible) return;
 
-    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isVisible, handleKeyDown]);
 
@@ -374,13 +367,13 @@ export function GhostText({
       // If we were visible and now shouldn't be, emit dismissal
       if (isVisible && candidateId) {
         emitTelemetry({
-          type: "dismissed",
+          type: 'dismissed',
           candidateId,
-          reason: "typing",
+          reason: 'typing',
         });
       }
       setIsVisible(false);
-      setDisplayedText("");
+      setDisplayedText('');
       hasShownTelemetryRef.current = false;
       return;
     }
@@ -390,43 +383,37 @@ export function GhostText({
     lastCandidateIdRef.current = candidateId;
 
     // Truncate text to token limit
-    const truncatedText = truncateToTokenLimit(
-      completionText,
-      config.maxTokens,
-    );
+    const truncatedText = truncateToTokenLimit(completionText, config.maxTokens);
     const tokenCount = estimateTokenCount(truncatedText);
 
     // Set up debounce for showing ghost text
-    debounceTimeoutRef.current = setTimeout(
-      () => {
-        setDisplayedText(truncatedText);
-        setIsVisible(true);
+    debounceTimeoutRef.current = setTimeout(() => {
+      setDisplayedText(truncatedText);
+      setIsVisible(true);
 
-        // Emit shown telemetry (only once per candidate)
-        if (!hasShownTelemetryRef.current) {
+      // Emit shown telemetry (only once per candidate)
+      if (!hasShownTelemetryRef.current) {
+        emitTelemetry({
+          type: 'shown',
+          candidateId,
+          tokenCount,
+        });
+        hasShownTelemetryRef.current = true;
+      }
+
+      // Set up auto-hide if configured
+      if (config.autoHideMs > 0) {
+        autoHideTimeoutRef.current = setTimeout(() => {
           emitTelemetry({
-            type: "shown",
+            type: 'dismissed',
             candidateId,
-            tokenCount,
+            reason: 'timeout',
           });
-          hasShownTelemetryRef.current = true;
-        }
-
-        // Set up auto-hide if configured
-        if (config.autoHideMs > 0) {
-          autoHideTimeoutRef.current = setTimeout(() => {
-            emitTelemetry({
-              type: "dismissed",
-              candidateId,
-              reason: "timeout",
-            });
-            setIsVisible(false);
-            setDisplayedText("");
-          }, config.autoHideMs);
-        }
-      },
-      isNewCandidate ? config.debounceMs : 0,
-    );
+          setIsVisible(false);
+          setDisplayedText('');
+        }, config.autoHideMs);
+      }
+    }, isNewCandidate ? config.debounceMs : 0);
 
     return () => {
       if (debounceTimeoutRef.current) {
@@ -460,10 +447,10 @@ export function GhostText({
     <span
       className={cn(
         // Visual styling - grayed out to indicate suggestion
-        "text-muted-foreground/50",
-        "select-none",
-        "pointer-events-none",
-        className,
+        'text-muted-foreground/50',
+        'select-none',
+        'pointer-events-none',
+        className
       )}
       // Accessibility: Hide from screen readers as it's supplementary
       aria-hidden="true"
@@ -508,7 +495,7 @@ export interface UseGhostTextOptions {
   /** Callback when ghost text is accepted */
   onAccept: (completionText: string) => void;
   /** Callback when ghost text is dismissed */
-  onDismiss: (reason: "escape" | "typing" | "arrow_down") => void;
+  onDismiss: (reason: 'escape' | 'typing' | 'arrow_down') => void;
   /** Callback to show dropdown alternatives */
   onShowDropdown?: () => void;
   /** Callback for telemetry events */
@@ -531,9 +518,9 @@ export interface UseGhostTextResult {
   /** Hide the ghost text */
   hide: () => void;
   /** Accept the current ghost text */
-  accept: (method: "tab" | "arrow_right") => void;
+  accept: (method: 'tab' | 'arrow_right') => void;
   /** Dismiss the current ghost text */
-  dismiss: (reason: "escape" | "typing" | "arrow_down") => void;
+  dismiss: (reason: 'escape' | 'typing' | 'arrow_down') => void;
 }
 
 export function useGhostText({
@@ -545,7 +532,7 @@ export function useGhostText({
 }: UseGhostTextOptions): UseGhostTextResult {
   const config = { ...DEFAULT_CONFIG, ...configOverrides };
 
-  const [ghostText, setGhostText] = useState("");
+  const [ghostText, setGhostText] = useState('');
   const [isVisible, setIsVisible] = useState(false);
   const [candidateId, setCandidateId] = useState<string | null>(null);
 
@@ -559,7 +546,7 @@ export function useGhostText({
     (event: GhostTextEvent) => {
       onTelemetry?.(event);
     },
-    [onTelemetry],
+    [onTelemetry]
   );
 
   /**
@@ -572,10 +559,7 @@ export function useGhostText({
       const isContinuation = candidate._validated.isContinuation;
 
       // Validate continuation
-      if (
-        !isContinuation ||
-        !isGrammaticallyContinuous(precedingText, completionText)
-      ) {
+      if (!isContinuation || !isGrammaticallyContinuous(precedingText, completionText)) {
         return;
       }
 
@@ -591,30 +575,24 @@ export function useGhostText({
       }
 
       // Truncate and show with debounce
-      const truncatedText = truncateToTokenLimit(
-        completionText,
-        config.maxTokens,
-      );
+      const truncatedText = truncateToTokenLimit(completionText, config.maxTokens);
 
-      debounceTimeoutRef.current = setTimeout(
-        () => {
-          setCandidateId(id);
-          setGhostText(truncatedText);
-          setIsVisible(true);
+      debounceTimeoutRef.current = setTimeout(() => {
+        setCandidateId(id);
+        setGhostText(truncatedText);
+        setIsVisible(true);
 
-          if (!hasShownTelemetryRef.current) {
-            emitTelemetry({
-              type: "shown",
-              candidateId: id,
-              tokenCount: estimateTokenCount(truncatedText),
-            });
-            hasShownTelemetryRef.current = true;
-          }
-        },
-        isNewCandidate ? config.debounceMs : 0,
-      );
+        if (!hasShownTelemetryRef.current) {
+          emitTelemetry({
+            type: 'shown',
+            candidateId: id,
+            tokenCount: estimateTokenCount(truncatedText),
+          });
+          hasShownTelemetryRef.current = true;
+        }
+      }, isNewCandidate ? config.debounceMs : 0);
     },
-    [candidateId, config.debounceMs, config.maxTokens, emitTelemetry],
+    [candidateId, config.debounceMs, config.maxTokens, emitTelemetry]
   );
 
   /**
@@ -626,18 +604,18 @@ export function useGhostText({
       debounceTimeoutRef.current = null;
     }
     setIsVisible(false);
-    setGhostText("");
+    setGhostText('');
   }, []);
 
   /**
    * Accept the current ghost text
    */
   const accept = useCallback(
-    (method: "tab" | "arrow_right") => {
+    (method: 'tab' | 'arrow_right') => {
       if (!isVisible || !ghostText || !candidateId) return;
 
       emitTelemetry({
-        type: "accepted",
+        type: 'accepted',
         candidateId,
         method,
       });
@@ -645,25 +623,25 @@ export function useGhostText({
       onAccept(ghostText);
       hide();
     },
-    [isVisible, ghostText, candidateId, onAccept, hide, emitTelemetry],
+    [isVisible, ghostText, candidateId, onAccept, hide, emitTelemetry]
   );
 
   /**
    * Dismiss the current ghost text
    */
   const dismiss = useCallback(
-    (reason: "escape" | "typing" | "arrow_down") => {
+    (reason: 'escape' | 'typing' | 'arrow_down') => {
       if (!candidateId) return;
 
       emitTelemetry({
-        type: "dismissed",
+        type: 'dismissed',
         candidateId,
         reason,
       });
 
-      if (reason === "arrow_down") {
+      if (reason === 'arrow_down') {
         emitTelemetry({
-          type: "dropdown_requested",
+          type: 'dropdown_requested',
           candidateId,
         });
         onShowDropdown?.();
@@ -672,7 +650,7 @@ export function useGhostText({
       onDismiss(reason);
       hide();
     },
-    [candidateId, onDismiss, onShowDropdown, hide, emitTelemetry],
+    [candidateId, onDismiss, onShowDropdown, hide, emitTelemetry]
   );
 
   /**
@@ -684,47 +662,43 @@ export function useGhostText({
       if (!isVisible || !ghostText) return false;
 
       switch (event.key) {
-        case "Tab":
+        case 'Tab':
           event.preventDefault();
           event.stopPropagation();
-          accept("tab");
+          accept('tab');
           return true;
 
-        case "ArrowRight":
+        case 'ArrowRight':
           event.preventDefault();
           event.stopPropagation();
-          accept("arrow_right");
+          accept('arrow_right');
           return true;
 
-        case "Escape":
+        case 'Escape':
           event.preventDefault();
           event.stopPropagation();
-          dismiss("escape");
+          dismiss('escape');
           return true;
 
-        case "ArrowDown":
+        case 'ArrowDown':
           if (onShowDropdown) {
             event.preventDefault();
             event.stopPropagation();
-            dismiss("arrow_down");
+            dismiss('arrow_down');
             return true;
           }
           return false;
 
         default:
           // Any other key dismisses the ghost text (typing)
-          if (
-            event.key.length === 1 ||
-            event.key === "Backspace" ||
-            event.key === "Delete"
-          ) {
-            dismiss("typing");
+          if (event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete') {
+            dismiss('typing');
             return false; // Don't prevent the actual typing
           }
           return false;
       }
     },
-    [isVisible, ghostText, accept, dismiss, onShowDropdown],
+    [isVisible, ghostText, accept, dismiss, onShowDropdown]
   );
 
   // Cleanup on unmount

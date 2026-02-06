@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useCallback } from "react";
-import { useMatrixCore } from "@/components/providers/matrix/core-provider";
-import { createDebugLogger } from "@/lib/debug";
+import { useEffect, useRef, useCallback } from 'react';
+import { useMatrixCore } from '@/components/providers/matrix/core-provider';
+import { createDebugLogger } from '@/lib/debug';
 
-const log = createDebugLogger("AgentMessages");
+const log = createDebugLogger('AgentMessages');
 
 interface PendingMessage {
   id: string;
@@ -38,14 +38,12 @@ export function usePendingAgentMessages(enabled: boolean = true) {
 
     try {
       // Fetch pending messages from API
-      const response = await fetch("/api/agent/pending-messages");
+      const response = await fetch('/api/agent/pending-messages');
       if (!response.ok) {
         return;
       }
 
-      const { messages } = (await response.json()) as {
-        messages: PendingMessage[];
-      };
+      const { messages } = await response.json() as { messages: PendingMessage[] };
 
       for (const message of messages) {
         // Skip if already processing
@@ -55,17 +53,14 @@ export function usePendingAgentMessages(enabled: boolean = true) {
 
         const roomId = message.metadata?.matrixRoomId;
         if (!roomId) {
-          console.warn(
-            "[AgentMessages] No Matrix room ID for message:",
-            message.id,
-          );
+          console.warn('[AgentMessages] No Matrix room ID for message:', message.id);
           continue;
         }
 
         processingRef.current.add(message.id);
 
         try {
-          log.sensitive("Sending pending message", {
+          log.sensitive('Sending pending message', {
             messageId: message.id,
             roomId,
             contentLength: message.content.length,
@@ -76,19 +71,19 @@ export function usePendingAgentMessages(enabled: boolean = true) {
 
           // Mark as sent in database
           await fetch(`/api/agent/pending-messages/${message.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sent: true }),
           });
 
-          log.log("Message sent successfully", message.id);
+          log.log('Message sent successfully', message.id);
         } catch (error) {
-          log.error("Failed to send message", { messageId: message.id, error });
+          log.error('Failed to send message', { messageId: message.id, error });
 
           // Mark as failed after multiple attempts
           await fetch(`/api/agent/pending-messages/${message.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ error: String(error) }),
           });
         } finally {
@@ -96,7 +91,7 @@ export function usePendingAgentMessages(enabled: boolean = true) {
         }
       }
     } catch (error) {
-      console.error("[AgentMessages] Error polling pending messages:", error);
+      console.error('[AgentMessages] Error polling pending messages:', error);
     }
   }, [isConnected, client, enabled, sendMessage]);
 

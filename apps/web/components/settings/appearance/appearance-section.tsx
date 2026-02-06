@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { motion } from "framer-motion";
-import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
-import { ThemeSelector } from "./theme-selector";
-import { AccentColorPicker } from "./accent-color-picker";
-import { AmbientModeSelector } from "./ambient-mode-selector";
+import { motion } from 'framer-motion';
+import { useTheme } from 'next-themes';
+import { cn } from '@/lib/utils';
+import { ThemeSelector } from './theme-selector';
+import { AccentColorPicker } from './accent-color-picker';
+import { AmbientModeSelector } from './ambient-mode-selector';
 import {
   CuteSunIcon,
   CuteMoonIcon,
   CuteMonitorIcon,
-} from "@/components/icons/cute-icons";
+} from '@/components/icons/cute-icons';
 
 /**
  * Complete appearance settings section with Apple-inspired design
@@ -20,9 +20,9 @@ export function AppearanceSection() {
   const { theme, setTheme } = useTheme();
 
   const baseThemes = [
-    { id: "light", name: "Light", icon: CuteSunIcon },
-    { id: "dark", name: "Dark", icon: CuteMoonIcon },
-    { id: "system", name: "Auto", icon: CuteMonitorIcon },
+    { id: 'light', name: 'Light', icon: CuteSunIcon },
+    { id: 'dark', name: 'Dark', icon: CuteMoonIcon },
+    { id: 'system', name: 'Auto', icon: CuteMonitorIcon },
   ];
 
   return (
@@ -58,11 +58,11 @@ export function AppearanceSection() {
                     key={t.id}
                     onClick={() => setTheme(t.id)}
                     className={cn(
-                      "relative px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-                      "flex items-center gap-2",
+                      'relative px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+                      'flex items-center gap-2',
                       isSelected
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? 'text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -73,7 +73,7 @@ export function AppearanceSection() {
                         layoutId="baseThemeIndicator"
                         className="absolute inset-0 bg-background rounded-lg shadow-sm"
                         transition={{
-                          type: "spring",
+                          type: 'spring',
                           stiffness: 400,
                           damping: 30,
                         }}
@@ -117,11 +117,11 @@ function GlassCard({ children }: { children: React.ReactNode }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "p-4 rounded-2xl",
-        "bg-card/50 backdrop-blur-xl",
-        "border border-border/50",
-        "shadow-sm",
-        "relative overflow-hidden",
+        'p-4 rounded-2xl',
+        'bg-card/50 backdrop-blur-xl',
+        'border border-border/50',
+        'shadow-sm',
+        'relative overflow-hidden'
       )}
     >
       {/* Subtle gradient overlay for depth */}

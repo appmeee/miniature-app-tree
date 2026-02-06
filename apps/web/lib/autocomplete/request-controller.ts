@@ -10,8 +10,8 @@
  * @module autocomplete/request-controller
  */
 
-import type { GenerationSpec } from "./generation-spec";
-import type { WorldState } from "../world-model/types";
+import type { GenerationSpec } from './generation-spec';
+import type { WorldState } from '../world-model/types';
 
 // =============================================================================
 // LLM RESPONSE TYPES
@@ -46,7 +46,7 @@ export interface CompletionCandidate {
   /** Token count for the completion */
   tokenCount: number;
   /** Finish reason from the model */
-  finishReason: "stop" | "length" | "content_filter" | "error";
+  finishReason: 'stop' | 'length' | 'content_filter' | 'error';
 }
 
 /**
@@ -184,35 +184,29 @@ export class RequestController {
   startRequest(
     requestId: string,
     spec: GenerationSpec,
-    threadId?: string,
+    threadId?: string
   ): RequestHandle {
     // Check rate limit
     if (!this.canRequestNow()) {
       throw new Error(
-        `Rate limit exceeded. Wait ${this.getTimeUntilNextRequest()}ms before next request.`,
+        `Rate limit exceeded. Wait ${this.getTimeUntilNextRequest()}ms before next request.`
       );
     }
 
     // Check concurrent request limit for this thread
     if (threadId) {
       const threadRequests = this.requestsByThread.get(threadId);
-      if (
-        threadRequests &&
-        threadRequests.size >= this.config.maxConcurrentRequests
-      ) {
+      if (threadRequests && threadRequests.size >= this.config.maxConcurrentRequests) {
         throw new Error(
-          `Max concurrent requests (${this.config.maxConcurrentRequests}) reached for thread ${threadId}`,
+          `Max concurrent requests (${this.config.maxConcurrentRequests}) reached for thread ${threadId}`
         );
       }
     }
 
     // Check global concurrent request limit (when no thread specified)
-    if (
-      !threadId &&
-      this.pendingRequests.size >= this.config.maxConcurrentRequests
-    ) {
+    if (!threadId && this.pendingRequests.size >= this.config.maxConcurrentRequests) {
       throw new Error(
-        `Max concurrent requests (${this.config.maxConcurrentRequests}) reached globally`,
+        `Max concurrent requests (${this.config.maxConcurrentRequests}) reached globally`
       );
     }
 
@@ -238,7 +232,7 @@ export class RequestController {
           requestId,
           spec.specHash,
           capturedDraft,
-          currentState,
+          currentState
         );
       },
 
@@ -337,7 +331,7 @@ export class RequestController {
     this.pendingRequests.delete(requestId);
 
     // Reject with cancellation error
-    pending.reject(new Error("Request cancelled"));
+    pending.reject(new Error('Request cancelled'));
   }
 
   /**
@@ -388,7 +382,7 @@ export class RequestController {
       response.meta.requestId,
       response.meta.specHash,
       pending.handle.capturedDraft,
-      currentState,
+      currentState
     );
   }
 
@@ -399,7 +393,7 @@ export class RequestController {
     requestId: string,
     specHash: string,
     capturedDraft: string,
-    currentState: WorldState,
+    currentState: WorldState
   ): boolean {
     const pending = this.pendingRequests.get(requestId);
 
@@ -497,12 +491,7 @@ export class RequestController {
 /**
  * Dismissal reason for tracking consecutive dismissals.
  */
-export type DismissalReason =
-  | "typing"
-  | "escape"
-  | "accepted"
-  | "timeout"
-  | "error";
+export type DismissalReason = 'typing' | 'escape' | 'accepted' | 'timeout' | 'error';
 
 /**
  * Controls regeneration behavior with spam/budget controls.
@@ -542,7 +531,7 @@ export class RegenerationController {
     this.lastDismissalReason = reason;
 
     // Accepted completions reset the dismissal counter
-    if (reason === "accepted") {
+    if (reason === 'accepted') {
       this.consecutiveDismissals = 0;
       this.resetBackoff();
       return;
@@ -556,9 +545,8 @@ export class RegenerationController {
       this.isBlocked = true;
       this.blockCount++;
       this.currentBackoffMs = Math.min(
-        this.minRequestIntervalMs *
-          Math.pow(this.blockBackoffMultiplier, this.blockCount),
-        this.maxBlockBackoffMs,
+        this.minRequestIntervalMs * Math.pow(this.blockBackoffMultiplier, this.blockCount),
+        this.maxBlockBackoffMs
       );
     }
   }
@@ -587,17 +575,17 @@ export class RegenerationController {
     }
 
     // If the user just accepted, always allow
-    if (lastDismissalReason === "accepted") {
+    if (lastDismissalReason === 'accepted') {
       return true;
     }
 
     // If the user is actively typing, allow regeneration
-    if (lastDismissalReason === "typing") {
+    if (lastDismissalReason === 'typing') {
       return true;
     }
 
     // For escape key dismissals, be more conservative
-    if (lastDismissalReason === "escape") {
+    if (lastDismissalReason === 'escape') {
       // Only allow if we haven't had many consecutive dismissals
       return this.consecutiveDismissals < this.consecutiveDismissalLimit - 1;
     }
@@ -714,9 +702,7 @@ export class RequestQueue {
    */
   enqueue(request: PendingRequest): void {
     // Insert in priority order (higher priority first)
-    const insertIndex = this.queue.findIndex(
-      (r) => r.priority < request.priority,
-    );
+    const insertIndex = this.queue.findIndex((r) => r.priority < request.priority);
     if (insertIndex === -1) {
       this.queue.push(request);
     } else {
@@ -851,9 +837,11 @@ export class RequestQueue {
 export function isResponseStale(
   response: LLMResponse,
   state: WorldState,
-  capturedDraft: string,
+  capturedDraft: string
 ): boolean {
-  return state.activeComposition.draftText !== capturedDraft;
+  return (
+    state.activeComposition.draftText !== capturedDraft
+  );
 }
 
 /**
@@ -868,17 +856,17 @@ export function computeQuickSpecHash(state: WorldState): string {
     state.activeComposition.draftText,
     state.activeComposition.cursorPosition.toString(),
     state.activeComposition.channel,
-    state.activeComposition.threadId ?? "",
+    state.activeComposition.threadId ?? '',
     state.intent.detectedGoal,
-    Array.from(state.recipients.keys()).sort().join(","),
+    Array.from(state.recipients.keys()).sort().join(','),
   ];
 
   // Simple hash function for quick comparison
   let hash = 0;
-  const str = parts.join("|");
+  const str = parts.join('|');
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
+    hash = ((hash << 5) - hash) + char;
     hash = hash & hash; // Convert to 32-bit integer
   }
   return `quick-${hash.toString(16)}`;
@@ -900,7 +888,7 @@ export const requestController = new RequestController();
  * @returns A new RequestController instance
  */
 export function createRequestController(
-  config?: Partial<RequestControllerConfig>,
+  config?: Partial<RequestControllerConfig>
 ): RequestController {
   return new RequestController(config);
 }

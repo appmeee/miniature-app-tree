@@ -6,46 +6,30 @@
  * PUT - Update all rules (bulk update)
  */
 
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
-import { z } from "zod";
+import { auth } from '@/auth';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import {
   getAutoArchiveRules,
   saveAutoArchiveRules,
   createAutoArchiveRule,
-} from "@/lib/email/auto-archive";
+} from '@/lib/email/auto-archive';
 
 // Schema for condition
 const conditionSchema = z.object({
-  field: z.enum([
-    "age",
-    "sender",
-    "subject",
-    "domain",
-    "label",
-    "is_read",
-    "has_attachment",
-    "is_starred",
-  ]),
-  operator: z.enum([
-    "equals",
-    "contains",
-    "greater_than",
-    "less_than",
-    "matches",
-    "is",
-  ]),
+  field: z.enum(['age', 'sender', 'subject', 'domain', 'label', 'is_read', 'has_attachment', 'is_starred']),
+  operator: z.enum(['equals', 'contains', 'greater_than', 'less_than', 'matches', 'is']),
   value: z.union([z.string(), z.number(), z.boolean()]),
-  unit: z.enum(["days", "hours", "weeks"]).optional(),
+  unit: z.enum(['days', 'hours', 'weeks']).optional(),
 });
 
 // Schema for creating a new rule
 const createRuleSchema = z.object({
   name: z.string().min(1).max(100),
   conditions: z.array(conditionSchema).min(1),
-  action: z.enum(["archive", "delete", "mark_read"]).default("archive"),
-  applyTo: z.union([z.array(z.string()), z.literal("all")]).default("all"),
-  runSchedule: z.enum(["realtime", "hourly", "daily"]).default("daily"),
+  action: z.enum(['archive', 'delete', 'mark_read']).default('archive'),
+  applyTo: z.union([z.array(z.string()), z.literal('all')]).default('all'),
+  runSchedule: z.enum(['realtime', 'hourly', 'daily']).default('daily'),
   isEnabled: z.boolean().default(true),
 });
 
@@ -56,7 +40,7 @@ const createRuleSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -68,8 +52,11 @@ export async function GET() {
       totalArchived: rules.reduce((sum, r) => sum + r.archivedCount, 0),
     });
   } catch (error) {
-    console.error("Failed to get auto-archive rules:", error);
-    return NextResponse.json({ error: "Failed to get rules" }, { status: 500 });
+    console.error('Failed to get auto-archive rules:', error);
+    return NextResponse.json(
+      { error: 'Failed to get rules' },
+      { status: 500 }
+    );
   }
 }
 
@@ -80,7 +67,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -89,24 +76,18 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.format() },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.format() },
+        { status: 400 }
       );
     }
 
-    const { name, conditions, action, applyTo, runSchedule, isEnabled } =
-      result.data;
+    const { name, conditions, action, applyTo, runSchedule, isEnabled } = result.data;
 
     // Get existing rules
     const existingRules = await getAutoArchiveRules(session.user.id);
 
     // Create new rule
-    const newRule = createAutoArchiveRule(
-      name,
-      conditions,
-      action,
-      applyTo as any,
-    );
+    const newRule = createAutoArchiveRule(name, conditions, action, applyTo as any);
     newRule.runSchedule = runSchedule;
     newRule.isEnabled = isEnabled;
 
@@ -115,13 +96,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       rule: newRule,
-      message: "Rule created successfully",
+      message: 'Rule created successfully',
     });
   } catch (error) {
-    console.error("Failed to create auto-archive rule:", error);
+    console.error('Failed to create auto-archive rule:', error);
     return NextResponse.json(
-      { error: "Failed to create rule" },
-      { status: 500 },
+      { error: 'Failed to create rule' },
+      { status: 500 }
     );
   }
 }
@@ -133,7 +114,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -141,8 +122,8 @@ export async function PUT(request: Request) {
 
     if (!body.rules || !Array.isArray(body.rules)) {
       return NextResponse.json(
-        { error: "Invalid request: rules array required" },
-        { status: 400 },
+        { error: 'Invalid request: rules array required' },
+        { status: 400 }
       );
     }
 
@@ -157,13 +138,13 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({
       rules,
-      message: "Rules updated successfully",
+      message: 'Rules updated successfully',
     });
   } catch (error) {
-    console.error("Failed to update auto-archive rules:", error);
+    console.error('Failed to update auto-archive rules:', error);
     return NextResponse.json(
-      { error: "Failed to update rules" },
-      { status: 500 },
+      { error: 'Failed to update rules' },
+      { status: 500 }
     );
   }
 }

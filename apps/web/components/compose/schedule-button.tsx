@@ -1,27 +1,15 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  format,
-  addHours,
-  addDays,
-  setHours,
-  setMinutes,
-  nextMonday,
-  formatDistanceToNow,
-} from "date-fns";
-import Link from "next/link";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
-import { useSubscription } from "@/hooks/use-subscription";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { format, addHours, addDays, setHours, setMinutes, nextMonday, formatDistanceToNow } from 'date-fns';
+import Link from 'next/link';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
+import { useSubscription } from '@/hooks/use-subscription';
 
 // Icons
 function ClockIcon({ className }: { className?: string }) {
@@ -172,23 +160,23 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
 
   return [
     {
-      id: "1h",
-      label: t("compose.sendLater.presets.in1Hour"),
-      sublabel: format(addHours(now, 1), "h:mm a"),
+      id: '1h',
+      label: t('compose.sendLater.presets.in1Hour'),
+      sublabel: format(addHours(now, 1), 'h:mm a'),
       getTime: () => addHours(new Date(), 1),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
-      id: "2h",
-      label: t("compose.sendLater.presets.in2Hours"),
-      sublabel: format(addHours(now, 2), "h:mm a"),
+      id: '2h',
+      label: t('compose.sendLater.presets.in2Hours'),
+      sublabel: format(addHours(now, 2), 'h:mm a'),
       getTime: () => addHours(new Date(), 2),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
-      id: "tomorrow_8am",
-      label: t("compose.sendLater.presets.tomorrow8AM"),
-      sublabel: format(tomorrow8am, "EEE, MMM d"),
+      id: 'tomorrow_8am',
+      label: t('compose.sendLater.presets.tomorrow8AM'),
+      sublabel: format(tomorrow8am, 'EEE, MMM d'),
       getTime: () => {
         const tm = new Date();
         tm.setDate(tm.getDate() + 1);
@@ -198,9 +186,9 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
       icon: <SunIcon className="w-4 h-4" />,
     },
     {
-      id: "tomorrow_9am",
-      label: t("compose.sendLater.presets.tomorrow9AM"),
-      sublabel: format(tomorrow9am, "EEE, MMM d"),
+      id: 'tomorrow_9am',
+      label: t('compose.sendLater.presets.tomorrow9AM'),
+      sublabel: format(tomorrow9am, 'EEE, MMM d'),
       getTime: () => {
         const tm = new Date();
         tm.setDate(tm.getDate() + 1);
@@ -210,9 +198,9 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
       icon: <CoffeeIcon className="w-4 h-4" />,
     },
     {
-      id: "monday_9am",
-      label: t("compose.sendLater.presets.monday9AM"),
-      sublabel: format(nextMon9am, "EEE, MMM d"),
+      id: 'monday_9am',
+      label: t('compose.sendLater.presets.monday9AM'),
+      sublabel: format(nextMon9am, 'EEE, MMM d'),
       getTime: () => {
         const tm = nextMonday(new Date());
         tm.setHours(9, 0, 0, 0);
@@ -229,17 +217,17 @@ export interface ScheduleButtonProps {
   /** Currently scheduled time (if editing) */
   scheduledTime?: Date | null;
   /** Trigger button variant */
-  variant?: "default" | "outline" | "ghost";
+  variant?: 'default' | 'outline' | 'ghost';
   /** Button size */
-  size?: "default" | "sm" | "lg" | "icon";
+  size?: 'default' | 'sm' | 'lg' | 'icon';
   /** Disable the button */
   disabled?: boolean;
   /** Additional className for the trigger button */
   className?: string;
   /** Popover alignment */
-  align?: "start" | "center" | "end";
+  align?: 'start' | 'center' | 'end';
   /** Popover side */
-  side?: "top" | "bottom" | "left" | "right";
+  side?: 'top' | 'bottom' | 'left' | 'right';
 }
 
 /**
@@ -263,20 +251,20 @@ export interface ScheduleButtonProps {
 export function ScheduleButton({
   onSchedule,
   scheduledTime,
-  variant = "outline",
-  size = "sm",
+  variant = 'outline',
+  size = 'sm',
   disabled = false,
   className,
-  align = "end",
-  side = "top",
+  align = 'end',
+  side = 'top',
 }: ScheduleButtonProps) {
   const { t } = useTranslation();
   const { isPro, isLoading: subscriptionLoading } = useSubscription();
   const [open, setOpen] = React.useState(false);
   const [showCustom, setShowCustom] = React.useState(false);
   const [loading, setLoading] = React.useState<string | null>(null);
-  const [customDate, setCustomDate] = React.useState("");
-  const [customTime, setCustomTime] = React.useState("09:00");
+  const [customDate, setCustomDate] = React.useState('');
+  const [customTime, setCustomTime] = React.useState('09:00');
 
   const presets = React.useMemo(() => getSchedulePresets(t), [t]);
 
@@ -287,7 +275,7 @@ export function ScheduleButton({
       await onSchedule(preset.getTime());
       setOpen(false);
     } catch (error) {
-      console.error("Schedule failed:", error);
+      console.error('Schedule failed:', error);
     } finally {
       setLoading(null);
     }
@@ -295,9 +283,9 @@ export function ScheduleButton({
 
   const handleCustomSchedule = async () => {
     if (!isPro || !customDate || !customTime) return;
-    setLoading("custom");
+    setLoading('custom');
     try {
-      const [hours, minutes] = customTime.split(":").map(Number);
+      const [hours, minutes] = customTime.split(':').map(Number);
       const date = new Date(customDate);
       date.setHours(hours, minutes, 0, 0);
 
@@ -310,7 +298,7 @@ export function ScheduleButton({
       setOpen(false);
       setShowCustom(false);
     } catch (error) {
-      console.error("Custom schedule failed:", error);
+      console.error('Custom schedule failed:', error);
     } finally {
       setLoading(null);
     }
@@ -320,14 +308,14 @@ export function ScheduleButton({
   React.useEffect(() => {
     if (!open) {
       setShowCustom(false);
-      setCustomDate("");
-      setCustomTime("09:00");
+      setCustomDate('');
+      setCustomTime('09:00');
     }
   }, [open]);
 
   const isCustomTimeValid = React.useMemo(() => {
     if (!customDate || !customTime) return false;
-    const [hours, minutes] = customTime.split(":").map(Number);
+    const [hours, minutes] = customTime.split(':').map(Number);
     const date = new Date(customDate);
     date.setHours(hours, minutes, 0, 0);
     return date > new Date();
@@ -335,19 +323,19 @@ export function ScheduleButton({
 
   // Button label based on state
   const buttonLabel = scheduledTime
-    ? `${t("compose.sendLater.scheduled")}: ${formatDistanceToNow(scheduledTime, { addSuffix: true })}`
-    : t("compose.sendLater.schedule");
+    ? `${t('compose.sendLater.scheduled')}: ${formatDistanceToNow(scheduledTime, { addSuffix: true })}`
+    : t('compose.sendLater.schedule');
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled || subscriptionLoading}>
         <Button
-          variant={scheduledTime ? "default" : variant}
+          variant={scheduledTime ? 'default' : variant}
           size={size}
           className={cn(
-            "gap-2",
-            scheduledTime && "bg-brand-500 hover:bg-brand-600 text-white",
-            className,
+            'gap-2',
+            scheduledTime && 'bg-brand-500 hover:bg-brand-600 text-white',
+            className
           )}
           disabled={disabled || subscriptionLoading}
         >
@@ -360,10 +348,10 @@ export function ScheduleButton({
         side={side}
         align={align}
         className={cn(
-          "w-80 p-0 overflow-hidden",
-          "bg-gradient-to-b from-popover to-popover/95",
-          "border-border/50 shadow-xl shadow-black/20",
-          "backdrop-blur-xl",
+          'w-80 p-0 overflow-hidden',
+          'bg-gradient-to-b from-popover to-popover/95',
+          'border-border/50 shadow-xl shadow-black/20',
+          'backdrop-blur-xl'
         )}
       >
         <AnimatePresence mode="wait">
@@ -381,18 +369,16 @@ export function ScheduleButton({
                 <LockIcon className="w-6 h-6 text-brand-500" />
               </div>
               <h4 className="text-lg font-semibold mb-2">
-                {t("compose.sendLater.proRequired")}
+                {t('compose.sendLater.proRequired')}
               </h4>
               <p className="text-sm text-muted-foreground mb-4">
-                {t("compose.sendLater.proRequiredDescription")}
+                {t('compose.sendLater.proRequiredDescription')}
               </p>
               <Badge variant="secondary" className="mb-4">
                 Pro+
               </Badge>
               <Button asChild className="w-full">
-                <Link href="/settings/billing">
-                  {t("compose.sendLater.upgradeToPro")}
-                </Link>
+                <Link href="/settings/billing">{t('compose.sendLater.upgradeToPro')}</Link>
               </Button>
             </motion.div>
           ) : !showCustom ? (
@@ -401,7 +387,7 @@ export function ScheduleButton({
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               {/* Header */}
               <div className="px-4 py-3 border-b border-border/50">
@@ -410,11 +396,9 @@ export function ScheduleButton({
                     <SendIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">
-                      {t("compose.sendLater.scheduleSend")}
-                    </h4>
+                    <h4 className="text-sm font-medium">{t('compose.sendLater.scheduleSend')}</h4>
                     <p className="text-xs text-muted-foreground">
-                      {t("compose.sendLater.chooseWhenToSend")}
+                      {t('compose.sendLater.chooseWhenToSend')}
                     </p>
                   </div>
                 </div>
@@ -431,37 +415,31 @@ export function ScheduleButton({
                     onClick={() => handleSchedule(preset)}
                     disabled={loading !== null}
                     className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-                      "text-left transition-all duration-150",
-                      "hover:bg-accent/50 active:scale-[0.98]",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                      "disabled:opacity-50 disabled:pointer-events-none",
-                      "group",
+                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
+                      'text-left transition-all duration-150',
+                      'hover:bg-accent/50 active:scale-[0.98]',
+                      'focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+                      'disabled:opacity-50 disabled:pointer-events-none',
+                      'group'
                     )}
                   >
                     <div
                       className={cn(
-                        "p-2 rounded-lg transition-colors",
-                        "bg-muted/50 group-hover:bg-brand-500/10",
-                        "text-muted-foreground group-hover:text-brand-500",
+                        'p-2 rounded-lg transition-colors',
+                        'bg-muted/50 group-hover:bg-brand-500/10',
+                        'text-muted-foreground group-hover:text-brand-500'
                       )}
                     >
                       {preset.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium">{preset.label}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {preset.sublabel}
-                      </div>
+                      <div className="text-xs text-muted-foreground">{preset.sublabel}</div>
                     </div>
                     {loading === preset.id && (
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{
-                          duration: 1,
-                          repeat: Infinity,
-                          ease: "linear",
-                        }}
+                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                         className="w-4 h-4 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
                       />
                     )}
@@ -478,22 +456,20 @@ export function ScheduleButton({
                   transition={{ delay: 0.15, duration: 0.15 }}
                   onClick={() => setShowCustom(true)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
-                    "text-left transition-all duration-150",
-                    "hover:bg-accent/50 active:scale-[0.98]",
-                    "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                    "group",
+                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
+                    'text-left transition-all duration-150',
+                    'hover:bg-accent/50 active:scale-[0.98]',
+                    'focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+                    'group'
                   )}
                 >
                   <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
                     <CalendarIcon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium">
-                      {t("compose.reminder.pickDateTime")}
-                    </div>
+                    <div className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</div>
                     <div className="text-xs text-muted-foreground">
-                      {t("compose.reminder.chooseCustomTime")}
+                      {t('compose.reminder.chooseCustomTime')}
                     </div>
                   </div>
                   <ChevronRightIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -516,9 +492,7 @@ export function ScheduleButton({
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t("compose.sendLater.infoText")}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('compose.sendLater.infoText')}</p>
                 </div>
               </div>
             </motion.div>
@@ -528,7 +502,7 @@ export function ScheduleButton({
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               {/* Custom Header */}
               <div className="px-4 py-3 border-b border-border/50">
@@ -539,9 +513,7 @@ export function ScheduleButton({
                   >
                     <ChevronRightIcon className="w-4 h-4 rotate-180" />
                   </button>
-                  <h4 className="text-sm font-medium">
-                    {t("compose.reminder.pickDateTime")}
-                  </h4>
+                  <h4 className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</h4>
                 </div>
               </div>
 
@@ -549,35 +521,35 @@ export function ScheduleButton({
               <div className="p-4 space-y-4">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t("compose.reminder.dateLabel")}
+                    {t('compose.reminder.dateLabel')}
                   </label>
                   <input
                     type="date"
                     value={customDate}
                     onChange={(e) => setCustomDate(e.target.value)}
-                    min={format(new Date(), "yyyy-MM-dd")}
+                    min={format(new Date(), 'yyyy-MM-dd')}
                     className={cn(
-                      "mt-1.5 w-full px-3 py-2 rounded-lg",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                      "transition-colors",
+                      'mt-1.5 w-full px-3 py-2 rounded-lg',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+                      'transition-colors'
                     )}
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t("compose.reminder.timeLabel")}
+                    {t('compose.reminder.timeLabel')}
                   </label>
                   <input
                     type="time"
                     value={customTime}
                     onChange={(e) => setCustomTime(e.target.value)}
                     className={cn(
-                      "mt-1.5 w-full px-3 py-2 rounded-lg",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                      "transition-colors",
+                      'mt-1.5 w-full px-3 py-2 rounded-lg',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30',
+                      'transition-colors'
                     )}
                   />
                 </div>
@@ -586,29 +558,29 @@ export function ScheduleButton({
                 {customDate && customTime && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
+                    animate={{ opacity: 1, height: 'auto' }}
                     className={cn(
-                      "p-3 rounded-lg border",
+                      'p-3 rounded-lg border',
                       isCustomTimeValid
-                        ? "bg-brand-500/5 border-brand-500/20"
-                        : "bg-destructive/5 border-destructive/20",
+                        ? 'bg-brand-500/5 border-brand-500/20'
+                        : 'bg-destructive/5 border-destructive/20'
                     )}
                   >
                     {isCustomTimeValid ? (
                       <>
                         <div className="text-xs text-brand-500 font-medium">
-                          {t("compose.sendLater.sendAt")}
+                          {t('compose.sendLater.sendAt')}
                         </div>
                         <div className="text-sm font-medium mt-0.5">
                           {format(
                             new Date(`${customDate}T${customTime}`),
-                            "EEEE, MMMM d, yyyy at h:mm a",
+                            'EEEE, MMMM d, yyyy at h:mm a'
                           )}
                         </div>
                       </>
                     ) : (
                       <div className="text-xs text-destructive font-medium">
-                        {t("compose.sendLater.validation.selectFutureTime")}
+                        {t('compose.sendLater.validation.selectFutureTime')}
                       </div>
                     )}
                   </motion.div>
@@ -616,23 +588,19 @@ export function ScheduleButton({
 
                 <Button
                   onClick={handleCustomSchedule}
-                  disabled={!isCustomTimeValid || loading === "custom"}
+                  disabled={!isCustomTimeValid || loading === 'custom'}
                   className="w-full"
                 >
-                  {loading === "custom" ? (
+                  {loading === 'custom' ? (
                     <motion.div
                       animate={{ rotate: 360 }}
-                      transition={{
-                        duration: 1,
-                        repeat: Infinity,
-                        ease: "linear",
-                      }}
+                      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                       className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full"
                     />
                   ) : (
                     <>
                       <SendIcon className="w-4 h-4 mr-2" />
-                      {t("compose.sendLater.scheduleSend")}
+                      {t('compose.sendLater.scheduleSend')}
                     </>
                   )}
                 </Button>

@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { useTranslation } from "@/lib/i18n/context";
-import type { NudgeMode, NudgeAction, NudgeVariant } from "@/lib/autocomplete";
+import * as React from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n/context';
+import type { NudgeMode, NudgeAction, NudgeVariant } from '@/lib/autocomplete';
 
 // =============================================================================
 // TYPES
@@ -16,20 +16,10 @@ import type { NudgeMode, NudgeAction, NudgeVariant } from "@/lib/autocomplete";
  * Events emitted by the nudge component for telemetry tracking.
  */
 export type NudgeTelemetryEvent =
-  | { type: "shown"; variant: NudgeVariant; nudgeId: string }
-  | {
-      type: "action_taken";
-      variant: NudgeVariant;
-      nudgeId: string;
-      action: NudgeAction["action"];
-    }
-  | {
-      type: "dismissed";
-      variant: NudgeVariant;
-      nudgeId: string;
-      reason: "timeout" | "escape" | "click_outside" | "action";
-    }
-  | { type: "auto_dismissed"; variant: NudgeVariant; nudgeId: string };
+  | { type: 'shown'; variant: NudgeVariant; nudgeId: string }
+  | { type: 'action_taken'; variant: NudgeVariant; nudgeId: string; action: NudgeAction['action'] }
+  | { type: 'dismissed'; variant: NudgeVariant; nudgeId: string; reason: 'timeout' | 'escape' | 'click_outside' | 'action' }
+  | { type: 'auto_dismissed'; variant: NudgeVariant; nudgeId: string };
 
 /**
  * Configuration options for nudge behavior.
@@ -48,7 +38,7 @@ export interface NudgeConfig {
 /**
  * Position of the nudge relative to the input.
  */
-export type NudgePosition = "above" | "below";
+export type NudgePosition = 'above' | 'below';
 
 /**
  * Props for the Nudge component.
@@ -76,9 +66,7 @@ export interface NudgeProps {
    * Callback when the nudge is dismissed.
    * The parent may want to track dismissals or update state.
    */
-  onDismiss: (
-    reason: "timeout" | "escape" | "click_outside" | "action",
-  ) => void;
+  onDismiss: (reason: 'timeout' | 'escape' | 'click_outside' | 'action') => void;
 
   /**
    * Callback for telemetry events.
@@ -111,27 +99,16 @@ const DEFAULT_CONFIG: NudgeConfig = {
 /**
  * Variant-specific styling configurations.
  */
-const VARIANT_STYLES: Record<
-  NudgeVariant,
-  {
-    containerClass: string;
-    iconClass: string;
-    icon: React.ReactNode;
-  }
-> = {
+const VARIANT_STYLES: Record<NudgeVariant, {
+  containerClass: string;
+  iconClass: string;
+  icon: React.ReactNode;
+}> = {
   missing_element: {
-    containerClass: "border-amber-500/30 bg-amber-500/5",
-    iconClass: "text-amber-500",
+    containerClass: 'border-amber-500/30 bg-amber-500/5',
+    iconClass: 'text-amber-500',
     icon: (
-      <svg
-        className="w-4 h-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
         <line x1="12" y1="9" x2="12" y2="13" />
         <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -139,18 +116,10 @@ const VARIANT_STYLES: Record<
     ),
   },
   confirm_assumption: {
-    containerClass: "border-blue-500/30 bg-blue-500/5",
-    iconClass: "text-blue-500",
+    containerClass: 'border-blue-500/30 bg-blue-500/5',
+    iconClass: 'text-blue-500',
     icon: (
-      <svg
-        className="w-4 h-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
         <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
         <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -158,35 +127,19 @@ const VARIANT_STYLES: Record<
     ),
   },
   tone_drift: {
-    containerClass: "border-purple-500/30 bg-purple-500/5",
-    iconClass: "text-purple-500",
+    containerClass: 'border-purple-500/30 bg-purple-500/5',
+    iconClass: 'text-purple-500',
     icon: (
-      <svg
-        className="w-4 h-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
       </svg>
     ),
   },
   slot_needed: {
-    containerClass: "border-brand-500/30 bg-brand-500/5",
-    iconClass: "text-brand-500",
+    containerClass: 'border-brand-500/30 bg-brand-500/5',
+    iconClass: 'text-brand-500',
     icon: (
-      <svg
-        className="w-4 h-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
       </svg>
@@ -197,11 +150,11 @@ const VARIANT_STYLES: Record<
 /**
  * Default action labels by action type.
  */
-const DEFAULT_ACTION_LABELS: Record<NudgeAction["action"], string> = {
-  dismiss: "Dismiss",
-  apply_suggestion: "Apply",
-  show_options: "Show Options",
-  provide_input: "Provide",
+const DEFAULT_ACTION_LABELS: Record<NudgeAction['action'], string> = {
+  dismiss: 'Dismiss',
+  apply_suggestion: 'Apply',
+  show_options: 'Show Options',
+  provide_input: 'Provide',
 };
 
 // =============================================================================
@@ -264,7 +217,7 @@ function formatCountdown(remainingMs: number): string {
  */
 export function Nudge({
   nudge,
-  position = "above",
+  position = 'above',
   onAction,
   onDismiss,
   onTelemetry,
@@ -281,12 +234,8 @@ export function Nudge({
 
   // Refs
   const containerRef = useRef<HTMLDivElement>(null);
-  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
-    null,
-  );
-  const autoDismissTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoDismissTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasShownTelemetryRef = useRef(false);
   const previousNudgeRef = useRef<NudgeMode | null>(null);
 
@@ -297,7 +246,7 @@ export function Nudge({
     (event: NudgeTelemetryEvent) => {
       onTelemetry?.(event);
     },
-    [onTelemetry],
+    [onTelemetry]
   );
 
   /**
@@ -318,20 +267,20 @@ export function Nudge({
    * Handle dismissing the nudge
    */
   const handleDismiss = useCallback(
-    (reason: "timeout" | "escape" | "click_outside" | "action") => {
+    (reason: 'timeout' | 'escape' | 'click_outside' | 'action') => {
       if (!nudge) return;
 
       clearTimers();
 
-      if (reason === "timeout") {
+      if (reason === 'timeout') {
         emitTelemetry({
-          type: "auto_dismissed",
+          type: 'auto_dismissed',
           variant: nudge.variant,
           nudgeId,
         });
       } else {
         emitTelemetry({
-          type: "dismissed",
+          type: 'dismissed',
           variant: nudge.variant,
           nudgeId,
           reason,
@@ -341,7 +290,7 @@ export function Nudge({
       setIsVisible(false);
       onDismiss(reason);
     },
-    [nudge, nudgeId, clearTimers, emitTelemetry, onDismiss],
+    [nudge, nudgeId, clearTimers, emitTelemetry, onDismiss]
   );
 
   /**
@@ -352,7 +301,7 @@ export function Nudge({
       if (!nudge) return;
 
       emitTelemetry({
-        type: "action_taken",
+        type: 'action_taken',
         variant: nudge.variant,
         nudgeId,
         action: action.action,
@@ -361,11 +310,11 @@ export function Nudge({
       onAction(action);
 
       // Dismiss after action (unless it's a "show_options" action which might open a dropdown)
-      if (action.action !== "show_options") {
-        handleDismiss("action");
+      if (action.action !== 'show_options') {
+        handleDismiss('action');
       }
     },
-    [nudge, nudgeId, emitTelemetry, onAction, handleDismiss],
+    [nudge, nudgeId, emitTelemetry, onAction, handleDismiss]
   );
 
   /**
@@ -377,10 +326,10 @@ export function Nudge({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        handleDismiss("click_outside");
+        handleDismiss('click_outside');
       }
     },
-    [handleDismiss],
+    [handleDismiss]
   );
 
   /**
@@ -388,25 +337,25 @@ export function Nudge({
    */
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isVisible) {
+      if (event.key === 'Escape' && isVisible) {
         event.preventDefault();
         event.stopPropagation();
-        handleDismiss("escape");
+        handleDismiss('escape');
       }
     },
-    [isVisible, handleDismiss],
+    [isVisible, handleDismiss]
   );
 
   // Set up event listeners for dismiss on click outside and escape
   useEffect(() => {
     if (!isVisible) return;
 
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isVisible, handleClickOutside, handleKeyDown]);
 
@@ -442,7 +391,7 @@ export function Nudge({
     // Emit shown telemetry
     if (!hasShownTelemetryRef.current) {
       emitTelemetry({
-        type: "shown",
+        type: 'shown',
         variant: nudge.variant,
         nudgeId,
       });
@@ -461,7 +410,7 @@ export function Nudge({
 
     // Set up auto-dismiss timeout
     autoDismissTimeoutRef.current = setTimeout(() => {
-      handleDismiss("timeout");
+      handleDismiss('timeout');
     }, config.autoDismissMs);
 
     return () => {
@@ -499,7 +448,7 @@ export function Nudge({
         ref={containerRef}
         initial={{
           opacity: 0,
-          y: position === "above" ? 8 : -8,
+          y: position === 'above' ? 8 : -8,
           scale: 0.98,
         }}
         animate={{
@@ -509,22 +458,22 @@ export function Nudge({
         }}
         exit={{
           opacity: 0,
-          y: position === "above" ? 8 : -8,
+          y: position === 'above' ? 8 : -8,
           scale: 0.98,
         }}
         transition={{
           duration: config.animationDurationMs / 1000,
-          ease: "easeOut",
+          ease: 'easeOut',
         }}
         className={cn(
           // Layout
-          "relative w-full rounded-lg border px-4 py-3",
+          'relative w-full rounded-lg border px-4 py-3',
           // Position-specific margin
-          position === "above" ? "mb-2" : "mt-2",
+          position === 'above' ? 'mb-2' : 'mt-2',
           // Variant-specific styling
           variantStyle.containerClass,
           // Custom class
-          className,
+          className
         )}
         role="alert"
         aria-live="polite"
@@ -537,28 +486,30 @@ export function Nudge({
         {config.showCountdown && (
           <motion.div
             className="absolute top-0 left-0 h-0.5 bg-current opacity-20 rounded-t-lg"
-            initial={{ width: "100%" }}
+            initial={{ width: '100%' }}
             animate={{ width: `${progress * 100}%` }}
-            transition={{ duration: 0.1, ease: "linear" }}
+            transition={{ duration: 0.1, ease: 'linear' }}
             style={{ originX: 0 }}
           />
         )}
 
         <div className="flex items-start gap-3">
           {/* Icon */}
-          <div className={cn("shrink-0 mt-0.5", variantStyle.iconClass)}>
+          <div className={cn('shrink-0 mt-0.5', variantStyle.iconClass)}>
             {variantStyle.icon}
           </div>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
             {/* Message */}
-            <p className="text-sm text-foreground">{nudge.message}</p>
+            <p className="text-sm text-foreground">
+              {nudge.message}
+            </p>
 
             {/* Related field indicator */}
             {nudge.relatedField && (
               <p className="text-xs text-muted-foreground mt-1">
-                {t("compose.nudge.relatedTo", { field: nudge.relatedField })}
+                {t('compose.nudge.relatedTo', { field: nudge.relatedField })}
               </p>
             )}
 
@@ -568,14 +519,12 @@ export function Nudge({
                 {nudge.actions.map((action, index) => (
                   <Button
                     key={`${action.action}-${index}`}
-                    variant={
-                      action.action === "dismiss" ? "ghost" : "secondary"
-                    }
+                    variant={action.action === 'dismiss' ? 'ghost' : 'secondary'}
                     size="sm"
                     onClick={() => handleAction(action)}
                     className={cn(
-                      "h-7 px-3 text-xs",
-                      action.action === "dismiss" && "text-muted-foreground",
+                      'h-7 px-3 text-xs',
+                      action.action === 'dismiss' && 'text-muted-foreground'
                     )}
                   >
                     {action.label || DEFAULT_ACTION_LABELS[action.action]}
@@ -594,12 +543,12 @@ export function Nudge({
             )}
             <button
               type="button"
-              onClick={() => handleDismiss("click_outside")}
+              onClick={() => handleDismiss('click_outside')}
               className={cn(
-                "p-1 rounded hover:bg-muted/50 transition-colors",
-                "text-muted-foreground hover:text-foreground",
+                'p-1 rounded hover:bg-muted/50 transition-colors',
+                'text-muted-foreground hover:text-foreground'
               )}
-              aria-label={t("common.dismiss")}
+              aria-label={t('common.dismiss')}
             >
               <svg
                 className="w-4 h-4"
@@ -632,9 +581,7 @@ export interface UseNudgeOptions {
   /** Callback when an action is taken */
   onAction?: (action: NudgeAction) => void;
   /** Callback when the nudge is dismissed */
-  onDismiss?: (
-    reason: "timeout" | "escape" | "click_outside" | "action",
-  ) => void;
+  onDismiss?: (reason: 'timeout' | 'escape' | 'click_outside' | 'action') => void;
   /** Callback for telemetry events */
   onTelemetry?: (event: NudgeTelemetryEvent) => void;
   /** Configuration options */
@@ -654,10 +601,7 @@ export interface UseNudgeResult {
   /** Hide the current nudge */
   hideNudge: () => void;
   /** Props to spread on the Nudge component */
-  nudgeProps: Pick<
-    NudgeProps,
-    "nudge" | "onAction" | "onDismiss" | "onTelemetry" | "config"
-  >;
+  nudgeProps: Pick<NudgeProps, 'nudge' | 'onAction' | 'onDismiss' | 'onTelemetry' | 'config'>;
 }
 
 /**
@@ -722,22 +666,22 @@ export function useNudge({
       onAction?.(action);
 
       // Auto-hide on dismiss action
-      if (action.action === "dismiss") {
+      if (action.action === 'dismiss') {
         hideNudge();
       }
     },
-    [onAction, hideNudge],
+    [onAction, hideNudge]
   );
 
   /**
    * Handle dismiss
    */
   const handleDismiss = useCallback(
-    (reason: "timeout" | "escape" | "click_outside" | "action") => {
+    (reason: 'timeout' | 'escape' | 'click_outside' | 'action') => {
       onDismiss?.(reason);
       hideNudge();
     },
-    [onDismiss, hideNudge],
+    [onDismiss, hideNudge]
   );
 
   return {

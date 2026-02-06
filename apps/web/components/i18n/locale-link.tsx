@@ -1,10 +1,10 @@
-"use client";
+'use client'
 
-import Link from "next/link";
-import { useLocale } from "@/lib/i18n";
-import type { ComponentProps } from "react";
+import Link from 'next/link'
+import { useLocale } from '@/lib/i18n'
+import type { ComponentProps } from 'react'
 
-type LocaleLinkProps = ComponentProps<typeof Link>;
+type LocaleLinkProps = ComponentProps<typeof Link>
 
 /**
  * Locale-aware Link component that automatically prefixes href with current locale.
@@ -15,18 +15,18 @@ type LocaleLinkProps = ComponentProps<typeof Link>;
  * <LocaleLink href="/settings">Settings</LocaleLink>
  */
 export function LocaleLink({ href, ...props }: LocaleLinkProps) {
-  const locale = useLocale();
+  const locale = useLocale()
 
   // Convert href to string if needed
-  const hrefString = typeof href === "string" ? href : href.pathname || "";
+  const hrefString = typeof href === 'string' ? href : href.pathname || ''
 
   // Don't modify external links or already locale-prefixed links
-  if (hrefString.startsWith("http") || hrefString.startsWith(`/${locale}`)) {
-    return <Link href={href} {...props} />;
+  if (hrefString.startsWith('http') || hrefString.startsWith(`/${locale}`)) {
+    return <Link href={href} {...props} />
   }
 
   // Prefix internal links with locale
-  const localizedHref = `/${locale}${hrefString.startsWith("/") ? "" : "/"}${hrefString}`;
+  const localizedHref = `/${locale}${hrefString.startsWith('/') ? '' : '/'}${hrefString}`
 
-  return <Link href={localizedHref} {...props} />;
+  return <Link href={localizedHref} {...props} />
 }

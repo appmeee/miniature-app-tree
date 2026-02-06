@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 /**
  * Email Comments Panel
@@ -13,9 +13,9 @@
  * - Real-time updates
  */
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useTranslation } from "@/lib/i18n/context";
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   MessageSquare,
   Send,
@@ -29,15 +29,15 @@ import {
   ChevronUp,
   Loader2,
   Clock,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatDistanceToNow } from "date-fns";
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { formatDistanceToNow } from 'date-fns';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 
 interface TeamMember {
   id: string;
@@ -81,15 +81,15 @@ export function EmailCommentsPanel({
   const { t } = useTranslation();
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [newComment, setNewComment] = useState("");
+  const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editContent, setEditContent] = useState("");
+  const [editContent, setEditContent] = useState('');
 
   // Mention autocomplete state
   const [showMentions, setShowMentions] = useState(false);
-  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionQuery, setMentionQuery] = useState('');
   const [mentionIndex, setMentionIndex] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const mentionTriggerPosition = useRef<number | null>(null);
@@ -101,7 +101,7 @@ export function EmailCommentsPanel({
     return teamMembers.filter(
       (m) =>
         m.name.toLowerCase().includes(query) ||
-        m.email.toLowerCase().includes(query),
+        m.email.toLowerCase().includes(query)
     );
   }, [teamMembers, mentionQuery]);
 
@@ -116,7 +116,7 @@ export function EmailCommentsPanel({
         setComments(data.comments || []);
       }
     } catch (error) {
-      console.error("Failed to fetch comments:", error);
+      console.error('Failed to fetch comments:', error);
     } finally {
       setIsLoading(false);
     }
@@ -137,12 +137,12 @@ export function EmailCommentsPanel({
 
     // Check for @ trigger
     const textBeforeCursor = value.slice(0, cursorPos);
-    const lastAtIndex = textBeforeCursor.lastIndexOf("@");
+    const lastAtIndex = textBeforeCursor.lastIndexOf('@');
 
     if (lastAtIndex !== -1) {
       const textAfterAt = textBeforeCursor.slice(lastAtIndex + 1);
       // Check if we're in a mention (no spaces after @)
-      if (!textAfterAt.includes(" ")) {
+      if (!textAfterAt.includes(' ')) {
         setShowMentions(true);
         setMentionQuery(textAfterAt);
         mentionTriggerPosition.current = lastAtIndex;
@@ -152,7 +152,7 @@ export function EmailCommentsPanel({
     }
 
     setShowMentions(false);
-    setMentionQuery("");
+    setMentionQuery('');
     mentionTriggerPosition.current = null;
   };
 
@@ -164,13 +164,13 @@ export function EmailCommentsPanel({
     const cursorPos = inputRef.current?.selectionStart || newComment.length;
     const after = newComment.slice(cursorPos);
 
-    const mentionText = member.name.includes(" ")
+    const mentionText = member.name.includes(' ')
       ? `@"${member.name}" `
       : `@${member.name} `;
 
     setNewComment(before + mentionText + after);
     setShowMentions(false);
-    setMentionQuery("");
+    setMentionQuery('');
     mentionTriggerPosition.current = null;
 
     // Refocus input
@@ -184,7 +184,7 @@ export function EmailCommentsPanel({
   // Handle keyboard navigation in mention list
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!showMentions) {
-      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         handleSubmit();
       }
@@ -192,22 +192,22 @@ export function EmailCommentsPanel({
     }
 
     switch (e.key) {
-      case "ArrowDown":
+      case 'ArrowDown':
         e.preventDefault();
         setMentionIndex((i) => Math.min(i + 1, filteredMembers.length - 1));
         break;
-      case "ArrowUp":
+      case 'ArrowUp':
         e.preventDefault();
         setMentionIndex((i) => Math.max(i - 1, 0));
         break;
-      case "Enter":
-      case "Tab":
+      case 'Enter':
+      case 'Tab':
         e.preventDefault();
         if (filteredMembers[mentionIndex]) {
           selectMention(filteredMembers[mentionIndex]);
         }
         break;
-      case "Escape":
+      case 'Escape':
         e.preventDefault();
         setShowMentions(false);
         break;
@@ -221,8 +221,8 @@ export function EmailCommentsPanel({
     setIsSubmitting(true);
     try {
       const res = await fetch(`/api/shared/${shareUrl}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content: newComment.trim(),
           parentId: replyingTo,
@@ -239,17 +239,17 @@ export function EmailCommentsPanel({
                 return { ...c, replies: [...(c.replies || []), data.comment] };
               }
               return c;
-            }),
+            })
           );
         } else {
           // Add as top-level comment
           setComments((prev) => [data.comment, ...prev]);
         }
-        setNewComment("");
+        setNewComment('');
         setReplyingTo(null);
       }
     } catch (error) {
-      console.error("Failed to post comment:", error);
+      console.error('Failed to post comment:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -261,21 +261,21 @@ export function EmailCommentsPanel({
 
     try {
       const res = await fetch(`/api/shared/${shareUrl}/comments/${commentId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: editContent.trim() }),
       });
 
       if (res.ok) {
         const data = await res.json();
         setComments((prev) =>
-          prev.map((c) => (c.id === commentId ? data.comment : c)),
+          prev.map((c) => (c.id === commentId ? data.comment : c))
         );
         setEditingId(null);
-        setEditContent("");
+        setEditContent('');
       }
     } catch (error) {
-      console.error("Failed to edit comment:", error);
+      console.error('Failed to edit comment:', error);
     }
   };
 
@@ -285,14 +285,14 @@ export function EmailCommentsPanel({
 
     try {
       const res = await fetch(`/api/shared/${shareUrl}/comments/${commentId}`, {
-        method: "DELETE",
+        method: 'DELETE',
       });
 
       if (res.ok) {
         setComments((prev) => prev.filter((c) => c.id !== commentId));
       }
     } catch (error) {
-      console.error("Failed to delete comment:", error);
+      console.error('Failed to delete comment:', error);
     }
   };
 
@@ -307,14 +307,14 @@ export function EmailCommentsPanel({
       if (match.index > lastIndex) {
         parts.push(content.slice(lastIndex, match.index));
       }
-      const mention = match[1].replace(/"/g, "");
+      const mention = match[1].replace(/"/g, '');
       parts.push(
         <span
           key={match.index}
           className="text-teal-600 dark:text-teal-400 font-medium"
         >
           @{mention}
-        </span>,
+        </span>
       );
       lastIndex = match.index + match[0].length - 1;
     }
@@ -333,12 +333,12 @@ export function EmailCommentsPanel({
           initial={{ x: 320, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 320, opacity: 0 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className={cn(
-            "fixed top-0 right-0 bottom-0 w-80 z-40",
-            "bg-white dark:bg-zinc-900 border-l border-gray-200 dark:border-zinc-800",
-            "flex flex-col shadow-xl",
-            className,
+            'fixed top-0 right-0 bottom-0 w-80 z-40',
+            'bg-white dark:bg-zinc-900 border-l border-gray-200 dark:border-zinc-800',
+            'flex flex-col shadow-xl',
+            className
           )}
         >
           {/* Header */}
@@ -346,7 +346,7 @@ export function EmailCommentsPanel({
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-teal-500" />
               <h3 className="text-sm font-semibold text-gray-900 dark:text-zinc-200">
-                {t("email.comments.teamDiscussion")}
+                {t('email.comments.teamDiscussion')}
               </h3>
               <span className="text-xs text-gray-500 dark:text-zinc-500 bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded-full">
                 {comments.length}
@@ -371,11 +371,9 @@ export function EmailCommentsPanel({
                 <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center mb-3">
                   <MessageSquare className="w-6 h-6 text-gray-400 dark:text-zinc-600" />
                 </div>
-                <p className="text-sm text-gray-500 dark:text-zinc-500">
-                  {t("email.comments.noCommentsYet")}
-                </p>
+                <p className="text-sm text-gray-500 dark:text-zinc-500">{t('email.comments.noCommentsYet')}</p>
                 <p className="text-xs text-gray-400 dark:text-zinc-600 mt-1">
-                  {t("email.comments.beFirstToDiscuss")}
+                  {t('email.comments.beFirstToDiscuss')}
                 </p>
               </div>
             ) : (
@@ -400,7 +398,7 @@ export function EmailCommentsPanel({
                     onSaveEdit={handleEdit}
                     onCancelEdit={() => {
                       setEditingId(null);
-                      setEditContent("");
+                      setEditContent('');
                     }}
                     renderContent={renderContent}
                   />
@@ -415,13 +413,13 @@ export function EmailCommentsPanel({
               <div className="flex items-center justify-between">
                 <span className="text-xs text-teal-600 dark:text-teal-400 flex items-center gap-1">
                   <Reply className="w-3 h-3" />
-                  {t("email.comments.replyingToComment")}
+                  {t('email.comments.replyingToComment')}
                 </span>
                 <button
                   onClick={() => setReplyingTo(null)}
                   className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
                 >
-                  {t("common.cancel")}
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>
@@ -437,9 +435,9 @@ export function EmailCommentsPanel({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
                   className={cn(
-                    "absolute bottom-full left-3 right-3 mb-2",
-                    "bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg",
-                    "max-h-48 overflow-y-auto",
+                    'absolute bottom-full left-3 right-3 mb-2',
+                    'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg',
+                    'max-h-48 overflow-y-auto'
                   )}
                 >
                   {filteredMembers.map((member, index) => (
@@ -447,10 +445,9 @@ export function EmailCommentsPanel({
                       key={member.id}
                       onClick={() => selectMention(member)}
                       className={cn(
-                        "w-full flex items-center gap-2 px-3 py-2 text-left",
-                        "hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors",
-                        index === mentionIndex &&
-                          "bg-gray-100 dark:bg-zinc-700",
+                        'w-full flex items-center gap-2 px-3 py-2 text-left',
+                        'hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors',
+                        index === mentionIndex && 'bg-gray-100 dark:bg-zinc-700'
                       )}
                     >
                       <div className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-500/20 flex items-center justify-center text-xs font-medium text-teal-600 dark:text-teal-400">
@@ -477,36 +474,32 @@ export function EmailCommentsPanel({
                   value={newComment}
                   onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
-                  placeholder={t("email.comments.addComment")}
+                  placeholder={t('email.comments.addComment')}
                   rows={2}
                   className={cn(
-                    "w-full px-3 py-2 rounded-lg resize-none",
-                    "bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700",
-                    "text-sm text-gray-900 dark:text-zinc-200 placeholder:text-gray-500 dark:placeholder:text-zinc-500",
-                    "focus:outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
-                    "transition-colors",
+                    'w-full px-3 py-2 rounded-lg resize-none',
+                    'bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700',
+                    'text-sm text-gray-900 dark:text-zinc-200 placeholder:text-gray-500 dark:placeholder:text-zinc-500',
+                    'focus:outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20',
+                    'transition-colors'
                   )}
                 />
                 <div className="absolute bottom-2 right-2 flex items-center gap-1">
                   <button
                     onClick={() => {
-                      const cursorPos =
-                        inputRef.current?.selectionStart || newComment.length;
+                      const cursorPos = inputRef.current?.selectionStart || newComment.length;
                       const before = newComment.slice(0, cursorPos);
                       const after = newComment.slice(cursorPos);
-                      setNewComment(before + "@" + after);
+                      setNewComment(before + '@' + after);
                       setShowMentions(true);
                       mentionTriggerPosition.current = cursorPos;
                       setTimeout(() => {
                         inputRef.current?.focus();
-                        inputRef.current?.setSelectionRange(
-                          cursorPos + 1,
-                          cursorPos + 1,
-                        );
+                        inputRef.current?.setSelectionRange(cursorPos + 1, cursorPos + 1);
                       }, 0);
                     }}
                     className="p-1 rounded text-gray-400 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 transition-colors"
-                    title={t("email.comments.mentionSomeone")}
+                    title={t('email.comments.mentionSomeone')}
                   >
                     <AtSign className="w-4 h-4" />
                   </button>
@@ -516,10 +509,10 @@ export function EmailCommentsPanel({
                 onClick={handleSubmit}
                 disabled={!newComment.trim() || isSubmitting}
                 className={cn(
-                  "flex items-center justify-center w-9 h-9 rounded-lg",
-                  "bg-teal-500 hover:bg-teal-600 text-white",
-                  "disabled:opacity-50 disabled:cursor-not-allowed",
-                  "transition-colors",
+                  'flex items-center justify-center w-9 h-9 rounded-lg',
+                  'bg-teal-500 hover:bg-teal-600 text-white',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
+                  'transition-colors'
                 )}
                 whileHover={{ scale: isSubmitting ? 1 : 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -534,8 +527,8 @@ export function EmailCommentsPanel({
             <p className="text-[10px] text-gray-400 dark:text-zinc-600 mt-1.5">
               <kbd className="px-1 py-0.5 rounded bg-gray-100 dark:bg-zinc-800 font-mono">
                 Cmd+Enter
-              </kbd>{" "}
-              {t("email.comments.toSend")}
+              </kbd>{' '}
+              {t('email.comments.toSend')}
             </p>
           </div>
         </motion.div>
@@ -584,10 +577,7 @@ function CommentItem({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      className={cn(
-        "group",
-        isReply && "ml-6 pl-3 border-l-2 border-gray-200 dark:border-zinc-700",
-      )}
+      className={cn('group', isReply && 'ml-6 pl-3 border-l-2 border-gray-200 dark:border-zinc-700')}
     >
       {/* Comment header */}
       <div className="flex items-start gap-2">
@@ -602,14 +592,10 @@ function CommentItem({
             </span>
             <span className="text-[10px] text-gray-400 dark:text-zinc-600 flex items-center gap-0.5">
               <Clock className="w-2.5 h-2.5" />
-              {formatDistanceToNow(new Date(comment.createdAt), {
-                addSuffix: true,
-              })}
+              {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
             </span>
             {comment.updatedAt && (
-              <span className="text-[10px] text-gray-400 dark:text-zinc-600">
-                {t("email.comments.edited")}
-              </span>
+              <span className="text-[10px] text-gray-400 dark:text-zinc-600">{t('email.comments.edited')}</span>
             )}
           </div>
 
@@ -620,10 +606,10 @@ function CommentItem({
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 className={cn(
-                  "w-full px-2 py-1.5 rounded text-sm resize-none",
-                  "bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700",
-                  "text-gray-900 dark:text-zinc-200",
-                  "focus:outline-none focus:border-teal-500",
+                  'w-full px-2 py-1.5 rounded text-sm resize-none',
+                  'bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700',
+                  'text-gray-900 dark:text-zinc-200',
+                  'focus:outline-none focus:border-teal-500'
                 )}
                 rows={2}
               />
@@ -632,13 +618,13 @@ function CommentItem({
                   onClick={() => onSaveEdit(comment.id)}
                   className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
                 >
-                  {t("email.comments.save")}
+                  {t('email.comments.save')}
                 </button>
                 <button
                   onClick={onCancelEdit}
                   className="text-xs text-gray-500 dark:text-zinc-500 hover:text-gray-700 dark:hover:text-zinc-300"
                 >
-                  {t("common.cancel")}
+                  {t('common.cancel')}
                 </button>
               </div>
             </div>
@@ -657,7 +643,7 @@ function CommentItem({
                   className="text-[11px] text-gray-500 dark:text-zinc-500 hover:text-teal-500 dark:hover:text-teal-400 flex items-center gap-0.5"
                 >
                   <Reply className="w-3 h-3" />
-                  {t("email.comments.reply")}
+                  {t('email.comments.reply')}
                 </button>
               )}
 
@@ -674,14 +660,14 @@ function CommentItem({
                       className="text-xs"
                     >
                       <Pencil className="w-3 h-3 mr-1.5" />
-                      {t("email.comments.edit")}
+                      {t('email.comments.edit')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => onDelete(comment.id)}
                       className="text-xs text-red-600 dark:text-red-400 focus:text-red-600"
                     >
                       <Trash2 className="w-3 h-3 mr-1.5" />
-                      {t("common.delete")}
+                      {t('common.delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -704,15 +690,15 @@ function CommentItem({
               <ChevronDown className="w-3 h-3" />
             )}
             {comment.replies.length === 1
-              ? t("email.comments.replySingular")
-              : t("email.comments.replies", { count: comment.replies.length })}
+              ? t('email.comments.replySingular')
+              : t('email.comments.replies', { count: comment.replies.length })}
           </button>
 
           <AnimatePresence>
             {showReplies && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
+                animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 className="space-y-3 overflow-hidden"
               >
@@ -757,7 +743,7 @@ export function useEmailComments(shareUrl: string | undefined) {
         setComments(data.comments || []);
       }
     } catch (error) {
-      console.error("Failed to fetch comments:", error);
+      console.error('Failed to fetch comments:', error);
     } finally {
       setIsLoading(false);
     }
@@ -768,8 +754,8 @@ export function useEmailComments(shareUrl: string | undefined) {
       if (!shareUrl) return null;
       try {
         const res = await fetch(`/api/shared/${shareUrl}/comments`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ content, parentId }),
         });
         if (res.ok) {
@@ -778,11 +764,11 @@ export function useEmailComments(shareUrl: string | undefined) {
           return data.comment;
         }
       } catch (error) {
-        console.error("Failed to add comment:", error);
+        console.error('Failed to add comment:', error);
       }
       return null;
     },
-    [shareUrl, fetchComments],
+    [shareUrl, fetchComments]
   );
 
   return { comments, isLoading, fetchComments, addComment };

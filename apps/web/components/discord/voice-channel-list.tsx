@@ -1,13 +1,10 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { VoiceParticipant } from "./voice-participant";
-import type {
-  VoiceChannel,
-  GuildVoiceState,
-} from "@/lib/integrations/discord/voice";
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { VoiceParticipant } from './voice-participant';
+import type { VoiceChannel, GuildVoiceState } from '@/lib/integrations/discord/voice';
 
 interface VoiceChannelListProps {
   guildState: GuildVoiceState;
@@ -30,8 +27,8 @@ export function VoiceChannelList({
     new Set(
       guildState.channels
         .filter((c) => c.participants.length > 0)
-        .map((c) => c.id),
-    ),
+        .map((c) => c.id)
+    )
   );
 
   const toggleChannel = (channelId: string) => {
@@ -56,7 +53,7 @@ export function VoiceChannelList({
   const channelsByCategory = groupByCategory(guildState.channels);
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={cn('space-y-1', className)}>
       {/* Uncategorized channels first */}
       {channelsByCategory.get(null)?.map((channel) => (
         <VoiceChannelItem
@@ -72,7 +69,7 @@ export function VoiceChannelList({
       {Array.from(channelsByCategory.entries())
         .filter(([categoryId]) => categoryId !== null)
         .map(([categoryId, channels]) => {
-          const categoryName = channels[0]?.parentName || "Voice Channels";
+          const categoryName = channels[0]?.parentName || 'Voice Channels';
           return (
             <div key={categoryId} className="space-y-0.5">
               <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -84,9 +81,7 @@ export function VoiceChannelList({
                   channel={channel}
                   expanded={expandedChannels.has(channel.id)}
                   onToggle={() => toggleChannel(channel.id)}
-                  onJoinVoice={
-                    onJoinVoice ? () => handleJoinVoice(channel) : undefined
-                  }
+                  onJoinVoice={onJoinVoice ? () => handleJoinVoice(channel) : undefined}
                 />
               ))}
             </div>
@@ -110,12 +105,7 @@ interface VoiceChannelItemProps {
   onJoinVoice?: () => void;
 }
 
-function VoiceChannelItem({
-  channel,
-  expanded,
-  onToggle,
-  onJoinVoice,
-}: VoiceChannelItemProps) {
+function VoiceChannelItem({ channel, expanded, onToggle, onJoinVoice }: VoiceChannelItemProps) {
   const participantCount = channel.participants.length;
   const hasParticipants = participantCount > 0;
   const isFull = channel.userLimit > 0 && participantCount >= channel.userLimit;
@@ -133,25 +123,22 @@ function VoiceChannelItem({
           tabIndex={hasParticipants ? 0 : -1}
           onClick={hasParticipants ? onToggle : undefined}
           onKeyDown={(e) => {
-            if (hasParticipants && (e.key === "Enter" || e.key === " ")) {
+            if (hasParticipants && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               onToggle();
             }
           }}
           className={cn(
-            "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-all duration-200",
-            "hover:bg-emerald-500/5",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50",
-            hasParticipants && "text-foreground cursor-pointer",
-            !hasParticipants && "text-muted-foreground cursor-default",
+            'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-all duration-200',
+            'hover:bg-emerald-500/5',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50',
+            hasParticipants && 'text-foreground cursor-pointer',
+            !hasParticipants && 'text-muted-foreground cursor-default'
           )}
         >
           {/* Voice channel icon */}
           <VoiceChannelIcon
-            className={cn(
-              "h-4 w-4 shrink-0 transition-colors",
-              hasParticipants && "text-emerald-500",
-            )}
+            className={cn('h-4 w-4 shrink-0 transition-colors', hasParticipants && 'text-emerald-500')}
           />
 
           {/* Channel name */}
@@ -161,10 +148,10 @@ function VoiceChannelItem({
           {hasParticipants && (
             <span
               className={cn(
-                "text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-full",
+                'text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded-full',
                 isFull
-                  ? "bg-red-500/15 text-red-400"
-                  : "bg-emerald-500/15 text-emerald-400",
+                  ? 'bg-red-500/15 text-red-400'
+                  : 'bg-emerald-500/15 text-emerald-400'
               )}
             >
               {participantCount}
@@ -178,24 +165,24 @@ function VoiceChannelItem({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{
                 opacity: isHovering ? 1 : 0,
-                scale: isHovering ? 1 : 0.8,
+                scale: isHovering ? 1 : 0.8
               }}
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 400, damping: 17 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 17 }}
               onClick={(e) => {
                 e.stopPropagation();
                 onJoinVoice();
               }}
               className={cn(
-                "flex items-center gap-1 px-1.5 py-0.5 rounded-full shrink-0",
-                "bg-gradient-to-r from-emerald-500/15 to-teal-500/15",
-                "border border-emerald-500/25",
-                "text-emerald-400 text-[10px] font-medium",
-                "hover:from-emerald-500/25 hover:to-teal-500/25",
-                "hover:border-emerald-400/40 hover:text-emerald-300",
-                "hover:shadow-[0_0_8px_rgba(16,185,129,0.2)]",
-                "transition-all duration-200",
+                'flex items-center gap-1 px-1.5 py-0.5 rounded-full shrink-0',
+                'bg-gradient-to-r from-emerald-500/15 to-teal-500/15',
+                'border border-emerald-500/25',
+                'text-emerald-400 text-[10px] font-medium',
+                'hover:from-emerald-500/25 hover:to-teal-500/25',
+                'hover:border-emerald-400/40 hover:text-emerald-300',
+                'hover:shadow-[0_0_8px_rgba(16,185,129,0.2)]',
+                'transition-all duration-200'
               )}
               aria-label={`Join ${channel.name} voice channel`}
             >
@@ -207,8 +194,8 @@ function VoiceChannelItem({
           {hasParticipants && (
             <ChevronIcon
               className={cn(
-                "h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-200",
-                expanded && "rotate-90",
+                'h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform duration-200',
+                expanded && 'rotate-90'
               )}
             />
           )}
@@ -220,16 +207,13 @@ function VoiceChannelItem({
         {expanded && hasParticipants && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
+            animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="ml-4 space-y-0.5 overflow-hidden border-l border-emerald-500/20 pl-2"
           >
             {channel.participants.map((participant) => (
-              <VoiceParticipant
-                key={participant.userId}
-                participant={participant}
-              />
+              <VoiceParticipant key={participant.userId} participant={participant} />
             ))}
           </motion.div>
         )}
@@ -239,9 +223,7 @@ function VoiceChannelItem({
 }
 
 // Helper to group channels by category
-function groupByCategory(
-  channels: VoiceChannel[],
-): Map<string | null, VoiceChannel[]> {
+function groupByCategory(channels: VoiceChannel[]): Map<string | null, VoiceChannel[]> {
   const groups = new Map<string | null, VoiceChannel[]>();
 
   for (const channel of channels) {
@@ -259,7 +241,7 @@ function groupByCategory(
 /** Cute Join Voice Icon - headphones with cat ears and x indicator */
 function CuteJoinVoiceIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
       {/* Cat ears - ^ ^ above the headphones */}
       <path
         d="M5 7L7 2L9 7"
@@ -301,15 +283,7 @@ function CuteJoinVoiceIcon({ className }: { className?: string }) {
         fillOpacity="0.15"
       />
       {/* Center circle with x */}
-      <circle
-        cx="12"
-        cy="8"
-        r="3"
-        fill="currentColor"
-        fillOpacity="0.2"
-        stroke="currentColor"
-        strokeWidth="1"
-      />
+      <circle cx="12" cy="8" r="3" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1" />
       <path
         d="M10.5 6.5l3 3M13.5 6.5l-3 3"
         stroke="currentColor"
@@ -322,7 +296,7 @@ function CuteJoinVoiceIcon({ className }: { className?: string }) {
 
 function VoiceChannelIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={cn("w-4 h-4", className)}>
+    <svg viewBox="0 0 24 24" fill="none" className={cn('w-4 h-4', className)}>
       {/* Speaker cone with cute style */}
       <path
         d="M11 5L6 9H2v6h4l5 4V5z"

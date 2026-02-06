@@ -24,136 +24,136 @@
 
 export const HOOK_ERROR_CODES = {
   // Generic
-  UNKNOWN: "unknown",
+  UNKNOWN: 'unknown',
 
   // Preferences hook
   PREFERENCES: {
-    FETCH_FAILED: "preferences.fetchFailed",
-    UPDATE_FAILED: "preferences.updateFailed",
+    FETCH_FAILED: 'preferences.fetchFailed',
+    UPDATE_FAILED: 'preferences.updateFailed',
   },
 
   // Signatures hook
   SIGNATURES: {
-    FETCH_FAILED: "signatures.fetchFailed",
-    CREATE_FAILED: "signatures.createFailed",
-    UPDATE_FAILED: "signatures.updateFailed",
-    DELETE_FAILED: "signatures.deleteFailed",
+    FETCH_FAILED: 'signatures.fetchFailed',
+    CREATE_FAILED: 'signatures.createFailed',
+    UPDATE_FAILED: 'signatures.updateFailed',
+    DELETE_FAILED: 'signatures.deleteFailed',
   },
 
   // AI hook
   AI: {
-    PRIORITIZE_FAILED: "ai.prioritizeFailed",
-    PRIORITIZATION_FAILED: "ai.prioritizationFailed",
-    SUMMARIZE_FAILED: "ai.summarizeFailed",
-    SUMMARIZATION_FAILED: "ai.summarizationFailed",
-    EXTRACT_FAILED: "ai.extractFailed",
-    EXTRACTION_FAILED: "ai.extractionFailed",
-    REPLY_FAILED: "ai.replyFailed",
-    REPLY_GENERATION_FAILED: "ai.replyGenerationFailed",
-    DASHBOARD_FAILED: "ai.dashboardFailed",
-    DASHBOARD_GENERATION_FAILED: "ai.dashboardGenerationFailed",
+    PRIORITIZE_FAILED: 'ai.prioritizeFailed',
+    PRIORITIZATION_FAILED: 'ai.prioritizationFailed',
+    SUMMARIZE_FAILED: 'ai.summarizeFailed',
+    SUMMARIZATION_FAILED: 'ai.summarizationFailed',
+    EXTRACT_FAILED: 'ai.extractFailed',
+    EXTRACTION_FAILED: 'ai.extractionFailed',
+    REPLY_FAILED: 'ai.replyFailed',
+    REPLY_GENERATION_FAILED: 'ai.replyGenerationFailed',
+    DASHBOARD_FAILED: 'ai.dashboardFailed',
+    DASHBOARD_GENERATION_FAILED: 'ai.dashboardGenerationFailed',
   },
 
   // Background sync hook
   SYNC: {
-    FAILED: "sync.failed",
-    GMAIL_FAILED: "sync.gmailFailed",
-    CONTACTS_FAILED: "sync.contactsFailed",
+    FAILED: 'sync.failed',
+    GMAIL_FAILED: 'sync.gmailFailed',
+    CONTACTS_FAILED: 'sync.contactsFailed',
   },
 
   // Meeting detection hook
   MEETING: {
-    DETECTION_FAILED: "meeting.detectionFailed",
+    DETECTION_FAILED: 'meeting.detectionFailed',
   },
 
   // Agent hooks
   AGENT: {
-    FETCH_SETTINGS_FAILED: "agent.fetchSettingsFailed",
-    UPDATE_SETTINGS_FAILED: "agent.updateSettingsFailed",
-    UPDATE_FEATURE_FAILED: "agent.updateFeatureFailed",
-    PAUSE_FAILED: "agent.pauseFailed",
-    RESUME_FAILED: "agent.resumeFailed",
-    INITIALIZE_FAILED: "agent.initializeFailed",
-    FETCH_ACTIVITY_FAILED: "agent.fetchActivityFailed",
-    FETCH_PENDING_FAILED: "agent.fetchPendingFailed",
-    APPROVE_FAILED: "agent.approveFailed",
-    REJECT_FAILED: "agent.rejectFailed",
-    BATCH_APPROVE_FAILED: "agent.batchApproveFailed",
-    BATCH_REJECT_FAILED: "agent.batchRejectFailed",
+    FETCH_SETTINGS_FAILED: 'agent.fetchSettingsFailed',
+    UPDATE_SETTINGS_FAILED: 'agent.updateSettingsFailed',
+    UPDATE_FEATURE_FAILED: 'agent.updateFeatureFailed',
+    PAUSE_FAILED: 'agent.pauseFailed',
+    RESUME_FAILED: 'agent.resumeFailed',
+    INITIALIZE_FAILED: 'agent.initializeFailed',
+    FETCH_ACTIVITY_FAILED: 'agent.fetchActivityFailed',
+    FETCH_PENDING_FAILED: 'agent.fetchPendingFailed',
+    APPROVE_FAILED: 'agent.approveFailed',
+    REJECT_FAILED: 'agent.rejectFailed',
+    BATCH_APPROVE_FAILED: 'agent.batchApproveFailed',
+    BATCH_REJECT_FAILED: 'agent.batchRejectFailed',
   },
 
   // Recovery key sync hook
   RECOVERY_KEY: {
-    CHECK_FAILED: "recoveryKey.checkFailed",
-    SAVE_FAILED: "recoveryKey.saveFailed",
-    RETRIEVE_FAILED: "recoveryKey.retrieveFailed",
-    DELETE_FAILED: "recoveryKey.deleteFailed",
-    INVALID_PASSPHRASE: "recoveryKey.invalidPassphrase",
-    NOT_FOUND: "recoveryKey.notFound",
+    CHECK_FAILED: 'recoveryKey.checkFailed',
+    SAVE_FAILED: 'recoveryKey.saveFailed',
+    RETRIEVE_FAILED: 'recoveryKey.retrieveFailed',
+    DELETE_FAILED: 'recoveryKey.deleteFailed',
+    INVALID_PASSPHRASE: 'recoveryKey.invalidPassphrase',
+    NOT_FOUND: 'recoveryKey.notFound',
   },
 
   // Calendar hook
   CALENDAR: {
-    FETCH_EVENTS_FAILED: "calendar.fetchEventsFailed",
-    FETCH_CALENDARS_FAILED: "calendar.fetchCalendarsFailed",
-    CREATE_EVENT_FAILED: "calendar.createEventFailed",
-    UPDATE_EVENT_FAILED: "calendar.updateEventFailed",
-    DELETE_EVENT_FAILED: "calendar.deleteEventFailed",
+    FETCH_EVENTS_FAILED: 'calendar.fetchEventsFailed',
+    FETCH_CALENDARS_FAILED: 'calendar.fetchCalendarsFailed',
+    CREATE_EVENT_FAILED: 'calendar.createEventFailed',
+    UPDATE_EVENT_FAILED: 'calendar.updateEventFailed',
+    DELETE_EVENT_FAILED: 'calendar.deleteEventFailed',
   },
 
   // FaceTime hook
   FACETIME: {
-    NOT_AVAILABLE: "facetime.notAvailable",
-    CREATE_LINK_FAILED: "facetime.createLinkFailed",
-    START_CALL_FAILED: "facetime.startCallFailed",
-    ACCEPT_CALL_FAILED: "facetime.acceptCallFailed",
-    DECLINE_CALL_FAILED: "facetime.declineCallFailed",
+    NOT_AVAILABLE: 'facetime.notAvailable',
+    CREATE_LINK_FAILED: 'facetime.createLinkFailed',
+    START_CALL_FAILED: 'facetime.startCallFailed',
+    ACCEPT_CALL_FAILED: 'facetime.acceptCallFailed',
+    DECLINE_CALL_FAILED: 'facetime.declineCallFailed',
   },
 
   // Discord voice hook
   DISCORD: {
-    FETCH_VOICE_CHANNELS_FAILED: "discord.fetchVoiceChannelsFailed",
-    FETCH_VOICE_STATE_FAILED: "discord.fetchVoiceStateFailed",
-    JOIN_VOICE_FAILED: "discord.joinVoiceFailed",
+    FETCH_VOICE_CHANNELS_FAILED: 'discord.fetchVoiceChannelsFailed',
+    FETCH_VOICE_STATE_FAILED: 'discord.fetchVoiceStateFailed',
+    JOIN_VOICE_FAILED: 'discord.joinVoiceFailed',
   },
 
   // Voice connection hook
   VOICE: {
-    JOIN_FAILED: "voice.joinFailed",
+    JOIN_FAILED: 'voice.joinFailed',
   },
 
   // Mention autocomplete hook
   MENTIONS: {
-    FETCH_FAILED: "mentions.fetchFailed",
-    FETCH_MEMBERS_FAILED: "mentions.fetchMembersFailed",
+    FETCH_FAILED: 'mentions.fetchFailed',
+    FETCH_MEMBERS_FAILED: 'mentions.fetchMembersFailed',
   },
 
   // Snippets/Templates hook
   TEMPLATES: {
-    FETCH_FAILED: "templates.fetchFailed",
-    CREATE_FAILED: "templates.createFailed",
-    UPDATE_FAILED: "templates.updateFailed",
-    DELETE_FAILED: "templates.deleteFailed",
-    LIMIT_REACHED: "templates.limitReached",
-    SHORTCUT_EXISTS: "templates.shortcutExists",
+    FETCH_FAILED: 'templates.fetchFailed',
+    CREATE_FAILED: 'templates.createFailed',
+    UPDATE_FAILED: 'templates.updateFailed',
+    DELETE_FAILED: 'templates.deleteFailed',
+    LIMIT_REACHED: 'templates.limitReached',
+    SHORTCUT_EXISTS: 'templates.shortcutExists',
   },
 
   // Subscription hook
   SUBSCRIPTION: {
-    FETCH_FAILED: "subscription.fetchFailed",
+    FETCH_FAILED: 'subscription.fetchFailed',
   },
 
   // Matrix hook
   MATRIX: {
-    CLIENT_NOT_INITIALIZED: "matrix.clientNotInitialized",
+    CLIENT_NOT_INITIALIZED: 'matrix.clientNotInitialized',
   },
 
   // Electron hook
   ELECTRON: {
-    MATRIX_API_NOT_AVAILABLE: "electron.matrixApiNotAvailable",
-    BRIDGES_API_NOT_AVAILABLE: "electron.bridgesApiNotAvailable",
-    QR_LOGIN_API_NOT_AVAILABLE: "electron.qrLoginApiNotAvailable",
-    LOGOUT_API_NOT_AVAILABLE: "electron.logoutApiNotAvailable",
+    MATRIX_API_NOT_AVAILABLE: 'electron.matrixApiNotAvailable',
+    BRIDGES_API_NOT_AVAILABLE: 'electron.bridgesApiNotAvailable',
+    QR_LOGIN_API_NOT_AVAILABLE: 'electron.qrLoginApiNotAvailable',
+    LOGOUT_API_NOT_AVAILABLE: 'electron.logoutApiNotAvailable',
   },
 } as const;
 
@@ -183,8 +183,8 @@ export type HookErrorCode =
  * Helper function to get the full translation key for an error code
  */
 export function getErrorTranslationKey(code: HookErrorCode | string): string {
-  if (code === "unknown") {
-    return "errors.unknown";
+  if (code === 'unknown') {
+    return 'errors.unknown';
   }
   return `errors.hooks.${code}`;
 }
@@ -194,12 +194,12 @@ export function getErrorTranslationKey(code: HookErrorCode | string): string {
  */
 export function getErrorCode(
   error: unknown,
-  fallbackCode: HookErrorCode,
+  fallbackCode: HookErrorCode
 ): HookErrorCode {
   if (error instanceof Error) {
     // Check if the error message is already an error code
     const message = error.message;
-    if (message.includes(".")) {
+    if (message.includes('.')) {
       // Looks like it might be an error code already
       return message as HookErrorCode;
     }

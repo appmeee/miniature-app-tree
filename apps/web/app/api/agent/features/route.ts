@@ -1,12 +1,12 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { NextResponse } from "next/server";
-import { z } from "zod";
-import { AgentAction, Prisma } from "@prisma/client";
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { AgentAction, Prisma } from '@prisma/client';
 
 // Helper to convert config to Prisma-compatible JSON
 function toJsonValue(
-  config: Record<string, unknown> | null | undefined,
+  config: Record<string, unknown> | null | undefined
 ): Prisma.InputJsonValue | typeof Prisma.JsonNull {
   if (config === null || config === undefined) {
     return Prisma.JsonNull;
@@ -34,7 +34,7 @@ const batchUpdateSchema = z.array(updateFeatureSchema);
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -49,10 +49,10 @@ export async function GET() {
 
     return NextResponse.json({ features: settings.featureSettings });
   } catch (error) {
-    console.error("Failed to get feature settings:", error);
+    console.error('Failed to get feature settings:', error);
     return NextResponse.json(
-      { error: "Failed to get feature settings" },
-      { status: 500 },
+      { error: 'Failed to get feature settings' },
+      { status: 500 }
     );
   }
 }
@@ -64,7 +64,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -73,8 +73,8 @@ export async function PUT(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -90,8 +90,7 @@ export async function PUT(request: Request) {
     // Prepare update data with proper null handling for JSON field
     const updateData: Prisma.AgentFeatureSettingsUpdateInput = {};
     if (data.enabled !== undefined) updateData.enabled = data.enabled;
-    if (data.requiresApproval !== undefined)
-      updateData.requiresApproval = data.requiresApproval;
+    if (data.requiresApproval !== undefined) updateData.requiresApproval = data.requiresApproval;
     if (data.config !== undefined) {
       updateData.config = toJsonValue(data.config);
     }
@@ -116,10 +115,10 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ feature });
   } catch (error) {
-    console.error("Failed to update feature setting:", error);
+    console.error('Failed to update feature setting:', error);
     return NextResponse.json(
-      { error: "Failed to update feature setting" },
-      { status: 500 },
+      { error: 'Failed to update feature setting' },
+      { status: 500 }
     );
   }
 }
@@ -131,7 +130,7 @@ export async function PUT(request: Request) {
 export async function PATCH(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -140,8 +139,8 @@ export async function PATCH(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -158,8 +157,7 @@ export async function PATCH(request: Request) {
         // Prepare update data with proper null handling for JSON field
         const updateData: Prisma.AgentFeatureSettingsUpdateInput = {};
         if (data.enabled !== undefined) updateData.enabled = data.enabled;
-        if (data.requiresApproval !== undefined)
-          updateData.requiresApproval = data.requiresApproval;
+        if (data.requiresApproval !== undefined) updateData.requiresApproval = data.requiresApproval;
         if (data.config !== undefined) {
           updateData.config = toJsonValue(data.config);
         }
@@ -180,15 +178,15 @@ export async function PATCH(request: Request) {
           },
           update: updateData,
         });
-      }),
+      })
     );
 
     return NextResponse.json({ features });
   } catch (error) {
-    console.error("Failed to batch update feature settings:", error);
+    console.error('Failed to batch update feature settings:', error);
     return NextResponse.json(
-      { error: "Failed to batch update feature settings" },
-      { status: 500 },
+      { error: 'Failed to batch update feature settings' },
+      { status: 500 }
     );
   }
 }

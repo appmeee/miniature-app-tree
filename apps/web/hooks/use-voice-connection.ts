@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from 'react';
 import {
   Room,
   RoomEvent,
@@ -9,17 +9,17 @@ import {
   RemoteTrack,
   RemoteTrackPublication,
   RemoteParticipant,
-} from "livekit-client";
+} from 'livekit-client';
 import {
   useVoiceState,
   useVoiceConnectionActions,
   attachAudioElement,
   detachAudioElement,
   cleanupAllAudioElements,
-} from "@/stores/voice-connection-store";
+} from '@/stores/voice-connection-store';
 
 // Re-export types for consumers
-export type { VoiceParticipant } from "@/stores/voice-connection-store";
+export type { VoiceParticipant } from '@/stores/voice-connection-store';
 
 export interface VoiceConnectionState {
   isConnected: boolean;
@@ -27,7 +27,7 @@ export interface VoiceConnectionState {
   connectionState: ConnectionState | null;
   sessionId: string | null;
   roomName: string | null;
-  participants: import("@/stores/voice-connection-store").VoiceParticipant[];
+  participants: import('@/stores/voice-connection-store').VoiceParticipant[];
   localMuted: boolean;
   localDeafened: boolean;
   error: string | null;
@@ -78,87 +78,60 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     listenersSetup.current = true;
 
     // Connection state changes
-    room.on(
-      RoomEvent.ConnectionStateChanged,
-      (connectionState: ConnectionState) => {
-        actions.setConnectionState(connectionState);
-        if (connectionState === ConnectionState.Connected) {
-          actions.setConnected(true);
-        } else if (connectionState === ConnectionState.Disconnected) {
-          actions.reset();
-          listenersSetup.current = false;
-        }
-      },
-    );
+    room.on(RoomEvent.ConnectionStateChanged, (connectionState: ConnectionState) => {
+      actions.setConnectionState(connectionState);
+      if (connectionState === ConnectionState.Connected) {
+        actions.setConnected(true);
+      } else if (connectionState === ConnectionState.Disconnected) {
+        actions.reset();
+        listenersSetup.current = false;
+      }
+    });
 
     // Participant changes
-    room.on(RoomEvent.ParticipantConnected, () =>
-      actions.updateParticipantsFromRoom(),
-    );
-    room.on(RoomEvent.ParticipantDisconnected, () =>
-      actions.updateParticipantsFromRoom(),
-    );
-    room.on(RoomEvent.ActiveSpeakersChanged, () =>
-      actions.updateParticipantsFromRoom(),
-    );
-    room.on(RoomEvent.LocalTrackPublished, () =>
-      actions.updateParticipantsFromRoom(),
-    );
-    room.on(RoomEvent.LocalTrackUnpublished, () =>
-      actions.updateParticipantsFromRoom(),
-    );
+    room.on(RoomEvent.ParticipantConnected, () => actions.updateParticipantsFromRoom());
+    room.on(RoomEvent.ParticipantDisconnected, () => actions.updateParticipantsFromRoom());
+    room.on(RoomEvent.ActiveSpeakersChanged, () => actions.updateParticipantsFromRoom());
+    room.on(RoomEvent.LocalTrackPublished, () => actions.updateParticipantsFromRoom());
+    room.on(RoomEvent.LocalTrackUnpublished, () => actions.updateParticipantsFromRoom());
 
     // Audio track subscription - attach for playback
-    room.on(
-      RoomEvent.TrackSubscribed,
-      (
-        track: RemoteTrack,
-        _publication: RemoteTrackPublication,
-        participant: RemoteParticipant,
-      ) => {
-        console.log(
-          `[VoiceConnection] Track subscribed: ${track.kind} from ${participant.identity}`,
-        );
-        if (track.kind === Track.Kind.Audio) {
-          const trackSid = track.sid || `track-${Date.now()}`;
-          const audioElement = track.attach();
-          audioElement.id = `audio-${participant.identity}-${trackSid}`;
-          document.body.appendChild(audioElement);
-          attachAudioElement(participant.identity, trackSid, audioElement);
-          console.log(
-            `[VoiceConnection] Audio track attached for ${participant.identity}`,
-          );
-        }
-        actions.updateParticipantsFromRoom();
-      },
-    );
+    room.on(RoomEvent.TrackSubscribed, (
+      track: RemoteTrack,
+      _publication: RemoteTrackPublication,
+      participant: RemoteParticipant
+    ) => {
+      console.log(`[VoiceConnection] Track subscribed: ${track.kind} from ${participant.identity}`);
+      if (track.kind === Track.Kind.Audio) {
+        const trackSid = track.sid || `track-${Date.now()}`;
+        const audioElement = track.attach();
+        audioElement.id = `audio-${participant.identity}-${trackSid}`;
+        document.body.appendChild(audioElement);
+        attachAudioElement(participant.identity, trackSid, audioElement);
+        console.log(`[VoiceConnection] Audio track attached for ${participant.identity}`);
+      }
+      actions.updateParticipantsFromRoom();
+    });
 
     // Audio track unsubscription - cleanup
-    room.on(
-      RoomEvent.TrackUnsubscribed,
-      (
-        track: RemoteTrack,
-        _publication: RemoteTrackPublication,
-        participant: RemoteParticipant,
-      ) => {
-        console.log(
-          `[VoiceConnection] Track unsubscribed: ${track.kind} from ${participant.identity}`,
-        );
-        if (track.kind === Track.Kind.Audio) {
-          track.detach().forEach((el) => el.remove());
-          if (track.sid) {
-            detachAudioElement(participant.identity, track.sid);
-          }
-          console.log(
-            `[VoiceConnection] Audio track detached for ${participant.identity}`,
-          );
+    room.on(RoomEvent.TrackUnsubscribed, (
+      track: RemoteTrack,
+      _publication: RemoteTrackPublication,
+      participant: RemoteParticipant
+    ) => {
+      console.log(`[VoiceConnection] Track unsubscribed: ${track.kind} from ${participant.identity}`);
+      if (track.kind === Track.Kind.Audio) {
+        track.detach().forEach((el) => el.remove());
+        if (track.sid) {
+          detachAudioElement(participant.identity, track.sid);
         }
-        actions.updateParticipantsFromRoom();
-      },
-    );
+        console.log(`[VoiceConnection] Audio track detached for ${participant.identity}`);
+      }
+      actions.updateParticipantsFromRoom();
+    });
 
     room.on(RoomEvent.Disconnected, () => {
-      console.log("[VoiceConnection] Room disconnected");
+      console.log('[VoiceConnection] Room disconnected');
       actions.reset();
       listenersSetup.current = false;
     });
@@ -172,25 +145,19 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     async (userId: string, guildId: string, channelId: string) => {
       // Check if already connected to THIS channel
       const currentRoom = actions.getRoom();
-      if (
-        currentRoom &&
-        state.guildId === guildId &&
-        state.channelId === channelId
-      ) {
-        console.warn("[VoiceConnection] Already connected to this channel");
+      if (currentRoom && state.guildId === guildId && state.channelId === channelId) {
+        console.warn('[VoiceConnection] Already connected to this channel');
         return;
       }
 
       // If connected to a different channel, leave first
       if (currentRoom || state.isConnected) {
-        console.log(
-          "[VoiceConnection] Leaving current channel before joining new one",
-        );
+        console.log('[VoiceConnection] Leaving current channel before joining new one');
         await leaveInternal();
       }
 
       if (state.isConnecting) {
-        console.warn("[VoiceConnection] Already connecting");
+        console.warn('[VoiceConnection] Already connecting');
         return;
       }
 
@@ -199,14 +166,12 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
 
       try {
         // First, cleanup any existing sessions for this user
-        console.log(
-          "[VoiceConnection] Cleaning up any existing sessions before joining...",
-        );
+        console.log('[VoiceConnection] Cleaning up any existing sessions before joining...');
         try {
-          await fetch("/api/integrations/discord/voice/leave", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
+          await fetch('/api/integrations/discord/voice/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ forceCleanup: true }),
           });
         } catch {
@@ -214,24 +179,21 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
         }
 
         // Request voice session through Vercel API
-        console.log("[VoiceConnection] Joining voice channel:", {
-          guildId,
-          channelId,
-        });
+        console.log('[VoiceConnection] Joining voice channel:', { guildId, channelId });
 
-        const response = await fetch("/api/integrations/discord/voice/join", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
+        const response = await fetch('/api/integrations/discord/voice/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({ guildId, channelId }),
         });
 
-        console.log("[VoiceConnection] Join response status:", response.status);
+        console.log('[VoiceConnection] Join response status:', response.status);
         const data: JoinVoiceResponse = await response.json();
-        console.log("[VoiceConnection] Join response data:", data);
+        console.log('[VoiceConnection] Join response data:', data);
 
         if (!data.success || !data.livekit) {
-          throw new Error(data.error || "Failed to join voice channel");
+          throw new Error(data.error || 'Failed to join voice channel');
         }
 
         // Create LiveKit room
@@ -258,12 +220,10 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
         actions.setConnected(true, data.sessionId, data.livekit.roomName);
         actions.updateParticipantsFromRoom();
 
-        console.log("[VoiceConnection] Successfully joined voice channel");
+        console.log('[VoiceConnection] Successfully joined voice channel');
       } catch (error) {
-        console.error("[VoiceConnection] Failed to join:", error);
-        actions.setError(
-          error instanceof Error ? error.message : "Failed to join voice",
-        );
+        console.error('[VoiceConnection] Failed to join:', error);
+        actions.setError(error instanceof Error ? error.message : 'Failed to join voice');
 
         // Cleanup on failure
         const room = actions.getRoom();
@@ -274,13 +234,7 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
         actions.reset();
       }
     },
-    [
-      state.isConnected,
-      state.isConnecting,
-      state.guildId,
-      state.channelId,
-      actions,
-    ],
+    [state.isConnected, state.isConnecting, state.guildId, state.channelId, actions]
   );
 
   // Internal leave function (doesn't check state)
@@ -288,10 +242,7 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     const room = actions.getRoom();
     const sessionId = state.sessionId;
 
-    console.log(
-      "[VoiceConnection] Leaving voice channel, sessionId:",
-      sessionId,
-    );
+    console.log('[VoiceConnection] Leaving voice channel, sessionId:', sessionId);
 
     if (room) {
       room.disconnect();
@@ -304,17 +255,17 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
     // Notify server
     if (sessionId) {
       try {
-        console.log("[VoiceConnection] Sending leave request to server...");
-        const response = await fetch("/api/integrations/discord/voice/leave", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
+        console.log('[VoiceConnection] Sending leave request to server...');
+        const response = await fetch('/api/integrations/discord/voice/leave', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({ sessionId }),
         });
         const data = await response.json();
-        console.log("[VoiceConnection] Leave response:", data);
+        console.log('[VoiceConnection] Leave response:', data);
       } catch (error) {
-        console.error("[VoiceConnection] Failed to notify leave:", error);
+        console.error('[VoiceConnection] Failed to notify leave:', error);
       }
     }
 
@@ -340,18 +291,15 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
 
       // Notify server of state change
       if (state.sessionId) {
-        await fetch(
-          `${voiceServerUrl}/api/voice/session/${state.sessionId}/state`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ muted: newMuted }),
-          },
-        );
+        await fetch(`${voiceServerUrl}/api/voice/session/${state.sessionId}/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ muted: newMuted }),
+        });
       }
     } catch (error) {
-      console.error("[VoiceConnection] Failed to toggle mute:", error);
+      console.error('[VoiceConnection] Failed to toggle mute:', error);
     }
 
     actions.updateParticipantsFromRoom();
@@ -376,18 +324,15 @@ export function useVoiceConnection(options: UseVoiceConnectionOptions) {
 
       // Notify server of state change
       if (state.sessionId) {
-        await fetch(
-          `${voiceServerUrl}/api/voice/session/${state.sessionId}/state`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ deafened: newDeafened }),
-          },
-        );
+        await fetch(`${voiceServerUrl}/api/voice/session/${state.sessionId}/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ deafened: newDeafened }),
+        });
       }
     } catch (error) {
-      console.error("[VoiceConnection] Failed to toggle deafen:", error);
+      console.error('[VoiceConnection] Failed to toggle deafen:', error);
     }
   }, [state.localDeafened, state.sessionId, voiceServerUrl, actions]);
 

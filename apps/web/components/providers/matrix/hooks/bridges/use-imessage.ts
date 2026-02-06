@@ -1,12 +1,10 @@
-"use client";
+'use client';
 
-import { createContext, useContext } from "react";
-import type { BridgeContextValue } from "../../types";
+import { createContext, useContext } from 'react';
+import type { BridgeContextValue } from '../../types';
 
 // iMessage bridge context
-export const IMessageBridgeContext = createContext<BridgeContextValue | null>(
-  null,
-);
+export const IMessageBridgeContext = createContext<BridgeContextValue | null>(null);
 
 /**
  * Hook to access iMessage bridge functionality
@@ -27,9 +25,7 @@ export const IMessageBridgeContext = createContext<BridgeContextValue | null>(
 export function useIMessageBridge(): BridgeContextValue {
   const context = useContext(IMessageBridgeContext);
   if (!context) {
-    throw new Error(
-      "useIMessageBridge must be used within an IMessageBridgeProvider",
-    );
+    throw new Error('useIMessageBridge must be used within an IMessageBridgeProvider');
   }
   return context;
 }

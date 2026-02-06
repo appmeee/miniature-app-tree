@@ -52,12 +52,12 @@ graph TB
 
 ## Supported Platforms
 
-| Platform | Capture Method    | Data Captured             |
-| -------- | ----------------- | ------------------------- |
-| Slack    | Cookie extraction | OAuth token, workspace ID |
-| Discord  | Cookie extraction | Session token             |
-| Gmail    | Cookie extraction | Auth cookies              |
-| Outlook  | Cookie extraction | Auth cookies              |
+| Platform | Capture Method | Data Captured |
+|----------|---------------|---------------|
+| Slack | Cookie extraction | OAuth token, workspace ID |
+| Discord | Cookie extraction | Session token |
+| Gmail | Cookie extraction | Auth cookies |
+| Outlook | Cookie extraction | Auth cookies |
 
 ## Directory Structure
 
@@ -151,7 +151,6 @@ pnpm clean      # Remove dist folder
 ```
 
 The build output goes to `dist/` and includes:
-
 - Obfuscated JavaScript files
 - Static assets (manifest, HTML, icons)
 - Ready-to-distribute ZIP file
@@ -168,19 +167,16 @@ For development without obfuscation, load the extension folder directly:
 ### Debugging
 
 **Background Script (Service Worker)**
-
 1. Go to `chrome://extensions/`
 2. Find AppMeee Connector
 3. Click "Inspect views: service worker"
 
 **Content Scripts**
-
 1. Open DevTools on the platform page (Slack, Discord, etc.)
 2. Check the Console for extension logs
 3. Content scripts run in isolated world but share DOM
 
 **Popup**
-
 1. Click the extension icon
 2. Right-click the popup
 3. Select "Inspect"
@@ -208,7 +204,12 @@ graph TB
 
 ```json
 {
-  "permissions": ["cookies", "activeTab", "storage", "tabs"],
+  "permissions": [
+    "cookies",
+    "activeTab",
+    "storage",
+    "tabs"
+  ],
   "host_permissions": [
     "*://slack.com/*",
     "*://discord.com/*",
@@ -231,45 +232,39 @@ const obfuscatorOptions = {
   controlFlowFlattening: true,
   deadCodeInjection: true,
   stringArray: true,
-  stringArrayEncoding: ["base64"],
+  stringArrayEncoding: ['base64'],
   stringArrayThreshold: 0.75,
-};
+}
 ```
 
 ## API Reference
 
 ### Background Script Messages
 
-| Message                | Direction    | Description                   |
-| ---------------------- | ------------ | ----------------------------- |
-| `CAPTURE_CREDENTIALS`  | Content → BG | Request credential extraction |
-| `CREDENTIALS_CAPTURED` | BG → Content | Credentials ready             |
-| `SEND_TO_APPMEEE`      | BG → AppMeee | Transfer credentials          |
-| `CLEAR_PENDING`        | Any → BG     | Clear stored credentials      |
+| Message | Direction | Description |
+|---------|-----------|-------------|
+| `CAPTURE_CREDENTIALS` | Content → BG | Request credential extraction |
+| `CREDENTIALS_CAPTURED` | BG → Content | Credentials ready |
+| `SEND_TO_APPMEEE` | BG → AppMeee | Transfer credentials |
+| `CLEAR_PENDING` | Any → BG | Clear stored credentials |
 
 ### Content Script Events
 
 ```javascript
 // Slack content script
-window.addEventListener("appmeee-capture", (event) => {
-  chrome.runtime.sendMessage({
-    type: "CAPTURE_CREDENTIALS",
-    platform: "slack",
-  });
-});
+window.addEventListener('appmeee-capture', (event) => {
+  chrome.runtime.sendMessage({ type: 'CAPTURE_CREDENTIALS', platform: 'slack' })
+})
 
 // AppMeee content script
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === "CREDENTIALS_RECEIVED") {
-    window.postMessage(
-      {
-        type: "APPMEEE_CREDENTIALS",
-        credentials: message.credentials,
-      },
-      "*",
-    );
+  if (message.type === 'CREDENTIALS_RECEIVED') {
+    window.postMessage({
+      type: 'APPMEEE_CREDENTIALS',
+      credentials: message.credentials,
+    }, '*')
   }
-});
+})
 ```
 
 ## Manifest V3 Compatibility
@@ -283,10 +278,10 @@ This extension uses Manifest V3:
 
 ## Troubleshooting
 
-| Issue                        | Solution                                                    |
-| ---------------------------- | ----------------------------------------------------------- |
-| Button not appearing         | Refresh the platform page after extension install           |
-| AppMeee tab not found        | Ensure AppMeee is open in a tab (not just a window)         |
+| Issue | Solution |
+|-------|----------|
+| Button not appearing | Refresh the platform page after extension install |
+| AppMeee tab not found | Ensure AppMeee is open in a tab (not just a window) |
 | Credentials not transferring | Check Console for errors, ensure both tabs are same profile |
-| Extension not loading        | Check for manifest errors in chrome://extensions            |
-| Obfuscation errors           | Run `pnpm clean && pnpm build`                              |
+| Extension not loading | Check for manifest errors in chrome://extensions |
+| Obfuscation errors | Run `pnpm clean && pnpm build` |

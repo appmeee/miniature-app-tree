@@ -27,13 +27,13 @@ export type Time = string;
 
 /** Day of the week */
 export type DayOfWeek =
-  | "sunday"
-  | "monday"
-  | "tuesday"
-  | "wednesday"
-  | "thursday"
-  | "friday"
-  | "saturday";
+  | 'sunday'
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday';
 
 // =============================================================================
 // SUPPORTING TYPES
@@ -74,7 +74,7 @@ export interface Candidate {
 export interface IncomingMessage {
   messageId: string;
   threadId: string | null;
-  channel: CompositionContext["channel"];
+  channel: CompositionContext['channel'];
   senderId: ContactId;
   content: string;
   timestamp: Timestamp;
@@ -85,7 +85,7 @@ export interface IncomingMessage {
 export interface OutgoingMessage {
   messageId: string;
   threadId: string | null;
-  channel: CompositionContext["channel"];
+  channel: CompositionContext['channel'];
   recipientIds: ContactId[];
   content: string;
   timestamp: Timestamp;
@@ -113,13 +113,13 @@ export interface CalendarEvent {
 export interface PartialComposition {
   draftText: string;
   cursorPosition: number;
-  channel: CompositionContext["channel"];
+  channel: CompositionContext['channel'];
   threadId: string | null;
 }
 
 /** Payload for a user confirmation event */
 export interface Confirmation {
-  confirmationType: "entity" | "intent" | "commitment" | "other";
+  confirmationType: 'entity' | 'intent' | 'commitment' | 'other';
   confirmedValue: unknown;
   originalQuestion?: string;
 }
@@ -143,13 +143,13 @@ export interface AcceptedCompletion {
  */
 export interface CompositionContext {
   /** The communication channel being used */
-  channel: "email" | "slack" | "discord" | "whatsapp" | "imessage" | "matrix";
+  channel: 'email' | 'slack' | 'discord' | 'whatsapp' | 'imessage' | 'matrix';
 
   /** Thread identifier, null for new conversations */
   threadId: string | null;
 
   /** Whether this is a new message, reply, or forward */
-  compositionMode: "new" | "reply" | "forward";
+  compositionMode: 'new' | 'reply' | 'forward';
 
   /** Current draft text content */
   draftText: string;
@@ -173,7 +173,7 @@ export interface CompositionContext {
   language: string;
 
   /** User-specified style override */
-  styleOverride: "formal" | "casual" | null;
+  styleOverride: 'formal' | 'casual' | null;
 
   /** Reference timestamp for time-based calculations */
   referenceTime: Timestamp;
@@ -183,7 +183,7 @@ export interface CompositionContext {
     locale: string;
     businessHoursStart: number;
     businessHoursEnd: number;
-    weekStartsOn: "sunday" | "monday";
+    weekStartsOn: 'sunday' | 'monday';
   };
 }
 
@@ -202,16 +202,16 @@ export interface RecipientState {
   /** Relationship dynamics with this recipient */
   relationship: {
     /** How quickly they typically respond */
-    responsiveness: "fast" | "normal" | "slow" | "unknown";
+    responsiveness: 'fast' | 'normal' | 'slow' | 'unknown';
 
     /** Balance of who initiates conversations */
-    reciprocity: "balanced" | "i_initiate_more" | "they_initiate_more";
+    reciprocity: 'balanced' | 'i_initiate_more' | 'they_initiate_more';
 
     /** Level of familiarity in the relationship */
-    familiarity: "new" | "occasional" | "regular" | "close";
+    familiarity: 'new' | 'occasional' | 'regular' | 'close';
 
     /** History of conflicts or disagreements */
-    conflictHistory: "none" | "minor" | "significant";
+    conflictHistory: 'none' | 'minor' | 'significant';
 
     /** Confidence in this relationship assessment (0-1) */
     confidence: number;
@@ -220,16 +220,16 @@ export interface RecipientState {
   /** Communication preferences for this recipient */
   preferences: {
     /** Preferred message length */
-    brevity: "concise" | "detailed" | "unknown";
+    brevity: 'concise' | 'detailed' | 'unknown';
 
     /** Preferred communication directness */
-    directness: "direct" | "diplomatic" | "unknown";
+    directness: 'direct' | 'diplomatic' | 'unknown';
 
     /** Emoji usage patterns */
-    emojiUsage: "frequent" | "rare" | "never" | "unknown";
+    emojiUsage: 'frequent' | 'rare' | 'never' | 'unknown';
 
     /** Preferred scheduling approach */
-    schedulingStyle: "specific_options" | "open_ended" | "unknown";
+    schedulingStyle: 'specific_options' | 'open_ended' | 'unknown';
 
     /** Confidence in preference assessment (0-1) */
     confidence: number;
@@ -259,16 +259,16 @@ export interface RecipientState {
 export interface IntentState {
   /** The primary detected goal of the message */
   detectedGoal:
-    | "schedule_meeting"
-    | "request_action"
-    | "request_information"
-    | "provide_update"
-    | "follow_up"
-    | "confirm_receipt"
-    | "make_introduction"
-    | "maintain_relationship"
-    | "decline_gracefully"
-    | "unknown";
+    | 'schedule_meeting'
+    | 'request_action'
+    | 'request_information'
+    | 'provide_update'
+    | 'follow_up'
+    | 'confirm_receipt'
+    | 'make_introduction'
+    | 'maintain_relationship'
+    | 'decline_gracefully'
+    | 'unknown';
 
   /** Confidence in the detected goal (0-1) */
   confidence: number;
@@ -283,7 +283,7 @@ export interface IntentState {
   missingSlots: string[];
 
   /** Who owns/initiated this goal */
-  goalOwner: "me" | "them" | "shared";
+  goalOwner: 'me' | 'them' | 'shared';
 
   /** Description of what success looks like */
   successCriteria: string;
@@ -308,7 +308,7 @@ export interface OpenLoop {
   description: string;
 
   /** Who is responsible for resolving this */
-  owner: "me" | "them" | "shared";
+  owner: 'me' | 'them' | 'shared';
 
   /** When this open loop was created */
   createdAt: Timestamp;
@@ -320,16 +320,16 @@ export interface OpenLoop {
   dueDate?: Timestamp;
 
   /** How urgent this open loop is */
-  urgency: "low" | "medium" | "high";
+  urgency: 'low' | 'medium' | 'high';
 
   /** Other items that must be resolved first */
   blockingDependencies: string[];
 
   /** Current status of this open loop */
-  status: "open" | "resolved" | "stale";
+  status: 'open' | 'resolved' | 'stale';
 
   /** Whether this applies to the thread or specific recipient */
-  scope: "thread" | "recipient";
+  scope: 'thread' | 'recipient';
 
   /** Contacts assigned to this open loop */
   assignedTo: ContactId[];
@@ -350,7 +350,7 @@ export interface Commitment {
   description: string;
 
   /** Who made this commitment */
-  committedBy: "me" | "them";
+  committedBy: 'me' | 'them';
 
   /** Who the commitment was made to */
   committedTo: ContactId;
@@ -362,7 +362,7 @@ export interface Commitment {
   sourceMessageId: string;
 
   /** Current status of this commitment */
-  status: "pending" | "fulfilled" | "broken";
+  status: 'pending' | 'fulfilled' | 'broken';
 
   /** Confidence in this detection (0-1) */
   confidence: number;
@@ -391,7 +391,7 @@ export interface EntityMention {
   surfaceForm: string;
 
   /** The type of entity */
-  entityType: "person" | "document" | "event" | "time" | "place" | "project";
+  entityType: 'person' | 'document' | 'event' | 'time' | 'place' | 'project';
 
   /** The resolved entity ID, null if not resolved */
   resolvedTo: string | null;
@@ -457,7 +457,7 @@ export interface RiskState {
     isExternalDomain: boolean;
     isUnknownContact: boolean;
     isLargeGroup: boolean;
-    riskLevel: "low" | "medium" | "high";
+    riskLevel: 'low' | 'medium' | 'high';
   };
 
   /** Which suggestion modes are allowed given current risk */
@@ -501,17 +501,17 @@ export interface OutcomeModel {
 
   /** Predicted time to response */
   timeToResponse: {
-    bucket: "<1h" | "1-4h" | "4-24h" | "1-3d" | ">3d" | "unknown";
+    bucket: '<1h' | '1-4h' | '4-24h' | '1-3d' | '>3d' | 'unknown';
     confidence: number;
   };
 
   /** Recommended communication strategy */
   recommendedStrategy:
-    | "direct_ask"
-    | "soften_tone"
-    | "add_options"
-    | "provide_context_first"
-    | "wait_for_response"
+    | 'direct_ask'
+    | 'soften_tone'
+    | 'add_options'
+    | 'provide_context_first'
+    | 'wait_for_response'
     | null;
 }
 
@@ -527,10 +527,10 @@ export interface Unknown {
   field: string;
 
   /** Why this information is unknown */
-  reason: "missing_data" | "ambiguous" | "stale" | "conflicting";
+  reason: 'missing_data' | 'ambiguous' | 'stale' | 'conflicting';
 
   /** How this unknown affects completion quality */
-  impact: "blocks_completion" | "reduces_quality" | "cosmetic";
+  impact: 'blocks_completion' | 'reduces_quality' | 'cosmetic';
 }
 
 /**
@@ -547,7 +547,7 @@ export interface ClarifyingQuestion {
   options: string[];
 
   /** Priority for asking this question */
-  priority: "high" | "medium" | "low";
+  priority: 'high' | 'medium' | 'low';
 }
 
 /**
@@ -590,10 +590,10 @@ export interface ChannelPolicy {
     maxTotalLength: number;
 
     /** Formatting options allowed in this channel */
-    formattingAllowed: ("bullets" | "headers" | "links" | "code")[];
+    formattingAllowed: ('bullets' | 'headers' | 'links' | 'code')[];
 
     /** Whether a subject line is required, optional, or forbidden */
-    subjectLinePolicy: "required" | "optional" | "forbidden";
+    subjectLinePolicy: 'required' | 'optional' | 'forbidden';
 
     /** Maximum subject line length, null if not applicable */
     subjectLineMaxLength: number | null;
@@ -602,7 +602,7 @@ export interface ChannelPolicy {
     signatureRequired: boolean;
 
     /** Expected formality level */
-    formalityExpectation: "formal" | "casual" | "match_recipient";
+    formalityExpectation: 'formal' | 'casual' | 'match_recipient';
   };
 
   /** Phrases that should never appear in completions for this channel */
@@ -622,7 +622,7 @@ export interface UserPolicy {
     preferredMeetingWindows: TimeRange[];
 
     /** Maximum assertiveness level for completions */
-    maxAssertivenessLevel: "gentle" | "direct" | "firm";
+    maxAssertivenessLevel: 'gentle' | 'direct' | 'firm';
 
     /** Maximum sentences per completion */
     maxSentencesPerCompletion: number;
@@ -689,26 +689,22 @@ export interface InferenceProvenance {
  * These are direct observations of user or system actions.
  */
 export type ObservationEvent =
-  | { type: "MESSAGE_RECEIVED"; payload: IncomingMessage; timestamp: Timestamp }
-  | { type: "MESSAGE_SENT"; payload: OutgoingMessage; timestamp: Timestamp }
-  | { type: "CALENDAR_SYNC"; payload: CalendarUpdate; timestamp: Timestamp }
-  | { type: "USER_TYPING"; payload: PartialComposition; timestamp: Timestamp }
-  | { type: "USER_CONFIRMED"; payload: Confirmation; timestamp: Timestamp }
-  | {
-      type: "COMPLETION_ACCEPTED";
-      payload: AcceptedCompletion;
-      timestamp: Timestamp;
-    };
+  | { type: 'MESSAGE_RECEIVED'; payload: IncomingMessage; timestamp: Timestamp }
+  | { type: 'MESSAGE_SENT'; payload: OutgoingMessage; timestamp: Timestamp }
+  | { type: 'CALENDAR_SYNC'; payload: CalendarUpdate; timestamp: Timestamp }
+  | { type: 'USER_TYPING'; payload: PartialComposition; timestamp: Timestamp }
+  | { type: 'USER_CONFIRMED'; payload: Confirmation; timestamp: Timestamp }
+  | { type: 'COMPLETION_ACCEPTED'; payload: AcceptedCompletion; timestamp: Timestamp };
 
 /**
  * Inference events are derived from observations and can be invalidated.
  */
 export type InferenceEvent = {
   type:
-    | "ENTITY_EXTRACTED"
-    | "OBLIGATION_DETECTED"
-    | "REFERENCE_RESOLVED"
-    | "INTENT_CLASSIFIED";
+    | 'ENTITY_EXTRACTED'
+    | 'OBLIGATION_DETECTED'
+    | 'REFERENCE_RESOLVED'
+    | 'INTENT_CLASSIFIED';
   payload: unknown;
   provenance: InferenceProvenance;
 };
@@ -731,7 +727,7 @@ export interface WorldEvent {
   eventType: string;
 
   /** Whether this is an observation (ground truth) or inference (derived) */
-  kind: "observation" | "inference";
+  kind: 'observation' | 'inference';
 
   /** The event payload data */
   payload: unknown;

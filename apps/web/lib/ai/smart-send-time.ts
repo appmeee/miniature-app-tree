@@ -6,8 +6,8 @@
  * when recipients are most likely to engage with emails.
  */
 
-import { prisma } from "@/lib/db/prisma";
-import type { Message, EmailTracking, EmailOpen } from "@prisma/client";
+import { prisma } from '@/lib/db/prisma';
+import type { Message, EmailTracking, EmailOpen } from '@prisma/client';
 
 // Types for send time analysis
 export interface RecipientActivity {
@@ -46,30 +46,10 @@ export interface AggregatedSendTime {
 
 // Hour weights for typical business engagement (0-23)
 const HOUR_WEIGHTS: Record<number, number> = {
-  0: 0.1,
-  1: 0.05,
-  2: 0.02,
-  3: 0.01,
-  4: 0.02,
-  5: 0.05,
-  6: 0.3,
-  7: 0.5,
-  8: 0.8,
-  9: 0.95,
-  10: 1.0,
-  11: 0.9,
-  12: 0.6,
-  13: 0.7,
-  14: 0.85,
-  15: 0.8,
-  16: 0.7,
-  17: 0.5,
-  18: 0.4,
-  19: 0.35,
-  20: 0.3,
-  21: 0.25,
-  22: 0.2,
-  23: 0.15,
+  0: 0.1, 1: 0.05, 2: 0.02, 3: 0.01, 4: 0.02, 5: 0.05,
+  6: 0.3, 7: 0.5, 8: 0.8, 9: 0.95, 10: 1.0, 11: 0.9,
+  12: 0.6, 13: 0.7, 14: 0.85, 15: 0.8, 16: 0.7, 17: 0.5,
+  18: 0.4, 19: 0.35, 20: 0.3, 21: 0.25, 22: 0.2, 23: 0.15,
 };
 
 // Day weights (0 = Sunday, 6 = Saturday)
@@ -97,52 +77,46 @@ export class SmartSendTimeService {
    */
   private async batchFetchRecipientData(
     recipientEmails: string[],
-    userId: string,
+    userId: string
   ): Promise<Map<string, RecipientData>> {
     // Normalize emails for case-insensitive matching
-    const normalizedEmails = recipientEmails.map((e: string) =>
-      e.toLowerCase(),
-    );
+    const normalizedEmails = recipientEmails.map((e: string) => e.toLowerCase());
 
     // Single query to get all messages for all recipients
     const allMessages: Message[] = await prisma.message.findMany({
       where: {
         userId,
         OR: normalizedEmails.flatMap((email: string) => [
-          { from: { contains: email, mode: "insensitive" } },
-          { metadata: { path: ["to"], array_contains: email } },
+          { from: { contains: email, mode: 'insensitive' } },
+          { metadata: { path: ['to'], array_contains: email } },
         ]),
       },
-      orderBy: { sentAt: "desc" },
+      orderBy: { sentAt: 'desc' },
     });
 
     // Get all outbound message IDs
     const allOutboundMessageIds = allMessages
-      .filter((m: Message) => m.direction === "OUTBOUND")
+      .filter((m: Message) => m.direction === 'OUTBOUND')
       .map((m: Message) => m.id);
 
     // Single query for all tracking records
-    const allTrackingRecords: EmailTracking[] =
-      allOutboundMessageIds.length > 0
-        ? await prisma.emailTracking.findMany({
-            where: {
-              messageId: { in: allOutboundMessageIds },
-            },
-          })
-        : [];
+    const allTrackingRecords: EmailTracking[] = allOutboundMessageIds.length > 0
+      ? await prisma.emailTracking.findMany({
+          where: {
+            messageId: { in: allOutboundMessageIds },
+          },
+        })
+      : [];
 
     // Single query for all opens
-    const allTrackingIds = allTrackingRecords.map(
-      (t: EmailTracking) => t.trackingId,
-    );
-    const allOpens: EmailOpen[] =
-      allTrackingIds.length > 0
-        ? await prisma.emailOpen.findMany({
-            where: {
-              trackingId: { in: allTrackingIds },
-            },
-          })
-        : [];
+    const allTrackingIds = allTrackingRecords.map((t: EmailTracking) => t.trackingId);
+    const allOpens: EmailOpen[] = allTrackingIds.length > 0
+      ? await prisma.emailOpen.findMany({
+          where: {
+            trackingId: { in: allTrackingIds },
+          },
+        })
+      : [];
 
     // Group data by recipient email
     const result = new Map<string, RecipientData>();
@@ -155,7 +129,7 @@ export class SmartSendTimeService {
         .filter((m: Message) => {
           const fromMatch = m.from?.toLowerCase().includes(normalizedEmail);
           const toMatch = (m.metadata as { to?: string[] } | null)?.to?.some(
-            (t: string) => t.toLowerCase().includes(normalizedEmail),
+            (t: string) => t.toLowerCase().includes(normalizedEmail)
           );
           return fromMatch || toMatch;
         })
@@ -164,19 +138,17 @@ export class SmartSendTimeService {
       // Get tracking records for this recipient's outbound messages
       const recipientOutboundIds = new Set(
         recipientMessages
-          .filter((m: Message) => m.direction === "OUTBOUND")
-          .map((m: Message) => m.id),
+          .filter((m: Message) => m.direction === 'OUTBOUND')
+          .map((m: Message) => m.id)
       );
       const recipientTracking = allTrackingRecords.filter((t: EmailTracking) =>
-        recipientOutboundIds.has(t.messageId),
+        recipientOutboundIds.has(t.messageId)
       );
 
       // Get opens for this recipient's tracking records
-      const recipientTrackingIds = new Set(
-        recipientTracking.map((t: EmailTracking) => t.trackingId),
-      );
+      const recipientTrackingIds = new Set(recipientTracking.map((t: EmailTracking) => t.trackingId));
       const recipientOpens = allOpens.filter((o: EmailOpen) =>
-        recipientTrackingIds.has(o.trackingId),
+        recipientTrackingIds.has(o.trackingId)
       );
 
       result.set(email, {
@@ -196,11 +168,11 @@ export class SmartSendTimeService {
     recipientEmail: string,
     messages: Message[],
     trackingRecords: EmailTracking[],
-    opens: EmailOpen[],
+    opens: EmailOpen[]
   ): RecipientActivity {
     // Get outbound message IDs for tracking lookup
     const outboundMessageIds = messages
-      .filter((m: Message) => m.direction === "OUTBOUND")
+      .filter((m: Message) => m.direction === 'OUTBOUND')
       .map((m: Message) => m.id);
 
     // Build O(1) lookup map: trackingId -> messageId
@@ -212,21 +184,17 @@ export class SmartSendTimeService {
     // Analyze open patterns with O(1) lookups
     const totalSent = outboundMessageIds.length;
     const uniqueMessageOpens = new Set(
-      opens.map((o: EmailOpen) => trackingToMessageMap.get(o.trackingId)),
+      opens.map((o: EmailOpen) => trackingToMessageMap.get(o.trackingId))
     ).size;
     const openRate = totalSent > 0 ? uniqueMessageOpens / totalSent : 0;
 
     // Analyze response times
-    const outboundMessages = messages.filter(
-      (m: Message) => m.direction === "OUTBOUND",
-    );
-    const inboundMessages = messages.filter(
-      (m: Message) => m.direction === "INBOUND",
-    );
+    const outboundMessages = messages.filter((m: Message) => m.direction === 'OUTBOUND');
+    const inboundMessages = messages.filter((m: Message) => m.direction === 'INBOUND');
 
     // Sort inbound messages by sentAt for O(n log n) instead of O(n²)
     const sortedInbound = [...inboundMessages].sort(
-      (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime(),
+      (a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime()
     );
 
     const responseTimes: number[] = [];
@@ -257,11 +225,9 @@ export class SmartSendTimeService {
         }
       }
     }
-    const averageResponseTimeMinutes =
-      responseTimes.length > 0
-        ? responseTimes.reduce((a: number, b: number) => a + b, 0) /
-          responseTimes.length
-        : 0;
+    const averageResponseTimeMinutes = responseTimes.length > 0
+      ? responseTimes.reduce((a: number, b: number) => a + b, 0) / responseTimes.length
+      : 0;
 
     // Analyze peak activity hours and days
     const activityByHour: Record<number, number> = {};
@@ -300,8 +266,7 @@ export class SmartSendTimeService {
     // Infer timezone from activity patterns
     const timezone = this.inferTimezone(activityByHour);
 
-    const lastInteraction =
-      messages.length > 0 ? new Date(messages[0].sentAt) : null;
+    const lastInteraction = messages.length > 0 ? new Date(messages[0].sentAt) : null;
 
     return {
       email: recipientEmail,
@@ -321,12 +286,9 @@ export class SmartSendTimeService {
    */
   async analyzeRecipientActivity(
     recipientEmail: string,
-    userId: string,
+    userId: string
   ): Promise<RecipientActivity> {
-    const dataMap = await this.batchFetchRecipientData(
-      [recipientEmail],
-      userId,
-    );
+    const dataMap = await this.batchFetchRecipientData([recipientEmail], userId);
     const data = dataMap.get(recipientEmail);
 
     if (!data) {
@@ -347,7 +309,7 @@ export class SmartSendTimeService {
       recipientEmail,
       data.messages,
       data.trackingRecords,
-      data.opens,
+      data.opens
     );
   }
 
@@ -355,9 +317,7 @@ export class SmartSendTimeService {
    * Predict optimal send time from pre-computed activity data
    * Internal helper for batched predictions
    */
-  private predictOptimalTimeFromActivity(
-    activity: RecipientActivity,
-  ): OptimalSendTime {
+  private predictOptimalTimeFromActivity(activity: RecipientActivity): OptimalSendTime {
     const now = new Date();
     const candidates: Array<{ time: Date; score: number }> = [];
 
@@ -391,8 +351,7 @@ export class SmartSendTimeService {
         }
 
         // Recency bonus (sooner is slightly better if scores are close)
-        const hoursFromNow =
-          (candidate.getTime() - now.getTime()) / (1000 * 60 * 60);
+        const hoursFromNow = (candidate.getTime() - now.getTime()) / (1000 * 60 * 60);
         if (hoursFromNow < 24) {
           score += 0.05;
         }
@@ -404,7 +363,7 @@ export class SmartSendTimeService {
     // Sort by score and get top candidates
     candidates.sort((a, b) => b.score - a.score);
     const best = candidates[0];
-    const alternatives = candidates.slice(1, 4).map((c) => c.time);
+    const alternatives = candidates.slice(1, 4).map(c => c.time);
 
     // Calculate confidence based on data quality
     let confidence = 0.5; // Base confidence
@@ -416,37 +375,24 @@ export class SmartSendTimeService {
     confidence = Math.min(confidence, 0.95);
 
     // Generate reasoning
-    const dayNames = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
-    const peakDayNames = activity.peakDays
-      .slice(0, 2)
-      .map((d) => dayNames[d])
-      .join(" and ");
-    const peakHourStr =
-      activity.peakHours.length > 0 ? `${activity.peakHours[0]}:00` : "9:00 AM";
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const peakDayNames = activity.peakDays.slice(0, 2).map(d => dayNames[d]).join(' and ');
+    const peakHourStr = activity.peakHours.length > 0
+      ? `${activity.peakHours[0]}:00`
+      : '9:00 AM';
 
-    const reasoning =
-      activity.totalInteractions > 5
-        ? `Based on ${activity.totalInteractions} past interactions, this recipient is most active on ${peakDayNames} around ${peakHourStr}. Open rate: ${Math.round(activity.openRate * 100)}%.`
-        : `Limited interaction history. Using optimal general business hours for best engagement.`;
+    const reasoning = activity.totalInteractions > 5
+      ? `Based on ${activity.totalInteractions} past interactions, this recipient is most active on ${peakDayNames} around ${peakHourStr}. Open rate: ${Math.round(activity.openRate * 100)}%.`
+      : `Limited interaction history. Using optimal general business hours for best engagement.`;
 
     // Calculate predicted rates
     const predictedOpenRate = Math.min(
       activity.openRate > 0 ? activity.openRate * (1 + best.score * 0.2) : 0.35,
-      0.95,
+      0.95
     );
     const predictedResponseRate = Math.min(
-      activity.averageResponseTimeMinutes > 0
-        ? 0.4 * (1 + best.score * 0.3)
-        : 0.25,
-      0.75,
+      activity.averageResponseTimeMinutes > 0 ? 0.4 * (1 + best.score * 0.3) : 0.25,
+      0.75
     );
 
     return {
@@ -457,9 +403,7 @@ export class SmartSendTimeService {
       metrics: {
         predictedOpenRate,
         predictedResponseRate,
-        recipientActiveHours:
-          activity.peakHours.map((h) => `${h}:00`).join(", ") ||
-          "9:00, 10:00, 14:00",
+        recipientActiveHours: activity.peakHours.map(h => `${h}:00`).join(', ') || '9:00, 10:00, 14:00',
       },
     };
   }
@@ -470,12 +414,9 @@ export class SmartSendTimeService {
    */
   async predictOptimalTime(
     recipientEmail: string,
-    userId: string,
+    userId: string
   ): Promise<OptimalSendTime> {
-    const activity = await this.analyzeRecipientActivity(
-      recipientEmail,
-      userId,
-    );
+    const activity = await this.analyzeRecipientActivity(recipientEmail, userId);
     return this.predictOptimalTimeFromActivity(activity);
   }
 
@@ -485,13 +426,13 @@ export class SmartSendTimeService {
    */
   async getOptimalTimeForMultiple(
     recipientEmails: string[],
-    userId: string,
+    userId: string
   ): Promise<AggregatedSendTime> {
     // Batch fetch all recipient data in a single set of queries
     const dataMap = await this.batchFetchRecipientData(recipientEmails, userId);
 
     // Process all recipients in memory
-    const predictions = recipientEmails.map((email) => {
+    const predictions = recipientEmails.map(email => {
       const data = dataMap.get(email);
 
       let activity: RecipientActivity;
@@ -500,7 +441,7 @@ export class SmartSendTimeService {
           email,
           data.messages,
           data.trackingRecords,
-          data.opens,
+          data.opens
         );
       } else {
         // Default activity for unknown recipients
@@ -523,10 +464,7 @@ export class SmartSendTimeService {
     });
 
     // Aggregate predictions by finding overlapping optimal windows
-    const timeScores: Map<
-      string,
-      { time: Date; totalScore: number; count: number }
-    > = new Map();
+    const timeScores: Map<string, { time: Date; totalScore: number; count: number }> = new Map();
 
     for (const { prediction } of predictions) {
       // Add the main suggestion and alternatives
@@ -552,13 +490,14 @@ export class SmartSendTimeService {
     }
 
     // Find the time that works best for most recipients
-    const sortedTimes = Array.from(timeScores.values()).sort((a, b) => {
-      // Prioritize times that work for more recipients
-      const countDiff = b.count - a.count;
-      if (countDiff !== 0) return countDiff;
-      // Then by total confidence score
-      return b.totalScore - a.totalScore;
-    });
+    const sortedTimes = Array.from(timeScores.values())
+      .sort((a, b) => {
+        // Prioritize times that work for more recipients
+        const countDiff = b.count - a.count;
+        if (countDiff !== 0) return countDiff;
+        // Then by total confidence score
+        return b.totalScore - a.totalScore;
+      });
 
     const bestTime = sortedTimes[0] || {
       time: this.getDefaultOptimalTime(),
@@ -567,24 +506,20 @@ export class SmartSendTimeService {
     };
 
     // Calculate overall confidence
-    const avgConfidence =
-      predictions.reduce((sum, p) => sum + p.prediction.confidence, 0) /
-      predictions.length;
-    const coverageBonus = (bestTime.count / recipientEmails.length) * 0.1;
+    const avgConfidence = predictions.reduce((sum, p) => sum + p.prediction.confidence, 0) / predictions.length;
+    const coverageBonus = bestTime.count / recipientEmails.length * 0.1;
     const confidence = Math.min(avgConfidence + coverageBonus, 0.95);
 
     // Generate reasoning
-    const reasoning =
-      predictions.length > 1
-        ? `Analyzed ${predictions.length} recipients. This time works best for ${bestTime.count} of them based on their activity patterns.`
-        : predictions[0]?.prediction.reasoning ||
-          "Using optimal general business hours.";
+    const reasoning = predictions.length > 1
+      ? `Analyzed ${predictions.length} recipients. This time works best for ${bestTime.count} of them based on their activity patterns.`
+      : predictions[0]?.prediction.reasoning || 'Using optimal general business hours.';
 
     return {
       suggestedTime: bestTime.time,
       confidence,
       reasoning,
-      recipientBreakdown: predictions.map((p) => ({
+      recipientBreakdown: predictions.map(p => ({
         email: p.email,
         optimalTime: p.prediction.suggestedTime,
         confidence: p.prediction.confidence,
@@ -597,7 +532,7 @@ export class SmartSendTimeService {
    */
   async getTimezoneForRecipient(
     email: string,
-    userId: string,
+    userId: string
   ): Promise<string | null> {
     const activity = await this.analyzeRecipientActivity(email, userId);
     return activity.timezone;
@@ -610,9 +545,8 @@ export class SmartSendTimeService {
     if (Object.keys(activityByHour).length < 5) return null;
 
     // Find the peak activity window
-    const sortedHours = Object.entries(activityByHour).sort(
-      ([, a], [, b]) => b - a,
-    );
+    const sortedHours = Object.entries(activityByHour)
+      .sort(([, a], [, b]) => b - a);
 
     if (sortedHours.length === 0) return null;
 
@@ -626,23 +560,23 @@ export class SmartSendTimeService {
     const hourDiff = peakHour - 10; // Assuming 10 AM is typical peak
 
     const timezones: Record<number, string> = {
-      [-5]: "America/New_York",
-      [-6]: "America/Chicago",
-      [-7]: "America/Denver",
-      [-8]: "America/Los_Angeles",
-      [0]: "Europe/London",
-      [1]: "Europe/Paris",
-      [2]: "Europe/Helsinki",
-      [5]: "Asia/Kolkata",
-      [8]: "Asia/Shanghai",
-      [9]: "Asia/Tokyo",
+      [-5]: 'America/New_York',
+      [-6]: 'America/Chicago',
+      [-7]: 'America/Denver',
+      [-8]: 'America/Los_Angeles',
+      [0]: 'Europe/London',
+      [1]: 'Europe/Paris',
+      [2]: 'Europe/Helsinki',
+      [5]: 'Asia/Kolkata',
+      [8]: 'Asia/Shanghai',
+      [9]: 'Asia/Tokyo',
     };
 
     // Find closest matching timezone
     const closestOffset = Object.keys(timezones)
       .map(Number)
       .reduce((prev, curr) =>
-        Math.abs(curr - hourDiff) < Math.abs(prev - hourDiff) ? curr : prev,
+        Math.abs(curr - hourDiff) < Math.abs(prev - hourDiff) ? curr : prev
       );
 
     return timezones[closestOffset] || null;

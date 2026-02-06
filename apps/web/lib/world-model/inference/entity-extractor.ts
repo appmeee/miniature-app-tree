@@ -7,7 +7,7 @@
  * All inference operations emit InferenceProvenance for traceability.
  */
 
-import type { EntityMention, InferenceProvenance, Candidate } from "../types";
+import type { EntityMention, InferenceProvenance, Candidate } from '../types';
 
 // =============================================================================
 // INFERENCE RESULT TYPE
@@ -30,13 +30,7 @@ export interface InferenceResult<T> {
 // =============================================================================
 
 /** Entity type supported by the extractor */
-type EntityType =
-  | "person"
-  | "document"
-  | "event"
-  | "time"
-  | "place"
-  | "project";
+type EntityType = 'person' | 'document' | 'event' | 'time' | 'place' | 'project';
 
 /** Pattern definition with confidence weight */
 interface PatternDefinition {
@@ -53,34 +47,32 @@ const PERSON_PATTERNS: PatternDefinition[] = [
   {
     pattern: /@([a-zA-Z][a-zA-Z0-9_-]{1,30})/g,
     confidence: 0.95,
-    type: "person",
-    normalize: (m) => m.replace("@", ""),
+    type: 'person',
+    normalize: (m) => m.replace('@', ''),
   },
   // Email addresses (high confidence - clearly identifies a person)
   {
     pattern: /\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/g,
     confidence: 0.9,
-    type: "person",
+    type: 'person',
   },
   // Capitalized names with titles (Dr., Mr., Mrs., Ms., Prof.)
   {
-    pattern:
-      /\b((?:Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/g,
+    pattern: /\b((?:Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/g,
     confidence: 0.85,
-    type: "person",
+    type: 'person',
   },
   // Two capitalized words together (likely a name) - moderate confidence
   {
     pattern: /\b([A-Z][a-z]+\s+[A-Z][a-z]+)\b/g,
     confidence: 0.6,
-    type: "person",
+    type: 'person',
   },
   // Single capitalized word after possessive pronouns (his/her NAME, my colleague NAME)
   {
-    pattern:
-      /\b(?:his|her|my|our)\s+(?:colleague|friend|boss|manager|assistant|partner)\s+([A-Z][a-z]+)\b/gi,
+    pattern: /\b(?:his|her|my|our)\s+(?:colleague|friend|boss|manager|assistant|partner)\s+([A-Z][a-z]+)\b/gi,
     confidence: 0.7,
-    type: "person",
+    type: 'person',
   },
 ];
 
@@ -88,102 +80,94 @@ const PERSON_PATTERNS: PatternDefinition[] = [
 const TIME_PATTERNS: PatternDefinition[] = [
   // ISO dates (highest confidence)
   {
-    pattern:
-      /\b(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?)\b/g,
+    pattern: /\b(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?)\b/g,
     confidence: 0.95,
-    type: "time",
+    type: 'time',
   },
   // Common date formats (MM/DD/YYYY, DD/MM/YYYY, MM-DD-YYYY)
   {
     pattern: /\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\b/g,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
   // Month Day, Year (January 15, 2024)
   {
-    pattern:
-      /\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4})\b/gi,
+    pattern: /\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,?\s*\d{4})\b/gi,
     confidence: 0.9,
-    type: "time",
+    type: 'time',
   },
   // Month Day (January 15, January 15th)
   {
-    pattern:
-      /\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?)\b/gi,
+    pattern: /\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?)\b/gi,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
   // Abbreviated month formats (Jan 15, Feb 3rd)
   {
-    pattern:
-      /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
+    pattern: /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)\b/gi,
     confidence: 0.8,
-    type: "time",
+    type: 'time',
   },
   // Time expressions (3:00 PM, 15:30, 3pm)
   {
     pattern: /\b(\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?|\d{1,2}\s*[AaPp][Mm])\b/g,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
   // Relative time expressions (highest confidence for these common patterns)
   {
-    pattern:
-      /\b(today|tonight|tomorrow|yesterday|this morning|this afternoon|this evening)\b/gi,
+    pattern: /\b(today|tonight|tomorrow|yesterday|this morning|this afternoon|this evening)\b/gi,
     confidence: 0.95,
-    type: "time",
+    type: 'time',
   },
   // Next/last + day of week
   {
-    pattern:
-      /\b((?:next|last|this)\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/gi,
+    pattern: /\b((?:next|last|this)\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/gi,
     confidence: 0.9,
-    type: "time",
+    type: 'time',
   },
   // Day of week standalone
   {
-    pattern:
-      /\b(on\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/gi,
+    pattern: /\b(on\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b/gi,
     confidence: 0.8,
-    type: "time",
-    normalize: (m) => m.replace(/^on\s+/i, ""),
+    type: 'time',
+    normalize: (m) => m.replace(/^on\s+/i, ''),
   },
   // Next/this week/month/year
   {
     pattern: /\b((?:next|this|last)\s+(?:week|month|year|quarter))\b/gi,
     confidence: 0.9,
-    type: "time",
+    type: 'time',
   },
   // In X days/weeks/months
   {
     pattern: /\b(in\s+\d+\s+(?:days?|weeks?|months?|hours?|minutes?))\b/gi,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
   // X days/weeks ago
   {
     pattern: /\b(\d+\s+(?:days?|weeks?|months?|hours?|minutes?)\s+ago)\b/gi,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
   // End of day/week/month
   {
-    pattern:
-      /\b((?:end of|by the end of)\s+(?:day|week|month|year|the day|the week|the month))\b/gi,
+    pattern: /\b((?:end of|by the end of)\s+(?:day|week|month|year|the day|the week|the month))\b/gi,
     confidence: 0.8,
-    type: "time",
+    type: 'time',
   },
   // Morning/afternoon/evening
   {
     pattern: /\b((?:in the\s+)?(?:morning|afternoon|evening))\b/gi,
     confidence: 0.7,
-    type: "time",
+    type: 'time',
   },
   // ASAP, EOD, COB
   {
     pattern: /\b(ASAP|EOD|COB|EOM|EOW)\b/g,
     confidence: 0.85,
-    type: "time",
+    type: 'time',
   },
 ];
 
@@ -191,49 +175,45 @@ const TIME_PATTERNS: PatternDefinition[] = [
 const PLACE_PATTERNS: PatternDefinition[] = [
   // Street addresses (123 Main St, 456 Oak Avenue)
   {
-    pattern:
-      /\b(\d+\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:St(?:reet)?|Ave(?:nue)?|Rd|Road|Blvd|Boulevard|Dr(?:ive)?|Ln|Lane|Way|Ct|Court|Pl(?:ace)?|Cir(?:cle)?))\.?\b/gi,
+    pattern: /\b(\d+\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:St(?:reet)?|Ave(?:nue)?|Rd|Road|Blvd|Boulevard|Dr(?:ive)?|Ln|Lane|Way|Ct|Court|Pl(?:ace)?|Cir(?:cle)?))\.?\b/gi,
     confidence: 0.9,
-    type: "place",
+    type: 'place',
   },
   // City, State/Country patterns
   {
-    pattern:
-      /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?,\s+(?:[A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?))\b/g,
+    pattern: /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?,\s+(?:[A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?))\b/g,
     confidence: 0.7,
-    type: "place",
+    type: 'place',
   },
   // Conference rooms / meeting rooms
   {
-    pattern:
-      /\b((?:conference|meeting|board)\s+room\s+[A-Z0-9][A-Za-z0-9-]*)\b/gi,
+    pattern: /\b((?:conference|meeting|board)\s+room\s+[A-Z0-9][A-Za-z0-9-]*)\b/gi,
     confidence: 0.85,
-    type: "place",
+    type: 'place',
   },
   // Room number patterns
   {
     pattern: /\b(room\s+\d+[A-Z]?)\b/gi,
     confidence: 0.8,
-    type: "place",
+    type: 'place',
   },
   // Building names
   {
-    pattern:
-      /\b((?:the\s+)?[A-Z][a-z]+\s+(?:Building|Tower|Center|Centre|Campus|Office|HQ|Headquarters))\b/gi,
+    pattern: /\b((?:the\s+)?[A-Z][a-z]+\s+(?:Building|Tower|Center|Centre|Campus|Office|HQ|Headquarters))\b/gi,
     confidence: 0.75,
-    type: "place",
+    type: 'place',
   },
   // Floor references
   {
     pattern: /\b((?:\d+(?:st|nd|rd|th)|ground|first|second|third)\s+floor)\b/gi,
     confidence: 0.75,
-    type: "place",
+    type: 'place',
   },
   // Location keywords with proper noun
   {
     pattern: /\b(?:at|in|from)\s+(the\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/gi,
     confidence: 0.6,
-    type: "place",
+    type: 'place',
   },
 ];
 
@@ -241,38 +221,34 @@ const PLACE_PATTERNS: PatternDefinition[] = [
 const DOCUMENT_PATTERNS: PatternDefinition[] = [
   // File extensions (high confidence)
   {
-    pattern:
-      /\b([A-Za-z0-9_-]+\.(?:pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|json|xml|md|html|zip|tar|gz|png|jpg|jpeg|gif|svg|mp4|mov|mp3|wav))\b/gi,
+    pattern: /\b([A-Za-z0-9_-]+\.(?:pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|json|xml|md|html|zip|tar|gz|png|jpg|jpeg|gif|svg|mp4|mov|mp3|wav))\b/gi,
     confidence: 0.95,
-    type: "document",
+    type: 'document',
   },
   // Quoted document names
   {
-    pattern:
-      /"([^"]+(?:document|file|report|spec|proposal|contract|agreement|presentation|spreadsheet|draft)[^"]*)"/gi,
+    pattern: /"([^"]+(?:document|file|report|spec|proposal|contract|agreement|presentation|spreadsheet|draft)[^"]*)"/gi,
     confidence: 0.85,
-    type: "document",
-    normalize: (m) => m.replace(/^"|"$/g, ""),
+    type: 'document',
+    normalize: (m) => m.replace(/^"|"$/g, ''),
   },
   // The document/file/report patterns
   {
-    pattern:
-      /\b(the\s+(?:document|file|report|spec|specification|proposal|contract|agreement|presentation|spreadsheet|draft|attachment|brief))\b/gi,
+    pattern: /\b(the\s+(?:document|file|report|spec|specification|proposal|contract|agreement|presentation|spreadsheet|draft|attachment|brief))\b/gi,
     confidence: 0.75,
-    type: "document",
+    type: 'document',
   },
   // Named documents (Q4 Report, Budget 2024)
   {
-    pattern:
-      /\b((?:Q[1-4]|[A-Z][a-z]+)\s+(?:report|document|spreadsheet|presentation|brief))\b/gi,
+    pattern: /\b((?:Q[1-4]|[A-Z][a-z]+)\s+(?:report|document|spreadsheet|presentation|brief))\b/gi,
     confidence: 0.8,
-    type: "document",
+    type: 'document',
   },
   // Version patterns (v1.0, version 2)
   {
     pattern: /\b([A-Za-z_-]+\s+v(?:ersion)?\s*\d+(?:\.\d+)*)\b/gi,
     confidence: 0.85,
-    type: "document",
+    type: 'document',
   },
 ];
 
@@ -282,31 +258,30 @@ const PROJECT_PATTERNS: PatternDefinition[] = [
   {
     pattern: /\b(project\s+[A-Z][A-Za-z0-9_-]+)\b/gi,
     confidence: 0.9,
-    type: "project",
+    type: 'project',
   },
   {
     pattern: /\b(the\s+[A-Z][A-Za-z0-9_-]+\s+project)\b/gi,
     confidence: 0.85,
-    type: "project",
+    type: 'project',
   },
   // Code names (Operation X, Initiative Y)
   {
-    pattern:
-      /\b((?:Operation|Initiative|Phase|Sprint|Milestone)\s+[A-Z][A-Za-z0-9_-]+)\b/gi,
+    pattern: /\b((?:Operation|Initiative|Phase|Sprint|Milestone)\s+[A-Z][A-Za-z0-9_-]+)\b/gi,
     confidence: 0.85,
-    type: "project",
+    type: 'project',
   },
   // JIRA-style project keys (ABC-123)
   {
     pattern: /\b([A-Z]{2,10}-\d+)\b/g,
     confidence: 0.9,
-    type: "project",
+    type: 'project',
   },
   // Hashtag projects (#project-name)
   {
     pattern: /#([a-zA-Z][a-zA-Z0-9_-]+)/g,
     confidence: 0.8,
-    type: "project",
+    type: 'project',
   },
 ];
 
@@ -314,45 +289,39 @@ const PROJECT_PATTERNS: PatternDefinition[] = [
 const EVENT_PATTERNS: PatternDefinition[] = [
   // The meeting/call/sync/standup
   {
-    pattern:
-      /\b(the\s+(?:meeting|call|sync|standup|stand-up|review|demo|presentation|interview|appointment|session|workshop|conference|webinar|training|onboarding))\b/gi,
+    pattern: /\b(the\s+(?:meeting|call|sync|standup|stand-up|review|demo|presentation|interview|appointment|session|workshop|conference|webinar|training|onboarding))\b/gi,
     confidence: 0.8,
-    type: "event",
+    type: 'event',
   },
   // Named meetings (team meeting, 1:1, one-on-one)
   {
-    pattern:
-      /\b((?:team|staff|all-hands|weekly|daily|monthly|quarterly|annual|kickoff|kick-off|wrap-up|status|planning|retrospective|retro|sprint|1:1|one-on-one|1-on-1)\s+(?:meeting|call|sync|standup|review))\b/gi,
+    pattern: /\b((?:team|staff|all-hands|weekly|daily|monthly|quarterly|annual|kickoff|kick-off|wrap-up|status|planning|retrospective|retro|sprint|1:1|one-on-one|1-on-1)\s+(?:meeting|call|sync|standup|review))\b/gi,
     confidence: 0.85,
-    type: "event",
+    type: 'event',
   },
   // Calendar event patterns
   {
-    pattern:
-      /\b((?:our|the|my)\s+(?:scheduled|upcoming|next)\s+(?:meeting|call|sync|appointment))\b/gi,
+    pattern: /\b((?:our|the|my)\s+(?:scheduled|upcoming|next)\s+(?:meeting|call|sync|appointment))\b/gi,
     confidence: 0.8,
-    type: "event",
+    type: 'event',
   },
   // Specific event types
   {
-    pattern:
-      /\b((?:job|phone|video|zoom|teams|google meet)\s+(?:interview|call|meeting))\b/gi,
+    pattern: /\b((?:job|phone|video|zoom|teams|google meet)\s+(?:interview|call|meeting))\b/gi,
     confidence: 0.85,
-    type: "event",
+    type: 'event',
   },
   // Event with person (meeting with X)
   {
-    pattern:
-      /\b((?:meeting|call|sync|chat)\s+with\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/gi,
+    pattern: /\b((?:meeting|call|sync|chat)\s+with\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/gi,
     confidence: 0.85,
-    type: "event",
+    type: 'event',
   },
   // Deadline/due date events
   {
-    pattern:
-      /\b(the\s+(?:deadline|due date|delivery date|release date|launch date))\b/gi,
+    pattern: /\b(the\s+(?:deadline|due date|delivery date|release date|launch date))\b/gi,
     confidence: 0.8,
-    type: "event",
+    type: 'event',
   },
 ];
 
@@ -361,7 +330,7 @@ const EVENT_PATTERNS: PatternDefinition[] = [
 // =============================================================================
 
 /** Model version for provenance tracking */
-const MODEL_VERSION = "entity-extractor-v1.0.0";
+const MODEL_VERSION = 'entity-extractor-v1.0.0';
 
 /**
  * Extracts named entities from text using pattern-based rules.
@@ -379,12 +348,12 @@ export class EntityExtractor {
 
   constructor() {
     this.patterns = new Map([
-      ["person", PERSON_PATTERNS],
-      ["time", TIME_PATTERNS],
-      ["place", PLACE_PATTERNS],
-      ["document", DOCUMENT_PATTERNS],
-      ["project", PROJECT_PATTERNS],
-      ["event", EVENT_PATTERNS],
+      ['person', PERSON_PATTERNS],
+      ['time', TIME_PATTERNS],
+      ['place', PLACE_PATTERNS],
+      ['document', DOCUMENT_PATTERNS],
+      ['project', PROJECT_PATTERNS],
+      ['event', EVENT_PATTERNS],
     ]);
 
     // Initialize regex cache
@@ -393,45 +362,45 @@ export class EntityExtractor {
     // Common words that shouldn't be treated as person names
     this.excludedPersonWords = new Set([
       // Sentence starters
-      "The",
-      "This",
-      "That",
-      "These",
-      "Those",
-      "There",
-      "Here",
+      'The',
+      'This',
+      'That',
+      'These',
+      'Those',
+      'There',
+      'Here',
       // Common words often capitalized
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
       // Other
-      "Dear",
-      "Hello",
-      "Hi",
-      "Hey",
-      "Thanks",
-      "Thank",
-      "Please",
-      "Best",
-      "Regards",
-      "Sincerely",
-      "Cheers",
+      'Dear',
+      'Hello',
+      'Hi',
+      'Hey',
+      'Thanks',
+      'Thank',
+      'Please',
+      'Best',
+      'Regards',
+      'Sincerely',
+      'Cheers',
     ]);
   }
 
@@ -462,10 +431,7 @@ export class EntityExtractor {
           }
 
           // Apply type-specific filtering
-          if (
-            entityType === "person" &&
-            this.shouldExcludePersonName(normalizedSurface)
-          ) {
+          if (entityType === 'person' && this.shouldExcludePersonName(normalizedSurface)) {
             continue;
           }
 
@@ -475,7 +441,7 @@ export class EntityExtractor {
           const { isAmbiguous, candidates } = this.checkAmbiguity(
             normalizedSurface,
             entityType,
-            text,
+            text
           );
 
           const entity: EntityMention = {
@@ -510,7 +476,7 @@ export class EntityExtractor {
    * Creates the regex on first access and reuses it on subsequent calls.
    */
   private getCompiledRegex(patternDef: PatternDefinition): RegExp {
-    const key = patternDef.pattern.source + "|" + patternDef.pattern.flags;
+    const key = patternDef.pattern.source + '|' + patternDef.pattern.flags;
     let regex = this.regexCache.get(key);
     if (!regex) {
       regex = new RegExp(patternDef.pattern.source, patternDef.pattern.flags);
@@ -526,7 +492,7 @@ export class EntityExtractor {
    */
   private extractMatches(
     text: string,
-    patternDef: PatternDefinition,
+    patternDef: PatternDefinition
   ): Array<{ surface: string; confidence: number }> {
     const matches: Array<{ surface: string; confidence: number }> = [];
 
@@ -578,7 +544,7 @@ export class EntityExtractor {
   private checkAmbiguity(
     surface: string,
     primaryType: EntityType,
-    _text: string,
+    _text: string
   ): { isAmbiguous: boolean; candidates: Candidate[] } {
     const candidates: Candidate[] = [];
     let isAmbiguous = false;
@@ -616,10 +582,7 @@ export class EntityExtractor {
   /**
    * Adjust confidence based on ambiguity.
    */
-  private adjustConfidence(
-    baseConfidence: number,
-    isAmbiguous: boolean,
-  ): number {
+  private adjustConfidence(baseConfidence: number, isAmbiguous: boolean): number {
     if (isAmbiguous) {
       // Reduce confidence by 20% for ambiguous entities
       return Math.max(0.3, baseConfidence * 0.8);
@@ -640,8 +603,7 @@ export class EntityExtractor {
       entities.reduce((sum, e) => sum + e.confidence, 0) / entities.length;
 
     // Penalize slightly if many entities are ambiguous
-    const ambiguousRatio =
-      entities.filter((e) => e.isAmbiguous).length / entities.length;
+    const ambiguousRatio = entities.filter((e) => e.isAmbiguous).length / entities.length;
     const ambiguityPenalty = ambiguousRatio * 0.1;
 
     return Math.max(0.3, avgConfidence - ambiguityPenalty);
@@ -684,8 +646,6 @@ export const entityExtractor = new EntityExtractor();
  * // - { surfaceForm: "3pm", entityType: "time", ... }
  * ```
  */
-export function extractEntities(
-  text: string,
-): InferenceResult<EntityMention[]> {
+export function extractEntities(text: string): InferenceResult<EntityMention[]> {
   return entityExtractor.extractEntities(text);
 }

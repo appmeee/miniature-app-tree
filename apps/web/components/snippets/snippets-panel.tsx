@@ -1,20 +1,20 @@
-"use client";
+'use client'
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import * as React from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
 import {
   CutePlusIcon,
   CuteSearchIcon,
@@ -23,43 +23,36 @@ import {
   CuteCopyIcon,
   CuteChevronRightIcon,
   CuteSnippetIcon,
-} from "@/components/icons/cute-icons";
+} from '@/components/icons/cute-icons'
 
 // Snippet type
 interface Snippet {
-  id: string;
-  name: string;
-  content: string;
-  shortcut: string | null;
-  category: string | null;
-  isTeam: boolean;
-  usageCount: number;
-  variables: string[];
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  name: string
+  content: string
+  shortcut: string | null
+  category: string | null
+  isTeam: boolean
+  usageCount: number
+  variables: string[]
+  createdAt: string
+  updatedAt: string
 }
 
 // Lightning icon for shortcuts
 function LightningIcon({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
-  );
+  )
 }
+
 
 // Variable highlight component
 function VariableHighlight({ content }: { content: string }) {
   // Split content by variables and render with highlighting
-  const parts = content.split(/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/g);
+  const parts = content.split(/(\{[a-zA-Z_][a-zA-Z0-9_]*\})/g)
 
   return (
     <span>
@@ -72,75 +65,67 @@ function VariableHighlight({ content }: { content: string }) {
             >
               {part}
             </span>
-          );
+          )
         }
-        return <span key={i}>{part}</span>;
+        return <span key={i}>{part}</span>
       })}
     </span>
-  );
+  )
 }
 
 interface SnippetsPanelProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onInsert?: (content: string) => void;
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onInsert?: (content: string) => void
 }
 
-export function SnippetsPanel({
-  open,
-  onOpenChange,
-  onInsert,
-}: SnippetsPanelProps) {
-  const [snippets, setSnippets] = React.useState<Snippet[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [search, setSearch] = React.useState("");
-  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(
-    null,
-  );
-  const [categories, setCategories] = React.useState<string[]>([]);
-  const [editingSnippet, setEditingSnippet] = React.useState<Snippet | null>(
-    null,
-  );
-  const [showCreateForm, setShowCreateForm] = React.useState(false);
+export function SnippetsPanel({ open, onOpenChange, onInsert }: SnippetsPanelProps) {
+  const [snippets, setSnippets] = React.useState<Snippet[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [search, setSearch] = React.useState('')
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null)
+  const [categories, setCategories] = React.useState<string[]>([])
+  const [editingSnippet, setEditingSnippet] = React.useState<Snippet | null>(null)
+  const [showCreateForm, setShowCreateForm] = React.useState(false)
   const [expandPreview, setExpandPreview] = React.useState<{
-    snippet: Snippet;
-    variables: Record<string, string>;
-  } | null>(null);
+    snippet: Snippet
+    variables: Record<string, string>
+  } | null>(null)
 
   // Fetch snippets
   const fetchSnippets = React.useCallback(async () => {
     try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (selectedCategory) params.set("category", selectedCategory);
+      setLoading(true)
+      const params = new URLSearchParams()
+      if (search) params.set('search', search)
+      if (selectedCategory) params.set('category', selectedCategory)
 
-      const response = await fetch(`/api/snippets?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch snippets");
+      const response = await fetch(`/api/snippets?${params}`)
+      if (!response.ok) throw new Error('Failed to fetch snippets')
 
-      const data = await response.json();
-      setSnippets(data.snippets);
-      setCategories(data.categories);
+      const data = await response.json()
+      setSnippets(data.snippets)
+      setCategories(data.categories)
     } catch (error) {
-      console.error("Error fetching snippets:", error);
+      console.error('Error fetching snippets:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [search, selectedCategory]);
+  }, [search, selectedCategory])
 
   React.useEffect(() => {
     if (open) {
-      fetchSnippets();
+      fetchSnippets()
     }
-  }, [open, fetchSnippets]);
+  }, [open, fetchSnippets])
 
   // Debounced search
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      if (open) fetchSnippets();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search, open, fetchSnippets]);
+      if (open) fetchSnippets()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search, open, fetchSnippets])
 
   // Handle snippet insertion
   const handleInsert = async (snippet: Snippet) => {
@@ -148,63 +133,60 @@ export function SnippetsPanel({
       // Show variable expansion UI
       setExpandPreview({
         snippet,
-        variables: Object.fromEntries(snippet.variables.map((v) => [v, ""])),
-      });
+        variables: Object.fromEntries(snippet.variables.map(v => [v, ''])),
+      })
     } else {
       // Direct insert
-      onInsert?.(snippet.content);
-      onOpenChange(false);
+      onInsert?.(snippet.content)
+      onOpenChange(false)
     }
-  };
+  }
 
   // Handle expanded insert
   const handleExpandedInsert = async () => {
-    if (!expandPreview) return;
+    if (!expandPreview) return
 
     try {
-      const response = await fetch(
-        `/api/snippets/${expandPreview.snippet.id}/expand`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ variables: expandPreview.variables }),
-        },
-      );
+      const response = await fetch(`/api/snippets/${expandPreview.snippet.id}/expand`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ variables: expandPreview.variables }),
+      })
 
-      if (!response.ok) throw new Error("Failed to expand snippet");
+      if (!response.ok) throw new Error('Failed to expand snippet')
 
-      const data = await response.json();
-      onInsert?.(data.expanded);
-      onOpenChange(false);
-      setExpandPreview(null);
+      const data = await response.json()
+      onInsert?.(data.expanded)
+      onOpenChange(false)
+      setExpandPreview(null)
     } catch (error) {
-      console.error("Error expanding snippet:", error);
+      console.error('Error expanding snippet:', error)
     }
-  };
+  }
 
   // Delete snippet
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(`/api/snippets/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Failed to delete snippet");
-      fetchSnippets();
+      const response = await fetch(`/api/snippets/${id}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Failed to delete snippet')
+      fetchSnippets()
     } catch (error) {
-      console.error("Error deleting snippet:", error);
+      console.error('Error deleting snippet:', error)
     }
-  };
+  }
 
   // Copy to clipboard
   const handleCopy = async (content: string) => {
-    await navigator.clipboard.writeText(content);
-  };
+    await navigator.clipboard.writeText(content)
+  }
 
   // Filter snippets
   const filteredSnippets = React.useMemo(() => {
-    return snippets.filter((s) => {
-      if (selectedCategory && s.category !== selectedCategory) return false;
-      return true;
-    });
-  }, [snippets, selectedCategory]);
+    return snippets.filter(s => {
+      if (selectedCategory && s.category !== selectedCategory) return false
+      return true
+    })
+  }, [snippets, selectedCategory])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -244,7 +226,7 @@ export function SnippetsPanel({
                         {variable}
                       </label>
                       <Input
-                        value={expandPreview.variables[variable] || ""}
+                        value={expandPreview.variables[variable] || ''}
                         onChange={(e) =>
                           setExpandPreview({
                             ...expandPreview,
@@ -271,7 +253,7 @@ export function SnippetsPanel({
                       {expandPreview.snippet.content.replace(
                         /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g,
                         (_, varName) =>
-                          expandPreview.variables[varName] || `{${varName}}`,
+                          expandPreview.variables[varName] || `{${varName}}`
                       )}
                     </p>
                   </div>
@@ -288,13 +270,13 @@ export function SnippetsPanel({
             <SnippetForm
               snippet={editingSnippet}
               onClose={() => {
-                setEditingSnippet(null);
-                setShowCreateForm(false);
+                setEditingSnippet(null)
+                setShowCreateForm(false)
               }}
               onSave={() => {
-                setEditingSnippet(null);
-                setShowCreateForm(false);
-                fetchSnippets();
+                setEditingSnippet(null)
+                setShowCreateForm(false)
+                fetchSnippets()
               }}
             />
           ) : (
@@ -342,10 +324,10 @@ export function SnippetsPanel({
                     <button
                       onClick={() => setSelectedCategory(null)}
                       className={cn(
-                        "px-3 py-1 rounded-full text-xs font-medium transition-colors",
+                        'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                         !selectedCategory
-                          ? "bg-brand-500 text-white"
-                          : "bg-muted hover:bg-muted/80 text-muted-foreground",
+                          ? 'bg-brand-500 text-white'
+                          : 'bg-muted hover:bg-muted/80 text-muted-foreground'
                       )}
                     >
                       All
@@ -355,10 +337,10 @@ export function SnippetsPanel({
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
                         className={cn(
-                          "px-3 py-1 rounded-full text-xs font-medium transition-colors",
+                          'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                           selectedCategory === cat
-                            ? "bg-brand-500 text-white"
-                            : "bg-muted hover:bg-muted/80 text-muted-foreground",
+                            ? 'bg-brand-500 text-white'
+                            : 'bg-muted hover:bg-muted/80 text-muted-foreground'
                         )}
                       >
                         {cat}
@@ -375,11 +357,7 @@ export function SnippetsPanel({
                     <div className="flex items-center justify-center py-12">
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{
-                          duration: 1,
-                          repeat: Infinity,
-                          ease: "linear",
-                        }}
+                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                         className="w-6 h-6 border-2 border-brand-500/30 border-t-brand-500 rounded-full"
                       />
                     </div>
@@ -404,9 +382,9 @@ export function SnippetsPanel({
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.03 }}
                         className={cn(
-                          "p-4 rounded-lg border border-border/50",
-                          "bg-card hover:bg-accent/30 transition-colors",
-                          "group cursor-pointer",
+                          'p-4 rounded-lg border border-border/50',
+                          'bg-card hover:bg-accent/30 transition-colors',
+                          'group cursor-pointer'
                         )}
                         onClick={() => handleInsert(snippet)}
                       >
@@ -418,8 +396,8 @@ export function SnippetsPanel({
                               </h4>
                               {snippet.shortcut && (
                                 <Badge variant="secondary" className="shrink-0">
-                                  <LightningIcon className="w-3 h-3 mr-1" />;
-                                  {snippet.shortcut}
+                                  <LightningIcon className="w-3 h-3 mr-1" />
+                                  ;{snippet.shortcut}
                                 </Badge>
                               )}
                               {snippet.isTeam && (
@@ -450,8 +428,8 @@ export function SnippetsPanel({
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
                               onClick={(e) => {
-                                e.stopPropagation();
-                                handleCopy(snippet.content);
+                                e.stopPropagation()
+                                handleCopy(snippet.content)
                               }}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="Copy"
@@ -461,8 +439,8 @@ export function SnippetsPanel({
                             </button>
                             <button
                               onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingSnippet(snippet);
+                                e.stopPropagation()
+                                setEditingSnippet(snippet)
                               }}
                               className="p-1.5 rounded hover:bg-muted transition-colors"
                               title="Edit"
@@ -472,8 +450,8 @@ export function SnippetsPanel({
                             </button>
                             <button
                               onClick={(e) => {
-                                e.stopPropagation();
-                                handleDelete(snippet.id);
+                                e.stopPropagation()
+                                handleDelete(snippet.id)
                               }}
                               className="p-1.5 rounded hover:bg-destructive/10 transition-colors"
                               title="Delete"
@@ -493,60 +471,60 @@ export function SnippetsPanel({
         </AnimatePresence>
       </DialogContent>
     </Dialog>
-  );
+  )
 }
 
 // Snippet Create/Edit Form
 interface SnippetFormProps {
-  snippet?: Snippet | null;
-  onClose: () => void;
-  onSave: () => void;
+  snippet?: Snippet | null
+  onClose: () => void
+  onSave: () => void
 }
 
 function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
-  const [name, setName] = React.useState(snippet?.name || "");
-  const [content, setContent] = React.useState(snippet?.content || "");
-  const [shortcut, setShortcut] = React.useState(snippet?.shortcut || "");
-  const [category, setCategory] = React.useState(snippet?.category || "");
-  const [saving, setSaving] = React.useState(false);
+  const [name, setName] = React.useState(snippet?.name || '')
+  const [content, setContent] = React.useState(snippet?.content || '')
+  const [shortcut, setShortcut] = React.useState(snippet?.shortcut || '')
+  const [category, setCategory] = React.useState(snippet?.category || '')
+  const [saving, setSaving] = React.useState(false)
 
   // Extract variables from content
   const variables = React.useMemo(() => {
-    const matches = content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g);
-    if (!matches) return [];
-    return [...new Set(matches.map((m) => m.slice(1, -1)))];
-  }, [content]);
+    const matches = content.match(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g)
+    if (!matches) return []
+    return [...new Set(matches.map((m) => m.slice(1, -1)))]
+  }, [content])
 
   const handleSave = async () => {
     try {
-      setSaving(true);
+      setSaving(true)
 
-      const url = snippet ? `/api/snippets/${snippet.id}` : "/api/snippets";
-      const method = snippet ? "PATCH" : "POST";
+      const url = snippet ? `/api/snippets/${snippet.id}` : '/api/snippets'
+      const method = snippet ? 'PATCH' : 'POST'
 
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
           content,
           shortcut: shortcut || null,
           category: category || null,
         }),
-      });
+      })
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to save snippet");
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to save snippet')
       }
 
-      onSave();
+      onSave()
     } catch (error) {
-      console.error("Error saving snippet:", error);
+      console.error('Error saving snippet:', error)
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
   return (
     <motion.div
@@ -565,12 +543,10 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
           </button>
           <div>
             <DialogTitle>
-              {snippet ? "Edit Snippet" : "Create Snippet"}
+              {snippet ? 'Edit Snippet' : 'Create Snippet'}
             </DialogTitle>
             <DialogDescription>
-              {snippet
-                ? "Modify your text template"
-                : "Create a reusable text template"}
+              {snippet ? 'Modify your text template' : 'Create a reusable text template'}
             </DialogDescription>
           </div>
         </div>
@@ -590,7 +566,7 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
         <div>
           <label className="text-sm font-medium">Content</label>
           <p className="text-xs text-muted-foreground mt-1">
-            Use {"{"}variable{"}"} syntax for placeholders
+            Use {'{'}variable{'}'} syntax for placeholders
           </p>
           <Textarea
             value={content}
@@ -601,9 +577,7 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
 
           {variables.length > 0 && (
             <div className="flex gap-1 mt-2 flex-wrap">
-              <span className="text-xs text-muted-foreground mr-1">
-                Variables:
-              </span>
+              <span className="text-xs text-muted-foreground mr-1">Variables:</span>
               {variables.map((v) => (
                 <span
                   key={v}
@@ -628,11 +602,7 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
               </span>
               <Input
                 value={shortcut}
-                onChange={(e) =>
-                  setShortcut(
-                    e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
-                  )
-                }
+                onChange={(e) => setShortcut(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
                 placeholder="followup"
                 className="pl-6"
               />
@@ -662,7 +632,7 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
           {saving ? (
             <motion.div
               animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
               className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full"
             />
           ) : (
@@ -671,43 +641,39 @@ function SnippetForm({ snippet, onClose, onSave }: SnippetFormProps) {
         </Button>
       </div>
     </motion.div>
-  );
+  )
 }
 
 // Hook for snippet insertion trigger
 export function useSnippetTrigger(
   inputRef: React.RefObject<HTMLTextAreaElement | HTMLInputElement | null>,
-  onSnippetFound: (snippet: {
-    id: string;
-    content: string;
-    variables: string[];
-  }) => void,
+  onSnippetFound: (snippet: { id: string; content: string; variables: string[] }) => void
 ) {
   const checkForTrigger = React.useCallback(async () => {
-    const input = inputRef.current;
-    if (!input) return;
+    const input = inputRef.current
+    if (!input) return
 
-    const value = input.value;
-    const cursorPos = input.selectionStart || 0;
+    const value = input.value
+    const cursorPos = input.selectionStart || 0
 
     // Look for ;shortcut pattern before cursor
-    const beforeCursor = value.slice(0, cursorPos);
-    const match = beforeCursor.match(/;([a-z0-9_-]+)$/i);
+    const beforeCursor = value.slice(0, cursorPos)
+    const match = beforeCursor.match(/;([a-z0-9_-]+)$/i)
 
     if (match) {
-      const shortcut = match[1];
+      const shortcut = match[1]
 
       try {
-        const response = await fetch(`/api/snippets/by-shortcut?s=${shortcut}`);
+        const response = await fetch(`/api/snippets/by-shortcut?s=${shortcut}`)
         if (response.ok) {
-          const data = await response.json();
-          onSnippetFound(data.snippet);
+          const data = await response.json()
+          onSnippetFound(data.snippet)
         }
       } catch (error) {
         // Snippet not found, ignore
       }
     }
-  }, [inputRef, onSnippetFound]);
+  }, [inputRef, onSnippetFound])
 
-  return { checkForTrigger };
+  return { checkForTrigger }
 }

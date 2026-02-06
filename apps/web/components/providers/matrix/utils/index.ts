@@ -1,5 +1,5 @@
 // Bridge detection utilities
-export { detectBridgeType, detectBridgeTypeFromUser } from "./bridge-detection";
+export { detectBridgeType, detectBridgeTypeFromUser } from './bridge-detection';
 
 // Storage utilities
 export {
@@ -10,7 +10,7 @@ export {
   clearCachedRecoveryKey,
   getReadReceiptPrivacy,
   setReadReceiptPrivacy,
-} from "./storage";
+} from './storage';
 
 // Sync utilities
 export {
@@ -21,4 +21,4 @@ export {
   clearSyncedMessagesCache,
   isMessageSynced,
   getSyncedMessagesCacheSize,
-} from "./sync";
+} from './sync';

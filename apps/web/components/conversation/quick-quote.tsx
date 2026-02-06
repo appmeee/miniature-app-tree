@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 /**
  * Quick Quote Component
@@ -7,33 +7,28 @@
  * Allows users to quickly quote selected text in their reply.
  */
 
-import * as React from "react";
-import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { useTranslation } from "@/lib/i18n";
+import * as React from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  CuteReplyIcon,
-  CuteCopyIcon,
-  CuteXIcon,
-  CuteCheckIcon,
-} from "@/components/icons";
-import { useTextSelection, clearSelection } from "@/hooks/use-text-selection";
+} from '@/components/ui/tooltip';
+import { CuteReplyIcon, CuteCopyIcon, CuteXIcon, CuteCheckIcon } from '@/components/icons';
+import { useTextSelection, clearSelection } from '@/hooks/use-text-selection';
 import {
   formatQuote,
   getQuotePreview,
   generateReplySubject,
   type PlatformType,
   type FormattedQuote,
-} from "@/lib/utils/quote-formatter";
+} from '@/lib/utils/quote-formatter';
 
 export interface QuoteContext {
   /**
@@ -168,23 +163,13 @@ export function QuickQuote({
       author: messageAuthor,
       messageId,
       conversationId,
-      subject: originalSubject
-        ? generateReplySubject(originalSubject)
-        : undefined,
+      subject: originalSubject ? generateReplySubject(originalSubject) : undefined,
     };
 
     onQuote(context);
     clearSelection();
     setShowPopover(false);
-  }, [
-    selection.text,
-    platform,
-    messageAuthor,
-    messageId,
-    conversationId,
-    originalSubject,
-    onQuote,
-  ]);
+  }, [selection.text, platform, messageAuthor, messageId, conversationId, originalSubject, onQuote]);
 
   const handleCopy = useCallback(async () => {
     if (!selection.text) return;
@@ -196,7 +181,7 @@ export function QuickQuote({
       // Reset copied state after 2 seconds
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy text:", err);
+      console.error('Failed to copy text:', err);
     }
   }, [selection.text]);
 
@@ -211,25 +196,21 @@ export function QuickQuote({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Escape to dismiss
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         handleDismiss();
         return;
       }
 
       // Cmd/Ctrl + Shift + Q to quote
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "q"
-      ) {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'q') {
         e.preventDefault();
         handleQuote();
         return;
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [showPopover, selection.text, handleDismiss, handleQuote]);
 
   if (!isMounted || !enabled) return null;
@@ -241,18 +222,18 @@ export function QuickQuote({
           initial={{ opacity: 0, y: 5, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 5, scale: 0.95 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
           className={cn(
-            "fixed z-[100] flex items-center gap-1 p-1",
-            "bg-popover/95 backdrop-blur-sm",
-            "border border-border rounded-lg shadow-lg",
-            "supports-[backdrop-filter]:bg-popover/80",
-            className,
+            'fixed z-[100] flex items-center gap-1 p-1',
+            'bg-popover/95 backdrop-blur-sm',
+            'border border-border rounded-lg shadow-lg',
+            'supports-[backdrop-filter]:bg-popover/80',
+            className
           )}
           style={{
             left: `${popoverPosition.x}px`,
             top: `${popoverPosition.y}px`,
-            transform: "translate(-50%, -100%)",
+            transform: 'translate(-50%, -100%)',
           }}
         >
           <TooltipProvider delayDuration={300}>
@@ -266,13 +247,13 @@ export function QuickQuote({
                   onClick={handleQuote}
                 >
                   <CuteReplyIcon className="h-4 w-4" />
-                  {t("conversation.quickQuote.quote")}
+                  {t('conversation.quickQuote.quote')}
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                {t("conversation.quickQuote.quoteAndReply")}
+                {t('conversation.quickQuote.quoteAndReply')}
                 <kbd className="ml-2 px-1.5 py-0.5 rounded bg-muted text-[10px]">
-                  {navigator.platform.includes("Mac") ? "Cmd" : "Ctrl"}+Shift+Q
+                  {navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Shift+Q
                 </kbd>
               </TooltipContent>
             </Tooltip>
@@ -284,8 +265,8 @@ export function QuickQuote({
                   variant="ghost"
                   size="icon"
                   className={cn(
-                    "h-8 w-8",
-                    copied && "text-green-600 hover:text-green-600",
+                    'h-8 w-8',
+                    copied && 'text-green-600 hover:text-green-600'
                   )}
                   onClick={handleCopy}
                 >
@@ -297,9 +278,7 @@ export function QuickQuote({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                {copied
-                  ? t("conversation.quickQuote.copied")
-                  : t("conversation.quickQuote.copyText")}
+                {copied ? t('conversation.quickQuote.copied') : t('conversation.quickQuote.copyText')}
               </TooltipContent>
             </Tooltip>
 
@@ -316,7 +295,7 @@ export function QuickQuote({
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="text-xs">
-                {t("conversation.quickQuote.dismiss")}
+                {t('conversation.quickQuote.dismiss')}
                 <kbd className="ml-2 px-1.5 py-0.5 rounded bg-muted text-[10px]">
                   Esc
                 </kbd>
@@ -354,13 +333,10 @@ export interface UseQuickQuoteOptions {
 export function useQuickQuote(options: UseQuickQuoteOptions) {
   const [quoteContext, setQuoteContext] = useState<QuoteContext | null>(null);
 
-  const handleQuote = useCallback(
-    (context: QuoteContext) => {
-      setQuoteContext(context);
-      options.onQuoteReady?.(context);
-    },
-    [options],
-  );
+  const handleQuote = useCallback((context: QuoteContext) => {
+    setQuoteContext(context);
+    options.onQuoteReady?.(context);
+  }, [options]);
 
   const clearQuote = useCallback(() => {
     setQuoteContext(null);

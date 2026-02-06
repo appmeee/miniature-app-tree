@@ -1,6 +1,6 @@
-import { IMessageRegistrationProvider } from "./provider";
-import { RegistrationData } from "../native";
-import { generateSecureToken } from "./crypto";
+import { IMessageRegistrationProvider } from './provider';
+import { RegistrationData } from '../native';
+import { generateSecureToken } from './crypto';
 
 export interface RegistrationOptions {
   forceNew?: boolean;
@@ -17,9 +17,7 @@ export class RegistrationGenerator {
   /**
    * Generate or retrieve registration data
    */
-  async getRegistration(
-    options: RegistrationOptions = {},
-  ): Promise<RegistrationData> {
+  async getRegistration(options: RegistrationOptions = {}): Promise<RegistrationData> {
     if (!options.forceNew) {
       // Try to get existing valid registration
       const existing = await this.provider.getStoredRegistration();
@@ -42,24 +40,22 @@ export class RegistrationGenerator {
   /**
    * Generate a shareable registration token
    */
-  async generateShareableToken(
-    registration: RegistrationData,
-  ): Promise<string> {
+  async generateShareableToken(registration: RegistrationData): Promise<string> {
     // Create a shareable token that includes encrypted registration data
     const token = {
-      version: "1.0",
+      version: '1.0',
       deviceId: registration.deviceId,
       data: Buffer.concat([
         registration.certificateData,
-        registration.validationData,
-      ]).toString("base64"),
+        registration.validationData
+      ]).toString('base64'),
       pushToken: registration.pushToken,
       expiresAt: registration.expiresAt,
       shareId: generateSecureToken(16),
     };
 
     // Return base64 encoded token
-    return Buffer.from(JSON.stringify(token)).toString("base64");
+    return Buffer.from(JSON.stringify(token)).toString('base64');
   }
 
   /**
@@ -67,15 +63,15 @@ export class RegistrationGenerator {
    */
   async parseShareableToken(token: string): Promise<Partial<RegistrationData>> {
     try {
-      const decoded = Buffer.from(token, "base64").toString("utf8");
+      const decoded = Buffer.from(token, 'base64').toString('utf8');
       const parsed = JSON.parse(decoded);
 
-      if (parsed.version !== "1.0") {
-        throw new Error("Unsupported token version");
+      if (parsed.version !== '1.0') {
+        throw new Error('Unsupported token version');
       }
 
       // Extract registration data from token
-      const dataBuffer = Buffer.from(parsed.data, "base64");
+      const dataBuffer = Buffer.from(parsed.data, 'base64');
       const halfLength = Math.floor(dataBuffer.length / 2);
 
       return {
@@ -86,7 +82,7 @@ export class RegistrationGenerator {
         expiresAt: new Date(parsed.expiresAt),
       };
     } catch (error) {
-      throw new Error("Invalid registration token");
+      throw new Error('Invalid registration token');
     }
   }
 
@@ -116,7 +112,7 @@ export class RegistrationGenerator {
     const remaining = this.getTimeUntilExpiry(registration);
 
     if (remaining === 0) {
-      return "Expired";
+      return 'Expired';
     }
 
     const hours = Math.floor(remaining / (1000 * 60 * 60));
@@ -124,11 +120,11 @@ export class RegistrationGenerator {
 
     if (hours > 24) {
       const days = Math.floor(hours / 24);
-      return `${days} day${days > 1 ? "s" : ""}`;
+      return `${days} day${days > 1 ? 's' : ''}`;
     } else if (hours > 0) {
-      return `${hours} hour${hours > 1 ? "s" : ""} ${minutes} minute${minutes > 1 ? "s" : ""}`;
+      return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minute${minutes > 1 ? 's' : ''}`;
     } else {
-      return `${minutes} minute${minutes > 1 ? "s" : ""}`;
+      return `${minutes} minute${minutes > 1 ? 's' : ''}`;
     }
   }
 }

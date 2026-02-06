@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   createContext,
@@ -7,9 +7,9 @@ import {
   useEffect,
   useCallback,
   type ReactNode,
-} from "react";
+} from 'react';
 
-export type AmbientMode = "focus" | "flow" | "zen";
+export type AmbientMode = 'focus' | 'flow' | 'zen';
 
 interface AmbientModeContextValue {
   mode: AmbientMode;
@@ -18,15 +18,15 @@ interface AmbientModeContextValue {
 }
 
 const AmbientModeContext = createContext<AmbientModeContextValue | undefined>(
-  undefined,
+  undefined
 );
 
-const STORAGE_KEY = "appmeee-ambient-mode";
+const STORAGE_KEY = 'appmeee-ambient-mode';
 
-const MODE_ORDER: AmbientMode[] = ["focus", "flow", "zen"];
+const MODE_ORDER: AmbientMode[] = ['focus', 'flow', 'zen'];
 
 export function AmbientModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<AmbientMode>("flow"); // Default to flow (normal mode)
+  const [mode, setModeState] = useState<AmbientMode>('flow'); // Default to flow (normal mode)
   const [mounted, setMounted] = useState(false);
 
   // Load from localStorage on mount
@@ -45,13 +45,13 @@ export function AmbientModeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
 
     // Remove all mode classes first
-    root.classList.remove("ambient-focus", "ambient-flow", "ambient-zen");
+    root.classList.remove('ambient-focus', 'ambient-flow', 'ambient-zen');
 
     // Add current mode class
     root.classList.add(`ambient-${mode}`);
 
     return () => {
-      root.classList.remove("ambient-focus", "ambient-flow", "ambient-zen");
+      root.classList.remove('ambient-focus', 'ambient-flow', 'ambient-zen');
     };
   }, [mode, mounted]);
 
@@ -60,19 +60,19 @@ export function AmbientModeProvider({ children }: { children: ReactNode }) {
     if (!mounted) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "f") {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'f') {
         e.preventDefault();
         setModeState((prev) => {
           // Toggle between focus and flow
-          const newMode = prev === "focus" ? "flow" : "focus";
+          const newMode = prev === 'focus' ? 'flow' : 'focus';
           localStorage.setItem(STORAGE_KEY, newMode);
           return newMode;
         });
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mounted]);
 
   // Persist to localStorage
@@ -102,7 +102,7 @@ export function AmbientModeProvider({ children }: { children: ReactNode }) {
 export function useAmbientMode() {
   const context = useContext(AmbientModeContext);
   if (!context) {
-    throw new Error("useAmbientMode must be used within AmbientModeProvider");
+    throw new Error('useAmbientMode must be used within AmbientModeProvider');
   }
   return context;
 }
@@ -129,22 +129,22 @@ export function useAmbientMode() {
  */
 export const ambientModeConfig = {
   focus: {
-    name: "Focus",
-    description: "Distraction-free mode",
-    shortcut: "⌘⇧F",
-    icon: "focus",
+    name: 'Focus',
+    description: 'Distraction-free mode',
+    shortcut: '⌘⇧F',
+    icon: 'focus',
   },
   flow: {
-    name: "Flow",
-    description: "Balanced with ambient effects",
+    name: 'Flow',
+    description: 'Balanced with ambient effects',
     shortcut: null,
-    icon: "flow",
+    icon: 'flow',
   },
   zen: {
-    name: "Zen",
-    description: "Calm and muted",
+    name: 'Zen',
+    description: 'Calm and muted',
     shortcut: null,
-    icon: "zen",
+    icon: 'zen',
   },
 } as const;
 
@@ -154,27 +154,27 @@ export const ambientModeConfig = {
  */
 export const ambientModeStyles = {
   focus: {
-    container: "ambient-focus",
-    sidebar: "",
-    card: "",
-    transition: "transition-all duration-200",
-    blur: "",
-    glow: "",
+    container: 'ambient-focus',
+    sidebar: '',
+    card: '',
+    transition: 'transition-all duration-200',
+    blur: '',
+    glow: '',
   },
   flow: {
-    container: "ambient-flow",
-    sidebar: "shadow-lg shadow-primary/5",
-    card: "shadow-md hover:shadow-lg",
-    transition: "transition-all duration-500 ease-out",
-    blur: "backdrop-blur-sm",
-    glow: "ring-1 ring-primary/10",
+    container: 'ambient-flow',
+    sidebar: 'shadow-lg shadow-primary/5',
+    card: 'shadow-md hover:shadow-lg',
+    transition: 'transition-all duration-500 ease-out',
+    blur: 'backdrop-blur-sm',
+    glow: 'ring-1 ring-primary/10',
   },
   zen: {
-    container: "ambient-zen",
-    sidebar: "opacity-95",
-    card: "bg-opacity-95",
-    transition: "transition-all duration-700 ease-in-out",
-    blur: "backdrop-blur-md",
-    glow: "",
+    container: 'ambient-zen',
+    sidebar: 'opacity-95',
+    card: 'bg-opacity-95',
+    transition: 'transition-all duration-700 ease-in-out',
+    blur: 'backdrop-blur-md',
+    glow: '',
   },
 };

@@ -16,8 +16,8 @@
  * @module autocomplete/analytics
  */
 
-import type { ValidatedCandidate } from "./validator";
-import type { UIMode, UIModeType } from "./mode-selector";
+import type { ValidatedCandidate } from './validator';
+import type { UIMode, UIModeType } from './mode-selector';
 
 // =============================================================================
 // CHANNEL TYPE
@@ -28,20 +28,20 @@ import type { UIMode, UIModeType } from "./mode-selector";
  * Matches the Prisma ChannelType enum.
  */
 export type ChannelType =
-  | "GMAIL"
-  | "SLACK"
-  | "DISCORD"
-  | "TWITTER"
-  | "OUTLOOK"
-  | "TEAMS"
-  | "IMESSAGE"
-  | "WHATSAPP"
-  | "TELEGRAM"
-  | "SIGNAL"
-  | "MATRIX"
-  | "GOOGLEMESSAGES"
-  | "GOOGLEVOICE"
-  | "LINKEDIN";
+  | 'GMAIL'
+  | 'SLACK'
+  | 'DISCORD'
+  | 'TWITTER'
+  | 'OUTLOOK'
+  | 'TEAMS'
+  | 'IMESSAGE'
+  | 'WHATSAPP'
+  | 'TELEGRAM'
+  | 'SIGNAL'
+  | 'MATRIX'
+  | 'GOOGLEMESSAGES'
+  | 'GOOGLEVOICE'
+  | 'LINKEDIN';
 
 // =============================================================================
 // DURATION UTILITIES
@@ -86,19 +86,19 @@ export function durationToMs(duration: Duration): number {
  * Lifecycle state of a suggestion.
  */
 export type SuggestionLifecycleState =
-  | "shown"
-  | "accepted"
-  | "modified"
-  | "rejected"
-  | "expired"
-  | "superseded";
+  | 'shown'
+  | 'accepted'
+  | 'modified'
+  | 'rejected'
+  | 'expired'
+  | 'superseded';
 
 /**
  * Event representing a suggestion being shown to the user.
  */
 export interface SuggestionShownEvent {
   /** Type discriminator */
-  type: "shown";
+  type: 'shown';
   /** Unique candidate identifier */
   candidateId: string;
   /** Content hash for deduplication */
@@ -122,7 +122,7 @@ export interface SuggestionShownEvent {
  */
 export interface SuggestionAcceptedEvent {
   /** Type discriminator */
-  type: "accepted";
+  type: 'accepted';
   /** Unique candidate identifier */
   candidateId: string;
   /** Content hash for correlation */
@@ -140,7 +140,7 @@ export interface SuggestionAcceptedEvent {
  */
 export interface SuggestionModifiedEvent {
   /** Type discriminator */
-  type: "modified";
+  type: 'modified';
   /** Unique candidate identifier */
   candidateId: string;
   /** Content hash for correlation */
@@ -152,7 +152,7 @@ export interface SuggestionModifiedEvent {
   /** Percentage of original text changed (0-100) */
   modificationPercentage: number;
   /** Type of modification */
-  modificationType: "append" | "delete" | "replace" | "mixed";
+  modificationType: 'append' | 'delete' | 'replace' | 'mixed';
 }
 
 /**
@@ -160,7 +160,7 @@ export interface SuggestionModifiedEvent {
  */
 export interface SuggestionRejectedEvent {
   /** Type discriminator */
-  type: "rejected";
+  type: 'rejected';
   /** Unique candidate identifier */
   candidateId: string;
   /** Content hash for correlation */
@@ -168,11 +168,7 @@ export interface SuggestionRejectedEvent {
   /** Timestamp when rejected */
   timestamp: number;
   /** Reason for rejection */
-  rejectionReason:
-    | "explicit_dismiss"
-    | "typed_different"
-    | "escaped"
-    | "timeout";
+  rejectionReason: 'explicit_dismiss' | 'typed_different' | 'escaped' | 'timeout';
 }
 
 /**
@@ -540,7 +536,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const tracker: SuggestionTracker = {
       candidateId,
       candidateHash,
-      state: "shown",
+      state: 'shown',
       createdAt: Date.now(),
     };
     this.suggestionTrackers.set(candidateId, tracker);
@@ -561,13 +557,13 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const tracker = this.suggestionTrackers.get(event.candidateId);
     if (tracker) {
       tracker.shownEvent = event;
-      tracker.state = "shown";
+      tracker.state = 'shown';
     } else {
       // Create tracker if not exists
       this.suggestionTrackers.set(event.candidateId, {
         candidateId: event.candidateId,
         candidateHash: event.candidateHash,
-        state: "shown",
+        state: 'shown',
         shownEvent: event,
         createdAt: event.timestamp,
       });
@@ -586,7 +582,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const tracker = this.suggestionTrackers.get(event.candidateId);
     if (tracker) {
       tracker.acceptedEvent = event;
-      tracker.state = "accepted";
+      tracker.state = 'accepted';
 
       // Calculate time to accept if we have the shown event
       if (tracker.shownEvent && event.timeToAcceptMs === 0) {
@@ -611,7 +607,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
         this.lifecycleEvents.push(event);
         this.enforceEventLimit();
         tracker.modifiedEvent = event;
-        tracker.state = "modified";
+        tracker.state = 'modified';
         event.timeFromAcceptMs = timeSinceAccept;
       }
     }
@@ -629,7 +625,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const tracker = this.suggestionTrackers.get(event.candidateId);
     if (tracker) {
       tracker.rejectedEvent = event;
-      tracker.state = "rejected";
+      tracker.state = 'rejected';
     }
   }
 
@@ -644,9 +640,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     // Enforce limit on downgrade events
     if (this.downgradeEvents.length > this.config.maxEventsInMemory) {
-      this.downgradeEvents = this.downgradeEvents.slice(
-        -this.config.maxEventsInMemory,
-      );
+      this.downgradeEvents = this.downgradeEvents.slice(-this.config.maxEventsInMemory);
     }
   }
 
@@ -688,16 +682,13 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     // Filter events in time window
     const shownEvents = this.lifecycleEvents.filter(
-      (e): e is SuggestionShownEvent =>
-        e.type === "shown" && e.timestamp >= cutoff,
+      (e): e is SuggestionShownEvent => e.type === 'shown' && e.timestamp >= cutoff
     );
     const acceptedEvents = this.lifecycleEvents.filter(
-      (e): e is SuggestionAcceptedEvent =>
-        e.type === "accepted" && e.timestamp >= cutoff,
+      (e): e is SuggestionAcceptedEvent => e.type === 'accepted' && e.timestamp >= cutoff
     );
     const modifiedEvents = this.lifecycleEvents.filter(
-      (e): e is SuggestionModifiedEvent =>
-        e.type === "modified" && e.timestamp >= cutoff,
+      (e): e is SuggestionModifiedEvent => e.type === 'modified' && e.timestamp >= cutoff
     );
 
     const totalShown = shownEvents.length;
@@ -711,14 +702,10 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const rateByMode = this.computeRateByMode(shownEvents, acceptedEvents);
 
     // Rate by channel
-    const rateByChannel = this.computeRateByChannel(
-      shownEvents,
-      acceptedEvents,
-    );
+    const rateByChannel = this.computeRateByChannel(shownEvents, acceptedEvents);
 
     // Modification rate (of accepted)
-    const modificationRate =
-      totalAccepted > 0 ? totalModified / totalAccepted : 0;
+    const modificationRate = totalAccepted > 0 ? totalModified / totalAccepted : 0;
 
     return {
       overallRate,
@@ -744,16 +731,14 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     // Get accepted events with valid time-to-accept values
     const acceptedEvents = this.lifecycleEvents.filter(
       (e): e is SuggestionAcceptedEvent =>
-        e.type === "accepted" && e.timestamp >= cutoff && e.timeToAcceptMs > 0,
+        e.type === 'accepted' && e.timestamp >= cutoff && e.timeToAcceptMs > 0
     );
 
     if (acceptedEvents.length === 0) {
       return this.emptyLatencyMetrics();
     }
 
-    const latencies = acceptedEvents
-      .map((e) => e.timeToAcceptMs)
-      .sort((a, b) => a - b);
+    const latencies = acceptedEvents.map((e) => e.timeToAcceptMs).sort((a, b) => a - b);
 
     const sum = latencies.reduce((acc, l) => acc + l, 0);
     const avg = sum / latencies.length;
@@ -808,7 +793,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     const topDowngradePaths = Array.from(pathCounts.entries())
       .map(([path, count]) => {
-        const [from, to] = path.split("->") as [UIModeType, UIModeType];
+        const [from, to] = path.split('->') as [UIModeType, UIModeType];
         return {
           from,
           to,
@@ -835,8 +820,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   analyzeBlockReasons(): BlockReasonDistribution {
     const totalBlocks = this.blockEvents.length;
-    const blockRate =
-      this.totalValidations > 0 ? totalBlocks / this.totalValidations : 0;
+    const blockRate = this.totalValidations > 0 ? totalBlocks / this.totalValidations : 0;
 
     // Count by reason
     const byReason: Record<string, number> = {};
@@ -874,9 +858,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const recommendations: ThresholdRecommendation[] = [];
 
     // Need minimum samples for reliable recommendations
-    const shownCount = this.lifecycleEvents.filter(
-      (e) => e.type === "shown",
-    ).length;
+    const shownCount = this.lifecycleEvents.filter((e) => e.type === 'shown').length;
     if (shownCount < this.config.minSamplesForRecommendation) {
       return recommendations;
     }
@@ -923,7 +905,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
         timeWindow,
         startTime,
         endTime,
-        version: "1.0.0",
+        version: '1.0.0',
       },
       acceptance: this.computeAcceptanceRate(timeWindow),
       latency: this.computeTimeToAccept(timeWindow),
@@ -960,10 +942,10 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     candidate: ValidatedCandidate,
     mode: UIMode,
     channel: ChannelType,
-    sessionId: string,
+    sessionId: string
   ): void {
     const event: SuggestionShownEvent = {
-      type: "shown",
+      type: 'shown',
       candidateId: candidate.candidateId,
       candidateHash: candidate.candidateHash,
       mode: mode.mode,
@@ -974,10 +956,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       suggestionLength: candidate.original.text.length,
     };
 
-    this.trackSuggestionLifecycle(
-      candidate.candidateId,
-      candidate.candidateHash,
-    );
+    this.trackSuggestionLifecycle(candidate.candidateId, candidate.candidateHash);
     this.recordShown(event);
   }
 
@@ -991,7 +970,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
   recordSuggestionAccepted(
     candidateId: string,
     candidateHash: string,
-    modifiedOnAccept = false,
+    modifiedOnAccept = false
   ): void {
     const tracker = this.suggestionTrackers.get(candidateId);
     const timeToAccept = tracker?.shownEvent
@@ -999,7 +978,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       : 0;
 
     const event: SuggestionAcceptedEvent = {
-      type: "accepted",
+      type: 'accepted',
       candidateId,
       candidateHash,
       timestamp: Date.now(),
@@ -1022,7 +1001,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     candidateId: string,
     candidateHash: string,
     modificationPercentage: number,
-    modificationType: SuggestionModifiedEvent["modificationType"],
+    modificationType: SuggestionModifiedEvent['modificationType']
   ): void {
     const tracker = this.suggestionTrackers.get(candidateId);
     const timeFromAccept = tracker?.acceptedEvent
@@ -1030,7 +1009,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       : 0;
 
     const event: SuggestionModifiedEvent = {
-      type: "modified",
+      type: 'modified',
       candidateId,
       candidateHash,
       timestamp: Date.now(),
@@ -1052,10 +1031,10 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
   recordSuggestionRejected(
     candidateId: string,
     candidateHash: string,
-    reason: SuggestionRejectedEvent["rejectionReason"],
+    reason: SuggestionRejectedEvent['rejectionReason']
   ): void {
     const event: SuggestionRejectedEvent = {
-      type: "rejected",
+      type: 'rejected',
       candidateId,
       candidateHash,
       timestamp: Date.now(),
@@ -1128,9 +1107,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private enforceEventLimit(): void {
     if (this.lifecycleEvents.length > this.config.maxEventsInMemory) {
-      this.lifecycleEvents = this.lifecycleEvents.slice(
-        -this.config.maxEventsInMemory,
-      );
+      this.lifecycleEvents = this.lifecycleEvents.slice(-this.config.maxEventsInMemory);
     }
   }
 
@@ -1144,8 +1121,8 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     for (const [id, tracker] of this.suggestionTrackers) {
       if (now - tracker.createdAt > expiry) {
         // Mark as expired if still in shown state
-        if (tracker.state === "shown") {
-          tracker.state = "expired";
+        if (tracker.state === 'shown') {
+          tracker.state = 'expired';
         }
         this.suggestionTrackers.delete(id);
       }
@@ -1157,7 +1134,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private computeRateByMode(
     shown: SuggestionShownEvent[],
-    accepted: SuggestionAcceptedEvent[],
+    accepted: SuggestionAcceptedEvent[]
   ): Record<UIModeType, number> {
     const rates: Record<UIModeType, number> = {
       ghost_text: 0,
@@ -1195,8 +1172,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     // Compute rates
     for (const mode of Object.keys(rates) as UIModeType[]) {
-      rates[mode] =
-        shownByMode[mode] > 0 ? acceptedByMode[mode] / shownByMode[mode] : 0;
+      rates[mode] = shownByMode[mode] > 0 ? acceptedByMode[mode] / shownByMode[mode] : 0;
     }
 
     return rates;
@@ -1207,17 +1183,14 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private computeRateByChannel(
     shown: SuggestionShownEvent[],
-    accepted: SuggestionAcceptedEvent[],
+    accepted: SuggestionAcceptedEvent[]
   ): Record<ChannelType, number> {
     const rates: Partial<Record<ChannelType, number>> = {};
 
     // Count shown by channel
     const shownByChannel = new Map<ChannelType, number>();
     for (const event of shown) {
-      shownByChannel.set(
-        event.channel,
-        (shownByChannel.get(event.channel) ?? 0) + 1,
-      );
+      shownByChannel.set(event.channel, (shownByChannel.get(event.channel) ?? 0) + 1);
     }
 
     // Map accepted back to shown events to get channel
@@ -1227,7 +1200,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       if (acceptedIds.has(event.candidateId)) {
         acceptedByChannel.set(
           event.channel,
-          (acceptedByChannel.get(event.channel) ?? 0) + 1,
+          (acceptedByChannel.get(event.channel) ?? 0) + 1
         );
       }
     }
@@ -1259,9 +1232,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     let prevBoundary = 0;
     for (const boundary of buckets) {
-      const count = latencies.filter(
-        (l) => l > prevBoundary && l <= boundary,
-      ).length;
+      const count = latencies.filter((l) => l > prevBoundary && l <= boundary).length;
       distribution.push({
         from: prevBoundary,
         to: boundary,
@@ -1277,8 +1248,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       from: prevBoundary,
       to: Infinity,
       count: overflowCount,
-      percentage:
-        latencies.length > 0 ? (overflowCount / latencies.length) * 100 : 0,
+      percentage: latencies.length > 0 ? (overflowCount / latencies.length) * 100 : 0,
     });
 
     return distribution;
@@ -1303,7 +1273,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const dailyCounts = new Map<string, number>();
 
     for (const event of this.blockEvents) {
-      const date = new Date(event.timestamp).toISOString().split("T")[0];
+      const date = new Date(event.timestamp).toISOString().split('T')[0];
       dailyCounts.set(date, (dailyCounts.get(date) ?? 0) + 1);
     }
 
@@ -1332,8 +1302,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private analyzeGhostTextThreshold(): ThresholdRecommendation | null {
     const ghostTextShown = this.lifecycleEvents.filter(
-      (e): e is SuggestionShownEvent =>
-        e.type === "shown" && e.mode === "ghost_text",
+      (e): e is SuggestionShownEvent => e.type === 'shown' && e.mode === 'ghost_text'
     );
 
     if (ghostTextShown.length < this.config.minSamplesForRecommendation) {
@@ -1342,23 +1311,17 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     const acceptedIds = new Set(
       this.lifecycleEvents
-        .filter((e): e is SuggestionAcceptedEvent => e.type === "accepted")
-        .map((e) => e.candidateId),
+        .filter((e): e is SuggestionAcceptedEvent => e.type === 'accepted')
+        .map((e) => e.candidateId)
     );
 
     // Group by confidence buckets and compute acceptance rate
-    const buckets: Array<{
-      threshold: number;
-      shown: number;
-      accepted: number;
-    }> = [];
+    const buckets: Array<{ threshold: number; shown: number; accepted: number }> = [];
     for (let threshold = 0.5; threshold <= 0.95; threshold += 0.05) {
       const inBucket = ghostTextShown.filter(
-        (e) => e.confidence >= threshold && e.confidence < threshold + 0.05,
+        (e) => e.confidence >= threshold && e.confidence < threshold + 0.05
       );
-      const acceptedInBucket = inBucket.filter((e) =>
-        acceptedIds.has(e.candidateId),
-      );
+      const acceptedInBucket = inBucket.filter((e) => acceptedIds.has(e.candidateId));
       buckets.push({
         threshold,
         shown: inBucket.length,
@@ -1389,14 +1352,14 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     }
 
     return {
-      thresholdName: "ghostTextConfidenceThreshold",
+      thresholdName: 'ghostTextConfidenceThreshold',
       currentValue: currentThreshold,
       recommendedValue: optimalThreshold,
       confidence: Math.min(0.9, ghostTextShown.length / 1000),
       rationale:
         optimalThreshold > currentThreshold
-          ? "Higher threshold would improve acceptance rate with acceptable volume loss"
-          : "Lower threshold would increase volume while maintaining acceptable acceptance rate",
+          ? 'Higher threshold would improve acceptance rate with acceptable volume loss'
+          : 'Lower threshold would increase volume while maintaining acceptable acceptance rate',
       expectedImpact: {
         acceptanceRateChange: (optimalThreshold - currentThreshold) * 0.2,
         blockRateChange: 0,
@@ -1410,8 +1373,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private analyzeDropdownThreshold(): ThresholdRecommendation | null {
     const dropdownShown = this.lifecycleEvents.filter(
-      (e): e is SuggestionShownEvent =>
-        e.type === "shown" && e.mode === "dropdown",
+      (e): e is SuggestionShownEvent => e.type === 'shown' && e.mode === 'dropdown'
     );
 
     if (dropdownShown.length < this.config.minSamplesForRecommendation) {
@@ -1420,8 +1382,8 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     const acceptedIds = new Set(
       this.lifecycleEvents
-        .filter((e): e is SuggestionAcceptedEvent => e.type === "accepted")
-        .map((e) => e.candidateId),
+        .filter((e): e is SuggestionAcceptedEvent => e.type === 'accepted')
+        .map((e) => e.candidateId)
     );
 
     const currentRate =
@@ -1432,12 +1394,11 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     const currentThreshold = 0.5; // Default dropdown threshold
     if (currentRate < 0.1) {
       return {
-        thresholdName: "dropdownConfidenceThreshold",
+        thresholdName: 'dropdownConfidenceThreshold',
         currentValue: currentThreshold,
         recommendedValue: 0.6,
         confidence: 0.7,
-        rationale:
-          "Very low acceptance rate suggests showing too many low-quality suggestions",
+        rationale: 'Very low acceptance rate suggests showing too many low-quality suggestions',
         expectedImpact: {
           acceptanceRateChange: 0.1,
           blockRateChange: 0,
@@ -1454,8 +1415,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
    */
   private analyzeTokenLimitThreshold(): ThresholdRecommendation | null {
     const ghostTextShown = this.lifecycleEvents.filter(
-      (e): e is SuggestionShownEvent =>
-        e.type === "shown" && e.mode === "ghost_text",
+      (e): e is SuggestionShownEvent => e.type === 'shown' && e.mode === 'ghost_text'
     );
 
     if (ghostTextShown.length < this.config.minSamplesForRecommendation) {
@@ -1464,30 +1424,26 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
 
     const acceptedIds = new Set(
       this.lifecycleEvents
-        .filter((e): e is SuggestionAcceptedEvent => e.type === "accepted")
-        .map((e) => e.candidateId),
+        .filter((e): e is SuggestionAcceptedEvent => e.type === 'accepted')
+        .map((e) => e.candidateId)
     );
 
     // Analyze acceptance rate by suggestion length
-    const shortSuggestions = ghostTextShown.filter(
-      (e) => e.suggestionLength < 50,
-    );
+    const shortSuggestions = ghostTextShown.filter((e) => e.suggestionLength < 50);
     const mediumSuggestions = ghostTextShown.filter(
-      (e) => e.suggestionLength >= 50 && e.suggestionLength < 150,
+      (e) => e.suggestionLength >= 50 && e.suggestionLength < 150
     );
-    const longSuggestions = ghostTextShown.filter(
-      (e) => e.suggestionLength >= 150,
-    );
+    const longSuggestions = ghostTextShown.filter((e) => e.suggestionLength >= 150);
 
     const shortRate =
       shortSuggestions.length > 0
-        ? shortSuggestions.filter((e) => acceptedIds.has(e.candidateId))
-            .length / shortSuggestions.length
+        ? shortSuggestions.filter((e) => acceptedIds.has(e.candidateId)).length /
+          shortSuggestions.length
         : 0;
     const mediumRate =
       mediumSuggestions.length > 0
-        ? mediumSuggestions.filter((e) => acceptedIds.has(e.candidateId))
-            .length / mediumSuggestions.length
+        ? mediumSuggestions.filter((e) => acceptedIds.has(e.candidateId)).length /
+          mediumSuggestions.length
         : 0;
     const longRate =
       longSuggestions.length > 0
@@ -1498,12 +1454,11 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     // If long suggestions have significantly lower acceptance, recommend lower limit
     if (longRate < shortRate * 0.5 && longSuggestions.length >= 20) {
       return {
-        thresholdName: "ghostTextMaxTokens",
+        thresholdName: 'ghostTextMaxTokens',
         currentValue: 50,
         recommendedValue: 35,
         confidence: 0.6,
-        rationale:
-          "Longer suggestions have significantly lower acceptance rates",
+        rationale: 'Longer suggestions have significantly lower acceptance rates',
         expectedImpact: {
           acceptanceRateChange: 0.05,
           blockRateChange: 0,
@@ -1515,12 +1470,11 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
     // If medium suggestions perform well, could increase limit
     if (mediumRate > shortRate * 0.9 && mediumSuggestions.length >= 50) {
       return {
-        thresholdName: "ghostTextMaxTokens",
+        thresholdName: 'ghostTextMaxTokens',
         currentValue: 50,
         recommendedValue: 75,
         confidence: 0.5,
-        rationale:
-          "Medium-length suggestions perform nearly as well as short ones",
+        rationale: 'Medium-length suggestions perform nearly as well as short ones',
         expectedImpact: {
           acceptanceRateChange: -0.02,
           blockRateChange: 0,
@@ -1535,9 +1489,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
   /**
    * Compute time series data for dashboard charts.
    */
-  private computeTimeSeries(
-    timeWindow: Duration,
-  ): DashboardExport["timeSeries"] {
+  private computeTimeSeries(timeWindow: Duration): DashboardExport['timeSeries'] {
     const windowMs = durationToMs(timeWindow);
     const endTime = Date.now();
     const startTime = endTime - windowMs;
@@ -1558,30 +1510,21 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
       // Filter events in this bucket
       const shownInBucket = this.lifecycleEvents.filter(
         (e): e is SuggestionShownEvent =>
-          e.type === "shown" &&
-          e.timestamp >= bucketStart &&
-          e.timestamp < bucketEnd,
+          e.type === 'shown' && e.timestamp >= bucketStart && e.timestamp < bucketEnd
       );
 
       const acceptedInBucket = this.lifecycleEvents.filter(
         (e): e is SuggestionAcceptedEvent =>
-          e.type === "accepted" &&
-          e.timestamp >= bucketStart &&
-          e.timestamp < bucketEnd,
+          e.type === 'accepted' && e.timestamp >= bucketStart && e.timestamp < bucketEnd
       );
 
       // Acceptance rate
       const rate =
-        shownInBucket.length > 0
-          ? acceptedInBucket.length / shownInBucket.length
-          : 0;
+        shownInBucket.length > 0 ? acceptedInBucket.length / shownInBucket.length : 0;
       acceptanceRate.push({ timestamp: bucketMid, value: rate });
 
       // Suggestion count
-      suggestionCount.push({
-        timestamp: bucketMid,
-        value: shownInBucket.length,
-      });
+      suggestionCount.push({ timestamp: bucketMid, value: shownInBucket.length });
 
       // Average latency
       const latenciesInBucket = acceptedInBucket
@@ -1589,8 +1532,7 @@ export class AutocompleteAnalytics implements AnalyticsPipeline {
         .map((e) => e.timeToAcceptMs);
       const avgLat =
         latenciesInBucket.length > 0
-          ? latenciesInBucket.reduce((a, b) => a + b, 0) /
-            latenciesInBucket.length
+          ? latenciesInBucket.reduce((a, b) => a + b, 0) / latenciesInBucket.length
           : 0;
       avgLatency.push({ timestamp: bucketMid, value: avgLat });
     }
@@ -1619,7 +1561,7 @@ export const autocompleteAnalytics = new AutocompleteAnalytics();
  * @returns A new AutocompleteAnalytics instance
  */
 export function createAutocompleteAnalytics(
-  config?: Partial<AnalyticsConfig>,
+  config?: Partial<AnalyticsConfig>
 ): AutocompleteAnalytics {
   return new AutocompleteAnalytics(config);
 }
@@ -1635,10 +1577,7 @@ export function createAutocompleteAnalytics(
  * @param modified - Modified text
  * @returns Modification percentage (0-100)
  */
-export function computeModificationPercentage(
-  original: string,
-  modified: string,
-): number {
+export function computeModificationPercentage(original: string, modified: string): number {
   if (original.length === 0) return modified.length > 0 ? 100 : 0;
 
   // Simple character-level diff
@@ -1665,21 +1604,21 @@ export function computeModificationPercentage(
  */
 export function determineModificationType(
   original: string,
-  modified: string,
-): SuggestionModifiedEvent["modificationType"] {
+  modified: string
+): SuggestionModifiedEvent['modificationType'] {
   if (modified.length > original.length && modified.startsWith(original)) {
-    return "append";
+    return 'append';
   }
 
   if (modified.length < original.length && original.startsWith(modified)) {
-    return "delete";
+    return 'delete';
   }
 
   if (modified.length === original.length) {
-    return "replace";
+    return 'replace';
   }
 
-  return "mixed";
+  return 'mixed';
 }
 
 /**

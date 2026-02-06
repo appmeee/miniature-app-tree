@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import * as React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   format,
   addDays,
@@ -9,15 +9,11 @@ import {
   isWithinInterval,
   isBefore,
   startOfDay,
-} from "date-fns";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { useTranslation } from "@/lib/i18n/context";
+} from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n/context';
 import {
   type TimeSlot,
   type DayAvailability,
@@ -26,7 +22,7 @@ import {
   getTimezoneOptions,
   detectUserTimezone,
   formatTimeSlot,
-} from "@/lib/calendar/availability";
+} from '@/lib/calendar/availability';
 import {
   CuteCalendarIcon,
   CuteChevronLeftIcon,
@@ -35,7 +31,7 @@ import {
   CuteCopyIcon,
   CuteLinkIcon,
   CuteLoaderIcon,
-} from "@/components/icons";
+} from '@/components/icons';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -49,15 +45,15 @@ interface ShareAvailabilityProps {
   /** Trigger element for the popover */
   trigger?: React.ReactNode;
   /** Popover positioning */
-  side?: "top" | "bottom" | "left" | "right";
-  align?: "start" | "center" | "end";
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  align?: 'start' | 'center' | 'end';
   /** Disabled state */
   disabled?: boolean;
   /** Custom class name */
   className?: string;
 }
 
-type ViewMode = "calendar" | "slots" | "preview";
+type ViewMode = 'calendar' | 'slots' | 'preview';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMPONENT
@@ -67,27 +63,27 @@ export function ShareAvailability({
   onInsert,
   onShareLinkCreated,
   trigger,
-  side = "top",
-  align = "end",
+  side = 'top',
+  align = 'end',
   disabled = false,
   className,
 }: ShareAvailabilityProps) {
   const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
-  const [viewMode, setViewMode] = React.useState<ViewMode>("calendar");
+  const [viewMode, setViewMode] = React.useState<ViewMode>('calendar');
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   // Calendar state
   const [currentWeekStart, setCurrentWeekStart] = React.useState(() =>
-    startOfWeek(new Date(), { weekStartsOn: 1 }),
+    startOfWeek(new Date(), { weekStartsOn: 1 })
   );
   const [availability, setAvailability] = React.useState<DayAvailability[]>([]);
   const [selectedSlots, setSelectedSlots] = React.useState<TimeSlot[]>([]);
 
   // Settings
   const [timezone, setTimezone] = React.useState(() => detectUserTimezone());
-  const [meetingTitle, setMeetingTitle] = React.useState("");
+  const [meetingTitle, setMeetingTitle] = React.useState('');
   const [generateLink, setGenerateLink] = React.useState(false);
 
   // Helper for O(1) slot lookup - creates unique key from slot timestamps
@@ -95,7 +91,7 @@ export function ShareAvailability({
     `${slot.start.getTime()}-${slot.end.getTime()}`;
   const selectedSlotKeys = React.useMemo(
     () => new Set(selectedSlots.map(slotKey)),
-    [selectedSlots],
+    [selectedSlots]
   );
 
   // Fetch availability when popover opens or week changes
@@ -111,21 +107,18 @@ export function ShareAvailability({
         const timeMax = addDays(currentWeekStart, 14); // 2 weeks
 
         const response = await fetch(
-          `/api/integrations/calendar/availability?timeMin=${timeMin.toISOString()}&timeMax=${timeMax.toISOString()}`,
+          `/api/integrations/calendar/availability?timeMin=${timeMin.toISOString()}&timeMax=${timeMax.toISOString()}`
         );
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to fetch availability");
+          throw new Error(errorData.error || 'Failed to fetch availability');
         }
 
         const data = await response.json();
 
         // Process the free/busy data to get available slots
-        const freeBusy = data.freeBusy as Record<
-          string,
-          Array<{ start: string; end: string }>
-        >;
+        const freeBusy = data.freeBusy as Record<string, Array<{ start: string; end: string }>>;
         const busyPeriods: Array<{ start: Date; end: Date }> = [];
 
         for (const periods of Object.values(freeBusy)) {
@@ -153,7 +146,7 @@ export function ShareAvailability({
 
             // Filter busy periods for this day
             const dayBusy = busyPeriods.filter(
-              (p) => p.start < dayEnd && p.end > dayStart,
+              (p) => p.start < dayEnd && p.end > dayStart
             );
 
             // Find available slots
@@ -168,12 +161,8 @@ export function ShareAvailability({
 
         setAvailability(days);
       } catch (err) {
-        console.error("Error fetching availability:", err);
-        setError(
-          err instanceof Error
-            ? err.message
-            : t("compose.shareAvailability.errors.failedToLoad"),
-        );
+        console.error('Error fetching availability:', err);
+        setError(err instanceof Error ? err.message : t('compose.shareAvailability.errors.failedToLoad'));
       } finally {
         setLoading(false);
       }
@@ -185,7 +174,7 @@ export function ShareAvailability({
   // Find available slots for a given day
   const findAvailableSlots = (
     date: Date,
-    busyPeriods: Array<{ start: Date; end: Date }>,
+    busyPeriods: Array<{ start: Date; end: Date }>
   ): TimeSlot[] => {
     const dayStart = new Date(date);
     dayStart.setHours(9, 0, 0, 0);
@@ -193,9 +182,7 @@ export function ShareAvailability({
     dayEnd.setHours(17, 0, 0, 0);
 
     // Sort and merge busy periods
-    const sorted = [...busyPeriods].sort(
-      (a, b) => a.start.getTime() - b.start.getTime(),
-    );
+    const sorted = [...busyPeriods].sort((a, b) => a.start.getTime() - b.start.getTime());
     const merged: Array<{ start: Date; end: Date }> = [];
 
     for (const period of sorted) {
@@ -216,21 +203,16 @@ export function ShareAvailability({
       const busyEnd = busy.end > dayEnd ? dayEnd : busy.end;
 
       if (currentStart < busyStart) {
-        const gapMinutes =
-          (busyStart.getTime() - currentStart.getTime()) / (1000 * 60);
+        const gapMinutes = (busyStart.getTime() - currentStart.getTime()) / (1000 * 60);
         if (gapMinutes >= 30) {
-          slots.push({
-            start: new Date(currentStart),
-            end: new Date(busyStart),
-          });
+          slots.push({ start: new Date(currentStart), end: new Date(busyStart) });
         }
       }
       currentStart = busyEnd;
     }
 
     if (currentStart < dayEnd) {
-      const gapMinutes =
-        (dayEnd.getTime() - currentStart.getTime()) / (1000 * 60);
+      const gapMinutes = (dayEnd.getTime() - currentStart.getTime()) / (1000 * 60);
       if (gapMinutes >= 30) {
         slots.push({ start: new Date(currentStart), end: new Date(dayEnd) });
       }
@@ -246,7 +228,7 @@ export function ShareAvailability({
     setSelectedSlots(
       isSelected
         ? selectedSlots.filter((s) => slotKey(s) !== key)
-        : [...selectedSlots, slot],
+        : [...selectedSlots, slot]
     );
   };
 
@@ -285,9 +267,9 @@ export function ShareAvailability({
 
       if (generateLink) {
         // Create share link via API
-        const response = await fetch("/api/calendar/availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/calendar/availability', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             selection,
             expiresInDays: 7,
@@ -296,14 +278,11 @@ export function ShareAvailability({
 
         if (!response.ok) {
           const errorData = await response.json();
-          const errorMsg =
-            typeof errorData.error === "string"
-              ? errorData.error
-              : Array.isArray(errorData.error)
-                ? errorData.error
-                    .map((e: { message?: string }) => e.message)
-                    .join(", ")
-                : "Failed to create share link";
+          const errorMsg = typeof errorData.error === 'string'
+            ? errorData.error
+            : Array.isArray(errorData.error)
+              ? errorData.error.map((e: { message?: string }) => e.message).join(', ')
+              : 'Failed to create share link';
           throw new Error(errorMsg);
         }
 
@@ -323,14 +302,10 @@ export function ShareAvailability({
 
       // Reset state
       setSelectedSlots([]);
-      setMeetingTitle("");
-      setViewMode("calendar");
+      setMeetingTitle('');
+      setViewMode('calendar');
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : t("compose.shareAvailability.errors.failedToGenerate"),
-      );
+      setError(err instanceof Error ? err.message : t('compose.shareAvailability.errors.failedToGenerate'));
     } finally {
       setLoading(false);
     }
@@ -355,7 +330,7 @@ export function ShareAvailability({
   React.useEffect(() => {
     if (!open) {
       setTimeout(() => {
-        setViewMode("calendar");
+        setViewMode('calendar');
         setError(null);
       }, 150);
     }
@@ -363,26 +338,18 @@ export function ShareAvailability({
 
   // Group availability by week for display (filter out past days)
   const today = startOfDay(new Date());
-  const daysInView = availability.filter(
-    (day) =>
-      isWithinInterval(day.date, {
-        start: currentWeekStart,
-        end: addDays(currentWeekStart, 13),
-      }) && !isBefore(day.date, today),
+  const daysInView = availability.filter((day) =>
+    isWithinInterval(day.date, { start: currentWeekStart, end: addDays(currentWeekStart, 13) }) &&
+    !isBefore(day.date, today)
   );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild disabled={disabled}>
         {trigger || (
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn("gap-2", className)}
-            disabled={disabled}
-          >
+          <Button variant="outline" size="sm" className={cn('gap-2', className)} disabled={disabled}>
             <CuteCalendarIcon className="w-4 h-4" />
-            <span>{t("compose.shareAvailability.title")}</span>
+            <span>{t('compose.shareAvailability.title')}</span>
           </Button>
         )}
       </PopoverTrigger>
@@ -391,21 +358,21 @@ export function ShareAvailability({
         side={side}
         align={align}
         className={cn(
-          "w-[400px] p-0 overflow-hidden z-[10001]",
-          "bg-gradient-to-b from-popover to-popover/95",
-          "border-border/50 shadow-xl shadow-black/20",
-          "backdrop-blur-xl",
+          'w-[400px] p-0 overflow-hidden z-[10001]',
+          'bg-gradient-to-b from-popover to-popover/95',
+          'border-border/50 shadow-xl shadow-black/20',
+          'backdrop-blur-xl'
         )}
       >
         <AnimatePresence mode="wait">
           {/* Calendar View */}
-          {viewMode === "calendar" && (
+          {viewMode === 'calendar' && (
             <motion.div
               key="calendar"
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               {/* Header */}
               <div className="px-4 py-3 border-b border-border/50">
@@ -414,11 +381,9 @@ export function ShareAvailability({
                     <CuteCalendarIcon className="w-4 h-4 text-brand-500" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium">
-                      {t("compose.shareAvailability.title")}
-                    </h4>
+                    <h4 className="text-sm font-medium">{t('compose.shareAvailability.title')}</h4>
                     <p className="text-xs text-muted-foreground">
-                      {t("compose.shareAvailability.subtitle")}
+                      {t('compose.shareAvailability.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -428,20 +393,16 @@ export function ShareAvailability({
               <div className="px-4 py-2 border-b border-border/50 flex items-center justify-between">
                 <button
                   onClick={goToPreviousWeek}
-                  disabled={isBefore(
-                    addDays(currentWeekStart, -7),
-                    startOfDay(new Date()),
-                  )}
+                  disabled={isBefore(addDays(currentWeekStart, -7), startOfDay(new Date()))}
                   className={cn(
-                    "p-1.5 rounded-lg transition-colors",
-                    "hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed",
+                    'p-1.5 rounded-lg transition-colors',
+                    'hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed'
                   )}
                 >
                   <CuteChevronLeftIcon className="w-4 h-4" />
                 </button>
                 <span className="text-sm font-medium">
-                  {format(currentWeekStart, "MMM d")} -{" "}
-                  {format(addDays(currentWeekStart, 13), "MMM d, yyyy")}
+                  {format(currentWeekStart, 'MMM d')} - {format(addDays(currentWeekStart, 13), 'MMM d, yyyy')}
                 </span>
                 <button
                   onClick={goToNextWeek}
@@ -472,10 +433,10 @@ export function ShareAvailability({
                     <div className="px-4 py-8 text-center">
                       <CuteCalendarIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-3" />
                       <p className="text-sm text-muted-foreground">
-                        {t("compose.shareAvailability.noAvailability")}
+                        {t('compose.shareAvailability.noAvailability')}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {t("compose.shareAvailability.connectCalendar")}
+                        {t('compose.shareAvailability.connectCalendar')}
                       </p>
                     </div>
                   ) : (
@@ -486,7 +447,7 @@ export function ShareAvailability({
                           className="p-3 rounded-lg bg-muted/30 border border-border/30"
                         >
                           <div className="text-sm font-medium mb-2">
-                            {format(day.date, "EEEE, MMM d")}
+                            {format(day.date, 'EEEE, MMM d')}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {day.slots.map((slot, idx) => {
@@ -496,17 +457,15 @@ export function ShareAvailability({
                                   key={idx}
                                   onClick={() => toggleSlot(slot)}
                                   className={cn(
-                                    "px-2.5 py-1.5 rounded-md text-xs font-medium transition-all",
-                                    "border",
+                                    'px-2.5 py-1.5 rounded-md text-xs font-medium transition-all',
+                                    'border',
                                     selected
-                                      ? "bg-brand-500 text-white border-brand-500"
-                                      : "bg-background border-border hover:border-brand-500/50 hover:bg-brand-500/5",
+                                      ? 'bg-brand-500 text-white border-brand-500'
+                                      : 'bg-background border-border hover:border-brand-500/50 hover:bg-brand-500/5'
                                   )}
                                 >
                                   {formatTimeSlot(slot, timezone)}
-                                  {selected && (
-                                    <CuteCheckIcon className="w-3 h-3 ml-1 inline" />
-                                  )}
+                                  {selected && <CuteCheckIcon className="w-3 h-3 ml-1 inline" />}
                                 </button>
                               );
                             })}
@@ -524,30 +483,26 @@ export function ShareAvailability({
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>
                     {selectedSlots.length === 1
-                      ? t("compose.shareAvailability.slotsSelected", {
-                          count: selectedSlots.length,
-                        })
-                      : t("compose.shareAvailability.slotsSelectedPlural", {
-                          count: selectedSlots.length,
-                        })}
+                      ? t('compose.shareAvailability.slotsSelected', { count: selectedSlots.length })
+                      : t('compose.shareAvailability.slotsSelectedPlural', { count: selectedSlots.length })}
                   </span>
                   {selectedSlots.length > 0 && (
                     <button
                       onClick={() => setSelectedSlots([])}
                       className="text-brand-500 hover:underline"
                     >
-                      {t("compose.shareAvailability.clearAll")}
+                      {t('compose.shareAvailability.clearAll')}
                     </button>
                   )}
                 </div>
 
                 {/* Action Button */}
                 <Button
-                  onClick={() => setViewMode("slots")}
+                  onClick={() => setViewMode('slots')}
                   disabled={selectedSlots.length === 0}
                   className="w-full"
                 >
-                  {t("compose.shareAvailability.continue")}
+                  {t('compose.shareAvailability.continue')}
                   <CuteChevronRightIcon className="w-4 h-4 ml-2" />
                 </Button>
               </div>
@@ -555,26 +510,24 @@ export function ShareAvailability({
           )}
 
           {/* Slots Configuration View */}
-          {viewMode === "slots" && (
+          {viewMode === 'slots' && (
             <motion.div
               key="slots"
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               {/* Header */}
               <div className="px-4 py-3 border-b border-border/50">
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setViewMode("calendar")}
+                    onClick={() => setViewMode('calendar')}
                     className="p-1 rounded hover:bg-accent transition-colors"
                   >
                     <CuteChevronLeftIcon className="w-4 h-4" />
                   </button>
-                  <h4 className="text-sm font-medium">
-                    {t("compose.shareAvailability.configureAvailability")}
-                  </h4>
+                  <h4 className="text-sm font-medium">{t('compose.shareAvailability.configureAvailability')}</h4>
                 </div>
               </div>
 
@@ -582,20 +535,18 @@ export function ShareAvailability({
                 {/* Meeting Title (Optional) */}
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t("compose.shareAvailability.meetingPurpose")}
+                    {t('compose.shareAvailability.meetingPurpose')}
                   </label>
                   <input
                     type="text"
                     value={meetingTitle}
                     onChange={(e) => setMeetingTitle(e.target.value)}
-                    placeholder={t(
-                      "compose.shareAvailability.meetingPurposePlaceholder",
-                    )}
+                    placeholder={t('compose.shareAvailability.meetingPurposePlaceholder')}
                     className={cn(
-                      "mt-1.5 w-full px-3 py-2 rounded-lg",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm placeholder:text-muted-foreground/50",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                      'mt-1.5 w-full px-3 py-2 rounded-lg',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm placeholder:text-muted-foreground/50',
+                      'focus:outline-none focus:ring-2 focus:ring-brand-500/30'
                     )}
                   />
                 </div>
@@ -603,16 +554,16 @@ export function ShareAvailability({
                 {/* Timezone Selector */}
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t("compose.shareAvailability.timezone")}
+                    {t('compose.shareAvailability.timezone')}
                   </label>
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
                     className={cn(
-                      "mt-1.5 w-full px-3 py-2 rounded-lg",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                      'mt-1.5 w-full px-3 py-2 rounded-lg',
+                      'bg-muted/50 border border-border/50',
+                      'text-sm',
+                      'focus:outline-none focus:ring-2 focus:ring-brand-500/30'
                     )}
                   >
                     {getTimezoneOptions().map((tz) => (
@@ -627,49 +578,40 @@ export function ShareAvailability({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CuteLinkIcon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">
-                      {t("compose.shareAvailability.generateLink")}
-                    </span>
+                    <span className="text-sm">{t('compose.shareAvailability.generateLink')}</span>
                   </div>
                   <button
                     onClick={() => setGenerateLink(!generateLink)}
                     className={cn(
-                      "relative w-11 h-6 rounded-full transition-colors",
-                      generateLink ? "bg-brand-500" : "bg-muted",
+                      'relative w-11 h-6 rounded-full transition-colors',
+                      generateLink ? 'bg-brand-500' : 'bg-muted'
                     )}
                   >
                     <motion.div
                       className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm"
                       animate={{ x: generateLink ? 20 : 0 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 500,
-                        damping: 30,
-                      }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                     />
                   </button>
                 </div>
 
                 {generateLink && (
                   <p className="text-xs text-muted-foreground pl-6">
-                    {t("compose.shareAvailability.linkDescription")}
+                    {t('compose.shareAvailability.linkDescription')}
                   </p>
                 )}
 
                 {/* Selected Slots Summary */}
                 <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
                   <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                    {t("compose.shareAvailability.selectedTimes")}
+                    {t('compose.shareAvailability.selectedTimes')}
                   </div>
                   <div className="space-y-1 max-h-[100px] overflow-y-auto">
                     {selectedSlots
                       .sort((a, b) => a.start.getTime() - b.start.getTime())
                       .map((slot, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between text-sm"
-                        >
-                          <span>{format(slot.start, "EEE, MMM d")}</span>
+                        <div key={idx} className="flex items-center justify-between text-sm">
+                          <span>{format(slot.start, 'EEE, MMM d')}</span>
                           <span className="text-muted-foreground">
                             {formatTimeSlot(slot, timezone)}
                           </span>
@@ -687,7 +629,7 @@ export function ShareAvailability({
                   className="flex-1"
                 >
                   <CuteCopyIcon className="w-4 h-4 mr-2" />
-                  {t("compose.shareAvailability.copyText")}
+                  {t('compose.shareAvailability.copyText')}
                 </Button>
                 <Button
                   onClick={handleInsert}
@@ -698,7 +640,7 @@ export function ShareAvailability({
                     <CuteLoaderIcon className="w-4 h-4" />
                   ) : (
                     <>
-                      {t("compose.shareAvailability.insert")}
+                      {t('compose.shareAvailability.insert')}
                       <CuteCheckIcon className="w-4 h-4 ml-2" />
                     </>
                   )}
@@ -733,9 +675,9 @@ export function useShareAvailability() {
       setError(null);
 
       try {
-        const response = await fetch("/api/calendar/availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const response = await fetch('/api/calendar/availability', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             selection,
             expiresInDays,
@@ -744,7 +686,7 @@ export function useShareAvailability() {
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to create share link");
+          throw new Error(errorData.error || 'Failed to create share link');
         }
 
         const data = await response.json();
@@ -754,15 +696,14 @@ export function useShareAvailability() {
           expiresAt: new Date(data.expiresAt),
         };
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Failed to create share link";
+        const message = err instanceof Error ? err.message : 'Failed to create share link';
         setError(message);
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [],
+    []
   );
 
   const getAvailabilityText = React.useCallback(
@@ -772,7 +713,7 @@ export function useShareAvailability() {
         shareUrl: options?.shareUrl,
       });
     },
-    [],
+    []
   );
 
   return {

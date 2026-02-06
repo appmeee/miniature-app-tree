@@ -4,46 +4,39 @@
  * Provides paginated access to agent action history for the activity feed.
  */
 
-import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
+import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
 
 const querySchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(20),
   offset: z.coerce.number().min(0).default(0),
-  status: z
-    .enum(["PENDING", "APPROVED", "REJECTED", "EXPIRED", "AUTO"])
-    .optional(),
-  action: z
-    .enum([
-      "AUTO_REPLY",
-      "AUTO_PRIORITIZE",
-      "AUTO_SUMMARIZE",
-      "AUTO_CALENDAR",
-      "AUTO_REMINDER",
-      "AUTO_LABEL",
-      "AUTO_ARCHIVE",
-      "AUTO_DRAFT",
-    ])
-    .optional(),
+  status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'AUTO']).optional(),
+  action: z.enum([
+    'AUTO_REPLY',
+    'AUTO_PRIORITIZE',
+    'AUTO_SUMMARIZE',
+    'AUTO_CALENDAR',
+    'AUTO_REMINDER',
+    'AUTO_LABEL',
+    'AUTO_ARCHIVE',
+    'AUTO_DRAFT',
+  ]).optional(),
 });
 
 export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
     const params = querySchema.safeParse(Object.fromEntries(searchParams));
 
     if (!params.success) {
-      return NextResponse.json(
-        { error: params.error.message },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: params.error.message }, { status: 400 });
     }
 
     const { limit, offset, status, action } = params.data;
@@ -70,7 +63,7 @@ export async function GET(request: Request) {
     const [items, total] = await Promise.all([
       prisma.agentActionHistory.findMany({
         where,
-        orderBy: { proposedAt: "desc" },
+        orderBy: { proposedAt: 'desc' },
         skip: offset,
         take: limit,
         select: {
@@ -102,10 +95,10 @@ export async function GET(request: Request) {
       offset,
     });
   } catch (error) {
-    console.error("[Agent History API] Error:", error);
+    console.error('[Agent History API] Error:', error);
     return NextResponse.json(
-      { error: "Failed to fetch agent history" },
-      { status: 500 },
+      { error: 'Failed to fetch agent history' },
+      { status: 500 }
     );
   }
 }

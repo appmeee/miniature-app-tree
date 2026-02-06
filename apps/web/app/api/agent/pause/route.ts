@@ -1,7 +1,7 @@
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { NextResponse } from "next/server";
-import { z } from "zod";
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
@@ -18,7 +18,7 @@ const pauseSchema = z.object({
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -27,8 +27,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
-        { status: 400 },
+        { error: 'Invalid input', details: result.error.flatten() },
+        { status: 400 }
       );
     }
 
@@ -51,25 +51,25 @@ export async function POST(request: Request) {
     await prisma.agentPendingAction.updateMany({
       where: {
         agentSettingsId: settings.id,
-        status: "PENDING",
+        status: 'PENDING',
       },
       data: {
-        status: "EXPIRED",
+        status: 'EXPIRED',
         processedAt: new Date(),
       },
     });
 
     return NextResponse.json({
-      message: "Agent paused",
+      message: 'Agent paused',
       isPaused: true,
       pausedAt: settings.pausedAt,
       pauseReason: settings.pauseReason,
     });
   } catch (error) {
-    console.error("Failed to pause agent:", error);
+    console.error('Failed to pause agent:', error);
     return NextResponse.json(
-      { error: "Failed to pause agent" },
-      { status: 500 },
+      { error: 'Failed to pause agent' },
+      { status: 500 }
     );
   }
 }
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
@@ -101,15 +101,15 @@ export async function DELETE() {
     });
 
     return NextResponse.json({
-      message: "Agent resumed",
+      message: 'Agent resumed',
       isPaused: false,
       controlMode: settings.controlMode,
     });
   } catch (error) {
-    console.error("Failed to resume agent:", error);
+    console.error('Failed to resume agent:', error);
     return NextResponse.json(
-      { error: "Failed to resume agent" },
-      { status: 500 },
+      { error: 'Failed to resume agent' },
+      { status: 500 }
     );
   }
 }

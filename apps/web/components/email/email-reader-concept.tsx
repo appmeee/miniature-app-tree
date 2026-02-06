@@ -1,4 +1,4 @@
-"use client";
+"use client"
 
 /**
  * Email Reader Concept
@@ -29,7 +29,7 @@ export {
   type SendReplyParams,
   type SendNewEmailParams,
   type EmailReaderConceptProps,
-} from "./email-reader";
+} from './email-reader'
 
 // Default export for convenience
-export { default } from "./email-reader";
+export { default } from './email-reader'

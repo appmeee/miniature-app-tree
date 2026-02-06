@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createRef } from 'react'
 import {
   AlertDialog,
   AlertDialogPortal,
@@ -14,9 +14,9 @@ import {
   AlertDialogDescription,
   AlertDialogAction,
   AlertDialogCancel,
-} from "../alert-dialog";
+} from '../alert-dialog'
 
-describe("AlertDialog", () => {
+describe('AlertDialog', () => {
   const renderAlertDialog = (props = {}) => {
     return render(
       <AlertDialog {...props}>
@@ -33,68 +33,62 @@ describe("AlertDialog", () => {
             <AlertDialogAction>Continue</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>,
-    );
-  };
+      </AlertDialog>
+    )
+  }
 
-  describe("rendering", () => {
-    it("renders trigger element", () => {
-      renderAlertDialog();
-      expect(screen.getByText("Open Dialog")).toBeInTheDocument();
-    });
+  describe('rendering', () => {
+    it('renders trigger element', () => {
+      renderAlertDialog()
+      expect(screen.getByText('Open Dialog')).toBeInTheDocument()
+    })
 
-    it("does not render content initially when closed", () => {
-      renderAlertDialog();
-      expect(screen.queryByText("Are you sure?")).not.toBeInTheDocument();
-    });
+    it('does not render content initially when closed', () => {
+      renderAlertDialog()
+      expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument()
+    })
 
-    it("renders content when defaultOpen is true", () => {
-      renderAlertDialog({ defaultOpen: true });
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-    });
+    it('renders content when defaultOpen is true', () => {
+      renderAlertDialog({ defaultOpen: true })
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+    })
 
-    it("renders content when open prop is true (controlled)", () => {
-      renderAlertDialog({ open: true });
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-    });
+    it('renders content when open prop is true (controlled)', () => {
+      renderAlertDialog({ open: true })
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+    })
 
-    it("renders all dialog parts when open", () => {
-      renderAlertDialog({ defaultOpen: true });
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      expect(
-        screen.getByText("This action cannot be undone."),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Cancel" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Continue" }),
-      ).toBeInTheDocument();
-    });
-  });
+    it('renders all dialog parts when open', () => {
+      renderAlertDialog({ defaultOpen: true })
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      expect(screen.getByText('This action cannot be undone.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
+    })
+  })
 
-  describe("trigger behavior", () => {
-    it("opens alert dialog on trigger click", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
+  describe('trigger behavior', () => {
+    it('opens alert dialog on trigger click', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      const trigger = screen.getByText("Open Dialog");
-      await user.click(trigger);
+      const trigger = screen.getByText('Open Dialog')
+      await user.click(trigger)
 
       await waitFor(() => {
-        expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      });
-    });
+        expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      })
+    })
 
-    it("has correct aria attributes on trigger when closed", () => {
-      renderAlertDialog();
+    it('has correct aria attributes on trigger when closed', () => {
+      renderAlertDialog()
 
-      const trigger = screen.getByText("Open Dialog");
-      expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    });
+      const trigger = screen.getByText('Open Dialog')
+      expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    })
 
-    it("supports asChild prop on trigger", async () => {
-      const user = userEvent.setup();
+    it('supports asChild prop on trigger', async () => {
+      const user = userEvent.setup()
       render(
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -105,63 +99,63 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const trigger = screen.getByRole("button", { name: "Custom Button" });
-      await user.click(trigger);
-
-      await waitFor(() => {
-        expect(screen.getByText("Dialog Title")).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe("close behavior", () => {
-    it("closes alert dialog when Cancel is clicked", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog({ defaultOpen: true });
-
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-
-      const cancelButton = screen.getByRole("button", { name: "Cancel" });
-      await user.click(cancelButton);
+      const trigger = screen.getByRole('button', { name: 'Custom Button' })
+      await user.click(trigger)
 
       await waitFor(() => {
-        expect(screen.queryByText("Are you sure?")).not.toBeInTheDocument();
-      });
-    });
+        expect(screen.getByText('Dialog Title')).toBeInTheDocument()
+      })
+    })
+  })
 
-    it("closes alert dialog when Action is clicked", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog({ defaultOpen: true });
+  describe('close behavior', () => {
+    it('closes alert dialog when Cancel is clicked', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog({ defaultOpen: true })
 
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
 
-      const actionButton = screen.getByRole("button", { name: "Continue" });
-      await user.click(actionButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText("Are you sure?")).not.toBeInTheDocument();
-      });
-    });
-
-    it("closes alert dialog when pressing Escape key", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog({ defaultOpen: true });
-
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-
-      await user.keyboard("{Escape}");
+      const cancelButton = screen.getByRole('button', { name: 'Cancel' })
+      await user.click(cancelButton)
 
       await waitFor(() => {
-        expect(screen.queryByText("Are you sure?")).not.toBeInTheDocument();
-      });
-    });
+        expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument()
+      })
+    })
 
-    it("calls onOpenChange when dialog state changes", async () => {
-      const handleOpenChange = vi.fn();
-      const user = userEvent.setup();
+    it('closes alert dialog when Action is clicked', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog({ defaultOpen: true })
+
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+
+      const actionButton = screen.getByRole('button', { name: 'Continue' })
+      await user.click(actionButton)
+
+      await waitFor(() => {
+        expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument()
+      })
+    })
+
+    it('closes alert dialog when pressing Escape key', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog({ defaultOpen: true })
+
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => {
+        expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument()
+      })
+    })
+
+    it('calls onOpenChange when dialog state changes', async () => {
+      const handleOpenChange = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog onOpenChange={handleOpenChange}>
           <AlertDialogTrigger>Open Dialog</AlertDialogTrigger>
@@ -171,49 +165,47 @@ describe("AlertDialog", () => {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction>Continue</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const trigger = screen.getByText("Open Dialog");
-      await user.click(trigger);
-
-      await waitFor(() => {
-        expect(handleOpenChange).toHaveBeenCalledWith(true);
-      });
-
-      await user.keyboard("{Escape}");
+      const trigger = screen.getByText('Open Dialog')
+      await user.click(trigger)
 
       await waitFor(() => {
-        expect(handleOpenChange).toHaveBeenCalledWith(false);
-      });
-    });
-  });
+        expect(handleOpenChange).toHaveBeenCalledWith(true)
+      })
 
-  describe("Action and Cancel button callbacks", () => {
-    it("calls onClick handler on Action button", async () => {
-      const handleAction = vi.fn();
-      const user = userEvent.setup();
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => {
+        expect(handleOpenChange).toHaveBeenCalledWith(false)
+      })
+    })
+  })
+
+  describe('Action and Cancel button callbacks', () => {
+    it('calls onClick handler on Action button', async () => {
+      const handleAction = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
             <AlertDialogTitle>Title</AlertDialogTitle>
             <AlertDialogDescription>Description</AlertDialogDescription>
-            <AlertDialogAction onClick={handleAction}>
-              Confirm
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleAction}>Confirm</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const actionButton = screen.getByRole("button", { name: "Confirm" });
-      await user.click(actionButton);
+      const actionButton = screen.getByRole('button', { name: 'Confirm' })
+      await user.click(actionButton)
 
-      expect(handleAction).toHaveBeenCalledTimes(1);
-    });
+      expect(handleAction).toHaveBeenCalledTimes(1)
+    })
 
-    it("calls onClick handler on Cancel button", async () => {
-      const handleCancel = vi.fn();
-      const user = userEvent.setup();
+    it('calls onClick handler on Cancel button', async () => {
+      const handleCancel = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -222,47 +214,44 @@ describe("AlertDialog", () => {
             <AlertDialogCancel onClick={handleCancel}>Cancel</AlertDialogCancel>
             <AlertDialogAction>Confirm</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const cancelButton = screen.getByRole("button", { name: "Cancel" });
-      await user.click(cancelButton);
+      const cancelButton = screen.getByRole('button', { name: 'Cancel' })
+      await user.click(cancelButton)
 
-      expect(handleCancel).toHaveBeenCalledTimes(1);
-    });
-  });
+      expect(handleCancel).toHaveBeenCalledTimes(1)
+    })
+  })
 
-  describe("AlertDialogOverlay", () => {
-    it("renders overlay when dialog is open", () => {
-      renderAlertDialog({ defaultOpen: true });
+  describe('AlertDialogOverlay', () => {
+    it('renders overlay when dialog is open', () => {
+      renderAlertDialog({ defaultOpen: true })
 
       // The overlay should be present when dialog is open
-      const overlay = document.querySelector('[data-state="open"]');
-      expect(overlay).toBeInTheDocument();
-    });
+      const overlay = document.querySelector('[data-state="open"]')
+      expect(overlay).toBeInTheDocument()
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogPortal>
-            <AlertDialogOverlay
-              className="custom-overlay"
-              data-testid="overlay"
-            />
+            <AlertDialogOverlay className="custom-overlay" data-testid="overlay" />
             <AlertDialogContent>
               <AlertDialogTitle>Title</AlertDialogTitle>
               <AlertDialogDescription>Description</AlertDialogDescription>
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialogPortal>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const overlay = screen.getByTestId("overlay");
-      expect(overlay).toHaveClass("custom-overlay");
-    });
+      const overlay = screen.getByTestId('overlay')
+      expect(overlay).toHaveClass('custom-overlay')
+    })
 
-    it("applies default styling classes", () => {
+    it('applies default styling classes', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogPortal>
@@ -273,18 +262,18 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialogPortal>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const overlay = screen.getByTestId("overlay");
-      expect(overlay).toHaveClass("fixed");
-      expect(overlay).toHaveClass("inset-0");
-      expect(overlay).toHaveClass("z-50");
-      expect(overlay).toHaveClass("bg-black/80");
-    });
+      const overlay = screen.getByTestId('overlay')
+      expect(overlay).toHaveClass('fixed')
+      expect(overlay).toHaveClass('inset-0')
+      expect(overlay).toHaveClass('z-50')
+      expect(overlay).toHaveClass('bg-black/80')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLDivElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLDivElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogPortal>
@@ -295,19 +284,19 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialogPortal>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLDivElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogOverlay.displayName).toBe("AlertDialogOverlay");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogOverlay.displayName).toBe('AlertDialogOverlay')
+    })
+  })
 
-  describe("AlertDialogContent", () => {
-    it("renders with custom className", () => {
+  describe('AlertDialogContent', () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent className="custom-content" data-testid="content">
@@ -315,14 +304,14 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveClass("custom-content");
-    });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveClass('custom-content')
+    })
 
-    it("applies default styling classes", () => {
+    it('applies default styling classes', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent data-testid="content">
@@ -330,22 +319,22 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveClass("fixed");
-      expect(content).toHaveClass("z-50");
-      expect(content).toHaveClass("w-full");
-      expect(content).toHaveClass("max-w-lg");
-      expect(content).toHaveClass("gap-4");
-      expect(content).toHaveClass("border");
-      expect(content).toHaveClass("bg-background");
-      expect(content).toHaveClass("p-6");
-      expect(content).toHaveClass("shadow-lg");
-    });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveClass('fixed')
+      expect(content).toHaveClass('z-50')
+      expect(content).toHaveClass('w-full')
+      expect(content).toHaveClass('max-w-lg')
+      expect(content).toHaveClass('gap-4')
+      expect(content).toHaveClass('border')
+      expect(content).toHaveClass('bg-background')
+      expect(content).toHaveClass('p-6')
+      expect(content).toHaveClass('shadow-lg')
+    })
 
-    it("applies animation classes", () => {
+    it('applies animation classes', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent data-testid="content">
@@ -353,18 +342,18 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveClass("data-[state=open]:animate-in");
-      expect(content).toHaveClass("data-[state=closed]:animate-out");
-      expect(content).toHaveClass("data-[state=closed]:fade-out-0");
-      expect(content).toHaveClass("data-[state=open]:fade-in-0");
-    });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveClass('data-[state=open]:animate-in')
+      expect(content).toHaveClass('data-[state=closed]:animate-out')
+      expect(content).toHaveClass('data-[state=closed]:fade-out-0')
+      expect(content).toHaveClass('data-[state=open]:fade-in-0')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLDivElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLDivElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent ref={ref}>
@@ -372,34 +361,37 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLDivElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLDivElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogContent.displayName).toBe("AlertDialogContent");
-    });
+    it('has correct displayName', () => {
+      expect(AlertDialogContent.displayName).toBe('AlertDialogContent')
+    })
 
-    it("spreads additional props to content element", () => {
+    it('spreads additional props to content element', () => {
       render(
         <AlertDialog defaultOpen>
-          <AlertDialogContent data-testid="content" aria-label="Custom label">
+          <AlertDialogContent
+            data-testid="content"
+            aria-label="Custom label"
+          >
             <AlertDialogTitle>Title</AlertDialogTitle>
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveAttribute("aria-label", "Custom label");
-    });
-  });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveAttribute('aria-label', 'Custom label')
+    })
+  })
 
-  describe("AlertDialogHeader", () => {
-    it("renders with correct base styles", () => {
+  describe('AlertDialogHeader', () => {
+    it('renders with correct base styles', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -409,17 +401,17 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const header = screen.getByTestId("header");
-      expect(header).toHaveClass("flex");
-      expect(header).toHaveClass("flex-col");
-      expect(header).toHaveClass("space-y-2");
-      expect(header).toHaveClass("text-center");
-    });
+      const header = screen.getByTestId('header')
+      expect(header).toHaveClass('flex')
+      expect(header).toHaveClass('flex-col')
+      expect(header).toHaveClass('space-y-2')
+      expect(header).toHaveClass('text-center')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -429,21 +421,21 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const header = screen.getByTestId("header");
-      expect(header).toHaveClass("custom-header");
-      expect(header).toHaveClass("flex");
-    });
+      const header = screen.getByTestId('header')
+      expect(header).toHaveClass('custom-header')
+      expect(header).toHaveClass('flex')
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogHeader.displayName).toBe("AlertDialogHeader");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogHeader.displayName).toBe('AlertDialogHeader')
+    })
+  })
 
-  describe("AlertDialogFooter", () => {
-    it("renders with correct base styles", () => {
+  describe('AlertDialogFooter', () => {
+    it('renders with correct base styles', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -453,15 +445,15 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const footer = screen.getByTestId("footer");
-      expect(footer).toHaveClass("flex");
-      expect(footer).toHaveClass("flex-col-reverse");
-    });
+      const footer = screen.getByTestId('footer')
+      expect(footer).toHaveClass('flex')
+      expect(footer).toHaveClass('flex-col-reverse')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -471,21 +463,21 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const footer = screen.getByTestId("footer");
-      expect(footer).toHaveClass("custom-footer");
-      expect(footer).toHaveClass("flex");
-    });
+      const footer = screen.getByTestId('footer')
+      expect(footer).toHaveClass('custom-footer')
+      expect(footer).toHaveClass('flex')
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogFooter.displayName).toBe("AlertDialogFooter");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogFooter.displayName).toBe('AlertDialogFooter')
+    })
+  })
 
-  describe("AlertDialogTitle", () => {
-    it("renders with correct base styles", () => {
+  describe('AlertDialogTitle', () => {
+    it('renders with correct base styles', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -493,15 +485,15 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const title = screen.getByTestId("title");
-      expect(title).toHaveClass("text-lg");
-      expect(title).toHaveClass("font-semibold");
-    });
+      const title = screen.getByTestId('title')
+      expect(title).toHaveClass('text-lg')
+      expect(title).toHaveClass('font-semibold')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -511,16 +503,16 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const title = screen.getByTestId("title");
-      expect(title).toHaveClass("custom-title");
-      expect(title).toHaveClass("text-lg");
-    });
+      const title = screen.getByTestId('title')
+      expect(title).toHaveClass('custom-title')
+      expect(title).toHaveClass('text-lg')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLHeadingElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLHeadingElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -528,19 +520,19 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLHeadingElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLHeadingElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogTitle.displayName).toBe("AlertDialogTitle");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogTitle.displayName).toBe('AlertDialogTitle')
+    })
+  })
 
-  describe("AlertDialogDescription", () => {
-    it("renders with correct base styles", () => {
+  describe('AlertDialogDescription', () => {
+    it('renders with correct base styles', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -550,59 +542,54 @@ describe("AlertDialog", () => {
             </AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const description = screen.getByTestId("description");
-      expect(description).toHaveClass("text-sm");
-      expect(description).toHaveClass("text-muted-foreground");
-    });
+      const description = screen.getByTestId('description')
+      expect(description).toHaveClass('text-sm')
+      expect(description).toHaveClass('text-muted-foreground')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
             <AlertDialogTitle>Title</AlertDialogTitle>
-            <AlertDialogDescription
-              className="custom-desc"
-              data-testid="description"
-            >
+            <AlertDialogDescription className="custom-desc" data-testid="description">
               Test Description
             </AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const description = screen.getByTestId("description");
-      expect(description).toHaveClass("custom-desc");
-      expect(description).toHaveClass("text-sm");
-    });
+      const description = screen.getByTestId('description')
+      expect(description).toHaveClass('custom-desc')
+      expect(description).toHaveClass('text-sm')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLParagraphElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLParagraphElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
             <AlertDialogTitle>Title</AlertDialogTitle>
-            <AlertDialogDescription ref={ref}>
-              Description
-            </AlertDialogDescription>
+            <AlertDialogDescription ref={ref}>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLParagraphElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLParagraphElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogDescription.displayName).toBe("AlertDialogDescription");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogDescription.displayName).toBe('AlertDialogDescription')
+    })
+  })
 
-  describe("AlertDialogAction", () => {
-    it("renders with correct button styles", () => {
+  describe('AlertDialogAction', () => {
+    it('renders with correct button styles', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -610,17 +597,17 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction data-testid="action">Continue</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const action = screen.getByTestId("action");
+      const action = screen.getByTestId('action')
       // Should have button variant styles
-      expect(action).toHaveClass("inline-flex");
-      expect(action).toHaveClass("items-center");
-      expect(action).toHaveClass("justify-center");
-    });
+      expect(action).toHaveClass('inline-flex')
+      expect(action).toHaveClass('items-center')
+      expect(action).toHaveClass('justify-center')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -630,15 +617,15 @@ describe("AlertDialog", () => {
               Continue
             </AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const action = screen.getByTestId("action");
-      expect(action).toHaveClass("custom-action");
-    });
+      const action = screen.getByTestId('action')
+      expect(action).toHaveClass('custom-action')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLButtonElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLButtonElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -646,19 +633,19 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction ref={ref}>Continue</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLButtonElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogAction.displayName).toBe("AlertDialogAction");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogAction.displayName).toBe('AlertDialogAction')
+    })
+  })
 
-  describe("AlertDialogCancel", () => {
-    it("renders with correct button styles (outline variant)", () => {
+  describe('AlertDialogCancel', () => {
+    it('renders with correct button styles (outline variant)', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -667,16 +654,16 @@ describe("AlertDialog", () => {
             <AlertDialogCancel data-testid="cancel">Cancel</AlertDialogCancel>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const cancel = screen.getByTestId("cancel");
+      const cancel = screen.getByTestId('cancel')
       // Should have outline button variant styles
-      expect(cancel).toHaveClass("border");
-      expect(cancel).toHaveClass("border-input");
-    });
+      expect(cancel).toHaveClass('border')
+      expect(cancel).toHaveClass('border-input')
+    })
 
-    it("renders with custom className", () => {
+    it('renders with custom className', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -687,14 +674,14 @@ describe("AlertDialog", () => {
             </AlertDialogCancel>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const cancel = screen.getByTestId("cancel");
-      expect(cancel).toHaveClass("custom-cancel");
-    });
+      const cancel = screen.getByTestId('cancel')
+      expect(cancel).toHaveClass('custom-cancel')
+    })
 
-    it("has margin-top style for mobile responsiveness", () => {
+    it('has margin-top style for mobile responsiveness', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -703,15 +690,15 @@ describe("AlertDialog", () => {
             <AlertDialogCancel data-testid="cancel">Cancel</AlertDialogCancel>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const cancel = screen.getByTestId("cancel");
-      expect(cancel).toHaveClass("mt-2");
-    });
+      const cancel = screen.getByTestId('cancel')
+      expect(cancel).toHaveClass('mt-2')
+    })
 
-    it("forwards ref correctly", () => {
-      const ref = createRef<HTMLButtonElement>();
+    it('forwards ref correctly', () => {
+      const ref = createRef<HTMLButtonElement>()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -720,32 +707,32 @@ describe("AlertDialog", () => {
             <AlertDialogCancel ref={ref}>Cancel</AlertDialogCancel>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(ref.current).toBeInstanceOf(HTMLButtonElement);
-    });
+      expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+    })
 
-    it("has correct displayName", () => {
-      expect(AlertDialogCancel.displayName).toBe("AlertDialogCancel");
-    });
-  });
+    it('has correct displayName', () => {
+      expect(AlertDialogCancel.displayName).toBe('AlertDialogCancel')
+    })
+  })
 
-  describe("accessibility", () => {
+  describe('accessibility', () => {
     it('dialog has role="alertdialog"', () => {
-      renderAlertDialog({ defaultOpen: true });
-      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    });
+      renderAlertDialog({ defaultOpen: true })
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    })
 
-    it("dialog is modal (traps focus)", () => {
-      renderAlertDialog({ defaultOpen: true });
-      const dialog = screen.getByRole("alertdialog");
+    it('dialog is modal (traps focus)', () => {
+      renderAlertDialog({ defaultOpen: true })
+      const dialog = screen.getByRole('alertdialog')
       // AlertDialog is always modal - it blocks interaction with the rest of the page
       // The modal nature is enforced by Radix through focus trapping and overlay
-      expect(dialog).toBeInTheDocument();
-    });
+      expect(dialog).toBeInTheDocument()
+    })
 
-    it("dialog is labelled by title", () => {
+    it('dialog is labelled by title', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -753,17 +740,17 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const dialog = screen.getByRole("alertdialog");
-      expect(dialog).toHaveAttribute("aria-labelledby");
-      const labelledBy = dialog.getAttribute("aria-labelledby");
-      const title = document.getElementById(labelledBy!);
-      expect(title?.textContent).toBe("Test Title");
-    });
+      const dialog = screen.getByRole('alertdialog')
+      expect(dialog).toHaveAttribute('aria-labelledby')
+      const labelledBy = dialog.getAttribute('aria-labelledby')
+      const title = document.getElementById(labelledBy!)
+      expect(title?.textContent).toBe('Test Title')
+    })
 
-    it("dialog is described by description", () => {
+    it('dialog is described by description', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -771,104 +758,104 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Test Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const dialog = screen.getByRole("alertdialog");
-      expect(dialog).toHaveAttribute("aria-describedby");
-      const describedBy = dialog.getAttribute("aria-describedby");
-      const description = document.getElementById(describedBy!);
-      expect(description?.textContent).toBe("Test Description");
-    });
+      const dialog = screen.getByRole('alertdialog')
+      expect(dialog).toHaveAttribute('aria-describedby')
+      const describedBy = dialog.getAttribute('aria-describedby')
+      const description = document.getElementById(describedBy!)
+      expect(description?.textContent).toBe('Test Description')
+    })
 
     it('trigger has aria-haspopup="dialog"', () => {
-      renderAlertDialog();
-      const trigger = screen.getByText("Open Dialog");
-      expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-    });
+      renderAlertDialog()
+      const trigger = screen.getByText('Open Dialog')
+      expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    })
 
-    it("trigger is focusable", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
+    it('trigger is focusable', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      await user.tab();
-      const trigger = screen.getByText("Open Dialog");
-      expect(trigger).toHaveFocus();
-    });
+      await user.tab()
+      const trigger = screen.getByText('Open Dialog')
+      expect(trigger).toHaveFocus()
+    })
 
-    it("action and cancel buttons are focusable", () => {
-      renderAlertDialog({ defaultOpen: true });
+    it('action and cancel buttons are focusable', () => {
+      renderAlertDialog({ defaultOpen: true })
 
-      const cancelButton = screen.getByRole("button", { name: "Cancel" });
-      const actionButton = screen.getByRole("button", { name: "Continue" });
+      const cancelButton = screen.getByRole('button', { name: 'Cancel' })
+      const actionButton = screen.getByRole('button', { name: 'Continue' })
 
-      expect(cancelButton).not.toBeDisabled();
-      expect(actionButton).not.toBeDisabled();
-    });
-  });
+      expect(cancelButton).not.toBeDisabled()
+      expect(actionButton).not.toBeDisabled()
+    })
+  })
 
-  describe("keyboard interactions", () => {
-    it("opens dialog with Enter key on trigger", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
+  describe('keyboard interactions', () => {
+    it('opens dialog with Enter key on trigger', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      const trigger = screen.getByText("Open Dialog");
-      trigger.focus();
-      await user.keyboard("{Enter}");
-
-      await waitFor(() => {
-        expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      });
-    });
-
-    it("opens dialog with Space key on trigger", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
-
-      const trigger = screen.getByText("Open Dialog");
-      trigger.focus();
-      await user.keyboard(" ");
+      const trigger = screen.getByText('Open Dialog')
+      trigger.focus()
+      await user.keyboard('{Enter}')
 
       await waitFor(() => {
-        expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      });
-    });
+        expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      })
+    })
 
-    it("closes dialog with Escape key", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog({ defaultOpen: true });
+    it('opens dialog with Space key on trigger', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-
-      await user.keyboard("{Escape}");
+      const trigger = screen.getByText('Open Dialog')
+      trigger.focus()
+      await user.keyboard(' ')
 
       await waitFor(() => {
-        expect(screen.queryByText("Are you sure?")).not.toBeInTheDocument();
-      });
-    });
+        expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      })
+    })
 
-    it("traps focus within the dialog", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog({ defaultOpen: true });
+    it('closes dialog with Escape key', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog({ defaultOpen: true })
 
-      const cancelButton = screen.getByRole("button", { name: "Cancel" });
-      const actionButton = screen.getByRole("button", { name: "Continue" });
+      expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => {
+        expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument()
+      })
+    })
+
+    it('traps focus within the dialog', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog({ defaultOpen: true })
+
+      const cancelButton = screen.getByRole('button', { name: 'Cancel' })
+      const actionButton = screen.getByRole('button', { name: 'Continue' })
 
       // Tab through focusable elements
-      await user.tab();
-      await user.tab();
+      await user.tab()
+      await user.tab()
 
       // Focus should stay within the dialog
       expect(
         document.activeElement === cancelButton ||
-          document.activeElement === actionButton ||
-          document.activeElement?.closest('[role="alertdialog"]'),
-      ).toBeTruthy();
-    });
+        document.activeElement === actionButton ||
+        document.activeElement?.closest('[role="alertdialog"]')
+      ).toBeTruthy()
+    })
 
-    it("activates Cancel button with Enter key", async () => {
-      const handleCancel = vi.fn();
-      const user = userEvent.setup();
+    it('activates Cancel button with Enter key', async () => {
+      const handleCancel = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -877,42 +864,40 @@ describe("AlertDialog", () => {
             <AlertDialogCancel onClick={handleCancel}>Cancel</AlertDialogCancel>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const cancelButton = screen.getByRole("button", { name: "Cancel" });
-      cancelButton.focus();
-      await user.keyboard("{Enter}");
+      const cancelButton = screen.getByRole('button', { name: 'Cancel' })
+      cancelButton.focus()
+      await user.keyboard('{Enter}')
 
-      expect(handleCancel).toHaveBeenCalledTimes(1);
-    });
+      expect(handleCancel).toHaveBeenCalledTimes(1)
+    })
 
-    it("activates Action button with Enter key", async () => {
-      const handleAction = vi.fn();
-      const user = userEvent.setup();
+    it('activates Action button with Enter key', async () => {
+      const handleAction = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
             <AlertDialogTitle>Title</AlertDialogTitle>
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleAction}>
-              Confirm
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleAction}>Confirm</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const actionButton = screen.getByRole("button", { name: "Confirm" });
-      actionButton.focus();
-      await user.keyboard("{Enter}");
+      const actionButton = screen.getByRole('button', { name: 'Confirm' })
+      actionButton.focus()
+      await user.keyboard('{Enter}')
 
-      expect(handleAction).toHaveBeenCalledTimes(1);
-    });
-  });
+      expect(handleAction).toHaveBeenCalledTimes(1)
+    })
+  })
 
-  describe("controlled state", () => {
-    it("respects controlled open state", () => {
+  describe('controlled state', () => {
+    it('respects controlled open state', () => {
       const { rerender } = render(
         <AlertDialog open={false}>
           <AlertDialogTrigger>Open Dialog</AlertDialogTrigger>
@@ -921,10 +906,10 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(screen.queryByText("Title")).not.toBeInTheDocument();
+      expect(screen.queryByText('Title')).not.toBeInTheDocument()
 
       rerender(
         <AlertDialog open={true}>
@@ -934,14 +919,14 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(screen.getByText("Title")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Title')).toBeInTheDocument()
+    })
 
-    it("does not close controlled dialog on Escape without onOpenChange handler", async () => {
-      const user = userEvent.setup();
+    it('does not close controlled dialog on Escape without onOpenChange handler', async () => {
+      const user = userEvent.setup()
       render(
         <AlertDialog open={true}>
           <AlertDialogTrigger>Open Dialog</AlertDialogTrigger>
@@ -950,20 +935,20 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(screen.getByText("Title")).toBeInTheDocument();
+      expect(screen.getByText('Title')).toBeInTheDocument()
 
-      await user.keyboard("{Escape}");
+      await user.keyboard('{Escape}')
 
       // Content should still be visible because it's controlled
-      expect(screen.getByText("Title")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Title')).toBeInTheDocument()
+    })
 
-    it("works correctly with controlled state and onOpenChange", async () => {
+    it('works correctly with controlled state and onOpenChange', async () => {
       const ControlledAlertDialog = () => {
-        const [open, setOpen] = React.useState(false);
+        const [open, setOpen] = React.useState(false)
         return (
           <AlertDialog open={open} onOpenChange={setOpen}>
             <AlertDialogTrigger>Open Dialog</AlertDialogTrigger>
@@ -974,29 +959,29 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialog>
-        );
-      };
+        )
+      }
 
-      const React = await import("react");
-      const user = userEvent.setup();
-      render(<ControlledAlertDialog />);
+      const React = await import('react')
+      const user = userEvent.setup()
+      render(<ControlledAlertDialog />)
 
-      expect(screen.queryByText("Title")).not.toBeInTheDocument();
+      expect(screen.queryByText('Title')).not.toBeInTheDocument()
 
-      await user.click(screen.getByText("Open Dialog"));
+      await user.click(screen.getByText('Open Dialog'))
       await waitFor(() => {
-        expect(screen.getByText("Title")).toBeInTheDocument();
-      });
+        expect(screen.getByText('Title')).toBeInTheDocument()
+      })
 
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
       await waitFor(() => {
-        expect(screen.queryByText("Title")).not.toBeInTheDocument();
-      });
-    });
-  });
+        expect(screen.queryByText('Title')).not.toBeInTheDocument()
+      })
+    })
+  })
 
-  describe("custom content rendering", () => {
-    it("renders complex content inside dialog", () => {
+  describe('custom content rendering', () => {
+    it('renders complex content inside dialog', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -1018,19 +1003,19 @@ describe("AlertDialog", () => {
               <AlertDialogAction>Submit</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(screen.getByText("Complex Dialog")).toBeInTheDocument();
-      expect(screen.getByText("bold text")).toBeInTheDocument();
-      expect(screen.getByTestId("custom-content")).toBeInTheDocument();
-      expect(screen.getByPlaceholderText("Enter value")).toBeInTheDocument();
-      expect(screen.getByRole("combobox")).toBeInTheDocument();
-    });
+      expect(screen.getByText('Complex Dialog')).toBeInTheDocument()
+      expect(screen.getByText('bold text')).toBeInTheDocument()
+      expect(screen.getByTestId('custom-content')).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('Enter value')).toBeInTheDocument()
+      expect(screen.getByRole('combobox')).toBeInTheDocument()
+    })
 
-    it("renders interactive elements inside content", async () => {
-      const handleClick = vi.fn();
-      const user = userEvent.setup();
+    it('renders interactive elements inside content', async () => {
+      const handleClick = vi.fn()
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -1039,19 +1024,17 @@ describe("AlertDialog", () => {
             <button onClick={handleClick}>Custom Button</button>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const customButton = screen.getByRole("button", {
-        name: "Custom Button",
-      });
-      await user.click(customButton);
+      const customButton = screen.getByRole('button', { name: 'Custom Button' })
+      await user.click(customButton)
 
-      expect(handleClick).toHaveBeenCalledTimes(1);
-    });
+      expect(handleClick).toHaveBeenCalledTimes(1)
+    })
 
-    it("renders form elements inside content", async () => {
-      const user = userEvent.setup();
+    it('renders form elements inside content', async () => {
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
@@ -1061,18 +1044,18 @@ describe("AlertDialog", () => {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction>Submit</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const input = screen.getByTestId("form-input");
-      await user.type(input, "test value");
+      const input = screen.getByTestId('form-input')
+      await user.type(input, 'test value')
 
-      expect(input).toHaveValue("test value");
-    });
-  });
+      expect(input).toHaveValue('test value')
+    })
+  })
 
-  describe("portal behavior", () => {
-    it("renders content in a portal", () => {
+  describe('portal behavior', () => {
+    it('renders content in a portal', () => {
       render(
         <div data-testid="container">
           <AlertDialog defaultOpen>
@@ -1083,18 +1066,18 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialog>
-        </div>,
-      );
+        </div>
+      )
 
-      const dialog = screen.getByRole("alertdialog");
+      const dialog = screen.getByRole('alertdialog')
       // Dialog should be rendered in a portal, not inside the container
-      expect(dialog.closest('[data-testid="container"]')).toBeNull();
-    });
-  });
+      expect(dialog.closest('[data-testid="container"]')).toBeNull()
+    })
+  })
 
-  describe("overlay behavior", () => {
-    it("does not close alert dialog when clicking overlay", async () => {
-      const user = userEvent.setup();
+  describe('overlay behavior', () => {
+    it('does not close alert dialog when clicking overlay', async () => {
+      const user = userEvent.setup()
       render(
         <AlertDialog defaultOpen>
           <AlertDialogPortal>
@@ -1106,23 +1089,23 @@ describe("AlertDialog", () => {
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialogPortal>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      expect(screen.getByText("Title")).toBeInTheDocument();
+      expect(screen.getByText('Title')).toBeInTheDocument()
 
       // Alert dialogs should NOT close when clicking outside (overlay)
       // This is a key difference from regular dialogs
-      const overlay = screen.getByTestId("overlay");
-      await user.click(overlay);
+      const overlay = screen.getByTestId('overlay')
+      await user.click(overlay)
 
       // Content should still be visible
-      expect(screen.getByText("Title")).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByText('Title')).toBeInTheDocument()
+    })
+  })
 
-  describe("data attributes", () => {
-    it("content has data-state attribute when open", () => {
+  describe('data attributes', () => {
+    it('content has data-state attribute when open', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent data-testid="content">
@@ -1130,14 +1113,14 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveAttribute("data-state", "open");
-    });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveAttribute('data-state', 'open')
+    })
 
-    it("passes through custom data attributes", () => {
+    it('passes through custom data attributes', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent data-testid="content" data-custom="value">
@@ -1145,17 +1128,17 @@ describe("AlertDialog", () => {
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveAttribute("data-custom", "value");
-    });
-  });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveAttribute('data-custom', 'value')
+    })
+  })
 
-  describe("multiple alert dialogs", () => {
-    it("can have multiple independent alert dialogs", async () => {
-      const user = userEvent.setup();
+  describe('multiple alert dialogs', () => {
+    it('can have multiple independent alert dialogs', async () => {
+      const user = userEvent.setup()
       render(
         <>
           <AlertDialog>
@@ -1170,136 +1153,125 @@ describe("AlertDialog", () => {
             <AlertDialogTrigger>Second Dialog</AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogTitle>Second Title</AlertDialogTitle>
-              <AlertDialogDescription>
-                Second Description
-              </AlertDialogDescription>
+              <AlertDialogDescription>Second Description</AlertDialogDescription>
               <AlertDialogAction>OK</AlertDialogAction>
             </AlertDialogContent>
           </AlertDialog>
-        </>,
-      );
+        </>
+      )
 
-      await user.click(screen.getByText("First Dialog"));
+      await user.click(screen.getByText('First Dialog'))
       await waitFor(() => {
-        expect(screen.getByText("First Title")).toBeInTheDocument();
-      });
-      expect(screen.queryByText("Second Title")).not.toBeInTheDocument();
-    });
-  });
+        expect(screen.getByText('First Title')).toBeInTheDocument()
+      })
+      expect(screen.queryByText('Second Title')).not.toBeInTheDocument()
+    })
+  })
 
-  describe("focus management", () => {
-    it("moves focus to dialog when opened", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
+  describe('focus management', () => {
+    it('moves focus to dialog when opened', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      await user.click(screen.getByText("Open Dialog"));
-
-      await waitFor(() => {
-        const dialog = screen.getByRole("alertdialog");
-        expect(dialog.contains(document.activeElement)).toBe(true);
-      });
-    });
-
-    it("returns focus to trigger when closed with Cancel", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
-
-      const trigger = screen.getByText("Open Dialog");
-      await user.click(trigger);
+      await user.click(screen.getByText('Open Dialog'))
 
       await waitFor(() => {
-        expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      });
+        const dialog = screen.getByRole('alertdialog')
+        expect(dialog.contains(document.activeElement)).toBe(true)
+      })
+    })
 
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
+    it('returns focus to trigger when closed with Cancel', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
 
-      await waitFor(() => {
-        expect(trigger).toHaveFocus();
-      });
-    });
-
-    it("returns focus to trigger when closed with Escape", async () => {
-      const user = userEvent.setup();
-      renderAlertDialog();
-
-      const trigger = screen.getByText("Open Dialog");
-      await user.click(trigger);
+      const trigger = screen.getByText('Open Dialog')
+      await user.click(trigger)
 
       await waitFor(() => {
-        expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-      });
+        expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      })
 
-      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
       await waitFor(() => {
-        expect(trigger).toHaveFocus();
-      });
-    });
-  });
+        expect(trigger).toHaveFocus()
+      })
+    })
 
-  describe("className merging", () => {
-    it("merges AlertDialogContent className correctly", () => {
+    it('returns focus to trigger when closed with Escape', async () => {
+      const user = userEvent.setup()
+      renderAlertDialog()
+
+      const trigger = screen.getByText('Open Dialog')
+      await user.click(trigger)
+
+      await waitFor(() => {
+        expect(screen.getByText('Are you sure?')).toBeInTheDocument()
+      })
+
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => {
+        expect(trigger).toHaveFocus()
+      })
+    })
+  })
+
+  describe('className merging', () => {
+    it('merges AlertDialogContent className correctly', () => {
       render(
         <AlertDialog defaultOpen>
-          <AlertDialogContent
-            className="custom-content extra-class"
-            data-testid="content"
-          >
+          <AlertDialogContent className="custom-content extra-class" data-testid="content">
             <AlertDialogTitle>Title</AlertDialogTitle>
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const content = screen.getByTestId("content");
-      expect(content).toHaveClass("custom-content");
-      expect(content).toHaveClass("extra-class");
-      expect(content).toHaveClass("fixed");
-    });
+      const content = screen.getByTestId('content')
+      expect(content).toHaveClass('custom-content')
+      expect(content).toHaveClass('extra-class')
+      expect(content).toHaveClass('fixed')
+    })
 
-    it("merges AlertDialogTitle className correctly", () => {
+    it('merges AlertDialogTitle className correctly', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
-            <AlertDialogTitle
-              className="custom-title extra-title"
-              data-testid="title"
-            >
+            <AlertDialogTitle className="custom-title extra-title" data-testid="title">
               Title
             </AlertDialogTitle>
             <AlertDialogDescription>Description</AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const title = screen.getByTestId("title");
-      expect(title).toHaveClass("custom-title");
-      expect(title).toHaveClass("extra-title");
-      expect(title).toHaveClass("text-lg");
-    });
+      const title = screen.getByTestId('title')
+      expect(title).toHaveClass('custom-title')
+      expect(title).toHaveClass('extra-title')
+      expect(title).toHaveClass('text-lg')
+    })
 
-    it("merges AlertDialogDescription className correctly", () => {
+    it('merges AlertDialogDescription className correctly', () => {
       render(
         <AlertDialog defaultOpen>
           <AlertDialogContent>
             <AlertDialogTitle>Title</AlertDialogTitle>
-            <AlertDialogDescription
-              className="custom-desc extra-desc"
-              data-testid="desc"
-            >
+            <AlertDialogDescription className="custom-desc extra-desc" data-testid="desc">
               Description
             </AlertDialogDescription>
             <AlertDialogAction>OK</AlertDialogAction>
           </AlertDialogContent>
-        </AlertDialog>,
-      );
+        </AlertDialog>
+      )
 
-      const desc = screen.getByTestId("desc");
-      expect(desc).toHaveClass("custom-desc");
-      expect(desc).toHaveClass("extra-desc");
-      expect(desc).toHaveClass("text-sm");
-    });
-  });
-});
+      const desc = screen.getByTestId('desc')
+      expect(desc).toHaveClass('custom-desc')
+      expect(desc).toHaveClass('extra-desc')
+      expect(desc).toHaveClass('text-sm')
+    })
+  })
+})

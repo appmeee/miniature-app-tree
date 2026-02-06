@@ -1,6 +1,6 @@
-"use client";
+"use client"
 
-import { io, Socket } from "socket.io-client";
+import { io, Socket } from 'socket.io-client';
 
 interface DesktopClientOptions {
   url?: string;
@@ -20,7 +20,7 @@ export class AppMeeeDesktopClient {
 
   constructor(options: DesktopClientOptions) {
     this.apiKey = options.apiKey;
-    this.url = options.url || "http://localhost:3456";
+    this.url = options.url || 'http://localhost:3456';
 
     // Connect to desktop companion
     this.connect(options);
@@ -29,47 +29,47 @@ export class AppMeeeDesktopClient {
   private connect(options: DesktopClientOptions) {
     this.socket = io(this.url, {
       auth: {
-        token: this.apiKey,
+        token: this.apiKey
       },
-      transports: ["websocket"],
+      transports: ['websocket'],
       reconnection: true,
       reconnectionAttempts: this.maxReconnectAttempts,
       reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+      reconnectionDelayMax: 5000
     });
 
-    this.socket.on("connect", () => {
-      console.log("Connected to AppMeee Desktop");
+    this.socket.on('connect', () => {
+      console.log('Connected to AppMeee Desktop');
       this.connected = true;
       this.reconnectAttempts = 0;
       options.onConnect?.();
     });
 
-    this.socket.on("disconnect", () => {
-      console.log("Disconnected from AppMeee Desktop");
+    this.socket.on('disconnect', () => {
+      console.log('Disconnected from AppMeee Desktop');
       this.connected = false;
       options.onDisconnect?.();
     });
 
-    this.socket.on("connect_error", (error) => {
-      console.error("Connection error:", error.message);
+    this.socket.on('connect_error', (error) => {
+      console.error('Connection error:', error.message);
       this.reconnectAttempts++;
 
       if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-        console.error("Max reconnection attempts reached");
+        console.error('Max reconnection attempts reached');
         this.disconnect();
       }
     });
 
     // Listen for new messages
-    this.socket.on("new-message", (message) => {
-      console.log("New message received:", message);
+    this.socket.on('new-message', (message) => {
+      console.log('New message received:', message);
       options.onNewMessage?.(message);
     });
 
     // Listen for sent message confirmations
-    this.socket.on("message-sent", (data) => {
-      console.log("Message sent:", data);
+    this.socket.on('message-sent', (data) => {
+      console.log('Message sent:', data);
     });
   }
 
@@ -79,15 +79,15 @@ export class AppMeeeDesktopClient {
 
   async getMessages(limit = 50): Promise<any> {
     if (!this.isConnected()) {
-      throw new Error("Not connected to desktop companion");
+      throw new Error('Not connected to desktop companion');
     }
 
     return new Promise((resolve, reject) => {
-      this.socket!.emit("get-messages", limit, (response: any) => {
+      this.socket!.emit('get-messages', limit, (response: any) => {
         if (response.success) {
           resolve(response.messages);
         } else {
-          reject(new Error(response.error || "Failed to get messages"));
+          reject(new Error(response.error || 'Failed to get messages'));
         }
       });
     });
@@ -95,15 +95,15 @@ export class AppMeeeDesktopClient {
 
   async getConversations(limit = 20): Promise<any> {
     if (!this.isConnected()) {
-      throw new Error("Not connected to desktop companion");
+      throw new Error('Not connected to desktop companion');
     }
 
     return new Promise((resolve, reject) => {
-      this.socket!.emit("get-conversations", limit, (response: any) => {
+      this.socket!.emit('get-conversations', limit, (response: any) => {
         if (response.success) {
           resolve(response.conversations);
         } else {
-          reject(new Error(response.error || "Failed to get conversations"));
+          reject(new Error(response.error || 'Failed to get conversations'));
         }
       });
     });
@@ -111,21 +111,17 @@ export class AppMeeeDesktopClient {
 
   async sendMessage(recipient: string, message: string): Promise<boolean> {
     if (!this.isConnected()) {
-      throw new Error("Not connected to desktop companion");
+      throw new Error('Not connected to desktop companion');
     }
 
     return new Promise((resolve, reject) => {
-      this.socket!.emit(
-        "send-message",
-        { recipient, message },
-        (response: any) => {
-          if (response.success) {
-            resolve(true);
-          } else {
-            reject(new Error(response.error || "Failed to send message"));
-          }
-        },
-      );
+      this.socket!.emit('send-message', { recipient, message }, (response: any) => {
+        if (response.success) {
+          resolve(true);
+        } else {
+          reject(new Error(response.error || 'Failed to send message'));
+        }
+      });
     });
   }
 
@@ -133,12 +129,12 @@ export class AppMeeeDesktopClient {
   async checkPermissions(): Promise<any> {
     const response = await fetch(`${this.url}/api/permissions`, {
       headers: {
-        "X-API-Key": this.apiKey,
-      },
+        'X-API-Key': this.apiKey
+      }
     });
 
     if (!response.ok) {
-      throw new Error("Failed to check permissions");
+      throw new Error('Failed to check permissions');
     }
 
     return response.json();
@@ -147,12 +143,12 @@ export class AppMeeeDesktopClient {
   async getMessagesREST(limit = 50): Promise<any> {
     const response = await fetch(`${this.url}/api/messages?limit=${limit}`, {
       headers: {
-        "X-API-Key": this.apiKey,
-      },
+        'X-API-Key': this.apiKey
+      }
     });
 
     if (!response.ok) {
-      throw new Error("Failed to get messages");
+      throw new Error('Failed to get messages');
     }
 
     const data = await response.json();
@@ -161,16 +157,16 @@ export class AppMeeeDesktopClient {
 
   async sendMessageREST(recipient: string, message: string): Promise<boolean> {
     const response = await fetch(`${this.url}/api/messages/send`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": this.apiKey,
+        'Content-Type': 'application/json',
+        'X-API-Key': this.apiKey
       },
-      body: JSON.stringify({ recipient, message }),
+      body: JSON.stringify({ recipient, message })
     });
 
     if (!response.ok) {
-      throw new Error("Failed to send message");
+      throw new Error('Failed to send message');
     }
 
     const data = await response.json();
@@ -187,7 +183,7 @@ export class AppMeeeDesktopClient {
 }
 
 // React Hook for using desktop client
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from 'react';
 
 export function useDesktopClient(apiKey: string, url?: string) {
   const [connected, setConnected] = useState(false);
@@ -203,8 +199,8 @@ export function useDesktopClient(apiKey: string, url?: string) {
       onConnect: () => setConnected(true),
       onDisconnect: () => setConnected(false),
       onNewMessage: (message) => {
-        setMessages((prev) => [message, ...prev]);
-      },
+        setMessages(prev => [message, ...prev]);
+      }
     });
 
     clientRef.current = client;
@@ -215,12 +211,12 @@ export function useDesktopClient(apiKey: string, url?: string) {
   }, [apiKey, url]);
 
   const sendMessage = async (recipient: string, message: string) => {
-    if (!clientRef.current) throw new Error("Client not initialized");
+    if (!clientRef.current) throw new Error('Client not initialized');
     return clientRef.current.sendMessage(recipient, message);
   };
 
   const refreshMessages = async (limit = 50) => {
-    if (!clientRef.current) throw new Error("Client not initialized");
+    if (!clientRef.current) throw new Error('Client not initialized');
     const newMessages = await clientRef.current.getMessages(limit);
     setMessages(newMessages);
     return newMessages;
@@ -231,6 +227,6 @@ export function useDesktopClient(apiKey: string, url?: string) {
     messages,
     sendMessage,
     refreshMessages,
-    client: clientRef.current,
+    client: clientRef.current
   };
 }

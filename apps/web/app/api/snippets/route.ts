@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/db/prisma";
-import { z } from "zod";
-import { getUserPlanId } from "@/lib/billing/subscription";
-import { getPlan } from "@/lib/billing/plans";
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import { prisma } from '@/lib/db/prisma';
+import { z } from 'zod';
+import { getUserPlanId } from '@/lib/billing/subscription';
+import { getPlan } from '@/lib/billing/plans';
 
 const createSnippetSchema = z.object({
   name: z.string().min(1).max(100),
@@ -11,7 +11,7 @@ const createSnippetSchema = z.object({
   shortcut: z
     .string()
     .max(20)
-    .regex(/^[a-z0-9_-]+$/i, "Shortcut must be alphanumeric with _ or -")
+    .regex(/^[a-z0-9_-]+$/i, 'Shortcut must be alphanumeric with _ or -')
     .optional()
     .nullable(),
   category: z.string().max(50).optional().nullable(),
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -45,8 +45,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: "Invalid request", details: result.error.errors },
-        { status: 400 },
+        { error: 'Invalid request', details: result.error.errors },
+        { status: 400 }
       );
     }
 
@@ -66,13 +66,13 @@ export async function POST(request: NextRequest) {
         if (currentCount >= snippetLimit) {
           return NextResponse.json(
             {
-              error: "Snippet limit reached",
-              code: "LIMIT_REACHED",
+              error: 'Snippet limit reached',
+              code: 'LIMIT_REACHED',
               limit: snippetLimit,
               current: currentCount,
               planId,
             },
-            { status: 403 },
+            { status: 403 }
           );
         }
       }
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       if (existing) {
         return NextResponse.json(
           { error: `Shortcut "${shortcut}" is already in use` },
-          { status: 409 },
+          { status: 409 }
         );
       }
     }
@@ -119,10 +119,10 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[Snippets] Create error:", error);
+    console.error('[Snippets] Create error:', error);
     return NextResponse.json(
-      { error: "Failed to create snippet" },
-      { status: 500 },
+      { error: 'Failed to create snippet' },
+      { status: 500 }
     );
   }
 }
@@ -140,13 +140,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-    const search = searchParams.get("search");
-    const includeTeam = searchParams.get("includeTeam") !== "false";
+    const category = searchParams.get('category');
+    const search = searchParams.get('search');
+    const includeTeam = searchParams.get('includeTeam') !== 'false';
 
     // Build ownership filter
     const ownershipFilter = includeTeam
@@ -157,9 +157,9 @@ export async function GET(request: NextRequest) {
     const searchFilter = search
       ? {
           OR: [
-            { name: { contains: search, mode: "insensitive" as const } },
-            { content: { contains: search, mode: "insensitive" as const } },
-            { shortcut: { contains: search, mode: "insensitive" as const } },
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { content: { contains: search, mode: 'insensitive' as const } },
+            { shortcut: { contains: search, mode: 'insensitive' as const } },
           ],
         }
       : {};
@@ -170,7 +170,7 @@ export async function GET(request: NextRequest) {
         ...searchFilter,
         ...(category && { category }),
       },
-      orderBy: [{ usageCount: "desc" }, { updatedAt: "desc" }],
+      orderBy: [{ usageCount: 'desc' }, { updatedAt: 'desc' }],
     });
 
     // Extract variables for each snippet
@@ -180,9 +180,7 @@ export async function GET(request: NextRequest) {
     }));
 
     // Group by category for UI
-    const categories = [
-      ...new Set(snippets.map((s) => s.category).filter(Boolean)),
-    ];
+    const categories = [...new Set(snippets.map((s) => s.category).filter(Boolean))];
 
     // Get user's snippet limit
     const planId = await getUserPlanId(session.user.id);
@@ -201,10 +199,10 @@ export async function GET(request: NextRequest) {
       canCreate: snippetLimit === -1 || userSnippetCount < snippetLimit,
     });
   } catch (error) {
-    console.error("[Snippets] List error:", error);
+    console.error('[Snippets] List error:', error);
     return NextResponse.json(
-      { error: "Failed to list snippets" },
-      { status: 500 },
+      { error: 'Failed to list snippets' },
+      { status: 500 }
     );
   }
 }

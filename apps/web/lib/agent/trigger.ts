@@ -5,10 +5,10 @@
  * Used by all integrations (Discord, Slack, Gmail, etc.) to process messages.
  */
 
-import { prisma } from "@/lib/db/prisma";
-import { orchestrator } from "./core/orchestrator";
-import type { AgentEvent } from "./core/types";
-import type { ChannelType, MessageDirection } from "@prisma/client";
+import { prisma } from '@/lib/db/prisma';
+import { orchestrator } from './core/orchestrator';
+import type { AgentEvent } from './core/types';
+import type { ChannelType, MessageDirection } from '@prisma/client';
 
 export interface TriggerMessageInput {
   userId: string;
@@ -32,11 +32,9 @@ export interface TriggerMessageInput {
  * @param input - Message details for the agent to process
  * @returns Promise that resolves when processing is complete
  */
-export async function triggerAgentForMessage(
-  input: TriggerMessageInput,
-): Promise<void> {
+export async function triggerAgentForMessage(input: TriggerMessageInput): Promise<void> {
   // Only process inbound messages
-  if (input.direction !== "INBOUND") {
+  if (input.direction !== 'INBOUND') {
     return;
   }
 
@@ -52,21 +50,18 @@ export async function triggerAgentForMessage(
       },
     });
 
-    const convMetadata = conversation?.metadata as Record<
-      string,
-      unknown
-    > | null;
+    const convMetadata = conversation?.metadata as Record<string, unknown> | null;
 
     // Determine if this is a direct message
     const isDirect =
       convMetadata?.isDirect === true ||
-      convMetadata?.type === "dm" ||
+      convMetadata?.type === 'dm' ||
       (conversation?._count?.contacts ?? 0) <= 1;
 
     // Build the AgentEvent
     const agentEvent: AgentEvent = {
       id: `event_${input.messageId}`,
-      type: "message",
+      type: 'message',
       userId: input.userId,
       source: {
         platform: input.channelType,
@@ -90,7 +85,7 @@ export async function triggerAgentForMessage(
       },
     };
 
-    console.log("[Agent] Processing inbound message:", {
+    console.log('[Agent] Processing inbound message:', {
       eventId: agentEvent.id,
       platform: input.channelType,
       conversationId: input.conversationId,
@@ -101,7 +96,7 @@ export async function triggerAgentForMessage(
     // Process through orchestrator
     const result = await orchestrator.process(agentEvent);
 
-    console.log("[Agent] Orchestrator result:", {
+    console.log('[Agent] Orchestrator result:', {
       action: result.action,
       decision: result.decision?.action,
       confidence: result.decision?.confidence,
@@ -109,14 +104,14 @@ export async function triggerAgentForMessage(
     });
 
     // Log specific outcomes
-    if (result.action === "queued" && result.pendingId) {
-      console.log("[Agent] Action queued for approval:", result.pendingId);
+    if (result.action === 'queued' && result.pendingId) {
+      console.log('[Agent] Action queued for approval:', result.pendingId);
     }
-    if (result.action === "executed" && result.result?.success) {
-      console.log("[Agent] Action auto-executed successfully");
+    if (result.action === 'executed' && result.result?.success) {
+      console.log('[Agent] Action auto-executed successfully');
     }
   } catch (error) {
-    console.error("[Agent] Error triggering agent for message:", error);
+    console.error('[Agent] Error triggering agent for message:', error);
     // Don't throw - we don't want agent failures to break message sync
   }
 }
@@ -126,7 +121,7 @@ export async function triggerAgentForMessage(
  * Use this when you don't need to await the result
  */
 export function triggerAgentAsync(input: TriggerMessageInput): void {
-  triggerAgentForMessage(input).catch((error) => {
-    console.error("[Agent] Async trigger failed:", error);
+  triggerAgentForMessage(input).catch(error => {
+    console.error('[Agent] Async trigger failed:', error);
   });
 }

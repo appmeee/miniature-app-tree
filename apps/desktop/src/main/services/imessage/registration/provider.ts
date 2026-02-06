@@ -1,11 +1,7 @@
-import {
-  getIMessageNative,
-  isNativeBindingAvailable,
-  RegistrationData,
-} from "../native";
-import { EventEmitter } from "events";
-import { encryptData, decryptData } from "./crypto";
-import Store from "electron-store";
+import { getIMessageNative, isNativeBindingAvailable, RegistrationData } from '../native';
+import { EventEmitter } from 'events';
+import { encryptData, decryptData } from './crypto';
+import Store from 'electron-store';
 
 export interface RegistrationProvider {
   generateRegistrationData(): Promise<RegistrationData>;
@@ -16,10 +12,7 @@ export interface RegistrationProvider {
   clearRegistration(): Promise<void>;
 }
 
-export class IMessageRegistrationProvider
-  extends EventEmitter
-  implements RegistrationProvider
-{
+export class IMessageRegistrationProvider extends EventEmitter implements RegistrationProvider {
   private native: ReturnType<typeof getIMessageNative> | null = null;
   private store: Store;
   private refreshTimer: NodeJS.Timeout | null = null;
@@ -29,16 +22,13 @@ export class IMessageRegistrationProvider
 
     // Initialize secure storage
     this.store = new Store({
-      name: "imessage-registration",
-      encryptionKey:
-        process.env.REGISTRATION_ENCRYPTION_KEY || "default-encryption-key",
+      name: 'imessage-registration',
+      encryptionKey: process.env.REGISTRATION_ENCRYPTION_KEY || 'default-encryption-key',
     });
 
     // Check if native binding is available
     if (!isNativeBindingAvailable()) {
-      console.warn(
-        "iMessage native binding not available. Some features may be limited.",
-      );
+      console.warn('iMessage native binding not available. Some features may be limited.');
     }
   }
 
@@ -52,30 +42,30 @@ export class IMessageRegistrationProvider
         const isValid = await this.validateRegistration(storedRegistration);
         if (isValid) {
           this.setupAutoRefresh(storedRegistration);
-          this.emit("registration:restored", storedRegistration);
+          this.emit('registration:restored', storedRegistration);
         } else {
           // Registration expired, generate new one
           await this.generateAndStore();
         }
       }
     } catch (error) {
-      console.error("Failed to initialize registration provider:", error);
-      this.emit("error", error);
+      console.error('Failed to initialize registration provider:', error);
+      this.emit('error', error);
     }
   }
 
   async generateRegistrationData(): Promise<RegistrationData> {
     if (!this.native) {
-      throw new Error("Native binding not initialized");
+      throw new Error('Native binding not initialized');
     }
 
     try {
       const registrationData = await this.native.generateRegistrationData();
-      this.emit("registration:generated", registrationData);
+      this.emit('registration:generated', registrationData);
       return registrationData;
     } catch (error) {
-      console.error("Failed to generate registration data:", error);
-      this.emit("error", error);
+      console.error('Failed to generate registration data:', error);
+      this.emit('error', error);
       throw error;
     }
   }
@@ -94,32 +84,32 @@ export class IMessageRegistrationProvider
       // Validate with native
       return await this.native.validateRegistration(data);
     } catch (error) {
-      console.error("Failed to validate registration:", error);
+      console.error('Failed to validate registration:', error);
       return false;
     }
   }
 
   async refreshRegistration(): Promise<RegistrationData> {
     if (!this.native) {
-      throw new Error("Native binding not initialized");
+      throw new Error('Native binding not initialized');
     }
 
     try {
       const newRegistration = await this.native.refreshRegistration();
       await this.storeRegistration(newRegistration);
       this.setupAutoRefresh(newRegistration);
-      this.emit("registration:refreshed", newRegistration);
+      this.emit('registration:refreshed', newRegistration);
       return newRegistration;
     } catch (error) {
-      console.error("Failed to refresh registration:", error);
-      this.emit("error", error);
+      console.error('Failed to refresh registration:', error);
+      this.emit('error', error);
       throw error;
     }
   }
 
   async getStoredRegistration(): Promise<RegistrationData | null> {
     try {
-      const encrypted = this.store.get("registration") as string | undefined;
+      const encrypted = this.store.get('registration') as string | undefined;
       if (!encrypted) {
         return null;
       }
@@ -133,21 +123,15 @@ export class IMessageRegistrationProvider
 
       // Convert base64 back to Buffer
       if (registration.certificateData) {
-        registration.certificateData = Buffer.from(
-          registration.certificateData,
-          "base64",
-        );
+        registration.certificateData = Buffer.from(registration.certificateData, 'base64');
       }
       if (registration.validationData) {
-        registration.validationData = Buffer.from(
-          registration.validationData,
-          "base64",
-        );
+        registration.validationData = Buffer.from(registration.validationData, 'base64');
       }
 
       return registration;
     } catch (error) {
-      console.error("Failed to get stored registration:", error);
+      console.error('Failed to get stored registration:', error);
       return null;
     }
   }
@@ -157,27 +141,23 @@ export class IMessageRegistrationProvider
       // Convert Buffers to base64 for JSON serialization
       const toStore = {
         ...data,
-        certificateData: data.certificateData
-          ? data.certificateData.toString("base64")
-          : undefined,
-        validationData: data.validationData
-          ? data.validationData.toString("base64")
-          : undefined,
+        certificateData: data.certificateData ? data.certificateData.toString('base64') : undefined,
+        validationData: data.validationData ? data.validationData.toString('base64') : undefined,
       };
 
       const encrypted = await encryptData(JSON.stringify(toStore));
-      this.store.set("registration", encrypted);
-      this.emit("registration:stored", data);
+      this.store.set('registration', encrypted);
+      this.emit('registration:stored', data);
     } catch (error) {
-      console.error("Failed to store registration:", error);
+      console.error('Failed to store registration:', error);
       throw error;
     }
   }
 
   async clearRegistration(): Promise<void> {
     this.stopAutoRefresh();
-    this.store.delete("registration");
-    this.emit("registration:cleared");
+    this.store.delete('registration');
+    this.emit('registration:cleared');
   }
 
   private async generateAndStore(): Promise<RegistrationData> {
@@ -192,7 +172,7 @@ export class IMessageRegistrationProvider
 
     // Calculate time until refresh needed (12 hours before expiry)
     const expiryTime = new Date(registration.expiresAt).getTime();
-    const refreshTime = expiryTime - 12 * 60 * 60 * 1000; // 12 hours before expiry
+    const refreshTime = expiryTime - (12 * 60 * 60 * 1000); // 12 hours before expiry
     const now = Date.now();
 
     if (refreshTime > now) {
@@ -201,8 +181,8 @@ export class IMessageRegistrationProvider
         try {
           await this.refreshRegistration();
         } catch (error) {
-          console.error("Auto-refresh failed:", error);
-          this.emit("error", error);
+          console.error('Auto-refresh failed:', error);
+          this.emit('error', error);
         }
       }, timeout);
     }
