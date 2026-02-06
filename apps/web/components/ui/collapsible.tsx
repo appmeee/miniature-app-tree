@@ -7,10 +7,15 @@
 
 import { ReactNode, useState } from "react"
 
+interface CollapsibleRenderProps {
+  isOpen: boolean
+  toggle: () => void
+}
+
 interface CollapsibleProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  children: ReactNode
+  children: ReactNode | ((props: CollapsibleRenderProps) => ReactNode)
 }
 
 function Collapsible({ open, onOpenChange, children }: CollapsibleProps) {
