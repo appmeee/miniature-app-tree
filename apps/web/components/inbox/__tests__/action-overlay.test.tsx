@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ActionOverlay } from '../action-overlay'
 import type { ActionItem } from '@/stores/inbox-store'
@@ -617,8 +617,8 @@ describe('ActionOverlay', () => {
       render(<ActionOverlay />)
 
       const closeButton = screen.getByLabelText('Close')
-      const acceptButton = screen.getByText('Accept')
-      const dismissButton = screen.getByText('Dismiss')
+      screen.getByText('Accept')
+      screen.getByText('Dismiss')
 
       // Focus should be able to move between buttons
       closeButton.focus()

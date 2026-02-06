@@ -1,13 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { VoiceParticipant } from '../voice-participant';
 import type { VoiceParticipant as VoiceParticipantType } from '@/lib/integrations/discord/voice';
 
 // Mock the discord voice store
-const mockIsSpeaking = vi.fn(() => false);
+const mockIsSpeaking = vi.fn((_userId?: string) => false);
 vi.mock('@/stores/discord-voice-store', () => ({
-  useIsSpeaking: (userId: string) => mockIsSpeaking(userId),
+  useIsSpeaking: (...args: unknown[]) => mockIsSpeaking(args[0] as string),
 }));
 
 // Mock Radix UI Avatar to avoid image loading issues in tests
@@ -178,7 +177,7 @@ describe('VoiceParticipant', () => {
     it('does not show speaking indicator when user is not speaking', () => {
       mockIsSpeaking.mockReturnValue(false);
       const participant = createMockParticipant();
-      const { container } = render(<VoiceParticipant participant={participant} />);
+      render(<VoiceParticipant participant={participant} />);
 
       const avatarRoot = screen.getByTestId('avatar-root');
       expect(avatarRoot).not.toHaveClass('ring-emerald-500');
@@ -187,7 +186,7 @@ describe('VoiceParticipant', () => {
     it('shows speaking indicator when user is speaking', () => {
       mockIsSpeaking.mockReturnValue(true);
       const participant = createMockParticipant();
-      const { container } = render(<VoiceParticipant participant={participant} />);
+      render(<VoiceParticipant participant={participant} />);
 
       const avatarRoot = screen.getByTestId('avatar-root');
       expect(avatarRoot).toHaveClass('ring-2');

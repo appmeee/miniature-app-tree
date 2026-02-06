@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PersistentVoiceIndicator } from '../persistent-voice-indicator';
 import type { VoiceParticipant } from '@/hooks/use-voice-connection';

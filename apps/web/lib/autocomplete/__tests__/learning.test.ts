@@ -10,11 +10,8 @@ import {
   createCompletionFeedback,
   DEFAULT_LEARNING_CONFIG,
   type CompletionFeedback,
-  type LearnedPreferences,
-  type RecipientModel,
   type AdaptiveThresholds,
   type AcceptanceMetrics,
-  type LearningExport,
   type ToneType,
 } from '../learning'
 import type { UIModeType } from '../mode-selector'

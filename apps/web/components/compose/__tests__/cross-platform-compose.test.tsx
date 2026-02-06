@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CrossPlatformCompose, useContextBridge, type BridgeResult, type ComposeData } from '../cross-platform-compose'
+import { CrossPlatformCompose, useContextBridge, type BridgeResult } from '../cross-platform-compose'
 
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
@@ -209,7 +209,6 @@ describe('CrossPlatformCompose', () => {
     })
 
     it('clears input when query is empty and Go is clicked', async () => {
-      const user = userEvent.setup()
       render(<CrossPlatformCompose {...defaultProps} />)
 
       const goButton = screen.getByRole('button', { name: 'Go' })

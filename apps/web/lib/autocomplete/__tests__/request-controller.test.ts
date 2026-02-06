@@ -11,7 +11,6 @@ import {
   requestController,
   type LLMResponse,
   type LLMResponseMeta,
-  type RequestHandle,
   type PendingRequest,
   type DismissalReason,
 } from '../request-controller'
@@ -1462,7 +1461,7 @@ describe('Debouncing behavior', () => {
     const handle2 = ctrl.startRequest('req-2', spec)
     handle2.cancel() // User typed more
 
-    const handle3 = ctrl.startRequest('req-3', spec)
+    ctrl.startRequest('req-3', spec)
     // Final request should be active
 
     expect(ctrl.hasPendingRequest()).toBe(true)
@@ -1493,7 +1492,7 @@ describe('Integration scenarios', () => {
 
     // User starts typing
     const spec = createMockGenerationSpec()
-    const handle = requestController.startRequest('req-1', spec, 'thread-1')
+    requestController.startRequest('req-1', spec, 'thread-1')
 
     // Request is pending
     expect(requestController.hasPendingRequest('thread-1')).toBe(true)

@@ -412,7 +412,7 @@ describe('useTextSelection', () => {
     })
 
     it('handles null containerRef', () => {
-      const containerRef = { current: null } as RefObject<HTMLElement>
+      const containerRef = { current: null } as unknown as RefObject<HTMLElement>
       const textNode = document.createTextNode('test')
       document.body.appendChild(textNode)
 

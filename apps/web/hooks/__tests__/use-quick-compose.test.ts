@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { renderHook, act } from '@testing-library/react'
 import { useQuickCompose, type RecentContact, type Platform } from '../use-quick-compose'
 
 // Mock the useElectron hook
