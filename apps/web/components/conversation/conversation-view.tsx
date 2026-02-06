@@ -72,6 +72,7 @@ import type { DetectedMeeting } from "@/lib/agent/capabilities/meeting-detector"
 import { ConversationInsights } from "@/components/agent/insights/conversation-insights";
 import type { PrioritizeOutput } from "@/lib/agent/capabilities/prioritize";
 import type { SummarizeOutput } from "@/lib/agent/capabilities/summarize";
+import { useSimpleAutocomplete } from "@/hooks/use-autocomplete";
 
 interface ReplyInfo {
   eventId: string;
@@ -224,6 +225,12 @@ export function ConversationView({
 
   // Mute conversation hook
   const { mute: muteConversation } = useMute();
+
+  // Ghost text autocomplete for messaging
+  const autocomplete = useSimpleAutocomplete({
+    enabled: !!conversationId,
+    debounceDelayMs: 500,
+  });
 
   // DEBUG: Log matrixClient state
   log.log(" Matrix context:", {
@@ -2895,29 +2902,59 @@ export function ConversationView({
           {/* Text input and send - hidden when recording */}
           {!isRecording && (
             <>
-              <input
-                ref={messageInputRef}
-                type="text"
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  handleTyping();
-                }}
-                placeholder={t("conversation.typeMessage")}
-                aria-label={t("conversation.typeMessage")}
-                className="flex-1 h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    if (selectedFile) {
-                      handleSendAttachment();
-                    } else {
-                      handleSendMessage();
+              <div className="relative flex-1">
+                <input
+                  ref={messageInputRef}
+                  type="text"
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    handleTyping();
+                    autocomplete.updateInput(e.target.value);
+                  }}
+                  placeholder={t("conversation.typeMessage")}
+                  aria-label={t("conversation.typeMessage")}
+                  className="w-full h-11 px-4 rounded-full border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-gray-100 text-sm placeholder:text-slate-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  onKeyDown={(e) => {
+                    if (e.key === "Tab" && autocomplete.ghostText) {
+                      e.preventDefault();
+                      const result = autocomplete.accept();
+                      if (result) {
+                        setMessage(result);
+                        autocomplete.updateInput(result);
+                      }
+                      return;
                     }
-                  }
-                }}
-                disabled={isSending || isUploading}
-              />
+                    if (e.key === "Escape" && autocomplete.ghostText) {
+                      e.preventDefault();
+                      autocomplete.dismiss();
+                      return;
+                    }
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      autocomplete.dismiss();
+                      if (selectedFile) {
+                        handleSendAttachment();
+                      } else {
+                        handleSendMessage();
+                      }
+                    }
+                  }}
+                  disabled={isSending || isUploading}
+                />
+                {/* Ghost text overlay */}
+                {autocomplete.ghostText && (
+                  <div
+                    className="absolute inset-0 h-11 px-4 flex items-center pointer-events-none overflow-hidden"
+                    aria-hidden="true"
+                  >
+                    <span className="text-sm whitespace-pre invisible">{message}</span>
+                    <span className="text-sm text-slate-300 dark:text-gray-600 whitespace-pre">
+                      {autocomplete.ghostText}
+                    </span>
+                  </div>
+                )}
+              </div>
               <Button
                 size="icon"
                 className="h-11 w-11 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white border-0"

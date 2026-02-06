@@ -29,6 +29,11 @@ import {
 } from "@/components/icons";
 import { CutePencilIcon } from "@/components/icons/cute-icons-core";
 import { SnippetAutocomplete } from "@/components/compose/snippet-autocomplete";
+import {
+  CompletionDropdown,
+  useDisplayCandidates,
+} from "@/components/compose/completion-dropdown";
+import { useAutocomplete } from "@/hooks/use-autocomplete";
 import { applyTemplate } from "@/lib/email/templates.shared";
 import {
   extractBodyAndSignature,
@@ -624,6 +629,18 @@ export function ComposeEmailModal({
     initialDraft?.id || null,
   );
   const [draftSaved, setDraftSaved] = useState(Boolean(initialDraft));
+
+  // Email autocomplete with ghost text + dropdown
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const emailAutocomplete = useAutocomplete({
+    threadId: replyContext?.threadId || draftId || "new-email",
+    channel: "email",
+    recipientIds: to ? to.split(",").map((e: string) => e.trim()) : [],
+    enabled: true,
+  });
+  const displayCandidates = useDisplayCandidates(
+    emailAutocomplete.dropdownCandidates,
+  );
 
   // Validate email fields on blur
   const validateToField = useCallback(() => {
@@ -1239,24 +1256,69 @@ export function ComposeEmailModal({
                   />
                 </div>
 
-                {/* Body field */}
-                <div>
+                {/* Body field with snippet autocomplete + ghost text + completion dropdown */}
+                <div className="relative">
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
                     {t("email.compose.message")}
                   </label>
                   <SnippetAutocomplete
                     value={body}
-                    onChange={setBody}
+                    onChange={(val: string) => {
+                      setBody(val);
+                      emailAutocomplete.updateDraft(val, val.length);
+                    }}
                   >
                     <textarea
+                      ref={bodyTextareaRef}
                       value={body}
-                      onChange={(e) => setBody(e.target.value)}
+                      onChange={(e) => {
+                        setBody(e.target.value);
+                        emailAutocomplete.updateDraft(
+                          e.target.value,
+                          e.target.selectionStart ?? e.target.value.length,
+                        );
+                      }}
+                      onKeyDown={(e) => {
+                        if (emailAutocomplete.handleKeyDown(e.nativeEvent)) {
+                          e.preventDefault();
+                          if (emailAutocomplete.ghostText) {
+                            const accepted = emailAutocomplete.acceptGhostText();
+                            if (accepted) {
+                              setBody((prev) => prev + accepted);
+                            }
+                          }
+                        }
+                      }}
                       placeholder={t("email.compose.writeYourMessage")}
                       rows={8}
                       className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
                       style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
                     />
                   </SnippetAutocomplete>
+
+                  {/* Ghost text hint */}
+                  {emailAutocomplete.ghostText && (
+                    <div className="px-4 py-1 text-xs text-gray-400 dark:text-white/30">
+                      {emailAutocomplete.ghostText}
+                      <span className="ml-2 text-[10px] text-gray-300 dark:text-white/20">
+                        Tab to accept
+                      </span>
+                    </div>
+                  )}
+
+                  {/* AI completion dropdown for email replies */}
+                  <CompletionDropdown
+                    variant="options"
+                    isOpen={emailAutocomplete.showDropdown && displayCandidates.length > 0}
+                    candidates={displayCandidates}
+                    onSelect={(candidate, index) => {
+                      setBody(candidate.original.text);
+                      emailAutocomplete.selectCandidate(candidate);
+                    }}
+                    onClose={() => emailAutocomplete.closeDropdown()}
+                    anchorRef={bodyTextareaRef as React.RefObject<HTMLElement>}
+                    maxCandidates={3}
+                  />
                 </div>
 
                 {/* Signature preview (if selected) */}
