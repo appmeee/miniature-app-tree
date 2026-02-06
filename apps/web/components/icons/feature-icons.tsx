@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import { cn } from '@/lib/utils'
-import { useState, useEffect } from 'react'
+import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 interface IconProps {
-  className?: string
-  size?: number
-  seed?: string // Optional seed for color randomization
+  className?: string;
+  size?: number;
+  seed?: string; // Optional seed for color randomization
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -14,93 +14,99 @@ interface IconProps {
 // ═══════════════════════════════════════════════════════════════════════════
 
 const COLOR_THEMES = [
-  { // Lavender Dream
-    primary: '#9B7ED9',
-    secondary: '#D4C4ED',
-    accent1: '#FF8FAB',
-    accent2: '#7EDDB5',
-    accent3: '#FFE066',
-    fill: '#FFF8F0',
+  {
+    // Lavender Dream
+    primary: "#9B7ED9",
+    secondary: "#D4C4ED",
+    accent1: "#FF8FAB",
+    accent2: "#7EDDB5",
+    accent3: "#FFE066",
+    fill: "#FFF8F0",
   },
-  { // Ocean Breeze
-    primary: '#5B9BD5',
-    secondary: '#B4D4F1',
-    accent1: '#FF7F7F',
-    accent2: '#7FD4B8',
-    accent3: '#FFD97F',
-    fill: '#F0F8FF',
+  {
+    // Ocean Breeze
+    primary: "#5B9BD5",
+    secondary: "#B4D4F1",
+    accent1: "#FF7F7F",
+    accent2: "#7FD4B8",
+    accent3: "#FFD97F",
+    fill: "#F0F8FF",
   },
-  { // Sunset Coral
-    primary: '#E07B7B',
-    secondary: '#F4BFBF',
-    accent1: '#7B9FE0',
-    accent2: '#7FD4A3',
-    accent3: '#FFE599',
-    fill: '#FFF5F5',
+  {
+    // Sunset Coral
+    primary: "#E07B7B",
+    secondary: "#F4BFBF",
+    accent1: "#7B9FE0",
+    accent2: "#7FD4A3",
+    accent3: "#FFE599",
+    fill: "#FFF5F5",
   },
-  { // Mint Fresh
-    primary: '#5BB5A6',
-    secondary: '#B4E4DA',
-    accent1: '#E07BC5',
-    accent2: '#7B9FE0',
-    accent3: '#FFD97F',
-    fill: '#F0FFF8',
+  {
+    // Mint Fresh
+    primary: "#5BB5A6",
+    secondary: "#B4E4DA",
+    accent1: "#E07BC5",
+    accent2: "#7B9FE0",
+    accent3: "#FFD97F",
+    fill: "#F0FFF8",
   },
-  { // Golden Hour
-    primary: '#D4A05A',
-    secondary: '#F4DEB4',
-    accent1: '#7B9FE0',
-    accent2: '#7FD4B8',
-    accent3: '#E07B9F',
-    fill: '#FFFBF0',
+  {
+    // Golden Hour
+    primary: "#D4A05A",
+    secondary: "#F4DEB4",
+    accent1: "#7B9FE0",
+    accent2: "#7FD4B8",
+    accent3: "#E07B9F",
+    fill: "#FFFBF0",
   },
-  { // Berry Bliss
-    primary: '#9F7BC5',
-    secondary: '#D4BFE4',
-    accent1: '#5BB5A6',
-    accent2: '#FFD97F',
-    accent3: '#FF8FAB',
-    fill: '#FAF5FF',
+  {
+    // Berry Bliss
+    primary: "#9F7BC5",
+    secondary: "#D4BFE4",
+    accent1: "#5BB5A6",
+    accent2: "#FFD97F",
+    accent3: "#FF8FAB",
+    fill: "#FAF5FF",
   },
-]
+];
 
 // Default theme (index 0) for SSR - ensures hydration match
-const DEFAULT_THEME = COLOR_THEMES[0]
+const DEFAULT_THEME = COLOR_THEMES[0];
 
 // Generate a consistent theme index from a seed string
-function getThemeFromSeed(seed: string): typeof COLOR_THEMES[0] {
+function getThemeFromSeed(seed: string): (typeof COLOR_THEMES)[0] {
   // Hash the seed to get a consistent index
-  let hash = 0
+  let hash = 0;
   for (let i = 0; i < seed.length; i++) {
-    hash = ((hash << 5) - hash) + seed.charCodeAt(i)
-    hash = hash & hash
+    hash = (hash << 5) - hash + seed.charCodeAt(i);
+    hash = hash & hash;
   }
-  return COLOR_THEMES[Math.abs(hash) % COLOR_THEMES.length]
+  return COLOR_THEMES[Math.abs(hash) % COLOR_THEMES.length];
 }
 
 // Hook to get consistent theme - handles SSR hydration safely
 function useIconTheme(seed?: string) {
   // Start with default theme for SSR hydration
-  const [theme, setTheme] = useState(DEFAULT_THEME)
+  const [theme, setTheme] = useState(DEFAULT_THEME);
 
   useEffect(() => {
     // Only randomize on client after hydration
     if (seed) {
-      setTheme(getThemeFromSeed(seed))
+      setTheme(getThemeFromSeed(seed));
     } else {
       // Use session-stable random index
-      const stored = sessionStorage.getItem('appmeee-icon-theme')
+      const stored = sessionStorage.getItem("appmeee-icon-theme");
       if (stored) {
-        setTheme(COLOR_THEMES[parseInt(stored, 10) % COLOR_THEMES.length])
+        setTheme(COLOR_THEMES[parseInt(stored, 10) % COLOR_THEMES.length]);
       } else {
-        const randomIndex = Math.floor(Math.random() * COLOR_THEMES.length)
-        sessionStorage.setItem('appmeee-icon-theme', randomIndex.toString())
-        setTheme(COLOR_THEMES[randomIndex])
+        const randomIndex = Math.floor(Math.random() * COLOR_THEMES.length);
+        sessionStorage.setItem("appmeee-icon-theme", randomIndex.toString());
+        setTheme(COLOR_THEMES[randomIndex]);
       }
     }
-  }, [seed])
+  }, [seed]);
 
-  return theme
+  return theme;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -112,7 +118,7 @@ function useIconTheme(seed?: string) {
  * Notification Bell Icon - Colorful illustrated bell
  */
 export function NotificationIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed)
+  const theme = useIconTheme(seed);
 
   return (
     <svg
@@ -148,18 +154,32 @@ export function NotificationIcon({ className, size = 24, seed }: IconProps) {
         strokeLinecap="round"
       />
       {/* Top nub */}
-      <circle cx="12" cy="3" r="1.5" fill={theme.accent2} stroke={theme.primary} strokeWidth="0.8" />
+      <circle
+        cx="12"
+        cy="3"
+        r="1.5"
+        fill={theme.accent2}
+        stroke={theme.primary}
+        strokeWidth="0.8"
+      />
       {/* Notification dot */}
-      <circle cx="17" cy="6" r="2.5" fill={theme.accent1} stroke={theme.fill} strokeWidth="1" />
+      <circle
+        cx="17"
+        cy="6"
+        r="2.5"
+        fill={theme.accent1}
+        stroke={theme.fill}
+        strokeWidth="1"
+      />
     </svg>
-  )
+  );
 }
 
 /**
  * Agent/Bot Icon - Colorful friendly robot face
  */
 export function AgentIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed)
+  const theme = useIconTheme(seed);
 
   return (
     <svg
@@ -182,14 +202,7 @@ export function AgentIcon({ className, size = 24, seed }: IconProps) {
         strokeWidth="1.5"
       />
       {/* Face plate */}
-      <rect
-        x="6"
-        y="8"
-        width="12"
-        height="9"
-        rx="2"
-        fill={theme.secondary}
-      />
+      <rect x="6" y="8" width="12" height="9" rx="2" fill={theme.secondary} />
       {/* Antenna */}
       <path
         d="M12 6V3"
@@ -197,7 +210,14 @@ export function AgentIcon({ className, size = 24, seed }: IconProps) {
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <circle cx="12" cy="2" r="1.5" fill={theme.accent3} stroke={theme.primary} strokeWidth="0.8" />
+      <circle
+        cx="12"
+        cy="2"
+        r="1.5"
+        fill={theme.accent3}
+        stroke={theme.primary}
+        strokeWidth="0.8"
+      />
       {/* Eyes - colorful */}
       <circle cx="9" cy="11.5" r="1.8" fill={theme.accent2} />
       <circle cx="15" cy="11.5" r="1.8" fill={theme.accent2} />
@@ -215,13 +235,17 @@ export function AgentIcon({ className, size = 24, seed }: IconProps) {
       <circle cx="3" cy="12" r="1.5" fill={theme.accent1} />
       <circle cx="21" cy="12" r="1.5" fill={theme.accent1} />
     </svg>
-  )
+  );
 }
 
 /**
  * Theme Toggle Icon - Sun/Moon hybrid that works for both modes
  */
-export function ThemeIcon({ className, size = 24, isDark = false }: IconProps & { isDark?: boolean }) {
+export function ThemeIcon({
+  className,
+  size = 24,
+  isDark = false,
+}: IconProps & { isDark?: boolean }) {
   return (
     <svg
       width={size}
@@ -267,7 +291,7 @@ export function ThemeIcon({ className, size = 24, isDark = false }: IconProps & 
         </>
       )}
     </svg>
-  )
+  );
 }
 
 /**
@@ -275,7 +299,7 @@ export function ThemeIcon({ className, size = 24, isDark = false }: IconProps & 
  * Features playful fills and randomized color theme per user
  */
 export function CalendarIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed)
+  const theme = useIconTheme(seed);
 
   return (
     <svg
@@ -299,21 +323,8 @@ export function CalendarIcon({ className, size = 24, seed }: IconProps) {
       />
 
       {/* Header bar */}
-      <rect
-        x="3"
-        y="5"
-        width="18"
-        height="5"
-        rx="2.5"
-        fill={theme.secondary}
-      />
-      <rect
-        x="3"
-        y="8"
-        width="18"
-        height="2"
-        fill={theme.secondary}
-      />
+      <rect x="3" y="5" width="18" height="5" rx="2.5" fill={theme.secondary} />
+      <rect x="3" y="8" width="18" height="2" fill={theme.secondary} />
 
       {/* Calendar rings */}
       <rect x="7" y="3" width="2" height="4" rx="1" fill={theme.primary} />
@@ -325,9 +336,15 @@ export function CalendarIcon({ className, size = 24, seed }: IconProps) {
       <circle cx="16.5" cy="13" r="1.3" fill={theme.accent3} />
       <circle cx="7.5" cy="17" r="1.3" fill={theme.primary} fillOpacity="0.4" />
       <circle cx="12" cy="17" r="1.3" fill={theme.primary} fillOpacity="0.4" />
-      <circle cx="16.5" cy="17" r="1.3" fill={theme.accent1} fillOpacity="0.6" />
+      <circle
+        cx="16.5"
+        cy="17"
+        r="1.3"
+        fill={theme.accent1}
+        fillOpacity="0.6"
+      />
     </svg>
-  )
+  );
 }
 
 /**
@@ -335,7 +352,7 @@ export function CalendarIcon({ className, size = 24, seed }: IconProps) {
  * Features binding spine, colorful tabs, and person silhouette
  */
 export function ContactsIcon({ className, size = 24, seed }: IconProps) {
-  const theme = useIconTheme(seed)
+  const theme = useIconTheme(seed);
 
   return (
     <svg
@@ -379,13 +396,53 @@ export function ContactsIcon({ className, size = 24, seed }: IconProps) {
       <rect x="3" y="3" width="4" height="18" rx="1" fill={theme.secondary} />
 
       {/* Binding holes */}
-      <rect x="4.5" y="5" width="1.5" height="2" rx="0.5" fill={theme.primary} fillOpacity="0.6" />
-      <rect x="4.5" y="8.5" width="1.5" height="2" rx="0.5" fill={theme.primary} fillOpacity="0.6" />
-      <rect x="4.5" y="12" width="1.5" height="2" rx="0.5" fill={theme.primary} fillOpacity="0.6" />
-      <rect x="4.5" y="15.5" width="1.5" height="2" rx="0.5" fill={theme.primary} fillOpacity="0.6" />
+      <rect
+        x="4.5"
+        y="5"
+        width="1.5"
+        height="2"
+        rx="0.5"
+        fill={theme.primary}
+        fillOpacity="0.6"
+      />
+      <rect
+        x="4.5"
+        y="8.5"
+        width="1.5"
+        height="2"
+        rx="0.5"
+        fill={theme.primary}
+        fillOpacity="0.6"
+      />
+      <rect
+        x="4.5"
+        y="12"
+        width="1.5"
+        height="2"
+        rx="0.5"
+        fill={theme.primary}
+        fillOpacity="0.6"
+      />
+      <rect
+        x="4.5"
+        y="15.5"
+        width="1.5"
+        height="2"
+        rx="0.5"
+        fill={theme.primary}
+        fillOpacity="0.6"
+      />
 
       {/* Person silhouette */}
-      <circle cx="13" cy="9" r="2.5" fill={theme.primary} fillOpacity="0.2" stroke={theme.primary} strokeWidth="1.2" />
+      <circle
+        cx="13"
+        cy="9"
+        r="2.5"
+        fill={theme.primary}
+        fillOpacity="0.2"
+        stroke={theme.primary}
+        strokeWidth="1.2"
+      />
       <path
         d="M9 17C9 14.5 10.8 12.5 13 12.5C15.2 12.5 17 14.5 17 17"
         stroke={theme.primary}
@@ -396,9 +453,17 @@ export function ContactsIcon({ className, size = 24, seed }: IconProps) {
 
       {/* Text lines */}
       <rect x="10" y="18" width="6" height="1" rx="0.5" fill={theme.accent1} />
-      <rect x="11" y="19.5" width="4" height="1" rx="0.5" fill={theme.accent1} fillOpacity="0.6" />
+      <rect
+        x="11"
+        y="19.5"
+        width="4"
+        height="1"
+        rx="0.5"
+        fill={theme.accent1}
+        fillOpacity="0.6"
+      />
     </svg>
-  )
+  );
 }
 
 /**
@@ -428,8 +493,24 @@ export function SparkleCalendarIcon({ className, size = 24 }: IconProps) {
       />
 
       {/* Calendar rings */}
-      <line x1="7" y1="3" x2="7" y2="7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <line x1="14" y1="3" x2="14" y2="7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <line
+        x1="7"
+        y1="3"
+        x2="7"
+        y2="7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <line
+        x1="14"
+        y1="3"
+        x2="14"
+        y2="7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
 
       {/* Sparkle effects */}
       <path
@@ -452,7 +533,7 @@ export function SparkleCalendarIcon({ className, size = 24 }: IconProps) {
         strokeLinejoin="round"
       />
     </svg>
-  )
+  );
 }
 
 /**
@@ -488,7 +569,14 @@ export function AddressBookIcon({ className, size = 24 }: IconProps) {
       <rect x="2" y="16" width="3" height="2" rx="0.5" fill="currentColor" />
 
       {/* Person silhouette in book */}
-      <circle cx="12" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.5" fill="none" />
+      <circle
+        cx="12"
+        cy="9"
+        r="2.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+      />
       <path
         d="M8 17C8 14.7909 9.79086 13 12 13C14.2091 13 16 14.7909 16 17"
         stroke="currentColor"
@@ -496,7 +584,7 @@ export function AddressBookIcon({ className, size = 24 }: IconProps) {
         strokeLinecap="round"
       />
     </svg>
-  )
+  );
 }
 
 /**
@@ -535,5 +623,5 @@ export function EventIcon({ className, size = 24 }: IconProps) {
       {/* Small notification dot */}
       <circle cx="18" cy="6" r="2.5" fill="currentColor" />
     </svg>
-  )
+  );
 }

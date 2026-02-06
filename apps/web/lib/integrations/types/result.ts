@@ -28,22 +28,22 @@ export interface IntegrationError {
  * Enables switch statements with compile-time exhaustiveness checks.
  */
 export type IntegrationErrorCode =
-  | 'AUTH_EXPIRED'
-  | 'AUTH_REVOKED'
-  | 'RATE_LIMITED'
-  | 'NETWORK_ERROR'
-  | 'INVALID_CHANNEL'
-  | 'PERMISSION_DENIED'
-  | 'MESSAGE_TOO_LARGE'
-  | 'UNSUPPORTED_ATTACHMENT'
-  | 'RECIPIENT_NOT_FOUND'
-  | 'CHANNEL_NOT_FOUND'
-  | 'THREAD_NOT_FOUND'
-  | 'INVALID_CONTENT'
-  | 'QUOTA_EXCEEDED'
-  | 'SERVICE_UNAVAILABLE'
-  | 'TIMEOUT'
-  | 'UNKNOWN';
+  | "AUTH_EXPIRED"
+  | "AUTH_REVOKED"
+  | "RATE_LIMITED"
+  | "NETWORK_ERROR"
+  | "INVALID_CHANNEL"
+  | "PERMISSION_DENIED"
+  | "MESSAGE_TOO_LARGE"
+  | "UNSUPPORTED_ATTACHMENT"
+  | "RECIPIENT_NOT_FOUND"
+  | "CHANNEL_NOT_FOUND"
+  | "THREAD_NOT_FOUND"
+  | "INVALID_CONTENT"
+  | "QUOTA_EXCEEDED"
+  | "SERVICE_UNAVAILABLE"
+  | "TIMEOUT"
+  | "UNKNOWN";
 
 // Helper functions for creating Result values
 
@@ -62,7 +62,7 @@ export function integrationError(
     retryable?: boolean;
     retryAfterMs?: number;
     metadata?: Record<string, unknown>;
-  }
+  },
 ): IntegrationError {
   return {
     code,
@@ -75,23 +75,23 @@ export function integrationError(
 
 function isRetryableByDefault(code: IntegrationErrorCode): boolean {
   switch (code) {
-    case 'RATE_LIMITED':
-    case 'NETWORK_ERROR':
-    case 'SERVICE_UNAVAILABLE':
-    case 'TIMEOUT':
+    case "RATE_LIMITED":
+    case "NETWORK_ERROR":
+    case "SERVICE_UNAVAILABLE":
+    case "TIMEOUT":
       return true;
-    case 'AUTH_EXPIRED':
-    case 'AUTH_REVOKED':
-    case 'PERMISSION_DENIED':
-    case 'INVALID_CHANNEL':
-    case 'MESSAGE_TOO_LARGE':
-    case 'UNSUPPORTED_ATTACHMENT':
-    case 'RECIPIENT_NOT_FOUND':
-    case 'CHANNEL_NOT_FOUND':
-    case 'THREAD_NOT_FOUND':
-    case 'INVALID_CONTENT':
-    case 'QUOTA_EXCEEDED':
-    case 'UNKNOWN':
+    case "AUTH_EXPIRED":
+    case "AUTH_REVOKED":
+    case "PERMISSION_DENIED":
+    case "INVALID_CHANNEL":
+    case "MESSAGE_TOO_LARGE":
+    case "UNSUPPORTED_ATTACHMENT":
+    case "RECIPIENT_NOT_FOUND":
+    case "CHANNEL_NOT_FOUND":
+    case "THREAD_NOT_FOUND":
+    case "INVALID_CONTENT":
+    case "QUOTA_EXCEEDED":
+    case "UNKNOWN":
       return false;
   }
 }
@@ -103,7 +103,9 @@ export function unwrap<T>(result: Result<T>): T {
   if (result.success) {
     return result.data;
   }
-  throw new Error(`Integration error: ${result.error.code} - ${result.error.message}`);
+  throw new Error(
+    `Integration error: ${result.error.code} - ${result.error.message}`,
+  );
 }
 
 /**
@@ -111,7 +113,7 @@ export function unwrap<T>(result: Result<T>): T {
  */
 export function mapResult<T, U>(
   result: Result<T>,
-  fn: (data: T) => U
+  fn: (data: T) => U,
 ): Result<U> {
   if (result.success) {
     return ok(fn(result.data));
@@ -124,7 +126,7 @@ export function mapResult<T, U>(
  */
 export async function chainResult<T, U>(
   result: Result<T>,
-  fn: (data: T) => Promise<Result<U>>
+  fn: (data: T) => Promise<Result<U>>,
 ): Promise<Result<U>> {
   if (result.success) {
     return fn(result.data);

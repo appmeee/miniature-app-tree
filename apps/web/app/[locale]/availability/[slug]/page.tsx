@@ -1,6 +1,6 @@
-import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { AvailabilityBookingPage } from './availability-booking-page';
+import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { AvailabilityBookingPage } from "./availability-booking-page";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -27,29 +27,34 @@ interface AvailabilityData {
 // METADATA
 // ═══════════════════════════════════════════════════════════════════════════
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const slug = resolvedParams.slug;
 
   // Fetch availability data for metadata
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://appmeee.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://appmeee.com";
 
   try {
-    const response = await fetch(`${baseUrl}/api/calendar/availability?slug=${slug}`, {
-      cache: 'no-store',
-    });
+    const response = await fetch(
+      `${baseUrl}/api/calendar/availability?slug=${slug}`,
+      {
+        cache: "no-store",
+      },
+    );
 
     if (!response.ok) {
       return {
-        title: 'Schedule a Meeting | AppMeee',
-        description: 'Pick a time that works for you',
+        title: "Schedule a Meeting | AppMeee",
+        description: "Pick a time that works for you",
       };
     }
 
-    const data = await response.json() as AvailabilityData;
+    const data = (await response.json()) as AvailabilityData;
     const title = data.selection.meetingTitle
       ? `Schedule: ${data.selection.meetingTitle} | AppMeee`
-      : 'Schedule a Meeting | AppMeee';
+      : "Schedule a Meeting | AppMeee";
 
     return {
       title,
@@ -57,13 +62,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       openGraph: {
         title,
         description: `Pick a time that works for you. ${data.selection.slots.length} time slots available.`,
-        type: 'website',
+        type: "website",
       },
     };
   } catch {
     return {
-      title: 'Schedule a Meeting | AppMeee',
-      description: 'Pick a time that works for you',
+      title: "Schedule a Meeting | AppMeee",
+      description: "Pick a time that works for you",
     };
   }
 }
@@ -77,21 +82,24 @@ export default async function AvailabilityPage({ params }: PageProps) {
   const slug = resolvedParams.slug;
 
   // Fetch availability data on the server
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://appmeee.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://appmeee.com";
 
   try {
-    const response = await fetch(`${baseUrl}/api/calendar/availability?slug=${slug}`, {
-      cache: 'no-store',
-    });
+    const response = await fetch(
+      `${baseUrl}/api/calendar/availability?slug=${slug}`,
+      {
+        cache: "no-store",
+      },
+    );
 
     if (!response.ok) {
       if (response.status === 404 || response.status === 410) {
         notFound();
       }
-      throw new Error('Failed to fetch availability');
+      throw new Error("Failed to fetch availability");
     }
 
-    const data = await response.json() as AvailabilityData;
+    const data = (await response.json()) as AvailabilityData;
 
     return <AvailabilityBookingPage slug={slug} initialData={data} />;
   } catch {

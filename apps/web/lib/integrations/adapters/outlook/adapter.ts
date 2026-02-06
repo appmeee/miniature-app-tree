@@ -11,9 +11,9 @@
  * While delegating actual sync/send operations to the mature OutlookSyncService.
  */
 
-import type { ChannelType } from '@prisma/client';
-import { prisma } from '@/lib/db/prisma';
-import { decryptCredentials } from '@/lib/security/encryption';
+import type { ChannelType } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
+import { decryptCredentials } from "@/lib/security/encryption";
 import {
   type IntegrationAdapter,
   type SyncOptions,
@@ -30,16 +30,16 @@ import {
   ok,
   err,
   integrationError,
-} from '../../types';
-import { OutlookClient } from '../../outlook/client';
-import { OutlookSyncService } from '../../outlook/sync';
+} from "../../types";
+import { OutlookClient } from "../../outlook/client";
+import { OutlookSyncService } from "../../outlook/sync";
 
 /**
  * Outlook adapter implementing the unified IntegrationAdapter interface.
  * Delegates to OutlookSyncService for sync operations.
  */
 export class OutlookAdapter implements IntegrationAdapter {
-  readonly type: ChannelType = 'OUTLOOK';
+  readonly type: ChannelType = "OUTLOOK";
   readonly capabilities: ChannelCapabilities = OUTLOOK_CAPABILITIES;
 
   private client: OutlookClient | null = null;
@@ -64,7 +64,12 @@ export class OutlookAdapter implements IntegrationAdapter {
       });
 
       if (!channel) {
-        return err(integrationError('INVALID_CHANNEL', `Channel not found: ${channelId}`));
+        return err(
+          integrationError(
+            "INVALID_CHANNEL",
+            `Channel not found: ${channelId}`,
+          ),
+        );
       }
 
       this.channelId = channelId;
@@ -92,26 +97,33 @@ export class OutlookAdapter implements IntegrationAdapter {
       return ok(undefined);
     } catch (error) {
       this.consecutiveFailures++;
-      const errorMessage = error instanceof Error ? error.message : 'Initialization failed';
+      const errorMessage =
+        error instanceof Error ? error.message : "Initialization failed";
 
       // Detect auth errors
-      if (errorMessage.includes('expired') || errorMessage.includes('revoked') || errorMessage.includes('refresh')) {
+      if (
+        errorMessage.includes("expired") ||
+        errorMessage.includes("revoked") ||
+        errorMessage.includes("refresh")
+      ) {
         this.lastError = {
-          code: 'AUTH_EXPIRED',
+          code: "AUTH_EXPIRED",
           message: errorMessage,
         };
-        return err(integrationError('AUTH_EXPIRED', errorMessage));
+        return err(integrationError("AUTH_EXPIRED", errorMessage));
       }
 
       this.lastError = {
-        code: 'UNKNOWN',
+        code: "UNKNOWN",
         message: errorMessage,
       };
 
-      return err(integrationError(
-        'UNKNOWN',
-        `Failed to initialize Outlook adapter: ${this.lastError.message}`
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          `Failed to initialize Outlook adapter: ${this.lastError.message}`,
+        ),
+      );
     }
   }
 
@@ -134,32 +146,40 @@ export class OutlookAdapter implements IntegrationAdapter {
       if (!this.client) {
         // Create temporary client for test
         if (!this.userId) {
-          return err(integrationError('INVALID_CHANNEL', 'No user ID available for connection test'));
+          return err(
+            integrationError(
+              "INVALID_CHANNEL",
+              "No user ID available for connection test",
+            ),
+          );
         }
 
         const tempClient = new OutlookClient(this.userId);
         await tempClient.initialize();
         // Test by listing a single message
-        await tempClient.listMessages('inbox', 1);
+        await tempClient.listMessages("inbox", 1);
       } else {
         // Test by listing a single message
-        await this.client.listMessages('inbox', 1);
+        await this.client.listMessages("inbox", 1);
       }
 
       const latencyMs = Date.now() - start;
       return ok({ latencyMs });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Connection test failed';
+      const errorMessage =
+        error instanceof Error ? error.message : "Connection test failed";
 
-      if (errorMessage.includes('expired') || errorMessage.includes('revoked') || errorMessage.includes('refresh')) {
-        return err(integrationError('AUTH_EXPIRED', errorMessage));
+      if (
+        errorMessage.includes("expired") ||
+        errorMessage.includes("revoked") ||
+        errorMessage.includes("refresh")
+      ) {
+        return err(integrationError("AUTH_EXPIRED", errorMessage));
       }
 
-      return err(integrationError(
-        'NETWORK_ERROR',
-        errorMessage,
-        { retryable: true }
-      ));
+      return err(
+        integrationError("NETWORK_ERROR", errorMessage, { retryable: true }),
+      );
     }
   }
 
@@ -168,29 +188,33 @@ export class OutlookAdapter implements IntegrationAdapter {
 
     if (!this.initialized || !this.client) {
       return {
-        state: 'disconnected',
+        state: "disconnected",
         lastCheckedAt: now,
-        tokenStatus: 'unknown',
+        tokenStatus: "unknown",
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures,
-        lastError: this.lastError ? {
-          code: this.lastError.code as any,
-          message: this.lastError.message,
-          retryable: this.lastError.code !== 'AUTH_EXPIRED',
-        } : undefined,
+        lastError: this.lastError
+          ? {
+              code: this.lastError.code as any,
+              message: this.lastError.message,
+              retryable: this.lastError.code !== "AUTH_EXPIRED",
+            }
+          : undefined,
       };
     }
 
     // Check token expiry
-    let tokenStatus: 'valid' | 'expiring_soon' | 'expired' | 'unknown' = 'unknown';
+    let tokenStatus: "valid" | "expiring_soon" | "expired" | "unknown" =
+      "unknown";
     if (this.tokenExpiresAt) {
       const timeUntilExpiry = this.tokenExpiresAt.getTime() - now.getTime();
       if (timeUntilExpiry <= 0) {
-        tokenStatus = 'expired';
-      } else if (timeUntilExpiry <= 5 * 60 * 1000) { // 5 minutes
-        tokenStatus = 'expiring_soon';
+        tokenStatus = "expired";
+      } else if (timeUntilExpiry <= 5 * 60 * 1000) {
+        // 5 minutes
+        tokenStatus = "expiring_soon";
       } else {
-        tokenStatus = 'valid';
+        tokenStatus = "valid";
       }
     }
 
@@ -199,9 +223,11 @@ export class OutlookAdapter implements IntegrationAdapter {
 
     if (!testResult.success) {
       return {
-        state: testResult.error.code === 'AUTH_EXPIRED' ? 'token_expired' : 'error',
+        state:
+          testResult.error.code === "AUTH_EXPIRED" ? "token_expired" : "error",
         lastCheckedAt: now,
-        tokenStatus: testResult.error.code === 'AUTH_EXPIRED' ? 'expired' : tokenStatus,
+        tokenStatus:
+          testResult.error.code === "AUTH_EXPIRED" ? "expired" : tokenStatus,
         tokenExpiresAt: this.tokenExpiresAt || undefined,
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures + 1,
@@ -210,7 +236,7 @@ export class OutlookAdapter implements IntegrationAdapter {
     }
 
     return {
-      state: 'connected',
+      state: "connected",
       lastCheckedAt: now,
       tokenStatus,
       tokenExpiresAt: this.tokenExpiresAt || undefined,
@@ -246,7 +272,10 @@ export class OutlookAdapter implements IntegrationAdapter {
         const creds = await decryptCredentials(channel.credentials as string);
         const newExpiry = creds.expires_at ? new Date(creds.expires_at) : null;
 
-        if (newExpiry && (!this.tokenExpiresAt || newExpiry > this.tokenExpiresAt)) {
+        if (
+          newExpiry &&
+          (!this.tokenExpiresAt || newExpiry > this.tokenExpiresAt)
+        ) {
           this.tokenExpiresAt = newExpiry;
           return ok(true);
         }
@@ -254,10 +283,12 @@ export class OutlookAdapter implements IntegrationAdapter {
 
       return ok(false);
     } catch (error) {
-      return err(integrationError(
-        'AUTH_EXPIRED',
-        error instanceof Error ? error.message : 'Token refresh failed'
-      ));
+      return err(
+        integrationError(
+          "AUTH_EXPIRED",
+          error instanceof Error ? error.message : "Token refresh failed",
+        ),
+      );
     }
   }
 
@@ -270,7 +301,9 @@ export class OutlookAdapter implements IntegrationAdapter {
    */
   async sync(options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.initialized || !this.syncService) {
-      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
+      );
     }
 
     try {
@@ -282,29 +315,42 @@ export class OutlookAdapter implements IntegrationAdapter {
       return ok({
         conversationsSynced: result.synced, // Sync service counts messages, not threads
         messagesSynced: result.synced,
-        errors: result.errors > 0 ? [{
-          conversationId: 'unknown',
-          error: { code: 'SYNC_ERROR', message: `${result.errors} messages failed to sync` },
-        }] : [],
+        errors:
+          result.errors > 0
+            ? [
+                {
+                  conversationId: "unknown",
+                  error: {
+                    code: "SYNC_ERROR",
+                    message: `${result.errors} messages failed to sync`,
+                  },
+                },
+              ]
+            : [],
         hasMore: false, // Sync service handles pagination internally
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Sync failed';
+      const errorMessage =
+        error instanceof Error ? error.message : "Sync failed";
 
-      if (errorMessage.includes('throttl') || errorMessage.includes('rate')) {
+      if (errorMessage.includes("throttl") || errorMessage.includes("rate")) {
         this.updateRateLimits({
           remaining: 0,
           resetAt: new Date(Date.now() + 60000),
         });
-        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
+        return err(
+          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
+        );
       }
 
-      return err(integrationError('UNKNOWN', errorMessage));
+      return err(integrationError("UNKNOWN", errorMessage));
     }
   }
 
-  async getLastCheckpoint(conversationId: string): Promise<SyncCheckpoint | null> {
+  async getLastCheckpoint(
+    conversationId: string,
+  ): Promise<SyncCheckpoint | null> {
     // Check database for last synced message in thread
     const lastMessage = await prisma.message.findFirst({
       where: {
@@ -313,7 +359,7 @@ export class OutlookAdapter implements IntegrationAdapter {
           channel: { id: this.channelId! },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     if (!lastMessage) {
@@ -333,7 +379,9 @@ export class OutlookAdapter implements IntegrationAdapter {
    */
   async send(options: SendOptions): Promise<Result<SendResult>> {
     if (!this.initialized || !this.client) {
-      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
+      );
     }
 
     try {
@@ -344,20 +392,22 @@ export class OutlookAdapter implements IntegrationAdapter {
         messageId = await this.client.replyToMessage(
           options.replyToId,
           options.content,
-          false // replyAll
+          false, // replyAll
         );
       } else {
         // New email - need recipient
         if (!options.recipient) {
-          return err(integrationError('INVALID_CONTENT', 'Email recipient is required'));
+          return err(
+            integrationError("INVALID_CONTENT", "Email recipient is required"),
+          );
         }
 
         const isHtml = !!options.htmlContent;
         messageId = await this.client.sendMessage(
           [options.recipient],
-          options.subject || '(No Subject)',
+          options.subject || "(No Subject)",
           isHtml ? options.htmlContent! : options.content,
-          isHtml
+          isHtml,
         );
       }
 
@@ -368,26 +418,36 @@ export class OutlookAdapter implements IntegrationAdapter {
         threadId: options.threadId,
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Send failed';
+      const errorMessage =
+        error instanceof Error ? error.message : "Send failed";
 
       // Detect specific error types
-      if (errorMessage.includes('throttl') || errorMessage.includes('rate')) {
+      if (errorMessage.includes("throttl") || errorMessage.includes("rate")) {
         this.updateRateLimits({
           remaining: 0,
           resetAt: new Date(Date.now() + 60000),
         });
-        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
+        return err(
+          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
+        );
       }
 
-      if (errorMessage.includes('invalid') && errorMessage.includes('address')) {
-        return err(integrationError('RECIPIENT_NOT_FOUND', errorMessage));
+      if (
+        errorMessage.includes("invalid") &&
+        errorMessage.includes("address")
+      ) {
+        return err(integrationError("RECIPIENT_NOT_FOUND", errorMessage));
       }
 
-      if (errorMessage.includes('expired') || errorMessage.includes('revoked') || errorMessage.includes('refresh')) {
-        return err(integrationError('AUTH_EXPIRED', errorMessage));
+      if (
+        errorMessage.includes("expired") ||
+        errorMessage.includes("revoked") ||
+        errorMessage.includes("refresh")
+      ) {
+        return err(integrationError("AUTH_EXPIRED", errorMessage));
       }
 
-      return err(integrationError('UNKNOWN', errorMessage));
+      return err(integrationError("UNKNOWN", errorMessage));
     }
   }
 

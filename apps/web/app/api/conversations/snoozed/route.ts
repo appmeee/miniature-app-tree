@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * GET /api/conversations/snoozed
@@ -12,7 +12,7 @@ export async function GET(_request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const snoozedConversations = await prisma.conversation.findMany({
@@ -40,11 +40,11 @@ export async function GET(_request: NextRequest) {
             from: true,
             sentAt: true,
           },
-          orderBy: { sentAt: 'desc' },
+          orderBy: { sentAt: "desc" },
           take: 1,
         },
       },
-      orderBy: { snoozedUntil: 'asc' },
+      orderBy: { snoozedUntil: "asc" },
     });
 
     // Transform for response
@@ -52,7 +52,7 @@ export async function GET(_request: NextRequest) {
       // Check if a reply was received after snooze (for NO_REPLY indicator)
       const snoozeStartTime = conv.snoozedAt ?? conv.snoozedUntil;
       const hasReplyAfterSnooze =
-        conv.reminderType === 'NO_REPLY' &&
+        conv.reminderType === "NO_REPLY" &&
         conv.lastMessageAt &&
         snoozeStartTime &&
         conv.lastMessageAt > snoozeStartTime;
@@ -120,10 +120,10 @@ export async function GET(_request: NextRequest) {
       total: conversations.length,
     });
   } catch (error) {
-    console.error('[Snoozed] List error:', error);
+    console.error("[Snoozed] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to list snoozed conversations' },
-      { status: 500 }
+      { error: "Failed to list snoozed conversations" },
+      { status: 500 },
     );
   }
 }

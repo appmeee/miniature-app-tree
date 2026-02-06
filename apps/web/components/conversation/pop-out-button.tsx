@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Pop-Out Button Component
@@ -14,18 +14,18 @@
  * - Tooltip with feature availability info
  */
 
-import { useState, useCallback } from 'react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { useState, useCallback } from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { useMultiWindow, useCanPopOut } from '@/hooks/use-multi-window';
-import { toast } from 'sonner';
-import { useTranslation } from '@/lib/i18n';
+} from "@/components/ui/tooltip";
+import { useMultiWindow, useCanPopOut } from "@/hooks/use-multi-window";
+import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 // Icon component for pop-out (external window)
 function PopOutIcon({ className }: { className?: string }) {
@@ -58,7 +58,7 @@ function LoadingIcon({ className }: { className?: string }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn('animate-spin', className)}
+      className={cn("animate-spin", className)}
     >
       <path d="M21 12a9 9 0 1 1-6.219-8.56" />
     </svg>
@@ -91,9 +91,9 @@ interface PopOutButtonProps {
   /** Whether the conversation window is currently open */
   isWindowOpen?: boolean;
   /** Optional size variant */
-  size?: 'sm' | 'default' | 'icon';
+  size?: "sm" | "default" | "icon";
   /** Optional variant */
-  variant?: 'default' | 'ghost' | 'outline';
+  variant?: "default" | "ghost" | "outline";
   /** Additional class names */
   className?: string;
   /** Callback when window is opened */
@@ -117,8 +117,8 @@ export function PopOutButton({
   conversationId,
   conversationTitle,
   isWindowOpen: externalIsWindowOpen,
-  size = 'icon',
-  variant = 'ghost',
+  size = "icon",
+  variant = "ghost",
   className,
   onWindowOpened,
   onWindowFocused,
@@ -152,24 +152,38 @@ export function PopOutButton({
         const result = await focusConversationWindow(conversationId);
         if (result.success) {
           onWindowFocused?.();
-          toast.success(t('conversation.popOut.focused') || 'Window focused');
+          toast.success(t("conversation.popOut.focused") || "Window focused");
         } else {
-          toast.error(result.error || t('conversation.popOut.focusFailed') || 'Failed to focus window');
+          toast.error(
+            result.error ||
+              t("conversation.popOut.focusFailed") ||
+              "Failed to focus window",
+          );
         }
       } else {
         // Open a new window
-        const result = await openConversationWindow(conversationId, conversationTitle);
+        const result = await openConversationWindow(
+          conversationId,
+          conversationTitle,
+        );
         if (result.success) {
           setIsWindowOpenInternal(true);
           onWindowOpened?.();
-          toast.success(t('conversation.popOut.opened') || 'Conversation opened in new window');
+          toast.success(
+            t("conversation.popOut.opened") ||
+              "Conversation opened in new window",
+          );
         } else {
-          toast.error(result.error || t('conversation.popOut.openFailed') || 'Failed to open window');
+          toast.error(
+            result.error ||
+              t("conversation.popOut.openFailed") ||
+              "Failed to open window",
+          );
         }
       }
     } catch (error) {
-      console.error('[PopOutButton] Error:', error);
-      toast.error(t('conversation.popOut.error') || 'An error occurred');
+      console.error("[PopOutButton] Error:", error);
+      toast.error(t("conversation.popOut.error") || "An error occurred");
     } finally {
       setIsOpening(false);
     }
@@ -193,13 +207,17 @@ export function PopOutButton({
   // Show loading skeleton while checking subscription
   if (subscriptionLoading) {
     return (
-      <div className={cn('h-8 w-8 rounded-md bg-muted animate-pulse', className)} />
+      <div
+        className={cn("h-8 w-8 rounded-md bg-muted animate-pulse", className)}
+      />
     );
   }
 
   const tooltipContent = isOpen
-    ? t('conversation.popOut.focusWindow') || 'Focus window'
-    : reason || t('conversation.popOut.openInNewWindow') || 'Open in new window';
+    ? t("conversation.popOut.focusWindow") || "Focus window"
+    : reason ||
+      t("conversation.popOut.openInNewWindow") ||
+      "Open in new window";
 
   return (
     <TooltipProvider>
@@ -208,14 +226,12 @@ export function PopOutButton({
           <Button
             variant={variant}
             size={size}
-            className={cn(
-              'relative',
-              isOpen && 'text-primary',
-              className
-            )}
+            className={cn("relative", isOpen && "text-primary", className)}
             onClick={handleClick}
             disabled={isOpening || !canPopOut}
-            aria-label={isOpen ? 'Focus conversation window' : 'Pop out conversation'}
+            aria-label={
+              isOpen ? "Focus conversation window" : "Pop out conversation"
+            }
           >
             {isOpening ? (
               <LoadingIcon className="h-4 w-4" />
@@ -246,10 +262,14 @@ interface PopOutIndicatorProps {
   className?: string;
 }
 
-export function PopOutIndicator({ conversationId, className }: PopOutIndicatorProps) {
+export function PopOutIndicator({
+  conversationId,
+  className,
+}: PopOutIndicatorProps) {
   const { t } = useTranslation();
   const { canPopOut } = useCanPopOut();
-  const { focusConversationWindow, isConversationWindowOpen } = useMultiWindow();
+  const { focusConversationWindow, isConversationWindowOpen } =
+    useMultiWindow();
   const [isOpen, setIsOpen] = useState(false);
 
   // Check if window is open on mount and periodically
@@ -278,19 +298,21 @@ export function PopOutIndicator({ conversationId, className }: PopOutIndicatorPr
           <button
             onClick={() => focusConversationWindow(conversationId)}
             className={cn(
-              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full',
-              'bg-primary/10 text-primary',
-              'text-xs font-medium',
-              'hover:bg-primary/20 transition-colors',
-              className
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full",
+              "bg-primary/10 text-primary",
+              "text-xs font-medium",
+              "hover:bg-primary/20 transition-colors",
+              className,
             )}
           >
             <PopOutIcon className="h-3 w-3" />
-            <span>{t('conversation.popOut.inWindow') || 'In window'}</span>
+            <span>{t("conversation.popOut.inWindow") || "In window"}</span>
           </button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>{t('conversation.popOut.clickToFocus') || 'Click to focus window'}</p>
+          <p>
+            {t("conversation.popOut.clickToFocus") || "Click to focus window"}
+          </p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -306,7 +328,10 @@ interface WindowCountBadgeProps {
   onClick?: () => void;
 }
 
-export function WindowCountBadge({ className, onClick }: WindowCountBadgeProps) {
+export function WindowCountBadge({
+  className,
+  onClick,
+}: WindowCountBadgeProps) {
   const { t } = useTranslation();
   const { canPopOut } = useCanPopOut();
   const { windowCount, openWindows } = useMultiWindow();
@@ -322,11 +347,11 @@ export function WindowCountBadge({ className, onClick }: WindowCountBadgeProps) 
           <button
             onClick={onClick}
             className={cn(
-              'inline-flex items-center gap-1 px-2 py-1 rounded-md',
-              'bg-muted text-muted-foreground',
-              'text-xs font-medium',
-              'hover:bg-muted/80 transition-colors',
-              className
+              "inline-flex items-center gap-1 px-2 py-1 rounded-md",
+              "bg-muted text-muted-foreground",
+              "text-xs font-medium",
+              "hover:bg-muted/80 transition-colors",
+              className,
             )}
           >
             <PopOutIcon className="h-3 w-3" />
@@ -336,8 +361,12 @@ export function WindowCountBadge({ className, onClick }: WindowCountBadgeProps) 
         <TooltipContent>
           <p>
             {windowCount === 1
-              ? t('conversation.popOut.oneWindowOpen') || '1 conversation window open'
-              : (t('conversation.popOut.windowsOpen') || '{count} conversation windows open').replace('{count}', String(windowCount))}
+              ? t("conversation.popOut.oneWindowOpen") ||
+                "1 conversation window open"
+              : (
+                  t("conversation.popOut.windowsOpen") ||
+                  "{count} conversation windows open"
+                ).replace("{count}", String(windowCount))}
           </p>
           <ul className="text-xs text-muted-foreground mt-1">
             {openWindows.slice(0, 5).map((w) => (

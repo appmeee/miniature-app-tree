@@ -1,15 +1,13 @@
-'use client';
+"use client";
 
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-  useMemo,
-} from 'react';
-import { useDebounce } from './use-debounce';
-import type { ValidatedCandidate, UIMode, ModeSelectorResult } from '@/lib/autocomplete';
-import type { WorldState } from '@/lib/world-model/types';
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
+import { useDebounce } from "./use-debounce";
+import type {
+  ValidatedCandidate,
+  UIMode,
+  ModeSelectorResult,
+} from "@/lib/autocomplete";
+import type { WorldState } from "@/lib/world-model/types";
 
 // =============================================================================
 // TYPES
@@ -19,18 +17,18 @@ import type { WorldState } from '@/lib/world-model/types';
  * Dismissal reasons for analytics tracking.
  */
 export type GhostTextDismissalReason =
-  | 'typing' // User continued typing
-  | 'escape' // User pressed escape
-  | 'accepted' // User accepted the completion
-  | 'timeout' // Completion timed out
-  | 'error' // Request failed
-  | 'stale' // Response was stale
-  | 'manual'; // Programmatically dismissed
+  | "typing" // User continued typing
+  | "escape" // User pressed escape
+  | "accepted" // User accepted the completion
+  | "timeout" // Completion timed out
+  | "error" // Request failed
+  | "stale" // Response was stale
+  | "manual"; // Programmatically dismissed
 
 /**
  * Current state of ghost text display.
  */
-export type GhostTextState = 'hidden' | 'loading' | 'showing';
+export type GhostTextState = "hidden" | "loading" | "showing";
 
 /**
  * Configuration options for the ghost text hook.
@@ -201,29 +199,26 @@ export function useGhostText(
   worldState: WorldState | null,
   fetchCompletion: (
     state: WorldState,
-    signal: AbortSignal
+    signal: AbortSignal,
   ) => Promise<ModeSelectorResult | null>,
-  config?: Partial<UseGhostTextConfig>
+  config?: Partial<UseGhostTextConfig>,
 ): UseGhostTextReturn {
   // Merge config with defaults
-  const opts = useMemo(
-    () => ({ ...DEFAULT_CONFIG, ...config }),
-    [config]
-  );
+  const opts = useMemo(() => ({ ...DEFAULT_CONFIG, ...config }), [config]);
 
   // ==========================================================================
   // STATE
   // ==========================================================================
 
   // Ghost text display state
-  const [ghostText, setGhostText] = useState('');
-  const [displayState, setDisplayState] = useState<GhostTextState>('hidden');
+  const [ghostText, setGhostText] = useState("");
+  const [displayState, setDisplayState] = useState<GhostTextState>("hidden");
   const [candidate, setCandidate] = useState<ValidatedCandidate | null>(null);
   const [uiMode, setUiMode] = useState<UIMode | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Input tracking
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState("");
   const cursorPositionRef = useRef(0);
   const debouncedInputText = useDebounce(inputText, opts.debounceDelayMs);
 
@@ -277,7 +272,7 @@ export function useGhostText(
       if (!worldState) return true;
       return worldState.activeComposition.draftText !== capturedDraft;
     },
-    [worldState]
+    [worldState],
   );
 
   /**
@@ -298,7 +293,11 @@ export function useGhostText(
     }
 
     return true;
-  }, [opts.enabled, opts.maxConsecutiveDismissals, analytics.consecutiveDismissals]);
+  }, [
+    opts.enabled,
+    opts.maxConsecutiveDismissals,
+    analytics.consecutiveDismissals,
+  ]);
 
   // ==========================================================================
   // ANALYTICS TRACKING
@@ -319,7 +318,7 @@ export function useGhostText(
         let newConsecutiveDismissals = prev.consecutiveDismissals;
         let newIsRateLimited = prev.isRateLimited;
 
-        if (reason === 'accepted') {
+        if (reason === "accepted") {
           newConsecutiveDismissals = 0;
           newIsRateLimited = false;
           currentBackoffMsRef.current = 0;
@@ -331,8 +330,9 @@ export function useGhostText(
             newIsRateLimited = true;
             blockCountRef.current += 1;
             currentBackoffMsRef.current = Math.min(
-              opts.debounceDelayMs * Math.pow(opts.backoffMultiplier, blockCountRef.current),
-              opts.maxBackoffMs
+              opts.debounceDelayMs *
+                Math.pow(opts.backoffMultiplier, blockCountRef.current),
+              opts.maxBackoffMs,
             );
           }
         }
@@ -348,7 +348,12 @@ export function useGhostText(
         };
       });
     },
-    [opts.maxConsecutiveDismissals, opts.debounceDelayMs, opts.backoffMultiplier, opts.maxBackoffMs]
+    [
+      opts.maxConsecutiveDismissals,
+      opts.debounceDelayMs,
+      opts.backoffMultiplier,
+      opts.maxBackoffMs,
+    ],
   );
 
   /**
@@ -364,7 +369,8 @@ export function useGhostText(
     }
 
     const avgTime =
-      acceptTimesRef.current.reduce((a, b) => a + b, 0) / acceptTimesRef.current.length;
+      acceptTimesRef.current.reduce((a, b) => a + b, 0) /
+      acceptTimesRef.current.length;
 
     setAnalytics((prev) => ({
       ...prev,
@@ -383,7 +389,7 @@ export function useGhostText(
   const fetchCompletionInternal = useCallback(async () => {
     // Guard: no world state
     if (!worldState) {
-      setDisplayState('hidden');
+      setDisplayState("hidden");
       return;
     }
 
@@ -407,16 +413,16 @@ export function useGhostText(
       capturedDraft,
     };
 
-    setDisplayState('loading');
+    setDisplayState("loading");
     setError(null);
 
     // Set up timeout
     const timeoutId = setTimeout(() => {
       if (currentRequestRef.current?.requestId === requestId) {
         abortController.abort();
-        trackDismissal('timeout');
-        setError('Request timed out');
-        setDisplayState('hidden');
+        trackDismissal("timeout");
+        setError("Request timed out");
+        setDisplayState("hidden");
       }
     }, opts.requestTimeoutMs);
 
@@ -431,22 +437,22 @@ export function useGhostText(
         currentRequestRef.current?.requestId !== requestId ||
         isResponseStale(capturedDraft)
       ) {
-        trackDismissal('stale');
+        trackDismissal("stale");
         return;
       }
 
       // Handle result
-      if (!result || result.mode.mode === 'none') {
-        setGhostText('');
+      if (!result || result.mode.mode === "none") {
+        setGhostText("");
         setCandidate(null);
         setUiMode(result?.mode ?? null);
-        setDisplayState('hidden');
+        setDisplayState("hidden");
         return;
       }
 
       setUiMode(result.mode);
 
-      if (result.mode.mode === 'ghost_text') {
+      if (result.mode.mode === "ghost_text") {
         const ghostCandidate = result.mode.candidate;
         const text = ghostCandidate.original.text;
 
@@ -457,7 +463,7 @@ export function useGhostText(
         if (tokens <= opts.maxTokens && confidence >= opts.minConfidence) {
           setGhostText(text);
           setCandidate(ghostCandidate);
-          setDisplayState('showing');
+          setDisplayState("showing");
           showStartTimeRef.current = Date.now();
 
           setAnalytics((prev) => ({
@@ -465,29 +471,30 @@ export function useGhostText(
             totalShown: prev.totalShown + 1,
           }));
         } else {
-          setGhostText('');
+          setGhostText("");
           setCandidate(null);
-          setDisplayState('hidden');
+          setDisplayState("hidden");
         }
       } else {
         // Mode is dropdown or nudge - store but don't show ghost text
-        setGhostText('');
+        setGhostText("");
         setCandidate(null);
-        setDisplayState('hidden');
+        setDisplayState("hidden");
       }
     } catch (err) {
       // Clear timeout
       clearTimeout(timeoutId);
 
       // Ignore abort errors
-      if (err instanceof Error && err.name === 'AbortError') {
+      if (err instanceof Error && err.name === "AbortError") {
         return;
       }
 
-      const errorMessage = err instanceof Error ? err.message : 'Completion request failed';
+      const errorMessage =
+        err instanceof Error ? err.message : "Completion request failed";
       setError(errorMessage);
-      setDisplayState('hidden');
-      trackDismissal('error');
+      setDisplayState("hidden");
+      trackDismissal("error");
     } finally {
       // Clean up request ref if this is still the current request
       if (currentRequestRef.current?.requestId === requestId) {
@@ -515,16 +522,21 @@ export function useGhostText(
     if (opts.enabled && debouncedInputText.length > 0) {
       fetchCompletionInternal();
     } else {
-      setGhostText('');
+      setGhostText("");
       setCandidate(null);
-      setDisplayState('hidden');
+      setDisplayState("hidden");
     }
 
     // Cleanup on unmount or input change
     return () => {
       cancelCurrentRequest();
     };
-  }, [debouncedInputText, opts.enabled, fetchCompletionInternal, cancelCurrentRequest]);
+  }, [
+    debouncedInputText,
+    opts.enabled,
+    fetchCompletionInternal,
+    cancelCurrentRequest,
+  ]);
 
   // ==========================================================================
   // PUBLIC API
@@ -535,22 +547,22 @@ export function useGhostText(
    * Returns the full text (original + completion) or null if nothing to accept.
    */
   const accept = useCallback((): string | null => {
-    if (!ghostText || displayState !== 'showing') {
+    if (!ghostText || displayState !== "showing") {
       return null;
     }
 
     // Get the original text and append ghost text
-    const originalText = worldState?.activeComposition.draftText ?? '';
+    const originalText = worldState?.activeComposition.draftText ?? "";
     const completedText = originalText + ghostText;
 
     // Track acceptance
     trackAcceptance();
-    trackDismissal('accepted');
+    trackDismissal("accepted");
 
     // Reset display
-    setGhostText('');
+    setGhostText("");
     setCandidate(null);
-    setDisplayState('hidden');
+    setDisplayState("hidden");
 
     return completedText;
   }, [ghostText, displayState, worldState, trackAcceptance, trackDismissal]);
@@ -560,16 +572,16 @@ export function useGhostText(
    */
   const dismiss = useCallback(
     (reason: GhostTextDismissalReason) => {
-      if (displayState === 'hidden') return;
+      if (displayState === "hidden") return;
 
       cancelCurrentRequest();
       trackDismissal(reason);
 
-      setGhostText('');
+      setGhostText("");
       setCandidate(null);
-      setDisplayState('hidden');
+      setDisplayState("hidden");
     },
-    [displayState, cancelCurrentRequest, trackDismissal]
+    [displayState, cancelCurrentRequest, trackDismissal],
   );
 
   /**
@@ -579,7 +591,7 @@ export function useGhostText(
     if (dropdownCallbackRef.current) {
       dropdownCallbackRef.current();
     }
-    dismiss('manual');
+    dismiss("manual");
   }, [dismiss]);
 
   /**
@@ -591,7 +603,7 @@ export function useGhostText(
     }
 
     cancelCurrentRequest();
-    setGhostText('');
+    setGhostText("");
     setCandidate(null);
 
     // Trigger new fetch
@@ -604,10 +616,10 @@ export function useGhostText(
   const reset = useCallback(() => {
     cancelCurrentRequest();
 
-    setGhostText('');
+    setGhostText("");
     setCandidate(null);
     setUiMode(null);
-    setDisplayState('hidden');
+    setDisplayState("hidden");
     setError(null);
 
     // Reset rate limiting
@@ -640,18 +652,18 @@ export function useGhostText(
   const updateInput = useCallback(
     (text: string, cursor: number) => {
       // If user is typing while ghost text is showing, dismiss with 'typing' reason
-      if (displayState === 'showing' && text !== inputText) {
-        trackDismissal('typing');
+      if (displayState === "showing" && text !== inputText) {
+        trackDismissal("typing");
         cancelCurrentRequest();
-        setGhostText('');
+        setGhostText("");
         setCandidate(null);
-        setDisplayState('hidden');
+        setDisplayState("hidden");
       }
 
       setInputText(text);
       cursorPositionRef.current = cursor;
     },
-    [displayState, inputText, trackDismissal, cancelCurrentRequest]
+    [displayState, inputText, trackDismissal, cancelCurrentRequest],
   );
 
   /**
@@ -668,7 +680,7 @@ export function useGhostText(
   return {
     ghostText,
     state: displayState,
-    isLoading: displayState === 'loading',
+    isLoading: displayState === "loading",
     candidate,
     uiMode,
     analytics,
@@ -689,8 +701,11 @@ export function useGhostText(
  * Does not include world model integration or full analytics.
  */
 export function useSimpleGhostText(
-  fetchCompletion: (text: string, signal: AbortSignal) => Promise<string | null>,
-  config?: Partial<Pick<UseGhostTextConfig, 'debounceDelayMs' | 'enabled'>>
+  fetchCompletion: (
+    text: string,
+    signal: AbortSignal,
+  ) => Promise<string | null>,
+  config?: Partial<Pick<UseGhostTextConfig, "debounceDelayMs" | "enabled">>,
 ): {
   ghostText: string;
   isLoading: boolean;
@@ -703,20 +718,20 @@ export function useSimpleGhostText(
       debounceDelayMs: config?.debounceDelayMs ?? 300,
       enabled: config?.enabled ?? true,
     }),
-    [config]
+    [config],
   );
 
-  const [ghostText, setGhostText] = useState('');
+  const [ghostText, setGhostText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState("");
   const debouncedInput = useDebounce(inputText, opts.debounceDelayMs);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  const capturedTextRef = useRef('');
+  const capturedTextRef = useRef("");
 
   useEffect(() => {
     if (!opts.enabled || debouncedInput.length === 0) {
-      setGhostText('');
+      setGhostText("");
       setIsLoading(false);
       return;
     }
@@ -734,13 +749,16 @@ export function useSimpleGhostText(
 
     fetchCompletion(debouncedInput, abortController.signal)
       .then((result) => {
-        if (!abortController.signal.aborted && capturedTextRef.current === debouncedInput) {
-          setGhostText(result ?? '');
+        if (
+          !abortController.signal.aborted &&
+          capturedTextRef.current === debouncedInput
+        ) {
+          setGhostText(result ?? "");
           setIsLoading(false);
         }
       })
       .catch((err) => {
-        if (err instanceof Error && err.name !== 'AbortError') {
+        if (err instanceof Error && err.name !== "AbortError") {
           setIsLoading(false);
         }
       });
@@ -753,7 +771,7 @@ export function useSimpleGhostText(
   const accept = useCallback((): string | null => {
     if (!ghostText) return null;
     const result = inputText + ghostText;
-    setGhostText('');
+    setGhostText("");
     return result;
   }, [ghostText, inputText]);
 
@@ -761,14 +779,14 @@ export function useSimpleGhostText(
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    setGhostText('');
+    setGhostText("");
     setIsLoading(false);
   }, []);
 
   const updateInput = useCallback((text: string) => {
     setInputText(text);
     if (text !== capturedTextRef.current) {
-      setGhostText('');
+      setGhostText("");
     }
   }, []);
 

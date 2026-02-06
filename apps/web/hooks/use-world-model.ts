@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * World Model React Hook
@@ -9,13 +9,7 @@
  * @module hooks/use-world-model
  */
 
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  useMemo,
-} from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import type {
   WorldState,
   CompositionContext,
@@ -29,7 +23,7 @@ import type {
   RecipientState,
   ObservationEvent,
   ContactId,
-} from '@/lib/world-model/types';
+} from "@/lib/world-model/types";
 
 // =============================================================================
 // TYPE DEFINITIONS
@@ -44,7 +38,7 @@ export interface UseWorldModelOptions {
   /** Optional thread ID - if provided, loads thread-specific state */
   threadId?: string;
   /** Optional channel type for new compositions */
-  channel?: CompositionContext['channel'];
+  channel?: CompositionContext["channel"];
   /** Enable automatic inference when composition changes */
   autoInference?: boolean;
   /** Debounce delay for inference in milliseconds (default: 300ms) */
@@ -139,7 +133,7 @@ const REFRESH_INTERVAL_MS = 30000; // 30 seconds for background sync
  */
 function createClientInitialState(
   threadId: string | null,
-  channel: CompositionContext['channel'] = 'email'
+  channel: CompositionContext["channel"] = "email",
 ): WorldState {
   const now = Date.now();
 
@@ -147,32 +141,32 @@ function createClientInitialState(
     activeComposition: {
       channel,
       threadId,
-      compositionMode: threadId ? 'reply' : 'new',
-      draftText: '',
+      compositionMode: threadId ? "reply" : "new",
+      draftText: "",
       cursorPosition: 0,
       selectionRange: null,
       recipientSet: [],
       isGroupThread: false,
       recentMessageIds: [],
-      language: 'en',
+      language: "en",
       styleOverride: null,
       referenceTime: now,
       timeParsingAssumptions: {
-        locale: 'en-US',
+        locale: "en-US",
         businessHoursStart: 9,
         businessHoursEnd: 17,
-        weekStartsOn: 'monday',
+        weekStartsOn: "monday",
       },
     },
     recipients: new Map(),
     intent: {
-      detectedGoal: 'unknown',
+      detectedGoal: "unknown",
       confidence: 0,
       requiredSlots: [],
       filledSlots: new Map(),
       missingSlots: [],
-      goalOwner: 'me',
-      successCriteria: '',
+      goalOwner: "me",
+      successCriteria: "",
       supportedActions: [],
     },
     obligations: {
@@ -188,23 +182,23 @@ function createClientInitialState(
       rules: {
         maxCompletionLength: 500,
         maxTotalLength: 10000,
-        formattingAllowed: ['bullets', 'headers', 'links'],
-        subjectLinePolicy: channel === 'email' ? 'required' : 'forbidden',
+        formattingAllowed: ["bullets", "headers", "links"],
+        subjectLinePolicy: channel === "email" ? "required" : "forbidden",
         subjectLineMaxLength: 100,
-        signatureRequired: channel === 'email',
-        formalityExpectation: 'match_recipient',
+        signatureRequired: channel === "email",
+        formalityExpectation: "match_recipient",
       },
       forbiddenPhrases: [],
     },
     userPolicy: {
       rules: {
-        defaultSignOff: 'Best regards',
-        preferredMeetingWindows: [{ start: '09:00', end: '17:00' }],
-        maxAssertivenessLevel: 'direct',
+        defaultSignOff: "Best regards",
+        preferredMeetingWindows: [{ start: "09:00", end: "17:00" }],
+        maxAssertivenessLevel: "direct",
         maxSentencesPerCompletion: 3,
       },
       hardConstraints: {
-        noMeetingsOn: ['saturday', 'sunday'],
+        noMeetingsOn: ["saturday", "sunday"],
         noMessagesAfter: null,
         neverMention: [],
         requireApprovalFor: [],
@@ -228,7 +222,7 @@ function createClientInitialState(
         isExternalDomain: false,
         isUnknownContact: false,
         isLargeGroup: false,
-        riskLevel: 'low',
+        riskLevel: "low",
       },
       allowedSuggestionModes: {
         ghostText: true,
@@ -243,7 +237,7 @@ function createClientInitialState(
       questionsToResolve: [],
       confidenceByField: new Map(),
       ghostTextEligible: false,
-      ghostTextBlockers: ['No draft text'],
+      ghostTextBlockers: ["No draft text"],
     },
     outcomeModel: {
       objectiveWeights: {
@@ -262,7 +256,7 @@ function createClientInitialState(
         confidence: 0,
       },
       timeToResponse: {
-        bucket: 'unknown',
+        bucket: "unknown",
         confidence: 0,
       },
       recommendedStrategy: null,
@@ -277,8 +271,8 @@ function deserializeWorldState(json: unknown): WorldState {
   const reviver = (_key: string, value: unknown): unknown => {
     if (
       value &&
-      typeof value === 'object' &&
-      (value as Record<string, unknown>).__type === 'Map'
+      typeof value === "object" &&
+      (value as Record<string, unknown>).__type === "Map"
     ) {
       return new Map((value as { entries: [unknown, unknown][] }).entries);
     }
@@ -286,7 +280,7 @@ function deserializeWorldState(json: unknown): WorldState {
   };
 
   // If already parsed, re-stringify and parse with reviver
-  const jsonString = typeof json === 'string' ? json : JSON.stringify(json);
+  const jsonString = typeof json === "string" ? json : JSON.stringify(json);
   return JSON.parse(jsonString, reviver) as WorldState;
 }
 
@@ -295,7 +289,7 @@ function deserializeWorldState(json: unknown): WorldState {
  */
 function useDebounce<TArgs extends unknown[]>(
   fn: (...args: TArgs) => void,
-  delay: number
+  delay: number,
 ): [(...args: TArgs) => void, () => void] {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const fnRef = useRef(fn);
@@ -314,7 +308,7 @@ function useDebounce<TArgs extends unknown[]>(
         fnRef.current(...args);
       }, delay);
     },
-    [delay]
+    [delay],
   );
 
   const cancel = useCallback(() => {
@@ -374,11 +368,13 @@ function useDebounce<TArgs extends unknown[]>(
  * }
  * ```
  */
-export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResult {
+export function useWorldModel(
+  options: UseWorldModelOptions,
+): UseWorldModelResult {
   const {
     userId,
     threadId,
-    channel = 'email',
+    channel = "email",
     autoInference = true,
     inferenceDebounceMs = DEFAULT_INFERENCE_DEBOUNCE_MS,
     debug = false,
@@ -403,10 +399,10 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
   const log = useCallback(
     (...args: unknown[]) => {
       if (debug) {
-        console.log('[useWorldModel]', ...args);
+        console.log("[useWorldModel]", ...args);
       }
     },
-    [debug]
+    [debug],
   );
 
   // ==========================================================================
@@ -419,12 +415,12 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
   const fetchState = useCallback(async (): Promise<void> => {
     if (!mountedRef.current) return;
 
-    log('Fetching state for', { userId, threadId });
+    log("Fetching state for", { userId, threadId });
 
     try {
       const params = new URLSearchParams({ userId });
       if (threadId) {
-        params.set('threadId', threadId);
+        params.set("threadId", threadId);
       }
 
       const response = await fetch(`/api/world-model/state?${params}`);
@@ -432,14 +428,17 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
       if (!response.ok) {
         if (response.status === 404) {
           // No state exists yet, create initial state
-          const initialState = createClientInitialState(threadId ?? null, channel);
+          const initialState = createClientInitialState(
+            threadId ?? null,
+            channel,
+          );
           if (mountedRef.current) {
             setState({
               worldState: initialState,
               isLoading: false,
               error: null,
               lastEventId: null,
-              stateVersion: 'v1:0:0:0:0',
+              stateVersion: "v1:0:0:0:0",
             });
           }
           return;
@@ -459,15 +458,15 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
           stateVersion: data.stateVersion ?? null,
         });
         lastFetchRef.current = Date.now();
-        log('State fetched successfully', { lastEventId: data.lastEventId });
+        log("State fetched successfully", { lastEventId: data.lastEventId });
       }
     } catch (err) {
-      log('Error fetching state', err);
+      log("Error fetching state", err);
       if (mountedRef.current) {
         setState((prev) => ({
           ...prev,
           isLoading: false,
-          error: err instanceof Error ? err : new Error('Unknown error'),
+          error: err instanceof Error ? err : new Error("Unknown error"),
         }));
       }
     }
@@ -492,7 +491,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
     async (event: ObservationEvent): Promise<void> => {
       if (!mountedRef.current) return;
 
-      log('Emitting event', event.type);
+      log("Emitting event", event.type);
 
       // Optimistically update local state
       setState((prev) => {
@@ -509,9 +508,9 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
       pendingEventsRef.current.push(event);
 
       try {
-        const response = await fetch('/api/world-model/events', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/world-model/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userId,
             threadId,
@@ -531,7 +530,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
 
         // Remove from pending
         pendingEventsRef.current = pendingEventsRef.current.filter(
-          (e) => e !== event
+          (e) => e !== event,
         );
 
         // Update with server state if provided
@@ -545,12 +544,12 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
           }));
         }
       } catch (err) {
-        log('Error emitting event', err);
+        log("Error emitting event", err);
         // Don't throw - the optimistic update is still valid
         // The event will be retried on next refresh
       }
     },
-    [userId, threadId, log]
+    [userId, threadId, log],
   );
 
   // ==========================================================================
@@ -577,7 +576,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         };
       });
     },
-    []
+    [],
   );
 
   /**
@@ -594,7 +593,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
       // Emit typing event
       if (autoInference) {
         const event: ObservationEvent = {
-          type: 'USER_TYPING',
+          type: "USER_TYPING",
           payload: {
             draftText: text,
             cursorPosition,
@@ -609,7 +608,14 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         });
       }
     },
-    [updateComposition, autoInference, state.worldState, channel, threadId, emitEvent]
+    [
+      updateComposition,
+      autoInference,
+      state.worldState,
+      channel,
+      threadId,
+      emitEvent,
+    ],
   );
 
   // Debounced version for text input
@@ -625,7 +631,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         isGroupThread: recipientIds.length > 1,
       });
     },
-    [updateComposition]
+    [updateComposition],
   );
 
   // ==========================================================================
@@ -639,7 +645,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
     (contactId: ContactId): RecipientState | undefined => {
       return state.worldState?.recipients.get(contactId);
     },
-    [state.worldState]
+    [state.worldState],
   );
 
   // ==========================================================================
@@ -648,28 +654,28 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
 
   const entities = useMemo(
     (): EntityMention[] => state.worldState?.grounding.entities ?? [],
-    [state.worldState]
+    [state.worldState],
   );
 
   const obligations = useMemo(
     (): ObligationLedger =>
       state.worldState?.obligations ?? { openLoops: [], commitments: [] },
-    [state.worldState]
+    [state.worldState],
   );
 
   const intent = useMemo(
     (): IntentState =>
       state.worldState?.intent ?? {
-        detectedGoal: 'unknown',
+        detectedGoal: "unknown",
         confidence: 0,
         requiredSlots: [],
         filledSlots: new Map(),
         missingSlots: [],
-        goalOwner: 'me',
-        successCriteria: '',
+        goalOwner: "me",
+        successCriteria: "",
         supportedActions: [],
       },
-    [state.worldState]
+    [state.worldState],
   );
 
   const grounding = useMemo(
@@ -678,7 +684,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         entities: [],
         coreferences: new Map(),
       },
-    [state.worldState]
+    [state.worldState],
   );
 
   const risk = useMemo(
@@ -696,7 +702,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
           isExternalDomain: false,
           isUnknownContact: false,
           isLargeGroup: false,
-          riskLevel: 'low',
+          riskLevel: "low",
         },
         allowedSuggestionModes: {
           ghostText: false,
@@ -706,7 +712,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         },
         ghostTextBlockers: [],
       },
-    [state.worldState]
+    [state.worldState],
   );
 
   const uncertainty = useMemo(
@@ -718,7 +724,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
         ghostTextEligible: false,
         ghostTextBlockers: [],
       },
-    [state.worldState]
+    [state.worldState],
   );
 
   const outcomeModel = useMemo(
@@ -740,12 +746,12 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
           confidence: 0,
         },
         timeToResponse: {
-          bucket: 'unknown',
+          bucket: "unknown",
           confidence: 0,
         },
         recommendedStrategy: null,
       },
-    [state.worldState]
+    [state.worldState],
   );
 
   const isGhostTextEligible = useMemo((): boolean => {
@@ -759,7 +765,7 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
   }, [state.worldState]);
 
   const ghostTextBlockers = useMemo((): string[] => {
-    if (!state.worldState) return ['State not loaded'];
+    if (!state.worldState) return ["State not loaded"];
 
     const blockers = [
       ...state.worldState.uncertainty.ghostTextBlockers,
@@ -857,12 +863,12 @@ export function useWorldModel(options: UseWorldModelOptions): UseWorldModelResul
  */
 function applyEventLocally(
   state: WorldState,
-  event: ObservationEvent
+  event: ObservationEvent,
 ): WorldState {
   const newState = { ...state };
 
   switch (event.type) {
-    case 'USER_TYPING': {
+    case "USER_TYPING": {
       const payload = event.payload;
       newState.activeComposition = {
         ...state.activeComposition,
@@ -874,11 +880,11 @@ function applyEventLocally(
       break;
     }
 
-    case 'MESSAGE_SENT': {
+    case "MESSAGE_SENT": {
       const payload = event.payload;
       newState.activeComposition = {
         ...state.activeComposition,
-        draftText: '',
+        draftText: "",
         cursorPosition: 0,
         recentMessageIds: [
           payload.messageId,
@@ -888,11 +894,11 @@ function applyEventLocally(
       break;
     }
 
-    case 'MESSAGE_RECEIVED': {
+    case "MESSAGE_RECEIVED": {
       const payload = event.payload;
       newState.activeComposition = {
         ...state.activeComposition,
-        compositionMode: 'reply',
+        compositionMode: "reply",
         threadId: payload.threadId ?? state.activeComposition.threadId,
         recentMessageIds: [
           payload.messageId,
@@ -902,22 +908,22 @@ function applyEventLocally(
       break;
     }
 
-    case 'USER_CONFIRMED': {
+    case "USER_CONFIRMED": {
       const payload = event.payload;
       // Remove the confirmed unknown from uncertainty
       newState.uncertainty = {
         ...state.uncertainty,
         unknowns: state.uncertainty.unknowns.filter(
-          (u) => u.field !== payload.confirmationType
+          (u) => u.field !== payload.confirmationType,
         ),
         questionsToResolve: state.uncertainty.questionsToResolve.filter(
-          (q) => !q.id.includes(payload.confirmationType)
+          (q) => !q.id.includes(payload.confirmationType),
         ),
       };
       break;
     }
 
-    case 'COMPLETION_ACCEPTED': {
+    case "COMPLETION_ACCEPTED": {
       const payload = event.payload;
       const text = payload.finalText ?? payload.completionText;
       newState.activeComposition = {
@@ -928,7 +934,7 @@ function applyEventLocally(
       break;
     }
 
-    case 'CALENDAR_SYNC': {
+    case "CALENDAR_SYNC": {
       // Calendar sync is handled server-side, no local changes needed
       break;
     }
@@ -947,23 +953,19 @@ function applyEventLocally(
 export function useComposition(options: UseWorldModelOptions): {
   draftText: string;
   cursorPosition: number;
-  channel: CompositionContext['channel'];
+  channel: CompositionContext["channel"];
   recipients: ContactId[];
   setDraftText: (text: string, cursorPosition: number) => void;
   setRecipients: (recipientIds: ContactId[]) => void;
   isLoading: boolean;
 } {
-  const {
-    worldState,
-    isLoading,
-    setDraftText,
-    setRecipients,
-  } = useWorldModel(options);
+  const { worldState, isLoading, setDraftText, setRecipients } =
+    useWorldModel(options);
 
   return {
-    draftText: worldState?.activeComposition.draftText ?? '',
+    draftText: worldState?.activeComposition.draftText ?? "",
     cursorPosition: worldState?.activeComposition.cursorPosition ?? 0,
-    channel: worldState?.activeComposition.channel ?? 'email',
+    channel: worldState?.activeComposition.channel ?? "email",
     recipients: worldState?.activeComposition.recipientSet ?? [],
     setDraftText,
     setRecipients,
@@ -982,13 +984,9 @@ export function useInferenceResults(options: UseWorldModelOptions): {
   confidence: number;
   isLoading: boolean;
 } {
-  const {
-    entities,
-    obligations,
-    intent,
-    grounding,
-    isLoading,
-  } = useWorldModel({ ...options, autoInference: false });
+  const { entities, obligations, intent, grounding, isLoading } = useWorldModel(
+    { ...options, autoInference: false },
+  );
 
   const confidence = useMemo(() => {
     // Overall confidence is the minimum of intent and grounding confidence

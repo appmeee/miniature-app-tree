@@ -1,11 +1,11 @@
-import NextAuth from 'next-auth';
-import { PrismaAdapter } from '@auth/prisma-adapter';
-import Credentials from 'next-auth/providers/credentials';
-import Google from 'next-auth/providers/google';
-import Discord from 'next-auth/providers/discord';
-import { prisma } from '@/lib/db/prisma';
-import bcrypt from 'bcryptjs';
-import { authConfig } from './auth.config';
+import NextAuth from "next-auth";
+import { PrismaAdapter } from "@auth/prisma-adapter";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import Discord from "next-auth/providers/discord";
+import { prisma } from "@/lib/db/prisma";
+import bcrypt from "bcryptjs";
+import { authConfig } from "./auth.config";
 
 /**
  * Full auth configuration with database adapter
@@ -30,8 +30,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
     Credentials({
       credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' }
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
       },
       authorize: async (credentials) => {
         if (!credentials?.email || !credentials?.password) {
@@ -41,7 +41,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         try {
           // Find user by email
           const user = await prisma.user.findUnique({
-            where: { email: credentials.email as string }
+            where: { email: credentials.email as string },
           });
 
           if (!user || !user.password) {
@@ -49,21 +49,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
 
           // Verify password
-          const isValid = await bcrypt.compare(credentials.password as string, user.password);
+          const isValid = await bcrypt.compare(
+            credentials.password as string,
+            user.password,
+          );
           if (!isValid) {
             return null;
           }
 
           return {
             id: user.id,
-            email: user.email || '',
-            name: user.name || '',
+            email: user.email || "",
+            name: user.name || "",
           };
         } catch (error) {
-          console.error('Auth error:', error);
+          console.error("Auth error:", error);
           return null;
         }
-      }
-    })
+      },
+    }),
   ],
 });

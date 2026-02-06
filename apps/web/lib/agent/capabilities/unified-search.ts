@@ -8,19 +8,25 @@
  * 4. Returns synthesized answers with citations [1], [2], etc.
  */
 
-import type { AgentAction, ChannelType } from '@prisma/client';
-import type { AgentContext, AgentEvent, AgentCapability } from '../core/types';
-import { prisma } from '@/lib/db/prisma';
+import type { AgentAction, ChannelType } from "@prisma/client";
+import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
+import { prisma } from "@/lib/db/prisma";
 
 // Lazy-loaded Google AI SDK
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+let modelInstance: import("@google/generative-ai").GenerativeModel | null =
+  null;
 
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+async function getModel(): Promise<
+  import("@google/generative-ai").GenerativeModel
+> {
   if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
+  const apiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GOOGLE_AI_API_KEY ||
+    "";
   const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
   return modelInstance;
 }
 
@@ -28,12 +34,12 @@ async function getModel(): Promise<import('@google/generative-ai').GenerativeMod
  * Supported platforms for search
  */
 export const SEARCHABLE_PLATFORMS = [
-  'gmail',
-  'slack',
-  'discord',
-  'imessage',
-  'whatsapp',
-  'matrix',
+  "gmail",
+  "slack",
+  "discord",
+  "imessage",
+  "whatsapp",
+  "matrix",
 ] as const;
 
 export type SearchablePlatform = (typeof SEARCHABLE_PLATFORMS)[number];
@@ -48,7 +54,7 @@ export interface SearchIntent {
   topics: string[];
   // Time constraints
   timeframe?: {
-    type: 'relative' | 'absolute';
+    type: "relative" | "absolute";
     value: string; // e.g., "last week", "2024-01-15"
     startDate?: Date;
     endDate?: Date;
@@ -56,11 +62,11 @@ export interface SearchIntent {
   // Platform filter
   platforms?: SearchablePlatform[];
   // Search type
-  searchType: 'messages' | 'attachments' | 'conversations' | 'all';
+  searchType: "messages" | "attachments" | "conversations" | "all";
   // Original query for fallback
   originalQuery: string;
   // Detected question type for better answering
-  questionType?: 'who' | 'what' | 'when' | 'where' | 'why' | 'how' | 'general';
+  questionType?: "who" | "what" | "when" | "where" | "why" | "how" | "general";
 }
 
 /**
@@ -131,19 +137,24 @@ interface PlatformSearchResult {
 /**
  * UnifiedSearchCapability - cross-platform AI search
  */
-export class UnifiedSearchCapability
-  implements AgentCapability<{ query: string; userId: string; options?: SearchOptions }, UnifiedSearchOutput>
-{
-  readonly name = 'Unified Search';
-  readonly action: AgentAction = 'AUTO_SUMMARIZE'; // Reuse summarize action type
-  readonly description = 'Cross-platform AI-powered search across all connected platforms';
+export class UnifiedSearchCapability implements AgentCapability<
+  { query: string; userId: string; options?: SearchOptions },
+  UnifiedSearchOutput
+> {
+  readonly name = "Unified Search";
+  readonly action: AgentAction = "AUTO_SUMMARIZE"; // Reuse summarize action type
+  readonly description =
+    "Cross-platform AI-powered search across all connected platforms";
 
   canHandle(_context: AgentContext, event: AgentEvent): boolean {
     // This capability is invoked directly via API, not through event handling
-    return event.type === 'scheduled';
+    return event.type === "scheduled";
   }
 
-  async estimateConfidence(_context: AgentContext, _event: AgentEvent): Promise<number> {
+  async estimateConfidence(
+    _context: AgentContext,
+    _event: AgentEvent,
+  ): Promise<number> {
     return 0.8;
   }
 
@@ -152,7 +163,7 @@ export class UnifiedSearchCapability
    */
   async execute(
     input: { query: string; userId: string; options?: SearchOptions },
-    _context: AgentContext
+    _context: AgentContext,
   ): Promise<UnifiedSearchOutput> {
     const { query, userId, options } = input;
     const startTime = Date.now();
@@ -196,27 +207,27 @@ export class UnifiedSearchCapability
   /**
    * Parse date range string into timeframe
    */
-  private parseDateRange(dateRange: string): SearchIntent['timeframe'] {
+  private parseDateRange(dateRange: string): SearchIntent["timeframe"] {
     const now = new Date();
     let startDate: Date;
 
     switch (dateRange) {
-      case 'today':
+      case "today":
         startDate = new Date(now.setHours(0, 0, 0, 0));
         break;
-      case 'week':
+      case "week":
         startDate = new Date(now.setDate(now.getDate() - 7));
         break;
-      case 'month':
+      case "month":
         startDate = new Date(now.setMonth(now.getMonth() - 1));
         break;
-      case 'all':
+      case "all":
       default:
         return undefined;
     }
 
     return {
-      type: 'relative',
+      type: "relative",
       value: dateRange,
       startDate,
       endDate: new Date(),
@@ -274,11 +285,11 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 512,
-          responseMimeType: 'application/json',
+          responseMimeType: "application/json",
         },
       });
 
@@ -299,19 +310,19 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         topics: parsed.topics || [],
         timeframe,
         platforms: parsed.platforms || undefined,
-        searchType: parsed.searchType || 'all',
+        searchType: parsed.searchType || "all",
         originalQuery: query,
-        questionType: parsed.questionType || 'general',
+        questionType: parsed.questionType || "general",
       };
     } catch (error) {
-      console.error('[UnifiedSearch] Intent parsing failed:', error);
+      console.error("[UnifiedSearch] Intent parsing failed:", error);
       // Fallback: use original query as topic
       return {
         people: [],
-        topics: query.split(' ').filter(w => w.length > 2),
-        searchType: 'all',
+        topics: query.split(" ").filter((w) => w.length > 2),
+        searchType: "all",
         originalQuery: query,
-        questionType: 'general',
+        questionType: "general",
       };
     }
   }
@@ -319,36 +330,39 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
   /**
    * Parse timeframe string into start/end dates
    */
-  private parseTimeframeToDate(value: string): { startDate?: Date; endDate?: Date } {
+  private parseTimeframeToDate(value: string): {
+    startDate?: Date;
+    endDate?: Date;
+  } {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const lowerValue = value.toLowerCase();
 
     switch (lowerValue) {
-      case 'today':
+      case "today":
         return { startDate: today, endDate: now };
-      case 'yesterday': {
+      case "yesterday": {
         const yesterday = new Date(today);
         yesterday.setDate(yesterday.getDate() - 1);
         return { startDate: yesterday, endDate: today };
       }
-      case 'last week':
-      case 'this week':
-      case 'past week': {
+      case "last week":
+      case "this week":
+      case "past week": {
         const weekAgo = new Date(today);
         weekAgo.setDate(weekAgo.getDate() - 7);
         return { startDate: weekAgo, endDate: now };
       }
-      case 'last month':
-      case 'this month':
-      case 'past month': {
+      case "last month":
+      case "this month":
+      case "past month": {
         const monthAgo = new Date(today);
         monthAgo.setMonth(monthAgo.getMonth() - 1);
         return { startDate: monthAgo, endDate: now };
       }
-      case 'last year':
-      case 'this year': {
+      case "last year":
+      case "this year": {
         const yearAgo = new Date(today);
         yearAgo.setFullYear(yearAgo.getFullYear() - 1);
         return { startDate: yearAgo, endDate: now };
@@ -369,7 +383,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
    */
   async searchAllPlatformsParallel(
     userId: string,
-    intent: SearchIntent
+    intent: SearchIntent,
   ): Promise<SearchResultWithCitation[]> {
     // Get user's connected channels
     const channels = await prisma.channel.findMany({
@@ -377,7 +391,13 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         userId,
         isActive: true,
         ...(intent.platforms && intent.platforms.length > 0
-          ? { type: { in: intent.platforms.map(p => p.toUpperCase()) as ChannelType[] } }
+          ? {
+              type: {
+                in: intent.platforms.map((p) =>
+                  p.toUpperCase(),
+                ) as ChannelType[],
+              },
+            }
           : {}),
       },
     });
@@ -405,7 +425,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
     const seenIds = new Set<string>();
 
     for (const result of results) {
-      if (result.status === 'fulfilled' && result.value.results) {
+      if (result.status === "fulfilled" && result.value.results) {
         for (const item of result.value.results) {
           // Deduplicate by ID
           const uniqueKey = `${item.id}-${result.value.platform}`;
@@ -422,13 +442,16 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
               timestamp: item.timestamp,
               citationNumber: 0, // Will be assigned after ranking
               relevanceScore: 0, // Will be computed during ranking
-              snippet: this.extractSnippet(item.content, [...intent.people, ...intent.topics]),
-              metadata: item.metadata as SearchResultWithCitation['metadata'],
+              snippet: this.extractSnippet(item.content, [
+                ...intent.people,
+                ...intent.topics,
+              ]),
+              metadata: item.metadata as SearchResultWithCitation["metadata"],
             });
           }
         }
-      } else if (result.status === 'rejected') {
-        console.error('[UnifiedSearch] Platform search failed:', result.reason);
+      } else if (result.status === "rejected") {
+        console.error("[UnifiedSearch] Platform search failed:", result.reason);
       }
     }
 
@@ -440,7 +463,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
    */
   private async searchDatabase(
     userId: string,
-    intent: SearchIntent
+    intent: SearchIntent,
   ): Promise<PlatformSearchResult> {
     try {
       // Build search query from intent
@@ -459,14 +482,24 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
             channel: {
               userId,
               ...(intent.platforms && intent.platforms.length > 0
-                ? { type: { in: intent.platforms.map(p => p.toUpperCase()) as ChannelType[] } }
+                ? {
+                    type: {
+                      in: intent.platforms.map((p) =>
+                        p.toUpperCase(),
+                      ) as ChannelType[],
+                    },
+                  }
                 : {}),
             },
           },
-          OR: searchTerms.flatMap(term => [
-            { content: { contains: term, mode: 'insensitive' as const } },
-            { from: { contains: term, mode: 'insensitive' as const } },
-            { conversation: { title: { contains: term, mode: 'insensitive' as const } } },
+          OR: searchTerms.flatMap((term) => [
+            { content: { contains: term, mode: "insensitive" as const } },
+            { from: { contains: term, mode: "insensitive" as const } },
+            {
+              conversation: {
+                title: { contains: term, mode: "insensitive" as const },
+              },
+            },
           ]),
           ...(dateFilter && { sentAt: { gte: dateFilter } }),
         },
@@ -477,13 +510,13 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
             },
           },
         },
-        orderBy: { sentAt: 'desc' },
+        orderBy: { sentAt: "desc" },
         take: 100, // Get more results for better ranking
       });
 
       return {
-        platform: 'database',
-        results: messages.map(msg => ({
+        platform: "database",
+        results: messages.map((msg) => ({
           id: msg.id,
           content: msg.content,
           sender: msg.from,
@@ -497,8 +530,8 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
         })),
       };
     } catch (error) {
-      console.error('[UnifiedSearch] Database search failed:', error);
-      return { platform: 'database', results: [], error: String(error) };
+      console.error("[UnifiedSearch] Database search failed:", error);
+      return { platform: "database", results: [], error: String(error) };
     }
   }
 
@@ -508,7 +541,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
    */
   private searchPlatformAPI(
     _channel: { type: ChannelType; credentials: unknown },
-    _intent: SearchIntent
+    _intent: SearchIntent,
   ): Promise<PlatformSearchResult> | null {
     // Platform-specific API searches can be added here
     // For now, we rely on the database which contains synced messages
@@ -532,7 +565,7 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
    */
   async rankResults(
     results: SearchResultWithCitation[],
-    intent: SearchIntent
+    intent: SearchIntent,
   ): Promise<SearchResultWithCitation[]> {
     if (results.length === 0) return [];
 
@@ -549,19 +582,19 @@ Be thorough in extracting ALL relevant entities. Include synonyms and related te
       sender: r.sender,
       content: r.content.substring(0, 300),
       platform: r.platform,
-      timestamp: r.timestamp.toISOString().split('T')[0],
+      timestamp: r.timestamp.toISOString().split("T")[0],
     }));
 
     const prompt = `Rank these search results by relevance to the query and intent.
 
 Query: "${intent.originalQuery}"
-Question Type: ${intent.questionType || 'general'}
-People being searched: ${intent.people.join(', ') || 'any'}
-Topics: ${intent.topics.join(', ') || 'any'}
-Time constraint: ${intent.timeframe?.value || 'none'}
+Question Type: ${intent.questionType || "general"}
+People being searched: ${intent.people.join(", ") || "any"}
+Topics: ${intent.topics.join(", ") || "any"}
+Time constraint: ${intent.timeframe?.value || "none"}
 
 Results:
-${resultsForRanking.map(r => `[${r.index}] ${r.sender} (${r.platform}, ${r.timestamp}): ${r.content}`).join('\n\n')}
+${resultsForRanking.map((r) => `[${r.index}] ${r.sender} (${r.platform}, ${r.timestamp}): ${r.content}`).join("\n\n")}
 
 Return JSON with indices in order of relevance (most relevant first), plus a relevance score 0-1:
 {
@@ -582,16 +615,17 @@ Include up to 15 most relevant results.`;
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 1024,
-          responseMimeType: 'application/json',
+          responseMimeType: "application/json",
         },
       });
 
       const parsed = JSON.parse(result.response.text());
-      const rankedIndices: Array<{ index: number; score: number }> = parsed.ranked || [];
+      const rankedIndices: Array<{ index: number; score: number }> =
+        parsed.ranked || [];
 
       // Reorder results based on AI ranking
       const rankedResults: SearchResultWithCitation[] = [];
@@ -606,7 +640,7 @@ Include up to 15 most relevant results.`;
       });
 
       // Add unranked results with lower scores
-      const rankedIndexSet = new Set(rankedIndices.map(r => r.index));
+      const rankedIndexSet = new Set(rankedIndices.map((r) => r.index));
       const unranked = results
         .map((r, i) => ({ result: r, index: i }))
         .filter(({ index }) => !rankedIndexSet.has(index))
@@ -622,7 +656,7 @@ Include up to 15 most relevant results.`;
 
       return rankedResults.slice(0, 15);
     } catch (error) {
-      console.error('[UnifiedSearch] AI ranking failed:', error);
+      console.error("[UnifiedSearch] AI ranking failed:", error);
       return this.heuristicRank(results, intent);
     }
   }
@@ -632,14 +666,16 @@ Include up to 15 most relevant results.`;
    */
   private heuristicRank(
     results: SearchResultWithCitation[],
-    intent: SearchIntent
+    intent: SearchIntent,
   ): SearchResultWithCitation[] {
-    const searchTerms = [...intent.people, ...intent.topics, intent.originalQuery].map(t =>
-      t.toLowerCase()
-    );
+    const searchTerms = [
+      ...intent.people,
+      ...intent.topics,
+      intent.originalQuery,
+    ].map((t) => t.toLowerCase());
 
     // Score each result
-    const scored = results.map(result => {
+    const scored = results.map((result) => {
       let score = 0;
 
       // Check content matches
@@ -681,7 +717,7 @@ Include up to 15 most relevant results.`;
   async synthesizeAnswer(
     query: string,
     results: SearchResultWithCitation[],
-    intent: SearchIntent
+    intent: SearchIntent,
   ): Promise<{ text: string; confidence: number }> {
     if (results.length === 0) {
       return {
@@ -696,15 +732,15 @@ Include up to 15 most relevant results.`;
     const resultsContext = results
       .slice(0, 12)
       .map(
-        r =>
-          `[${r.citationNumber}] ${r.sender} (${r.platform}, ${r.timestamp.toLocaleDateString()}): "${r.content.substring(0, 400)}${r.content.length > 400 ? '...' : ''}"`
+        (r) =>
+          `[${r.citationNumber}] ${r.sender} (${r.platform}, ${r.timestamp.toLocaleDateString()}): "${r.content.substring(0, 400)}${r.content.length > 400 ? "..." : ""}"`,
       )
-      .join('\n\n');
+      .join("\n\n");
 
     const prompt = `Answer the user's question based on these search results from their messages.
 
 Question: "${query}"
-Question Type: ${intent.questionType || 'general'}
+Question Type: ${intent.questionType || "general"}
 
 Search Results:
 ${resultsContext}
@@ -724,7 +760,7 @@ Answer:`;
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.3,
           maxOutputTokens: 1024,
@@ -736,22 +772,26 @@ Answer:`;
       // Calculate confidence based on citation coverage and result quality
       const citationsUsed = (answerText.match(/\[\d+\]/g) || []).length;
       const avgRelevance =
-        results.slice(0, 5).reduce((sum, r) => sum + r.relevanceScore, 0) / Math.min(5, results.length);
-      const confidence = Math.min(0.95, 0.6 + citationsUsed * 0.05 + avgRelevance * 0.2);
+        results.slice(0, 5).reduce((sum, r) => sum + r.relevanceScore, 0) /
+        Math.min(5, results.length);
+      const confidence = Math.min(
+        0.95,
+        0.6 + citationsUsed * 0.05 + avgRelevance * 0.2,
+      );
 
       return {
         text: answerText,
         confidence,
       };
     } catch (error) {
-      console.error('[UnifiedSearch] Synthesis failed:', error);
+      console.error("[UnifiedSearch] Synthesis failed:", error);
       // Fallback: list top results
       const fallbackText =
         `Here's what I found:\n\n` +
         results
           .slice(0, 5)
-          .map(r => `[${r.citationNumber}] ${r.sender} said: "${r.snippet}"`)
-          .join('\n');
+          .map((r) => `[${r.citationNumber}] ${r.sender} said: "${r.snippet}"`)
+          .join("\n");
 
       return {
         text: fallbackText,
@@ -775,14 +815,17 @@ Answer:`;
         const start = Math.max(0, index - 40);
         const end = Math.min(content.length, index + term.length + 110);
         let snippet = content.substring(start, end);
-        if (start > 0) snippet = '...' + snippet;
-        if (end < content.length) snippet = snippet + '...';
+        if (start > 0) snippet = "..." + snippet;
+        if (end < content.length) snippet = snippet + "...";
         return snippet;
       }
     }
 
     // No match found, return beginning
-    return content.substring(0, maxLength) + (content.length > maxLength ? '...' : '');
+    return (
+      content.substring(0, maxLength) +
+      (content.length > maxLength ? "..." : "")
+    );
   }
 }
 
@@ -794,7 +837,7 @@ export const unifiedSearchCapability = new UnifiedSearchCapability();
  */
 export interface SearchOptions {
   platforms?: SearchablePlatform[];
-  dateRange?: 'today' | 'week' | 'month' | 'all';
+  dateRange?: "today" | "week" | "month" | "all";
   maxResults?: number;
 }
 
@@ -804,16 +847,16 @@ export interface SearchOptions {
 export async function executeUnifiedSearch(
   query: string,
   userId: string,
-  options?: SearchOptions
+  options?: SearchOptions,
 ): Promise<UnifiedSearchOutput> {
   const capability = new UnifiedSearchCapability();
 
   // Create minimal context for standalone execution
   const mockContext: AgentContext = {
     settings: {
-      id: '',
+      id: "",
       userId,
-      controlMode: 'MANUAL',
+      controlMode: "MANUAL",
       minConfidenceThreshold: 0.85,
       autoApprovalThreshold: 0.95,
       maxActionsPerHour: 20,
@@ -832,10 +875,10 @@ export async function executeUnifiedSearch(
       platformSettings: [],
       contactRules: [],
     },
-    controlMode: 'MANUAL',
+    controlMode: "MANUAL",
     conversation: {
-      id: '',
-      platform: 'GMAIL',
+      id: "",
+      platform: "GMAIL",
       recentMessages: [],
     },
     user: { id: userId },
@@ -856,12 +899,12 @@ export async function executeUnifiedSearch(
 export function generateDeepLink(result: SearchResultWithCitation): string {
   // Generate platform-specific deep links
   switch (result.platform.toLowerCase()) {
-    case 'gmail':
+    case "gmail":
       return `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(result.id)}`;
-    case 'slack':
+    case "slack":
       // Slack deep links require workspace info
       return `slack://channel?id=${result.conversationId}&message=${result.id}`;
-    case 'discord':
+    case "discord":
       return `discord://discord.com/channels/@me/${result.conversationId}/${result.id}`;
     default:
       // For internal navigation

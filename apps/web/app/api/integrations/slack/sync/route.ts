@@ -1,14 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 
-
-import { SlackSyncService } from '@/lib/integrations/slack/sync';
+import { SlackSyncService } from "@/lib/integrations/slack/sync";
 
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const slackSync = new SlackSyncService(session.user.id);
@@ -25,10 +24,10 @@ export async function POST(request: NextRequest) {
       channels: result.channels,
     });
   } catch (error) {
-    console.error('Slack sync error:', error);
+    console.error("Slack sync error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Sync failed' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Sync failed" },
+      { status: 500 },
     );
   }
 }

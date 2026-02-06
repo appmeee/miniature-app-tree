@@ -36,22 +36,22 @@ export function extractUrls(text: string): string[] {
 function isPrivateIP(hostname: string): boolean {
   // IPv4 private ranges
   const ipv4Patterns = [
-    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/,           // 10.0.0.0/8
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/, // 10.0.0.0/8
     /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/, // 172.16.0.0/12
-    /^192\.168\.\d{1,3}\.\d{1,3}$/,              // 192.168.0.0/16
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/,          // 127.0.0.0/8 (loopback)
-    /^169\.254\.\d{1,3}\.\d{1,3}$/,              // 169.254.0.0/16 (link-local, cloud metadata)
-    /^0\.0\.0\.0$/,                              // 0.0.0.0
+    /^192\.168\.\d{1,3}\.\d{1,3}$/, // 192.168.0.0/16
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/, // 127.0.0.0/8 (loopback)
+    /^169\.254\.\d{1,3}\.\d{1,3}$/, // 169.254.0.0/16 (link-local, cloud metadata)
+    /^0\.0\.0\.0$/, // 0.0.0.0
   ];
 
   // IPv6 private/local addresses
   const ipv6Patterns = [
-    /^::1$/i,                                    // IPv6 loopback
-    /^fe80:/i,                                   // IPv6 link-local
-    /^fc00:/i,                                   // IPv6 unique local
-    /^fd00:/i,                                   // IPv6 unique local
-    /^\[::1\]$/i,                                // IPv6 loopback with brackets
-    /^\[fe80:/i,                                 // IPv6 link-local with brackets
+    /^::1$/i, // IPv6 loopback
+    /^fe80:/i, // IPv6 link-local
+    /^fc00:/i, // IPv6 unique local
+    /^fd00:/i, // IPv6 unique local
+    /^\[::1\]$/i, // IPv6 loopback with brackets
+    /^\[fe80:/i, // IPv6 link-local with brackets
   ];
 
   return (
@@ -68,8 +68,8 @@ function isPrivateIP(hostname: string): boolean {
  */
 export function shouldSkipPreview(url: string): boolean {
   const skipDomains = [
-    'localhost',
-    'appmeee.com', // Our own domain
+    "localhost",
+    "appmeee.com", // Our own domain
   ];
 
   try {
@@ -82,14 +82,17 @@ export function shouldSkipPreview(url: string): boolean {
     }
 
     // Block common internal hostnames
-    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+    if (
+      hostname === "localhost" ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal")
+    ) {
       return true;
     }
 
     // Block our own domain and configured skip domains
     return skipDomains.some(
-      (domain) =>
-        hostname === domain || hostname.endsWith(`.${domain}`)
+      (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
     );
   } catch {
     return true; // Invalid URL, skip it
@@ -101,10 +104,7 @@ export function shouldSkipPreview(url: string): boolean {
  */
 export function parseMetadata(html: string, url: string): LinkPreviewData {
   // Helper to extract meta content
-  const getMetaContent = (
-    html: string,
-    patterns: RegExp[]
-  ): string | null => {
+  const getMetaContent = (html: string, patterns: RegExp[]): string | null => {
     for (const pattern of patterns) {
       const match = html.match(pattern);
       if (match?.[1]) {
@@ -166,26 +166,25 @@ export function parseMetadata(html: string, url: string): LinkPreviewData {
 
   // Favicon
   const faviconMatch = html.match(
-    /<link[^>]*rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i
+    /<link[^>]*rel=["'](?:shortcut )?icon["'][^>]*href=["']([^"']+)["']/i,
   );
   let favicon = faviconMatch?.[1] || null;
 
   // Resolve relative URLs
   const baseUrl = new URL(url);
-  if (favicon && !favicon.startsWith('http')) {
+  if (favicon && !favicon.startsWith("http")) {
     favicon = new URL(favicon, baseUrl.origin).href;
   }
 
   let image = ogImage || twitterImage;
-  if (image && !image.startsWith('http')) {
+  if (image && !image.startsWith("http")) {
     image = new URL(image, baseUrl.origin).href;
   }
 
   return {
     url,
     title: ogTitle || twitterTitle || htmlTitle || null,
-    description:
-      ogDescription || twitterDescription || metaDescription || null,
+    description: ogDescription || twitterDescription || metaDescription || null,
     image,
     siteName: ogSiteName || baseUrl.hostname,
     favicon: favicon || `${baseUrl.origin}/favicon.ico`,
@@ -198,19 +197,19 @@ export function parseMetadata(html: string, url: string): LinkPreviewData {
  */
 function decodeHtmlEntities(text: string): string {
   const entities: Record<string, string> = {
-    '&amp;': '&',
-    '&lt;': '<',
-    '&gt;': '>',
-    '&quot;': '"',
-    '&#39;': "'",
-    '&nbsp;': ' ',
-    '&#x27;': "'",
-    '&#x2F;': '/',
+    "&amp;": "&",
+    "&lt;": "<",
+    "&gt;": ">",
+    "&quot;": '"',
+    "&#39;": "'",
+    "&nbsp;": " ",
+    "&#x27;": "'",
+    "&#x2F;": "/",
   };
 
   return text.replace(
     /&(?:amp|lt|gt|quot|nbsp|#39|#x27|#x2F);/g,
-    (match) => entities[match] || match
+    (match) => entities[match] || match,
   );
 }
 

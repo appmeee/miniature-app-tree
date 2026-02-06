@@ -105,7 +105,7 @@ export const discordBridge = {
   async login(
     client: sdk.MatrixClient,
     token: string,
-    tokenType: 'user' | 'bot' | 'oauth' = 'user',
+    tokenType: "user" | "bot" | "oauth" = "user",
   ): Promise<BridgeLoginResult> {
     // Use login-token command for direct token authentication
     // Format: login-token <user/bot/oauth> <token>
@@ -184,8 +184,9 @@ export const imessageBridge = {
   async status(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
     // Check if bridge is running and connected
     const response = await sendBridgeCommand(client, "imessage", "ping");
-    const isConnected = !response.toLowerCase().includes("not logged in") &&
-                        !response.toLowerCase().includes("error");
+    const isConnected =
+      !response.toLowerCase().includes("not logged in") &&
+      !response.toLowerCase().includes("error");
     return {
       success: isConnected,
       message: response,
@@ -241,7 +242,11 @@ export const linkedinBridge = {
 // mautrix-gmessages uses QR code pairing
 export const googlemessagesBridge = {
   async login(client: sdk.MatrixClient): Promise<BridgeLoginResult> {
-    const response = await sendBridgeCommand(client, "googlemessages", "login qr");
+    const response = await sendBridgeCommand(
+      client,
+      "googlemessages",
+      "login qr",
+    );
     // Response contains QR code for pairing
     if (response.includes("Scan") || response.includes("qr:")) {
       return {

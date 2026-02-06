@@ -13,9 +13,9 @@
  */
 
 // Re-export all icons for backwards compatibility
-export * from './cute-icons-core'
-export * from './cute-icons-status'
-export * from './cute-icons-content'
+export * from "./cute-icons-core";
+export * from "./cute-icons-status";
+export * from "./cute-icons-content";
 
 // Re-export types
-export type { IconProps } from './types'
+export type { IconProps } from "./types";

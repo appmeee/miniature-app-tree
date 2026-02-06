@@ -6,10 +6,10 @@
  * Authentication: API Key (X-API-Key header)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
-import { validateApiKey, hasScopes } from '@/lib/api/api-keys';
-import { dispatchWebhook } from '@/lib/api/webhook-dispatcher';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { validateApiKey, hasScopes } from "@/lib/api/api-keys";
+import { dispatchWebhook } from "@/lib/api/webhook-dispatcher";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -21,15 +21,15 @@ interface RouteContext {
  */
 export async function POST(
   request: NextRequest,
-  routeContext: RouteContext
+  routeContext: RouteContext,
 ): Promise<NextResponse> {
   // Validate API key
-  const apiKey = request.headers.get('x-api-key');
+  const apiKey = request.headers.get("x-api-key");
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'Missing API key. Include X-API-Key header.' },
-      { status: 401 }
+      { error: "Missing API key. Include X-API-Key header." },
+      { status: 401 },
     );
   }
 
@@ -37,15 +37,15 @@ export async function POST(
 
   if (!keyData) {
     return NextResponse.json(
-      { error: 'Invalid or expired API key' },
-      { status: 401 }
+      { error: "Invalid or expired API key" },
+      { status: 401 },
     );
   }
 
-  if (!hasScopes(keyData.scopes, ['agent:approve'])) {
+  if (!hasScopes(keyData.scopes, ["agent:approve"])) {
     return NextResponse.json(
-      { error: 'Insufficient permissions. Missing scope: agent:approve' },
-      { status: 403 }
+      { error: "Insufficient permissions. Missing scope: agent:approve" },
+      { status: 403 },
     );
   }
 
@@ -59,8 +59,8 @@ export async function POST(
 
     if (!agentSettings) {
       return NextResponse.json(
-        { error: 'No agent settings found for user' },
-        { status: 404 }
+        { error: "No agent settings found for user" },
+        { status: 404 },
       );
     }
 
@@ -69,22 +69,22 @@ export async function POST(
       where: {
         id: actionId,
         agentSettingsId: agentSettings.id,
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
     if (!pendingAction) {
       return NextResponse.json(
-        { error: 'Pending action not found or already processed' },
-        { status: 404 }
+        { error: "Pending action not found or already processed" },
+        { status: 404 },
       );
     }
 
     // Check if expired
     if (pendingAction.expiresAt && pendingAction.expiresAt < new Date()) {
       return NextResponse.json(
-        { error: 'Pending action has expired' },
-        { status: 410 }
+        { error: "Pending action has expired" },
+        { status: 410 },
       );
     }
 
@@ -93,7 +93,7 @@ export async function POST(
       prisma.agentPendingAction.update({
         where: { id: actionId },
         data: {
-          status: 'APPROVED',
+          status: "APPROVED",
           processedAt: new Date(),
         },
       }),
@@ -102,7 +102,7 @@ export async function POST(
         data: {
           agentSettingsId: agentSettings.id,
           action: pendingAction.action,
-          status: 'APPROVED',
+          status: "APPROVED",
           confidence: pendingAction.confidence,
           proposedContent: pendingAction.proposedContent,
           executedContent: pendingAction.proposedContent,
@@ -117,15 +117,17 @@ export async function POST(
     ]);
 
     // Dispatch webhooks for approval and execution (fire-and-forget)
-    dispatchWebhook(keyData.userId, 'agent.action_approved', {
+    dispatchWebhook(keyData.userId, "agent.action_approved", {
       pendingId: actionId,
       action: pendingAction.action,
       confidence: pendingAction.confidence,
       approvedAt: new Date().toISOString(),
-      approvedVia: 'api',
-    }).catch(err => console.error('[Agent Approve API] Webhook dispatch error:', err));
+      approvedVia: "api",
+    }).catch((err) =>
+      console.error("[Agent Approve API] Webhook dispatch error:", err),
+    );
 
-    dispatchWebhook(keyData.userId, 'agent.action_executed', {
+    dispatchWebhook(keyData.userId, "agent.action_executed", {
       action: pendingAction.action,
       confidence: pendingAction.confidence,
       content: pendingAction.proposedContent,
@@ -133,7 +135,9 @@ export async function POST(
       platform: pendingAction.platform,
       executedAt: new Date().toISOString(),
       wasAutoApproved: false,
-    }).catch(err => console.error('[Agent Approve API] Webhook dispatch error:', err));
+    }).catch((err) =>
+      console.error("[Agent Approve API] Webhook dispatch error:", err),
+    );
 
     // TODO: Execute the actual action (send reply, etc.)
     // This would dispatch to the appropriate capability executor
@@ -145,13 +149,13 @@ export async function POST(
         status: updatedAction.status,
         processedAt: updatedAction.processedAt,
       },
-      message: 'Action approved successfully',
+      message: "Action approved successfully",
     });
   } catch (error) {
-    console.error('[API v1] Agent approve error:', error);
+    console.error("[API v1] Agent approve error:", error);
     return NextResponse.json(
-      { error: 'Failed to approve action' },
-      { status: 500 }
+      { error: "Failed to approve action" },
+      { status: 500 },
     );
   }
 }

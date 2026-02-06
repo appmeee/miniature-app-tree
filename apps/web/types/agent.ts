@@ -12,7 +12,7 @@ import type {
   ContactRuleType,
   FeedbackType,
   ChannelType,
-} from '@prisma/client';
+} from "@prisma/client";
 
 // Re-export Prisma enums for convenience
 export type {
@@ -263,7 +263,7 @@ export interface PauseAgentRequest {
  * Request to approve/reject a pending action
  */
 export interface ProcessPendingActionRequest {
-  status: 'APPROVED' | 'REJECTED';
+  status: "APPROVED" | "REJECTED";
   editedContent?: string; // If user edits before approving
 }
 
@@ -366,7 +366,7 @@ export interface DecisionContext {
     rule: AgentContactRule | null;
   };
   history: Array<{
-    role: 'user' | 'assistant';
+    role: "user" | "assistant";
     content: string;
     timestamp: Date;
   }>;
@@ -402,7 +402,7 @@ export interface SafetyCheckResult {
   failures: Array<{
     validator: string;
     reason: string;
-    severity: 'block' | 'warn';
+    severity: "block" | "warn";
   }>;
 }
 
@@ -423,22 +423,22 @@ export const CONTROL_MODE_INFO: Record<
   }
 > = {
   MANUAL: {
-    label: 'Manual',
-    description: 'AI assists only when you use /ai commands',
-    icon: 'hand',
-    color: 'gray',
+    label: "Manual",
+    description: "AI assists only when you use /ai commands",
+    icon: "hand",
+    color: "gray",
   },
   SEMI_AUTO: {
-    label: 'Semi-Auto',
-    description: 'You control which features run automatically',
-    icon: 'sliders',
-    color: 'blue',
+    label: "Semi-Auto",
+    description: "You control which features run automatically",
+    icon: "sliders",
+    color: "blue",
   },
   FULL_AUTO: {
-    label: 'Full Auto',
-    description: '24/7 autonomous operation with safety guardrails',
-    icon: 'bot',
-    color: 'green',
+    label: "Full Auto",
+    description: "24/7 autonomous operation with safety guardrails",
+    icon: "bot",
+    color: "green",
   },
 };
 
@@ -454,43 +454,43 @@ export const AGENT_ACTION_INFO: Record<
   }
 > = {
   AUTO_REPLY: {
-    label: 'Auto Reply',
-    description: 'Generate and send contextual replies',
-    icon: 'reply',
+    label: "Auto Reply",
+    description: "Generate and send contextual replies",
+    icon: "reply",
   },
   AUTO_PRIORITIZE: {
-    label: 'Auto Prioritize',
-    description: 'Rank messages by importance',
-    icon: 'arrow-up-down',
+    label: "Auto Prioritize",
+    description: "Rank messages by importance",
+    icon: "arrow-up-down",
   },
   AUTO_SUMMARIZE: {
-    label: 'Auto Summarize',
-    description: 'Create conversation summaries',
-    icon: 'file-text',
+    label: "Auto Summarize",
+    description: "Create conversation summaries",
+    icon: "file-text",
   },
   AUTO_CALENDAR: {
-    label: 'Auto Calendar',
-    description: 'Create calendar events from messages',
-    icon: 'calendar',
+    label: "Auto Calendar",
+    description: "Create calendar events from messages",
+    icon: "calendar",
   },
   AUTO_REMINDER: {
-    label: 'Auto Reminder',
-    description: 'Set follow-up reminders',
-    icon: 'bell',
+    label: "Auto Reminder",
+    description: "Set follow-up reminders",
+    icon: "bell",
   },
   AUTO_LABEL: {
-    label: 'Auto Label',
-    description: 'Apply labels and categories',
-    icon: 'tag',
+    label: "Auto Label",
+    description: "Apply labels and categories",
+    icon: "tag",
   },
   AUTO_ARCHIVE: {
-    label: 'Auto Archive',
-    description: 'Archive old or low-priority messages',
-    icon: 'archive',
+    label: "Auto Archive",
+    description: "Archive old or low-priority messages",
+    icon: "archive",
   },
   AUTO_DRAFT: {
-    label: 'Auto Draft',
-    description: 'Create draft responses for review',
-    icon: 'edit',
+    label: "Auto Draft",
+    description: "Create draft responses for review",
+    icon: "edit",
   },
 };

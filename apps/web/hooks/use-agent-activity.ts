@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useEffect } from 'react';
-import type { AgentAction, ApprovalStatus, ChannelType } from '@prisma/client';
-import { HOOK_ERROR_CODES } from './error-codes';
+import { useState, useCallback, useEffect } from "react";
+import type { AgentAction, ApprovalStatus, ChannelType } from "@prisma/client";
+import { HOOK_ERROR_CODES } from "./error-codes";
 
 export interface AgentActivityItem {
   id: string;
@@ -35,7 +35,7 @@ interface UseAgentActivityReturn {
 }
 
 export function useAgentActivity(
-  options: UseAgentActivityOptions = {}
+  options: UseAgentActivityOptions = {},
 ): UseAgentActivityReturn {
   const { limit = 20, status, action } = options;
 
@@ -57,8 +57,8 @@ export function useAgentActivity(
           offset: currentOffset.toString(),
         });
 
-        if (status) params.set('status', status);
-        if (action) params.set('action', action);
+        if (status) params.set("status", status);
+        if (action) params.set("action", action);
 
         const response = await fetch(`/api/agent/history?${params}`);
         if (!response.ok) {
@@ -83,7 +83,7 @@ export function useAgentActivity(
         setIsLoading(false);
       }
     },
-    [limit, status, action, offset]
+    [limit, status, action, offset],
   );
 
   useEffect(() => {

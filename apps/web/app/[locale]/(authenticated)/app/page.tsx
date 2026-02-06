@@ -1,77 +1,92 @@
-"use client"
+"use client";
 
-import React from 'react'
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
-import { AppShell } from '@/components/layout/app-shell'
-import { type DiscordFilter, type SlackFilter } from '@/components/sidebar/sidebar'
-import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
-import { EmailReaderConcept } from '@/components/email'
-import { CalendarSidebar, CreateEventModal } from '@/components/calendar'
-import { ContactsPanel } from '@/components/contacts'
-import { CalendarModal } from '@/components/header/calendar-modal'
-import { ContactsModal } from '@/components/header/contacts-modal'
-import { OmniSearch } from '@/components/search/omni-search'
-import { SettingsModal } from '@/components/settings/settings-modal'
-import { IntegrationsModal } from '@/components/integrations/integrations-modal'
-import { SnippetsPanel } from '@/components/snippets/snippets-panel'
-import { RecentOpens } from '@/components/inbox/recent-opens'
-import { AgentActivityFeed } from '@/components/agent/activity/agent-activity-feed'
-import { useKeyboardNavigation } from '@/hooks/use-keyboard-navigation'
-import { useAI } from '@/hooks/use-ai'
-import { useInboxStore } from '@/stores/inbox-store'
-import { ActionOverlay } from '@/components/inbox/action-overlay'
-import { GenerativeDashboard } from '@/components/dashboard/generative-dashboard'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { useRouter, useParams, useSearchParams } from 'next/navigation'
-import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
-import { useTheme } from 'next-themes'
-import { useAmbientMode, ambientModeStyles } from '@/contexts/ambient-mode-context'
-import { usePendingActions } from '@/hooks/use-pending-actions'
-import { PriorityRadar } from '@/components/app/priority-radar'
+import React from "react";
+import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import { AppShell } from "@/components/layout/app-shell";
+import {
+  type DiscordFilter,
+  type SlackFilter,
+} from "@/components/sidebar/sidebar";
+import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
+import { EmailReaderConcept } from "@/components/email";
+import { CalendarSidebar, CreateEventModal } from "@/components/calendar";
+import { ContactsPanel } from "@/components/contacts";
+import { CalendarModal } from "@/components/header/calendar-modal";
+import { ContactsModal } from "@/components/header/contacts-modal";
+import { OmniSearch } from "@/components/search/omni-search";
+import { SettingsModal } from "@/components/settings/settings-modal";
+import { IntegrationsModal } from "@/components/integrations/integrations-modal";
+import { SnippetsPanel } from "@/components/snippets/snippets-panel";
+import { RecentOpens } from "@/components/inbox/recent-opens";
+import { AgentActivityFeed } from "@/components/agent/activity/agent-activity-feed";
+import { useKeyboardNavigation } from "@/hooks/use-keyboard-navigation";
+import { useAI } from "@/hooks/use-ai";
+import { useInboxStore } from "@/stores/inbox-store";
+import { ActionOverlay } from "@/components/inbox/action-overlay";
+import { GenerativeDashboard } from "@/components/dashboard/generative-dashboard";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
+import {
+  useAmbientMode,
+  ambientModeStyles,
+} from "@/contexts/ambient-mode-context";
+import { usePendingActions } from "@/hooks/use-pending-actions";
+import { PriorityRadar } from "@/components/app/priority-radar";
 import {
   useNavigationState,
   useUIState,
   useAppActions,
-} from '@/stores/app-store'
-import { FaceTimeProvider } from '@/components/facetime'
-import { useBackgroundSync } from '@/hooks/use-background-sync'
-import { PersistentVoiceIndicator } from '@/components/discord'
-import { useOAuthSync } from '@/hooks/use-oauth-sync'
-import { useGmailThreads, type CachedThreadMessage, type CachedLabel } from '@/hooks/use-gmail-threads'
-import { useEmailActions } from '@/hooks/use-email-actions'
-import { useAICommands } from '@/hooks/use-ai-commands'
-import { DiscordFilterPanel, SlackFilterPanel, InboxPanel, ConversationPanel } from '@/components/app-panels'
+} from "@/stores/app-store";
+import { FaceTimeProvider } from "@/components/facetime";
+import { useBackgroundSync } from "@/hooks/use-background-sync";
+import { PersistentVoiceIndicator } from "@/components/discord";
+import { useOAuthSync } from "@/hooks/use-oauth-sync";
+import {
+  useGmailThreads,
+  type CachedThreadMessage,
+  type CachedLabel,
+} from "@/hooks/use-gmail-threads";
+import { useEmailActions } from "@/hooks/use-email-actions";
+import { useAICommands } from "@/hooks/use-ai-commands";
+import {
+  DiscordFilterPanel,
+  SlackFilterPanel,
+  InboxPanel,
+  ConversationPanel,
+} from "@/components/app-panels";
 
 // Font imports for distinctive typography
-import { JetBrains_Mono, Archivo } from 'next/font/google'
+import { JetBrains_Mono, Archivo } from "next/font/google";
 
 const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono'
-})
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
 
 const archivo = Archivo({
-  subsets: ['latin'],
-  variable: '--font-archivo'
-})
+  subsets: ["latin"],
+  variable: "--font-archivo",
+});
 
 export default function Home() {
-  const router = useRouter()
-  const params = useParams()
-  const searchParams = useSearchParams()
-  const locale = (params?.locale as string) || 'en'
+  const router = useRouter();
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const locale = (params?.locale as string) || "en";
 
   // ============================================
   // Background sync for Gmail & Contacts (every 60s)
   // ============================================
-  useBackgroundSync({ interval: 60000, syncOnMount: true })
+  useBackgroundSync({ interval: 60000, syncOnMount: true });
 
   // ============================================
   // Handle OAuth success - trigger sync after redirect
   // (Serverless functions kill background tasks after response)
   // ============================================
-  useOAuthSync({ searchParams, router })
+  useOAuthSync({ searchParams, router });
 
   // ============================================
   // App Store - Secure in-memory state (no localStorage)
@@ -83,13 +98,9 @@ export default function Home() {
     discordFilter: storeDiscordFilter,
     slackFilter: storeSlackFilter,
     channelCounts,
-  } = useNavigationState()
+  } = useNavigationState();
 
-  const {
-    priorityPanelOpen,
-    contactsPanelOpen,
-    activeModal,
-  } = useUIState()
+  const { priorityPanelOpen, contactsPanelOpen, activeModal } = useUIState();
 
   const {
     selectChannel,
@@ -99,159 +110,201 @@ export default function Home() {
     openModal,
     closeModal,
     setChannelCounts,
-  } = useAppActions()
+  } = useAppActions();
 
   // Convert store null values to undefined for component compatibility
-  const selectedConversation = storeSelectedConversation ?? undefined
-  const discordFilter = (storeDiscordFilter ?? undefined) as DiscordFilter | undefined
-  const slackFilter = (storeSlackFilter ?? undefined) as SlackFilter | undefined
-  const contactsOpen = contactsPanelOpen
+  const selectedConversation = storeSelectedConversation ?? undefined;
+  const discordFilter = (storeDiscordFilter ?? undefined) as
+    | DiscordFilter
+    | undefined;
+  const slackFilter = (storeSlackFilter ?? undefined) as
+    | SlackFilter
+    | undefined;
+  const contactsOpen = contactsPanelOpen;
 
   // Derived modal states from activeModal
-  const omniSearchOpen = activeModal === 'command' || activeModal === 'search'
-  const settingsOpen = activeModal === 'settings'
-  const calendarOpen = activeModal === 'calendar'
-  const integrationsOpen = activeModal === 'integrations'
+  const omniSearchOpen = activeModal === "command" || activeModal === "search";
+  const settingsOpen = activeModal === "settings";
+  const calendarOpen = activeModal === "calendar";
+  const integrationsOpen = activeModal === "integrations";
 
   // Stable setter functions using React.useCallback
   const setOmniSearchOpen = React.useCallback(
-    (open: boolean) => open ? openModal('command') : closeModal(),
-    [openModal, closeModal]
-  )
+    (open: boolean) => (open ? openModal("command") : closeModal()),
+    [openModal, closeModal],
+  );
   const setSettingsOpen = React.useCallback(
-    (open: boolean) => open ? openModal('settings') : closeModal(),
-    [openModal, closeModal]
-  )
+    (open: boolean) => (open ? openModal("settings") : closeModal()),
+    [openModal, closeModal],
+  );
   const setCalendarOpen = React.useCallback(
-    (open: boolean) => open ? openModal('calendar') : closeModal(),
-    [openModal, closeModal]
-  )
+    (open: boolean) => (open ? openModal("calendar") : closeModal()),
+    [openModal, closeModal],
+  );
   const setContactsOpen = React.useCallback(
     (open: boolean) => {
-      if (open !== contactsOpen) toggleContactsPanel()
+      if (open !== contactsOpen) toggleContactsPanel();
     },
-    [contactsOpen, toggleContactsPanel]
-  )
+    [contactsOpen, toggleContactsPanel],
+  );
   const setPriorityPanelOpen = React.useCallback(
     (open: boolean) => {
-      if (open !== priorityPanelOpen) togglePriorityPanel()
+      if (open !== priorityPanelOpen) togglePriorityPanel();
     },
-    [priorityPanelOpen, togglePriorityPanel]
-  )
+    [priorityPanelOpen, togglePriorityPanel],
+  );
 
   // Legacy setter for component compatibility
   const setSelectedConversation = React.useCallback(
     (id: string | undefined) => selectConversation(id ?? null),
-    [selectConversation]
-  )
+    [selectConversation],
+  );
 
   // ============================================
   // Local UI State (not shared across components)
   // ============================================
-  const [settingsTab, setSettingsTab] = React.useState<'profile' | 'channels' | 'preferences' | 'notifications' | 'security' | 'automation' | 'agent'>('profile')
-  const [sidebarCollapsed] = React.useState(false)
-  const [inboxCollapsed, setInboxCollapsed] = React.useState(false)
-  const [conversationMaximized, setConversationMaximized] = React.useState(false)
-  const [viewMode, setViewMode] = React.useState<'default' | 'focus' | 'command'>('default')
-  const [soundEnabled] = React.useState(true)
-  const [mounted, setMounted] = React.useState(false)
-  const [calendarView, setCalendarView] = React.useState<'day' | 'week'>('day')
-  const [createEventOpen, setCreateEventOpen] = React.useState(false)
-  const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0)
+  const [settingsTab, setSettingsTab] = React.useState<
+    | "profile"
+    | "channels"
+    | "preferences"
+    | "notifications"
+    | "security"
+    | "automation"
+    | "agent"
+  >("profile");
+  const [sidebarCollapsed] = React.useState(false);
+  const [inboxCollapsed, setInboxCollapsed] = React.useState(false);
+  const [conversationMaximized, setConversationMaximized] =
+    React.useState(false);
+  const [viewMode, setViewMode] = React.useState<
+    "default" | "focus" | "command"
+  >("default");
+  const [soundEnabled] = React.useState(true);
+  const [mounted, setMounted] = React.useState(false);
+  const [calendarView, setCalendarView] = React.useState<"day" | "week">("day");
+  const [createEventOpen, setCreateEventOpen] = React.useState(false);
+  const [calendarRefreshKey, setCalendarRefreshKey] = React.useState(0);
 
   // Modal states for peek card "View all" actions
-  const [calendarModalOpen, setCalendarModalOpen] = React.useState(false)
-  const [contactsModalOpen, setContactsModalOpen] = React.useState(false)
-  const [snippetsPanelOpen, setSnippetsPanelOpen] = React.useState(false)
-  const [recentOpensOpen, setRecentOpensOpen] = React.useState(false)
-  const [agentActivityOpen, setAgentActivityOpen] = React.useState(false)
+  const [calendarModalOpen, setCalendarModalOpen] = React.useState(false);
+  const [contactsModalOpen, setContactsModalOpen] = React.useState(false);
+  const [snippetsPanelOpen, setSnippetsPanelOpen] = React.useState(false);
+  const [recentOpensOpen, setRecentOpensOpen] = React.useState(false);
+  const [agentActivityOpen, setAgentActivityOpen] = React.useState(false);
 
   // Thread messages cache for email threading view
   // Maps conversationId -> array of all messages in thread
-  const [threadMessagesCache, setThreadMessagesCache] = React.useState<Record<string, CachedThreadMessage[]>>({})
+  const [threadMessagesCache, setThreadMessagesCache] = React.useState<
+    Record<string, CachedThreadMessage[]>
+  >({});
 
   // Labels cache for displaying conversation labels
   // Maps conversationId -> array of labels
-  const [labelsCache, setLabelsCache] = React.useState<Record<string, CachedLabel[]>>({})
+  const [labelsCache, setLabelsCache] = React.useState<
+    Record<string, CachedLabel[]>
+  >({});
 
   // Mobile detection for responsive layout
-  const [isMobile, setIsMobile] = React.useState(false)
+  const [isMobile, setIsMobile] = React.useState(false);
   React.useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768)
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
-  const { resolvedTheme } = useTheme()
+  const { resolvedTheme } = useTheme();
 
   // Matrix bridge status for Discord and Slack connections
-  const { bridgeStatuses } = useMatrixBridges()
-  const discordStatus = bridgeStatuses['discord']
-  const isDiscordConnected = discordStatus?.connected ?? false
-  const slackStatus = bridgeStatuses['slack']
-  const isSlackConnected = slackStatus?.connected ?? false
-  const { mode: ambientMode } = useAmbientMode()
-  const ambientStyles = ambientModeStyles[ambientMode]
+  const { bridgeStatuses } = useMatrixBridges();
+  const discordStatus = bridgeStatuses["discord"];
+  const isDiscordConnected = discordStatus?.connected ?? false;
+  const slackStatus = bridgeStatuses["slack"];
+  const isSlackConnected = slackStatus?.connected ?? false;
+  const { mode: ambientMode } = useAmbientMode();
+  const ambientStyles = ambientModeStyles[ambientMode];
 
   // Pending agent actions awaiting approval
-  const { actions: pendingActions, batchApprove, batchReject } = usePendingActions()
+  const {
+    actions: pendingActions,
+    batchApprove,
+    batchReject,
+  } = usePendingActions();
 
   // Get real message stats from inbox store
-  const inboxMessages = useInboxStore((state) => state.messages)
+  const inboxMessages = useInboxStore((state) => state.messages);
 
   // Transform Gmail messages into EmailThread format with thread caching for full conversations
   const gmailEmailThreads = useGmailThreads({
     inboxMessages,
     threadMessagesCache,
     labelsCache,
-  })
+  });
 
   // Fetch full thread messages and labels when viewing a Gmail email
   React.useEffect(() => {
-    if (selectedChannel !== 'gmail' || !selectedConversation) return
-    const thread = gmailEmailThreads.find(t => t.conversationId === selectedConversation || t.id === selectedConversation)
-    if (!thread?.conversationId) return
+    if (selectedChannel !== "gmail" || !selectedConversation) return;
+    const thread = gmailEmailThreads.find(
+      (t) =>
+        t.conversationId === selectedConversation ||
+        t.id === selectedConversation,
+    );
+    if (!thread?.conversationId) return;
 
     // Fetch thread messages if not cached
     if (!threadMessagesCache[thread.conversationId]) {
       fetch(`/api/conversations/${thread.conversationId}/messages`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
           if (data?.messages?.length > 0) {
-            setThreadMessagesCache(prev => ({
+            setThreadMessagesCache((prev) => ({
               ...prev,
               [thread.conversationId!]: data.messages.map((m: any) => ({
-                id: m.id, from: { name: m.from.name, email: m.from.email, avatar: undefined },
-                to: m.to, cc: m.cc, htmlContent: m.htmlContent || undefined, content: m.content || undefined,
-                timestamp: new Date(m.timestamp), isRead: m.isRead,
-              }))
-            }))
+                id: m.id,
+                from: {
+                  name: m.from.name,
+                  email: m.from.email,
+                  avatar: undefined,
+                },
+                to: m.to,
+                cc: m.cc,
+                htmlContent: m.htmlContent || undefined,
+                content: m.content || undefined,
+                timestamp: new Date(m.timestamp),
+                isRead: m.isRead,
+              })),
+            }));
           }
         })
-        .catch(err => console.error('Error fetching thread:', err))
+        .catch((err) => console.error("Error fetching thread:", err));
     }
 
     // Fetch labels if not cached
     if (!labelsCache[thread.conversationId]) {
       fetch(`/api/conversations/${thread.conversationId}/labels`)
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
           if (data?.labels) {
-            setLabelsCache(prev => ({
+            setLabelsCache((prev) => ({
               ...prev,
               [thread.conversationId!]: data.labels.map((l: any) => ({
                 id: l.id,
                 name: l.name,
                 color: l.color,
                 icon: l.icon || null,
-              }))
-            }))
+              })),
+            }));
           }
         })
-        .catch(err => console.error('Error fetching labels:', err))
+        .catch((err) => console.error("Error fetching labels:", err));
     }
-  }, [selectedChannel, selectedConversation, gmailEmailThreads, threadMessagesCache, labelsCache])
+  }, [
+    selectedChannel,
+    selectedConversation,
+    gmailEmailThreads,
+    threadMessagesCache,
+    labelsCache,
+  ]);
 
   // Email action handlers (extracted to hook)
   const {
@@ -261,34 +314,37 @@ export default function Home() {
     handleMarkUnread,
     handleSendReply,
     handleSendNewEmail,
-  } = useEmailActions()
+  } = useEmailActions();
 
   // Prevent hydration mismatch - only use theme after mount
-  React.useEffect(() => setMounted(true), [])
-  const isDark = mounted && resolvedTheme === 'dark'
+  React.useEffect(() => setMounted(true), []);
+  const isDark = mounted && resolvedTheme === "dark";
 
   // Handler for opening settings from OmniSearch
   const handleOpenSettings = React.useCallback((tab?: string) => {
     if (tab) {
-      setSettingsTab(tab as typeof settingsTab)
+      setSettingsTab(tab as typeof settingsTab);
     }
-    setSettingsOpen(true)
-  }, [])
+    setSettingsOpen(true);
+  }, []);
 
   // Calendar handlers
-  const handleOpenCalendar = React.useCallback((view: 'day' | 'week') => {
-    setCalendarView(view)
-    setCalendarModalOpen(true)
-    setOmniSearchOpen(false)
-  }, [setOmniSearchOpen])
+  const handleOpenCalendar = React.useCallback(
+    (view: "day" | "week") => {
+      setCalendarView(view);
+      setCalendarModalOpen(true);
+      setOmniSearchOpen(false);
+    },
+    [setOmniSearchOpen],
+  );
 
   const handleCreateEvent = React.useCallback(() => {
-    setCreateEventOpen(true)
-    setOmniSearchOpen(false)
-  }, [setOmniSearchOpen])
+    setCreateEventOpen(true);
+    setOmniSearchOpen(false);
+  }, [setOmniSearchOpen]);
 
   // AI hook for Gemini-powered features
-  const aiCallbacks = useAI()
+  const aiCallbacks = useAI();
 
   // AI commands handler (extracted to hook)
   const {
@@ -309,144 +365,157 @@ export default function Home() {
     onSetSnippetsPanelOpen: setSnippetsPanelOpen,
     onSetRecentOpensOpen: setRecentOpensOpen,
     onSetAgentActivityOpen: setAgentActivityOpen,
-  })
+  });
 
   // Play sound effect
-  const playSound = (sound: 'click' | 'notification' | 'success') => {
-    if (!soundEnabled) return
-    console.log(`Playing sound: ${sound}`)
-  }
+  const playSound = (sound: "click" | "notification" | "success") => {
+    if (!soundEnabled) return;
+    console.log(`Playing sound: ${sound}`);
+  };
 
   // Keyboard shortcuts
   useKeyboardNavigation([
     {
-      key: 'k',
+      key: "k",
       cmd: true,
-      description: 'Open command palette',
+      description: "Open command palette",
       action: () => setOmniSearchOpen(true),
     },
     {
-      key: 'f',
+      key: "f",
       cmd: true,
-      description: 'Open search',
+      description: "Open search",
       action: () => setOmniSearchOpen(true),
     },
     {
-      key: 'p',
+      key: "p",
       cmd: true,
-      description: 'Toggle priority panel',
+      description: "Toggle priority panel",
       action: () => setPriorityPanelOpen(!priorityPanelOpen),
     },
     {
-      key: 'f',
+      key: "f",
       cmd: true,
       shift: true,
-      description: 'Toggle focus mode',
-      action: () => setViewMode(viewMode === 'focus' ? 'default' : 'focus'),
-    }
-  ])
+      description: "Toggle focus mode",
+      action: () => setViewMode(viewMode === "focus" ? "default" : "focus"),
+    },
+  ]);
 
   return (
     <FaceTimeProvider>
-    <TooltipProvider delayDuration={0}>
-      <AppShell
-        className={cn(
-          mono.variable,
-          archivo.variable,
-          ambientStyles.container,
-          ambientStyles.transition
-        )}
-        selectedChannel={selectedChannel}
-        channelCounts={channelCounts}
-        agentActive={pendingActions.length > 0}
-        agentProcessing={false}
-        pendingActions={pendingActions.map(a => ({
-          id: a.id,
-          type: (a.action?.toLowerCase() || 'reply') as 'reply' | 'archive' | 'label' | 'forward' | 'schedule',
-          title: a.reasoning || `${a.action} action`,
-          description: a.proposedContent || undefined,
-        }))}
-        onChannelSelect={(channelId) => selectChannel(channelId)}
-        onSearchClick={() => setOmniSearchOpen(true)}
-        onCommandPaletteClick={() => setOmniSearchOpen(true)}
-        onSettingsClick={() => setSettingsOpen(true)}
-        onAgentClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
-        onAgentReview={() => setPriorityPanelOpen(true)}
-        onAgentApproveAll={async () => {
-          // Approve all pending actions
-          const ids = pendingActions.map(a => a.id)
-          await batchApprove(ids)
-          toast.success(`Approved ${ids.length} actions`)
-        }}
-        onAgentDismiss={async () => {
-          // Reject/dismiss all pending actions
-          const ids = pendingActions.map(a => a.id)
-          await batchReject(ids, 'Dismissed by user')
-          toast.success(`Dismissed ${ids.length} actions`)
-        }}
-        onOpenFullCalendar={() => setCalendarModalOpen(true)}
-        onOpenFullContacts={() => setContactsModalOpen(true)}
-        onOpenNotificationSettings={() => {
-          setSettingsTab('notifications')
-          setSettingsOpen(true)
-        }}
-        onSelectNotification={(notification) => {
-          // Navigate to the conversation from the notification
-          if (notification.conversationId) {
-            setSelectedConversation(notification.conversationId)
-          }
-        }}
-        onSelectContact={async (contact) => {
-          // Handle contact selection - find and open their conversation
-          const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
-          if (existingConvId) {
-            setSelectedConversation(existingConvId)
-            return
-          }
-
-          // Look up conversations for this contact
-          try {
-            const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
-            if (res.ok) {
-              const data = await res.json()
-              if (data.conversations?.length > 0) {
-                // Select the most recent conversation
-                setSelectedConversation(data.conversations[0].id)
-              } else {
-                toast.info(`No conversations found for ${contact.name || 'this contact'}`)
-              }
-            }
-          } catch (err) {
-            console.error('Failed to find contact conversations:', err)
-          }
-        }}
-      >
-        {/* Priority Panel - Fixed overlay (outside LayoutGroup) */}
-        <PriorityRadar
-          isOpen={priorityPanelOpen}
-          onClose={() => setPriorityPanelOpen(false)}
-          isDark={isDark}
-          mode={radarMode}
-          onModeChange={setRadarMode}
-          priorities={radarPriorities}
-          actions={radarActions}
-          summary={radarSummary}
-          pendingActionsCount={pendingActions.length}
-          onPriorityClick={(messageId) => {
-            playSound('click')
-            const msg = inboxMessages.find(m => m.id === messageId)
-            if (msg?.conversationId) {
-              setSelectedConversation(msg.conversationId)
+      <TooltipProvider delayDuration={0}>
+        <AppShell
+          className={cn(
+            mono.variable,
+            archivo.variable,
+            ambientStyles.container,
+            ambientStyles.transition,
+          )}
+          selectedChannel={selectedChannel}
+          channelCounts={channelCounts}
+          agentActive={pendingActions.length > 0}
+          agentProcessing={false}
+          pendingActions={pendingActions.map((a) => ({
+            id: a.id,
+            type: (a.action?.toLowerCase() || "reply") as
+              | "reply"
+              | "archive"
+              | "label"
+              | "forward"
+              | "schedule",
+            title: a.reasoning || `${a.action} action`,
+            description: a.proposedContent || undefined,
+          }))}
+          onChannelSelect={(channelId) => selectChannel(channelId)}
+          onSearchClick={() => setOmniSearchOpen(true)}
+          onCommandPaletteClick={() => setOmniSearchOpen(true)}
+          onSettingsClick={() => setSettingsOpen(true)}
+          onAgentClick={() => setPriorityPanelOpen(!priorityPanelOpen)}
+          onAgentReview={() => setPriorityPanelOpen(true)}
+          onAgentApproveAll={async () => {
+            // Approve all pending actions
+            const ids = pendingActions.map((a) => a.id);
+            await batchApprove(ids);
+            toast.success(`Approved ${ids.length} actions`);
+          }}
+          onAgentDismiss={async () => {
+            // Reject/dismiss all pending actions
+            const ids = pendingActions.map((a) => a.id);
+            await batchReject(ids, "Dismissed by user");
+            toast.success(`Dismissed ${ids.length} actions`);
+          }}
+          onOpenFullCalendar={() => setCalendarModalOpen(true)}
+          onOpenFullContacts={() => setContactsModalOpen(true)}
+          onOpenNotificationSettings={() => {
+            setSettingsTab("notifications");
+            setSettingsOpen(true);
+          }}
+          onSelectNotification={(notification) => {
+            // Navigate to the conversation from the notification
+            if (notification.conversationId) {
+              setSelectedConversation(notification.conversationId);
             }
           }}
-          onAICommand={(command) => handleAICommand(command, '')}
-        />
+          onSelectContact={async (contact) => {
+            // Handle contact selection - find and open their conversation
+            const existingConvId = (contact.metadata as Record<string, unknown>)
+              ?.selectedConversationId as string | undefined;
+            if (existingConvId) {
+              setSelectedConversation(existingConvId);
+              return;
+            }
 
-        <LayoutGroup>
+            // Look up conversations for this contact
+            try {
+              const res = await fetch(
+                `/api/contacts/conversations?contactId=${contact.id}`,
+              );
+              if (res.ok) {
+                const data = await res.json();
+                if (data.conversations?.length > 0) {
+                  // Select the most recent conversation
+                  setSelectedConversation(data.conversations[0].id);
+                } else {
+                  toast.info(
+                    `No conversations found for ${contact.name || "this contact"}`,
+                  );
+                }
+              }
+            } catch (err) {
+              console.error("Failed to find contact conversations:", err);
+            }
+          }}
+        >
+          {/* Priority Panel - Fixed overlay (outside LayoutGroup) */}
+          <PriorityRadar
+            isOpen={priorityPanelOpen}
+            onClose={() => setPriorityPanelOpen(false)}
+            isDark={isDark}
+            mode={radarMode}
+            onModeChange={setRadarMode}
+            priorities={radarPriorities}
+            actions={radarActions}
+            summary={radarSummary}
+            pendingActionsCount={pendingActions.length}
+            onPriorityClick={(messageId) => {
+              playSound("click");
+              const msg = inboxMessages.find((m) => m.id === messageId);
+              if (msg?.conversationId) {
+                setSelectedConversation(msg.conversationId);
+              }
+            }}
+            onAICommand={(command) => handleAICommand(command, "")}
+          />
+
+          <LayoutGroup>
             {/* Main Content Grid */}
-            <motion.main layout="position" className="flex-1 h-full flex relative overflow-hidden">
+            <motion.main
+              layout="position"
+              className="flex-1 h-full flex relative overflow-hidden"
+            >
               {/* Gmail: Email inbox experience */}
-              {selectedChannel === 'gmail' ? (
+              {selectedChannel === "gmail" ? (
                 <EmailReaderConcept
                   className="flex-1"
                   emails={gmailEmailThreads}
@@ -465,26 +534,26 @@ export default function Home() {
                   {/* Desktop: Show both side by side */}
 
                   {/* Discord Server/Channel Filter Panel */}
-                  {selectedChannel === 'discord' && !isMobile && (
+                  {selectedChannel === "discord" && !isMobile && (
                     <DiscordFilterPanel
                       isDark={isDark}
                       isConnected={isDiscordConnected}
-                      unreadCount={channelCounts['discord'] || 0}
+                      unreadCount={channelCounts["discord"] || 0}
                       selectedFilter={discordFilter}
-                      onOpenIntegrations={() => openModal('integrations')}
-                      onSelect={(filter) => selectChannel('discord', filter)}
+                      onOpenIntegrations={() => openModal("integrations")}
+                      onSelect={(filter) => selectChannel("discord", filter)}
                     />
                   )}
 
                   {/* Slack Workspace/Channel Filter Panel */}
-                  {selectedChannel === 'slack' && !isMobile && (
+                  {selectedChannel === "slack" && !isMobile && (
                     <SlackFilterPanel
                       isDark={isDark}
                       isConnected={isSlackConnected}
-                      unreadCount={channelCounts['slack'] || 0}
+                      unreadCount={channelCounts["slack"] || 0}
                       selectedFilter={slackFilter}
-                      onOpenIntegrations={() => openModal('integrations')}
-                      onSelect={(filter) => selectChannel('slack', filter)}
+                      onOpenIntegrations={() => openModal("integrations")}
+                      onSelect={(filter) => selectChannel("slack", filter)}
                     />
                   )}
 
@@ -501,8 +570,8 @@ export default function Home() {
                     discordFilter={discordFilter}
                     onSetInboxCollapsed={setInboxCollapsed}
                     onSelectConversation={(id) => {
-                      playSound('click')
-                      setSelectedConversation(id)
+                      playSound("click");
+                      setSelectedConversation(id);
                     }}
                     onChannelCountsChange={setChannelCounts}
                     onClearSmartReplies={() => setSmartReplies([])}
@@ -529,27 +598,33 @@ export default function Home() {
               onClose={() => setContactsOpen(false)}
               onSelectContact={async (contact) => {
                 // Check if a specific conversation was already selected
-                const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
+                const existingConvId = (
+                  contact.metadata as Record<string, unknown>
+                )?.selectedConversationId as string | undefined;
                 if (existingConvId) {
-                  setSelectedConversation(existingConvId)
-                  setContactsOpen(false)
-                  return
+                  setSelectedConversation(existingConvId);
+                  setContactsOpen(false);
+                  return;
                 }
 
                 // Look up conversations for this contact
                 try {
-                  const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
+                  const res = await fetch(
+                    `/api/contacts/conversations?contactId=${contact.id}`,
+                  );
                   if (res.ok) {
-                    const data = await res.json()
+                    const data = await res.json();
                     if (data.conversations?.length > 0) {
-                      setSelectedConversation(data.conversations[0].id)
-                      setContactsOpen(false)
+                      setSelectedConversation(data.conversations[0].id);
+                      setContactsOpen(false);
                     } else {
-                      toast.info(`No conversations found for ${contact.name || 'this contact'}`)
+                      toast.info(
+                        `No conversations found for ${contact.name || "this contact"}`,
+                      );
                     }
                   }
                 } catch (err) {
-                  console.error('Failed to find contact conversations:', err)
+                  console.error("Failed to find contact conversations:", err);
                 }
               }}
             />
@@ -566,276 +641,302 @@ export default function Home() {
             <ActionOverlay />
             <GenerativeDashboard />
 
-          {/* Unified Omni-Search (⌘K) */}
-          <OmniSearch
-            open={omniSearchOpen}
-            onOpenChange={setOmniSearchOpen}
-            onSelectConversation={(conversationId) => {
-              setSelectedConversation(conversationId)
-              setOmniSearchOpen(false)
-            }}
-            onSelectChannel={(channel) => selectChannel(channel)}
-            onAICommand={handleAICommand}
-            onOpenCalendar={handleOpenCalendar}
-            onCreateEvent={handleCreateEvent}
-            onOpenContacts={() => setContactsModalOpen(true)}
-            onOpenSettings={handleOpenSettings}
-            onNavigate={(path) => router.push(path)}
-            locale={locale}
-            // Email-specific props (only when Gmail channel and email selected)
-            selectedEmail={
-              selectedChannel === 'gmail' && selectedConversation
-                ? (() => {
-                    const thread = gmailEmailThreads.find(
-                      t => t.conversationId === selectedConversation || t.id === selectedConversation
-                    )
-                    return thread
-                      ? {
-                          id: thread.id,
-                          conversationId: thread.conversationId,
-                          subject: thread.subject,
-                        }
-                      : undefined
-                  })()
-                : undefined
-            }
-            onReply={() => {
-              // For now, just log - in future this could open a reply composer
-              const thread = gmailEmailThreads.find(
-                t => t.conversationId === selectedConversation || t.id === selectedConversation
-              )
-              if (thread) {
-                console.log('Reply to:', thread.subject)
-                toast.info('Reply functionality coming soon')
+            {/* Unified Omni-Search (⌘K) */}
+            <OmniSearch
+              open={omniSearchOpen}
+              onOpenChange={setOmniSearchOpen}
+              onSelectConversation={(conversationId) => {
+                setSelectedConversation(conversationId);
+                setOmniSearchOpen(false);
+              }}
+              onSelectChannel={(channel) => selectChannel(channel)}
+              onAICommand={handleAICommand}
+              onOpenCalendar={handleOpenCalendar}
+              onCreateEvent={handleCreateEvent}
+              onOpenContacts={() => setContactsModalOpen(true)}
+              onOpenSettings={handleOpenSettings}
+              onNavigate={(path) => router.push(path)}
+              locale={locale}
+              // Email-specific props (only when Gmail channel and email selected)
+              selectedEmail={
+                selectedChannel === "gmail" && selectedConversation
+                  ? (() => {
+                      const thread = gmailEmailThreads.find(
+                        (t) =>
+                          t.conversationId === selectedConversation ||
+                          t.id === selectedConversation,
+                      );
+                      return thread
+                        ? {
+                            id: thread.id,
+                            conversationId: thread.conversationId,
+                            subject: thread.subject,
+                          }
+                        : undefined;
+                    })()
+                  : undefined
               }
-            }}
-            onReplyAll={() => {
-              const thread = gmailEmailThreads.find(
-                t => t.conversationId === selectedConversation || t.id === selectedConversation
-              )
-              if (thread) {
-                console.log('Reply all to:', thread.subject)
-                toast.info('Reply All functionality coming soon')
-              }
-            }}
-            onForward={() => {
-              const thread = gmailEmailThreads.find(
-                t => t.conversationId === selectedConversation || t.id === selectedConversation
-              )
-              if (thread) {
-                console.log('Forward:', thread.subject)
-                toast.info('Forward functionality coming soon')
-              }
-            }}
-            onArchive={() => {
-              if (selectedConversation) {
-                handleArchiveEmail(selectedConversation)
-              }
-            }}
-            onStar={() => {
-              if (selectedConversation) {
-                handleStarEmail(selectedConversation)
-              }
-            }}
-            onDelete={() => {
-              if (selectedConversation) {
-                handleDeleteEmail(selectedConversation)
-              }
-            }}
-            onMarkUnread={() => {
-              if (selectedConversation) {
-                handleMarkUnread(selectedConversation)
-              }
-            }}
-            onAddLabel={() => {
-              // Label functionality requires modal - for now just log
-              const thread = gmailEmailThreads.find(
-                t => t.conversationId === selectedConversation || t.id === selectedConversation
-              )
-              if (thread) {
-                console.log('Add label to:', thread.subject)
-                toast.info('Label functionality coming soon')
-              }
-            }}
-          />
-
-          {/* Settings Modal */}
-          <SettingsModal
-            open={settingsOpen}
-            onOpenChange={setSettingsOpen}
-            initialTab={settingsTab}
-          />
-
-          {/* Integrations Modal */}
-          <IntegrationsModal
-            open={integrationsOpen}
-            onOpenChange={(open) => open ? openModal('integrations') : closeModal()}
-            initialPlatform={selectedChannel === 'slack' ? 'slack' : selectedChannel === 'discord' ? 'discord' : undefined}
-          />
-
-          {/* Create Event Modal */}
-          <CreateEventModal
-            isOpen={createEventOpen}
-            onClose={() => setCreateEventOpen(false)}
-            onEventCreated={() => {
-              // Refresh calendar sidebar by incrementing key
-              setCalendarRefreshKey(k => k + 1)
-            }}
-          />
-
-          {/* Calendar Modal - opened from peek card "View full calendar" */}
-          <CalendarModal
-            open={calendarModalOpen}
-            onOpenChange={setCalendarModalOpen}
-            initialView={calendarView}
-            onCreateEvent={() => {
-              setCalendarModalOpen(false)
-              setCreateEventOpen(true)
-            }}
-          />
-
-          {/* Contacts Modal - opened from peek card "View all contacts" */}
-          <ContactsModal
-            open={contactsModalOpen}
-            onOpenChange={setContactsModalOpen}
-            onSelectContact={async (contact) => {
-              // Navigate to conversation with this contact
-              const existingConvId = (contact.metadata as Record<string, unknown>)?.selectedConversationId as string | undefined
-              if (existingConvId) {
-                setSelectedConversation(existingConvId)
-                setContactsModalOpen(false)
-                return
-              }
-
-              // Look up conversations for this contact
-              try {
-                const res = await fetch(`/api/contacts/conversations?contactId=${contact.id}`)
-                if (res.ok) {
-                  const data = await res.json()
-                  if (data.conversations?.length > 0) {
-                    setSelectedConversation(data.conversations[0].id)
-                  } else {
-                    toast.info(`No conversations found for ${contact.name || 'this contact'}`)
-                  }
+              onReply={() => {
+                // For now, just log - in future this could open a reply composer
+                const thread = gmailEmailThreads.find(
+                  (t) =>
+                    t.conversationId === selectedConversation ||
+                    t.id === selectedConversation,
+                );
+                if (thread) {
+                  console.log("Reply to:", thread.subject);
+                  toast.info("Reply functionality coming soon");
                 }
-              } catch (err) {
-                console.error('Failed to find contact conversations:', err)
+              }}
+              onReplyAll={() => {
+                const thread = gmailEmailThreads.find(
+                  (t) =>
+                    t.conversationId === selectedConversation ||
+                    t.id === selectedConversation,
+                );
+                if (thread) {
+                  console.log("Reply all to:", thread.subject);
+                  toast.info("Reply All functionality coming soon");
+                }
+              }}
+              onForward={() => {
+                const thread = gmailEmailThreads.find(
+                  (t) =>
+                    t.conversationId === selectedConversation ||
+                    t.id === selectedConversation,
+                );
+                if (thread) {
+                  console.log("Forward:", thread.subject);
+                  toast.info("Forward functionality coming soon");
+                }
+              }}
+              onArchive={() => {
+                if (selectedConversation) {
+                  handleArchiveEmail(selectedConversation);
+                }
+              }}
+              onStar={() => {
+                if (selectedConversation) {
+                  handleStarEmail(selectedConversation);
+                }
+              }}
+              onDelete={() => {
+                if (selectedConversation) {
+                  handleDeleteEmail(selectedConversation);
+                }
+              }}
+              onMarkUnread={() => {
+                if (selectedConversation) {
+                  handleMarkUnread(selectedConversation);
+                }
+              }}
+              onAddLabel={() => {
+                // Label functionality requires modal - for now just log
+                const thread = gmailEmailThreads.find(
+                  (t) =>
+                    t.conversationId === selectedConversation ||
+                    t.id === selectedConversation,
+                );
+                if (thread) {
+                  console.log("Add label to:", thread.subject);
+                  toast.info("Label functionality coming soon");
+                }
+              }}
+            />
+
+            {/* Settings Modal */}
+            <SettingsModal
+              open={settingsOpen}
+              onOpenChange={setSettingsOpen}
+              initialTab={settingsTab}
+            />
+
+            {/* Integrations Modal */}
+            <IntegrationsModal
+              open={integrationsOpen}
+              onOpenChange={(open) =>
+                open ? openModal("integrations") : closeModal()
               }
-              setContactsModalOpen(false)
-            }}
-          />
+              initialPlatform={
+                selectedChannel === "slack"
+                  ? "slack"
+                  : selectedChannel === "discord"
+                    ? "discord"
+                    : undefined
+              }
+            />
 
-          {/* Snippets Panel - manage and insert text snippets */}
-          <SnippetsPanel
-            open={snippetsPanelOpen}
-            onOpenChange={setSnippetsPanelOpen}
-          />
+            {/* Create Event Modal */}
+            <CreateEventModal
+              isOpen={createEventOpen}
+              onClose={() => setCreateEventOpen(false)}
+              onEventCreated={() => {
+                // Refresh calendar sidebar by incrementing key
+                setCalendarRefreshKey((k) => k + 1);
+              }}
+            />
 
-          {/* Recent Opens Panel - track email opens */}
-          <AnimatePresence>
-            {recentOpensOpen && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-                onClick={() => setRecentOpensOpen(false)}
-              >
+            {/* Calendar Modal - opened from peek card "View full calendar" */}
+            <CalendarModal
+              open={calendarModalOpen}
+              onOpenChange={setCalendarModalOpen}
+              initialView={calendarView}
+              onCreateEvent={() => {
+                setCalendarModalOpen(false);
+                setCreateEventOpen(true);
+              }}
+            />
+
+            {/* Contacts Modal - opened from peek card "View all contacts" */}
+            <ContactsModal
+              open={contactsModalOpen}
+              onOpenChange={setContactsModalOpen}
+              onSelectContact={async (contact) => {
+                // Navigate to conversation with this contact
+                const existingConvId = (
+                  contact.metadata as Record<string, unknown>
+                )?.selectedConversationId as string | undefined;
+                if (existingConvId) {
+                  setSelectedConversation(existingConvId);
+                  setContactsModalOpen(false);
+                  return;
+                }
+
+                // Look up conversations for this contact
+                try {
+                  const res = await fetch(
+                    `/api/contacts/conversations?contactId=${contact.id}`,
+                  );
+                  if (res.ok) {
+                    const data = await res.json();
+                    if (data.conversations?.length > 0) {
+                      setSelectedConversation(data.conversations[0].id);
+                    } else {
+                      toast.info(
+                        `No conversations found for ${contact.name || "this contact"}`,
+                      );
+                    }
+                  }
+                } catch (err) {
+                  console.error("Failed to find contact conversations:", err);
+                }
+                setContactsModalOpen(false);
+              }}
+            />
+
+            {/* Snippets Panel - manage and insert text snippets */}
+            <SnippetsPanel
+              open={snippetsPanelOpen}
+              onOpenChange={setSnippetsPanelOpen}
+            />
+
+            {/* Recent Opens Panel - track email opens */}
+            <AnimatePresence>
+              {recentOpensOpen && (
                 <motion.div
-                  initial={{ scale: 0.95, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.95, opacity: 0 }}
-                  className="w-full max-w-md max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
-                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                  onClick={() => setRecentOpensOpen(false)}
                 >
-                  <RecentOpens
-                    maxItems={15}
-                    showHeader={true}
-                    onViewConversation={(conversationId) => {
-                      setSelectedConversation(conversationId)
-                      setRecentOpensOpen(false)
-                    }}
-                  />
+                  <motion.div
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-md max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <RecentOpens
+                      maxItems={15}
+                      showHeader={true}
+                      onViewConversation={(conversationId) => {
+                        setSelectedConversation(conversationId);
+                        setRecentOpensOpen(false);
+                      }}
+                    />
+                  </motion.div>
                 </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
+            </AnimatePresence>
 
-          {/* Agent Activity Panel - view AI agent actions */}
-          <AnimatePresence>
-            {agentActivityOpen && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-                onClick={() => setAgentActivityOpen(false)}
-              >
+            {/* Agent Activity Panel - view AI agent actions */}
+            <AnimatePresence>
+              {agentActivityOpen && (
                 <motion.div
-                  initial={{ scale: 0.95, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.95, opacity: 0 }}
-                  className="w-full max-w-lg max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
-                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+                  onClick={() => setAgentActivityOpen(false)}
                 >
-                  <AgentActivityFeed
-                    maxHeight="70vh"
-                    showFilters={true}
-                  />
+                  <motion.div
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-lg max-h-[80vh] bg-background rounded-xl shadow-2xl border overflow-hidden"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <AgentActivityFeed maxHeight="70vh" showFilters={true} />
+                  </motion.div>
                 </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </LayoutGroup>
+              )}
+            </AnimatePresence>
+          </LayoutGroup>
 
-        {/* Persistent Voice Indicator - shows when in Discord voice call */}
-        <PersistentVoiceIndicator />
+          {/* Persistent Voice Indicator - shows when in Discord voice call */}
+          <PersistentVoiceIndicator />
 
-        {/* Global Styles */}
-        <style jsx global>{`
-          :root {
-            --font-archivo: ${archivo.style.fontFamily};
-            --font-mono: ${mono.style.fontFamily};
-          }
+          {/* Global Styles */}
+          <style jsx global>{`
+            :root {
+              --font-archivo: ${archivo.style.fontFamily};
+              --font-mono: ${mono.style.fontFamily};
+            }
 
-          /* Custom scrollbar */
-          ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-          }
+            /* Custom scrollbar */
+            ::-webkit-scrollbar {
+              width: 8px;
+              height: 8px;
+            }
 
-          ::-webkit-scrollbar-track {
-            background: transparent;
-          }
+            ::-webkit-scrollbar-track {
+              background: transparent;
+            }
 
-          ::-webkit-scrollbar-thumb {
-            background: rgb(55 65 81 / 0.5);
-            border-radius: 4px;
-          }
+            ::-webkit-scrollbar-thumb {
+              background: rgb(55 65 81 / 0.5);
+              border-radius: 4px;
+            }
 
-          ::-webkit-scrollbar-thumb:hover {
-            background: rgb(55 65 81 / 0.8);
-          }
+            ::-webkit-scrollbar-thumb:hover {
+              background: rgb(55 65 81 / 0.8);
+            }
 
-          /* Focus styles */
-          *:focus-visible {
-            outline: 2px solid rgb(20 184 166 / 0.5);
-            outline-offset: 2px;
-            border-radius: 4px;
-          }
+            /* Focus styles */
+            *:focus-visible {
+              outline: 2px solid rgb(20 184 166 / 0.5);
+              outline-offset: 2px;
+              border-radius: 4px;
+            }
 
-          /* Animations */
-          @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-          }
+            /* Animations */
+            @keyframes float {
+              0%,
+              100% {
+                transform: translateY(0);
+              }
+              50% {
+                transform: translateY(-10px);
+              }
+            }
 
-          .animate-float {
-            animation: float 6s ease-in-out infinite;
-          }
-        `}</style>
-      </AppShell>
-    </TooltipProvider>
+            .animate-float {
+              animation: float 6s ease-in-out infinite;
+            }
+          `}</style>
+        </AppShell>
+      </TooltipProvider>
     </FaceTimeProvider>
-  )
+  );
 }

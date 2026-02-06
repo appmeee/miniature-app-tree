@@ -6,14 +6,14 @@
  * DELETE - Delete a shared draft
  */
 
-import { auth } from '@/auth';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { auth } from "@/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   getSharedDraft,
   updateSharedDraft,
   deleteSharedDraft,
-} from '@/lib/email/shared-drafts';
+} from "@/lib/email/shared-drafts";
 
 // Schema for updating draft content
 const updateDraftSchema = z.object({
@@ -35,7 +35,7 @@ interface RouteContext {
 export async function GET(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -44,21 +44,18 @@ export async function GET(request: Request, context: RouteContext) {
     const draft = await getSharedDraft(session.user.id, id);
 
     if (!draft) {
-      return NextResponse.json({ error: 'Draft not found' }, { status: 404 });
+      return NextResponse.json({ error: "Draft not found" }, { status: 404 });
     }
 
     const isOwner = draft.userId === session.user.id;
 
     return NextResponse.json({
       draft,
-      permission: isOwner ? 'owner' : 'reviewer',
+      permission: isOwner ? "owner" : "reviewer",
     });
   } catch (error) {
-    console.error('Failed to get shared draft:', error);
-    return NextResponse.json(
-      { error: 'Failed to get draft' },
-      { status: 500 }
-    );
+    console.error("Failed to get shared draft:", error);
+    return NextResponse.json({ error: "Failed to get draft" }, { status: 500 });
   }
 }
 
@@ -69,7 +66,7 @@ export async function GET(request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -80,8 +77,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -89,20 +86,20 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!draft) {
       return NextResponse.json(
-        { error: 'Draft not found or no edit permission' },
-        { status: 404 }
+        { error: "Draft not found or no edit permission" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({
       draft,
-      message: 'Draft updated successfully',
+      message: "Draft updated successfully",
     });
   } catch (error) {
-    console.error('Failed to update shared draft:', error);
+    console.error("Failed to update shared draft:", error);
     return NextResponse.json(
-      { error: 'Failed to update draft' },
-      { status: 500 }
+      { error: "Failed to update draft" },
+      { status: 500 },
     );
   }
 }
@@ -114,7 +111,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -124,19 +121,19 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     if (!deleted) {
       return NextResponse.json(
-        { error: 'Draft not found or not authorized to delete' },
-        { status: 404 }
+        { error: "Draft not found or not authorized to delete" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({
-      message: 'Draft deleted successfully',
+      message: "Draft deleted successfully",
     });
   } catch (error) {
-    console.error('Failed to delete shared draft:', error);
+    console.error("Failed to delete shared draft:", error);
     return NextResponse.json(
-      { error: 'Failed to delete draft' },
-      { status: 500 }
+      { error: "Failed to delete draft" },
+      { status: 500 },
     );
   }
 }

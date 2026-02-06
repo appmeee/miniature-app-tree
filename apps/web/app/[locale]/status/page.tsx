@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { useSession } from 'next-auth/react';
-import { useParams } from 'next/navigation';
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useParams } from "next/navigation";
 import {
   CuteRefreshIcon,
   CuteArrowLeftIcon,
@@ -21,10 +21,10 @@ import {
   CuteVoicemailIcon,
   CuteBriefcaseIcon,
   CuteMessageSquareIcon,
-} from '@/components/icons/cute-icons';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { AppLogo } from '@/components/icons/app-logo';
+} from "@/components/icons/cute-icons";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { AppLogo } from "@/components/icons/app-logo";
 import {
   WhatsAppIcon,
   DiscordIcon,
@@ -34,14 +34,14 @@ import {
   GoogleVoiceIcon,
   LinkedInIcon,
   SignalIcon,
-} from '@/components/icons/channel-icons';
-import { ServiceGroup } from '@/components/status/service-group';
-import { IncidentHistory } from '@/components/status/incident-history';
-import { SubscribeToUpdates } from '@/components/status/subscribe-to-updates';
+} from "@/components/icons/channel-icons";
+import { ServiceGroup } from "@/components/status/service-group";
+import { IncidentHistory } from "@/components/status/incident-history";
+import { SubscribeToUpdates } from "@/components/status/subscribe-to-updates";
 
 interface ServiceStatus {
   name: string;
-  status: 'operational' | 'degraded' | 'outage' | 'checking';
+  status: "operational" | "degraded" | "outage" | "checking";
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   customIcon?: React.ComponentType<{ size?: number; className?: string }>;
@@ -51,7 +51,7 @@ interface ServiceStatus {
     uptimePercent: number;
     dailyHistory: Array<{
       date: string;
-      status: 'operational' | 'degraded' | 'outage';
+      status: "operational" | "degraded" | "outage";
       outageMinutes: number;
     }>;
     avgResponseTime: number | null;
@@ -62,82 +62,148 @@ interface ServiceStatus {
 }
 
 interface UptimeHistoryData {
-  services: Record<string, {
-    uptimePercent: number;
-    avgResponseTime: number | null;
-    p50ResponseTime: number | null;
-    p95ResponseTime: number | null;
-    p99ResponseTime: number | null;
-    dailyHistory: Array<{
-      date: string;
-      status: 'operational' | 'degraded' | 'outage';
-      outageMinutes: number;
-    }>;
-  }>;
+  services: Record<
+    string,
+    {
+      uptimePercent: number;
+      avgResponseTime: number | null;
+      p50ResponseTime: number | null;
+      p95ResponseTime: number | null;
+      p99ResponseTime: number | null;
+      dailyHistory: Array<{
+        date: string;
+        status: "operational" | "degraded" | "outage";
+        outageMinutes: number;
+      }>;
+    }
+  >;
 }
 
 const statusColors = {
-  operational: 'bg-emerald-500',
-  degraded: 'bg-amber-500',
-  outage: 'bg-red-500',
-  checking: 'bg-gray-400',
+  operational: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  outage: "bg-red-500",
+  checking: "bg-gray-400",
 };
 
 // Define service configurations
 const infrastructureServiceConfigs = [
-  { name: 'API Server', description: 'Main application API', icon: CuteServerIcon },
-  { name: 'Database', description: 'PostgreSQL database', icon: CuteDatabaseIcon },
-  { name: 'Authentication', description: 'NextAuth service', icon: CuteShieldIcon },
+  {
+    name: "API Server",
+    description: "Main application API",
+    icon: CuteServerIcon,
+  },
+  {
+    name: "Database",
+    description: "PostgreSQL database",
+    icon: CuteDatabaseIcon,
+  },
+  {
+    name: "Authentication",
+    description: "NextAuth service",
+    icon: CuteShieldIcon,
+  },
 ];
 
 const matrixServiceConfigs = [
-  { name: 'Matrix Homeserver', description: 'Synapse Matrix server', icon: CuteWifiIcon },
+  {
+    name: "Matrix Homeserver",
+    description: "Synapse Matrix server",
+    icon: CuteWifiIcon,
+  },
 ];
 
 const bridgeServiceConfigs = [
-  { name: 'WhatsApp Bridge', description: 'mautrix-whatsapp bridge', icon: CutePhoneIcon, customIcon: WhatsAppIcon },
-  { name: 'Discord Bridge', description: 'mautrix-discord bridge', icon: CuteHashIcon, customIcon: DiscordIcon },
-  { name: 'Slack Bridge', description: 'mautrix-slack bridge', icon: CuteMessageSquareIcon, customIcon: SlackIcon },
-  { name: 'Signal Bridge', description: 'mautrix-signal bridge', icon: CuteMessageCircleIcon, customIcon: SignalIcon },
-  { name: 'iMessage Bridge', description: 'mautrix-imessage bridge', icon: CuteMailIcon, customIcon: IMessageIcon },
-  { name: 'Google Messages Bridge', description: 'mautrix-gmessages bridge', icon: CuteSmartphoneIcon, customIcon: GoogleMessagesIcon },
-  { name: 'Google Voice Bridge', description: 'mautrix-gvoice bridge', icon: CuteVoicemailIcon, customIcon: GoogleVoiceIcon },
-  { name: 'LinkedIn Bridge', description: 'mautrix-linkedin bridge', icon: CuteBriefcaseIcon, customIcon: LinkedInIcon },
+  {
+    name: "WhatsApp Bridge",
+    description: "mautrix-whatsapp bridge",
+    icon: CutePhoneIcon,
+    customIcon: WhatsAppIcon,
+  },
+  {
+    name: "Discord Bridge",
+    description: "mautrix-discord bridge",
+    icon: CuteHashIcon,
+    customIcon: DiscordIcon,
+  },
+  {
+    name: "Slack Bridge",
+    description: "mautrix-slack bridge",
+    icon: CuteMessageSquareIcon,
+    customIcon: SlackIcon,
+  },
+  {
+    name: "Signal Bridge",
+    description: "mautrix-signal bridge",
+    icon: CuteMessageCircleIcon,
+    customIcon: SignalIcon,
+  },
+  {
+    name: "iMessage Bridge",
+    description: "mautrix-imessage bridge",
+    icon: CuteMailIcon,
+    customIcon: IMessageIcon,
+  },
+  {
+    name: "Google Messages Bridge",
+    description: "mautrix-gmessages bridge",
+    icon: CuteSmartphoneIcon,
+    customIcon: GoogleMessagesIcon,
+  },
+  {
+    name: "Google Voice Bridge",
+    description: "mautrix-gvoice bridge",
+    icon: CuteVoicemailIcon,
+    customIcon: GoogleVoiceIcon,
+  },
+  {
+    name: "LinkedIn Bridge",
+    description: "mautrix-linkedin bridge",
+    icon: CuteBriefcaseIcon,
+    customIcon: LinkedInIcon,
+  },
 ];
 
 export default function StatusPage() {
   const { data: session } = useSession();
   const params = useParams();
-  const locale = (params?.locale as string) || 'en';
+  const locale = (params?.locale as string) || "en";
   const isAuthenticated = !!session?.user;
 
-  const [infrastructureServices, setInfrastructureServices] = useState<ServiceStatus[]>(
-    infrastructureServiceConfigs.map(s => ({ ...s, status: 'checking' as const }))
+  const [infrastructureServices, setInfrastructureServices] = useState<
+    ServiceStatus[]
+  >(
+    infrastructureServiceConfigs.map((s) => ({
+      ...s,
+      status: "checking" as const,
+    })),
   );
 
   const [matrixServices, setMatrixServices] = useState<ServiceStatus[]>(
-    matrixServiceConfigs.map(s => ({ ...s, status: 'checking' as const }))
+    matrixServiceConfigs.map((s) => ({ ...s, status: "checking" as const })),
   );
 
   const [bridgeServices, setBridgeServices] = useState<ServiceStatus[]>(
-    bridgeServiceConfigs.map(s => ({ ...s, status: 'checking' as const }))
+    bridgeServiceConfigs.map((s) => ({ ...s, status: "checking" as const })),
   );
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [uptimeHistory, setUptimeHistory] = useState<UptimeHistoryData | null>(null);
+  const [uptimeHistory, setUptimeHistory] = useState<UptimeHistoryData | null>(
+    null,
+  );
 
   // Fetch uptime history
   useEffect(() => {
     async function fetchHistory() {
       try {
-        const response = await fetch('/api/status/history?days=90');
+        const response = await fetch("/api/status/history?days=90");
         if (response.ok) {
           const data = await response.json();
           setUptimeHistory(data);
         }
       } catch (error) {
-        console.error('Failed to fetch uptime history:', error);
+        console.error("Failed to fetch uptime history:", error);
       }
     }
 
@@ -145,23 +211,26 @@ export default function StatusPage() {
   }, []);
 
   // Merge uptime history into services
-  const mergeHistory = useCallback((services: ServiceStatus[]): ServiceStatus[] => {
-    if (!uptimeHistory) return services;
+  const mergeHistory = useCallback(
+    (services: ServiceStatus[]): ServiceStatus[] => {
+      if (!uptimeHistory) return services;
 
-    return services.map(service => {
-      const history = uptimeHistory.services[service.name];
-      if (history) {
-        return {
-          ...service,
-          uptimeHistory: history,
-        };
-      }
-      return service;
-    });
-  }, [uptimeHistory]);
+      return services.map((service) => {
+        const history = uptimeHistory.services[service.name];
+        if (history) {
+          return {
+            ...service,
+            uptimeHistory: history,
+          };
+        }
+        return service;
+      });
+    },
+    [uptimeHistory],
+  );
 
   const checkServices = useCallback(async () => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     setIsRefreshing(true);
 
@@ -171,75 +240,91 @@ export default function StatusPage() {
     // Check API health
     try {
       const start = Date.now();
-      const apiRes = await fetch('/api/monitoring/health', { cache: 'no-store' });
+      const apiRes = await fetch("/api/monitoring/health", {
+        cache: "no-store",
+      });
       const apiTime = Date.now() - start;
       const apiData = await apiRes.json();
 
-      apiOperational = apiRes.ok && apiData.status === 'healthy';
+      apiOperational = apiRes.ok && apiData.status === "healthy";
 
-      setInfrastructureServices(prev => prev.map(s => {
-        if (s.name === 'API Server') {
-          return {
-            ...s,
-            status: apiOperational ? 'operational' : 'outage',
-            responseTime: isAuthenticated ? apiTime : undefined,
-            lastChecked: new Date(),
-          };
-        }
-        if (s.name === 'Database') {
-          return {
-            ...s,
-            status: apiData.database === 'connected' ? 'operational' : 'outage',
-            lastChecked: new Date(),
-          };
-        }
-        if (s.name === 'Authentication') {
-          return {
-            ...s,
-            status: apiOperational ? 'operational' : 'outage',
-            lastChecked: new Date(),
-          };
-        }
-        return s;
-      }));
+      setInfrastructureServices((prev) =>
+        prev.map((s) => {
+          if (s.name === "API Server") {
+            return {
+              ...s,
+              status: apiOperational ? "operational" : "outage",
+              responseTime: isAuthenticated ? apiTime : undefined,
+              lastChecked: new Date(),
+            };
+          }
+          if (s.name === "Database") {
+            return {
+              ...s,
+              status:
+                apiData.database === "connected" ? "operational" : "outage",
+              lastChecked: new Date(),
+            };
+          }
+          if (s.name === "Authentication") {
+            return {
+              ...s,
+              status: apiOperational ? "operational" : "outage",
+              lastChecked: new Date(),
+            };
+          }
+          return s;
+        }),
+      );
     } catch {
-      setInfrastructureServices(prev => prev.map(s => ({
-        ...s,
-        status: 'outage',
-        lastChecked: new Date(),
-      })));
+      setInfrastructureServices((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: "outage",
+          lastChecked: new Date(),
+        })),
+      );
     }
 
     // Check Matrix homeserver
     try {
-      const matrixRes = await fetch('http://localhost:8008/_matrix/client/versions', {
-        cache: 'no-store',
-        mode: 'cors',
-        headers: { 'Accept': 'application/json' },
-      }).catch(() => null);
+      const matrixRes = await fetch(
+        "http://localhost:8008/_matrix/client/versions",
+        {
+          cache: "no-store",
+          mode: "cors",
+          headers: { Accept: "application/json" },
+        },
+      ).catch(() => null);
 
       matrixOperational = matrixRes?.ok ?? false;
 
-      setMatrixServices(prev => prev.map(s => ({
-        ...s,
-        status: matrixOperational ? 'operational' : 'outage',
-        lastChecked: new Date(),
-      })));
+      setMatrixServices((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: matrixOperational ? "operational" : "outage",
+          lastChecked: new Date(),
+        })),
+      );
     } catch {
-      setMatrixServices(prev => prev.map(s => ({
-        ...s,
-        status: 'outage',
-        lastChecked: new Date(),
-      })));
+      setMatrixServices((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: "outage",
+          lastChecked: new Date(),
+        })),
+      );
     }
 
     // Update bridge services (only for authenticated users)
     if (isAuthenticated) {
-      setBridgeServices(prev => prev.map(s => ({
-        ...s,
-        status: matrixOperational ? 'operational' : 'outage',
-        lastChecked: new Date(),
-      })));
+      setBridgeServices((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: matrixOperational ? "operational" : "outage",
+          lastChecked: new Date(),
+        })),
+      );
     }
 
     setLastUpdated(new Date());
@@ -259,13 +344,13 @@ export default function StatusPage() {
     ...(isAuthenticated ? bridgeServices : []),
   ];
 
-  const overallStatus = allServices.some(s => s.status === 'outage')
-    ? 'outage'
-    : allServices.some(s => s.status === 'degraded')
-      ? 'degraded'
-      : allServices.every(s => s.status === 'operational')
-        ? 'operational'
-        : 'checking';
+  const overallStatus = allServices.some((s) => s.status === "outage")
+    ? "outage"
+    : allServices.some((s) => s.status === "degraded")
+      ? "degraded"
+      : allServices.every((s) => s.status === "operational")
+        ? "operational"
+        : "checking";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-100 via-cyan-50 to-white dark:from-[#0a0a0f] dark:via-[#0a0a0f] dark:to-[#0a0a0f] text-slate-900 dark:text-white">
@@ -287,7 +372,9 @@ export default function StatusPage() {
             disabled={isRefreshing}
             className="text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white"
           >
-            <CuteRefreshIcon className={cn('h-4 w-4 mr-2', isRefreshing && 'animate-spin')} />
+            <CuteRefreshIcon
+              className={cn("h-4 w-4 mr-2", isRefreshing && "animate-spin")}
+            />
             Refresh
           </Button>
         </div>
@@ -300,28 +387,39 @@ export default function StatusPage() {
             <AppLogo size="lg" />
             <h1 className="text-3xl font-bold">AppMeee Status</h1>
           </div>
-          <p className="text-slate-500 dark:text-gray-400">Current status of all services</p>
+          <p className="text-slate-500 dark:text-gray-400">
+            Current status of all services
+          </p>
         </div>
 
         {/* Overall Status + Subscribe */}
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
           <div
             className={cn(
-              'flex-1 p-6 rounded-2xl border',
-              overallStatus === 'operational' && 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-500/20',
-              overallStatus === 'degraded' && 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-500/20',
-              overallStatus === 'outage' && 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-500/20',
-              overallStatus === 'checking' && 'bg-slate-100 dark:bg-gray-900/50 border-slate-200 dark:border-white/10'
+              "flex-1 p-6 rounded-2xl border",
+              overallStatus === "operational" &&
+                "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-500/20",
+              overallStatus === "degraded" &&
+                "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-500/20",
+              overallStatus === "outage" &&
+                "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-500/20",
+              overallStatus === "checking" &&
+                "bg-slate-100 dark:bg-gray-900/50 border-slate-200 dark:border-white/10",
             )}
           >
             <div className="flex items-center gap-4">
-              <div className={cn('w-4 h-4 rounded-full', statusColors[overallStatus])} />
+              <div
+                className={cn(
+                  "w-4 h-4 rounded-full",
+                  statusColors[overallStatus],
+                )}
+              />
               <div>
                 <h2 className="text-xl font-semibold">
-                  {overallStatus === 'operational' && 'All Systems Operational'}
-                  {overallStatus === 'degraded' && 'Some Systems Degraded'}
-                  {overallStatus === 'outage' && 'System Outage Detected'}
-                  {overallStatus === 'checking' && 'Checking Systems...'}
+                  {overallStatus === "operational" && "All Systems Operational"}
+                  {overallStatus === "degraded" && "Some Systems Degraded"}
+                  {overallStatus === "outage" && "System Outage Detected"}
+                  {overallStatus === "checking" && "Checking Systems..."}
                 </h2>
                 {lastUpdated && (
                   <p className="text-sm text-slate-500 dark:text-gray-500 flex items-center gap-1 mt-1">
@@ -368,14 +466,16 @@ export default function StatusPage() {
             <div className="flex items-center gap-3 text-slate-500 dark:text-gray-400">
               <CuteLockIcon className="h-5 w-5" />
               <div>
-                <h3 className="font-medium text-slate-700 dark:text-gray-300">Messaging Bridges</h3>
+                <h3 className="font-medium text-slate-700 dark:text-gray-300">
+                  Messaging Bridges
+                </h3>
                 <p className="text-sm">
                   <Link
                     href="/auth/signin"
                     className="text-teal-600 dark:text-indigo-400 hover:text-teal-700 dark:hover:text-indigo-300"
                   >
                     Sign in
-                  </Link>{' '}
+                  </Link>{" "}
                   to view your connected messaging bridges status
                 </p>
               </div>
@@ -390,10 +490,11 @@ export default function StatusPage() {
         <div className="mt-8 p-6 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 shadow-sm">
           <h3 className="font-semibold mb-2">About this page</h3>
           <p className="text-sm text-slate-600 dark:text-gray-400">
-            This page shows the real-time status of AppMeee services. The status is automatically
-            refreshed every minute. Historical uptime data shows the past 90 days of service
-            availability. If you&apos;re experiencing issues that aren&apos;t reflected here,
-            please check your local network connection or contact support.
+            This page shows the real-time status of AppMeee services. The status
+            is automatically refreshed every minute. Historical uptime data
+            shows the past 90 days of service availability. If you&apos;re
+            experiencing issues that aren&apos;t reflected here, please check
+            your local network connection or contact support.
           </p>
         </div>
       </main>

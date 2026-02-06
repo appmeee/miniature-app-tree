@@ -8,7 +8,7 @@
  * - Default signature management
  */
 
-import { prisma } from '@/lib/db/prisma';
+import { prisma } from "@/lib/db/prisma";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -48,10 +48,7 @@ export interface UpdateSignatureInput {
 export async function getSignatures(userId: string): Promise<EmailSignature[]> {
   const signatures = await prisma.emailSignature.findMany({
     where: { userId },
-    orderBy: [
-      { isDefault: 'desc' },
-      { createdAt: 'asc' },
-    ],
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
   });
 
   return signatures.map((sig) => ({
@@ -70,7 +67,7 @@ export async function getSignatures(userId: string): Promise<EmailSignature[]> {
  */
 export async function getSignature(
   userId: string,
-  signatureId: string
+  signatureId: string,
 ): Promise<EmailSignature | null> {
   const signature = await prisma.emailSignature.findFirst({
     where: { id: signatureId, userId },
@@ -94,7 +91,7 @@ export async function getSignature(
  */
 export async function getDefaultSignature(
   userId: string,
-  channelId?: string
+  channelId?: string,
 ): Promise<EmailSignature | null> {
   // First try to find a channel-specific default
   if (channelId) {
@@ -146,7 +143,7 @@ export async function getDefaultSignature(
  */
 export async function createSignature(
   userId: string,
-  input: CreateSignatureInput
+  input: CreateSignatureInput,
 ): Promise<EmailSignature> {
   // If setting as default, clear other defaults for the same scope
   if (input.isDefault) {
@@ -180,7 +177,7 @@ export async function createSignature(
 export async function updateSignature(
   userId: string,
   signatureId: string,
-  input: UpdateSignatureInput
+  input: UpdateSignatureInput,
 ): Promise<EmailSignature | null> {
   // Verify ownership
   const existing = await prisma.emailSignature.findFirst({
@@ -190,7 +187,8 @@ export async function updateSignature(
   if (!existing) return null;
 
   // Determine the channel scope for default clearing
-  const channelId = input.channelId !== undefined ? input.channelId : existing.channelId;
+  const channelId =
+    input.channelId !== undefined ? input.channelId : existing.channelId;
 
   // If setting as default, clear other defaults for the same scope
   if (input.isDefault === true) {
@@ -223,7 +221,7 @@ export async function updateSignature(
  */
 export async function deleteSignature(
   userId: string,
-  signatureId: string
+  signatureId: string,
 ): Promise<boolean> {
   // Verify ownership
   const existing = await prisma.emailSignature.findFirst({
@@ -244,7 +242,7 @@ export async function deleteSignature(
  */
 export async function setDefaultSignature(
   userId: string,
-  signatureId: string
+  signatureId: string,
 ): Promise<EmailSignature | null> {
   const signature = await prisma.emailSignature.findFirst({
     where: { id: signatureId, userId },
@@ -282,7 +280,7 @@ export async function setDefaultSignature(
 async function clearDefaultSignatures(
   userId: string,
   channelId: string | null,
-  excludeId?: string
+  excludeId?: string,
 ): Promise<void> {
   await prisma.emailSignature.updateMany({
     where: {
@@ -302,20 +300,17 @@ async function clearDefaultSignatures(
  */
 export async function getSignaturesForChannel(
   userId: string,
-  channelId: string
+  channelId: string,
 ): Promise<EmailSignature[]> {
   const signatures = await prisma.emailSignature.findMany({
     where: {
       userId,
-      OR: [
-        { channelId },
-        { channelId: null },
-      ],
+      OR: [{ channelId }, { channelId: null }],
     },
     orderBy: [
-      { isDefault: 'desc' },
-      { channelId: 'asc' }, // Channel-specific first
-      { createdAt: 'asc' },
+      { isDefault: "desc" },
+      { channelId: "asc" }, // Channel-specific first
+      { createdAt: "asc" },
     ],
   });
 
@@ -339,7 +334,7 @@ export async function getSignaturesForChannel(
  */
 export const SIGNATURE_TEMPLATES = {
   professional: {
-    name: 'Professional',
+    name: "Professional",
     content: `<div style="font-family: Arial, sans-serif; color: #333;">
       <p style="margin: 0;">Best regards,</p>
       <p style="margin: 8px 0 0 0; font-weight: 600;">{name}</p>
@@ -348,20 +343,20 @@ export const SIGNATURE_TEMPLATES = {
     </div>`,
   },
   minimal: {
-    name: 'Minimal',
+    name: "Minimal",
     content: `<div style="font-family: Arial, sans-serif; color: #333;">
       <p style="margin: 0;">{name}</p>
     </div>`,
   },
   friendly: {
-    name: 'Friendly',
+    name: "Friendly",
     content: `<div style="font-family: Arial, sans-serif; color: #333;">
       <p style="margin: 0;">Thanks!</p>
       <p style="margin: 8px 0 0 0; font-weight: 600;">{name}</p>
     </div>`,
   },
   corporate: {
-    name: 'Corporate',
+    name: "Corporate",
     content: `<div style="font-family: Arial, sans-serif; color: #333; border-top: 2px solid #0066cc; padding-top: 12px; margin-top: 16px;">
       <p style="margin: 0; font-weight: 600;">{name}</p>
       <p style="margin: 4px 0 0 0; color: #666;">{title}</p>

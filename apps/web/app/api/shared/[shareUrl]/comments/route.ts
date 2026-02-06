@@ -1,13 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 import {
   extractMentions,
   extractLegacyMentions,
   resolveLegacyMentionsToUserIds,
   sendMentionNotifications,
-} from '@/lib/notifications/mention-notification';
+} from "@/lib/notifications/mention-notification";
 
 const createCommentSchema = z.object({
   content: z.string().min(1).max(10000),
@@ -22,12 +22,12 @@ const createCommentSchema = z.object({
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ shareUrl: string }> }
+  { params }: { params: Promise<{ shareUrl: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { shareUrl } = await params;
@@ -36,8 +36,8 @@ export async function POST(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
@@ -48,24 +48,24 @@ export async function POST(
 
     if (!share) {
       return NextResponse.json(
-        { error: 'Shared conversation not found' },
-        { status: 404 }
+        { error: "Shared conversation not found" },
+        { status: 404 },
       );
     }
 
     // Check if comments are allowed
     if (!share.allowComments) {
       return NextResponse.json(
-        { error: 'Comments are disabled for this share' },
-        { status: 403 }
+        { error: "Comments are disabled for this share" },
+        { status: 403 },
       );
     }
 
     // Check if expired
     if (share.expiresAt && share.expiresAt < new Date()) {
       return NextResponse.json(
-        { error: 'This share link has expired' },
-        { status: 410 }
+        { error: "This share link has expired" },
+        { status: 410 },
       );
     }
 
@@ -82,8 +82,8 @@ export async function POST(
 
       if (!parent) {
         return NextResponse.json(
-          { error: 'Parent comment not found' },
-          { status: 404 }
+          { error: "Parent comment not found" },
+          { status: 404 },
         );
       }
     }
@@ -94,7 +94,8 @@ export async function POST(
 
     // Also extract legacy format mentions: @username or @"Full Name"
     const legacyMentionNames = extractLegacyMentions(content);
-    const legacyMentionIds = await resolveLegacyMentionsToUserIds(legacyMentionNames);
+    const legacyMentionIds =
+      await resolveLegacyMentionsToUserIds(legacyMentionNames);
 
     // Combine both formats (avoiding duplicates)
     const mentionedIds = [
@@ -122,7 +123,7 @@ export async function POST(
       },
     });
 
-    console.log('[SharedConversation] Comment added:', {
+    console.log("[SharedConversation] Comment added:", {
       shareUrl,
       commentId: comment.id,
       userId: session.user.id,
@@ -131,7 +132,7 @@ export async function POST(
 
     // Send email notifications to mentioned users (non-blocking)
     if (mentionedIds.length > 0) {
-      const baseUrl = process.env.NEXTAUTH_URL || 'https://www.appmeee.com';
+      const baseUrl = process.env.NEXTAUTH_URL || "https://www.appmeee.com";
       const conversationLink = `${baseUrl}/shared/${shareUrl}`;
 
       // Get conversation title for the notification
@@ -145,14 +146,22 @@ export async function POST(
         content,
         session.user.id,
         conversation?.title || undefined,
-        conversationLink
-      ).then((notifiedIds) => {
-        if (notifiedIds.length > 0) {
-          console.log('[SharedConversation] Mention notifications sent to:', notifiedIds);
-        }
-      }).catch((error) => {
-        console.error('[SharedConversation] Failed to send mention notifications:', error);
-      });
+        conversationLink,
+      )
+        .then((notifiedIds) => {
+          if (notifiedIds.length > 0) {
+            console.log(
+              "[SharedConversation] Mention notifications sent to:",
+              notifiedIds,
+            );
+          }
+        })
+        .catch((error) => {
+          console.error(
+            "[SharedConversation] Failed to send mention notifications:",
+            error,
+          );
+        });
     }
 
     return NextResponse.json({
@@ -165,10 +174,10 @@ export async function POST(
       updatedAt: comment.updatedAt.toISOString(),
     });
   } catch (error) {
-    console.error('[SharedConversation] Add comment error:', error);
+    console.error("[SharedConversation] Add comment error:", error);
     return NextResponse.json(
-      { error: 'Failed to add comment' },
-      { status: 500 }
+      { error: "Failed to add comment" },
+      { status: 500 },
     );
   }
 }
@@ -180,17 +189,17 @@ export async function POST(
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ shareUrl: string }> }
+  { params }: { params: Promise<{ shareUrl: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { shareUrl } = await params;
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100);
+    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
 
     // Find the shared conversation
     const share = await prisma.sharedConversation.findUnique({
@@ -199,8 +208,8 @@ export async function GET(
 
     if (!share) {
       return NextResponse.json(
-        { error: 'Shared conversation not found' },
-        { status: 404 }
+        { error: "Shared conversation not found" },
+        { status: 404 },
       );
     }
 
@@ -228,10 +237,10 @@ export async function GET(
               },
             },
           },
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: limit,
     });
 
@@ -253,10 +262,10 @@ export async function GET(
       })),
     });
   } catch (error) {
-    console.error('[SharedConversation] Get comments error:', error);
+    console.error("[SharedConversation] Get comments error:", error);
     return NextResponse.json(
-      { error: 'Failed to get comments' },
-      { status: 500 }
+      { error: "Failed to get comments" },
+      { status: 500 },
     );
   }
 }

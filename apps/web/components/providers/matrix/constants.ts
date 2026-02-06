@@ -1,6 +1,6 @@
 // IndexedDB store names
-export const SYNC_STORE_NAME = 'appmeee-matrix-sync';
-export const CRYPTO_STORE_NAME = 'appmeee-matrix-crypto';
+export const SYNC_STORE_NAME = "appmeee-matrix-sync";
+export const CRYPTO_STORE_NAME = "appmeee-matrix-crypto";
 
 // Timeouts
 export const BRIDGE_COMMAND_TIMEOUT = 30000; // 30 seconds
@@ -13,6 +13,9 @@ export const INITIAL_SYNC_LIMIT = 20;
 export const HISTORICAL_MESSAGE_AGE = 30000; // 30 seconds
 
 // Helper to generate a deterministic storage password from credentials
-export function generateStoragePassword(userId: string, deviceId: string): string {
+export function generateStoragePassword(
+  userId: string,
+  deviceId: string,
+): string {
   return `appmeee-${userId}-${deviceId}`;
 }

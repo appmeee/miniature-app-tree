@@ -1,16 +1,18 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from './avatar';
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 import {
   useMentionAutocomplete,
   TeamMember,
   UseMentionAutocompleteOptions,
-} from '@/hooks/use-mention-autocomplete';
+} from "@/hooks/use-mention-autocomplete";
 
-export interface MentionInputProps
-  extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'> {
+export interface MentionInputProps extends Omit<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "onChange"
+> {
   /** Current value of the input */
   value: string;
   /** Called when value changes */
@@ -20,7 +22,7 @@ export interface MentionInputProps
   /** Custom render function for autocomplete items */
   renderMentionItem?: (
     member: TeamMember,
-    isSelected: boolean
+    isSelected: boolean,
   ) => React.ReactNode;
   /** Class name for the autocomplete dropdown */
   dropdownClassName?: string;
@@ -32,8 +34,8 @@ export interface MentionInputProps
  * Get initials from a name for avatar fallback
  */
 function getInitials(name: string | null | undefined): string {
-  if (!name) return '?';
-  const parts = name.split(' ').filter(Boolean);
+  if (!name) return "?";
+  const parts = name.split(" ").filter(Boolean);
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
@@ -50,13 +52,13 @@ function DefaultMentionItem({
   member: TeamMember;
   isSelected: boolean;
 }) {
-  const displayName = member.name || member.email || 'Unknown User';
+  const displayName = member.name || member.email || "Unknown User";
 
   return (
     <div
       className={cn(
-        'flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors',
-        isSelected ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'
+        "flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors",
+        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-muted",
       )}
     >
       <Avatar className="h-7 w-7">
@@ -107,7 +109,7 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
       onKeyDown,
       ...props
     },
-    ref
+    ref,
   ) => {
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const containerRef = React.useRef<HTMLDivElement>(null);
@@ -136,7 +138,7 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
         onChange(newValue);
         handleInputChange(newValue, cursorPosition);
       },
-      [onChange, handleInputChange]
+      [onChange, handleInputChange],
     );
 
     // Handle keyboard navigation
@@ -144,16 +146,16 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (shouldHandleKey(e.key)) {
           switch (e.key) {
-            case 'ArrowUp':
+            case "ArrowUp":
               e.preventDefault();
               moveSelectionUp();
               break;
-            case 'ArrowDown':
+            case "ArrowDown":
               e.preventDefault();
               moveSelectionDown();
               break;
-            case 'Enter':
-            case 'Tab': {
+            case "Enter":
+            case "Tab": {
               const selected = getSelectedMember();
               if (selected) {
                 e.preventDefault();
@@ -171,7 +173,7 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
               }
               break;
             }
-            case 'Escape':
+            case "Escape":
               e.preventDefault();
               close();
               break;
@@ -191,7 +193,7 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
         onMentionSelect,
         close,
         onKeyDown,
-      ]
+      ],
     );
 
     // Handle clicking on a mention item
@@ -202,7 +204,7 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
         onMentionSelect?.(member);
         textareaRef.current?.focus();
       },
-      [selectMember, onChange, onMentionSelect]
+      [selectMember, onChange, onMentionSelect],
     );
 
     // Close dropdown when clicking outside
@@ -217,9 +219,9 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
       };
 
       if (state.isOpen) {
-        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener("mousedown", handleClickOutside);
         return () => {
-          document.removeEventListener('mousedown', handleClickOutside);
+          document.removeEventListener("mousedown", handleClickOutside);
         };
       }
     }, [state.isOpen, close]);
@@ -228,10 +230,10 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
     React.useEffect(() => {
       if (state.isOpen && dropdownRef.current) {
         const selectedEl = dropdownRef.current.querySelector(
-          '[data-selected="true"]'
+          '[data-selected="true"]',
         );
         if (selectedEl) {
-          selectedEl.scrollIntoView({ block: 'nearest' });
+          selectedEl.scrollIntoView({ block: "nearest" });
         }
       }
     }, [state.selectedIndex, state.isOpen]);
@@ -244,8 +246,8 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           className={cn(
-            'flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-            className
+            "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            className,
           )}
           {...props}
         />
@@ -255,8 +257,8 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
           <div
             ref={dropdownRef}
             className={cn(
-              'absolute z-50 w-64 mt-1 py-1 bg-popover border border-border rounded-md shadow-md overflow-hidden',
-              dropdownClassName
+              "absolute z-50 w-64 mt-1 py-1 bg-popover border border-border rounded-md shadow-md overflow-hidden",
+              dropdownClassName,
             )}
           >
             {state.isLoading ? (
@@ -270,8 +272,8 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
             ) : state.results.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">
                 {state.query
-                  ? 'No teammates found'
-                  : 'Type to search teammates'}
+                  ? "No teammates found"
+                  : "Type to search teammates"}
               </div>
             ) : (
               state.results.map((member, index) => {
@@ -300,9 +302,9 @@ const MentionInput = React.forwardRef<HTMLTextAreaElement, MentionInputProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
-MentionInput.displayName = 'MentionInput';
+MentionInput.displayName = "MentionInput";
 
 export { MentionInput };

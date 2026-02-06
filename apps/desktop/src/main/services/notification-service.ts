@@ -3,10 +3,10 @@
  * Uses Electron's native Notification API and macOS dock badge
  */
 
-import { Notification, app, nativeImage, BrowserWindow } from 'electron';
-import Store from 'electron-store';
-import path from 'path';
-import { existsSync } from 'fs';
+import { Notification, app, nativeImage, BrowserWindow } from "electron";
+import Store from "electron-store";
+import path from "path";
+import { existsSync } from "fs";
 
 export interface NotificationOptions {
   title: string;
@@ -48,8 +48,8 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
   channels: {},
   doNotDisturb: {
     enabled: false,
-    startTime: '22:00',
-    endTime: '08:00',
+    startTime: "22:00",
+    endTime: "08:00",
   },
 };
 
@@ -65,7 +65,7 @@ class NotificationService {
 
   private constructor() {
     this.store = new Store<StoreSchema>({
-      name: 'notification-preferences',
+      name: "notification-preferences",
       defaults: {
         preferences: DEFAULT_PREFERENCES,
       },
@@ -91,7 +91,12 @@ class NotificationService {
    */
   isSupported(): boolean {
     const supported = Notification.isSupported();
-    console.log('[Notifications] isSupported check:', supported, 'platform:', process.platform);
+    console.log(
+      "[Notifications] isSupported check:",
+      supported,
+      "platform:",
+      process.platform,
+    );
     return supported;
   }
 
@@ -99,7 +104,7 @@ class NotificationService {
    * Get current preferences
    */
   getPreferences(): NotificationPreferences {
-    return this.store.get('preferences') as NotificationPreferences;
+    return this.store.get("preferences") as NotificationPreferences;
   }
 
   /**
@@ -123,7 +128,7 @@ class NotificationService {
         ...(updates.doNotDisturb || {}),
       },
     };
-    this.store.set('preferences', updated);
+    this.store.set("preferences", updated);
   }
 
   /**
@@ -132,7 +137,7 @@ class NotificationService {
   setChannelEnabled(channelType: string, enabled: boolean): void {
     const prefs = this.getPreferences();
     prefs.channels[channelType] = enabled;
-    this.store.set('preferences', prefs);
+    this.store.set("preferences", prefs);
   }
 
   /**
@@ -145,7 +150,7 @@ class NotificationService {
     // Check Do Not Disturb
     if (prefs.doNotDisturb.enabled) {
       const now = new Date();
-      const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+      const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
       const { startTime, endTime } = prefs.doNotDisturb;
 
       // Handle overnight DND (e.g., 22:00 - 08:00)
@@ -176,7 +181,7 @@ class NotificationService {
    */
   show(options: NotificationOptions): Notification | null {
     if (!this.isSupported()) {
-      console.warn('[Notifications] Not supported on this platform');
+      console.warn("[Notifications] Not supported on this platform");
       return null;
     }
 
@@ -195,13 +200,13 @@ class NotificationService {
         // Try multiple paths for the app icon (dev vs production)
         const possiblePaths = [
           // Development: relative to dist folder
-          path.join(__dirname, '../../assets/icon.png'),
+          path.join(__dirname, "../../assets/icon.png"),
           // Development: relative to app root
-          path.join(app.getAppPath(), 'assets/icon.png'),
+          path.join(app.getAppPath(), "assets/icon.png"),
           // Production: in resources
-          path.join(process.resourcesPath || '', 'assets/icon.png'),
+          path.join(process.resourcesPath || "", "assets/icon.png"),
           // Production: in app.asar
-          path.join(app.getAppPath(), 'resources/icon.png'),
+          path.join(app.getAppPath(), "resources/icon.png"),
         ];
 
         for (const p of possiblePaths) {
@@ -212,25 +217,28 @@ class NotificationService {
         }
 
         if (!iconPath) {
-          console.warn('[Notifications] Could not find app icon, tried:', possiblePaths);
+          console.warn(
+            "[Notifications] Could not find app icon, tried:",
+            possiblePaths,
+          );
         }
       }
 
       // On macOS, use a specific system sound for notifications
       // Available sounds: Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr, Sosumi, Submarine, Tink
-      const soundName = process.platform === 'darwin' ? 'Glass' : undefined;
+      const soundName = process.platform === "darwin" ? "Glass" : undefined;
 
       const notification = new Notification({
         title: options.title,
         body: options.body,
         icon: iconPath ? nativeImage.createFromPath(iconPath) : undefined,
         silent: options.silent ?? !prefs.soundEnabled,
-        sound: (!options.silent && prefs.soundEnabled) ? soundName : undefined,
+        sound: !options.silent && prefs.soundEnabled ? soundName : undefined,
         hasReply: false,
       });
 
       // Handle notification click
-      notification.on('click', () => {
+      notification.on("click", () => {
         // Show and focus the main window
         if (this.mainWindow) {
           this.mainWindow.show();
@@ -239,15 +247,20 @@ class NotificationService {
           // Navigate to conversation if data includes conversationId
           if (options.data?.conversationId) {
             // Sanitize conversationId - only allow alphanumeric, dash, and underscore
-            const safeConversationId = String(options.data.conversationId).replace(/[^a-zA-Z0-9_-]/g, '');
+            const safeConversationId = String(
+              options.data.conversationId,
+            ).replace(/[^a-zA-Z0-9_-]/g, "");
             if (safeConversationId) {
-              this.mainWindow.webContents.send('navigate', `/app?conversation=${safeConversationId}`);
+              this.mainWindow.webContents.send(
+                "navigate",
+                `/app?conversation=${safeConversationId}`,
+              );
             }
           }
         }
 
         // Show dock icon on macOS
-        if (process.platform === 'darwin' && app.dock) {
+        if (process.platform === "darwin" && app.dock) {
           app.dock.show();
         }
       });
@@ -255,7 +268,7 @@ class NotificationService {
       notification.show();
       return notification;
     } catch (error) {
-      console.error('[Notifications] Failed to show notification:', error);
+      console.error("[Notifications] Failed to show notification:", error);
       return null;
     }
   }
@@ -277,9 +290,10 @@ class NotificationService {
 
     return this.show({
       title: params.senderName,
-      body: params.message.length > 100
-        ? params.message.substring(0, 100) + '...'
-        : params.message,
+      body:
+        params.message.length > 100
+          ? params.message.substring(0, 100) + "..."
+          : params.message,
       icon: params.avatar,
       tag: `message-${params.conversationId}`,
       data: {
@@ -301,23 +315,25 @@ class NotificationService {
 
     this.unreadCount = count;
 
-    if (process.platform === 'darwin' && app.dock) {
+    if (process.platform === "darwin" && app.dock) {
       if (count > 0) {
-        app.dock.setBadge(count > 99 ? '99+' : count.toString());
+        app.dock.setBadge(count > 99 ? "99+" : count.toString());
       } else {
-        app.dock.setBadge('');
+        app.dock.setBadge("");
       }
     }
 
     // Windows taskbar badge (if supported)
-    if (process.platform === 'win32' && this.mainWindow) {
+    if (process.platform === "win32" && this.mainWindow) {
       if (count > 0) {
         this.mainWindow.setOverlayIcon(
-          nativeImage.createFromPath(path.join(__dirname, '../../assets/badge.png')),
-          `${count} unread`
+          nativeImage.createFromPath(
+            path.join(__dirname, "../../assets/badge.png"),
+          ),
+          `${count} unread`,
         );
       } else {
-        this.mainWindow.setOverlayIcon(null, '');
+        this.mainWindow.setOverlayIcon(null, "");
       }
     }
   }
@@ -335,12 +351,12 @@ class NotificationService {
   clearBadge(): void {
     this.unreadCount = 0;
 
-    if (process.platform === 'darwin' && app.dock) {
-      app.dock.setBadge('');
+    if (process.platform === "darwin" && app.dock) {
+      app.dock.setBadge("");
     }
 
-    if (process.platform === 'win32' && this.mainWindow) {
-      this.mainWindow.setOverlayIcon(null, '');
+    if (process.platform === "win32" && this.mainWindow) {
+      this.mainWindow.setOverlayIcon(null, "");
     }
   }
 
@@ -355,7 +371,7 @@ class NotificationService {
    * Reset preferences to defaults
    */
   resetPreferences(): void {
-    this.store.set('preferences', DEFAULT_PREFERENCES);
+    this.store.set("preferences", DEFAULT_PREFERENCES);
   }
 }
 

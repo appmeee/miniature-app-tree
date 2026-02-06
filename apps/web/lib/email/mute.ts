@@ -8,8 +8,8 @@
  * - Muted conversations don't trigger notifications
  */
 
-import { prisma } from '@/lib/db/prisma';
-import type { MuteType } from '@prisma/client';
+import { prisma } from "@/lib/db/prisma";
+import type { MuteType } from "@prisma/client";
 
 export interface MuteOptions {
   conversationId: string;
@@ -33,7 +33,9 @@ export interface MuteResult {
 /**
  * Mute a conversation (thread or sender)
  */
-export async function muteConversation(options: MuteOptions): Promise<MuteResult> {
+export async function muteConversation(
+  options: MuteOptions,
+): Promise<MuteResult> {
   const {
     conversationId,
     userId,
@@ -54,7 +56,7 @@ export async function muteConversation(options: MuteOptions): Promise<MuteResult
       userId,
     },
     data: {
-      mutedUntil: mutedUntil ?? new Date('9999-12-31'), // Far future for permanent mute
+      mutedUntil: mutedUntil ?? new Date("9999-12-31"), // Far future for permanent mute
       mutedType: muteType,
       mutedAt: now,
     },
@@ -63,7 +65,7 @@ export async function muteConversation(options: MuteOptions): Promise<MuteResult
   let affectedConversations = 1;
 
   // If muting sender, also create/update the MutedSender record and mute all their conversations
-  if (muteType === 'SENDER' && (senderEmail || senderHandle)) {
+  if (muteType === "SENDER" && (senderEmail || senderHandle)) {
     // Create or update MutedSender record
     if (senderEmail) {
       await prisma.mutedSender.upsert({
@@ -88,7 +90,11 @@ export async function muteConversation(options: MuteOptions): Promise<MuteResult
       });
 
       // Mute all conversations from this sender
-      const result = await muteConversationsFromSender(userId, senderEmail, mutedUntil);
+      const result = await muteConversationsFromSender(
+        userId,
+        senderEmail,
+        mutedUntil,
+      );
       affectedConversations = result.count;
     } else if (senderHandle && senderPlatform) {
       await prisma.mutedSender.upsert({
@@ -129,7 +135,7 @@ export async function muteConversation(options: MuteOptions): Promise<MuteResult
  */
 export async function unmuteConversation(
   conversationId: string,
-  userId: string
+  userId: string,
 ): Promise<{ success: boolean; conversationId: string }> {
   await prisma.conversation.update({
     where: {
@@ -156,7 +162,7 @@ export async function unmuteSender(
   userId: string,
   senderEmail?: string,
   senderHandle?: string,
-  senderPlatform?: string
+  senderPlatform?: string,
 ): Promise<{ success: boolean; unmuteCount: number }> {
   let unmuteCount = 0;
 
@@ -173,7 +179,7 @@ export async function unmuteSender(
     const result = await prisma.conversation.updateMany({
       where: {
         userId,
-        mutedType: 'SENDER',
+        mutedType: "SENDER",
         messages: {
           some: {
             from: {
@@ -211,7 +217,7 @@ export async function unmuteSender(
 async function muteConversationsFromSender(
   userId: string,
   senderEmail: string,
-  mutedUntil?: Date | null
+  mutedUntil?: Date | null,
 ): Promise<{ count: number }> {
   // Find all conversations that have messages from this sender
   const conversations = await prisma.conversation.findMany({
@@ -237,8 +243,8 @@ async function muteConversationsFromSender(
       id: { in: conversations.map((c) => c.id) },
     },
     data: {
-      mutedUntil: mutedUntil ?? new Date('9999-12-31'),
-      mutedType: 'SENDER',
+      mutedUntil: mutedUntil ?? new Date("9999-12-31"),
+      mutedType: "SENDER",
       mutedAt: new Date(),
     },
   });
@@ -251,7 +257,7 @@ async function muteConversationsFromSender(
  */
 export async function isConversationMuted(
   conversationId: string,
-  userId: string
+  userId: string,
 ): Promise<{
   isMuted: boolean;
   mutedUntil: Date | null;
@@ -281,7 +287,8 @@ export async function isConversationMuted(
   const now = new Date();
   const isMuted = conversation.mutedUntil > now;
   const isPermanent =
-    conversation.mutedUntil.getFullYear() >= 9999 || conversation.mutedUntil > new Date('2099-12-31');
+    conversation.mutedUntil.getFullYear() >= 9999 ||
+    conversation.mutedUntil > new Date("2099-12-31");
 
   return {
     isMuted,
@@ -298,7 +305,7 @@ export async function isSenderMuted(
   userId: string,
   senderEmail?: string,
   senderHandle?: string,
-  senderPlatform?: string
+  senderPlatform?: string,
 ): Promise<{
   isMuted: boolean;
   mutedUntil: Date | null;
@@ -363,7 +370,7 @@ export async function getMutedSenders(userId: string) {
       userId,
       OR: [{ mutedUntil: null }, { mutedUntil: { gt: new Date() } }],
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 
   return mutedSenders.map((sender) => ({
@@ -431,7 +438,7 @@ export function extractSenderEmail(from: string): string | null {
   }
 
   // Check if it's just an email address
-  if (from.includes('@') && !from.includes('<')) {
+  if (from.includes("@") && !from.includes("<")) {
     return from.toLowerCase().trim();
   }
 
@@ -442,15 +449,15 @@ export function extractSenderEmail(from: string): string | null {
  * Mute duration presets
  */
 export const MUTE_PRESETS = {
-  '1h': () => new Date(Date.now() + 60 * 60 * 1000),
-  '8h': () => new Date(Date.now() + 8 * 60 * 60 * 1000),
-  '24h': () => new Date(Date.now() + 24 * 60 * 60 * 1000),
-  '1w': () => {
+  "1h": () => new Date(Date.now() + 60 * 60 * 1000),
+  "8h": () => new Date(Date.now() + 8 * 60 * 60 * 1000),
+  "24h": () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+  "1w": () => {
     const date = new Date();
     date.setDate(date.getDate() + 7);
     return date;
   },
-  '1m': () => {
+  "1m": () => {
     const date = new Date();
     date.setMonth(date.getMonth() + 1);
     return date;

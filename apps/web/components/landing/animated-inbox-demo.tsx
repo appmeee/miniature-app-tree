@@ -1,13 +1,36 @@
-'use client';
+"use client";
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useState, useRef, ComponentType } from 'react';
+import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState, useRef, ComponentType } from "react";
 import {
-  CuteSearchIcon, CuteCalendarIcon, CuteBellIcon, CuteSparklesIcon, CuteStarIcon, CuteMoreHorizontalIcon,
-  CuteSendIcon, CutePencilIcon, CuteFilterIcon, CuteChevronLeftIcon, CuteCheckIcon, CuteZapIcon, CuteListChecksIcon, CuteFileIcon
-} from '@/components/icons/cute-icons';
-import { GmailIcon, SlackIcon, DiscordIcon, IMessageIcon, WhatsAppIcon, OutlookIcon, TeamsIcon, GoogleMessagesIcon, GoogleVoiceIcon, LinkedInIcon } from '@/components/icons/channel-icons';
-import { AppLogo } from '@/components/icons/app-logo';
+  CuteSearchIcon,
+  CuteCalendarIcon,
+  CuteBellIcon,
+  CuteSparklesIcon,
+  CuteStarIcon,
+  CuteMoreHorizontalIcon,
+  CuteSendIcon,
+  CutePencilIcon,
+  CuteFilterIcon,
+  CuteChevronLeftIcon,
+  CuteCheckIcon,
+  CuteZapIcon,
+  CuteListChecksIcon,
+  CuteFileIcon,
+} from "@/components/icons/cute-icons";
+import {
+  GmailIcon,
+  SlackIcon,
+  DiscordIcon,
+  IMessageIcon,
+  WhatsAppIcon,
+  OutlookIcon,
+  TeamsIcon,
+  GoogleMessagesIcon,
+  GoogleVoiceIcon,
+  LinkedInIcon,
+} from "@/components/icons/channel-icons";
+import { AppLogo } from "@/components/icons/app-logo";
 
 interface IconProps {
   className?: string;
@@ -23,171 +46,229 @@ interface Message {
   platform: string;
   Icon: ComponentType<IconProps>;
   urgent?: boolean;
-  priority?: 'high' | 'medium' | 'low';
+  priority?: "high" | "medium" | "low";
 }
 
-type RadarView = 'default' | 'prioritize' | 'summarize' | 'extract' | 'smart_reply';
-type ControlMode = 'manual' | 'semi_auto' | 'full_auto';
+type RadarView =
+  | "default"
+  | "prioritize"
+  | "summarize"
+  | "extract"
+  | "smart_reply";
+type ControlMode = "manual" | "semi_auto" | "full_auto";
 
 const messages: Message[] = [
   {
     id: 1,
-    avatar: 'S',
-    avatarColor: 'bg-teal-500',
-    name: 'Sarah Chen',
-    preview: 'Hey! Can you review the new logo variants?',
-    platform: 'slack',
+    avatar: "S",
+    avatarColor: "bg-teal-500",
+    name: "Sarah Chen",
+    preview: "Hey! Can you review the new logo variants?",
+    platform: "slack",
     Icon: SlackIcon,
     urgent: true,
-    priority: 'high',
+    priority: "high",
   },
   {
     id: 2,
-    avatar: 'A',
-    avatarColor: 'bg-orange-500',
-    name: 'AWS Billing',
-    preview: 'Your invoice for December 2024 is now...',
-    platform: 'gmail',
+    avatar: "A",
+    avatarColor: "bg-orange-500",
+    name: "AWS Billing",
+    preview: "Your invoice for December 2024 is now...",
+    platform: "gmail",
     Icon: GmailIcon,
-    priority: 'high',
+    priority: "high",
   },
   {
     id: 3,
-    avatar: 'J',
-    avatarColor: 'bg-blue-500',
-    name: 'Jennifer Park',
-    preview: 'RE: Q1 Planning Meeting - Can we reschedule?',
-    platform: 'outlook',
+    avatar: "J",
+    avatarColor: "bg-blue-500",
+    name: "Jennifer Park",
+    preview: "RE: Q1 Planning Meeting - Can we reschedule?",
+    platform: "outlook",
     Icon: OutlookIcon,
-    priority: 'medium',
+    priority: "medium",
   },
   {
     id: 4,
-    avatar: 'D',
-    avatarColor: 'bg-indigo-500',
-    name: 'David Kim',
-    preview: '@channel Sprint retro in 15 minutes!',
-    platform: 'teams',
+    avatar: "D",
+    avatarColor: "bg-indigo-500",
+    name: "David Kim",
+    preview: "@channel Sprint retro in 15 minutes!",
+    platform: "teams",
     Icon: TeamsIcon,
-    priority: 'high',
+    priority: "high",
   },
   {
     id: 5,
-    avatar: 'M',
-    avatarColor: 'bg-emerald-500',
-    name: 'Mike Johnson',
-    preview: 'Anyone know how to properly handle...',
-    platform: 'discord',
+    avatar: "M",
+    avatarColor: "bg-emerald-500",
+    name: "Mike Johnson",
+    preview: "Anyone know how to properly handle...",
+    platform: "discord",
     Icon: DiscordIcon,
-    priority: 'low',
+    priority: "low",
   },
   {
     id: 6,
-    avatar: 'M',
-    avatarColor: 'bg-rose-500',
-    name: 'Mom',
-    preview: 'Are you coming to dinner on Sunday?',
-    platform: 'imessage',
+    avatar: "M",
+    avatarColor: "bg-rose-500",
+    name: "Mom",
+    preview: "Are you coming to dinner on Sunday?",
+    platform: "imessage",
     Icon: IMessageIcon,
-    priority: 'high',
+    priority: "high",
   },
   {
     id: 7,
-    avatar: 'A',
-    avatarColor: 'bg-amber-500',
-    name: 'Alex Rivera',
-    preview: 'Sent you the photos from the offsite!',
-    platform: 'whatsapp',
+    avatar: "A",
+    avatarColor: "bg-amber-500",
+    name: "Alex Rivera",
+    preview: "Sent you the photos from the offsite!",
+    platform: "whatsapp",
     Icon: WhatsAppIcon,
-    priority: 'low',
+    priority: "low",
   },
   {
     id: 8,
-    avatar: 'R',
-    avatarColor: 'bg-sky-500',
-    name: 'Rachel Wong',
+    avatar: "R",
+    avatarColor: "bg-sky-500",
+    name: "Rachel Wong",
     preview: "Let's connect! I saw your post about AI...",
-    platform: 'linkedin',
+    platform: "linkedin",
     Icon: LinkedInIcon,
-    priority: 'medium',
+    priority: "medium",
   },
   {
     id: 9,
-    avatar: 'T',
-    avatarColor: 'bg-cyan-500',
-    name: 'Tom Anderson',
-    preview: 'Running late, be there in 10 mins',
-    platform: 'googlemessages',
+    avatar: "T",
+    avatarColor: "bg-cyan-500",
+    name: "Tom Anderson",
+    preview: "Running late, be there in 10 mins",
+    platform: "googlemessages",
     Icon: GoogleMessagesIcon,
-    priority: 'low',
+    priority: "low",
   },
   {
     id: 10,
-    avatar: 'C',
-    avatarColor: 'bg-lime-500',
-    name: 'Client Support',
+    avatar: "C",
+    avatarColor: "bg-lime-500",
+    name: "Client Support",
     preview: 'Voicemail: "Hi, calling about the project..."',
-    platform: 'googlevoice',
+    platform: "googlevoice",
     Icon: GoogleVoiceIcon,
-    priority: 'medium',
+    priority: "medium",
   },
 ];
 
 const channels = [
-  { name: 'All Messages', key: 'all', count: 10, Icon: null },
-  { name: 'Gmail', key: 'gmail', count: 1, Icon: GmailIcon },
-  { name: 'Outlook', key: 'outlook', count: 1, Icon: OutlookIcon },
-  { name: 'Teams', key: 'teams', count: 1, Icon: TeamsIcon },
-  { name: 'Slack', key: 'slack', count: 1, Icon: SlackIcon },
-  { name: 'Discord', key: 'discord', count: 1, Icon: DiscordIcon },
-  { name: 'iMessage', key: 'imessage', count: 1, Icon: IMessageIcon },
-  { name: 'WhatsApp', key: 'whatsapp', count: 1, Icon: WhatsAppIcon },
-  { name: 'LinkedIn', key: 'linkedin', count: 1, Icon: LinkedInIcon },
-  { name: 'Messages', key: 'googlemessages', count: 1, Icon: GoogleMessagesIcon },
-  { name: 'Voice', key: 'googlevoice', count: 1, Icon: GoogleVoiceIcon },
+  { name: "All Messages", key: "all", count: 10, Icon: null },
+  { name: "Gmail", key: "gmail", count: 1, Icon: GmailIcon },
+  { name: "Outlook", key: "outlook", count: 1, Icon: OutlookIcon },
+  { name: "Teams", key: "teams", count: 1, Icon: TeamsIcon },
+  { name: "Slack", key: "slack", count: 1, Icon: SlackIcon },
+  { name: "Discord", key: "discord", count: 1, Icon: DiscordIcon },
+  { name: "iMessage", key: "imessage", count: 1, Icon: IMessageIcon },
+  { name: "WhatsApp", key: "whatsapp", count: 1, Icon: WhatsAppIcon },
+  { name: "LinkedIn", key: "linkedin", count: 1, Icon: LinkedInIcon },
+  {
+    name: "Messages",
+    key: "googlemessages",
+    count: 1,
+    Icon: GoogleMessagesIcon,
+  },
+  { name: "Voice", key: "googlevoice", count: 1, Icon: GoogleVoiceIcon },
 ];
 
 const calendarEvents = [
-  { time: '10:00 AM', title: 'Team Sync', type: 'zoom', color: 'bg-blue-500' },
-  { time: '11:30 AM', title: 'Design Review', type: 'figma', color: 'bg-purple-500' },
-  { time: '2:00 PM', title: 'Client Call', type: 'phone', color: 'bg-green-500' },
-  { time: '4:00 PM', title: 'Wrap Up', type: 'meet', color: 'bg-orange-500' },
+  { time: "10:00 AM", title: "Team Sync", type: "zoom", color: "bg-blue-500" },
+  {
+    time: "11:30 AM",
+    title: "Design Review",
+    type: "figma",
+    color: "bg-purple-500",
+  },
+  {
+    time: "2:00 PM",
+    title: "Client Call",
+    type: "phone",
+    color: "bg-green-500",
+  },
+  { time: "4:00 PM", title: "Wrap Up", type: "meet", color: "bg-orange-500" },
 ];
 
 const aiReplies: Record<number, { text: string; confidence: number }> = {
-  0: { text: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.", confidence: 94 },
-  1: { text: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.", confidence: 88 },
-  2: { text: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.", confidence: 91 },
-  3: { text: "Thanks for the reminder David! I'll join the retro in a few minutes. Do we have any prep items?", confidence: 89 },
-  4: { text: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.", confidence: 86 },
-  5: { text: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.", confidence: 95 },
-  6: { text: "These look amazing! Thanks for sharing. The sunset shots are my favorite.", confidence: 92 },
-  7: { text: "Hi Rachel! Thanks for reaching out. I'd love to connect and discuss AI further. Accepted your request!", confidence: 87 },
-  8: { text: "No worries Tom, take your time! I'll grab us a table near the window.", confidence: 93 },
-  9: { text: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.", confidence: 85 },
+  0: {
+    text: "Love variant B! The gradient really pops. Let's go with that one. I'll update the brand guidelines.",
+    confidence: 94,
+  },
+  1: {
+    text: "Thanks for the invoice notification. I'll review the charges and reach out if I have any questions.",
+    confidence: 88,
+  },
+  2: {
+    text: "Hi Jennifer! Tuesday at 2pm works perfectly for me. I'll send an updated calendar invite.",
+    confidence: 91,
+  },
+  3: {
+    text: "Thanks for the reminder David! I'll join the retro in a few minutes. Do we have any prep items?",
+    confidence: 89,
+  },
+  4: {
+    text: "Great question! For cleanup, I recommend using useEffect return functions. Happy to pair on this if you want.",
+    confidence: 86,
+  },
+  5: {
+    text: "Yes, I'll be there! Should I bring anything? Looking forward to seeing everyone.",
+    confidence: 95,
+  },
+  6: {
+    text: "These look amazing! Thanks for sharing. The sunset shots are my favorite.",
+    confidence: 92,
+  },
+  7: {
+    text: "Hi Rachel! Thanks for reaching out. I'd love to connect and discuss AI further. Accepted your request!",
+    confidence: 87,
+  },
+  8: {
+    text: "No worries Tom, take your time! I'll grab us a table near the window.",
+    confidence: 93,
+  },
+  9: {
+    text: "Thanks for the voicemail. I'll call them back within the hour to discuss the project timeline.",
+    confidence: 85,
+  },
 };
 
 const controlModeConfig = {
-  manual: { label: 'Manual', color: 'bg-blue-500', desc: '/ai commands only' },
-  semi_auto: { label: 'Semi-Auto', color: 'bg-teal-500', desc: 'Approval gates' },
-  full_auto: { label: 'Full-Auto', color: 'bg-amber-500', desc: 'Auto with thresholds' },
+  manual: { label: "Manual", color: "bg-blue-500", desc: "/ai commands only" },
+  semi_auto: {
+    label: "Semi-Auto",
+    color: "bg-teal-500",
+    desc: "Approval gates",
+  },
+  full_auto: {
+    label: "Full-Auto",
+    color: "bg-amber-500",
+    desc: "Auto with thresholds",
+  },
 };
 
 const MESSAGES_PER_PAGE = 5;
 
 export function AnimatedInboxDemo() {
   const [selectedMessage, setSelectedMessage] = useState<number | null>(null);
-  const [typingText, setTypingText] = useState('');
+  const [typingText, setTypingText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [sentMessages, setSentMessages] = useState<Set<number>>(new Set());
   const [showCursor, setShowCursor] = useState(false);
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const [radarView, setRadarView] = useState<RadarView>('default');
+  const [radarView, setRadarView] = useState<RadarView>("default");
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState(0);
   const [currentPage, setCurrentPage] = useState(0);
-  const [controlMode, setControlMode] = useState<ControlMode>('semi_auto');
+  const [controlMode, setControlMode] = useState<ControlMode>("semi_auto");
   const [currentConfidence, setCurrentConfidence] = useState<number>(92);
   const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
   const typingRef = useRef<NodeJS.Timeout | null>(null);
@@ -209,10 +290,10 @@ export function AnimatedInboxDemo() {
   const handleMessageClick = (index: number) => {
     pauseAutoPlay();
     setShowCalendar(false);
-    setRadarView('default');
+    setRadarView("default");
 
     setSelectedMessage(index);
-    setTypingText('');
+    setTypingText("");
     setIsTyping(true);
 
     // Clear any existing typing animation
@@ -221,7 +302,10 @@ export function AnimatedInboxDemo() {
     }
 
     // Start typing the AI reply
-    const replyData = aiReplies[index] || { text: "Thanks for your message! I'll get back to you shortly.", confidence: 85 };
+    const replyData = aiReplies[index] || {
+      text: "Thanks for your message! I'll get back to you shortly.",
+      confidence: 85,
+    };
     setCurrentConfidence(replyData.confidence);
     const reply = replyData.text;
     let i = 0;
@@ -265,15 +349,16 @@ export function AnimatedInboxDemo() {
   // Handle send
   const handleSend = () => {
     if (selectedMessage !== null) {
-      setSentMessages(prev => new Set(prev).add(selectedMessage));
+      setSentMessages((prev) => new Set(prev).add(selectedMessage));
       // Brief delay then move to next message or close
       setTimeout(() => {
-        const nextMessage = selectedMessage < messages.length - 1 ? selectedMessage + 1 : null;
+        const nextMessage =
+          selectedMessage < messages.length - 1 ? selectedMessage + 1 : null;
         if (nextMessage !== null) {
           handleMessageClick(nextMessage);
         } else {
           setSelectedMessage(null);
-          setTypingText('');
+          setTypingText("");
         }
       }, 1500);
     }
@@ -321,13 +406,13 @@ export function AnimatedInboxDemo() {
 
       // Reset state at start of cycle
       setSelectedMessage(null);
-      setTypingText('');
-      setRadarView('default');
+      setTypingText("");
+      setRadarView("default");
       setShowCalendar(false);
       setSelectedChannel(0);
       setCurrentPage(0);
       setSentMessages(new Set());
-      setControlMode('semi_auto');
+      setControlMode("semi_auto");
 
       // Phase 1: Show calendar
       setShowCursor(true);
@@ -344,7 +429,7 @@ export function AnimatedInboxDemo() {
       setCursorPos(positions.prioritize);
       await delay(800);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('prioritize');
+      setRadarView("prioritize");
       await delay(2000);
       if (isCancelled || !isAutoPlaying) return;
 
@@ -352,14 +437,14 @@ export function AnimatedInboxDemo() {
       setCursorPos(positions.radarBack);
       await delay(500);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('default');
+      setRadarView("default");
       await delay(400);
       if (isCancelled || !isAutoPlaying) return;
 
       setCursorPos(positions.summarize);
       await delay(600);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('summarize');
+      setRadarView("summarize");
       await delay(2000);
       if (isCancelled || !isAutoPlaying) return;
 
@@ -367,14 +452,14 @@ export function AnimatedInboxDemo() {
       setCursorPos(positions.radarBack);
       await delay(500);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('default');
+      setRadarView("default");
       await delay(400);
       if (isCancelled || !isAutoPlaying) return;
 
       setCursorPos(positions.extract);
       await delay(600);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('extract');
+      setRadarView("extract");
       await delay(2000);
       if (isCancelled || !isAutoPlaying) return;
 
@@ -382,14 +467,14 @@ export function AnimatedInboxDemo() {
       setCursorPos(positions.radarBack);
       await delay(500);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('default');
+      setRadarView("default");
       await delay(400);
       if (isCancelled || !isAutoPlaying) return;
 
       setCursorPos(positions.smartReply);
       await delay(600);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('smart_reply');
+      setRadarView("smart_reply");
       await delay(2000);
       if (isCancelled || !isAutoPlaying) return;
 
@@ -397,7 +482,7 @@ export function AnimatedInboxDemo() {
       setCursorPos(positions.radarBack);
       await delay(500);
       if (isCancelled || !isAutoPlaying) return;
-      setRadarView('default');
+      setRadarView("default");
       await delay(400);
       if (isCancelled || !isAutoPlaying) return;
 
@@ -440,7 +525,7 @@ export function AnimatedInboxDemo() {
 
         // Select message
         setSelectedMessage(msgIdx);
-        setTypingText('');
+        setTypingText("");
         setIsTyping(true);
 
         // Type the reply
@@ -462,7 +547,7 @@ export function AnimatedInboxDemo() {
         if (isCancelled || !isAutoPlaying) return;
 
         // Click send
-        setSentMessages(prev => new Set(prev).add(msgIdx));
+        setSentMessages((prev) => new Set(prev).add(msgIdx));
         await delay(1500);
         if (isCancelled || !isAutoPlaying) return;
       }
@@ -491,16 +576,21 @@ export function AnimatedInboxDemo() {
   }, []);
 
   // Filter messages based on selected channel
-  const allFilteredMessages = selectedChannel === 0
-    ? messages
-    : messages.filter(m => m.platform === channels[selectedChannel]?.key);
+  const allFilteredMessages =
+    selectedChannel === 0
+      ? messages
+      : messages.filter((m) => m.platform === channels[selectedChannel]?.key);
 
   // Calculate pagination
   const totalPages = Math.ceil(allFilteredMessages.length / MESSAGES_PER_PAGE);
   const startIndex = currentPage * MESSAGES_PER_PAGE;
-  const filteredMessages = allFilteredMessages.slice(startIndex, startIndex + MESSAGES_PER_PAGE);
+  const filteredMessages = allFilteredMessages.slice(
+    startIndex,
+    startIndex + MESSAGES_PER_PAGE,
+  );
 
-  const selectedMsg = selectedMessage !== null ? messages[selectedMessage] : null;
+  const selectedMsg =
+    selectedMessage !== null ? messages[selectedMessage] : null;
   const isSent = selectedMessage !== null && sentMessages.has(selectedMessage);
 
   return (
@@ -517,21 +607,44 @@ export function AnimatedInboxDemo() {
           <div className="w-3 h-3 rounded-full bg-red-400" />
           <div className="w-3 h-3 rounded-full bg-yellow-400" />
           <div className="w-3 h-3 rounded-full bg-green-400" />
-          <span className="ml-4 text-xs text-slate-500 hidden sm:block">AppMeee — Unified Inbox</span>
+          <span className="ml-4 text-xs text-slate-500 hidden sm:block">
+            AppMeee — Unified Inbox
+          </span>
         </div>
 
         {/* App Header */}
         <div className="h-12 sm:h-14 border-b border-slate-200 dark:border-slate-700 flex items-center px-3 sm:px-4 gap-2 sm:gap-4 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2">
             <AppLogo size="sm" />
-            <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">AppMeee</span>
+            <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+              AppMeee
+            </span>
           </div>
           {/* Control Mode Indicator */}
           <div className="hidden sm:flex items-center gap-2">
-            <span className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${controlModeConfig[controlMode].color} bg-opacity-10`}
-              style={{ backgroundColor: controlMode === 'manual' ? 'rgba(59, 130, 246, 0.1)' : controlMode === 'semi_auto' ? 'rgba(20, 184, 166, 0.1)' : 'rgba(245, 158, 11, 0.1)' }}>
-              <span className={`w-1.5 h-1.5 rounded-full ${controlModeConfig[controlMode].color}`} />
-              <span className={controlMode === 'manual' ? 'text-blue-600 dark:text-blue-400' : controlMode === 'semi_auto' ? 'text-teal-600 dark:text-teal-400' : 'text-amber-600 dark:text-amber-400'}>
+            <span
+              className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${controlModeConfig[controlMode].color} bg-opacity-10`}
+              style={{
+                backgroundColor:
+                  controlMode === "manual"
+                    ? "rgba(59, 130, 246, 0.1)"
+                    : controlMode === "semi_auto"
+                      ? "rgba(20, 184, 166, 0.1)"
+                      : "rgba(245, 158, 11, 0.1)",
+              }}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${controlModeConfig[controlMode].color}`}
+              />
+              <span
+                className={
+                  controlMode === "manual"
+                    ? "text-blue-600 dark:text-blue-400"
+                    : controlMode === "semi_auto"
+                      ? "text-teal-600 dark:text-teal-400"
+                      : "text-amber-600 dark:text-amber-400"
+                }
+              >
                 {controlModeConfig[controlMode].label}
               </span>
             </span>
@@ -543,17 +656,21 @@ export function AnimatedInboxDemo() {
             <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5 text-sm text-slate-400 max-w-sm">
               <CuteSearchIcon className="w-4 h-4" />
               <span className="text-sm">Search messages...</span>
-              <span className="ml-auto text-xs bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">⌘K</span>
+              <span className="ml-auto text-xs bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded">
+                ⌘K
+              </span>
             </div>
           </div>
           <div className="flex-1 md:hidden" />
           <div className="relative hidden sm:block">
             <button
               onClick={handleCalendarClick}
-              className={`p-1.5 rounded-lg transition-colors ${showCalendar ? 'bg-teal-50 text-teal-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400'}`}
+              className={`p-1.5 rounded-lg transition-colors ${showCalendar ? "bg-teal-50 text-teal-600" : "hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"}`}
             >
               <CuteCalendarIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-              {!showCalendar && <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />}
+              {!showCalendar && (
+                <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900" />
+              )}
             </button>
 
             {/* Calendar Dropdown */}
@@ -571,14 +688,25 @@ export function AnimatedInboxDemo() {
                   </div>
                   <div className="max-h-48 overflow-y-auto p-1.5">
                     {calendarEvents.map((event, i) => (
-                      <div key={i} className="flex gap-2 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg cursor-default group transition-colors">
+                      <div
+                        key={i}
+                        className="flex gap-2 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg cursor-default group transition-colors"
+                      >
                         <div className="flex flex-col items-end gap-0.5 min-w-[50px]">
-                          <span className="text-[10px] font-medium text-slate-700 dark:text-slate-300">{event.time}</span>
-                          <div className={`w-1.5 h-1.5 rounded-full ${event.color}`} />
+                          <span className="text-[10px] font-medium text-slate-700 dark:text-slate-300">
+                            {event.time}
+                          </span>
+                          <div
+                            className={`w-1.5 h-1.5 rounded-full ${event.color}`}
+                          />
                         </div>
                         <div className="border-l-2 border-slate-100 dark:border-slate-700 pl-2">
-                          <p className="text-xs font-medium text-slate-900 dark:text-white">{event.title}</p>
-                          <p className="text-[10px] text-slate-400 group-hover:text-teal-500 transition-colors cursor-pointer">Join →</p>
+                          <p className="text-xs font-medium text-slate-900 dark:text-white">
+                            {event.title}
+                          </p>
+                          <p className="text-[10px] text-slate-400 group-hover:text-teal-500 transition-colors cursor-pointer">
+                            Join →
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -603,7 +731,9 @@ export function AnimatedInboxDemo() {
         <div className="flex min-h-[500px] sm:min-h-[520px] lg:min-h-[560px]">
           {/* Sidebar - Hidden on mobile */}
           <div className="hidden lg:block w-52 border-r border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Channels</div>
+            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+              Channels
+            </div>
 
             <div className="space-y-1">
               {channels.map((channel, i) => (
@@ -612,14 +742,20 @@ export function AnimatedInboxDemo() {
                   onClick={() => handleChannelClick(i)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm cursor-pointer transition-all ${
                     selectedChannel === i
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   }`}
                 >
-                  {channel.Icon ? <channel.Icon size={20} /> : <div className="w-5" />}
+                  {channel.Icon ? (
+                    <channel.Icon size={20} />
+                  ) : (
+                    <div className="w-5" />
+                  )}
                   <span>{channel.name}</span>
                   {channel.count && (
-                    <span className="ml-auto text-xs bg-teal-500 text-white w-6 h-6 rounded-full flex items-center justify-center font-medium">{channel.count}</span>
+                    <span className="ml-auto text-xs bg-teal-500 text-white w-6 h-6 rounded-full flex items-center justify-center font-medium">
+                      {channel.count}
+                    </span>
                   )}
                 </button>
               ))}
@@ -630,9 +766,9 @@ export function AnimatedInboxDemo() {
           <div className="hidden md:block w-72 border-r border-slate-200 dark:border-slate-800 p-4 overflow-y-auto bg-white dark:bg-slate-900">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold flex items-center gap-2">
-                {radarView !== 'default' && (
+                {radarView !== "default" && (
                   <button
-                    onClick={() => handleRadarClick('default')}
+                    onClick={() => handleRadarClick("default")}
                     className="text-slate-400 hover:text-slate-600 mr-1"
                   >
                     <CuteChevronLeftIcon className="w-4 h-4" />
@@ -640,13 +776,13 @@ export function AnimatedInboxDemo() {
                 )}
                 Priority Radar
               </h3>
-              {radarView === 'default' && (
+              {radarView === "default" && (
                 <CuteChevronLeftIcon className="w-4 h-4 text-slate-400" />
               )}
             </div>
 
             <AnimatePresence mode="wait">
-              {radarView === 'default' && (
+              {radarView === "default" && (
                 <motion.div
                   key="default"
                   initial={{ opacity: 0, x: -20 }}
@@ -661,28 +797,28 @@ export function AnimatedInboxDemo() {
 
                   <div className="grid grid-cols-2 gap-2 mb-3">
                     <button
-                      onClick={() => handleRadarClick('prioritize')}
+                      onClick={() => handleRadarClick("prioritize")}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 transition-colors text-left flex items-center gap-1.5"
                     >
                       <CuteZapIcon className="w-3 h-3 text-teal-500" />
                       Prioritize
                     </button>
                     <button
-                      onClick={() => handleRadarClick('summarize')}
+                      onClick={() => handleRadarClick("summarize")}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-700 transition-colors text-left flex items-center gap-1.5"
                     >
                       <CuteListChecksIcon className="w-3 h-3 text-purple-500" />
                       Summarize
                     </button>
                     <button
-                      onClick={() => handleRadarClick('extract')}
+                      onClick={() => handleRadarClick("extract")}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 transition-colors text-left flex items-center gap-1.5"
                     >
                       <CuteFileIcon className="w-3 h-3 text-blue-500" />
                       Extract
                     </button>
                     <button
-                      onClick={() => handleRadarClick('smart_reply')}
+                      onClick={() => handleRadarClick("smart_reply")}
                       className="bg-white dark:bg-slate-800 text-xs font-medium py-2 px-2 rounded shadow-sm border border-slate-200 dark:border-slate-700 hover:border-green-300 dark:hover:border-green-700 transition-colors text-left flex items-center gap-1.5"
                     >
                       <CuteSendIcon className="w-3 h-3 text-green-500" />
@@ -697,7 +833,7 @@ export function AnimatedInboxDemo() {
                 </motion.div>
               )}
 
-              {radarView === 'prioritize' && (
+              {radarView === "prioritize" && (
                 <motion.div
                   key="prioritize"
                   initial={{ opacity: 0, x: 20 }}
@@ -705,20 +841,33 @@ export function AnimatedInboxDemo() {
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-2"
                 >
-                  <p className="text-xs text-slate-500 mb-2">Critical messages:</p>
-                  {messages.filter(m => m.priority === 'high').map(msg => (
-                    <div key={msg.id} className="bg-orange-50 dark:bg-orange-900/10 rounded-lg p-2 border border-orange-100 dark:border-orange-900/20">
-                      <div className="flex items-center gap-1 mb-1">
-                        <span className="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 text-[9px] font-bold px-1 py-0.5 rounded uppercase">HIGH</span>
+                  <p className="text-xs text-slate-500 mb-2">
+                    Critical messages:
+                  </p>
+                  {messages
+                    .filter((m) => m.priority === "high")
+                    .map((msg) => (
+                      <div
+                        key={msg.id}
+                        className="bg-orange-50 dark:bg-orange-900/10 rounded-lg p-2 border border-orange-100 dark:border-orange-900/20"
+                      >
+                        <div className="flex items-center gap-1 mb-1">
+                          <span className="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 text-[9px] font-bold px-1 py-0.5 rounded uppercase">
+                            HIGH
+                          </span>
+                        </div>
+                        <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">
+                          {msg.name}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {msg.preview}
+                        </div>
                       </div>
-                      <div className="font-semibold text-xs text-slate-900 dark:text-slate-100">{msg.name}</div>
-                      <div className="text-[10px] text-slate-500 truncate">{msg.preview}</div>
-                    </div>
-                  ))}
+                    ))}
                 </motion.div>
               )}
 
-              {radarView === 'summarize' && (
+              {radarView === "summarize" && (
                 <motion.div
                   key="summarize"
                   initial={{ opacity: 0, x: 20 }}
@@ -727,13 +876,30 @@ export function AnimatedInboxDemo() {
                   className="space-y-3"
                 >
                   <div className="bg-teal-50 dark:bg-teal-900/10 rounded-lg p-2 border border-teal-100 dark:border-teal-900/20 text-xs text-slate-600 dark:text-slate-400">
-                    Messages about <span className="font-semibold text-teal-700 dark:text-teal-400">Design</span> and <span className="font-semibold text-teal-700 dark:text-teal-400">Billing</span>. Family dinner pending.
+                    Messages about{" "}
+                    <span className="font-semibold text-teal-700 dark:text-teal-400">
+                      Design
+                    </span>{" "}
+                    and{" "}
+                    <span className="font-semibold text-teal-700 dark:text-teal-400">
+                      Billing
+                    </span>
+                    . Family dinner pending.
                   </div>
                   <div>
-                    <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-1">Key Points</h4>
+                    <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      Key Points
+                    </h4>
                     <ul className="space-y-1">
-                      {["Logo feedback by EOD", "AWS Invoice ready", "Sunday dinner RSVP"].map((p, i) => (
-                        <li key={i} className="flex gap-1 text-[10px] text-slate-600 dark:text-slate-300">
+                      {[
+                        "Logo feedback by EOD",
+                        "AWS Invoice ready",
+                        "Sunday dinner RSVP",
+                      ].map((p, i) => (
+                        <li
+                          key={i}
+                          className="flex gap-1 text-[10px] text-slate-600 dark:text-slate-300"
+                        >
                           <span className="w-1 h-1 rounded-full bg-teal-500 mt-1 shrink-0" />
                           {p}
                         </li>
@@ -743,7 +909,7 @@ export function AnimatedInboxDemo() {
                 </motion.div>
               )}
 
-              {radarView === 'extract' && (
+              {radarView === "extract" && (
                 <motion.div
                   key="extract"
                   initial={{ opacity: 0, x: 20 }}
@@ -751,26 +917,39 @@ export function AnimatedInboxDemo() {
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-3"
                 >
-                  <p className="text-[10px] text-slate-500 font-medium">Extracted commitments:</p>
+                  <p className="text-[10px] text-slate-500 font-medium">
+                    Extracted commitments:
+                  </p>
 
                   {/* Action Items */}
                   <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
-                    <div className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5">Action Items</div>
+                    <div className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5">
+                      Action Items
+                    </div>
                     {[
                       { text: "Review logo variants", due: "EOD" },
                       { text: "Forward AWS invoice", due: "Today" },
                     ].map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 text-[10px] py-1">
+                      <div
+                        key={i}
+                        className="flex items-center gap-2 text-[10px] py-1"
+                      >
                         <div className="w-3 h-3 rounded border-2 border-amber-400 shrink-0" />
-                        <span className="text-slate-700 dark:text-slate-300 flex-1">{item.text}</span>
-                        <span className="text-amber-600 dark:text-amber-400 text-[9px]">{item.due}</span>
+                        <span className="text-slate-700 dark:text-slate-300 flex-1">
+                          {item.text}
+                        </span>
+                        <span className="text-amber-600 dark:text-amber-400 text-[9px]">
+                          {item.due}
+                        </span>
                       </div>
                     ))}
                   </div>
 
                   {/* Meetings */}
                   <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30">
-                    <div className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-1.5">Meetings</div>
+                    <div className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-1.5">
+                      Meetings
+                    </div>
                     <div className="text-[10px] text-slate-700 dark:text-slate-300">
                       Sprint retro • 15 min
                     </div>
@@ -778,7 +957,9 @@ export function AnimatedInboxDemo() {
 
                   {/* Promises */}
                   <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30">
-                    <div className="text-[9px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-1.5">Promises</div>
+                    <div className="text-[9px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-1.5">
+                      Promises
+                    </div>
                     <div className="text-[10px] text-slate-700 dark:text-slate-300">
                       Confirm dinner • Sunday
                     </div>
@@ -786,7 +967,7 @@ export function AnimatedInboxDemo() {
                 </motion.div>
               )}
 
-              {radarView === 'smart_reply' && (
+              {radarView === "smart_reply" && (
                 <motion.div
                   key="smart_reply"
                   initial={{ opacity: 0, x: 20 }}
@@ -794,19 +975,32 @@ export function AnimatedInboxDemo() {
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-2"
                 >
-                  <p className="text-[10px] text-slate-500">AI-generated replies:</p>
+                  <p className="text-[10px] text-slate-500">
+                    AI-generated replies:
+                  </p>
                   {[
-                    { to: "Sarah", draft: "Logo B looks great!", confidence: 94 },
+                    {
+                      to: "Sarah",
+                      draft: "Logo B looks great!",
+                      confidence: 94,
+                    },
                     { to: "Mom", draft: "See you at 6pm!", confidence: 95 },
                   ].map((reply, i) => (
-                    <div key={i} className="bg-green-50 dark:bg-green-900/10 rounded-lg p-2 border border-green-100 dark:border-green-900/20">
+                    <div
+                      key={i}
+                      className="bg-green-50 dark:bg-green-900/10 rounded-lg p-2 border border-green-100 dark:border-green-900/20"
+                    >
                       <div className="flex items-center justify-between mb-1">
-                        <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300">To: {reply.to}</div>
+                        <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300">
+                          To: {reply.to}
+                        </div>
                         <div className="text-[9px] font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 rounded-full">
                           {reply.confidence}%
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-600 dark:text-slate-400 italic mb-1.5">&ldquo;{reply.draft}&rdquo;</div>
+                      <div className="text-[10px] text-slate-600 dark:text-slate-400 italic mb-1.5">
+                        &ldquo;{reply.draft}&rdquo;
+                      </div>
                       <div className="flex gap-1">
                         <button className="flex-1 text-[9px] py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700">
                           Edit
@@ -826,9 +1020,13 @@ export function AnimatedInboxDemo() {
           {/* Inbox - Always visible */}
           <div className="flex-1 min-w-0 border-r border-slate-200 dark:border-slate-700">
             <div className="h-10 border-b border-slate-200 dark:border-slate-700 flex items-center px-3 sm:px-4 gap-3 text-sm">
-              <span className="font-medium text-slate-900 dark:text-white">Inbox</span>
+              <span className="font-medium text-slate-900 dark:text-white">
+                Inbox
+              </span>
               <CuteFilterIcon className="w-4 h-4 text-slate-400" />
-              <span className="ml-auto text-slate-500 text-xs sm:text-sm">All</span>
+              <span className="ml-auto text-slate-500 text-xs sm:text-sm">
+                All
+              </span>
               <span className="text-slate-400 text-xs sm:text-sm">Starred</span>
             </div>
 
@@ -840,7 +1038,9 @@ export function AnimatedInboxDemo() {
               ) : (
                 filteredMessages.map((msg, displayIndex) => {
                   // Find original index in messages array for state tracking
-                  const originalIndex = messages.findIndex(m => m.id === msg.id);
+                  const originalIndex = messages.findIndex(
+                    (m) => m.id === msg.id,
+                  );
                   const msgSent = sentMessages.has(originalIndex);
                   return (
                     <motion.div
@@ -848,16 +1048,20 @@ export function AnimatedInboxDemo() {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: displayIndex * 0.1 }}
-                      onClick={() => !msgSent && handleMessageClick(originalIndex)}
+                      onClick={() =>
+                        !msgSent && handleMessageClick(originalIndex)
+                      }
                       className={`flex items-start gap-3 sm:gap-4 px-4 sm:px-5 py-3 sm:py-4 cursor-pointer transition-all ${
                         selectedMessage === originalIndex
-                          ? 'bg-teal-50 dark:bg-teal-900/20'
+                          ? "bg-teal-50 dark:bg-teal-900/20"
                           : msgSent
-                            ? 'opacity-50 bg-slate-50 dark:bg-slate-800/30'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            ? "opacity-50 bg-slate-50 dark:bg-slate-800/30"
+                            : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
                       }`}
                     >
-                      <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full ${msg.avatarColor} flex items-center justify-center text-white text-sm sm:text-base font-semibold shrink-0 relative`}>
+                      <div
+                        className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full ${msg.avatarColor} flex items-center justify-center text-white text-sm sm:text-base font-semibold shrink-0 relative`}
+                      >
                         {msg.avatar}
                         {msgSent && (
                           <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
@@ -867,7 +1071,9 @@ export function AnimatedInboxDemo() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
-                          <span className={`font-semibold ${msgSent ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-white'}`}>
+                          <span
+                            className={`font-semibold ${msgSent ? "text-slate-400 line-through" : "text-slate-900 dark:text-white"}`}
+                          >
                             {msg.name}
                           </span>
                           {msg.urgent && !msgSent && (
@@ -878,10 +1084,14 @@ export function AnimatedInboxDemo() {
                             />
                           )}
                           {msgSent && (
-                            <span className="text-xs text-green-600 dark:text-green-400">Replied</span>
+                            <span className="text-xs text-green-600 dark:text-green-400">
+                              Replied
+                            </span>
                           )}
                         </div>
-                        <p className={`text-sm truncate mb-1.5 ${msgSent ? 'text-slate-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                        <p
+                          className={`text-sm truncate mb-1.5 ${msgSent ? "text-slate-400" : "text-slate-600 dark:text-slate-400"}`}
+                        >
                           {msg.preview}
                         </p>
                         <div className="flex items-center gap-2">
@@ -919,8 +1129,8 @@ export function AnimatedInboxDemo() {
                       onClick={() => handlePageChange(i)}
                       className={`w-2 h-2 rounded-full transition-all ${
                         currentPage === i
-                          ? 'w-6 bg-teal-500'
-                          : 'bg-slate-300 dark:bg-slate-600 hover:bg-slate-400 dark:hover:bg-slate-500'
+                          ? "w-6 bg-teal-500"
+                          : "bg-slate-300 dark:bg-slate-600 hover:bg-slate-400 dark:hover:bg-slate-500"
                       }`}
                       whileHover={{ scale: 1.2 }}
                       whileTap={{ scale: 0.9 }}
@@ -929,7 +1139,9 @@ export function AnimatedInboxDemo() {
                 </div>
 
                 <button
-                  onClick={() => handlePageChange(Math.min(totalPages - 1, currentPage + 1))}
+                  onClick={() =>
+                    handlePageChange(Math.min(totalPages - 1, currentPage + 1))
+                  }
                   disabled={currentPage === totalPages - 1}
                   className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed text-slate-500 rotate-180"
                 >
@@ -954,11 +1166,15 @@ export function AnimatedInboxDemo() {
               >
                 <div className="w-[300px] p-4 h-full flex flex-col">
                   <div className="flex items-start gap-3 mb-4">
-                    <div className={`w-10 h-10 rounded-full ${selectedMsg.avatarColor} flex items-center justify-center text-white font-medium`}>
+                    <div
+                      className={`w-10 h-10 rounded-full ${selectedMsg.avatarColor} flex items-center justify-center text-white font-medium`}
+                    >
                       {selectedMsg.avatar}
                     </div>
                     <div className="flex-1">
-                      <div className="font-semibold text-slate-900 dark:text-white">{selectedMsg.name}</div>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {selectedMsg.name}
+                      </div>
                       <div className="text-xs text-slate-400 flex items-center gap-1">
                         <selectedMsg.Icon size={12} />
                         2m ago • {selectedMsg.platform}
@@ -982,9 +1198,13 @@ export function AnimatedInboxDemo() {
                       <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
                         <CuteCheckIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
                       </div>
-                      <p className="text-sm font-medium text-green-600 dark:text-green-400">Message Sent!</p>
+                      <p className="text-sm font-medium text-green-600 dark:text-green-400">
+                        Message Sent!
+                      </p>
                       <p className="text-xs text-slate-400 mt-1">
-                        {controlMode === 'full_auto' ? 'Auto-sent by AI' : 'Approved and sent'}
+                        {controlMode === "full_auto"
+                          ? "Auto-sent by AI"
+                          : "Approved and sent"}
                       </p>
                     </motion.div>
                   ) : (
@@ -999,13 +1219,15 @@ export function AnimatedInboxDemo() {
                           <CuteSparklesIcon className="w-3 h-3" />
                           AI Suggested Reply
                         </div>
-                        <div className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                          currentConfidence >= 90
-                            ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
-                            : currentConfidence >= 85
-                            ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400'
-                            : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
-                        }`}>
+                        <div
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            currentConfidence >= 90
+                              ? "bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400"
+                              : currentConfidence >= 85
+                                ? "bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400"
+                                : "bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400"
+                          }`}
+                        >
                           {currentConfidence}% confidence
                         </div>
                       </div>
@@ -1035,8 +1257,8 @@ export function AnimatedInboxDemo() {
                           whileTap={{ scale: 0.98 }}
                           className={`flex items-center gap-1 text-sm px-4 py-1.5 rounded-lg ml-auto transition-colors ${
                             isTyping
-                              ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed'
-                              : 'bg-teal-600 hover:bg-teal-500 text-white cursor-pointer'
+                              ? "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed"
+                              : "bg-teal-600 hover:bg-teal-500 text-white cursor-pointer"
                           }`}
                         >
                           <CuteCheckIcon className="w-3 h-3" />
@@ -1061,7 +1283,7 @@ export function AnimatedInboxDemo() {
               opacity: 1,
               scale: 1,
               x: cursorPos.x,
-              y: cursorPos.y
+              y: cursorPos.y,
             }}
             exit={{ opacity: 0, scale: 0.5 }}
             transition={{ type: "spring", damping: 20, stiffness: 200 }}
@@ -1094,8 +1316,8 @@ export function AnimatedInboxDemo() {
                 onClick={() => handleChannelClick(i)}
                 className={`flex flex-col items-center gap-0.5 p-2 rounded-lg transition-all relative ${
                   selectedChannel === i
-                    ? 'text-teal-600 bg-teal-50 dark:bg-teal-900/20'
-                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    ? "text-teal-600 bg-teal-50 dark:bg-teal-900/20"
+                    : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
                 {channel.Icon ? (
@@ -1103,7 +1325,9 @@ export function AnimatedInboxDemo() {
                 ) : (
                   <CuteBellIcon className="w-5 h-5" />
                 )}
-                <span className="text-[10px]">{channel.name === 'All Messages' ? 'All' : channel.name}</span>
+                <span className="text-[10px]">
+                  {channel.name === "All Messages" ? "All" : channel.name}
+                </span>
                 {channel.count && channel.count > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-teal-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
                     {channel.count}
@@ -1122,5 +1346,5 @@ export function AnimatedInboxDemo() {
 }
 
 function delay(ms: number) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

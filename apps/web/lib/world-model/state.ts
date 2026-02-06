@@ -10,8 +10,8 @@
  * - Event log replay for rebuilding state
  */
 
-import { createHash } from 'crypto';
-import { prisma } from '@/lib/db/prisma';
+import { createHash } from "crypto";
+import { prisma } from "@/lib/db/prisma";
 import type {
   WorldState,
   WorldEvent,
@@ -26,13 +26,13 @@ import type {
   UncertaintyState,
   OutcomeModel,
   ContactId,
-} from './types';
+} from "./types";
 
 // Import types from state-machine to avoid duplication
 import type {
   TransitionResult as StateMachineTransitionResult,
   StateEffect,
-} from './state-machine';
+} from "./state-machine";
 
 // Re-export for consumers that expect these from state.ts
 export type { StateEffect };
@@ -130,7 +130,7 @@ function getCacheKey(userId: string, threadId: string): string {
  */
 async function withLock<T>(
   key: string,
-  operation: () => Promise<T>
+  operation: () => Promise<T>,
 ): Promise<T> {
   // Wait for any existing operation on this key
   const existingLock = operationLocks.get(key);
@@ -157,7 +157,7 @@ function serializeState(state: WorldState): string {
   return JSON.stringify(state, (_key, value) => {
     if (value instanceof Map) {
       return {
-        __type: 'Map',
+        __type: "Map",
         entries: Array.from(value.entries()),
       };
     }
@@ -170,7 +170,7 @@ function serializeState(state: WorldState): string {
  */
 function deserializeState(json: string): WorldState {
   return JSON.parse(json, (_key, value) => {
-    if (value && typeof value === 'object' && value.__type === 'Map') {
+    if (value && typeof value === "object" && value.__type === "Map") {
       return new Map(value.entries);
     }
     return value;
@@ -182,7 +182,7 @@ function deserializeState(json: string): WorldState {
  */
 export function computeStateHash(state: WorldState): string {
   const serialized = serializeState(state);
-  return createHash('sha256').update(serialized).digest('hex').slice(0, 16);
+  return createHash("sha256").update(serialized).digest("hex").slice(0, 16);
 }
 
 /**
@@ -204,41 +204,38 @@ export function getStateVersion(state: WorldState): string {
 /**
  * Create the default initial state for a new thread
  */
-function createInitialState(
-  userId: string,
-  threadId: string
-): WorldState {
+function createInitialState(userId: string, threadId: string): WorldState {
   const now = Date.now();
 
   const activeComposition: CompositionContext = {
-    channel: 'email',
+    channel: "email",
     threadId,
-    compositionMode: 'new',
-    draftText: '',
+    compositionMode: "new",
+    draftText: "",
     cursorPosition: 0,
     selectionRange: null,
     recipientSet: [],
     isGroupThread: false,
     recentMessageIds: [],
-    language: 'en',
+    language: "en",
     styleOverride: null,
     referenceTime: now,
     timeParsingAssumptions: {
-      locale: 'en-US',
+      locale: "en-US",
       businessHoursStart: 9,
       businessHoursEnd: 17,
-      weekStartsOn: 'monday',
+      weekStartsOn: "monday",
     },
   };
 
   const intent: IntentState = {
-    detectedGoal: 'unknown',
+    detectedGoal: "unknown",
     confidence: 0,
     requiredSlots: [],
     filledSlots: new Map(),
     missingSlots: [],
-    goalOwner: 'me',
-    successCriteria: '',
+    goalOwner: "me",
+    successCriteria: "",
     supportedActions: [],
   };
 
@@ -253,28 +250,28 @@ function createInitialState(
   };
 
   const channelPolicy: ChannelPolicy = {
-    channel: 'email',
+    channel: "email",
     rules: {
       maxCompletionLength: 500,
       maxTotalLength: 10000,
-      formattingAllowed: ['bullets', 'headers', 'links'],
-      subjectLinePolicy: 'required',
+      formattingAllowed: ["bullets", "headers", "links"],
+      subjectLinePolicy: "required",
       subjectLineMaxLength: 100,
       signatureRequired: true,
-      formalityExpectation: 'match_recipient',
+      formalityExpectation: "match_recipient",
     },
     forbiddenPhrases: [],
   };
 
   const userPolicy: UserPolicy = {
     rules: {
-      defaultSignOff: 'Best regards',
-      preferredMeetingWindows: [{ start: '09:00', end: '17:00' }],
-      maxAssertivenessLevel: 'direct',
+      defaultSignOff: "Best regards",
+      preferredMeetingWindows: [{ start: "09:00", end: "17:00" }],
+      maxAssertivenessLevel: "direct",
       maxSentencesPerCompletion: 3,
     },
     hardConstraints: {
-      noMeetingsOn: ['saturday', 'sunday'],
+      noMeetingsOn: ["saturday", "sunday"],
       noMessagesAfter: null,
       neverMention: [],
       requireApprovalFor: [],
@@ -299,7 +296,7 @@ function createInitialState(
       isExternalDomain: false,
       isUnknownContact: false,
       isLargeGroup: false,
-      riskLevel: 'low',
+      riskLevel: "low",
     },
     allowedSuggestionModes: {
       ghostText: true,
@@ -335,7 +332,7 @@ function createInitialState(
       confidence: 0,
     },
     timeToResponse: {
-      bucket: 'unknown',
+      bucket: "unknown",
       confidence: 0,
     },
     recommendedStrategy: null,
@@ -372,12 +369,12 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
   newState.intent.filledSlots = new Map(state.intent.filledSlots);
   newState.grounding.coreferences = new Map(state.grounding.coreferences);
   newState.uncertainty.confidenceByField = new Map(
-    state.uncertainty.confidenceByField
+    state.uncertainty.confidenceByField,
   );
 
   try {
     switch (event.eventType) {
-      case 'USER_TYPING': {
+      case "USER_TYPING": {
         const payload = event.payload as {
           draftText: string;
           cursorPosition: number;
@@ -386,12 +383,13 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
         newState.activeComposition.draftText = payload.draftText;
         newState.activeComposition.cursorPosition = payload.cursorPosition;
         if (payload.channel) {
-          newState.activeComposition.channel = payload.channel as CompositionContext['channel'];
+          newState.activeComposition.channel =
+            payload.channel as CompositionContext["channel"];
         }
         break;
       }
 
-      case 'MESSAGE_RECEIVED': {
+      case "MESSAGE_RECEIVED": {
         const payload = event.payload as {
           messageId: string;
           senderId: string;
@@ -403,13 +401,13 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
         ];
         // Trigger recipient state update
         effects.push({
-          type: 'notify',
-          payload: { type: 'update_recipient', contactId: payload.senderId },
+          type: "notify",
+          payload: { type: "update_recipient", contactId: payload.senderId },
         });
         break;
       }
 
-      case 'MESSAGE_SENT': {
+      case "MESSAGE_SENT": {
         const payload = event.payload as {
           messageId: string;
           recipientIds: string[];
@@ -419,14 +417,14 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
           ...newState.activeComposition.recentMessageIds.slice(0, 9),
         ];
         // Reset draft after sending
-        newState.activeComposition.draftText = '';
+        newState.activeComposition.draftText = "";
         newState.activeComposition.cursorPosition = 0;
         break;
       }
 
-      case 'INTENT_CLASSIFIED': {
+      case "INTENT_CLASSIFIED": {
         const payload = event.payload as {
-          detectedGoal: IntentState['detectedGoal'];
+          detectedGoal: IntentState["detectedGoal"];
           confidence: number;
           requiredSlots?: string[];
         };
@@ -435,18 +433,18 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
         if (payload.requiredSlots) {
           newState.intent.requiredSlots = payload.requiredSlots;
           newState.intent.missingSlots = payload.requiredSlots.filter(
-            (slot) => !newState.intent.filledSlots.has(slot)
+            (slot) => !newState.intent.filledSlots.has(slot),
           );
         }
         break;
       }
 
-      case 'OBLIGATION_DETECTED': {
+      case "OBLIGATION_DETECTED": {
         const payload = event.payload as {
           id: string;
           description: string;
-          owner: 'me' | 'them' | 'shared';
-          urgency: 'low' | 'medium' | 'high';
+          owner: "me" | "them" | "shared";
+          urgency: "low" | "medium" | "high";
         };
         newState.obligations.openLoops.push({
           id: payload.id,
@@ -456,18 +454,24 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
           sourceMessageId: event.id,
           urgency: payload.urgency,
           blockingDependencies: [],
-          status: 'open',
-          scope: 'thread',
+          status: "open",
+          scope: "thread",
           assignedTo: [],
           confidence: event.confidence ?? 0.8,
         });
         break;
       }
 
-      case 'ENTITY_EXTRACTED': {
+      case "ENTITY_EXTRACTED": {
         const payload = event.payload as {
           surfaceForm: string;
-          entityType: 'person' | 'document' | 'event' | 'time' | 'place' | 'project';
+          entityType:
+            | "person"
+            | "document"
+            | "event"
+            | "time"
+            | "place"
+            | "project";
           resolvedTo?: string;
           confidence: number;
         };
@@ -482,19 +486,19 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
         break;
       }
 
-      case 'USER_CONFIRMED': {
+      case "USER_CONFIRMED": {
         const payload = event.payload as {
           confirmationType: string;
           confirmedValue: unknown;
         };
         // Mark relevant uncertainties as resolved
         newState.uncertainty.unknowns = newState.uncertainty.unknowns.filter(
-          (u) => u.field !== payload.confirmationType
+          (u) => u.field !== payload.confirmationType,
         );
         break;
       }
 
-      case 'COMPLETION_ACCEPTED': {
+      case "COMPLETION_ACCEPTED": {
         const payload = event.payload as {
           completionText: string;
           finalText?: string;
@@ -520,7 +524,7 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
       state,
       effects: [],
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
@@ -530,7 +534,7 @@ function applyEvent(state: WorldState, event: WorldEvent): TransitionResult {
  */
 function applyEvents(
   state: WorldState,
-  events: WorldEvent[]
+  events: WorldEvent[],
 ): TransitionResult {
   let currentState = state;
   const allEffects: StateEffect[] = [];
@@ -560,7 +564,7 @@ function applyEvents(
  */
 async function loadProjection(
   userId: string,
-  threadId: string
+  threadId: string,
 ): Promise<{ state: WorldState; lastEventId: string } | null> {
   try {
     // Use raw query since WorldStateProjection may not be in schema yet
@@ -593,7 +597,7 @@ async function saveProjection(
   userId: string,
   threadId: string,
   state: WorldState,
-  lastEventId: string
+  lastEventId: string,
 ): Promise<void> {
   const serializedState = serializeState(state);
   const stateVersion = getStateVersion(state);
@@ -624,7 +628,7 @@ async function saveProjection(
 async function isProjectionCurrent(
   userId: string,
   threadId: string,
-  lastEventId: string
+  lastEventId: string,
 ): Promise<boolean> {
   try {
     const result = await prisma.$queryRaw<{ id: string }[]>`
@@ -638,7 +642,7 @@ async function isProjectionCurrent(
 
     if (result.length === 0) {
       // No events - projection is current if lastEventId is empty
-      return lastEventId === '';
+      return lastEventId === "";
     }
 
     return result[0].id === lastEventId;
@@ -654,7 +658,7 @@ async function isProjectionCurrent(
 async function getEventsSince(
   userId: string,
   threadId: string,
-  lastEventId: string
+  lastEventId: string,
 ): Promise<WorldEvent[]> {
   try {
     // Get events after the last known event
@@ -686,7 +690,7 @@ async function updateProjection(
   userId: string,
   threadId: string,
   currentState: WorldState,
-  lastEventId: string
+  lastEventId: string,
 ): Promise<WorldState> {
   const newEvents = await getEventsSince(userId, threadId, lastEventId);
 
@@ -725,12 +729,12 @@ function cleanupCache(): void {
   for (const key of entriesToRemove) {
     const cached = activeSessionCache.get(key);
     if (cached?.isDirty) {
-      const [userId, threadId] = key.split(':');
+      const [userId, threadId] = key.split(":");
       // Fire and forget persistence
       saveProjection(userId, threadId, cached.state, cached.lastEventId).catch(
         () => {
           // Log error in production
-        }
+        },
       );
     }
     activeSessionCache.delete(key);
@@ -738,16 +742,20 @@ function cleanupCache(): void {
 
   // LRU eviction if still over limit
   if (activeSessionCache.size > MAX_CACHE_SIZE) {
-    const entries = Array.from(activeSessionCache.entries())
-      .sort((a, b) => a[1].lastAccessedAt - b[1].lastAccessedAt);
+    const entries = Array.from(activeSessionCache.entries()).sort(
+      (a, b) => a[1].lastAccessedAt - b[1].lastAccessedAt,
+    );
 
     const toEvict = entries.slice(0, entries.length - MAX_CACHE_SIZE);
     for (const [key, cached] of toEvict) {
       if (cached.isDirty) {
-        const [userId, threadId] = key.split(':');
-        saveProjection(userId, threadId, cached.state, cached.lastEventId).catch(
-          () => {}
-        );
+        const [userId, threadId] = key.split(":");
+        saveProjection(
+          userId,
+          threadId,
+          cached.state,
+          cached.lastEventId,
+        ).catch(() => {});
       }
       activeSessionCache.delete(key);
     }
@@ -768,15 +776,20 @@ async function persistDirtyCaches(): Promise<void> {
 
   await Promise.all(
     dirtyEntries.map(async ([key, cached]) => {
-      const [userId, threadId] = key.split(':');
+      const [userId, threadId] = key.split(":");
       try {
-        await saveProjection(userId, threadId, cached.state, cached.lastEventId);
+        await saveProjection(
+          userId,
+          threadId,
+          cached.state,
+          cached.lastEventId,
+        );
         cached.isDirty = false;
         cached.lastPersistedAt = Date.now();
       } catch {
         // Log error in production
       }
-    })
+    }),
   );
 }
 
@@ -796,7 +809,7 @@ async function persistDirtyCaches(): Promise<void> {
  */
 export async function getState(
   userId: string,
-  threadId: string
+  threadId: string,
 ): Promise<WorldState> {
   const cacheKey = getCacheKey(userId, threadId);
 
@@ -810,7 +823,7 @@ export async function getState(
       const isCurrent = await isProjectionCurrent(
         userId,
         threadId,
-        cached.lastEventId
+        cached.lastEventId,
       );
 
       if (isCurrent) {
@@ -822,10 +835,14 @@ export async function getState(
         userId,
         threadId,
         cached.state,
-        cached.lastEventId
+        cached.lastEventId,
       );
 
-      const newEvents = await getEventsSince(userId, threadId, cached.lastEventId);
+      const newEvents = await getEventsSince(
+        userId,
+        threadId,
+        cached.lastEventId,
+      );
       const lastEvent = newEvents[newEvents.length - 1];
 
       cached.state = updatedState;
@@ -841,7 +858,7 @@ export async function getState(
       const isCurrent = await isProjectionCurrent(
         userId,
         threadId,
-        projection.lastEventId
+        projection.lastEventId,
       );
 
       let state = projection.state;
@@ -853,13 +870,13 @@ export async function getState(
           userId,
           threadId,
           projection.state,
-          projection.lastEventId
+          projection.lastEventId,
         );
 
         const newEvents = await getEventsSince(
           userId,
           threadId,
-          projection.lastEventId
+          projection.lastEventId,
         );
         const lastEvent = newEvents[newEvents.length - 1];
         lastEventId = lastEvent?.id ?? lastEventId;
@@ -889,7 +906,7 @@ export async function getState(
  */
 export async function getStateIfExists(
   userId: string,
-  threadId: string
+  threadId: string,
 ): Promise<WorldState | null> {
   const cacheKey = getCacheKey(userId, threadId);
 
@@ -933,7 +950,7 @@ export async function getStateIfExists(
 export async function applyEventToState(
   userId: string,
   threadId: string,
-  event: WorldEvent
+  event: WorldEvent,
 ): Promise<TransitionResult> {
   const cacheKey = getCacheKey(userId, threadId);
 
@@ -980,7 +997,7 @@ export function invalidateCache(userId: string, threadId: string): void {
   // Persist if dirty before invalidating
   if (cached?.isDirty) {
     saveProjection(userId, threadId, cached.state, cached.lastEventId).catch(
-      () => {}
+      () => {},
     );
   }
 
@@ -999,10 +1016,13 @@ export function invalidateUserCache(userId: string): void {
 
       // Persist if dirty
       if (cached.isDirty) {
-        const [, threadId] = key.split(':');
-        saveProjection(userId, threadId, cached.state, cached.lastEventId).catch(
-          () => {}
-        );
+        const [, threadId] = key.split(":");
+        saveProjection(
+          userId,
+          threadId,
+          cached.state,
+          cached.lastEventId,
+        ).catch(() => {});
       }
     }
   }
@@ -1017,7 +1037,7 @@ export function invalidateUserCache(userId: string): void {
  */
 export async function persistProjection(
   userId: string,
-  threadId: string
+  threadId: string,
 ): Promise<void> {
   const cacheKey = getCacheKey(userId, threadId);
   const cached = activeSessionCache.get(cacheKey);
@@ -1037,13 +1057,13 @@ export async function persistProjection(
  */
 export async function rebuildState(
   userId: string,
-  threadId: string
+  threadId: string,
 ): Promise<WorldState> {
   const cacheKey = getCacheKey(userId, threadId);
 
   // Start with initial state
   let state = createInitialState(userId, threadId);
-  let lastEventId = '';
+  let lastEventId = "";
 
   try {
     // Get all valid events for this thread
@@ -1105,18 +1125,18 @@ export function initializeStateManager(): void {
   }, CLEANUP_INTERVAL_MS);
 
   // Handle process shutdown gracefully
-  if (typeof process !== 'undefined') {
+  if (typeof process !== "undefined") {
     const shutdown = async () => {
       await persistDirtyCaches();
       if (persistenceTimer) clearInterval(persistenceTimer);
       if (cleanupTimer) clearInterval(cleanupTimer);
     };
 
-    process.on('beforeExit', shutdown);
-    process.on('SIGTERM', () => {
+    process.on("beforeExit", shutdown);
+    process.on("SIGTERM", () => {
       shutdown().then(() => process.exit(0));
     });
-    process.on('SIGINT', () => {
+    process.on("SIGINT", () => {
       shutdown().then(() => process.exit(0));
     });
   }

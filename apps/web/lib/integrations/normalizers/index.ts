@@ -3,12 +3,20 @@
  */
 
 // Base interface
-export { type MessageNormalizer, BaseNormalizer } from './base';
+export { type MessageNormalizer, BaseNormalizer } from "./base";
 
 // Platform normalizers
-export { DiscordNormalizer, getDiscordNormalizer } from './discord';
-export { SlackNormalizer, getSlackNormalizer, createSlackNormalizer } from './slack';
-export { GmailNormalizer, getGmailNormalizer, createGmailNormalizer } from './gmail';
+export { DiscordNormalizer, getDiscordNormalizer } from "./discord";
+export {
+  SlackNormalizer,
+  getSlackNormalizer,
+  createSlackNormalizer,
+} from "./slack";
+export {
+  GmailNormalizer,
+  getGmailNormalizer,
+  createGmailNormalizer,
+} from "./gmail";
 
 // TODO: Add more normalizers as they are implemented
 // export { IMessageNormalizer, getIMessageNormalizer } from './imessage';

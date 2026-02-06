@@ -1,7 +1,7 @@
-import { EventEmitter } from 'events';
-import { getIMessageNative } from '../native';
-import { BridgeMessage } from './types';
-import { v4 as uuidv4 } from 'uuid';
+import { EventEmitter } from "events";
+import { getIMessageNative } from "../native";
+import { BridgeMessage } from "./types";
+import { v4 as uuidv4 } from "uuid";
 
 export interface MessageHandlerOptions {
   messageQueueSize?: number;
@@ -39,7 +39,7 @@ export class MessageHandler extends EventEmitter {
       this.native = getIMessageNative();
       this.startProcessing();
     } catch (error) {
-      throw new Error('Failed to initialize native binding');
+      throw new Error("Failed to initialize native binding");
     }
   }
 
@@ -49,20 +49,20 @@ export class MessageHandler extends EventEmitter {
   async sendMessage(
     recipient: string,
     text: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): Promise<BridgeMessage> {
     if (!this.native) {
-      throw new Error('Message handler not initialized');
+      throw new Error("Message handler not initialized");
     }
 
     const message: Partial<BridgeMessage> = {
       id: uuidv4(),
       to: recipient,
       text,
-      from: 'Me',
+      from: "Me",
       timestamp: new Date(),
       isFromMe: true,
-      status: 'sending',
+      status: "sending",
       metadata,
     };
 
@@ -82,12 +82,12 @@ export class MessageHandler extends EventEmitter {
    */
   private queueMessage(
     message: Partial<BridgeMessage>,
-    callback?: (error?: Error, result?: any) => void
+    callback?: (error?: Error, result?: any) => void,
   ): void {
     if (this.messageQueue.length >= this.options.messageQueueSize) {
-      const error = new Error('Message queue full');
+      const error = new Error("Message queue full");
       if (callback) callback(error);
-      this.emit('queue:full', error);
+      this.emit("queue:full", error);
       return;
     }
 
@@ -97,7 +97,7 @@ export class MessageHandler extends EventEmitter {
       callback,
     });
 
-    this.emit('message:queued', message);
+    this.emit("message:queued", message);
   }
 
   /**
@@ -134,21 +134,18 @@ export class MessageHandler extends EventEmitter {
       const { message } = queued;
 
       // Send via native binding
-      const result = await this.native.sendMessage(
-        message.to!,
-        message.text!
-      );
+      const result = await this.native.sendMessage(message.to!, message.text!);
 
       // Update message with result
       const sentMessage: BridgeMessage = {
         ...message,
         id: result.messageId,
-        status: 'sent',
+        status: "sent",
         timestamp: new Date(),
       } as BridgeMessage;
 
       // Emit success
-      this.emit('message:sent', sentMessage);
+      this.emit("message:sent", sentMessage);
 
       // Call callback if provided
       if (queued.callback) {
@@ -163,7 +160,7 @@ export class MessageHandler extends EventEmitter {
           this.messageQueue.unshift(queued);
         }, this.options.retryDelay * queued.attempts);
 
-        this.emit('message:retry', {
+        this.emit("message:retry", {
           message: queued.message,
           attempt: queued.attempts,
           error: error.message,
@@ -172,11 +169,11 @@ export class MessageHandler extends EventEmitter {
         // Failed after all retries
         const failedMessage = {
           ...queued.message,
-          status: 'failed',
+          status: "failed",
           error: error.message,
         };
 
-        this.emit('message:failed', failedMessage);
+        this.emit("message:failed", failedMessage);
 
         if (queued.callback) {
           queued.callback(error);
@@ -197,17 +194,17 @@ export class MessageHandler extends EventEmitter {
         conversationId: rawMessage.conversationId || rawMessage.chatId,
         text: rawMessage.text || rawMessage.content,
         from: rawMessage.from || rawMessage.sender,
-        to: rawMessage.to || 'Me',
+        to: rawMessage.to || "Me",
         timestamp: new Date(rawMessage.timestamp || rawMessage.date),
         isFromMe: false,
         attachments: rawMessage.attachments,
         metadata: rawMessage.metadata,
       };
 
-      this.emit('message:received', message);
+      this.emit("message:received", message);
     } catch (error) {
-      console.error('Failed to process incoming message:', error);
-      this.emit('error', error);
+      console.error("Failed to process incoming message:", error);
+      this.emit("error", error);
     }
   }
 
@@ -215,7 +212,7 @@ export class MessageHandler extends EventEmitter {
    * Update message status
    */
   updateMessageStatus(messageId: string, status: string): void {
-    this.emit('message:status', { messageId, status });
+    this.emit("message:status", { messageId, status });
   }
 
   /**
@@ -239,7 +236,7 @@ export class MessageHandler extends EventEmitter {
   clearQueue(): void {
     const cleared = this.messageQueue.length;
     this.messageQueue = [];
-    this.emit('queue:cleared', cleared);
+    this.emit("queue:cleared", cleared);
   }
 
   /**

@@ -3,7 +3,7 @@
 
 interface LoginSession {
   roomId: string;
-  status: 'pending' | 'success' | 'expired' | 'error';
+  status: "pending" | "success" | "expired" | "error";
   error?: string;
   timestamp: number;
 }
@@ -14,7 +14,8 @@ const globalForState = globalThis as unknown as {
   discordLoginSessions: Map<string, LoginSession> | undefined;
 };
 
-export const activeLogins = globalForState.discordLoginSessions ??
+export const activeLogins =
+  globalForState.discordLoginSessions ??
   (globalForState.discordLoginSessions = new Map<string, LoginSession>());
 
 export type { LoginSession };

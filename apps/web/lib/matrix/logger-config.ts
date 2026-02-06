@@ -9,7 +9,7 @@
  * to prevent noisy logs in production environments.
  */
 
-const isDev = process.env.NODE_ENV === 'development';
+const isDev = process.env.NODE_ENV === "development";
 
 /**
  * Configure the Matrix SDK logger for reduced verbosity in production.
@@ -18,7 +18,7 @@ const isDev = process.env.NODE_ENV === 'development';
 export async function configureMatrixLogger(): Promise<void> {
   try {
     // Import the logger from matrix-js-sdk
-    const { logger } = await import('matrix-js-sdk/lib/logger');
+    const { logger } = await import("matrix-js-sdk/lib/logger");
 
     // In production, set log level to WARN to suppress DEBUG/INFO messages
     // This silences the PerSessionKeyBackupDownloader spam and other verbose logs
@@ -26,14 +26,14 @@ export async function configureMatrixLogger(): Promise<void> {
       // The logger uses loglevel which has setLevel method
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const loggerWithLevel = logger as any;
-      if (typeof loggerWithLevel.setLevel === 'function') {
+      if (typeof loggerWithLevel.setLevel === "function") {
         // Log levels: TRACE=0, DEBUG=1, INFO=2, WARN=3, ERROR=4, SILENT=5
-        loggerWithLevel.setLevel('warn');
+        loggerWithLevel.setLevel("warn");
       }
     }
   } catch (err) {
     // Non-fatal - logger configuration is optional
-    console.warn('[Matrix] Failed to configure logger:', err);
+    console.warn("[Matrix] Failed to configure logger:", err);
   }
 }
 
@@ -42,12 +42,12 @@ export async function configureMatrixLogger(): Promise<void> {
  * These patterns match noisy DEBUG/INFO logs that don't provide value in production.
  */
 const FILTERED_LOG_PATTERNS = [
-  'PerSessionKeyBackupDownloader',
-  'KeyBackupDownloader',
-  'Downloading key for session',
-  'No backup for session',
-  'backup download',
-  'Checking backup for',
+  "PerSessionKeyBackupDownloader",
+  "KeyBackupDownloader",
+  "Downloading key for session",
+  "No backup for session",
+  "backup download",
+  "Checking backup for",
 ];
 
 /**
@@ -63,7 +63,7 @@ export function createFilteredLogger(baseLogger: {
   const shouldFilter = (args: unknown[]): boolean => {
     if (isDev) return false; // Don't filter in development
 
-    const message = args.map(String).join(' ');
+    const message = args.map(String).join(" ");
     return FILTERED_LOG_PATTERNS.some((pattern) => message.includes(pattern));
   };
 

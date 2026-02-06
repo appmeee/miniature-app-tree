@@ -12,8 +12,8 @@
  * While delegating actual sync/send operations to the mature DiscordSyncService.
  */
 
-import type { ChannelType } from '@prisma/client';
-import { prisma } from '@/lib/db/prisma';
+import type { ChannelType } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
 import {
   type IntegrationAdapter,
   type SyncOptions,
@@ -31,17 +31,17 @@ import {
   ok,
   err,
   integrationError,
-} from '../../types';
-import { DiscordClient, type DiscordMessageData } from '../../discord/client';
-import { DiscordSyncService } from '../../discord/sync';
-import { getDiscordNormalizer } from '../../normalizers/discord';
+} from "../../types";
+import { DiscordClient, type DiscordMessageData } from "../../discord/client";
+import { DiscordSyncService } from "../../discord/sync";
+import { getDiscordNormalizer } from "../../normalizers/discord";
 
 /**
  * Discord adapter implementing the unified IntegrationAdapter interface.
  * Delegates to DiscordSyncService for sync operations.
  */
 export class DiscordAdapter implements IntegrationAdapter {
-  readonly type: ChannelType = 'DISCORD';
+  readonly type: ChannelType = "DISCORD";
   readonly capabilities: ChannelCapabilities = DISCORD_CAPABILITIES;
 
   private client: DiscordClient | null = null;
@@ -68,7 +68,12 @@ export class DiscordAdapter implements IntegrationAdapter {
       });
 
       if (!channel) {
-        return err(integrationError('INVALID_CHANNEL', `Channel not found: ${channelId}`));
+        return err(
+          integrationError(
+            "INVALID_CHANNEL",
+            `Channel not found: ${channelId}`,
+          ),
+        );
       }
 
       this.channelId = channelId;
@@ -89,14 +94,17 @@ export class DiscordAdapter implements IntegrationAdapter {
     } catch (error) {
       this.consecutiveFailures++;
       this.lastError = {
-        code: 'UNKNOWN',
-        message: error instanceof Error ? error.message : 'Initialization failed',
+        code: "UNKNOWN",
+        message:
+          error instanceof Error ? error.message : "Initialization failed",
       };
 
-      return err(integrationError(
-        'UNKNOWN',
-        `Failed to initialize Discord adapter: ${this.lastError.message}`
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          `Failed to initialize Discord adapter: ${this.lastError.message}`,
+        ),
+      );
     }
   }
 
@@ -118,7 +126,12 @@ export class DiscordAdapter implements IntegrationAdapter {
       if (!this.client) {
         // Create temporary client for test
         if (!this.userId) {
-          return err(integrationError('INVALID_CHANNEL', 'No user ID available for connection test'));
+          return err(
+            integrationError(
+              "INVALID_CHANNEL",
+              "No user ID available for connection test",
+            ),
+          );
         }
 
         const tempClient = new DiscordClient(this.userId);
@@ -132,11 +145,13 @@ export class DiscordAdapter implements IntegrationAdapter {
       const latencyMs = Date.now() - start;
       return ok({ latencyMs });
     } catch (error) {
-      return err(integrationError(
-        'NETWORK_ERROR',
-        error instanceof Error ? error.message : 'Connection test failed',
-        { retryable: true }
-      ));
+      return err(
+        integrationError(
+          "NETWORK_ERROR",
+          error instanceof Error ? error.message : "Connection test failed",
+          { retryable: true },
+        ),
+      );
     }
   }
 
@@ -145,16 +160,18 @@ export class DiscordAdapter implements IntegrationAdapter {
 
     if (!this.initialized || !this.client) {
       return {
-        state: 'disconnected',
+        state: "disconnected",
         lastCheckedAt: now,
-        tokenStatus: 'unknown',
+        tokenStatus: "unknown",
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures,
-        lastError: this.lastError ? {
-          code: this.lastError.code as any,
-          message: this.lastError.message,
-          retryable: true,
-        } : undefined,
+        lastError: this.lastError
+          ? {
+              code: this.lastError.code as any,
+              message: this.lastError.message,
+              retryable: true,
+            }
+          : undefined,
       };
     }
 
@@ -163,9 +180,9 @@ export class DiscordAdapter implements IntegrationAdapter {
 
     if (!testResult.success) {
       return {
-        state: 'error',
+        state: "error",
         lastCheckedAt: now,
-        tokenStatus: 'unknown',
+        tokenStatus: "unknown",
         rateLimits: this.rateLimits,
         consecutiveFailures: this.consecutiveFailures + 1,
         lastError: testResult.error,
@@ -173,9 +190,9 @@ export class DiscordAdapter implements IntegrationAdapter {
     }
 
     return {
-      state: 'connected',
+      state: "connected",
       lastCheckedAt: now,
-      tokenStatus: 'valid', // Bot token doesn't expire
+      tokenStatus: "valid", // Bot token doesn't expire
       rateLimits: this.rateLimits,
       consecutiveFailures: 0,
     };
@@ -201,7 +218,9 @@ export class DiscordAdapter implements IntegrationAdapter {
    */
   async sync(options?: SyncOptions): Promise<Result<SyncResult>> {
     if (!this.initialized || !this.syncService) {
-      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
+      );
     }
 
     try {
@@ -213,22 +232,34 @@ export class DiscordAdapter implements IntegrationAdapter {
       return ok({
         conversationsSynced: result.channels,
         messagesSynced: result.synced,
-        errors: result.errors > 0 ? [{
-          conversationId: 'unknown',
-          error: { code: 'SYNC_ERROR', message: `${result.errors} messages failed to sync` },
-        }] : [],
+        errors:
+          result.errors > 0
+            ? [
+                {
+                  conversationId: "unknown",
+                  error: {
+                    code: "SYNC_ERROR",
+                    message: `${result.errors} messages failed to sync`,
+                  },
+                },
+              ]
+            : [],
         hasMore: false, // Sync service handles pagination internally
         durationMs: Date.now() - startTime,
       });
     } catch (error) {
-      return err(integrationError(
-        'UNKNOWN',
-        error instanceof Error ? error.message : 'Sync failed'
-      ));
+      return err(
+        integrationError(
+          "UNKNOWN",
+          error instanceof Error ? error.message : "Sync failed",
+        ),
+      );
     }
   }
 
-  async getLastCheckpoint(conversationId: string): Promise<SyncCheckpoint | null> {
+  async getLastCheckpoint(
+    conversationId: string,
+  ): Promise<SyncCheckpoint | null> {
     // Check database for last synced message
     const lastMessage = await prisma.message.findFirst({
       where: {
@@ -237,7 +268,7 @@ export class DiscordAdapter implements IntegrationAdapter {
           channel: { id: this.channelId! },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     if (!lastMessage) {
@@ -257,7 +288,9 @@ export class DiscordAdapter implements IntegrationAdapter {
    */
   async send(options: SendOptions): Promise<Result<SendResult>> {
     if (!this.initialized || !this.syncService) {
-      return err(integrationError('INVALID_CHANNEL', 'Adapter not initialized'));
+      return err(
+        integrationError("INVALID_CHANNEL", "Adapter not initialized"),
+      );
     }
 
     try {
@@ -265,7 +298,7 @@ export class DiscordAdapter implements IntegrationAdapter {
       await this.syncService.sendMessage(
         options.conversationId,
         options.content,
-        options.replyToId
+        options.replyToId,
       );
 
       // Sync service doesn't return the message ID directly
@@ -278,22 +311,25 @@ export class DiscordAdapter implements IntegrationAdapter {
         threadId: options.threadId,
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Send failed';
+      const errorMessage =
+        error instanceof Error ? error.message : "Send failed";
 
       // Detect specific error types
-      if (errorMessage.includes('rate limit')) {
+      if (errorMessage.includes("rate limit")) {
         this.updateRateLimits({
           remaining: 0,
           resetAt: new Date(Date.now() + 60000), // Assume 1 minute reset
         });
-        return err(integrationError('RATE_LIMITED', errorMessage, { retryable: true }));
+        return err(
+          integrationError("RATE_LIMITED", errorMessage, { retryable: true }),
+        );
       }
 
-      if (errorMessage.includes('not found')) {
-        return err(integrationError('CHANNEL_NOT_FOUND', errorMessage));
+      if (errorMessage.includes("not found")) {
+        return err(integrationError("CHANNEL_NOT_FOUND", errorMessage));
       }
 
-      return err(integrationError('UNKNOWN', errorMessage));
+      return err(integrationError("UNKNOWN", errorMessage));
     }
   }
 
@@ -308,7 +344,7 @@ export class DiscordAdapter implements IntegrationAdapter {
    */
   subscribe(onMessage: (msg: NormalizedMessage) => void): () => void {
     if (!this.client) {
-      throw new Error('Adapter not initialized');
+      throw new Error("Adapter not initialized");
     }
 
     this.client.setupRealtimeHandlers(
@@ -329,7 +365,7 @@ export class DiscordAdapter implements IntegrationAdapter {
       // Delete handler - could emit delete event
       (_messageId, _channelId) => {
         // Handle deletion - not emitting for now
-      }
+      },
     );
 
     // Return unsubscribe function

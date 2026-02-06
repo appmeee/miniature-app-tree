@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/button';
+import React, { useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
 import {
   CuteCheckIcon,
   CuteXIcon,
   CuteSparklesIcon,
   CuteArrowRightIcon,
   CuteChevronDownIcon,
-} from '@/components/icons/cute-icons';
-import { AppLogo } from '@/components/icons/app-logo';
+} from "@/components/icons/cute-icons";
+import { AppLogo } from "@/components/icons/app-logo";
 import {
   FreePlanIcon,
   ProPlanIcon,
@@ -20,112 +20,459 @@ import {
   CuteShieldIcon,
   CuteAIIcon,
   CuteUsersIcon,
-  CuteClockIcon,  // Animated version with rotating hands
-} from '@/components/icons/pricing-icons';
-import { PLANS, Plan, calculateYearlySavings } from '@/lib/billing/plans';
-import { useTranslation } from '@/lib/i18n';
+  CuteClockIcon, // Animated version with rotating hands
+} from "@/components/icons/pricing-icons";
+import { PLANS, Plan, calculateYearlySavings } from "@/lib/billing/plans";
+import { useTranslation } from "@/lib/i18n";
 
 // Feature comparison data
 // comingSoon: true marks features that are planned but not yet implemented
 const featureCategories = [
   {
-    name: 'Platform Connections',
+    name: "Platform Connections",
     features: [
-      { name: 'Total connections', free: '3', pro: '15', business: '50', enterprise: 'Unlimited' },
-      { name: 'Accounts per platform', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
-      { name: 'Discord servers', free: '2', pro: '10', business: '50', enterprise: 'Unlimited' },
-    ]
+      {
+        name: "Total connections",
+        free: "3",
+        pro: "15",
+        business: "50",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Accounts per platform",
+        free: "1",
+        pro: "3",
+        business: "10",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Discord servers",
+        free: "2",
+        pro: "10",
+        business: "50",
+        enterprise: "Unlimited",
+      },
+    ],
   },
   {
-    name: 'Messaging',
+    name: "Messaging",
     features: [
-      { name: 'Discord accounts', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
-      { name: 'WhatsApp accounts', free: '1', pro: '2', business: '5', enterprise: 'Unlimited' },
-      { name: 'Signal accounts', free: '1', pro: '2', business: '5', enterprise: 'Unlimited' },
-      { name: 'iMessage (macOS only)', free: '1', pro: '1', business: '2', enterprise: 'Unlimited' },
-      { name: 'Slack workspaces', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
-      { name: 'Teams accounts', free: false, pro: '3', business: '10', enterprise: 'Unlimited' },
-      { name: 'Google Messages', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
-      { name: 'Google Voice', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
-      { name: 'LinkedIn messaging', free: false, pro: '2', business: '5', enterprise: 'Unlimited' },
-    ]
+      {
+        name: "Discord accounts",
+        free: "1",
+        pro: "3",
+        business: "10",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "WhatsApp accounts",
+        free: "1",
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Signal accounts",
+        free: "1",
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "iMessage (macOS only)",
+        free: "1",
+        pro: "1",
+        business: "2",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Slack workspaces",
+        free: "1",
+        pro: "3",
+        business: "10",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Teams accounts",
+        free: false,
+        pro: "3",
+        business: "10",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Google Messages",
+        free: false,
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Google Voice",
+        free: false,
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "LinkedIn messaging",
+        free: false,
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+      },
+    ],
   },
   {
-    name: 'Calendar & Scheduling',
+    name: "Calendar & Scheduling",
     features: [
-      { name: 'Google Calendar', free: '1', pro: '3', business: '10', enterprise: 'Unlimited' },
-      { name: 'Cal.com', free: '1', pro: '2', business: '5', enterprise: 'Unlimited', comingSoon: true },
-      { name: 'Meeting scheduling from inbox', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Calendar availability in replies', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-    ]
+      {
+        name: "Google Calendar",
+        free: "1",
+        pro: "3",
+        business: "10",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Cal.com",
+        free: "1",
+        pro: "2",
+        business: "5",
+        enterprise: "Unlimited",
+        comingSoon: true,
+      },
+      {
+        name: "Meeting scheduling from inbox",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Calendar availability in replies",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+    ],
   },
   {
-    name: 'Email (Gmail & Outlook)',
+    name: "Email (Gmail & Outlook)",
     features: [
-      { name: 'Unified email inbox', free: true, pro: true, business: true, enterprise: true },
-      { name: 'Unified search across accounts', free: true, pro: true, business: true, enterprise: true },
-      { name: 'Auto-labels & smart categorization', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Auto-archive & auto-reminders', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Split inbox views', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Snooze & follow-up reminders', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Send later / scheduling', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Email templates & snippets', free: '3', pro: '20', business: '100', enterprise: 'Unlimited', comingSoon: true },
-      { name: 'Read receipts & open tracking', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'One-click unsubscribe', free: true, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Thread summarization (AI)', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Smart BCC tracking', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
-    ]
+      {
+        name: "Unified email inbox",
+        free: true,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Unified search across accounts",
+        free: true,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Auto-labels & smart categorization",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Auto-archive & auto-reminders",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Split inbox views",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Snooze & follow-up reminders",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Send later / scheduling",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Email templates & snippets",
+        free: "3",
+        pro: "20",
+        business: "100",
+        enterprise: "Unlimited",
+        comingSoon: true,
+      },
+      {
+        name: "Read receipts & open tracking",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "One-click unsubscribe",
+        free: true,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Thread summarization (AI)",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Smart BCC tracking",
+        free: false,
+        pro: false,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+    ],
   },
   {
-    name: 'AI Features',
+    name: "AI Features",
     features: [
-      { name: 'AI analyses per day', free: '50', pro: '500', business: '2,000', enterprise: '10,000+' },
-      { name: 'Smart replies per day', free: '10', pro: '100', business: '500', enterprise: 'Unlimited' },
-      { name: 'Auto-reply', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Conversation summaries', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Custom rules & filters', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-    ]
+      {
+        name: "AI analyses per day",
+        free: "50",
+        pro: "500",
+        business: "2,000",
+        enterprise: "10,000+",
+      },
+      {
+        name: "Smart replies per day",
+        free: "10",
+        pro: "100",
+        business: "500",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Auto-reply",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Conversation summaries",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Custom rules & filters",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+    ],
   },
   {
-    name: 'Data & History',
+    name: "Data & History",
     features: [
-      { name: 'Message history', free: '30 days', pro: '90 days', business: '1 year', enterprise: 'Unlimited' },
-      { name: 'Discord sync history', free: '7 days', pro: '30 days', business: '90 days', enterprise: '1 year' },
-    ]
+      {
+        name: "Message history",
+        free: "30 days",
+        pro: "90 days",
+        business: "1 year",
+        enterprise: "Unlimited",
+      },
+      {
+        name: "Discord sync history",
+        free: "7 days",
+        pro: "30 days",
+        business: "90 days",
+        enterprise: "1 year",
+      },
+    ],
   },
   {
-    name: 'Team & Integrations',
+    name: "Team & Integrations",
     features: [
-      { name: 'Team members', free: '1', pro: '1', business: '5', enterprise: 'Unlimited', comingSoon: true },
-      { name: 'Webhooks (n8n, Zapier)', free: false, pro: false, business: true, enterprise: true },
-      { name: 'API access', free: false, pro: false, business: true, enterprise: true },
-      { name: 'SSO/SAML', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
-      { name: 'On-premise deployment', free: false, pro: false, business: false, enterprise: true, comingSoon: true },
-    ]
+      {
+        name: "Team members",
+        free: "1",
+        pro: "1",
+        business: "5",
+        enterprise: "Unlimited",
+        comingSoon: true,
+      },
+      {
+        name: "Webhooks (n8n, Zapier)",
+        free: false,
+        pro: false,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "API access",
+        free: false,
+        pro: false,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "SSO/SAML",
+        free: false,
+        pro: false,
+        business: false,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "On-premise deployment",
+        free: false,
+        pro: false,
+        business: false,
+        enterprise: true,
+        comingSoon: true,
+      },
+    ],
   },
   {
-    name: 'Desktop App',
+    name: "Desktop App",
     features: [
-      { name: 'Premium themes', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Custom accent colors', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Focus mode', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Message scheduling', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Message templates', free: '3', pro: '20', business: '100', enterprise: 'Unlimited', comingSoon: true },
-      { name: 'Quick compose hotkey', free: false, pro: true, business: true, enterprise: true, comingSoon: true },
-      { name: 'Multi-window mode', free: false, pro: false, business: true, enterprise: true, comingSoon: true },
-      { name: 'Priority sync', free: false, pro: true, business: true, enterprise: true },
-    ]
+      {
+        name: "Premium themes",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Custom accent colors",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Focus mode",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Message scheduling",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Message templates",
+        free: "3",
+        pro: "20",
+        business: "100",
+        enterprise: "Unlimited",
+        comingSoon: true,
+      },
+      {
+        name: "Quick compose hotkey",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Multi-window mode",
+        free: false,
+        pro: false,
+        business: true,
+        enterprise: true,
+        comingSoon: true,
+      },
+      {
+        name: "Priority sync",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+    ],
   },
   {
-    name: 'Support',
+    name: "Support",
     features: [
-      { name: 'Community support', free: true, pro: true, business: true, enterprise: true },
-      { name: 'Email support', free: false, pro: true, business: true, enterprise: true },
-      { name: 'Priority support', free: false, pro: false, business: true, enterprise: true },
-      { name: 'Dedicated account manager', free: false, pro: false, business: false, enterprise: true },
-      { name: 'Custom SLAs', free: false, pro: false, business: false, enterprise: true },
-      { name: 'Feature prioritization', free: false, pro: false, business: false, enterprise: true },
-    ]
+      {
+        name: "Community support",
+        free: true,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Email support",
+        free: false,
+        pro: true,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Priority support",
+        free: false,
+        pro: false,
+        business: true,
+        enterprise: true,
+      },
+      {
+        name: "Dedicated account manager",
+        free: false,
+        pro: false,
+        business: false,
+        enterprise: true,
+      },
+      {
+        name: "Custom SLAs",
+        free: false,
+        pro: false,
+        business: false,
+        enterprise: true,
+      },
+      {
+        name: "Feature prioritization",
+        free: false,
+        pro: false,
+        business: false,
+        enterprise: true,
+      },
+    ],
   },
 ];
 
@@ -138,32 +485,32 @@ const planIcons = {
 
 const planColors = {
   free: {
-    gradient: 'from-slate-500 to-slate-600',
-    bg: 'bg-slate-500/10',
-    border: 'border-slate-500/20',
-    text: 'text-slate-500 dark:text-slate-400',
-    glow: 'shadow-slate-500/20',
+    gradient: "from-slate-500 to-slate-600",
+    bg: "bg-slate-500/10",
+    border: "border-slate-500/20",
+    text: "text-slate-500 dark:text-slate-400",
+    glow: "shadow-slate-500/20",
   },
   pro: {
-    gradient: 'from-teal-500 to-cyan-500',
-    bg: 'bg-teal-500/10',
-    border: 'border-teal-500/30',
-    text: 'text-teal-600 dark:text-teal-400',
-    glow: 'shadow-teal-500/30',
+    gradient: "from-teal-500 to-cyan-500",
+    bg: "bg-teal-500/10",
+    border: "border-teal-500/30",
+    text: "text-teal-600 dark:text-teal-400",
+    glow: "shadow-teal-500/30",
   },
   business: {
-    gradient: 'from-violet-500 to-purple-500',
-    bg: 'bg-violet-500/10',
-    border: 'border-violet-500/20',
-    text: 'text-violet-600 dark:text-violet-400',
-    glow: 'shadow-violet-500/20',
+    gradient: "from-violet-500 to-purple-500",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/20",
+    text: "text-violet-600 dark:text-violet-400",
+    glow: "shadow-violet-500/20",
   },
   enterprise: {
-    gradient: 'from-amber-500 to-orange-500',
-    bg: 'bg-amber-500/10',
-    border: 'border-amber-500/20',
-    text: 'text-amber-600 dark:text-amber-400',
-    glow: 'shadow-amber-500/20',
+    gradient: "from-amber-500 to-orange-500",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/20",
+    text: "text-amber-600 dark:text-amber-400",
+    glow: "shadow-amber-500/20",
   },
 };
 
@@ -184,7 +531,7 @@ function PricingCard({
   const displayPrice = isYearly
     ? Math.round(plan.priceYearly / 12)
     : plan.priceMonthly;
-  const isEnterprise = plan.id === 'enterprise';
+  const isEnterprise = plan.id === "enterprise";
   const isHighlighted = plan.highlighted;
 
   return (
@@ -194,60 +541,80 @@ function PricingCard({
       transition={{ delay: index * 0.1, duration: 0.5 }}
       className={`
         relative rounded-3xl p-1 transition-all duration-500
-        ${isHighlighted
-          ? `bg-gradient-to-b ${colors.gradient} shadow-2xl ${colors.glow} scale-[1.02]`
-          : 'bg-slate-200/50 dark:bg-white/5 hover:bg-slate-300/50 dark:hover:bg-white/10'
+        ${
+          isHighlighted
+            ? `bg-gradient-to-b ${colors.gradient} shadow-2xl ${colors.glow} scale-[1.02]`
+            : "bg-slate-200/50 dark:bg-white/5 hover:bg-slate-300/50 dark:hover:bg-white/10"
         }
       `}
     >
       {/* Badge */}
       {plan.badge && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
-          <div className={`px-4 py-1.5 rounded-full bg-gradient-to-r ${colors.gradient} text-white text-sm font-semibold shadow-lg`}>
+          <div
+            className={`px-4 py-1.5 rounded-full bg-gradient-to-r ${colors.gradient} text-white text-sm font-semibold shadow-lg`}
+          >
             {plan.badge}
           </div>
         </div>
       )}
 
-      <div className={`
+      <div
+        className={`
         relative h-full rounded-[22px] p-8 flex flex-col
-        ${isHighlighted
-          ? 'bg-white dark:bg-slate-950'
-          : 'bg-white/80 dark:bg-slate-900/80'
+        ${
+          isHighlighted
+            ? "bg-white dark:bg-slate-950"
+            : "bg-white/80 dark:bg-slate-900/80"
         }
-      `}>
+      `}
+      >
         {/* Plan Icon & Name */}
         <div className="flex items-center gap-3 mb-4">
           <div className={`p-2 rounded-xl ${colors.bg}`}>
             <Icon size={28} className={colors.text} animated />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white">{plan.name}</h3>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+              {plan.name}
+            </h3>
           </div>
         </div>
 
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{plan.description}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+          {plan.description}
+        </p>
 
         {/* Pricing */}
         <div className="mb-6">
           {isEnterprise ? (
-            <div className="text-3xl font-bold text-slate-900 dark:text-white">{t('pricing.plans.custom')}</div>
+            <div className="text-3xl font-bold text-slate-900 dark:text-white">
+              {t("pricing.plans.custom")}
+            </div>
           ) : plan.priceMonthly === 0 ? (
-            <div className="text-4xl font-bold text-slate-900 dark:text-white">{t('pricing.plans.free')}</div>
+            <div className="text-4xl font-bold text-slate-900 dark:text-white">
+              {t("pricing.plans.free")}
+            </div>
           ) : (
             <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-slate-900 dark:text-white">${displayPrice}</span>
-              <span className="text-slate-500">{t('pricing.billing.perMonth')}</span>
+              <span className="text-4xl font-bold text-slate-900 dark:text-white">
+                ${displayPrice}
+              </span>
+              <span className="text-slate-500">
+                {t("pricing.billing.perMonth")}
+              </span>
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
             <div className="mt-1 text-sm text-teal-600 dark:text-teal-400 font-medium">
-              {t('pricing.billing.saveYearly', { percentage: savings.percentage })}
+              {t("pricing.billing.saveYearly", {
+                percentage: savings.percentage,
+              })}
             </div>
           )}
           {isYearly && plan.priceYearly > 0 && !isEnterprise && (
             <div className="text-xs text-slate-400 mt-0.5">
-              {t('pricing.billing.billedYearly', { amount: plan.priceYearly })}
+              {t("pricing.billing.billedYearly", { amount: plan.priceYearly })}
             </div>
           )}
         </div>
@@ -259,16 +626,14 @@ function PricingCard({
               variant="outline"
               className={`w-full h-12 ${colors.border} ${colors.text} hover:${colors.bg} font-semibold`}
             >
-              {t('pricing.plans.contactSales')}
+              {t("pricing.plans.contactSales")}
               <CuteArrowRightIcon className="w-4 h-4 ml-2" />
             </Button>
           </Link>
         ) : plan.priceMonthly === 0 ? (
           <Link href="/auth/signup" className="block mb-8">
-            <Button
-              className="w-full h-12 font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100"
-            >
-              {t('pricing.plans.getStartedFree')}
+            <Button className="w-full h-12 font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100">
+              {t("pricing.plans.getStartedFree")}
             </Button>
           </Link>
         ) : (
@@ -278,12 +643,14 @@ function PricingCard({
               className={`w-full h-12 font-semibold opacity-70 cursor-not-allowed ${
                 isHighlighted
                   ? `bg-gradient-to-r ${colors.gradient} text-white`
-                  : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                  : "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
               }`}
             >
-              {t('pricing.plans.comingSoon')}
+              {t("pricing.plans.comingSoon")}
             </Button>
-            <p className="text-xs text-slate-400 text-center mt-2">{t('pricing.plans.releaseDate')}</p>
+            <p className="text-xs text-slate-400 text-center mt-2">
+              {t("pricing.plans.releaseDate")}
+            </p>
           </div>
         )}
 
@@ -294,7 +661,9 @@ function PricingCard({
               <div className={`mt-0.5 p-0.5 rounded-full ${colors.bg}`}>
                 <CuteCheckIcon className={`w-3.5 h-3.5 ${colors.text}`} />
               </div>
-              <span className="text-sm text-slate-600 dark:text-slate-300">{feature}</span>
+              <span className="text-sm text-slate-600 dark:text-slate-300">
+                {feature}
+              </span>
             </div>
           ))}
         </div>
@@ -308,7 +677,9 @@ function FeatureComparisonTable({
 }: {
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
-  const [expandedCategory, setExpandedCategory] = useState<string | null>('Platform Connections');
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(
+    "Platform Connections",
+  );
   const plans: Plan[] = Object.values(PLANS);
 
   return (
@@ -317,13 +688,15 @@ function FeatureComparisonTable({
         <thead>
           <tr>
             <th className="text-left py-4 px-4 text-sm font-semibold text-slate-500 dark:text-slate-400 w-1/3">
-              {t('pricing.comparison.features')}
+              {t("pricing.comparison.features")}
             </th>
             {plans.map((plan) => {
               const colors = planColors[plan.id];
               return (
                 <th key={plan.id} className="text-center py-4 px-4">
-                  <div className={`text-sm font-bold ${colors.text}`}>{plan.name}</div>
+                  <div className={`text-sm font-bold ${colors.text}`}>
+                    {plan.name}
+                  </div>
                 </th>
               );
             })}
@@ -333,70 +706,87 @@ function FeatureComparisonTable({
           {featureCategories.map((category) => (
             <React.Fragment key={category.name}>
               <tr
-                onClick={() => setExpandedCategory(expandedCategory === category.name ? null : category.name)}
+                onClick={() =>
+                  setExpandedCategory(
+                    expandedCategory === category.name ? null : category.name,
+                  )
+                }
                 className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
               >
                 <td colSpan={5} className="py-3 px-4">
                   <div className="flex items-center gap-2">
                     <CuteChevronDownIcon
                       className={`w-4 h-4 text-slate-400 transition-transform ${
-                        expandedCategory === category.name ? 'rotate-180' : ''
+                        expandedCategory === category.name ? "rotate-180" : ""
                       }`}
                     />
-                    <span className="font-semibold text-slate-900 dark:text-white">{category.name}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {category.name}
+                    </span>
                   </div>
                 </td>
               </tr>
               <AnimatePresence>
-                {expandedCategory === category.name && category.features.map((feature, idx) => (
-                  <motion.tr
-                    key={feature.name}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ delay: idx * 0.02 }}
-                    className="border-t border-slate-100 dark:border-slate-800"
-                  >
-                    <td className="py-3 px-4 pl-10 text-sm text-slate-600 dark:text-slate-400">
-                      <span className="flex items-center gap-2">
-                        {feature.name}
-                        {'comingSoon' in feature && feature.comingSoon && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
-                            <CuteClockIcon className="w-2.5 h-2.5" />
-                            {t('pricing.comparison.soon')}
-                          </span>
-                        )}
-                      </span>
-                    </td>
-                    {(['free', 'pro', 'business', 'enterprise'] as const).map((planId) => {
-                      const value = feature[planId];
-                      const colors = planColors[planId];
-                      return (
-                        <td key={planId} className="py-3 px-4 text-center">
-                          {typeof value === 'boolean' ? (
-                            value ? (
-                              <div className="flex justify-center">
-                                <div className={`p-1 rounded-full ${colors.bg}`}>
-                                  <CuteCheckIcon className={`w-4 h-4 ${colors.text}`} />
-                                </div>
-                              </div>
-                            ) : (
-                              <CuteXIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
-                            )
-                          ) : (
-                            <span className={`text-sm font-medium ${
-                              value === 'Unlimited'
-                                ? colors.text
-                                : 'text-slate-700 dark:text-slate-300'
-                            }`}>
-                              {value === 'Unlimited' ? t('pricing.comparison.unlimited') : value}
+                {expandedCategory === category.name &&
+                  category.features.map((feature, idx) => (
+                    <motion.tr
+                      key={feature.name}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ delay: idx * 0.02 }}
+                      className="border-t border-slate-100 dark:border-slate-800"
+                    >
+                      <td className="py-3 px-4 pl-10 text-sm text-slate-600 dark:text-slate-400">
+                        <span className="flex items-center gap-2">
+                          {feature.name}
+                          {"comingSoon" in feature && feature.comingSoon && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+                              <CuteClockIcon className="w-2.5 h-2.5" />
+                              {t("pricing.comparison.soon")}
                             </span>
                           )}
-                        </td>
-                      );
-                    })}
-                  </motion.tr>
-                ))}
+                        </span>
+                      </td>
+                      {(["free", "pro", "business", "enterprise"] as const).map(
+                        (planId) => {
+                          const value = feature[planId];
+                          const colors = planColors[planId];
+                          return (
+                            <td key={planId} className="py-3 px-4 text-center">
+                              {typeof value === "boolean" ? (
+                                value ? (
+                                  <div className="flex justify-center">
+                                    <div
+                                      className={`p-1 rounded-full ${colors.bg}`}
+                                    >
+                                      <CuteCheckIcon
+                                        className={`w-4 h-4 ${colors.text}`}
+                                      />
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <CuteXIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                                )
+                              ) : (
+                                <span
+                                  className={`text-sm font-medium ${
+                                    value === "Unlimited"
+                                      ? colors.text
+                                      : "text-slate-700 dark:text-slate-300"
+                                  }`}
+                                >
+                                  {value === "Unlimited"
+                                    ? t("pricing.comparison.unlimited")
+                                    : value}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        },
+                      )}
+                    </motion.tr>
+                  ))}
               </AnimatePresence>
             </React.Fragment>
           ))}
@@ -413,10 +803,26 @@ export default function PricingPage() {
 
   // Trust badges with translations
   const trustBadges = [
-    { Icon: CuteShieldIcon, labelKey: 'pricing.trustBadges.encrypted.label', descKey: 'pricing.trustBadges.encrypted.desc' },
-    { Icon: CuteClockIcon, labelKey: 'pricing.trustBadges.realtime.label', descKey: 'pricing.trustBadges.realtime.desc' },
-    { Icon: CuteAIIcon, labelKey: 'pricing.trustBadges.ai.label', descKey: 'pricing.trustBadges.ai.desc' },
-    { Icon: CuteUsersIcon, labelKey: 'pricing.trustBadges.zdr.label', descKey: 'pricing.trustBadges.zdr.desc' },
+    {
+      Icon: CuteShieldIcon,
+      labelKey: "pricing.trustBadges.encrypted.label",
+      descKey: "pricing.trustBadges.encrypted.desc",
+    },
+    {
+      Icon: CuteClockIcon,
+      labelKey: "pricing.trustBadges.realtime.label",
+      descKey: "pricing.trustBadges.realtime.desc",
+    },
+    {
+      Icon: CuteAIIcon,
+      labelKey: "pricing.trustBadges.ai.label",
+      descKey: "pricing.trustBadges.ai.desc",
+    },
+    {
+      Icon: CuteUsersIcon,
+      labelKey: "pricing.trustBadges.zdr.label",
+      descKey: "pricing.trustBadges.zdr.desc",
+    },
   ];
 
   return (
@@ -428,18 +834,21 @@ export default function PricingPage() {
             <Link href="/" className="flex items-center gap-3 group">
               <AppLogo size="md" className="relative z-10" />
               <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
-                {t('common.appName')}
+                {t("common.appName")}
               </span>
             </Link>
             <div className="flex items-center gap-4">
               <Link href="/auth/signin">
-                <Button variant="ghost" className="text-slate-600 dark:text-slate-300">
-                  {t('pricing.nav.signIn')}
+                <Button
+                  variant="ghost"
+                  className="text-slate-600 dark:text-slate-300"
+                >
+                  {t("pricing.nav.signIn")}
                 </Button>
               </Link>
               <Link href="/auth/signup">
                 <Button className="bg-slate-900 dark:bg-white text-white dark:text-slate-900">
-                  {t('pricing.nav.getStarted')}
+                  {t("pricing.nav.getStarted")}
                 </Button>
               </Link>
             </div>
@@ -463,7 +872,7 @@ export default function PricingPage() {
           >
             <CuteSparklesIcon className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span className="text-sm font-medium text-teal-700 dark:text-teal-300">
-              {t('pricing.hero.badge')}
+              {t("pricing.hero.badge")}
             </span>
           </motion.div>
 
@@ -473,9 +882,9 @@ export default function PricingPage() {
             transition={{ delay: 0.1 }}
             className="text-4xl md:text-6xl font-bold tracking-tight mb-6"
           >
-            {t('pricing.hero.title')}
+            {t("pricing.hero.title")}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600 dark:from-teal-400 dark:via-cyan-400 dark:to-emerald-400">
-              {t('pricing.hero.titleHighlight')}
+              {t("pricing.hero.titleHighlight")}
             </span>
           </motion.h1>
 
@@ -485,7 +894,7 @@ export default function PricingPage() {
             transition={{ delay: 0.2 }}
             className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-10"
           >
-            {t('pricing.hero.subtitle')}
+            {t("pricing.hero.subtitle")}
           </motion.p>
 
           {/* Billing Toggle */}
@@ -499,23 +908,23 @@ export default function PricingPage() {
               onClick={() => setIsYearly(false)}
               className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
                 !isYearly
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md'
-                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md"
+                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
               }`}
             >
-              {t('pricing.billing.monthly')}
+              {t("pricing.billing.monthly")}
             </button>
             <button
               onClick={() => setIsYearly(true)}
               className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all flex items-center gap-2 ${
                 isYearly
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md'
-                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                  ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-md"
+                  : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
               }`}
             >
-              {t('pricing.billing.yearly')}
+              {t("pricing.billing.yearly")}
               <span className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold">
-                {t('pricing.billing.discount')}
+                {t("pricing.billing.discount")}
               </span>
             </button>
           </motion.div>
@@ -553,9 +962,15 @@ export default function PricingPage() {
                 className="flex flex-col items-center"
               >
                 <div className="w-16 h-16 rounded-2xl bg-teal-500/10 flex items-center justify-center mb-3">
-                  <item.Icon size={40} className="text-teal-600 dark:text-teal-400" animated />
+                  <item.Icon
+                    size={40}
+                    className="text-teal-600 dark:text-teal-400"
+                    animated
+                  />
                 </div>
-                <div className="font-semibold text-slate-900 dark:text-white">{t(item.labelKey)}</div>
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  {t(item.labelKey)}
+                </div>
                 <div className="text-sm text-slate-500">{t(item.descKey)}</div>
               </motion.div>
             ))}
@@ -568,10 +983,10 @@ export default function PricingPage() {
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold mb-4 text-slate-900 dark:text-white">
-              {t('pricing.comparison.title')}
+              {t("pricing.comparison.title")}
             </h2>
             <p className="text-slate-500 dark:text-slate-400">
-              {t('pricing.comparison.subtitle')}
+              {t("pricing.comparison.subtitle")}
             </p>
           </div>
 
@@ -590,10 +1005,10 @@ export default function PricingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl md:text-4xl font-bold mb-6 text-slate-900 dark:text-white">
-              {t('pricing.cta.title')}
+              {t("pricing.cta.title")}
             </h2>
             <p className="text-lg text-slate-600 dark:text-slate-400 mb-10 max-w-2xl mx-auto">
-              {t('pricing.cta.subtitle')}
+              {t("pricing.cta.subtitle")}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">
@@ -601,7 +1016,7 @@ export default function PricingPage() {
                   size="lg"
                   className="w-full sm:w-auto bg-gradient-to-r from-teal-500 to-cyan-500 text-white hover:from-teal-600 hover:to-cyan-600 font-semibold shadow-lg shadow-teal-500/25 h-14 px-8"
                 >
-                  {t('pricing.cta.startFreeTrial')}
+                  {t("pricing.cta.startFreeTrial")}
                   <CuteArrowRightIcon className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
@@ -611,12 +1026,12 @@ export default function PricingPage() {
                   variant="outline"
                   className="w-full sm:w-auto border-slate-300 dark:border-slate-700 h-14 px-8"
                 >
-                  {t('pricing.cta.talkToSales')}
+                  {t("pricing.cta.talkToSales")}
                 </Button>
               </Link>
             </div>
             <p className="text-sm text-slate-400 mt-6">
-              {t('pricing.cta.disclaimer')}
+              {t("pricing.cta.disclaimer")}
             </p>
           </motion.div>
         </div>
@@ -628,18 +1043,27 @@ export default function PricingPage() {
           <div className="flex items-center gap-2">
             <AppLogo size="sm" />
             <span className="text-sm text-slate-500">
-              &copy; {new Date().getFullYear()} {t('common.appName')} Inc.
+              &copy; {new Date().getFullYear()} {t("common.appName")} Inc.
             </span>
           </div>
           <div className="flex gap-4 text-sm text-slate-500">
-            <Link href="/privacy" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              {t('pricing.footer.privacy')}
+            <Link
+              href="/privacy"
+              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              {t("pricing.footer.privacy")}
             </Link>
-            <Link href="/terms" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              {t('pricing.footer.terms')}
+            <Link
+              href="/terms"
+              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              {t("pricing.footer.terms")}
             </Link>
-            <Link href="/" className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors">
-              {t('pricing.footer.home')}
+            <Link
+              href="/"
+              className="min-h-[44px] px-2 flex items-center hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              {t("pricing.footer.home")}
             </Link>
           </div>
         </div>

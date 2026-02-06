@@ -1,16 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { instantIntroService } from '@/lib/ai/instant-intro';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { instantIntroService } from "@/lib/ai/instant-intro";
+import { z } from "zod";
 
 /**
  * Schema for generating an intro
  */
 const generateIntroSchema = z.object({
-  contactId1: z.string().min(1, 'First contact ID is required'),
-  contactId2: z.string().min(1, 'Second contact ID is required'),
+  contactId1: z.string().min(1, "First contact ID is required"),
+  contactId2: z.string().min(1, "Second contact ID is required"),
   context: z.string().max(500).optional(),
-  tone: z.enum(['professional', 'friendly', 'casual', 'formal']).optional(),
+  tone: z.enum(["professional", "friendly", "casual", "formal"]).optional(),
   includeConversationContext: z.boolean().optional(),
   senderName: z.string().max(100).optional(),
 });
@@ -30,7 +30,7 @@ const generateIntroWithInlineSchema = z.object({
   contact1: inlineContactSchema,
   contact2: inlineContactSchema,
   context: z.string().max(500).optional(),
-  tone: z.enum(['professional', 'friendly', 'casual', 'formal']).optional(),
+  tone: z.enum(["professional", "friendly", "casual", "formal"]).optional(),
   senderName: z.string().max(100).optional(),
 });
 
@@ -47,13 +47,13 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
 
     // Check if using inline contacts or database IDs
-    if ('contact1' in body && 'contact2' in body) {
+    if ("contact1" in body && "contact2" in body) {
       // Inline contact mode
       const { contact1, contact2, context, tone, senderName } =
         generateIntroWithInlineSchema.parse(body);
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       const intro = await instantIntroService.generateIntro(
         session.user.id,
         {
-          id: 'inline-1',
+          id: "inline-1",
           name: contact1.name,
           email: contact1.email,
           metadata: {
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
           },
         },
         {
-          id: 'inline-2',
+          id: "inline-2",
           name: contact2.name,
           email: contact2.email,
           metadata: {
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
           tone,
           senderName: senderName || session.user.name || undefined,
           includeConversationContext: false,
-        }
+        },
       );
 
       return NextResponse.json({
@@ -107,42 +107,46 @@ export async function POST(request: NextRequest) {
     // Prevent introducing someone to themselves
     if (contactId1 === contactId2) {
       return NextResponse.json(
-        { error: 'Cannot introduce a contact to themselves' },
-        { status: 400 }
+        { error: "Cannot introduce a contact to themselves" },
+        { status: 400 },
       );
     }
 
     // Fetch contacts
     const [contact1, contact2] = await instantIntroService.getContactsForIntro(
       session.user.id,
-      [contactId1, contactId2]
+      [contactId1, contactId2],
     );
 
     if (!contact1) {
       return NextResponse.json(
-        { error: 'First contact not found' },
-        { status: 404 }
+        { error: "First contact not found" },
+        { status: 404 },
       );
     }
 
     if (!contact2) {
       return NextResponse.json(
-        { error: 'Second contact not found' },
-        { status: 404 }
+        { error: "Second contact not found" },
+        { status: 404 },
       );
     }
 
     if (!contact1.email) {
       return NextResponse.json(
-        { error: `${contact1.name || 'First contact'} does not have an email address` },
-        { status: 400 }
+        {
+          error: `${contact1.name || "First contact"} does not have an email address`,
+        },
+        { status: 400 },
       );
     }
 
     if (!contact2.email) {
       return NextResponse.json(
-        { error: `${contact2.name || 'Second contact'} does not have an email address` },
-        { status: 400 }
+        {
+          error: `${contact2.name || "Second contact"} does not have an email address`,
+        },
+        { status: 400 },
       );
     }
 
@@ -156,7 +160,7 @@ export async function POST(request: NextRequest) {
         tone,
         includeConversationContext,
         senderName: senderName || session.user.name || undefined,
-      }
+      },
     );
 
     return NextResponse.json({
@@ -178,18 +182,18 @@ export async function POST(request: NextRequest) {
       recipients: [contact1.email, contact2.email],
     });
   } catch (error) {
-    console.error('Instant intro error:', error);
+    console.error("Instant intro error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
-        { status: 400 }
+        { error: "Invalid request data", details: error.errors },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Generation failed' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Generation failed" },
+      { status: 500 },
     );
   }
 }

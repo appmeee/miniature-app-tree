@@ -1,9 +1,9 @@
-import { spawn, ChildProcess, execSync } from 'child_process';
-import { createServer } from 'http';
-import { join } from 'path';
-import { existsSync } from 'fs';
-import { EventEmitter } from 'events';
-import { app } from 'electron';
+import { spawn, ChildProcess, execSync } from "child_process";
+import { createServer } from "http";
+import { join } from "path";
+import { existsSync } from "fs";
+import { EventEmitter } from "events";
+import { app } from "electron";
 
 export interface NextServerConfig {
   port?: number;
@@ -25,7 +25,7 @@ export class EmbeddedNextServer extends EventEmitter {
 
   constructor() {
     super();
-    this.isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+    this.isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
   }
 
   /**
@@ -34,15 +34,15 @@ export class EmbeddedNextServer extends EventEmitter {
   private findNodeBinary(): string {
     // Common Node.js locations on macOS/Linux
     const possiblePaths = [
-      '/usr/local/bin/node',
-      '/opt/homebrew/bin/node',
-      '/usr/bin/node',
-      '/opt/local/bin/node',
+      "/usr/local/bin/node",
+      "/opt/homebrew/bin/node",
+      "/usr/bin/node",
+      "/opt/local/bin/node",
     ];
 
     // Try to find node in PATH first
     try {
-      const nodePath = execSync('which node', { encoding: 'utf8' }).trim();
+      const nodePath = execSync("which node", { encoding: "utf8" }).trim();
       if (nodePath && existsSync(nodePath)) {
         return nodePath;
       }
@@ -58,8 +58,8 @@ export class EmbeddedNextServer extends EventEmitter {
     }
 
     throw new Error(
-      'Node.js not found. Please install Node.js to run this application. ' +
-        'Download from https://nodejs.org/'
+      "Node.js not found. Please install Node.js to run this application. " +
+        "Download from https://nodejs.org/",
     );
   }
 
@@ -71,10 +71,10 @@ export class EmbeddedNextServer extends EventEmitter {
       console.log(message);
     } catch (error) {
       // Ignore EPIPE and other logging errors
-      if (error && (error as any).code !== 'EPIPE') {
+      if (error && (error as any).code !== "EPIPE") {
         // Only log non-EPIPE errors to stderr
         try {
-          console.error('Logging error:', error);
+          console.error("Logging error:", error);
         } catch {
           // Even stderr might be broken, ignore
         }
@@ -88,11 +88,11 @@ export class EmbeddedNextServer extends EventEmitter {
   private async isPortAvailable(port: number): Promise<boolean> {
     return new Promise((resolve) => {
       const testServer = createServer();
-      testServer.once('error', () => resolve(false));
-      testServer.once('listening', () => {
+      testServer.once("error", () => resolve(false));
+      testServer.once("listening", () => {
         testServer.close(() => resolve(true));
       });
-      testServer.listen(port, '0.0.0.0');
+      testServer.listen(port, "0.0.0.0");
     });
   }
 
@@ -110,24 +110,30 @@ export class EmbeddedNextServer extends EventEmitter {
       }
     }
 
-    throw new Error('Could not find available port pair');
+    throw new Error("Could not find available port pair");
   }
 
   /**
    * Get paths for the Next.js standalone build
    */
-  private getServerPaths(): { serverScript: string; cwd: string; certsDir: string } {
+  private getServerPaths(): {
+    serverScript: string;
+    cwd: string;
+    certsDir: string;
+  } {
     if (this.isDev) {
       // In development, we don't use this class - dev uses external server
-      throw new Error('EmbeddedNextServer should not be used in development mode');
+      throw new Error(
+        "EmbeddedNextServer should not be used in development mode",
+      );
     }
 
     // In production, use the HTTPS wrapper
     const resourcesPath = process.resourcesPath || app.getAppPath();
 
     // HTTPS wrapper script
-    const httpsWrapper = join(resourcesPath, 'https-wrapper.mjs');
-    const certsDir = join(resourcesPath, 'certs');
+    const httpsWrapper = join(resourcesPath, "https-wrapper.mjs");
+    const certsDir = join(resourcesPath, "certs");
 
     if (existsSync(httpsWrapper)) {
       return {
@@ -138,27 +144,29 @@ export class EmbeddedNextServer extends EventEmitter {
     }
 
     // Fallback to direct server.js (HTTP only)
-    const webDir = join(resourcesPath, 'web');
+    const webDir = join(resourcesPath, "web");
     const possibleServerPaths = [
-      join(webDir, 'apps', 'web', 'server.js'),
-      join(webDir, 'server.js'),
+      join(webDir, "apps", "web", "server.js"),
+      join(webDir, "server.js"),
     ];
 
     for (const serverPath of possibleServerPaths) {
       if (existsSync(serverPath)) {
         return {
           serverScript: serverPath,
-          cwd: join(serverPath, '..'),
+          cwd: join(serverPath, ".."),
           certsDir,
         };
       }
     }
 
-    throw new Error(`Next.js server not found. Checked: ${httpsWrapper}, ${possibleServerPaths.join(', ')}`);
+    throw new Error(
+      `Next.js server not found. Checked: ${httpsWrapper}, ${possibleServerPaths.join(", ")}`,
+    );
   }
 
   // Ready signal emitted by https-wrapper.mjs when HTTPS proxy is listening
-  private readonly READY_SIGNAL = '__HTTPS_SERVER_READY__';
+  private readonly READY_SIGNAL = "__HTTPS_SERVER_READY__";
 
   /**
    * Wait for the server to emit the ready signal
@@ -171,7 +179,11 @@ export class EmbeddedNextServer extends EventEmitter {
   private waitForReadySignal(timeout = 60000): Promise<void> {
     return new Promise((resolve, reject) => {
       const timeoutId = setTimeout(() => {
-        reject(new Error('Server failed to start within timeout (no ready signal received)'));
+        reject(
+          new Error(
+            "Server failed to start within timeout (no ready signal received)",
+          ),
+        );
       }, timeout);
 
       // The ready signal will be detected in the stdout handler set up in start()
@@ -196,13 +208,13 @@ export class EmbeddedNextServer extends EventEmitter {
    */
   async start(config: NextServerConfig = {}): Promise<string> {
     if (this.isRunning) {
-      this.safeLog('[NextServer] Server already running');
+      this.safeLog("[NextServer] Server already running");
       return this.getUrl()!;
     }
 
     // Bind to 0.0.0.0 to accept both localhost and 127.0.0.1
     // NEXTAUTH_URL is set to localhost for OAuth redirect compatibility
-    const { port: preferredPort = 3000, hostname = '0.0.0.0' } = config;
+    const { port: preferredPort = 3000, hostname = "0.0.0.0" } = config;
 
     try {
       // Find available port
@@ -226,22 +238,22 @@ export class EmbeddedNextServer extends EventEmitter {
           ...process.env,
           PORT: String(this.port),
           HOSTNAME: hostname,
-          NODE_ENV: 'production',
+          NODE_ENV: "production",
           CERTS_DIR: certsDir,
           // Important: Set NEXTAUTH_URL to local.appmeee.com for OAuth redirects
           NEXTAUTH_URL: authUrl,
           AUTH_URL: authUrl,
         },
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ["ignore", "pipe", "pipe"],
       });
 
       // Log server output and detect ready signal
-      this.serverProcess.stdout?.on('data', (data) => {
+      this.serverProcess.stdout?.on("data", (data) => {
         const output = data.toString().trim();
 
         // Check for ready signal from https-wrapper
         if (output.includes(this.READY_SIGNAL)) {
-          this.safeLog('[NextServer] Received ready signal from HTTPS wrapper');
+          this.safeLog("[NextServer] Received ready signal from HTTPS wrapper");
           if (this.readyResolve) {
             this.readyResolve();
             this.readyResolve = null;
@@ -250,50 +262,62 @@ export class EmbeddedNextServer extends EventEmitter {
         }
 
         // Prevent logging lines that already have our prefix to avoid recursion
-        if (!output.includes('[NextServer]') && !output.includes('[App]') && output.length > 0) {
+        if (
+          !output.includes("[NextServer]") &&
+          !output.includes("[App]") &&
+          output.length > 0
+        ) {
           this.safeLog(`[NextServer] ${output}`);
         }
       });
 
-      this.serverProcess.stderr?.on('data', (data) => {
+      this.serverProcess.stderr?.on("data", (data) => {
         const error = data.toString().trim();
-        if (!error.includes('[NextServer]') && !error.includes('[App]') && error.length > 0) {
+        if (
+          !error.includes("[NextServer]") &&
+          !error.includes("[App]") &&
+          error.length > 0
+        ) {
           this.safeLog(`[NextServer Error] ${error}`);
         }
       });
 
-      this.serverProcess.on('exit', (code) => {
+      this.serverProcess.on("exit", (code) => {
         this.safeLog(`[NextServer] Server process exited with code ${code}`);
         this.isRunning = false;
         this.serverProcess = null;
-        this.emit('stopped');
+        this.emit("stopped");
 
         // If we were waiting for ready signal, reject the promise
         if (this.readyReject) {
-          this.readyReject(new Error(`Server process exited with code ${code} before ready`));
+          this.readyReject(
+            new Error(`Server process exited with code ${code} before ready`),
+          );
           this.readyResolve = null;
           this.readyReject = null;
         }
       });
 
-      this.serverProcess.on('error', (error) => {
+      this.serverProcess.on("error", (error) => {
         this.safeLog(`[NextServer] Server process error: ${error.message}`);
-        this.emit('error', error);
+        this.emit("error", error);
       });
 
       // Wait for server to emit ready signal
-      this.safeLog('[NextServer] Waiting for server ready signal...');
+      this.safeLog("[NextServer] Waiting for server ready signal...");
       await this.waitForReadySignal();
 
       this.isRunning = true;
-      this.safeLog(`[NextServer] Server listening on http://${hostname}:${this.port}`);
-      this.emit('started', { port: this.port, url: this.getUrl() });
+      this.safeLog(
+        `[NextServer] Server listening on http://${hostname}:${this.port}`,
+      );
+      this.emit("started", { port: this.port, url: this.getUrl() });
 
       return this.getUrl()!;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
+      const message = error instanceof Error ? error.message : "Unknown error";
       this.safeLog(`[NextServer] Failed to start: ${message}`);
-      this.emit('error', error);
+      this.emit("error", error);
 
       // Clean up on failure
       if (this.serverProcess) {
@@ -313,27 +337,27 @@ export class EmbeddedNextServer extends EventEmitter {
       return;
     }
 
-    this.safeLog('[NextServer] Stopping server...');
+    this.safeLog("[NextServer] Stopping server...");
 
     return new Promise((resolve) => {
       if (this.serverProcess) {
-        this.serverProcess.once('exit', () => {
-          this.safeLog('[NextServer] Server stopped');
+        this.serverProcess.once("exit", () => {
+          this.safeLog("[NextServer] Server stopped");
           this.isRunning = false;
           this.serverProcess = null;
           this.port = null;
-          this.emit('stopped');
+          this.emit("stopped");
           resolve();
         });
 
         // Send SIGTERM for graceful shutdown
-        this.serverProcess.kill('SIGTERM');
+        this.serverProcess.kill("SIGTERM");
 
         // Force kill after timeout
         setTimeout(() => {
           if (this.serverProcess) {
-            this.safeLog('[NextServer] Force killing server...');
-            this.serverProcess.kill('SIGKILL');
+            this.safeLog("[NextServer] Force killing server...");
+            this.serverProcess.kill("SIGKILL");
           }
         }, 5000);
       } else {

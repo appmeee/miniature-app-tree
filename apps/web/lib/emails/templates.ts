@@ -3,10 +3,11 @@
 
 const baseStyles = {
   body: 'margin: 0; padding: 0; background-color: #f8fafa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
-  heading: 'margin: 0; font-size: 32px; font-weight: 600; color: #0f172a;',
-  text: 'margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;',
-  smallText: 'margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;',
-  button: 'display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;',
+  heading: "margin: 0; font-size: 32px; font-weight: 600; color: #0f172a;",
+  text: "margin: 0; font-size: 16px; line-height: 1.6; color: #64748b;",
+  smallText: "margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.6;",
+  button:
+    "display: inline-block; padding: 14px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none; background-color: #0d9488; border-radius: 8px;",
 };
 
 function emailWrapper(content: string): string {
@@ -52,7 +53,7 @@ export function waitlistConfirmationEmail(position?: number): string {
          <p style="${baseStyles.text}">You're our very first sign-up! You'll be the first to know when we launch.</p>`
       : `<p style="margin: 0 0 8px 0; font-size: 36px; font-weight: 700; color: #0d9488;">#${position}</p>
          <p style="${baseStyles.text}">You're number ${position} on the waitlist!</p>`
-    : '';
+    : "";
 
   return emailWrapper(`
     <tr>
@@ -60,7 +61,9 @@ export function waitlistConfirmationEmail(position?: number): string {
         <h1 style="${baseStyles.heading}">You're on the list!</h1>
       </td>
     </tr>
-    ${position ? `
+    ${
+      position
+        ? `
     <tr>
       <td align="center" style="padding-bottom: 24px;">
         <table cellspacing="0" cellpadding="0" border="0">
@@ -72,7 +75,9 @@ export function waitlistConfirmationEmail(position?: number): string {
         </table>
       </td>
     </tr>
-    ` : ''}
+    `
+        : ""
+    }
     <tr>
       <td align="center" style="padding-bottom: 40px;">
         <p style="${baseStyles.text}">Thanks for joining the AppMeee waitlist.<br>We'll notify you as soon as we're ready to launch.</p>
@@ -103,7 +108,7 @@ export function waitlistInviteEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 32px;">
-        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ''}Great news! You've been selected to download<br><strong style="color: #0f172a;">AppMeee for Mac</strong>.</p>
+        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ""}Great news! You've been selected to download<br><strong style="color: #0f172a;">AppMeee for Mac</strong>.</p>
       </td>
     </tr>
     <tr>
@@ -216,7 +221,7 @@ export function welcomeEmail(name?: string): string {
     </tr>
     <tr>
       <td align="center" style="padding-bottom: 40px;">
-        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ''}Your account is ready. Start unifying all your<br>messages in one place.</p>
+        <p style="${baseStyles.text}">${name ? `Hi ${name},<br><br>` : ""}Your account is ready. Start unifying all your<br>messages in one place.</p>
       </td>
     </tr>
     <tr>
@@ -498,24 +503,36 @@ export function contactSalesAdminEmail(data: {
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Email:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;"><a href="mailto:${data.email}" style="color: #0d9488;">${data.email}</a></td>
           </tr>
-          ${data.company ? `
+          ${
+            data.company
+              ? `
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Company:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.company}</td>
           </tr>
-          ` : ''}
-          ${data.teamSize ? `
+          `
+              : ""
+          }
+          ${
+            data.teamSize
+              ? `
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Team Size:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.teamSize}</td>
           </tr>
-          ` : ''}
-          ${data.currentPlan ? `
+          `
+              : ""
+          }
+          ${
+            data.currentPlan
+              ? `
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Interest:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${data.currentPlan}</td>
           </tr>
-          ` : ''}
+          `
+              : ""
+          }
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Time:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${new Date().toISOString()}</td>
@@ -523,18 +540,22 @@ export function contactSalesAdminEmail(data: {
         </table>
       </td>
     </tr>
-    ${data.message ? `
+    ${
+      data.message
+        ? `
     <tr>
       <td style="padding-bottom: 40px;">
         <p style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #64748b;">Message:</p>
         <table width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
           <tr>
-            <td style="padding: 20px; font-size: 14px; color: #374151; line-height: 1.6;">${data.message.replace(/\n/g, '<br>')}</td>
+            <td style="padding: 20px; font-size: 14px; color: #374151; line-height: 1.6;">${data.message.replace(/\n/g, "<br>")}</td>
           </tr>
         </table>
       </td>
     </tr>
-    ` : ''}
+    `
+        : ""
+    }
     <tr>
       <td align="center" style="padding-bottom: 40px;">
         <a href="mailto:${data.email}" style="${baseStyles.button}">Reply to ${data.name}</a>
@@ -551,7 +572,11 @@ export function contactSalesAdminEmail(data: {
 // ============================================
 // NEW WAITLIST SIGNUP (Admin notification)
 // ============================================
-export function adminWaitlistNotificationEmail(email: string, name?: string, source?: string): string {
+export function adminWaitlistNotificationEmail(
+  email: string,
+  name?: string,
+  source?: string,
+): string {
   return emailWrapper(`
     <tr>
       <td align="center" style="padding-bottom: 16px;">
@@ -565,15 +590,19 @@ export function adminWaitlistNotificationEmail(email: string, name?: string, sou
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Email:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${email}</td>
           </tr>
-          ${name ? `
+          ${
+            name
+              ? `
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Name:</strong></td>
             <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${name}</td>
           </tr>
-          ` : ''}
+          `
+              : ""
+          }
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Source:</strong></td>
-            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${source || 'download_page'}</td>
+            <td style="padding: 8px 24px; font-size: 14px; color: #0f172a;">${source || "download_page"}</td>
           </tr>
           <tr>
             <td style="padding: 8px 24px; font-size: 14px; color: #64748b;"><strong>Time:</strong></td>

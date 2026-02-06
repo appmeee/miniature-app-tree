@@ -1,10 +1,12 @@
-'use client';
+"use client";
 
-import { createContext, useContext } from 'react';
-import type { BridgeContextValue } from '../../types';
+import { createContext, useContext } from "react";
+import type { BridgeContextValue } from "../../types";
 
 // Signal bridge context
-export const SignalBridgeContext = createContext<BridgeContextValue | null>(null);
+export const SignalBridgeContext = createContext<BridgeContextValue | null>(
+  null,
+);
 
 /**
  * Hook to access Signal bridge functionality
@@ -25,7 +27,9 @@ export const SignalBridgeContext = createContext<BridgeContextValue | null>(null
 export function useSignalBridge(): BridgeContextValue {
   const context = useContext(SignalBridgeContext);
   if (!context) {
-    throw new Error('useSignalBridge must be used within a SignalBridgeProvider');
+    throw new Error(
+      "useSignalBridge must be used within a SignalBridgeProvider",
+    );
   }
   return context;
 }

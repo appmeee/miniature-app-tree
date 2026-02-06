@@ -4,13 +4,13 @@
  * to the unified NormalizedMessage format.
  */
 
-import type { ChannelType } from '@prisma/client';
+import type { ChannelType } from "@prisma/client";
 import type {
   NormalizedMessage,
   MessagePreview,
   NormalizedAttachment,
   NormalizedReaction,
-} from '../types';
+} from "../types";
 
 /**
  * Interface for platform-specific message normalizers.
@@ -56,9 +56,9 @@ export interface MessageNormalizer<TRaw = unknown> {
 /**
  * Base class with common normalizer functionality.
  */
-export abstract class BaseNormalizer<TRaw = unknown>
-  implements MessageNormalizer<TRaw>
-{
+export abstract class BaseNormalizer<
+  TRaw = unknown,
+> implements MessageNormalizer<TRaw> {
   abstract readonly platform: ChannelType;
   abstract normalize(raw: TRaw): NormalizedMessage;
   abstract denormalize(normalized: NormalizedMessage): TRaw;
@@ -90,7 +90,7 @@ export abstract class BaseNormalizer<TRaw = unknown>
   protected parseDate(value: string | number | Date | undefined): Date {
     if (!value) return new Date();
     if (value instanceof Date) return value;
-    if (typeof value === 'number') {
+    if (typeof value === "number") {
       // Handle Unix timestamps (seconds or milliseconds)
       return new Date(value < 1e12 ? value * 1000 : value);
     }
@@ -102,6 +102,6 @@ export abstract class BaseNormalizer<TRaw = unknown>
    */
   protected truncate(text: string, maxLength: number): string {
     if (text.length <= maxLength) return text;
-    return text.slice(0, maxLength - 3) + '...';
+    return text.slice(0, maxLength - 3) + "...";
   }
 }

@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import {
   getTemplate,
   updateTemplate,
   deleteTemplate,
   duplicateTemplate,
   updateTemplateSchema,
-} from '@/lib/email/templates';
+} from "@/lib/email/templates";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -29,17 +29,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     if (!template) {
       return NextResponse.json(
-        { error: 'Template not found' },
-        { status: 404 }
+        { error: "Template not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ template });
   } catch (error) {
-    console.error('[Templates] Get error:', error);
+    console.error("[Templates] Get error:", error);
     return NextResponse.json(
-      { error: 'Failed to get template' },
-      { status: 500 }
+      { error: "Failed to get template" },
+      { status: 500 },
     );
   }
 }
@@ -61,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -70,8 +70,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -79,17 +79,17 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (!template) {
       return NextResponse.json(
-        { error: 'Template not found' },
-        { status: 404 }
+        { error: "Template not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ template });
   } catch (error) {
-    console.error('[Templates] Update error:', error);
+    console.error("[Templates] Update error:", error);
     return NextResponse.json(
-      { error: 'Failed to update template' },
-      { status: 500 }
+      { error: "Failed to update template" },
+      { status: 500 },
     );
   }
 }
@@ -103,7 +103,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -111,17 +111,17 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     if (!deleted) {
       return NextResponse.json(
-        { error: 'Template not found' },
-        { status: 404 }
+        { error: "Template not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Templates] Delete error:', error);
+    console.error("[Templates] Delete error:", error);
     return NextResponse.json(
-      { error: 'Failed to delete template' },
-      { status: 500 }
+      { error: "Failed to delete template" },
+      { status: 500 },
     );
   }
 }
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -144,17 +144,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (!template) {
       return NextResponse.json(
-        { error: 'Template not found' },
-        { status: 404 }
+        { error: "Template not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ template }, { status: 201 });
   } catch (error) {
-    console.error('[Templates] Duplicate error:', error);
+    console.error("[Templates] Duplicate error:", error);
     return NextResponse.json(
-      { error: 'Failed to duplicate template' },
-      { status: 500 }
+      { error: "Failed to duplicate template" },
+      { status: 500 },
     );
   }
 }

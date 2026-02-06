@@ -1,18 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
-import { getUserPlanId } from '@/lib/billing/subscription';
-import type { PlanId } from '@/lib/billing/plans';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
+import { getUserPlanId } from "@/lib/billing/subscription";
+import type { PlanId } from "@/lib/billing/plans";
 
 /**
  * Check if user has Pro+ tier access (message scheduling feature)
  */
 async function hasSchedulingAccess(userId: string): Promise<boolean> {
   const planId = await getUserPlanId(userId);
-  const tierOrder: PlanId[] = ['free', 'pro', 'business', 'enterprise'];
+  const tierOrder: PlanId[] = ["free", "pro", "business", "enterprise"];
   const userTierIndex = tierOrder.indexOf(planId);
-  const proTierIndex = tierOrder.indexOf('pro');
+  const proTierIndex = tierOrder.indexOf("pro");
   return userTierIndex >= proTierIndex;
 }
 
@@ -36,12 +36,12 @@ const updateScheduledMessageSchema = z.object({
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check Pro+ subscription for message scheduling
@@ -49,10 +49,10 @@ export async function GET(
     if (!hasAccess) {
       return NextResponse.json(
         {
-          error: 'Message scheduling requires Pro or higher subscription',
-          code: 'UPGRADE_REQUIRED',
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -75,17 +75,17 @@ export async function GET(
 
     if (!message) {
       return NextResponse.json(
-        { error: 'Scheduled message not found' },
-        { status: 404 }
+        { error: "Scheduled message not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ message });
   } catch (error) {
-    console.error('[ScheduledMessage] Get error:', error);
+    console.error("[ScheduledMessage] Get error:", error);
     return NextResponse.json(
-      { error: 'Failed to get scheduled message' },
-      { status: 500 }
+      { error: "Failed to get scheduled message" },
+      { status: 500 },
     );
   }
 }
@@ -97,12 +97,12 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check Pro+ subscription for message scheduling
@@ -110,10 +110,10 @@ export async function PATCH(
     if (!hasAccess) {
       return NextResponse.json(
         {
-          error: 'Message scheduling requires Pro or higher subscription',
-          code: 'UPGRADE_REQUIRED',
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -123,8 +123,8 @@ export async function PATCH(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
@@ -138,15 +138,15 @@ export async function PATCH(
 
     if (!existing) {
       return NextResponse.json(
-        { error: 'Scheduled message not found' },
-        { status: 404 }
+        { error: "Scheduled message not found" },
+        { status: 404 },
       );
     }
 
-    if (existing.status !== 'PENDING') {
+    if (existing.status !== "PENDING") {
       return NextResponse.json(
         { error: `Cannot update message with status: ${existing.status}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -155,8 +155,8 @@ export async function PATCH(
       const minScheduleTime = new Date(Date.now() + 60 * 1000);
       if (result.data.scheduledAt <= minScheduleTime) {
         return NextResponse.json(
-          { error: 'Schedule time must be at least 1 minute in the future' },
-          { status: 400 }
+          { error: "Schedule time must be at least 1 minute in the future" },
+          { status: 400 },
         );
       }
     }
@@ -174,17 +174,17 @@ export async function PATCH(
       },
     });
 
-    console.log('[ScheduledMessage] Updated:', {
+    console.log("[ScheduledMessage] Updated:", {
       id: message.id,
       scheduledAt: message.scheduledAt,
     });
 
     return NextResponse.json({ message });
   } catch (error) {
-    console.error('[ScheduledMessage] Update error:', error);
+    console.error("[ScheduledMessage] Update error:", error);
     return NextResponse.json(
-      { error: 'Failed to update scheduled message' },
-      { status: 500 }
+      { error: "Failed to update scheduled message" },
+      { status: 500 },
     );
   }
 }
@@ -196,12 +196,12 @@ export async function PATCH(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check Pro+ subscription for message scheduling
@@ -209,10 +209,10 @@ export async function DELETE(
     if (!hasAccess) {
       return NextResponse.json(
         {
-          error: 'Message scheduling requires Pro or higher subscription',
-          code: 'UPGRADE_REQUIRED',
+          error: "Message scheduling requires Pro or higher subscription",
+          code: "UPGRADE_REQUIRED",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -228,32 +228,32 @@ export async function DELETE(
 
     if (!existing) {
       return NextResponse.json(
-        { error: 'Scheduled message not found' },
-        { status: 404 }
+        { error: "Scheduled message not found" },
+        { status: 404 },
       );
     }
 
-    if (existing.status !== 'PENDING') {
+    if (existing.status !== "PENDING") {
       return NextResponse.json(
         { error: `Cannot cancel message with status: ${existing.status}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     // Mark as cancelled (don't delete - keep for history)
     await prisma.scheduledMessage.update({
       where: { id },
-      data: { status: 'CANCELLED' },
+      data: { status: "CANCELLED" },
     });
 
-    console.log('[ScheduledMessage] Cancelled:', { id });
+    console.log("[ScheduledMessage] Cancelled:", { id });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[ScheduledMessage] Cancel error:', error);
+    console.error("[ScheduledMessage] Cancel error:", error);
     return NextResponse.json(
-      { error: 'Failed to cancel scheduled message' },
-      { status: 500 }
+      { error: "Failed to cancel scheduled message" },
+      { status: 500 },
     );
   }
 }

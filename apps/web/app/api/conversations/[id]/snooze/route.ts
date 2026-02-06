@@ -1,28 +1,28 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
-import type { ReminderType } from '@prisma/client';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
+import type { ReminderType } from "@prisma/client";
 
 const snoozeSchema = z.object({
   // When to resurface the conversation
   snoozedUntil: z.string().transform((val) => new Date(val)),
   // NO_REPLY = resurface only if no response received
   // REGARDLESS = always resurface at the specified time
-  reminderType: z.enum(['NO_REPLY', 'REGARDLESS']).default('REGARDLESS'),
+  reminderType: z.enum(["NO_REPLY", "REGARDLESS"]).default("REGARDLESS"),
 });
 
 // Preset duration helpers for common snooze times
 const SNOOZE_PRESETS = {
-  '1h': () => new Date(Date.now() + 60 * 60 * 1000),
-  '3h': () => new Date(Date.now() + 3 * 60 * 60 * 1000),
-  'tomorrow_9am': () => {
+  "1h": () => new Date(Date.now() + 60 * 60 * 1000),
+  "3h": () => new Date(Date.now() + 3 * 60 * 60 * 1000),
+  tomorrow_9am: () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
     return tomorrow;
   },
-  'next_week': () => {
+  next_week: () => {
     const nextWeek = new Date();
     nextWeek.setDate(nextWeek.getDate() + 7);
     nextWeek.setHours(9, 0, 0, 0);
@@ -31,8 +31,8 @@ const SNOOZE_PRESETS = {
 } as const;
 
 const presetSchema = z.object({
-  preset: z.enum(['1h', '3h', 'tomorrow_9am', 'next_week']),
-  reminderType: z.enum(['NO_REPLY', 'REGARDLESS']).default('REGARDLESS'),
+  preset: z.enum(["1h", "3h", "tomorrow_9am", "next_week"]),
+  reminderType: z.enum(["NO_REPLY", "REGARDLESS"]).default("REGARDLESS"),
 });
 
 /**
@@ -49,12 +49,12 @@ const presetSchema = z.object({
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -62,7 +62,7 @@ export async function POST(
 
     // Try parsing as preset first, then as custom time
     let snoozedUntil: Date;
-    let reminderType: ReminderType = 'REGARDLESS';
+    let reminderType: ReminderType = "REGARDLESS";
 
     const presetResult = presetSchema.safeParse(body);
     if (presetResult.success) {
@@ -72,8 +72,8 @@ export async function POST(
       const customResult = snoozeSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: 'Invalid request', details: customResult.error.errors },
-          { status: 400 }
+          { error: "Invalid request", details: customResult.error.errors },
+          { status: 400 },
         );
       }
       snoozedUntil = customResult.data.snoozedUntil;
@@ -83,15 +83,15 @@ export async function POST(
     // Validate snooze time is in the future
     if (snoozedUntil <= new Date()) {
       return NextResponse.json(
-        { error: 'Snooze time must be in the future' },
-        { status: 400 }
+        { error: "Snooze time must be in the future" },
+        { status: 400 },
       );
     }
 
     // Handle Matrix room IDs
     let conversationId = id;
-    if (id.startsWith('matrix:')) {
-      const matrixRoomId = id.replace('matrix:', '');
+    if (id.startsWith("matrix:")) {
+      const matrixRoomId = id.replace("matrix:", "");
       const roomMapping = await prisma.matrixRoomMapping.findUnique({
         where: { matrixRoomId },
         select: { conversationId: true },
@@ -99,8 +99,8 @@ export async function POST(
 
       if (!roomMapping) {
         return NextResponse.json(
-          { error: 'Matrix room not synced' },
-          { status: 404 }
+          { error: "Matrix room not synced" },
+          { status: 404 },
         );
       }
       conversationId = roomMapping.conversationId;
@@ -127,7 +127,7 @@ export async function POST(
       },
     });
 
-    console.log('[Snooze] Conversation snoozed:', {
+    console.log("[Snooze] Conversation snoozed:", {
       conversationId: conversation.id,
       snoozedUntil: conversation.snoozedUntil,
       reminderType: conversation.reminderType,
@@ -143,19 +143,19 @@ export async function POST(
       },
     });
   } catch (error) {
-    console.error('[Snooze] Error:', error);
+    console.error("[Snooze] Error:", error);
 
     // Handle not found
-    if ((error as { code?: string }).code === 'P2025') {
+    if ((error as { code?: string }).code === "P2025") {
       return NextResponse.json(
-        { error: 'Conversation not found' },
-        { status: 404 }
+        { error: "Conversation not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json(
-      { error: 'Failed to snooze conversation' },
-      { status: 500 }
+      { error: "Failed to snooze conversation" },
+      { status: 500 },
     );
   }
 }
@@ -167,20 +167,20 @@ export async function POST(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
 
     // Handle Matrix room IDs
     let conversationId = id;
-    if (id.startsWith('matrix:')) {
-      const matrixRoomId = id.replace('matrix:', '');
+    if (id.startsWith("matrix:")) {
+      const matrixRoomId = id.replace("matrix:", "");
       const roomMapping = await prisma.matrixRoomMapping.findUnique({
         where: { matrixRoomId },
         select: { conversationId: true },
@@ -188,8 +188,8 @@ export async function DELETE(
 
       if (!roomMapping) {
         return NextResponse.json(
-          { error: 'Matrix room not synced' },
-          { status: 404 }
+          { error: "Matrix room not synced" },
+          { status: 404 },
         );
       }
       conversationId = roomMapping.conversationId;
@@ -213,7 +213,7 @@ export async function DELETE(
       },
     });
 
-    console.log('[Snooze] Conversation unsnoozed:', {
+    console.log("[Snooze] Conversation unsnoozed:", {
       conversationId: conversation.id,
     });
 
@@ -227,18 +227,18 @@ export async function DELETE(
       },
     });
   } catch (error) {
-    console.error('[Snooze] Unsnooze error:', error);
+    console.error("[Snooze] Unsnooze error:", error);
 
-    if ((error as { code?: string }).code === 'P2025') {
+    if ((error as { code?: string }).code === "P2025") {
       return NextResponse.json(
-        { error: 'Conversation not found' },
-        { status: 404 }
+        { error: "Conversation not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json(
-      { error: 'Failed to unsnooze conversation' },
-      { status: 500 }
+      { error: "Failed to unsnooze conversation" },
+      { status: 500 },
     );
   }
 }
@@ -250,20 +250,20 @@ export async function DELETE(
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
 
     // Handle Matrix room IDs
     let conversationId = id;
-    if (id.startsWith('matrix:')) {
-      const matrixRoomId = id.replace('matrix:', '');
+    if (id.startsWith("matrix:")) {
+      const matrixRoomId = id.replace("matrix:", "");
       const roomMapping = await prisma.matrixRoomMapping.findUnique({
         where: { matrixRoomId },
         select: { conversationId: true },
@@ -289,8 +289,8 @@ export async function GET(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: 'Conversation not found' },
-        { status: 404 }
+        { error: "Conversation not found" },
+        { status: 404 },
       );
     }
 
@@ -300,10 +300,10 @@ export async function GET(
       reminderType: conversation.reminderType,
     });
   } catch (error) {
-    console.error('[Snooze] Get status error:', error);
+    console.error("[Snooze] Get status error:", error);
     return NextResponse.json(
-      { error: 'Failed to get snooze status' },
-      { status: 500 }
+      { error: "Failed to get snooze status" },
+      { status: 500 },
     );
   }
 }

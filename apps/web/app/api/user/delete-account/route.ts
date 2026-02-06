@@ -9,36 +9,36 @@
  * - Audit logging of all deletion events
  */
 
-import { NextResponse } from 'next/server'
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
-import { auditLogger } from '@/lib/monitoring/audit-logger'
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { auditLogger } from "@/lib/monitoring/audit-logger";
 
-const DELETION_GRACE_PERIOD_DAYS = 15
-const RATE_LIMIT_HOURS = 1
+const DELETION_GRACE_PERIOD_DAYS = 15;
+const RATE_LIMIT_HOURS = 1;
 
 /**
  * POST - Schedule account for deletion (15-day grace period)
  */
 export async function POST(request: Request) {
-  const session = await auth()
+  const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id
+  const userId = session.user.id;
 
   try {
     // Parse and validate request
-    const body = await request.json()
-    const { confirmation } = body
+    const body = await request.json();
+    const { confirmation } = body;
 
-    if (confirmation !== 'DELETE MY ACCOUNT') {
+    if (confirmation !== "DELETE MY ACCOUNT") {
       return NextResponse.json(
-        { error: 'Invalid confirmation text' },
-        { status: 400 }
-      )
+        { error: "Invalid confirmation text" },
+        { status: 400 },
+      );
     }
 
     // Get current user state
@@ -49,36 +49,46 @@ export async function POST(request: Request) {
         deletionScheduledAt: true,
         email: true,
       },
-    })
+    });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     // Check if deletion already scheduled
     if (user.deletionScheduledAt) {
-      return NextResponse.json({
-        error: 'Account deletion already scheduled',
-        scheduledAt: user.deletionScheduledAt,
-        message: `Your account is scheduled for deletion on ${user.deletionScheduledAt.toLocaleDateString()}`,
-      }, { status: 409 })
+      return NextResponse.json(
+        {
+          error: "Account deletion already scheduled",
+          scheduledAt: user.deletionScheduledAt,
+          message: `Your account is scheduled for deletion on ${user.deletionScheduledAt.toLocaleDateString()}`,
+        },
+        { status: 409 },
+      );
     }
 
     // Rate limit: Check if recently requested (within last hour)
     if (user.deletionRequestedAt) {
-      const hoursSinceRequest = (Date.now() - user.deletionRequestedAt.getTime()) / (1000 * 60 * 60)
+      const hoursSinceRequest =
+        (Date.now() - user.deletionRequestedAt.getTime()) / (1000 * 60 * 60);
       if (hoursSinceRequest < RATE_LIMIT_HOURS) {
-        return NextResponse.json({
-          error: 'Please wait before requesting deletion again',
-          retryAfter: Math.ceil(RATE_LIMIT_HOURS - hoursSinceRequest) * 60 * 60,
-        }, { status: 429 })
+        return NextResponse.json(
+          {
+            error: "Please wait before requesting deletion again",
+            retryAfter:
+              Math.ceil(RATE_LIMIT_HOURS - hoursSinceRequest) * 60 * 60,
+          },
+          { status: 429 },
+        );
       }
     }
 
     // Calculate scheduled deletion date
-    const now = new Date()
-    const scheduledDeletionDate = new Date(now)
-    scheduledDeletionDate.setDate(scheduledDeletionDate.getDate() + DELETION_GRACE_PERIOD_DAYS)
+    const now = new Date();
+    const scheduledDeletionDate = new Date(now);
+    scheduledDeletionDate.setDate(
+      scheduledDeletionDate.getDate() + DELETION_GRACE_PERIOD_DAYS,
+    );
 
     // Schedule deletion
     await prisma.user.update({
@@ -87,36 +97,36 @@ export async function POST(request: Request) {
         deletionRequestedAt: now,
         deletionScheduledAt: scheduledDeletionDate,
       },
-    })
+    });
 
     // Log the deletion request
     await auditLogger.log({
       userId,
-      action: 'USER_DELETION_SCHEDULED',
-      level: 'SECURITY',
+      action: "USER_DELETION_SCHEDULED",
+      level: "SECURITY",
       message: `Account deletion scheduled for ${scheduledDeletionDate.toISOString()}`,
-    })
+    });
 
     return NextResponse.json({
       success: true,
       message: `Your account has been scheduled for deletion. You have ${DELETION_GRACE_PERIOD_DAYS} days to cancel this request.`,
       scheduledAt: scheduledDeletionDate,
       gracePeriodDays: DELETION_GRACE_PERIOD_DAYS,
-    })
+    });
   } catch (error) {
-    console.error('Failed to schedule account deletion:', error)
+    console.error("Failed to schedule account deletion:", error);
 
     await auditLogger.log({
       userId,
-      action: 'SUSPICIOUS_ACTIVITY',
-      level: 'ERROR',
-      message: `Account deletion scheduling failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-    })
+      action: "SUSPICIOUS_ACTIVITY",
+      level: "ERROR",
+      message: `Account deletion scheduling failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+    });
 
     return NextResponse.json(
-      { error: 'Failed to schedule account deletion. Please try again.' },
-      { status: 500 }
-    )
+      { error: "Failed to schedule account deletion. Please try again." },
+      { status: 500 },
+    );
   }
 }
 
@@ -124,13 +134,13 @@ export async function POST(request: Request) {
  * DELETE - Cancel scheduled account deletion
  */
 export async function DELETE() {
-  const session = await auth()
+  const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id
+  const userId = session.user.id;
 
   try {
     // Get current user state
@@ -139,17 +149,20 @@ export async function DELETE() {
       select: {
         deletionScheduledAt: true,
       },
-    })
+    });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     if (!user.deletionScheduledAt) {
-      return NextResponse.json({
-        error: 'No deletion scheduled',
-        message: 'Your account is not scheduled for deletion.',
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: "No deletion scheduled",
+          message: "Your account is not scheduled for deletion.",
+        },
+        { status: 400 },
+      );
     }
 
     // Cancel the deletion
@@ -159,34 +172,34 @@ export async function DELETE() {
         deletionRequestedAt: null,
         deletionScheduledAt: null,
       },
-    })
+    });
 
     // Log the cancellation
     await auditLogger.log({
       userId,
-      action: 'USER_DELETION_CANCELLED',
-      level: 'INFO',
-      message: 'User cancelled scheduled account deletion',
-    })
+      action: "USER_DELETION_CANCELLED",
+      level: "INFO",
+      message: "User cancelled scheduled account deletion",
+    });
 
     return NextResponse.json({
       success: true,
-      message: 'Account deletion has been cancelled. Your account is safe.',
-    })
+      message: "Account deletion has been cancelled. Your account is safe.",
+    });
   } catch (error) {
-    console.error('Failed to cancel account deletion:', error)
+    console.error("Failed to cancel account deletion:", error);
 
     await auditLogger.log({
       userId,
-      action: 'SUSPICIOUS_ACTIVITY',
-      level: 'ERROR',
-      message: `Account deletion cancellation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-    })
+      action: "SUSPICIOUS_ACTIVITY",
+      level: "ERROR",
+      message: `Account deletion cancellation failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+    });
 
     return NextResponse.json(
-      { error: 'Failed to cancel deletion. Please contact support.' },
-      { status: 500 }
-    )
+      { error: "Failed to cancel deletion. Please contact support." },
+      { status: 500 },
+    );
   }
 }
 
@@ -194,13 +207,13 @@ export async function DELETE() {
  * GET - Check deletion status
  */
 export async function GET() {
-  const session = await auth()
+  const session = await auth();
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id
+  const userId = session.user.id;
 
   try {
     const user = await prisma.user.findUnique({
@@ -209,16 +222,19 @@ export async function GET() {
         deletionScheduledAt: true,
         deletionRequestedAt: true,
       },
-    })
+    });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const isScheduled = !!user.deletionScheduledAt
+    const isScheduled = !!user.deletionScheduledAt;
     const daysRemaining = isScheduled
-      ? Math.ceil((user.deletionScheduledAt!.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-      : null
+      ? Math.ceil(
+          (user.deletionScheduledAt!.getTime() - Date.now()) /
+            (1000 * 60 * 60 * 24),
+        )
+      : null;
 
     return NextResponse.json({
       scheduled: isScheduled,
@@ -226,12 +242,12 @@ export async function GET() {
       requestedAt: user.deletionRequestedAt,
       daysRemaining,
       gracePeriodDays: DELETION_GRACE_PERIOD_DAYS,
-    })
+    });
   } catch (error) {
-    console.error('Failed to check deletion status:', error)
+    console.error("Failed to check deletion status:", error);
     return NextResponse.json(
-      { error: 'Failed to check deletion status' },
-      { status: 500 }
-    )
+      { error: "Failed to check deletion status" },
+      { status: 500 },
+    );
   }
 }

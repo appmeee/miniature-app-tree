@@ -7,8 +7,8 @@ interface RateLimitEntry {
 }
 
 interface RateLimiterOptions {
-  maxRequests: number;  // Max requests per window
-  windowMs: number;     // Time window in milliseconds
+  maxRequests: number; // Max requests per window
+  windowMs: number; // Time window in milliseconds
 }
 
 interface RateLimitResult {
@@ -43,7 +43,7 @@ export class RateLimiter {
     this.lockStore = locks.get(name)!;
 
     // Periodic cleanup of expired entries (every 5 minutes)
-    if (typeof setInterval !== 'undefined') {
+    if (typeof setInterval !== "undefined") {
       setInterval(() => this.cleanup(), 5 * 60 * 1000);
     }
   }
@@ -83,7 +83,7 @@ export class RateLimiter {
     return {
       allowed: true,
       remaining: this.maxRequests - newCount,
-      resetAt: entry.resetAt
+      resetAt: entry.resetAt,
     };
   }
 
@@ -135,11 +135,14 @@ export class RateLimiter {
   /**
    * Get rate limit headers for response
    */
-  getHeaders(result: { remaining: number; resetAt: number }): Record<string, string> {
+  getHeaders(result: {
+    remaining: number;
+    resetAt: number;
+  }): Record<string, string> {
     return {
-      'X-RateLimit-Limit': String(this.maxRequests),
-      'X-RateLimit-Remaining': String(Math.max(0, result.remaining)),
-      'X-RateLimit-Reset': String(Math.ceil(result.resetAt / 1000)),
+      "X-RateLimit-Limit": String(this.maxRequests),
+      "X-RateLimit-Remaining": String(Math.max(0, result.remaining)),
+      "X-RateLimit-Reset": String(Math.ceil(result.resetAt / 1000)),
     };
   }
 }
@@ -147,50 +150,50 @@ export class RateLimiter {
 // Pre-configured rate limiters for different use cases
 export const rateLimiters = {
   // Auth endpoints - strict limits
-  auth: new RateLimiter('auth', {
-    maxRequests: 5,      // 5 attempts
-    windowMs: 15 * 60 * 1000,  // per 15 minutes
+  auth: new RateLimiter("auth", {
+    maxRequests: 5, // 5 attempts
+    windowMs: 15 * 60 * 1000, // per 15 minutes
   }),
 
   // Password reset - very strict
-  passwordReset: new RateLimiter('password-reset', {
-    maxRequests: 3,      // 3 attempts
-    windowMs: 60 * 60 * 1000,  // per hour
+  passwordReset: new RateLimiter("password-reset", {
+    maxRequests: 3, // 3 attempts
+    windowMs: 60 * 60 * 1000, // per hour
   }),
 
   // Email verification
-  emailVerification: new RateLimiter('email-verification', {
-    maxRequests: 5,      // 5 attempts
-    windowMs: 60 * 60 * 1000,  // per hour
+  emailVerification: new RateLimiter("email-verification", {
+    maxRequests: 5, // 5 attempts
+    windowMs: 60 * 60 * 1000, // per hour
   }),
 
   // Waitlist signup
-  waitlist: new RateLimiter('waitlist', {
-    maxRequests: 3,      // 3 signups
-    windowMs: 60 * 60 * 1000,  // per hour per IP
+  waitlist: new RateLimiter("waitlist", {
+    maxRequests: 3, // 3 signups
+    windowMs: 60 * 60 * 1000, // per hour per IP
   }),
 
   // General API - more lenient
-  api: new RateLimiter('api', {
-    maxRequests: 100,    // 100 requests
+  api: new RateLimiter("api", {
+    maxRequests: 100, // 100 requests
     windowMs: 60 * 1000, // per minute
   }),
 
   // Read operations - lenient (fetching messages, conversations)
-  apiRead: new RateLimiter('api-read', {
-    maxRequests: 100,    // 100 reads
+  apiRead: new RateLimiter("api-read", {
+    maxRequests: 100, // 100 reads
     windowMs: 60 * 1000, // per minute
   }),
 
   // Write operations - stricter (sending messages, updates)
-  apiWrite: new RateLimiter('api-write', {
-    maxRequests: 20,     // 20 writes
+  apiWrite: new RateLimiter("api-write", {
+    maxRequests: 20, // 20 writes
     windowMs: 60 * 1000, // per minute
   }),
 
   // AI operations - strict due to compute cost
-  ai: new RateLimiter('ai', {
-    maxRequests: 10,     // 10 AI requests
+  ai: new RateLimiter("ai", {
+    maxRequests: 10, // 10 AI requests
     windowMs: 60 * 1000, // per minute
   }),
 };
@@ -198,24 +201,24 @@ export const rateLimiters = {
 // Helper to get client IP from request
 export function getClientIP(request: Request): string {
   // Check various headers (in order of preference)
-  const forwardedFor = request.headers.get('x-forwarded-for');
+  const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {
     // Take first IP if multiple
-    return forwardedFor.split(',')[0].trim();
+    return forwardedFor.split(",")[0].trim();
   }
 
-  const realIP = request.headers.get('x-real-ip');
+  const realIP = request.headers.get("x-real-ip");
   if (realIP) {
     return realIP;
   }
 
-  const cfConnectingIP = request.headers.get('cf-connecting-ip');
+  const cfConnectingIP = request.headers.get("cf-connecting-ip");
   if (cfConnectingIP) {
     return cfConnectingIP;
   }
 
   // Fallback
-  return 'unknown';
+  return "unknown";
 }
 
 /**
@@ -225,7 +228,7 @@ export function getClientIP(request: Request): string {
 export async function checkRateLimit(
   request: Request,
   limiter: RateLimiter = rateLimiters.api,
-  identifier?: string
+  identifier?: string,
 ): Promise<Response | null> {
   const key = identifier || getClientIP(request);
   const result = await limiter.check(key);
@@ -244,7 +247,7 @@ export async function checkRateLimit(
 export function checkRateLimitSync(
   request: Request,
   limiter: RateLimiter = rateLimiters.api,
-  identifier?: string
+  identifier?: string,
 ): Response | null {
   const key = identifier || getClientIP(request);
   const result = limiter.checkSync(key);
@@ -261,15 +264,15 @@ export function rateLimitResponse(resetAt: number): Response {
   const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
   return new Response(
     JSON.stringify({
-      error: 'Too many requests. Please try again later.',
+      error: "Too many requests. Please try again later.",
       retryAfter,
     }),
     {
       status: 429,
       headers: {
-        'Content-Type': 'application/json',
-        'Retry-After': String(retryAfter),
+        "Content-Type": "application/json",
+        "Retry-After": String(retryAfter),
       },
-    }
+    },
   );
 }

@@ -10,18 +10,18 @@ import type {
   GenerateAuthenticationOptionsOpts,
   VerifyRegistrationResponseOpts,
   VerifyAuthenticationResponseOpts,
-} from '@simplewebauthn/server';
+} from "@simplewebauthn/server";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
-} from '@simplewebauthn/server';
+} from "@simplewebauthn/server";
 import type {
   AuthenticatorTransportFuture,
   RegistrationResponseJSON,
   AuthenticationResponseJSON,
-} from '@simplewebauthn/types';
+} from "@simplewebauthn/types";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION
@@ -33,13 +33,14 @@ import type {
  */
 export function getWebAuthnConfig() {
   // Try explicit WebAuthn config first, then fall back to NEXTAUTH_URL
-  const baseUrl = process.env.WEBAUTHN_ORIGIN ||
-                  process.env.NEXTAUTH_URL ||
-                  'https://localhost:3000';
+  const baseUrl =
+    process.env.WEBAUTHN_ORIGIN ||
+    process.env.NEXTAUTH_URL ||
+    "https://localhost:3000";
 
   // Parse the URL to extract hostname for rpID
-  let parsedHost = 'localhost';
-  let parsedProtocol = 'https:';
+  let parsedHost = "localhost";
+  let parsedProtocol = "https:";
   try {
     const url = new URL(baseUrl);
     parsedHost = url.hostname;
@@ -50,14 +51,14 @@ export function getWebAuthnConfig() {
 
   // rpID should be the base domain without www for maximum compatibility
   // This allows passkeys to work on both www.example.com and example.com
-  const baseHostname = parsedHost.replace(/^www\./, '');
+  const baseHostname = parsedHost.replace(/^www\./, "");
   const rpID = process.env.WEBAUTHN_RP_ID || baseHostname;
-  const rpName = process.env.WEBAUTHN_RP_NAME || 'AppMeee';
+  const rpName = process.env.WEBAUTHN_RP_NAME || "AppMeee";
 
   // Allow both www and non-www origins for flexibility
   // Users may access from either URL variant
   const origins: string[] = [`${parsedProtocol}//${baseHostname}`];
-  if (!baseHostname.startsWith('localhost') && !baseHostname.includes(':')) {
+  if (!baseHostname.startsWith("localhost") && !baseHostname.includes(":")) {
     origins.push(`${parsedProtocol}//www.${baseHostname}`);
   }
 
@@ -72,14 +73,14 @@ export function getWebAuthnConfig() {
  * Convert a Buffer to base64url string (used by SimpleWebAuthn v13+)
  */
 export function bufferToBase64url(buffer: Buffer): string {
-  return buffer.toString('base64url');
+  return buffer.toString("base64url");
 }
 
 /**
  * Convert a base64url string back to Buffer
  */
 export function base64urlToBuffer(base64url: string): Buffer {
-  return Buffer.from(base64url, 'base64url');
+  return Buffer.from(base64url, "base64url");
 }
 
 /**
@@ -119,12 +120,12 @@ export interface ExistingAuthenticator {
  */
 export async function generatePasskeyRegistrationOptions(
   user: UserForRegistration,
-  existingAuthenticators: ExistingAuthenticator[]
+  existingAuthenticators: ExistingAuthenticator[],
 ) {
   const { rpID, rpName } = getWebAuthnConfig();
 
   // Convert user ID to Uint8Array for SimpleWebAuthn
-  const userIDBuffer = Buffer.from(user.id, 'utf-8');
+  const userIDBuffer = Buffer.from(user.id, "utf-8");
   const userIDUint8 = new Uint8Array(userIDBuffer);
 
   const options: GenerateRegistrationOptionsOpts = {
@@ -142,12 +143,12 @@ export async function generatePasskeyRegistrationOptions(
       // Platform authenticators (Touch ID, Face ID, Windows Hello) or roaming (security keys)
       authenticatorAttachment: undefined, // Allow both
       // Require user verification (biometric/PIN) - "preferred" allows fallback
-      userVerification: 'preferred',
+      userVerification: "preferred",
       // Prefer resident keys for passwordless auth
-      residentKey: 'preferred',
+      residentKey: "preferred",
     },
     // Don't require attestation - simpler and more privacy-friendly
-    attestationType: 'none',
+    attestationType: "none",
     // Support common algorithms
     supportedAlgorithmIDs: [-7, -257], // ES256, RS256
   };
@@ -163,7 +164,7 @@ export async function generatePasskeyRegistrationOptions(
  */
 export async function verifyPasskeyRegistration(
   response: RegistrationResponseJSON,
-  expectedChallenge: string
+  expectedChallenge: string,
 ) {
   const { rpID, origins } = getWebAuthnConfig();
 
@@ -194,13 +195,13 @@ export interface AuthenticatorForAuth {
  *                           If empty, allows any resident credential (passwordless)
  */
 export async function generatePasskeyAuthenticationOptions(
-  allowCredentials?: AuthenticatorForAuth[]
+  allowCredentials?: AuthenticatorForAuth[],
 ) {
   const { rpID } = getWebAuthnConfig();
 
   const options: GenerateAuthenticationOptionsOpts = {
     rpID,
-    userVerification: 'preferred',
+    userVerification: "preferred",
     // If credentials provided, only allow those. Otherwise, allow discoverable credentials.
     allowCredentials: allowCredentials?.map((cred) => ({
       id: bufferToBase64url(cred.credentialID),
@@ -225,7 +226,7 @@ export async function verifyPasskeyAuthentication(
     credentialID: Buffer;
     credentialPublicKey: Buffer;
     counter: bigint;
-  }
+  },
 ) {
   const { rpID, origins } = getWebAuthnConfig();
 
@@ -253,7 +254,7 @@ export async function verifyPasskeyAuthentication(
  * Parse transports from database JSON string to array
  */
 export function parseTransports(
-  transportsJson: string | null
+  transportsJson: string | null,
 ): AuthenticatorTransportFuture[] | null {
   if (!transportsJson) return null;
   try {
@@ -271,7 +272,7 @@ export function parseTransports(
  * Serialize transports array to JSON string for database storage
  */
 export function serializeTransports(
-  transports: AuthenticatorTransportFuture[] | undefined
+  transports: AuthenticatorTransportFuture[] | undefined,
 ): string | null {
   if (!transports || transports.length === 0) return null;
   return JSON.stringify(transports);
@@ -282,33 +283,33 @@ export function serializeTransports(
  */
 export function getDeviceTypeLabel(
   credentialDeviceType: string,
-  transports: AuthenticatorTransportFuture[] | null
+  transports: AuthenticatorTransportFuture[] | null,
 ): string {
   // Check transports first for more specific info
-  if (transports?.includes('internal')) {
+  if (transports?.includes("internal")) {
     // Platform authenticator (built-in)
-    return 'This device';
+    return "This device";
   }
-  if (transports?.includes('hybrid')) {
-    return 'Phone or tablet';
+  if (transports?.includes("hybrid")) {
+    return "Phone or tablet";
   }
-  if (transports?.includes('usb')) {
-    return 'Security key (USB)';
+  if (transports?.includes("usb")) {
+    return "Security key (USB)";
   }
-  if (transports?.includes('ble')) {
-    return 'Security key (Bluetooth)';
+  if (transports?.includes("ble")) {
+    return "Security key (Bluetooth)";
   }
-  if (transports?.includes('nfc')) {
-    return 'Security key (NFC)';
+  if (transports?.includes("nfc")) {
+    return "Security key (NFC)";
   }
 
   // Fall back to credential device type
-  if (credentialDeviceType === 'singleDevice') {
-    return 'Security key';
+  if (credentialDeviceType === "singleDevice") {
+    return "Security key";
   }
-  if (credentialDeviceType === 'multiDevice') {
-    return 'Synced passkey';
+  if (credentialDeviceType === "multiDevice") {
+    return "Synced passkey";
   }
 
-  return 'Passkey';
+  return "Passkey";
 }

@@ -1,19 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 import {
   cancelAutoReminder,
   updateReminderTime,
   getReminderDateFromPreset,
-} from '@/lib/email/auto-reminders';
+} from "@/lib/email/auto-reminders";
 
 const updateSchema = z.object({
   remindAt: z.string().transform((val) => new Date(val)),
 });
 
 const presetUpdateSchema = z.object({
-  preset: z.enum(['2d', '1w', '2w', '1m'] as const),
+  preset: z.enum(["2d", "1w", "2w", "1m"] as const),
 });
 
 /**
@@ -23,12 +23,12 @@ const presetUpdateSchema = z.object({
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -57,17 +57,17 @@ export async function GET(
 
     if (!reminder) {
       return NextResponse.json(
-        { error: 'Reminder not found' },
-        { status: 404 }
+        { error: "Reminder not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ reminder });
   } catch (error) {
-    console.error('[Reminders] Get error:', error);
+    console.error("[Reminders] Get error:", error);
     return NextResponse.json(
-      { error: 'Failed to get reminder' },
-      { status: 500 }
+      { error: "Failed to get reminder" },
+      { status: 500 },
     );
   }
 }
@@ -83,12 +83,12 @@ export async function GET(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -104,8 +104,8 @@ export async function PATCH(
       const customResult = updateSchema.safeParse(body);
       if (!customResult.success) {
         return NextResponse.json(
-          { error: 'Invalid request', details: customResult.error.errors },
-          { status: 400 }
+          { error: "Invalid request", details: customResult.error.errors },
+          { status: 400 },
         );
       }
       remindAt = customResult.data.remindAt;
@@ -114,8 +114,8 @@ export async function PATCH(
     // Validate reminder time is in the future
     if (remindAt <= new Date()) {
       return NextResponse.json(
-        { error: 'Reminder time must be in the future' },
-        { status: 400 }
+        { error: "Reminder time must be in the future" },
+        { status: 400 },
       );
     }
 
@@ -123,8 +123,8 @@ export async function PATCH(
 
     if (!updated) {
       return NextResponse.json(
-        { error: 'Reminder not found or already processed' },
-        { status: 404 }
+        { error: "Reminder not found or already processed" },
+        { status: 404 },
       );
     }
 
@@ -133,10 +133,10 @@ export async function PATCH(
       remindAt,
     });
   } catch (error) {
-    console.error('[Reminders] Update error:', error);
+    console.error("[Reminders] Update error:", error);
     return NextResponse.json(
-      { error: 'Failed to update reminder' },
-      { status: 500 }
+      { error: "Failed to update reminder" },
+      { status: 500 },
     );
   }
 }
@@ -148,12 +148,12 @@ export async function PATCH(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
@@ -162,20 +162,20 @@ export async function DELETE(
 
     if (!cancelled) {
       return NextResponse.json(
-        { error: 'Reminder not found or already processed' },
-        { status: 404 }
+        { error: "Reminder not found or already processed" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Reminder cancelled',
+      message: "Reminder cancelled",
     });
   } catch (error) {
-    console.error('[Reminders] Cancel error:', error);
+    console.error("[Reminders] Cancel error:", error);
     return NextResponse.json(
-      { error: 'Failed to cancel reminder' },
-      { status: 500 }
+      { error: "Failed to cancel reminder" },
+      { status: 500 },
     );
   }
 }

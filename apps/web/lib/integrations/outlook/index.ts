@@ -1,2 +1,2 @@
-export { OutlookClient, type OutlookMessage } from './client';
-export { OutlookSyncService } from './sync';
+export { OutlookClient, type OutlookMessage } from "./client";
+export { OutlookSyncService } from "./sync";

@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { createRef } from 'react'
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 import {
   Table,
   TableHeader,
@@ -11,11 +11,11 @@ import {
   TableRow,
   TableCell,
   TableCaption,
-} from '../table'
+} from "../table";
 
-describe('Table', () => {
-  describe('rendering', () => {
-    it('renders with default props', () => {
+describe("Table", () => {
+  describe("rendering", () => {
+    it("renders with default props", () => {
       render(
         <Table>
           <TableBody>
@@ -23,14 +23,14 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByRole('table')
-      expect(table).toBeInTheDocument()
-      expect(table.tagName).toBe('TABLE')
-    })
+        </Table>,
+      );
+      const table = screen.getByRole("table");
+      expect(table).toBeInTheDocument();
+      expect(table.tagName).toBe("TABLE");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -38,12 +38,12 @@ describe('Table', () => {
               <TableCell>Test Cell</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Test Cell')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Test Cell")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table className="custom-table-class">
           <TableBody>
@@ -51,14 +51,14 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByRole('table')
-      expect(table).toHaveClass('custom-table-class')
-    })
+        </Table>,
+      );
+      const table = screen.getByRole("table");
+      expect(table).toHaveClass("custom-table-class");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableElement>();
       render(
         <Table ref={ref}>
           <TableBody>
@@ -66,12 +66,12 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableElement)
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableElement);
+    });
 
-    it('spreads additional props to table element', () => {
+    it("spreads additional props to table element", () => {
       render(
         <Table data-testid="test-table" aria-label="Test table">
           <TableBody>
@@ -79,13 +79,13 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByTestId('test-table')
-      expect(table).toHaveAttribute('aria-label', 'Test table')
-    })
+        </Table>,
+      );
+      const table = screen.getByTestId("test-table");
+      expect(table).toHaveAttribute("aria-label", "Test table");
+    });
 
-    it('wraps table in overflow container', () => {
+    it("wraps table in overflow container", () => {
       render(
         <Table data-testid="test-table">
           <TableBody>
@@ -93,18 +93,18 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByTestId('test-table')
-      const wrapper = table.parentElement
-      expect(wrapper).toHaveClass('relative')
-      expect(wrapper).toHaveClass('w-full')
-      expect(wrapper).toHaveClass('overflow-auto')
-    })
-  })
+        </Table>,
+      );
+      const table = screen.getByTestId("test-table");
+      const wrapper = table.parentElement;
+      expect(wrapper).toHaveClass("relative");
+      expect(wrapper).toHaveClass("w-full");
+      expect(wrapper).toHaveClass("overflow-auto");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has full width', () => {
+  describe("base styles", () => {
+    it("has full width", () => {
       render(
         <Table>
           <TableBody>
@@ -112,12 +112,12 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByRole('table')).toHaveClass('w-full')
-    })
+        </Table>,
+      );
+      expect(screen.getByRole("table")).toHaveClass("w-full");
+    });
 
-    it('has caption-bottom style', () => {
+    it("has caption-bottom style", () => {
       render(
         <Table>
           <TableBody>
@@ -125,12 +125,12 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByRole('table')).toHaveClass('caption-bottom')
-    })
+        </Table>,
+      );
+      expect(screen.getByRole("table")).toHaveClass("caption-bottom");
+    });
 
-    it('has small text size', () => {
+    it("has small text size", () => {
       render(
         <Table>
           <TableBody>
@@ -138,22 +138,22 @@ describe('Table', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByRole('table')).toHaveClass('text-sm')
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByRole("table")).toHaveClass("text-sm");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(Table.displayName).toBe('Table')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(Table.displayName).toBe("Table");
+    });
+  });
+});
 
-describe('TableHeader', () => {
-  describe('rendering', () => {
-    it('renders as thead element', () => {
+describe("TableHeader", () => {
+  describe("rendering", () => {
+    it("renders as thead element", () => {
       render(
         <Table>
           <TableHeader data-testid="table-header">
@@ -166,14 +166,14 @@ describe('TableHeader', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const header = screen.getByTestId('table-header')
-      expect(header).toBeInTheDocument()
-      expect(header.tagName).toBe('THEAD')
-    })
+        </Table>,
+      );
+      const header = screen.getByTestId("table-header");
+      expect(header).toBeInTheDocument();
+      expect(header.tagName).toBe("THEAD");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableHeader>
@@ -186,12 +186,12 @@ describe('TableHeader', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Header Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Header Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableHeader className="custom-header" data-testid="table-header">
@@ -204,14 +204,14 @@ describe('TableHeader', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const header = screen.getByTestId('table-header')
-      expect(header).toHaveClass('custom-header')
-    })
+        </Table>,
+      );
+      const header = screen.getByTestId("table-header");
+      expect(header).toHaveClass("custom-header");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableSectionElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableSectionElement>();
       render(
         <Table>
           <TableHeader ref={ref}>
@@ -224,13 +224,13 @@ describe('TableHeader', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(ref.current?.tagName).toBe('THEAD')
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(ref.current?.tagName).toBe("THEAD");
+    });
 
-    it('spreads additional props to thead element', () => {
+    it("spreads additional props to thead element", () => {
       render(
         <Table>
           <TableHeader data-testid="test-header" role="rowgroup">
@@ -243,15 +243,15 @@ describe('TableHeader', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const header = screen.getByTestId('test-header')
-      expect(header).toHaveAttribute('role', 'rowgroup')
-    })
-  })
+        </Table>,
+      );
+      const header = screen.getByTestId("test-header");
+      expect(header).toHaveAttribute("role", "rowgroup");
+    });
+  });
 
-  describe('base styles', () => {
-    it('applies border-b to rows', () => {
+  describe("base styles", () => {
+    it("applies border-b to rows", () => {
       render(
         <Table>
           <TableHeader data-testid="table-header">
@@ -264,23 +264,23 @@ describe('TableHeader', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const header = screen.getByTestId('table-header')
-      expect(header).toHaveClass('[&_tr]:border-b')
-    })
-  })
+        </Table>,
+      );
+      const header = screen.getByTestId("table-header");
+      expect(header).toHaveClass("[&_tr]:border-b");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableHeader.displayName).toBe('TableHeader')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableHeader.displayName).toBe("TableHeader");
+    });
+  });
+});
 
-describe('TableBody', () => {
-  describe('rendering', () => {
-    it('renders as tbody element', () => {
+describe("TableBody", () => {
+  describe("rendering", () => {
+    it("renders as tbody element", () => {
       render(
         <Table>
           <TableBody data-testid="table-body">
@@ -288,14 +288,14 @@ describe('TableBody', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const body = screen.getByTestId('table-body')
-      expect(body).toBeInTheDocument()
-      expect(body.tagName).toBe('TBODY')
-    })
+        </Table>,
+      );
+      const body = screen.getByTestId("table-body");
+      expect(body).toBeInTheDocument();
+      expect(body.tagName).toBe("TBODY");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -303,12 +303,12 @@ describe('TableBody', () => {
               <TableCell>Body Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Body Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Body Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableBody className="custom-body" data-testid="table-body">
@@ -316,14 +316,14 @@ describe('TableBody', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const body = screen.getByTestId('table-body')
-      expect(body).toHaveClass('custom-body')
-    })
+        </Table>,
+      );
+      const body = screen.getByTestId("table-body");
+      expect(body).toHaveClass("custom-body");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableSectionElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableSectionElement>();
       render(
         <Table>
           <TableBody ref={ref}>
@@ -331,13 +331,13 @@ describe('TableBody', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(ref.current?.tagName).toBe('TBODY')
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(ref.current?.tagName).toBe("TBODY");
+    });
 
-    it('spreads additional props to tbody element', () => {
+    it("spreads additional props to tbody element", () => {
       render(
         <Table>
           <TableBody data-testid="test-body" role="rowgroup">
@@ -345,15 +345,15 @@ describe('TableBody', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const body = screen.getByTestId('test-body')
-      expect(body).toHaveAttribute('role', 'rowgroup')
-    })
-  })
+        </Table>,
+      );
+      const body = screen.getByTestId("test-body");
+      expect(body).toHaveAttribute("role", "rowgroup");
+    });
+  });
 
-  describe('base styles', () => {
-    it('removes border from last row', () => {
+  describe("base styles", () => {
+    it("removes border from last row", () => {
       render(
         <Table>
           <TableBody data-testid="table-body">
@@ -361,23 +361,23 @@ describe('TableBody', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const body = screen.getByTestId('table-body')
-      expect(body).toHaveClass('[&_tr:last-child]:border-0')
-    })
-  })
+        </Table>,
+      );
+      const body = screen.getByTestId("table-body");
+      expect(body).toHaveClass("[&_tr:last-child]:border-0");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableBody.displayName).toBe('TableBody')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableBody.displayName).toBe("TableBody");
+    });
+  });
+});
 
-describe('TableFooter', () => {
-  describe('rendering', () => {
-    it('renders as tfoot element', () => {
+describe("TableFooter", () => {
+  describe("rendering", () => {
+    it("renders as tfoot element", () => {
       render(
         <Table>
           <TableBody>
@@ -390,14 +390,14 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toBeInTheDocument()
-      expect(footer.tagName).toBe('TFOOT')
-    })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toBeInTheDocument();
+      expect(footer.tagName).toBe("TFOOT");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -410,12 +410,12 @@ describe('TableFooter', () => {
               <TableCell>Footer Content</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      expect(screen.getByText('Footer Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Footer Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableBody>
@@ -428,14 +428,14 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toHaveClass('custom-footer')
-    })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toHaveClass("custom-footer");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableSectionElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableSectionElement>();
       render(
         <Table>
           <TableBody>
@@ -448,13 +448,13 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(ref.current?.tagName).toBe('TFOOT')
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(ref.current?.tagName).toBe("TFOOT");
+    });
 
-    it('spreads additional props to tfoot element', () => {
+    it("spreads additional props to tfoot element", () => {
       render(
         <Table>
           <TableBody>
@@ -467,15 +467,15 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('test-footer')
-      expect(footer).toHaveAttribute('role', 'rowgroup')
-    })
-  })
+        </Table>,
+      );
+      const footer = screen.getByTestId("test-footer");
+      expect(footer).toHaveAttribute("role", "rowgroup");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has border-t', () => {
+  describe("base styles", () => {
+    it("has border-t", () => {
       render(
         <Table>
           <TableBody>
@@ -488,13 +488,13 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toHaveClass('border-t')
-    })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toHaveClass("border-t");
+    });
 
-    it('has muted background', () => {
+    it("has muted background", () => {
       render(
         <Table>
           <TableBody>
@@ -507,13 +507,13 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toHaveClass('bg-muted/50')
-    })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toHaveClass("bg-muted/50");
+    });
 
-    it('has medium font weight', () => {
+    it("has medium font weight", () => {
       render(
         <Table>
           <TableBody>
@@ -526,13 +526,13 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toHaveClass('font-medium')
-    })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toHaveClass("font-medium");
+    });
 
-    it('removes border from last row', () => {
+    it("removes border from last row", () => {
       render(
         <Table>
           <TableBody>
@@ -545,23 +545,23 @@ describe('TableFooter', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footer = screen.getByTestId('table-footer')
-      expect(footer).toHaveClass('[&>tr]:last:border-b-0')
-    })
-  })
+        </Table>,
+      );
+      const footer = screen.getByTestId("table-footer");
+      expect(footer).toHaveClass("[&>tr]:last:border-b-0");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableFooter.displayName).toBe('TableFooter')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableFooter.displayName).toBe("TableFooter");
+    });
+  });
+});
 
-describe('TableRow', () => {
-  describe('rendering', () => {
-    it('renders as tr element', () => {
+describe("TableRow", () => {
+  describe("rendering", () => {
+    it("renders as tr element", () => {
       render(
         <Table>
           <TableBody>
@@ -569,14 +569,14 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toBeInTheDocument()
-      expect(row.tagName).toBe('TR')
-    })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toBeInTheDocument();
+      expect(row.tagName).toBe("TR");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -584,12 +584,12 @@ describe('TableRow', () => {
               <TableCell>Row Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Row Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Row Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableBody>
@@ -597,14 +597,14 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toHaveClass('custom-row')
-    })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toHaveClass("custom-row");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableRowElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableRowElement>();
       render(
         <Table>
           <TableBody>
@@ -612,12 +612,12 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableRowElement)
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableRowElement);
+    });
 
-    it('spreads additional props to tr element', () => {
+    it("spreads additional props to tr element", () => {
       render(
         <Table>
           <TableBody>
@@ -625,15 +625,15 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('test-row')
-      expect(row).toHaveAttribute('aria-selected', 'true')
-    })
-  })
+        </Table>,
+      );
+      const row = screen.getByTestId("test-row");
+      expect(row).toHaveAttribute("aria-selected", "true");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has border-b', () => {
+  describe("base styles", () => {
+    it("has border-b", () => {
       render(
         <Table>
           <TableBody>
@@ -641,13 +641,13 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toHaveClass('border-b')
-    })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toHaveClass("border-b");
+    });
 
-    it('has transition-colors', () => {
+    it("has transition-colors", () => {
       render(
         <Table>
           <TableBody>
@@ -655,13 +655,13 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toHaveClass('transition-colors')
-    })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toHaveClass("transition-colors");
+    });
 
-    it('has hover styles', () => {
+    it("has hover styles", () => {
       render(
         <Table>
           <TableBody>
@@ -669,13 +669,13 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toHaveClass('hover:bg-muted/50')
-    })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toHaveClass("hover:bg-muted/50");
+    });
 
-    it('has selected state styles', () => {
+    it("has selected state styles", () => {
       render(
         <Table>
           <TableBody>
@@ -683,15 +683,15 @@ describe('TableRow', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('table-row')
-      expect(row).toHaveClass('data-[state=selected]:bg-muted')
-    })
-  })
+        </Table>,
+      );
+      const row = screen.getByTestId("table-row");
+      expect(row).toHaveClass("data-[state=selected]:bg-muted");
+    });
+  });
 
-  describe('selection state', () => {
-    it('applies selected background when data-state is selected', () => {
+  describe("selection state", () => {
+    it("applies selected background when data-state is selected", () => {
       render(
         <Table>
           <TableBody>
@@ -699,24 +699,24 @@ describe('TableRow', () => {
               <TableCell>Selected Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const row = screen.getByTestId('selected-row')
-      expect(row).toHaveAttribute('data-state', 'selected')
-      expect(row).toHaveClass('data-[state=selected]:bg-muted')
-    })
-  })
+        </Table>,
+      );
+      const row = screen.getByTestId("selected-row");
+      expect(row).toHaveAttribute("data-state", "selected");
+      expect(row).toHaveClass("data-[state=selected]:bg-muted");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableRow.displayName).toBe('TableRow')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableRow.displayName).toBe("TableRow");
+    });
+  });
+});
 
-describe('TableHead', () => {
-  describe('rendering', () => {
-    it('renders as th element', () => {
+describe("TableHead", () => {
+  describe("rendering", () => {
+    it("renders as th element", () => {
       render(
         <Table>
           <TableHeader>
@@ -729,14 +729,14 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toBeInTheDocument()
-      expect(head.tagName).toBe('TH')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toBeInTheDocument();
+      expect(head.tagName).toBe("TH");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableHeader>
@@ -749,12 +749,12 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Header Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Header Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableHeader>
@@ -769,14 +769,14 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('custom-head')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("custom-head");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableCellElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableCellElement>();
       render(
         <Table>
           <TableHeader>
@@ -789,13 +789,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableCellElement)
-      expect(ref.current?.tagName).toBe('TH')
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableCellElement);
+      expect(ref.current?.tagName).toBe("TH");
+    });
 
-    it('spreads additional props to th element', () => {
+    it("spreads additional props to th element", () => {
       render(
         <Table>
           <TableHeader>
@@ -810,15 +810,15 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('test-head')
-      expect(head).toHaveAttribute('scope', 'col')
-    })
-  })
+        </Table>,
+      );
+      const head = screen.getByTestId("test-head");
+      expect(head).toHaveAttribute("scope", "col");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has fixed height', () => {
+  describe("base styles", () => {
+    it("has fixed height", () => {
       render(
         <Table>
           <TableHeader>
@@ -831,13 +831,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('h-12')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("h-12");
+    });
 
-    it('has horizontal padding', () => {
+    it("has horizontal padding", () => {
       render(
         <Table>
           <TableHeader>
@@ -850,13 +850,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('px-4')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("px-4");
+    });
 
-    it('has left text alignment', () => {
+    it("has left text alignment", () => {
       render(
         <Table>
           <TableHeader>
@@ -869,13 +869,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('text-left')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("text-left");
+    });
 
-    it('has middle vertical alignment', () => {
+    it("has middle vertical alignment", () => {
       render(
         <Table>
           <TableHeader>
@@ -888,13 +888,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('align-middle')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("align-middle");
+    });
 
-    it('has medium font weight', () => {
+    it("has medium font weight", () => {
       render(
         <Table>
           <TableHeader>
@@ -907,13 +907,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('font-medium')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("font-medium");
+    });
 
-    it('has muted foreground color', () => {
+    it("has muted foreground color", () => {
       render(
         <Table>
           <TableHeader>
@@ -926,13 +926,13 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('text-muted-foreground')
-    })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("text-muted-foreground");
+    });
 
-    it('removes right padding when containing checkbox', () => {
+    it("removes right padding when containing checkbox", () => {
       render(
         <Table>
           <TableHeader>
@@ -945,23 +945,23 @@ describe('TableHead', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const head = screen.getByTestId('table-head')
-      expect(head).toHaveClass('[&:has([role=checkbox])]:pr-0')
-    })
-  })
+        </Table>,
+      );
+      const head = screen.getByTestId("table-head");
+      expect(head).toHaveClass("[&:has([role=checkbox])]:pr-0");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableHead.displayName).toBe('TableHead')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableHead.displayName).toBe("TableHead");
+    });
+  });
+});
 
-describe('TableCell', () => {
-  describe('rendering', () => {
-    it('renders as td element', () => {
+describe("TableCell", () => {
+  describe("rendering", () => {
+    it("renders as td element", () => {
       render(
         <Table>
           <TableBody>
@@ -969,14 +969,14 @@ describe('TableCell', () => {
               <TableCell data-testid="table-cell">Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('table-cell')
-      expect(cell).toBeInTheDocument()
-      expect(cell.tagName).toBe('TD')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("table-cell");
+      expect(cell).toBeInTheDocument();
+      expect(cell.tagName).toBe("TD");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -984,12 +984,12 @@ describe('TableCell', () => {
               <TableCell>Cell Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Cell Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Cell Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableBody>
@@ -999,14 +999,14 @@ describe('TableCell', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('table-cell')
-      expect(cell).toHaveClass('custom-cell')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("table-cell");
+      expect(cell).toHaveClass("custom-cell");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableCellElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableCellElement>();
       render(
         <Table>
           <TableBody>
@@ -1014,13 +1014,13 @@ describe('TableCell', () => {
               <TableCell ref={ref}>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableCellElement)
-      expect(ref.current?.tagName).toBe('TD')
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableCellElement);
+      expect(ref.current?.tagName).toBe("TD");
+    });
 
-    it('spreads additional props to td element', () => {
+    it("spreads additional props to td element", () => {
       render(
         <Table>
           <TableBody>
@@ -1030,15 +1030,15 @@ describe('TableCell', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('test-cell')
-      expect(cell).toHaveAttribute('aria-label', 'Cell label')
-    })
-  })
+        </Table>,
+      );
+      const cell = screen.getByTestId("test-cell");
+      expect(cell).toHaveAttribute("aria-label", "Cell label");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has padding', () => {
+  describe("base styles", () => {
+    it("has padding", () => {
       render(
         <Table>
           <TableBody>
@@ -1046,13 +1046,13 @@ describe('TableCell', () => {
               <TableCell data-testid="table-cell">Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('table-cell')
-      expect(cell).toHaveClass('p-4')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("table-cell");
+      expect(cell).toHaveClass("p-4");
+    });
 
-    it('has middle vertical alignment', () => {
+    it("has middle vertical alignment", () => {
       render(
         <Table>
           <TableBody>
@@ -1060,13 +1060,13 @@ describe('TableCell', () => {
               <TableCell data-testid="table-cell">Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('table-cell')
-      expect(cell).toHaveClass('align-middle')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("table-cell");
+      expect(cell).toHaveClass("align-middle");
+    });
 
-    it('removes right padding when containing checkbox', () => {
+    it("removes right padding when containing checkbox", () => {
       render(
         <Table>
           <TableBody>
@@ -1074,23 +1074,23 @@ describe('TableCell', () => {
               <TableCell data-testid="table-cell">Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('table-cell')
-      expect(cell).toHaveClass('[&:has([role=checkbox])]:pr-0')
-    })
-  })
+        </Table>,
+      );
+      const cell = screen.getByTestId("table-cell");
+      expect(cell).toHaveClass("[&:has([role=checkbox])]:pr-0");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableCell.displayName).toBe('TableCell')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableCell.displayName).toBe("TableCell");
+    });
+  });
+});
 
-describe('TableCaption', () => {
-  describe('rendering', () => {
-    it('renders as caption element', () => {
+describe("TableCaption", () => {
+  describe("rendering", () => {
+    it("renders as caption element", () => {
       render(
         <Table>
           <TableCaption data-testid="table-caption">
@@ -1101,14 +1101,14 @@ describe('TableCaption', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('table-caption')
-      expect(caption).toBeInTheDocument()
-      expect(caption.tagName).toBe('CAPTION')
-    })
+        </Table>,
+      );
+      const caption = screen.getByTestId("table-caption");
+      expect(caption).toBeInTheDocument();
+      expect(caption.tagName).toBe("CAPTION");
+    });
 
-    it('renders children correctly', () => {
+    it("renders children correctly", () => {
       render(
         <Table>
           <TableCaption>Caption Content</TableCaption>
@@ -1117,12 +1117,12 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Caption Content')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Caption Content")).toBeInTheDocument();
+    });
 
-    it('renders with custom className', () => {
+    it("renders with custom className", () => {
       render(
         <Table>
           <TableCaption className="custom-caption" data-testid="table-caption">
@@ -1133,14 +1133,14 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('table-caption')
-      expect(caption).toHaveClass('custom-caption')
-    })
+        </Table>,
+      );
+      const caption = screen.getByTestId("table-caption");
+      expect(caption).toHaveClass("custom-caption");
+    });
 
-    it('forwards ref correctly', () => {
-      const ref = createRef<HTMLTableCaptionElement>()
+    it("forwards ref correctly", () => {
+      const ref = createRef<HTMLTableCaptionElement>();
       render(
         <Table>
           <TableCaption ref={ref}>Caption</TableCaption>
@@ -1149,12 +1149,12 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(ref.current).toBeInstanceOf(HTMLTableCaptionElement)
-    })
+        </Table>,
+      );
+      expect(ref.current).toBeInstanceOf(HTMLTableCaptionElement);
+    });
 
-    it('spreads additional props to caption element', () => {
+    it("spreads additional props to caption element", () => {
       render(
         <Table>
           <TableCaption data-testid="test-caption" id="table-caption-id">
@@ -1165,15 +1165,15 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('test-caption')
-      expect(caption).toHaveAttribute('id', 'table-caption-id')
-    })
-  })
+        </Table>,
+      );
+      const caption = screen.getByTestId("test-caption");
+      expect(caption).toHaveAttribute("id", "table-caption-id");
+    });
+  });
 
-  describe('base styles', () => {
-    it('has top margin', () => {
+  describe("base styles", () => {
+    it("has top margin", () => {
       render(
         <Table>
           <TableCaption data-testid="table-caption">Caption</TableCaption>
@@ -1182,13 +1182,13 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('table-caption')
-      expect(caption).toHaveClass('mt-4')
-    })
+        </Table>,
+      );
+      const caption = screen.getByTestId("table-caption");
+      expect(caption).toHaveClass("mt-4");
+    });
 
-    it('has small text size', () => {
+    it("has small text size", () => {
       render(
         <Table>
           <TableCaption data-testid="table-caption">Caption</TableCaption>
@@ -1197,13 +1197,13 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('table-caption')
-      expect(caption).toHaveClass('text-sm')
-    })
+        </Table>,
+      );
+      const caption = screen.getByTestId("table-caption");
+      expect(caption).toHaveClass("text-sm");
+    });
 
-    it('has muted foreground color', () => {
+    it("has muted foreground color", () => {
       render(
         <Table>
           <TableCaption data-testid="table-caption">Caption</TableCaption>
@@ -1212,23 +1212,23 @@ describe('TableCaption', () => {
               <TableCell>Body</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const caption = screen.getByTestId('table-caption')
-      expect(caption).toHaveClass('text-muted-foreground')
-    })
-  })
+        </Table>,
+      );
+      const caption = screen.getByTestId("table-caption");
+      expect(caption).toHaveClass("text-muted-foreground");
+    });
+  });
 
-  describe('displayName', () => {
-    it('has correct displayName for debugging', () => {
-      expect(TableCaption.displayName).toBe('TableCaption')
-    })
-  })
-})
+  describe("displayName", () => {
+    it("has correct displayName for debugging", () => {
+      expect(TableCaption.displayName).toBe("TableCaption");
+    });
+  });
+});
 
-describe('Table composition', () => {
-  describe('full table structure', () => {
-    it('renders complete table with all subcomponents', () => {
+describe("Table composition", () => {
+  describe("full table structure", () => {
+    it("renders complete table with all subcomponents", () => {
       render(
         <Table data-testid="table">
           <TableCaption>A list of invoices</TableCaption>
@@ -1257,24 +1257,24 @@ describe('Table composition', () => {
               <TableCell>$400.00</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
+        </Table>,
+      );
 
-      expect(screen.getByTestId('table')).toBeInTheDocument()
-      expect(screen.getByText('A list of invoices')).toBeInTheDocument()
-      expect(screen.getByTestId('header')).toBeInTheDocument()
-      expect(screen.getByText('Invoice')).toBeInTheDocument()
-      expect(screen.getByText('Status')).toBeInTheDocument()
-      expect(screen.getByText('Amount')).toBeInTheDocument()
-      expect(screen.getByTestId('body')).toBeInTheDocument()
-      expect(screen.getByText('INV001')).toBeInTheDocument()
-      expect(screen.getByText('Paid')).toBeInTheDocument()
-      expect(screen.getByTestId('footer')).toBeInTheDocument()
-      expect(screen.getByText('Total')).toBeInTheDocument()
-      expect(screen.getByText('$400.00')).toBeInTheDocument()
-    })
+      expect(screen.getByTestId("table")).toBeInTheDocument();
+      expect(screen.getByText("A list of invoices")).toBeInTheDocument();
+      expect(screen.getByTestId("header")).toBeInTheDocument();
+      expect(screen.getByText("Invoice")).toBeInTheDocument();
+      expect(screen.getByText("Status")).toBeInTheDocument();
+      expect(screen.getByText("Amount")).toBeInTheDocument();
+      expect(screen.getByTestId("body")).toBeInTheDocument();
+      expect(screen.getByText("INV001")).toBeInTheDocument();
+      expect(screen.getByText("Paid")).toBeInTheDocument();
+      expect(screen.getByTestId("footer")).toBeInTheDocument();
+      expect(screen.getByText("Total")).toBeInTheDocument();
+      expect(screen.getByText("$400.00")).toBeInTheDocument();
+    });
 
-    it('maintains proper DOM hierarchy', () => {
+    it("maintains proper DOM hierarchy", () => {
       render(
         <Table data-testid="table">
           <TableHeader data-testid="header">
@@ -1287,22 +1287,22 @@ describe('Table composition', () => {
               <TableCell data-testid="body-cell">Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
+        </Table>,
+      );
 
-      const table = screen.getByTestId('table')
-      const header = screen.getByTestId('header')
-      const body = screen.getByTestId('body')
+      const table = screen.getByTestId("table");
+      const header = screen.getByTestId("header");
+      const body = screen.getByTestId("body");
 
-      expect(table).toContainElement(header)
-      expect(table).toContainElement(body)
-      expect(header).toContainElement(screen.getByTestId('header-row'))
-      expect(body).toContainElement(screen.getByTestId('body-row'))
-    })
-  })
+      expect(table).toContainElement(header);
+      expect(table).toContainElement(body);
+      expect(header).toContainElement(screen.getByTestId("header-row"));
+      expect(body).toContainElement(screen.getByTestId("body-row"));
+    });
+  });
 
-  describe('column spanning', () => {
-    it('renders cell with colSpan attribute', () => {
+  describe("column spanning", () => {
+    it("renders cell with colSpan attribute", () => {
       render(
         <Table>
           <TableBody>
@@ -1312,13 +1312,13 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('spanning-cell')
-      expect(cell).toHaveAttribute('colSpan', '3')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("spanning-cell");
+      expect(cell).toHaveAttribute("colSpan", "3");
+    });
 
-    it('renders header with colSpan for grouped headers', () => {
+    it("renders header with colSpan for grouped headers", () => {
       render(
         <Table>
           <TableHeader>
@@ -1336,13 +1336,13 @@ describe('Table composition', () => {
               <TableCell>Edit</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const groupedHeader = screen.getByTestId('grouped-header')
-      expect(groupedHeader).toHaveAttribute('colSpan', '2')
-    })
+        </Table>,
+      );
+      const groupedHeader = screen.getByTestId("grouped-header");
+      expect(groupedHeader).toHaveAttribute("colSpan", "2");
+    });
 
-    it('renders footer with colSpan for totals', () => {
+    it("renders footer with colSpan for totals", () => {
       render(
         <Table>
           <TableBody>
@@ -1360,15 +1360,15 @@ describe('Table composition', () => {
               <TableCell>$100</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
-      const footerLabel = screen.getByTestId('footer-label')
-      expect(footerLabel).toHaveAttribute('colSpan', '2')
-    })
-  })
+        </Table>,
+      );
+      const footerLabel = screen.getByTestId("footer-label");
+      expect(footerLabel).toHaveAttribute("colSpan", "2");
+    });
+  });
 
-  describe('row spanning', () => {
-    it('renders cell with rowSpan attribute', () => {
+  describe("row spanning", () => {
+    it("renders cell with rowSpan attribute", () => {
       render(
         <Table>
           <TableBody>
@@ -1382,13 +1382,13 @@ describe('Table composition', () => {
               <TableCell>Row 2</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const cell = screen.getByTestId('spanning-cell')
-      expect(cell).toHaveAttribute('rowSpan', '2')
-    })
+        </Table>,
+      );
+      const cell = screen.getByTestId("spanning-cell");
+      expect(cell).toHaveAttribute("rowSpan", "2");
+    });
 
-    it('renders header cell with rowSpan for multi-row headers', () => {
+    it("renders header cell with rowSpan for multi-row headers", () => {
       render(
         <Table>
           <TableHeader>
@@ -1410,15 +1410,15 @@ describe('Table composition', () => {
               <TableCell>john@example.com</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const spanningHead = screen.getByTestId('spanning-head')
-      expect(spanningHead).toHaveAttribute('rowSpan', '2')
-    })
-  })
+        </Table>,
+      );
+      const spanningHead = screen.getByTestId("spanning-head");
+      expect(spanningHead).toHaveAttribute("rowSpan", "2");
+    });
+  });
 
-  describe('sorting indicators', () => {
-    it('renders sortable header with aria-sort attribute', () => {
+  describe("sorting indicators", () => {
+    it("renders sortable header with aria-sort attribute", () => {
       render(
         <Table>
           <TableHeader>
@@ -1435,13 +1435,13 @@ describe('Table composition', () => {
               <TableCell>john@example.com</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const sortedHeader = screen.getByTestId('sorted-header')
-      expect(sortedHeader).toHaveAttribute('aria-sort', 'ascending')
-    })
+        </Table>,
+      );
+      const sortedHeader = screen.getByTestId("sorted-header");
+      expect(sortedHeader).toHaveAttribute("aria-sort", "ascending");
+    });
 
-    it('renders header with descending sort indicator', () => {
+    it("renders header with descending sort indicator", () => {
       render(
         <Table>
           <TableHeader>
@@ -1456,13 +1456,13 @@ describe('Table composition', () => {
               <TableCell>2024-01-01</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const sortedHeader = screen.getByTestId('sorted-header')
-      expect(sortedHeader).toHaveAttribute('aria-sort', 'descending')
-    })
+        </Table>,
+      );
+      const sortedHeader = screen.getByTestId("sorted-header");
+      expect(sortedHeader).toHaveAttribute("aria-sort", "descending");
+    });
 
-    it('supports custom sort indicators in header content', () => {
+    it("supports custom sort indicators in header content", () => {
       render(
         <Table>
           <TableHeader>
@@ -1482,14 +1482,14 @@ describe('Table composition', () => {
               <TableCell>John</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('sort-icon')).toHaveTextContent('▲')
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("sort-icon")).toHaveTextContent("▲");
+    });
+  });
 
-  describe('selection state with checkbox column', () => {
-    it('renders checkbox in header for select all', () => {
+  describe("selection state with checkbox column", () => {
+    it("renders checkbox in header for select all", () => {
       render(
         <Table>
           <TableHeader>
@@ -1508,18 +1508,22 @@ describe('Table composition', () => {
           <TableBody>
             <TableRow>
               <TableCell>
-                <input type="checkbox" role="checkbox" aria-label="Select row" />
+                <input
+                  type="checkbox"
+                  role="checkbox"
+                  aria-label="Select row"
+                />
               </TableCell>
               <TableCell>John</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('select-all')).toBeInTheDocument()
-      expect(screen.getAllByRole('checkbox')).toHaveLength(2)
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("select-all")).toBeInTheDocument();
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    });
 
-    it('applies selected state to rows with data-state attribute', () => {
+    it("applies selected state to rows with data-state attribute", () => {
       render(
         <Table>
           <TableBody>
@@ -1536,22 +1540,26 @@ describe('Table composition', () => {
             </TableRow>
             <TableRow data-testid="unselected-row">
               <TableCell>
-                <input type="checkbox" role="checkbox" aria-label="Select row" />
+                <input
+                  type="checkbox"
+                  role="checkbox"
+                  aria-label="Select row"
+                />
               </TableCell>
               <TableCell>Unselected item</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const selectedRow = screen.getByTestId('selected-row')
-      const unselectedRow = screen.getByTestId('unselected-row')
-      expect(selectedRow).toHaveAttribute('data-state', 'selected')
-      expect(unselectedRow).not.toHaveAttribute('data-state')
-    })
+        </Table>,
+      );
+      const selectedRow = screen.getByTestId("selected-row");
+      const unselectedRow = screen.getByTestId("unselected-row");
+      expect(selectedRow).toHaveAttribute("data-state", "selected");
+      expect(unselectedRow).not.toHaveAttribute("data-state");
+    });
 
-    it('handles checkbox interaction', async () => {
-      const handleChange = vi.fn()
-      const user = userEvent.setup()
+    it("handles checkbox interaction", async () => {
+      const handleChange = vi.fn();
+      const user = userEvent.setup();
 
       render(
         <Table>
@@ -1569,17 +1577,17 @@ describe('Table composition', () => {
               <TableCell>Item</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
+        </Table>,
+      );
 
-      const checkbox = screen.getByTestId('row-checkbox')
-      await user.click(checkbox)
-      expect(handleChange).toHaveBeenCalledTimes(1)
-    })
-  })
+      const checkbox = screen.getByTestId("row-checkbox");
+      await user.click(checkbox);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+  });
 
-  describe('empty state', () => {
-    it('renders empty table body', () => {
+  describe("empty state", () => {
+    it("renders empty table body", () => {
       render(
         <Table>
           <TableHeader>
@@ -1589,13 +1597,13 @@ describe('Table composition', () => {
             </TableRow>
           </TableHeader>
           <TableBody data-testid="empty-body" />
-        </Table>
-      )
-      const body = screen.getByTestId('empty-body')
-      expect(body).toBeEmptyDOMElement()
-    })
+        </Table>,
+      );
+      const body = screen.getByTestId("empty-body");
+      expect(body).toBeEmptyDOMElement();
+    });
 
-    it('renders empty state message in a spanning cell', () => {
+    it("renders empty state message in a spanning cell", () => {
       render(
         <Table>
           <TableHeader>
@@ -1612,16 +1620,16 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('empty-message')).toHaveTextContent(
-        'No data available'
-      )
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("empty-message")).toHaveTextContent(
+        "No data available",
+      );
+    });
+  });
 
-  describe('loading state', () => {
-    it('renders loading skeleton rows', () => {
+  describe("loading state", () => {
+    it("renders loading skeleton rows", () => {
       render(
         <Table>
           <TableHeader>
@@ -1648,14 +1656,14 @@ describe('Table composition', () => {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('skeleton-row-1')).toBeInTheDocument()
-      expect(screen.getByTestId('skeleton-row-2')).toBeInTheDocument()
-      expect(screen.getByTestId('skeleton-row-3')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("skeleton-row-1")).toBeInTheDocument();
+      expect(screen.getByTestId("skeleton-row-2")).toBeInTheDocument();
+      expect(screen.getByTestId("skeleton-row-3")).toBeInTheDocument();
+    });
 
-    it('renders loading indicator with aria-busy', () => {
+    it("renders loading indicator with aria-busy", () => {
       render(
         <Table aria-busy="true" data-testid="loading-table">
           <TableBody>
@@ -1663,15 +1671,15 @@ describe('Table composition', () => {
               <TableCell>Loading...</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByTestId('loading-table')
-      expect(table).toHaveAttribute('aria-busy', 'true')
-    })
-  })
+        </Table>,
+      );
+      const table = screen.getByTestId("loading-table");
+      expect(table).toHaveAttribute("aria-busy", "true");
+    });
+  });
 
-  describe('responsive behavior', () => {
-    it('table is wrapped in overflow container for horizontal scroll', () => {
+  describe("responsive behavior", () => {
+    it("table is wrapped in overflow container for horizontal scroll", () => {
       render(
         <Table data-testid="responsive-table">
           <TableHeader>
@@ -1688,17 +1696,17 @@ describe('Table composition', () => {
               ))}
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByTestId('responsive-table')
-      const wrapper = table.parentElement
-      expect(wrapper).toHaveClass('overflow-auto')
-      expect(wrapper).toHaveClass('w-full')
-    })
-  })
+        </Table>,
+      );
+      const table = screen.getByTestId("responsive-table");
+      const wrapper = table.parentElement;
+      expect(wrapper).toHaveClass("overflow-auto");
+      expect(wrapper).toHaveClass("w-full");
+    });
+  });
 
-  describe('accessibility', () => {
-    it('uses semantic table elements', () => {
+  describe("accessibility", () => {
+    it("uses semantic table elements", () => {
       render(
         <Table>
           <TableHeader>
@@ -1711,17 +1719,17 @@ describe('Table composition', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByRole('table')).toBeInTheDocument()
+        </Table>,
+      );
+      expect(screen.getByRole("table")).toBeInTheDocument();
       // Both thead and tbody have implicit rowgroup roles
-      expect(screen.getAllByRole('rowgroup')).toHaveLength(2)
-      expect(screen.getAllByRole('row')).toHaveLength(2)
-      expect(screen.getByRole('columnheader')).toBeInTheDocument()
-      expect(screen.getByRole('cell')).toBeInTheDocument()
-    })
+      expect(screen.getAllByRole("rowgroup")).toHaveLength(2);
+      expect(screen.getAllByRole("row")).toHaveLength(2);
+      expect(screen.getByRole("columnheader")).toBeInTheDocument();
+      expect(screen.getByRole("cell")).toBeInTheDocument();
+    });
 
-    it('supports scope attribute on header cells', () => {
+    it("supports scope attribute on header cells", () => {
       render(
         <Table>
           <TableHeader>
@@ -1738,32 +1746,33 @@ describe('Table composition', () => {
               </TableHead>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('col-header')).toHaveAttribute('scope', 'col')
-      expect(screen.getByTestId('row-header')).toHaveAttribute('scope', 'row')
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("col-header")).toHaveAttribute("scope", "col");
+      expect(screen.getByTestId("row-header")).toHaveAttribute("scope", "row");
+    });
 
-    it('supports aria-describedby for table description', () => {
+    it("supports aria-describedby for table description", () => {
       render(
         <>
-          <p id="table-description">
-            This table shows a list of user accounts
-          </p>
-          <Table aria-describedby="table-description" data-testid="described-table">
+          <p id="table-description">This table shows a list of user accounts</p>
+          <Table
+            aria-describedby="table-description"
+            data-testid="described-table"
+          >
             <TableBody>
               <TableRow>
                 <TableCell>Data</TableCell>
               </TableRow>
             </TableBody>
           </Table>
-        </>
-      )
-      const table = screen.getByTestId('described-table')
-      expect(table).toHaveAttribute('aria-describedby', 'table-description')
-    })
+        </>,
+      );
+      const table = screen.getByTestId("described-table");
+      expect(table).toHaveAttribute("aria-describedby", "table-description");
+    });
 
-    it('supports aria-labelledby for table title', () => {
+    it("supports aria-labelledby for table title", () => {
       render(
         <>
           <h2 id="table-title">User Accounts</h2>
@@ -1774,13 +1783,13 @@ describe('Table composition', () => {
               </TableRow>
             </TableBody>
           </Table>
-        </>
-      )
-      const table = screen.getByTestId('labeled-table')
-      expect(table).toHaveAttribute('aria-labelledby', 'table-title')
-    })
+        </>,
+      );
+      const table = screen.getByTestId("labeled-table");
+      expect(table).toHaveAttribute("aria-labelledby", "table-title");
+    });
 
-    it('caption provides accessible name to table', () => {
+    it("caption provides accessible name to table", () => {
       render(
         <Table>
           <TableCaption>Monthly Expenses</TableCaption>
@@ -1789,13 +1798,13 @@ describe('Table composition', () => {
               <TableCell>$100</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const table = screen.getByRole('table', { name: 'Monthly Expenses' })
-      expect(table).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      const table = screen.getByRole("table", { name: "Monthly Expenses" });
+      expect(table).toBeInTheDocument();
+    });
 
-    it('supports headers attribute for complex tables', () => {
+    it("supports headers attribute for complex tables", () => {
       render(
         <Table>
           <TableHeader>
@@ -1818,25 +1827,25 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('name-cell')).toHaveAttribute(
-        'headers',
-        'name-header'
-      )
-      expect(screen.getByTestId('q1-cell')).toHaveAttribute(
-        'headers',
-        'q1-header'
-      )
-      expect(screen.getByTestId('q2-cell')).toHaveAttribute(
-        'headers',
-        'q2-header'
-      )
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("name-cell")).toHaveAttribute(
+        "headers",
+        "name-header",
+      );
+      expect(screen.getByTestId("q1-cell")).toHaveAttribute(
+        "headers",
+        "q1-header",
+      );
+      expect(screen.getByTestId("q2-cell")).toHaveAttribute(
+        "headers",
+        "q2-header",
+      );
+    });
+  });
 
-  describe('custom cell content', () => {
-    it('renders complex content in cells', () => {
+  describe("custom cell content", () => {
+    it("renders complex content in cells", () => {
       render(
         <Table>
           <TableBody>
@@ -1856,15 +1865,19 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('user-name')).toHaveTextContent('John Doe')
-      expect(screen.getByTestId('user-email')).toHaveTextContent('john@example.com')
-      expect(screen.getByRole('img', { name: 'User avatar' })).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("user-name")).toHaveTextContent("John Doe");
+      expect(screen.getByTestId("user-email")).toHaveTextContent(
+        "john@example.com",
+      );
+      expect(
+        screen.getByRole("img", { name: "User avatar" }),
+      ).toBeInTheDocument();
+    });
 
-    it('renders interactive elements in cells', () => {
-      const handleClick = vi.fn()
+    it("renders interactive elements in cells", () => {
+      const handleClick = vi.fn();
       render(
         <Table>
           <TableBody>
@@ -1876,13 +1889,13 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const button = screen.getByTestId('action-button')
-      expect(button).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      const button = screen.getByTestId("action-button");
+      expect(button).toBeInTheDocument();
+    });
 
-    it('renders links in cells', () => {
+    it("renders links in cells", () => {
       render(
         <Table>
           <TableBody>
@@ -1894,13 +1907,13 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      const link = screen.getByTestId('user-link')
-      expect(link).toHaveAttribute('href', '/user/1')
-    })
+        </Table>,
+      );
+      const link = screen.getByTestId("user-link");
+      expect(link).toHaveAttribute("href", "/user/1");
+    });
 
-    it('renders badges or status indicators', () => {
+    it("renders badges or status indicators", () => {
       render(
         <Table>
           <TableBody>
@@ -1922,13 +1935,15 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByText('Active')).toBeInTheDocument()
-      expect(screen.getByTestId('inactive-badge')).toHaveTextContent('Inactive')
-    })
+        </Table>,
+      );
+      expect(screen.getByText("Active")).toBeInTheDocument();
+      expect(screen.getByTestId("inactive-badge")).toHaveTextContent(
+        "Inactive",
+      );
+    });
 
-    it('renders form elements in cells', () => {
+    it("renders form elements in cells", () => {
       render(
         <Table>
           <TableBody>
@@ -1948,15 +1963,15 @@ describe('Table composition', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('cell-input')).toBeInTheDocument()
-      expect(screen.getByTestId('cell-select')).toBeInTheDocument()
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("cell-input")).toBeInTheDocument();
+      expect(screen.getByTestId("cell-select")).toBeInTheDocument();
+    });
+  });
 
-  describe('className merging', () => {
-    it('merges custom className with base styles on all components', () => {
+  describe("className merging", () => {
+    it("merges custom className with base styles on all components", () => {
       render(
         <Table className="table-custom" data-testid="table">
           <TableCaption className="caption-custom" data-testid="caption">
@@ -1981,39 +1996,41 @@ describe('Table composition', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
+        </Table>,
+      );
 
       // Custom classes applied
-      expect(screen.getByTestId('table')).toHaveClass('table-custom')
-      expect(screen.getByTestId('caption')).toHaveClass('caption-custom')
-      expect(screen.getByTestId('header')).toHaveClass('header-custom')
-      expect(screen.getByTestId('header-row')).toHaveClass('header-row-custom')
-      expect(screen.getByTestId('head')).toHaveClass('head-custom')
-      expect(screen.getByTestId('body')).toHaveClass('body-custom')
-      expect(screen.getByTestId('body-row')).toHaveClass('body-row-custom')
-      expect(screen.getByTestId('cell')).toHaveClass('cell-custom')
-      expect(screen.getByTestId('footer')).toHaveClass('footer-custom')
+      expect(screen.getByTestId("table")).toHaveClass("table-custom");
+      expect(screen.getByTestId("caption")).toHaveClass("caption-custom");
+      expect(screen.getByTestId("header")).toHaveClass("header-custom");
+      expect(screen.getByTestId("header-row")).toHaveClass("header-row-custom");
+      expect(screen.getByTestId("head")).toHaveClass("head-custom");
+      expect(screen.getByTestId("body")).toHaveClass("body-custom");
+      expect(screen.getByTestId("body-row")).toHaveClass("body-row-custom");
+      expect(screen.getByTestId("cell")).toHaveClass("cell-custom");
+      expect(screen.getByTestId("footer")).toHaveClass("footer-custom");
 
       // Base styles preserved
-      expect(screen.getByTestId('table')).toHaveClass('w-full')
-      expect(screen.getByTestId('caption')).toHaveClass('mt-4')
-      expect(screen.getByTestId('header')).toHaveClass('[&_tr]:border-b')
-      expect(screen.getByTestId('body')).toHaveClass('[&_tr:last-child]:border-0')
-      expect(screen.getByTestId('footer')).toHaveClass('border-t')
-    })
-  })
+      expect(screen.getByTestId("table")).toHaveClass("w-full");
+      expect(screen.getByTestId("caption")).toHaveClass("mt-4");
+      expect(screen.getByTestId("header")).toHaveClass("[&_tr]:border-b");
+      expect(screen.getByTestId("body")).toHaveClass(
+        "[&_tr:last-child]:border-0",
+      );
+      expect(screen.getByTestId("footer")).toHaveClass("border-t");
+    });
+  });
 
-  describe('multiple refs', () => {
-    it('supports refs on multiple table subcomponents simultaneously', () => {
-      const tableRef = createRef<HTMLTableElement>()
-      const headerRef = createRef<HTMLTableSectionElement>()
-      const bodyRef = createRef<HTMLTableSectionElement>()
-      const footerRef = createRef<HTMLTableSectionElement>()
-      const rowRef = createRef<HTMLTableRowElement>()
-      const headRef = createRef<HTMLTableCellElement>()
-      const cellRef = createRef<HTMLTableCellElement>()
-      const captionRef = createRef<HTMLTableCaptionElement>()
+  describe("multiple refs", () => {
+    it("supports refs on multiple table subcomponents simultaneously", () => {
+      const tableRef = createRef<HTMLTableElement>();
+      const headerRef = createRef<HTMLTableSectionElement>();
+      const bodyRef = createRef<HTMLTableSectionElement>();
+      const footerRef = createRef<HTMLTableSectionElement>();
+      const rowRef = createRef<HTMLTableRowElement>();
+      const headRef = createRef<HTMLTableCellElement>();
+      const cellRef = createRef<HTMLTableCellElement>();
+      const captionRef = createRef<HTMLTableCaptionElement>();
 
       render(
         <Table ref={tableRef}>
@@ -2033,29 +2050,29 @@ describe('Table composition', () => {
               <TableCell>Footer</TableCell>
             </TableRow>
           </TableFooter>
-        </Table>
-      )
+        </Table>,
+      );
 
-      expect(tableRef.current).toBeInstanceOf(HTMLTableElement)
-      expect(headerRef.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(bodyRef.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(footerRef.current).toBeInstanceOf(HTMLTableSectionElement)
-      expect(rowRef.current).toBeInstanceOf(HTMLTableRowElement)
-      expect(headRef.current).toBeInstanceOf(HTMLTableCellElement)
-      expect(cellRef.current).toBeInstanceOf(HTMLTableCellElement)
-      expect(captionRef.current).toBeInstanceOf(HTMLTableCaptionElement)
-    })
-  })
-})
+      expect(tableRef.current).toBeInstanceOf(HTMLTableElement);
+      expect(headerRef.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(bodyRef.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(footerRef.current).toBeInstanceOf(HTMLTableSectionElement);
+      expect(rowRef.current).toBeInstanceOf(HTMLTableRowElement);
+      expect(headRef.current).toBeInstanceOf(HTMLTableCellElement);
+      expect(cellRef.current).toBeInstanceOf(HTMLTableCellElement);
+      expect(captionRef.current).toBeInstanceOf(HTMLTableCaptionElement);
+    });
+  });
+});
 
-describe('Table edge cases', () => {
-  describe('empty states', () => {
-    it('renders empty table', () => {
-      render(<Table data-testid="empty-table" />)
-      expect(screen.getByTestId('empty-table')).toBeInTheDocument()
-    })
+describe("Table edge cases", () => {
+  describe("empty states", () => {
+    it("renders empty table", () => {
+      render(<Table data-testid="empty-table" />);
+      expect(screen.getByTestId("empty-table")).toBeInTheDocument();
+    });
 
-    it('renders empty header', () => {
+    it("renders empty header", () => {
       render(
         <Table>
           <TableHeader data-testid="empty-header" />
@@ -2064,26 +2081,26 @@ describe('Table edge cases', () => {
               <TableCell>Content</TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('empty-header')).toBeInTheDocument()
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("empty-header")).toBeInTheDocument();
+    });
 
-    it('renders empty row', () => {
+    it("renders empty row", () => {
       render(
         <Table>
           <TableBody>
             <TableRow data-testid="empty-row" />
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('empty-row')).toBeInTheDocument()
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("empty-row")).toBeInTheDocument();
+    });
+  });
 
-  describe('many rows', () => {
-    it('renders table with many rows', () => {
-      const rows = Array.from({ length: 100 }, (_, i) => i)
+  describe("many rows", () => {
+    it("renders table with many rows", () => {
+      const rows = Array.from({ length: 100 }, (_, i) => i);
       render(
         <Table>
           <TableBody>
@@ -2093,16 +2110,16 @@ describe('Table edge cases', () => {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('row-0')).toBeInTheDocument()
-      expect(screen.getByTestId('row-99')).toBeInTheDocument()
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("row-0")).toBeInTheDocument();
+      expect(screen.getByTestId("row-99")).toBeInTheDocument();
+    });
+  });
 
-  describe('many columns', () => {
-    it('renders table with many columns', () => {
-      const columns = Array.from({ length: 20 }, (_, i) => i)
+  describe("many columns", () => {
+    it("renders table with many columns", () => {
+      const columns = Array.from({ length: 20 }, (_, i) => i);
       render(
         <Table>
           <TableHeader>
@@ -2121,15 +2138,15 @@ describe('Table edge cases', () => {
               ))}
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('col-0')).toBeInTheDocument()
-      expect(screen.getByTestId('col-19')).toBeInTheDocument()
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("col-0")).toBeInTheDocument();
+      expect(screen.getByTestId("col-19")).toBeInTheDocument();
+    });
+  });
 
-  describe('nested tables', () => {
-    it('renders nested table inside cell', () => {
+  describe("nested tables", () => {
+    it("renders nested table inside cell", () => {
       render(
         <Table data-testid="outer-table">
           <TableBody>
@@ -2147,16 +2164,18 @@ describe('Table edge cases', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('outer-table')).toBeInTheDocument()
-      expect(screen.getByTestId('inner-table')).toBeInTheDocument()
-      expect(screen.getByTestId('inner-cell')).toHaveTextContent('Nested content')
-    })
-  })
+        </Table>,
+      );
+      expect(screen.getByTestId("outer-table")).toBeInTheDocument();
+      expect(screen.getByTestId("inner-table")).toBeInTheDocument();
+      expect(screen.getByTestId("inner-cell")).toHaveTextContent(
+        "Nested content",
+      );
+    });
+  });
 
-  describe('special characters in content', () => {
-    it('renders HTML entities correctly', () => {
+  describe("special characters in content", () => {
+    it("renders HTML entities correctly", () => {
       render(
         <Table>
           <TableBody>
@@ -2166,14 +2185,14 @@ describe('Table edge cases', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('special-cell')).toHaveTextContent(
-        '<script>alert("XSS")</script>'
-      )
-    })
+        </Table>,
+      );
+      expect(screen.getByTestId("special-cell")).toHaveTextContent(
+        '<script>alert("XSS")</script>',
+      );
+    });
 
-    it('renders unicode characters', () => {
+    it("renders unicode characters", () => {
       render(
         <Table>
           <TableBody>
@@ -2183,11 +2202,11 @@ describe('Table edge cases', () => {
               </TableCell>
             </TableRow>
           </TableBody>
-        </Table>
-      )
-      expect(screen.getByTestId('unicode-cell')).toHaveTextContent(
-        'Unicode: 你好 مرحبا 🎉'
-      )
-    })
-  })
-})
+        </Table>,
+      );
+      expect(screen.getByTestId("unicode-cell")).toHaveTextContent(
+        "Unicode: 你好 مرحبا 🎉",
+      );
+    });
+  });
+});

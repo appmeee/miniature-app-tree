@@ -9,8 +9,8 @@
 // RE-EXPORTS
 // =============================================================================
 
-export * from './time-patterns';
-export * from './commitment-patterns';
+export * from "./time-patterns";
+export * from "./commitment-patterns";
 
 // =============================================================================
 // IMPORTS FOR RULE ENGINE
@@ -22,7 +22,7 @@ import {
   combineDateAndTime,
   TIME_PATTERNS,
   type TimeExpression,
-} from './time-patterns';
+} from "./time-patterns";
 
 import {
   extractCommitmentPhrases,
@@ -34,7 +34,7 @@ import {
   type CommitmentPhrase,
   type CommitmentType,
   type OwnerRole,
-} from './commitment-patterns';
+} from "./commitment-patterns";
 
 // =============================================================================
 // RULE EXTRACTION RESULT TYPES
@@ -153,10 +153,10 @@ export class RuleEngine {
     // Filter by confidence if configured
     if (!this.config.includeLowConfidence) {
       timeExpressions = timeExpressions.filter(
-        (e) => e.confidence >= this.config.minConfidence
+        (e) => e.confidence >= this.config.minConfidence,
       );
       commitmentPhrases = commitmentPhrases.filter(
-        (e) => e.confidence >= this.config.minConfidence
+        (e) => e.confidence >= this.config.minConfidence,
       );
     }
 
@@ -166,13 +166,13 @@ export class RuleEngine {
     // Detect scheduling intent
     const schedulingIntent = this.detectSchedulingIntent(
       timeExpressions,
-      commitmentPhrases
+      commitmentPhrases,
     );
 
     // Compute overall confidence
     const overallConfidence = this.computeOverallConfidence(
       timeExpressions,
-      commitmentPhrases
+      commitmentPhrases,
     );
 
     return {
@@ -192,8 +192,8 @@ export class RuleEngine {
    */
   private buildSummary(
     timeExpressions: TimeExpression[],
-    commitmentPhrases: CommitmentPhrase[]
-  ): RuleExtractionResult['summary'] {
+    commitmentPhrases: CommitmentPhrase[],
+  ): RuleExtractionResult["summary"] {
     const commitmentTypes = [...new Set(commitmentPhrases.map((p) => p.type))];
     const ownerRoles = [...new Set(commitmentPhrases.map((p) => p.ownerRole))];
 
@@ -201,9 +201,9 @@ export class RuleEngine {
       totalExtractions: timeExpressions.length + commitmentPhrases.length,
       timeCount: timeExpressions.length,
       commitmentCount: commitmentPhrases.length,
-      hasDeadlines: commitmentPhrases.some((p) => p.type === 'deadline'),
-      hasPromises: commitmentPhrases.some((p) => p.type === 'promise'),
-      hasRequests: commitmentPhrases.some((p) => p.type === 'request'),
+      hasDeadlines: commitmentPhrases.some((p) => p.type === "deadline"),
+      hasPromises: commitmentPhrases.some((p) => p.type === "promise"),
+      hasRequests: commitmentPhrases.some((p) => p.type === "request"),
       commitmentTypes,
       ownerRoles,
     };
@@ -214,27 +214,32 @@ export class RuleEngine {
    */
   private detectSchedulingIntent(
     timeExpressions: TimeExpression[],
-    commitmentPhrases: CommitmentPhrase[]
-  ): RuleExtractionResult['schedulingIntent'] {
+    commitmentPhrases: CommitmentPhrase[],
+  ): RuleExtractionResult["schedulingIntent"] {
     // Look for time expressions combined with commitments
     const hasTimeInfo = timeExpressions.length > 0;
     const hasMeetingCommitment = commitmentPhrases.some(
       (p) =>
         p.action?.match(/meet|call|discuss|talk|sync|catch\s+up/i) ||
-        p.text.match(/let's\s+(?:meet|talk|discuss|sync)/i)
+        p.text.match(/let's\s+(?:meet|talk|discuss|sync)/i),
     );
 
-    if (!hasTimeInfo || (!hasMeetingCommitment && commitmentPhrases.length === 0)) {
+    if (
+      !hasTimeInfo ||
+      (!hasMeetingCommitment && commitmentPhrases.length === 0)
+    ) {
       return { detected: false };
     }
 
     // Try to combine date and time expressions
     const dateExpression = timeExpressions.find(
-      (e) => e.type === 'absolute_date' || e.type === 'relative_date'
+      (e) => e.type === "absolute_date" || e.type === "relative_date",
     );
-    const timeExpression = timeExpressions.find((e) => e.type === 'time');
-    const durationExpression = timeExpressions.find((e) => e.type === 'duration');
-    const rangeExpression = timeExpressions.find((e) => e.type === 'range');
+    const timeExpression = timeExpressions.find((e) => e.type === "time");
+    const durationExpression = timeExpressions.find(
+      (e) => e.type === "duration",
+    );
+    const rangeExpression = timeExpressions.find((e) => e.type === "range");
 
     let suggestedDateTime: Date | undefined;
     let duration: number | undefined;
@@ -242,7 +247,8 @@ export class RuleEngine {
 
     // Combine date and time if both present
     if (dateExpression && timeExpression) {
-      suggestedDateTime = combineDateAndTime(dateExpression, timeExpression) ?? undefined;
+      suggestedDateTime =
+        combineDateAndTime(dateExpression, timeExpression) ?? undefined;
     } else if (dateExpression?.value.start) {
       suggestedDateTime = dateExpression.value.start;
     } else if (timeExpression?.value.start) {
@@ -255,7 +261,9 @@ export class RuleEngine {
     if (durationExpression?.value.durationMs) {
       duration = durationExpression.value.durationMs;
     } else if (rangeExpression?.value.start && rangeExpression?.value.end) {
-      duration = rangeExpression.value.end.getTime() - rangeExpression.value.start.getTime();
+      duration =
+        rangeExpression.value.end.getTime() -
+        rangeExpression.value.start.getTime();
     }
 
     // Build description from commitment actions
@@ -277,7 +285,7 @@ export class RuleEngine {
    */
   private computeOverallConfidence(
     timeExpressions: TimeExpression[],
-    commitmentPhrases: CommitmentPhrase[]
+    commitmentPhrases: CommitmentPhrase[],
   ): number {
     const allConfidences = [
       ...timeExpressions.map((e) => e.confidence),
@@ -359,7 +367,7 @@ export const ruleEngine = new RuleEngine();
  */
 export function applyRules(
   text: string,
-  referenceTime?: Date
+  referenceTime?: Date,
 ): RuleExtractionResult {
   return ruleEngine.extract(text, referenceTime);
 }
@@ -394,7 +402,7 @@ export function hasSchedulingIntent(text: string): boolean {
  */
 export function extractMeetingTime(
   text: string,
-  referenceTime?: Date
+  referenceTime?: Date,
 ): Date | null {
   const result = applyRules(text, referenceTime);
   return result.schedulingIntent.suggestedDateTime ?? null;

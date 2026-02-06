@@ -57,16 +57,16 @@ graph TB
 
 ## Tech Stack
 
-| Component | Technology |
-|-----------|------------|
-| Framework | Next.js 16 (App Router) |
-| UI | React 19, Tailwind CSS, Radix UI |
-| Database | PostgreSQL, Prisma ORM 7.1 |
-| Auth | NextAuth.js 5.0 |
-| Realtime | Supabase Realtime |
-| Validation | Zod |
-| AI | OpenAI GPT-4, Google Gemini 2.5 |
-| E2E Testing | Playwright |
+| Component   | Technology                       |
+| ----------- | -------------------------------- |
+| Framework   | Next.js 16 (App Router)          |
+| UI          | React 19, Tailwind CSS, Radix UI |
+| Database    | PostgreSQL, Prisma ORM 7.1       |
+| Auth        | NextAuth.js 5.0                  |
+| Realtime    | Supabase Realtime                |
+| Validation  | Zod                              |
+| AI          | OpenAI GPT-4, Google Gemini 2.5  |
+| E2E Testing | Playwright                       |
 
 ## Directory Structure
 
@@ -171,27 +171,27 @@ pnpm test:e2e:debug        # Debug mode with inspector
 
 ### Direct OAuth Integrations
 
-| Platform | Features | Auth Method |
-|----------|----------|-------------|
-| Gmail | Email read/send, threads | Google OAuth |
-| Discord | Messages, servers, voice | Discord OAuth |
-| Slack | Messages, channels, workspaces | Slack OAuth |
-| Outlook | Email read/send | Microsoft OAuth |
-| Microsoft Teams | Messages, channels | Microsoft OAuth |
-| Google Calendar | Events, availability | Google OAuth |
+| Platform        | Features                       | Auth Method     |
+| --------------- | ------------------------------ | --------------- |
+| Gmail           | Email read/send, threads       | Google OAuth    |
+| Discord         | Messages, servers, voice       | Discord OAuth   |
+| Slack           | Messages, channels, workspaces | Slack OAuth     |
+| Outlook         | Email read/send                | Microsoft OAuth |
+| Microsoft Teams | Messages, channels             | Microsoft OAuth |
+| Google Calendar | Events, availability           | Google OAuth    |
 
 ### Matrix Bridge Integrations
 
-| Platform | Bridge | Auth Method |
-|----------|--------|-------------|
-| WhatsApp | mautrix-whatsapp | QR Code |
-| Signal | mautrix-signal | QR Code |
-| iMessage | mautrix-imessage | Desktop App |
-| LinkedIn | mautrix-linkedin | QR Code |
-| Google Messages | mautrix-gmessages | QR Code |
-| Google Voice | mautrix-gvoice | QR Code |
-| Discord (Bridge) | mautrix-discord | QR Code |
-| Slack (Bridge) | mautrix-slack | Token |
+| Platform         | Bridge            | Auth Method |
+| ---------------- | ----------------- | ----------- |
+| WhatsApp         | mautrix-whatsapp  | QR Code     |
+| Signal           | mautrix-signal    | QR Code     |
+| iMessage         | mautrix-imessage  | Desktop App |
+| LinkedIn         | mautrix-linkedin  | QR Code     |
+| Google Messages  | mautrix-gmessages | QR Code     |
+| Google Voice     | mautrix-gvoice    | QR Code     |
+| Discord (Bridge) | mautrix-discord   | QR Code     |
+| Slack (Bridge)   | mautrix-slack     | Token       |
 
 ## Database Schema
 
@@ -269,15 +269,15 @@ erDiagram
 
 ### Key Models
 
-| Model | Purpose |
-|-------|---------|
-| User | Authenticated user account |
-| Channel | Connected platform (GMAIL, SLACK, DISCORD, etc.) |
-| Conversation | Unified message thread |
-| Message | Individual message (INBOUND/OUTBOUND) |
-| Contact | Unified contact across platforms |
-| SmartReply | AI-generated reply suggestions |
-| AuditLog | Security event trail |
+| Model        | Purpose                                          |
+| ------------ | ------------------------------------------------ |
+| User         | Authenticated user account                       |
+| Channel      | Connected platform (GMAIL, SLACK, DISCORD, etc.) |
+| Conversation | Unified message thread                           |
+| Message      | Individual message (INBOUND/OUTBOUND)            |
+| Contact      | Unified contact across platforms                 |
+| SmartReply   | AI-generated reply suggestions                   |
+| AuditLog     | Security event trail                             |
 
 ## Authentication Flow
 
@@ -305,6 +305,7 @@ sequenceDiagram
 ```
 
 **Providers:**
+
 - Google OAuth
 - Discord OAuth
 - Credentials (email/password with bcrypt)
@@ -314,6 +315,7 @@ sequenceDiagram
 ### Protected Routes
 
 Middleware enforces authentication on all routes except:
+
 - `/` - Landing page
 - `/auth/*` - Login and signup
 - `/api/auth/*` - NextAuth endpoints
@@ -359,17 +361,18 @@ graph TB
 
 ### Capabilities
 
-| Capability | Action | Description |
-|------------|--------|-------------|
-| **Respond** | `AUTO_REPLY` | Generates and sends AI responses |
-| **Prioritize** | `AUTO_PRIORITIZE` | Scores conversation urgency (1-10) |
-| **Summarize** | `AUTO_SUMMARIZE` | Creates conversation summaries with action items |
-| **Commitments** | `EXTRACT_COMMITMENTS` | Identifies promises and deadlines |
-| **Search** | `SEMANTIC_SEARCH` | Finds relevant conversations |
+| Capability      | Action                | Description                                      |
+| --------------- | --------------------- | ------------------------------------------------ |
+| **Respond**     | `AUTO_REPLY`          | Generates and sends AI responses                 |
+| **Prioritize**  | `AUTO_PRIORITIZE`     | Scores conversation urgency (1-10)               |
+| **Summarize**   | `AUTO_SUMMARIZE`      | Creates conversation summaries with action items |
+| **Commitments** | `EXTRACT_COMMITMENTS` | Identifies promises and deadlines                |
+| **Search**      | `SEMANTIC_SEARCH`     | Finds relevant conversations                     |
 
 ### Configuration
 
 Users configure agent behavior in Settings > Agent:
+
 - Control mode (off/monitor/auto-reply)
 - Per-platform rules
 - Approval requirements
@@ -407,22 +410,17 @@ graph LR
 ### Usage
 
 ```typescript
-import { useMatrix } from '@/components/providers/matrix'
+import { useMatrix } from "@/components/providers/matrix";
 
 function MyComponent() {
-  const {
-    client,
-    isConnected,
-    rooms,
-    sendMessage,
-    sendBridgeCommand
-  } = useMatrix()
+  const { client, isConnected, rooms, sendMessage, sendBridgeCommand } =
+    useMatrix();
 
   // Send encrypted message
-  await sendMessage(roomId, 'Hello!')
+  await sendMessage(roomId, "Hello!");
 
   // Send bridge command (e.g., QR login)
-  const response = await sendBridgeCommand('discord', 'login-qr')
+  const response = await sendBridgeCommand("discord", "login-qr");
 }
 ```
 
@@ -433,30 +431,33 @@ function MyComponent() {
 OAuth tokens encrypted with AES-256-GCM before storage:
 
 ```typescript
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption'
+import {
+  encryptCredentials,
+  decryptCredentials,
+} from "@/lib/security/encryption";
 
 // Encrypt before storing
-const encrypted = encryptCredentials({ access_token, refresh_token })
+const encrypted = encryptCredentials({ access_token, refresh_token });
 await prisma.channel.update({
   where: { id: channelId },
   data: { credentials: encrypted },
-})
+});
 
 // Decrypt when needed
-const credentials = decryptCredentials(channel.credentials)
+const credentials = decryptCredentials(channel.credentials);
 ```
 
 ### Rate Limiting
 
 ```typescript
-import { RateLimiter } from '@/lib/security/rate-limit'
+import { RateLimiter } from "@/lib/security/rate-limit";
 
-const limiter = new RateLimiter({ maxRequests: 100, windowMs: 60000 })
+const limiter = new RateLimiter({ maxRequests: 100, windowMs: 60000 });
 
 export async function POST(request: Request) {
-  const session = await auth()
+  const session = await auth();
   if (!limiter.check(session.user.id)) {
-    return NextResponse.json({ error: 'Rate limited' }, { status: 429 })
+    return NextResponse.json({ error: "Rate limited" }, { status: 429 });
   }
 }
 ```
@@ -471,14 +472,14 @@ export async function POST(request: Request) {
 ### Audit Logging
 
 ```typescript
-import { logAuditEvent } from '@/lib/monitoring/audit-logger'
+import { logAuditEvent } from "@/lib/monitoring/audit-logger";
 
 await logAuditEvent({
   userId: session.user.id,
-  action: 'CHANNEL_CONNECTED',
-  level: 'INFO',
-  metadata: { channelType: 'DISCORD' },
-})
+  action: "CHANNEL_CONNECTED",
+  level: "INFO",
+  metadata: { channelType: "DISCORD" },
+});
 ```
 
 ## API Patterns
@@ -486,28 +487,28 @@ await logAuditEvent({
 ### Standard Route Handler
 
 ```typescript
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const schema = z.object({
   conversationId: z.string().uuid(),
   limit: z.number().min(1).max(100).default(50),
-})
+});
 
 export async function GET(request: Request) {
   // 1. Authentication
-  const session = await auth()
+  const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Input validation
-  const { searchParams } = new URL(request.url)
-  const result = schema.safeParse(Object.fromEntries(searchParams))
+  const { searchParams } = new URL(request.url);
+  const result = schema.safeParse(Object.fromEntries(searchParams));
   if (!result.success) {
-    return NextResponse.json({ error: result.error.message }, { status: 400 })
+    return NextResponse.json({ error: result.error.message }, { status: 400 });
   }
 
   // 3. Business logic with user scoping
@@ -517,10 +518,10 @@ export async function GET(request: Request) {
       conversation: { userId: session.user.id },
     },
     take: result.data.limit,
-    orderBy: { createdAt: 'desc' },
-  })
+    orderBy: { createdAt: "desc" },
+  });
 
-  return NextResponse.json(messages)
+  return NextResponse.json(messages);
 }
 ```
 
@@ -534,17 +535,18 @@ export async function GET(request: Request) {
 
 ### Supported Locales
 
-| Code | Language |
-|------|----------|
-| `en` | English (default) |
-| `es` | Spanish |
-| `fr` | French |
-| `de` | German |
-| `jpn` | Japanese |
+| Code  | Language          |
+| ----- | ----------------- |
+| `en`  | English (default) |
+| `es`  | Spanish           |
+| `fr`  | French            |
+| `de`  | German            |
+| `jpn` | Japanese          |
 
 ### URL Structure
 
 All routes are prefixed with the locale:
+
 - `/en/app` - English dashboard
 - `/es/app` - Spanish dashboard
 - `/fr/auth/signin` - French sign-in
@@ -573,7 +575,7 @@ Browser notifications via Web Push API.
 ### Usage
 
 ```typescript
-import { useNotifications } from '@/hooks/use-notifications'
+import { useNotifications } from "@/hooks/use-notifications";
 
 function MyComponent() {
   const {
@@ -582,31 +584,31 @@ function MyComponent() {
     requestPermission,
     showNotification,
     preferences,
-  } = useNotifications()
+  } = useNotifications();
 
   // Request permission
-  await requestPermission()
+  await requestPermission();
 
   // Show notification
   await showNotification({
-    title: 'New Message',
-    body: 'You have a new message from John',
-    data: { conversationId: '123' },
-  })
+    title: "New Message",
+    body: "You have a new message from John",
+    data: { conversationId: "123" },
+  });
 }
 ```
 
 ### Preferences
 
-| Setting | Description |
-|---------|-------------|
-| `enabled` | Master toggle |
-| `soundEnabled` | Play notification sound |
-| `notifyFor.allMessages` | All message notifications |
-| `notifyFor.directMessages` | DM notifications only |
-| `notifyFor.mentions` | Mention notifications |
-| `notifyFor.priority` | Priority messages |
-| `doNotDisturb` | Scheduled quiet hours |
+| Setting                    | Description               |
+| -------------------------- | ------------------------- |
+| `enabled`                  | Master toggle             |
+| `soundEnabled`             | Play notification sound   |
+| `notifyFor.allMessages`    | All message notifications |
+| `notifyFor.directMessages` | DM notifications only     |
+| `notifyFor.mentions`       | Mention notifications     |
+| `notifyFor.priority`       | Priority messages         |
+| `doNotDisturb`             | Scheduled quiet hours     |
 
 ## E2E Testing
 
@@ -614,12 +616,12 @@ Playwright-based end-to-end tests in the `e2e/` directory.
 
 ### Test Files
 
-| File | Coverage |
-|------|----------|
-| `landing.spec.ts` | Hero section, navigation, responsiveness |
-| `auth.spec.ts` | Sign in, sign up, password reset flows |
-| `app.spec.ts` | Authenticated dashboard, channels, inbox |
-| `pages.spec.ts` | Public pages, locale handling, security headers |
+| File              | Coverage                                        |
+| ----------------- | ----------------------------------------------- |
+| `landing.spec.ts` | Hero section, navigation, responsiveness        |
+| `auth.spec.ts`    | Sign in, sign up, password reset flows          |
+| `app.spec.ts`     | Authenticated dashboard, channels, inbox        |
+| `pages.spec.ts`   | Public pages, locale handling, security headers |
 
 ### Running Tests
 
@@ -677,14 +679,14 @@ Base components in `components/ui/` follow Radix UI + Tailwind patterns:
 
 ```typescript
 // components/ui/button.tsx
-import { cva, type VariantProps } from 'class-variance-authority'
+import { cva, type VariantProps } from "class-variance-authority";
 
-const buttonVariants = cva('...base classes...', {
+const buttonVariants = cva("...base classes...", {
   variants: {
-    variant: { default: '...', destructive: '...' },
-    size: { default: '...', sm: '...', lg: '...' },
+    variant: { default: "...", destructive: "..." },
+    size: { default: "...", sm: "...", lg: "..." },
   },
-})
+});
 ```
 
 ### Feature Components
@@ -707,11 +709,13 @@ components/
 ## Debugging
 
 **Prisma Query Logging**
+
 ```bash
 DATABASE_URL="...?log=query"
 ```
 
 **Next.js Debug Mode**
+
 ```bash
 NODE_OPTIONS='--inspect' pnpm dev
 ```

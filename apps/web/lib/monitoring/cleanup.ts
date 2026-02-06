@@ -1,6 +1,6 @@
-import { prisma } from '@/lib/db/prisma';
-import { auditLogger } from './audit-logger';
-import { performanceMonitor } from './performance-monitor';
+import { prisma } from "@/lib/db/prisma";
+import { auditLogger } from "./audit-logger";
+import { performanceMonitor } from "./performance-monitor";
 
 export async function cleanupOldLogs(daysToKeep = 30): Promise<void> {
   try {
@@ -11,31 +11,33 @@ export async function cleanupOldLogs(daysToKeep = 30): Promise<void> {
     const auditResult = await prisma.auditLog.deleteMany({
       where: {
         timestamp: { lt: cutoffDate },
-        level: { in: ['INFO', 'WARNING'] }, // Keep ERROR, SECURITY, CRITICAL logs longer
+        level: { in: ["INFO", "WARNING"] }, // Keep ERROR, SECURITY, CRITICAL logs longer
       },
     });
 
     // Clean up old performance metrics
     const perfResult = await performanceMonitor.cleanupOldMetrics(daysToKeep);
 
-    console.log(`Cleanup completed: ${auditResult.count} audit logs and ${perfResult} performance metrics deleted`);
+    console.log(
+      `Cleanup completed: ${auditResult.count} audit logs and ${perfResult} performance metrics deleted`,
+    );
 
     // Log the cleanup
     await auditLogger.logInfo(
-      'CHANNEL_CONNECTED', // Using existing action as placeholder
+      "CHANNEL_CONNECTED", // Using existing action as placeholder
       `Monitoring cleanup completed: ${auditResult.count} audit logs and ${perfResult} metrics removed`,
       {
         auditLogsDeleted: auditResult.count,
         performanceMetricsDeleted: perfResult,
         daysKept: daysToKeep,
-      }
+      },
     );
   } catch (error) {
-    console.error('Cleanup error:', error);
+    console.error("Cleanup error:", error);
     await auditLogger.logError(
-      'CHANNEL_ERROR',
-      'Failed to clean up monitoring data',
-      error instanceof Error ? error : undefined
+      "CHANNEL_ERROR",
+      "Failed to clean up monitoring data",
+      error instanceof Error ? error : undefined,
     );
   }
 }
@@ -49,12 +51,14 @@ export async function cleanupCriticalLogs(daysToKeep = 90): Promise<void> {
     const result = await prisma.auditLog.deleteMany({
       where: {
         timestamp: { lt: cutoffDate },
-        level: { in: ['ERROR', 'SECURITY', 'CRITICAL'] },
+        level: { in: ["ERROR", "SECURITY", "CRITICAL"] },
       },
     });
 
-    console.log(`Critical logs cleanup completed: ${result.count} logs deleted`);
+    console.log(
+      `Critical logs cleanup completed: ${result.count} logs deleted`,
+    );
   } catch (error) {
-    console.error('Critical logs cleanup error:', error);
+    console.error("Critical logs cleanup error:", error);
   }
 }

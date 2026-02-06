@@ -7,15 +7,15 @@
  * Authentication: Session (user must be logged in)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/auth";
 import {
   createWebhookSubscription,
   listWebhookSubscriptions,
   WEBHOOK_EVENTS,
   type WebhookEvent,
-} from '@/lib/api/webhook-dispatcher';
+} from "@/lib/api/webhook-dispatcher";
 
 const createSchema = z.object({
   name: z.string().min(1).max(100),
@@ -23,10 +23,9 @@ const createSchema = z.object({
   events: z
     .array(z.string())
     .min(1)
-    .refine(
-      (events) => events.every((e) => e in WEBHOOK_EVENTS),
-      { message: 'Invalid event type' }
-    ),
+    .refine((events) => events.every((e) => e in WEBHOOK_EVENTS), {
+      message: "Invalid event type",
+    }),
 });
 
 /**
@@ -38,8 +37,8 @@ export async function GET(): Promise<NextResponse> {
 
   if (!session?.user?.id) {
     return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 }
+      { error: "Authentication required" },
+      { status: 401 },
     );
   }
 
@@ -47,10 +46,10 @@ export async function GET(): Promise<NextResponse> {
     const webhooks = await listWebhookSubscriptions(session.user.id);
     return NextResponse.json({ webhooks });
   } catch (error) {
-    console.error('[API] List webhooks error:', error);
+    console.error("[API] List webhooks error:", error);
     return NextResponse.json(
-      { error: 'Failed to list webhooks' },
-      { status: 500 }
+      { error: "Failed to list webhooks" },
+      { status: 500 },
     );
   }
 }
@@ -64,8 +63,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (!session?.user?.id) {
     return NextResponse.json(
-      { error: 'Authentication required' },
-      { status: 401 }
+      { error: "Authentication required" },
+      { status: 401 },
     );
   }
 
@@ -73,17 +72,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON body' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
   const parseResult = createSchema.safeParse(body);
   if (!parseResult.success) {
     return NextResponse.json(
-      { error: 'Invalid request', details: parseResult.error.flatten() },
-      { status: 400 }
+      { error: "Invalid request", details: parseResult.error.flatten() },
+      { status: 400 },
     );
   }
 
@@ -94,15 +90,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       session.user.id,
       name,
       url,
-      events as WebhookEvent[]
+      events as WebhookEvent[],
     );
 
     return NextResponse.json(subscription, { status: 201 });
   } catch (error) {
-    console.error('[API] Create webhook error:', error);
+    console.error("[API] Create webhook error:", error);
     return NextResponse.json(
-      { error: 'Failed to create webhook' },
-      { status: 500 }
+      { error: "Failed to create webhook" },
+      { status: 500 },
     );
   }
 }

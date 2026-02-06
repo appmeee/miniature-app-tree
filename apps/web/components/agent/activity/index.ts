@@ -1,1 +1,1 @@
-export { AgentActivityFeed } from './agent-activity-feed';
+export { AgentActivityFeed } from "./agent-activity-feed";

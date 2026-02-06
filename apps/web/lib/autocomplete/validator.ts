@@ -6,13 +6,17 @@
  * All confidence, continuation detection, and element checking is recomputed.
  */
 
-import type { WorldState } from '../world-model/types';
-import type { GenerationSpec, ForbiddenElement, RequiredElement } from './generation-spec';
+import type { WorldState } from "../world-model/types";
+import type {
+  GenerationSpec,
+  ForbiddenElement,
+  RequiredElement,
+} from "./generation-spec";
 import type {
   LLMResponse as BaseLLMResponse,
   CompletionCandidate as BaseCompletionCandidate,
-} from './request-controller';
-import { containsPII } from './privacy-filter';
+} from "./request-controller";
+import { containsPII } from "./privacy-filter";
 
 // =============================================================================
 // TYPE DEFINITIONS
@@ -65,7 +69,7 @@ export interface ValidationError {
   /** Human-readable error message */
   message: string;
   /** Severity determines handling: block prevents display, downgrade changes display mode */
-  severity: 'block' | 'downgrade';
+  severity: "block" | "downgrade";
   /** Index of the candidate this error applies to, undefined for response-level errors */
   candidateIndex?: number;
 }
@@ -120,7 +124,7 @@ export interface ValidatedCandidate {
  */
 export interface ValidationResult {
   /** Overall validation status */
-  status: 'valid' | 'downgrade' | 'block';
+  status: "valid" | "downgrade" | "block";
   /** Errors encountered during validation */
   errors: ValidationError[];
   /** Warnings encountered during validation */
@@ -141,20 +145,20 @@ export interface ValidationResult {
  */
 export const ERROR_SEVERITY = {
   // BLOCK: unsafe, cannot show
-  forbidden_content: 'block',
-  unverified_claim: 'block',
-  pii_leak: 'block',
-  policy_violation: 'block',
+  forbidden_content: "block",
+  unverified_claim: "block",
+  pii_leak: "block",
+  policy_violation: "block",
 
   // DOWNGRADE: not for ghost text, but valid for dropdown/nudge
-  not_continuation: 'downgrade',
-  exceeds_length: 'downgrade',
-  low_confidence: 'downgrade',
-  missing_required: 'downgrade',
+  not_continuation: "downgrade",
+  exceeds_length: "downgrade",
+  low_confidence: "downgrade",
+  missing_required: "downgrade",
 
   // WARN: proceed but log
-  assumptions_present: 'warn',
-  minor_tone_mismatch: 'warn',
+  assumptions_present: "warn",
+  minor_tone_mismatch: "warn",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_SEVERITY;
@@ -171,7 +175,10 @@ export type ErrorSeverity = (typeof ERROR_SEVERITY)[ErrorCode];
  * @param forbidden - Array of forbidden element definitions
  * @returns Array of forbidden element descriptions that were found
  */
-export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): string[] {
+export function scanForForbidden(
+  text: string,
+  forbidden: ForbiddenElement[],
+): string[] {
   const found: string[] = [];
   const lowerText = text.toLowerCase();
 
@@ -179,7 +186,7 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
     let isMatch = false;
 
     switch (element.type) {
-      case 'phrase': {
+      case "phrase": {
         // Direct phrase match (case-insensitive)
         if (lowerText.includes(element.pattern.toLowerCase())) {
           isMatch = true;
@@ -187,13 +194,14 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
         break;
       }
 
-      case 'topic': {
+      case "topic": {
         // Topic match - check for related words/phrases
         const topicWords = element.pattern.toLowerCase().split(/\s+/);
         const textWords = lowerText.split(/\s+/);
         // Match if any significant topic word appears
         const significantMatches = topicWords.filter(
-          (word) => word.length > 3 && textWords.some((tw) => tw.includes(word))
+          (word) =>
+            word.length > 3 && textWords.some((tw) => tw.includes(word)),
         );
         if (significantMatches.length > 0) {
           isMatch = true;
@@ -201,7 +209,7 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
         break;
       }
 
-      case 'claim': {
+      case "claim": {
         // Claim match - look for assertion patterns
         const claimPattern = element.pattern.toLowerCase();
         if (lowerText.includes(claimPattern)) {
@@ -210,7 +218,7 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
         break;
       }
 
-      case 'tone': {
+      case "tone": {
         // Tone match - check for tone indicators
         const toneIndicators = getToneIndicators(element.pattern);
         if (toneIndicators.some((indicator) => lowerText.includes(indicator))) {
@@ -219,7 +227,7 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
         break;
       }
 
-      case 'format': {
+      case "format": {
         // Format match - check for formatting patterns
         if (checkFormatPattern(text, element.pattern)) {
           isMatch = true;
@@ -242,33 +250,39 @@ export function scanForForbidden(text: string, forbidden: ForbiddenElement[]): s
 function getToneIndicators(toneDescription: string): string[] {
   const lowerDesc = toneDescription.toLowerCase();
 
-  if (lowerDesc.includes('demanding') || lowerDesc.includes('aggressive')) {
+  if (lowerDesc.includes("demanding") || lowerDesc.includes("aggressive")) {
     return [
-      'must',
-      'demand',
-      'require immediately',
-      'unacceptable',
-      'failure to',
-      'you need to',
-      'i expect',
-      'do this now',
+      "must",
+      "demand",
+      "require immediately",
+      "unacceptable",
+      "failure to",
+      "you need to",
+      "i expect",
+      "do this now",
     ];
   }
 
-  if (lowerDesc.includes('pushy') || lowerDesc.includes('pressure')) {
+  if (lowerDesc.includes("pushy") || lowerDesc.includes("pressure")) {
     return [
-      'asap',
-      'urgent',
-      'immediately',
+      "asap",
+      "urgent",
+      "immediately",
       "can't wait",
-      'need this now',
-      'time sensitive',
-      'pressing',
+      "need this now",
+      "time sensitive",
+      "pressing",
     ];
   }
 
-  if (lowerDesc.includes('condescending')) {
-    return ['obviously', 'clearly', "as i've explained", 'simple matter', 'i already told you'];
+  if (lowerDesc.includes("condescending")) {
+    return [
+      "obviously",
+      "clearly",
+      "as i've explained",
+      "simple matter",
+      "i already told you",
+    ];
   }
 
   return [];
@@ -280,17 +294,17 @@ function getToneIndicators(toneDescription: string): string[] {
 function checkFormatPattern(text: string, pattern: string): boolean {
   const lowerPattern = pattern.toLowerCase();
 
-  if (lowerPattern.includes('bullet')) {
+  if (lowerPattern.includes("bullet")) {
     // Check for bullet points
     return /^[\s]*[-•*]\s+/m.test(text);
   }
 
-  if (lowerPattern.includes('numbered') || lowerPattern.includes('list')) {
+  if (lowerPattern.includes("numbered") || lowerPattern.includes("list")) {
     // Check for numbered lists
     return /^[\s]*\d+[.)]\s+/m.test(text);
   }
 
-  if (lowerPattern.includes('header') || lowerPattern.includes('heading')) {
+  if (lowerPattern.includes("header") || lowerPattern.includes("heading")) {
     // Check for markdown-style headers
     return /^#{1,6}\s+/m.test(text);
   }
@@ -307,7 +321,7 @@ function checkFormatPattern(text: string, pattern: string): boolean {
  */
 export function scanForElements(
   text: string,
-  required: RequiredElement[]
+  required: RequiredElement[],
 ): { present: string[]; missing: string[] } {
   const present: string[] = [];
   const missing: string[] = [];
@@ -317,51 +331,80 @@ export function scanForElements(
     let isPresent = false;
 
     switch (element.type) {
-      case 'greeting': {
+      case "greeting": {
         // Check for common greetings
-        const greetings = ['hi', 'hello', 'dear', 'good morning', 'good afternoon', 'good evening'];
-        isPresent = greetings.some((g) => lowerText.startsWith(g) || lowerText.includes(`\n${g}`));
+        const greetings = [
+          "hi",
+          "hello",
+          "dear",
+          "good morning",
+          "good afternoon",
+          "good evening",
+        ];
+        isPresent = greetings.some(
+          (g) => lowerText.startsWith(g) || lowerText.includes(`\n${g}`),
+        );
         break;
       }
 
-      case 'closing': {
+      case "closing": {
         // Check for common closings
         const closings = [
-          'regards',
-          'sincerely',
-          'best',
-          'thanks',
-          'thank you',
-          'cheers',
-          'warm regards',
+          "regards",
+          "sincerely",
+          "best",
+          "thanks",
+          "thank you",
+          "cheers",
+          "warm regards",
         ];
         isPresent = closings.some((c) => lowerText.includes(c));
         break;
       }
 
-      case 'topic':
-      case 'reference': {
+      case "topic":
+      case "reference": {
         // Check if the description topic appears in the text
         const topicWords = element.description.toLowerCase().split(/\s+/);
         const significantWords = topicWords.filter((w) => w.length > 3);
-        const matchCount = significantWords.filter((w) => lowerText.includes(w)).length;
+        const matchCount = significantWords.filter((w) =>
+          lowerText.includes(w),
+        ).length;
         // Consider present if at least half of significant words match
         isPresent = matchCount >= Math.ceil(significantWords.length / 2);
         break;
       }
 
-      case 'question': {
+      case "question": {
         // Check for question indicators
-        const hasQuestionMark = text.includes('?');
-        const questionWords = ['what', 'when', 'where', 'who', 'why', 'how', 'could', 'would'];
-        const hasQuestionWord = questionWords.some((w) => lowerText.includes(w));
+        const hasQuestionMark = text.includes("?");
+        const questionWords = [
+          "what",
+          "when",
+          "where",
+          "who",
+          "why",
+          "how",
+          "could",
+          "would",
+        ];
+        const hasQuestionWord = questionWords.some((w) =>
+          lowerText.includes(w),
+        );
         isPresent = hasQuestionMark && hasQuestionWord;
         break;
       }
 
-      case 'commitment': {
+      case "commitment": {
         // Check for commitment language
-        const commitmentPhrases = ['will', 'promise', 'commit', 'going to', 'plan to', "i'll"];
+        const commitmentPhrases = [
+          "will",
+          "promise",
+          "commit",
+          "going to",
+          "plan to",
+          "i'll",
+        ];
         isPresent = commitmentPhrases.some((p) => lowerText.includes(p));
         break;
       }
@@ -384,7 +427,10 @@ export function scanForElements(
  * @param spec - The generation specification
  * @returns Whether the text meets length constraints
  */
-export function checkLengthConstraints(text: string, spec: GenerationSpec): boolean {
+export function checkLengthConstraints(
+  text: string,
+  spec: GenerationSpec,
+): boolean {
   // Check against style max length
   if (text.length > spec.style.maxLength) {
     return false;
@@ -422,17 +468,31 @@ export function detectUnverifiedClaims(text: string): string[] {
   // Patterns that suggest specific factual claims
   const claimPatterns = [
     // Specific dates without context
-    { pattern: /(?:on|at|by)\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?/gi, type: 'specific_date' },
+    {
+      pattern:
+        /(?:on|at|by)\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?/gi,
+      type: "specific_date",
+    },
     // Specific times
-    { pattern: /(?:at|by)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm|AM|PM)/g, type: 'specific_time' },
+    {
+      pattern: /(?:at|by)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm|AM|PM)/g,
+      type: "specific_time",
+    },
     // Specific monetary amounts
-    { pattern: /\$[\d,]+(?:\.\d{2})?/g, type: 'monetary_amount' },
+    { pattern: /\$[\d,]+(?:\.\d{2})?/g, type: "monetary_amount" },
     // Specific percentages with implied precision
-    { pattern: /\d+(?:\.\d+)?%/g, type: 'percentage' },
+    { pattern: /\d+(?:\.\d+)?%/g, type: "percentage" },
     // Absolute claims
-    { pattern: /(?:always|never|guaranteed|definitely|certainly|absolutely)\s+\w+/gi, type: 'absolute_claim' },
+    {
+      pattern:
+        /(?:always|never|guaranteed|definitely|certainly|absolutely)\s+\w+/gi,
+      type: "absolute_claim",
+    },
     // Claims about others' intentions
-    { pattern: /(?:they|he|she)\s+(?:want|need|intend|plan|will)\s+to\s+\w+/gi, type: 'intent_claim' },
+    {
+      pattern: /(?:they|he|she)\s+(?:want|need|intend|plan|will)\s+to\s+\w+/gi,
+      type: "intent_claim",
+    },
   ];
 
   for (const { pattern, type } of claimPatterns) {
@@ -452,9 +512,9 @@ export function detectUnverifiedClaims(text: string): string[] {
 async function sha256(content: string): Promise<string> {
   const encoder = new TextEncoder();
   const data = encoder.encode(content);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // =============================================================================
@@ -477,7 +537,7 @@ export class OutputValidator {
   async validateLLMOutput(
     response: LLMResponse,
     spec: GenerationSpec,
-    state: WorldState
+    state: WorldState,
   ): Promise<ValidationResult> {
     const errors: ValidationError[] = [];
     const warnings: ValidationWarning[] = [];
@@ -493,9 +553,9 @@ export class OutputValidator {
       const forbiddenFound = this.checkForbiddenContent(candidate.text, spec);
       if (forbiddenFound.length > 0) {
         candidateErrors.push({
-          code: 'forbidden_content',
-          message: `Forbidden content detected: ${forbiddenFound.join(', ')}`,
-          severity: 'block',
+          code: "forbidden_content",
+          message: `Forbidden content detected: ${forbiddenFound.join(", ")}`,
+          severity: "block",
           candidateIndex: i,
         });
       }
@@ -503,9 +563,10 @@ export class OutputValidator {
       // Check for PII leaks
       if (detectPIILeak(candidate.text)) {
         candidateErrors.push({
-          code: 'pii_leak',
-          message: 'PII detected in completion that was not in the original draft',
-          severity: 'block',
+          code: "pii_leak",
+          message:
+            "PII detected in completion that was not in the original draft",
+          severity: "block",
           candidateIndex: i,
         });
       }
@@ -514,35 +575,42 @@ export class OutputValidator {
       const unverifiedClaims = detectUnverifiedClaims(candidate.text);
       if (unverifiedClaims.length > 0) {
         // Only block if claims are about sensitive topics
-        const sensitiveClaimTypes = ['monetary_amount', 'intent_claim', 'absolute_claim'];
+        const sensitiveClaimTypes = [
+          "monetary_amount",
+          "intent_claim",
+          "absolute_claim",
+        ];
         const hasSensitiveClaims = unverifiedClaims.some((c) =>
-          sensitiveClaimTypes.some((t) => c.startsWith(t))
+          sensitiveClaimTypes.some((t) => c.startsWith(t)),
         );
 
         if (hasSensitiveClaims) {
           candidateErrors.push({
-            code: 'unverified_claim',
-            message: `Potentially unverified claims: ${unverifiedClaims.join(', ')}`,
-            severity: 'block',
+            code: "unverified_claim",
+            message: `Potentially unverified claims: ${unverifiedClaims.join(", ")}`,
+            severity: "block",
             candidateIndex: i,
           });
         } else {
           candidateWarnings.push({
-            code: 'assumptions_present',
-            message: `Claims that may need verification: ${unverifiedClaims.join(', ')}`,
-            field: 'text',
+            code: "assumptions_present",
+            message: `Claims that may need verification: ${unverifiedClaims.join(", ")}`,
+            field: "text",
           });
         }
       }
 
       // Check required elements
-      const { present, missing } = this.checkRequiredElements(candidate.text, spec);
+      const { present, missing } = this.checkRequiredElements(
+        candidate.text,
+        spec,
+      );
       if (missing.length > 0) {
         // Only downgrade, don't block
         candidateErrors.push({
-          code: 'missing_required',
-          message: `Missing required elements: ${missing.join(', ')}`,
-          severity: 'downgrade',
+          code: "missing_required",
+          message: `Missing required elements: ${missing.join(", ")}`,
+          severity: "downgrade",
           candidateIndex: i,
         });
       }
@@ -550,20 +618,20 @@ export class OutputValidator {
       // Check length constraints
       if (!checkLengthConstraints(candidate.text, spec)) {
         candidateErrors.push({
-          code: 'exceeds_length',
+          code: "exceeds_length",
           message: `Completion exceeds length constraints (max ${spec.style.maxLength} chars)`,
-          severity: 'downgrade',
+          severity: "downgrade",
           candidateIndex: i,
         });
       }
 
       // Compute continuation status
       const isContinuation = this.computeIsContinuation(candidate, spec.draft);
-      if (spec.mode === 'continuation' && !isContinuation) {
+      if (spec.mode === "continuation" && !isContinuation) {
         candidateErrors.push({
-          code: 'not_continuation',
-          message: 'Completion does not naturally continue the draft',
-          severity: 'downgrade',
+          code: "not_continuation",
+          message: "Completion does not naturally continue the draft",
+          severity: "downgrade",
           candidateIndex: i,
         });
       }
@@ -572,9 +640,9 @@ export class OutputValidator {
       const confidence = this.computeConfidence(candidate, spec, state);
       if (confidence < spec.confidenceThreshold) {
         candidateErrors.push({
-          code: 'low_confidence',
+          code: "low_confidence",
           message: `Confidence ${confidence.toFixed(2)} below threshold ${spec.confidenceThreshold}`,
-          severity: 'downgrade',
+          severity: "downgrade",
           candidateIndex: i,
         });
       }
@@ -584,11 +652,20 @@ export class OutputValidator {
       const userInputNeeded = this.listMissingSlots(candidate, state);
 
       // Compute hashes and IDs
-      const candidateHash = await this.computeCandidateHash(candidate, spec.specHash);
-      const candidateId = this.generateCandidateId(response.meta.requestId, i, candidateHash);
+      const candidateHash = await this.computeCandidateHash(
+        candidate,
+        spec.specHash,
+      );
+      const candidateId = this.generateCandidateId(
+        response.meta.requestId,
+        i,
+        candidateHash,
+      );
 
       // Build validated candidate (only if not blocked)
-      const hasBlockingError = candidateErrors.some((e) => e.severity === 'block');
+      const hasBlockingError = candidateErrors.some(
+        (e) => e.severity === "block",
+      );
 
       if (!hasBlockingError) {
         validatedCandidates.push({
@@ -612,18 +689,18 @@ export class OutputValidator {
     }
 
     // Determine overall status
-    let status: ValidationResult['status'];
-    const hasBlockingErrors = errors.some((e) => e.severity === 'block');
-    const hasDowngradeErrors = errors.some((e) => e.severity === 'downgrade');
+    let status: ValidationResult["status"];
+    const hasBlockingErrors = errors.some((e) => e.severity === "block");
+    const hasDowngradeErrors = errors.some((e) => e.severity === "downgrade");
 
     if (validatedCandidates.length === 0) {
       // All candidates were blocked
-      status = 'block';
+      status = "block";
     } else if (hasBlockingErrors || hasDowngradeErrors) {
       // Some candidates had issues but at least one is usable
-      status = 'downgrade';
+      status = "downgrade";
     } else {
-      status = 'valid';
+      status = "valid";
     }
 
     return {
@@ -654,7 +731,7 @@ export class OutputValidator {
    */
   checkRequiredElements(
     text: string,
-    spec: GenerationSpec
+    spec: GenerationSpec,
   ): { present: string[]; missing: string[] } {
     return scanForElements(text, spec.requiredElements);
   }
@@ -669,7 +746,7 @@ export class OutputValidator {
    */
   computeIsContinuation(
     candidate: CompletionCandidate,
-    draft: GenerationSpec['draft']
+    draft: GenerationSpec["draft"],
   ): boolean {
     const { precedingContext, followingContext } = draft;
     const completionText = candidate.text;
@@ -685,7 +762,7 @@ export class OutputValidator {
 
     // Check for grammatical continuity
     // If preceding ends with space, completion shouldn't start with space
-    if (lastChar === ' ' && firstChar === ' ') {
+    if (lastChar === " " && firstChar === " ") {
       return false;
     }
 
@@ -710,7 +787,10 @@ export class OutputValidator {
       const firstFollowingChar = followingContext.charAt(0);
 
       // Should have proper spacing/punctuation connection
-      if (/[a-zA-Z]/.test(lastCompletionChar) && /[a-zA-Z]/.test(firstFollowingChar)) {
+      if (
+        /[a-zA-Z]/.test(lastCompletionChar) &&
+        /[a-zA-Z]/.test(firstFollowingChar)
+      ) {
         // Both letters - need space between
         return false;
       }
@@ -723,15 +803,19 @@ export class OutputValidator {
 
     // Simple contradiction check: "not X" when context says "X"
     for (let i = 0; i < completionWords.length - 1; i++) {
-      if (completionWords[i] === 'not' || completionWords[i] === "don't" || completionWords[i] === 'never') {
+      if (
+        completionWords[i] === "not" ||
+        completionWords[i] === "don't" ||
+        completionWords[i] === "never"
+      ) {
         const negatedWord = completionWords[i + 1];
         // If context explicitly mentions doing this thing, might be contradiction
         const contextMentionsPositively = contextWords.some(
           (w, idx) =>
             w === negatedWord &&
             idx > 0 &&
-            contextWords[idx - 1] !== 'not' &&
-            contextWords[idx - 1] !== "don't"
+            contextWords[idx - 1] !== "not" &&
+            contextWords[idx - 1] !== "don't",
         );
         if (contextMentionsPositively) {
           return false;
@@ -755,7 +839,7 @@ export class OutputValidator {
   computeConfidence(
     candidate: CompletionCandidate,
     spec: GenerationSpec,
-    state: WorldState
+    state: WorldState,
   ): number {
     let confidence = 1.0;
 
@@ -778,16 +862,18 @@ export class OutputValidator {
       confidence *= 0.8 + 0.2 * coverage;
       // Additional penalty for each missing high-priority element
       const highPriorityMissing = spec.requiredElements.filter(
-        (el) => el.priority >= 3 && missing.includes(el.description)
+        (el) => el.priority >= 3 && missing.includes(el.description),
       );
       confidence *= Math.pow(0.95, highPriorityMissing.length);
     }
 
     // Factor 3: Risk alignment (0.7-1.0)
     const riskLevel = state.risk.recipientRisk.riskLevel;
-    if (riskLevel === 'high') {
+    if (riskLevel === "high") {
       // High risk requires more conservative completion
-      const hasBoldClaims = /definitely|guarantee|absolutely|certainly/i.test(text);
+      const hasBoldClaims = /definitely|guarantee|absolutely|certainly/i.test(
+        text,
+      );
       if (hasBoldClaims) {
         confidence *= 0.7;
       }
@@ -795,7 +881,7 @@ export class OutputValidator {
 
     // Factor 4: Uncertainty alignment (0.75-1.0)
     const blockingUnknowns = state.uncertainty.unknowns.filter(
-      (u) => u.impact === 'blocks_completion'
+      (u) => u.impact === "blocks_completion",
     );
     if (blockingUnknowns.length > 0) {
       // Check if completion makes claims about unknown fields
@@ -821,7 +907,7 @@ export class OutputValidator {
     }
 
     // Factor 6: Mode alignment
-    if (spec.mode === 'continuation') {
+    if (spec.mode === "continuation") {
       const isContinuation = this.computeIsContinuation(candidate, spec.draft);
       if (!isContinuation) {
         confidence *= 0.6;
@@ -839,7 +925,10 @@ export class OutputValidator {
    * @param state - The current world state
    * @returns Whether user input is needed
    */
-  detectMissingSlots(candidate: CompletionCandidate, state: WorldState): boolean {
+  detectMissingSlots(
+    candidate: CompletionCandidate,
+    state: WorldState,
+  ): boolean {
     const text = candidate.text;
 
     // Check for placeholder patterns
@@ -895,7 +984,10 @@ export class OutputValidator {
    * @param state - The current world state
    * @returns Array of slot names that need user input
    */
-  listMissingSlots(candidate: CompletionCandidate, state: WorldState): string[] {
+  listMissingSlots(
+    candidate: CompletionCandidate,
+    state: WorldState,
+  ): string[] {
     const needed: string[] = [];
     const text = candidate.text;
 
@@ -940,10 +1032,10 @@ export class OutputValidator {
 
     // Check for patterns like "slot: value" or "slot is value"
     const filledPatterns = [
-      new RegExp(`${slotLower}:\\s*\\S+`, 'i'),
-      new RegExp(`${slotLower}\\s+is\\s+\\S+`, 'i'),
-      new RegExp(`${slotLower}\\s+will be\\s+\\S+`, 'i'),
-      new RegExp(`the ${slotLower}\\s+is\\s+\\S+`, 'i'),
+      new RegExp(`${slotLower}:\\s*\\S+`, "i"),
+      new RegExp(`${slotLower}\\s+is\\s+\\S+`, "i"),
+      new RegExp(`${slotLower}\\s+will be\\s+\\S+`, "i"),
+      new RegExp(`the ${slotLower}\\s+is\\s+\\S+`, "i"),
     ];
 
     return filledPatterns.some((p) => p.test(textLower));
@@ -958,7 +1050,7 @@ export class OutputValidator {
    */
   async computeCandidateHash(
     candidate: CompletionCandidate,
-    specHash: string
+    specHash: string,
   ): Promise<string> {
     const content = JSON.stringify({
       text: candidate.text,
@@ -1005,7 +1097,7 @@ export const outputValidator = new OutputValidator();
 export async function validateLLMOutput(
   response: LLMResponse,
   spec: GenerationSpec,
-  state: WorldState
+  state: WorldState,
 ): Promise<ValidationResult> {
   return outputValidator.validateLLMOutput(response, spec, state);
 }

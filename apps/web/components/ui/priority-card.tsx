@@ -1,48 +1,54 @@
-"use client"
+"use client";
 
-import * as React from 'react'
-import { cn } from '@/lib/utils'
-import { CuteAlertIcon, CuteClockIcon, CuteStarIcon, CuteTrendingUpIcon } from '@/components/icons/cute-icons'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import {
+  CuteAlertIcon,
+  CuteClockIcon,
+  CuteStarIcon,
+  CuteTrendingUpIcon,
+} from "@/components/icons/cute-icons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface PriorityCardProps {
-  title: string
-  sender: string
-  senderAvatar?: string
-  preview: string
-  channel: 'gmail' | 'slack' | 'discord'
-  priority: 'urgent' | 'high' | 'trending' | 'starred'
-  timestamp: string
-  onClick?: () => void
-  className?: string
+  title: string;
+  sender: string;
+  senderAvatar?: string;
+  preview: string;
+  channel: "gmail" | "slack" | "discord";
+  priority: "urgent" | "high" | "trending" | "starred";
+  timestamp: string;
+  onClick?: () => void;
+  className?: string;
 }
 
 const priorityConfig = {
   urgent: {
     icon: CuteAlertIcon,
-    color: 'bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40',
-    iconColor: 'text-teal-500',
-    label: 'Urgent'
+    color: "bg-teal-500/10 border-teal-500/20 hover:border-teal-500/40",
+    iconColor: "text-teal-500",
+    label: "Urgent",
   },
   high: {
     icon: CuteClockIcon,
-    color: 'bg-cyan-500/10 border-cyan-500/20 hover:border-cyan-500/40',
-    iconColor: 'text-cyan-500',
-    label: 'High Priority'
+    color: "bg-cyan-500/10 border-cyan-500/20 hover:border-cyan-500/40",
+    iconColor: "text-cyan-500",
+    label: "High Priority",
   },
   trending: {
     icon: CuteTrendingUpIcon,
-    color: 'bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40',
-    iconColor: 'text-emerald-500',
-    label: 'Trending'
+    color:
+      "bg-emerald-500/10 border-emerald-500/20 hover:border-emerald-500/40",
+    iconColor: "text-emerald-500",
+    label: "Trending",
   },
   starred: {
     icon: CuteStarIcon,
-    color: 'bg-teal-400/10 border-teal-400/20 hover:border-teal-400/40',
-    iconColor: 'text-teal-400',
-    label: 'Starred'
-  }
-}
+    color: "bg-teal-400/10 border-teal-400/20 hover:border-teal-400/40",
+    iconColor: "text-teal-400",
+    label: "Starred",
+  },
+};
 
 export const PriorityCard = React.memo(function PriorityCard({
   title,
@@ -53,10 +59,10 @@ export const PriorityCard = React.memo(function PriorityCard({
   priority,
   timestamp,
   onClick,
-  className
+  className,
 }: PriorityCardProps) {
-  const config = priorityConfig[priority]
-  const Icon = config.icon
+  const config = priorityConfig[priority];
+  const Icon = config.icon;
 
   return (
     <button
@@ -67,7 +73,7 @@ export const PriorityCard = React.memo(function PriorityCard({
         "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
         "text-left group relative overflow-hidden",
         config.color,
-        className
+        className,
       )}
       aria-label={`${config.label} message from ${sender}: ${title}`}
       role="article"
@@ -76,7 +82,7 @@ export const PriorityCard = React.memo(function PriorityCard({
       <div
         className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
         style={{
-          background: `radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.1), transparent 50%)`
+          background: `radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.1), transparent 50%)`,
         }}
         aria-hidden="true"
       />
@@ -92,7 +98,10 @@ export const PriorityCard = React.memo(function PriorityCard({
             <div>
               <h3 className="font-semibold text-sm">{sender}</h3>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <Icon className={cn("h-3 w-3", config.iconColor)} aria-hidden="true" />
+                <Icon
+                  className={cn("h-3 w-3", config.iconColor)}
+                  aria-hidden="true"
+                />
                 {config.label} • {channel}
               </p>
             </div>
@@ -105,12 +114,17 @@ export const PriorityCard = React.memo(function PriorityCard({
         {/* Content */}
         <div>
           <h4 className="font-medium text-sm mb-1 line-clamp-1">{title}</h4>
-          <p className="text-sm text-muted-foreground line-clamp-2">{preview}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {preview}
+          </p>
         </div>
 
         {/* Hover indicator */}
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/50 via-primary to-primary/50 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" aria-hidden="true" />
+        <div
+          className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/50 via-primary to-primary/50 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"
+          aria-hidden="true"
+        />
       </div>
     </button>
-  )
-})
+  );
+});

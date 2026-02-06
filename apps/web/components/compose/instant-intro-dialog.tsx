@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Instant Intro Dialog
@@ -11,9 +11,9 @@
  * - Edit before sending
  */
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Edit3, Mail, Building2, Briefcase } from 'lucide-react';
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Edit3, Mail, Building2, Briefcase } from "lucide-react";
 import {
   CuteUsersIcon,
   CuteSparklesIcon,
@@ -26,29 +26,29 @@ import {
   CuteRefreshCwIcon,
   CuteLoaderIcon,
   CuteChevronDownIcon,
-} from '@/components/icons';
-import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n/context';
+} from "@/components/icons";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ScrollArea } from '@/components/ui/scroll-area';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { toast } from 'sonner';
+} from "@/components/ui/select";
+import { toast } from "sonner";
 
 /**
  * Contact type matching the API response
@@ -79,7 +79,7 @@ interface GeneratedIntro {
   reasoning?: string;
 }
 
-type IntroTone = 'professional' | 'friendly' | 'casual' | 'formal';
+type IntroTone = "professional" | "friendly" | "casual" | "formal";
 
 interface InstantIntroDialogProps {
   open: boolean;
@@ -98,15 +98,33 @@ interface InstantIntroDialogProps {
   senderName?: string;
 }
 
-type Step = 'select' | 'generate' | 'preview';
+type Step = "select" | "generate" | "preview";
 
 // Tone options will be populated with translations in component
-function getToneOptions(t: (key: string) => string): { value: IntroTone; label: string; description: string }[] {
+function getToneOptions(
+  t: (key: string) => string,
+): { value: IntroTone; label: string; description: string }[] {
   return [
-    { value: 'professional', label: t('compose.tones.professional'), description: t('compose.tones.professionalDesc') },
-    { value: 'friendly', label: t('compose.tones.friendly'), description: t('compose.tones.friendlyDesc') },
-    { value: 'casual', label: t('compose.tones.casual'), description: t('compose.tones.casualDesc') },
-    { value: 'formal', label: t('compose.tones.formal'), description: t('compose.tones.formalDesc') },
+    {
+      value: "professional",
+      label: t("compose.tones.professional"),
+      description: t("compose.tones.professionalDesc"),
+    },
+    {
+      value: "friendly",
+      label: t("compose.tones.friendly"),
+      description: t("compose.tones.friendlyDesc"),
+    },
+    {
+      value: "casual",
+      label: t("compose.tones.casual"),
+      description: t("compose.tones.casualDesc"),
+    },
+    {
+      value: "formal",
+      label: t("compose.tones.formal"),
+      description: t("compose.tones.formalDesc"),
+    },
   ];
 }
 
@@ -122,14 +140,18 @@ export function InstantIntroDialog({
   const TONE_OPTIONS = getToneOptions(t);
 
   // State
-  const [step, setStep] = useState<Step>('select');
-  const [contact1, setContact1] = useState<Contact | null>(initialContact1 || null);
-  const [contact2, setContact2] = useState<Contact | null>(initialContact2 || null);
-  const [context, setContext] = useState('');
-  const [tone, setTone] = useState<IntroTone>('professional');
+  const [step, setStep] = useState<Step>("select");
+  const [contact1, setContact1] = useState<Contact | null>(
+    initialContact1 || null,
+  );
+  const [contact2, setContact2] = useState<Contact | null>(
+    initialContact2 || null,
+  );
+  const [context, setContext] = useState("");
+  const [tone, setTone] = useState<IntroTone>("professional");
   const [intro, setIntro] = useState<GeneratedIntro | null>(null);
-  const [editedBody, setEditedBody] = useState('');
-  const [editedSubject, setEditedSubject] = useState('');
+  const [editedBody, setEditedBody] = useState("");
+  const [editedSubject, setEditedSubject] = useState("");
   const [isEditing, setIsEditing] = useState(false);
 
   // Loading states
@@ -138,7 +160,7 @@ export function InstantIntroDialog({
 
   // Contact search
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [selectingFor, setSelectingFor] = useState<1 | 2 | null>(null);
   const [copied, setCopied] = useState(false);
@@ -146,16 +168,16 @@ export function InstantIntroDialog({
   // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
-      setStep('select');
+      setStep("select");
       setContact1(initialContact1 || null);
       setContact2(initialContact2 || null);
-      setContext('');
-      setTone('professional');
+      setContext("");
+      setTone("professional");
       setIntro(null);
-      setEditedBody('');
-      setEditedSubject('');
+      setEditedBody("");
+      setEditedSubject("");
       setIsEditing(false);
-      setSearchQuery('');
+      setSearchQuery("");
       setSelectingFor(null);
     }
   }, [open, initialContact1, initialContact2]);
@@ -166,17 +188,17 @@ export function InstantIntroDialog({
     try {
       const params = new URLSearchParams({
         search: query,
-        limit: '20',
-        sortBy: 'recent',
+        limit: "20",
+        sortBy: "recent",
       });
       const response = await fetch(`/api/contacts?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch contacts');
+      if (!response.ok) throw new Error("Failed to fetch contacts");
       const data = await response.json();
       // Filter contacts that have email addresses
       setContacts(data.contacts.filter((c: Contact) => c.email));
     } catch (error) {
-      console.error('Error fetching contacts:', error);
-      toast.error(t('compose.instantIntro.errors.failedToLoad'));
+      console.error("Error fetching contacts:", error);
+      toast.error(t("compose.instantIntro.errors.failedToLoad"));
     } finally {
       setLoadingContacts(false);
     }
@@ -194,7 +216,7 @@ export function InstantIntroDialog({
   // Filter out already selected contacts
   const availableContacts = useMemo(() => {
     const selectedIds = [contact1?.id, contact2?.id].filter(Boolean);
-    return contacts.filter(c => !selectedIds.includes(c.id));
+    return contacts.filter((c) => !selectedIds.includes(c.id));
   }, [contacts, contact1, contact2]);
 
   // Generate intro
@@ -204,57 +226,62 @@ export function InstantIntroDialog({
     setIsLoading(true);
     try {
       // Check if either contact is a manual entry (not from database)
-      const isContact1Manual = contact1.id.startsWith('manual-');
-      const isContact2Manual = contact2.id.startsWith('manual-');
+      const isContact1Manual = contact1.id.startsWith("manual-");
+      const isContact2Manual = contact2.id.startsWith("manual-");
 
       // If either contact is manual, use inline contact mode
       // The API supports inline contacts for non-database contacts
-      const requestBody = (isContact1Manual || isContact2Manual)
-        ? {
-            contact1: {
-              name: contact1.name || contact1.email || '',
-              email: contact1.email!,
-              company: contact1.metadata?.company,
-              role: contact1.metadata?.role,
-            },
-            contact2: {
-              name: contact2.name || contact2.email || '',
-              email: contact2.email!,
-              company: contact2.metadata?.company,
-              role: contact2.metadata?.role,
-            },
-            context: context || undefined,
-            tone,
-            senderName,
-          }
-        : {
-            contactId1: contact1.id,
-            contactId2: contact2.id,
-            context: context || undefined,
-            tone,
-            senderName,
-            includeConversationContext: true,
-          };
+      const requestBody =
+        isContact1Manual || isContact2Manual
+          ? {
+              contact1: {
+                name: contact1.name || contact1.email || "",
+                email: contact1.email!,
+                company: contact1.metadata?.company,
+                role: contact1.metadata?.role,
+              },
+              contact2: {
+                name: contact2.name || contact2.email || "",
+                email: contact2.email!,
+                company: contact2.metadata?.company,
+                role: contact2.metadata?.role,
+              },
+              context: context || undefined,
+              tone,
+              senderName,
+            }
+          : {
+              contactId1: contact1.id,
+              contactId2: contact2.id,
+              context: context || undefined,
+              tone,
+              senderName,
+              includeConversationContext: true,
+            };
 
-      const response = await fetch('/api/ai/instant-intro', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/ai/instant-intro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to generate intro');
+        throw new Error(error.error || "Failed to generate intro");
       }
 
       const data = await response.json();
       setIntro(data.intro);
       setEditedBody(data.intro.body);
       setEditedSubject(data.intro.subject);
-      setStep('preview');
+      setStep("preview");
     } catch (error) {
-      console.error('Generate intro error:', error);
-      toast.error(error instanceof Error ? error.message : t('compose.instantIntro.errors.failedToGenerate'));
+      console.error("Generate intro error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("compose.instantIntro.errors.failedToGenerate"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -275,34 +302,37 @@ export function InstantIntroDialog({
       if (onSend) {
         await onSend({
           recipients: [contact1.email, contact2.email],
-          subject: isEditing ? editedSubject : intro?.subject || '',
-          body: isEditing ? editedBody : intro?.body || '',
+          subject: isEditing ? editedSubject : intro?.subject || "",
+          body: isEditing ? editedBody : intro?.body || "",
         });
       } else {
         // Default: send via email API
-        const response = await fetch('/api/messages/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/messages/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             to: [contact1.email, contact2.email],
             subject: isEditing ? editedSubject : intro?.subject,
             body: isEditing ? editedBody : intro?.body,
-            targetPlatform: 'gmail',
+            targetPlatform: "gmail",
           }),
         });
 
         if (!response.ok) {
-          throw new Error('Failed to send email');
+          throw new Error("Failed to send email");
         }
       }
 
-      toast.success(t('compose.instantIntro.success.introSent'), {
-        description: t('compose.instantIntro.success.emailSentTo', { name1: contact1.name || contact1.email, name2: contact2.name || contact2.email }),
+      toast.success(t("compose.instantIntro.success.introSent"), {
+        description: t("compose.instantIntro.success.emailSentTo", {
+          name1: contact1.name || contact1.email,
+          name2: contact2.name || contact2.email,
+        }),
       });
       onOpenChange(false);
     } catch (error) {
-      console.error('Send intro error:', error);
-      toast.error(t('compose.instantIntro.errors.failedToSend'));
+      console.error("Send intro error:", error);
+      toast.error(t("compose.instantIntro.errors.failedToSend"));
     } finally {
       setIsSending(false);
     }
@@ -310,11 +340,11 @@ export function InstantIntroDialog({
 
   // Copy to clipboard
   const handleCopy = () => {
-    const text = isEditing ? editedBody : intro?.body || '';
+    const text = isEditing ? editedBody : intro?.body || "";
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success(t('compose.instantIntro.success.copiedToClipboard'));
+    toast.success(t("compose.instantIntro.success.copiedToClipboard"));
   };
 
   // Select contact
@@ -325,18 +355,23 @@ export function InstantIntroDialog({
       setContact2(contact);
     }
     setSelectingFor(null);
-    setSearchQuery('');
+    setSearchQuery("");
   };
 
   // Get initials
   const getInitials = (name: string | null, email: string | null) => {
     if (name) {
-      return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      return name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .substring(0, 2)
+        .toUpperCase();
     }
     if (email) {
       return email.substring(0, 2).toUpperCase();
     }
-    return '?';
+    return "?";
   };
 
   // Can proceed to generate
@@ -350,19 +385,19 @@ export function InstantIntroDialog({
             <div className="p-1.5 rounded-lg bg-teal-500/10">
               <CuteUsersIcon className="w-5 h-5 text-teal-500" />
             </div>
-            {t('compose.instantIntro.title')}
+            {t("compose.instantIntro.title")}
           </DialogTitle>
           <DialogDescription className="text-gray-500 dark:text-zinc-500">
-            {step === 'select' && t('compose.instantIntro.selectContacts')}
-            {step === 'generate' && t('compose.instantIntro.addContext')}
-            {step === 'preview' && t('compose.instantIntro.reviewAndSend')}
+            {step === "select" && t("compose.instantIntro.selectContacts")}
+            {step === "generate" && t("compose.instantIntro.addContext")}
+            {step === "preview" && t("compose.instantIntro.reviewAndSend")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             {/* Step 1: Select Contacts */}
-            {step === 'select' && (
+            {step === "select" && (
               <motion.div
                 key="select"
                 initial={{ opacity: 0, x: -20 }}
@@ -374,12 +409,12 @@ export function InstantIntroDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Contact 1 */}
                   <ContactSelector
-                    label={t('compose.instantIntro.firstContact')}
+                    label={t("compose.instantIntro.firstContact")}
                     contact={contact1}
                     isSelecting={selectingFor === 1}
                     onStartSelect={() => {
                       setSelectingFor(1);
-                      fetchContacts('');
+                      fetchContacts("");
                     }}
                     onClear={() => setContact1(null)}
                     getInitials={getInitials}
@@ -394,12 +429,12 @@ export function InstantIntroDialog({
 
                   {/* Contact 2 */}
                   <ContactSelector
-                    label={t('compose.instantIntro.secondContact')}
+                    label={t("compose.instantIntro.secondContact")}
                     contact={contact2}
                     isSelecting={selectingFor === 2}
                     onStartSelect={() => {
                       setSelectingFor(2);
-                      fetchContacts('');
+                      fetchContacts("");
                     }}
                     onClear={() => setContact2(null)}
                     getInitials={getInitials}
@@ -420,7 +455,9 @@ export function InstantIntroDialog({
                         <div className="relative">
                           <CuteSearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                           <Input
-                            placeholder={t('compose.instantIntro.searchContacts')}
+                            placeholder={t(
+                              "compose.instantIntro.searchContacts",
+                            )}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="pl-9"
@@ -440,9 +477,13 @@ export function InstantIntroDialog({
                         {/* Manual email entry option - show when valid email is typed */}
                         {(() => {
                           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                          const isValidEmail = emailRegex.test(searchQuery.trim());
+                          const isValidEmail = emailRegex.test(
+                            searchQuery.trim(),
+                          );
                           const emailAlreadyExists = availableContacts.some(
-                            c => c.email?.toLowerCase() === searchQuery.trim().toLowerCase()
+                            (c) =>
+                              c.email?.toLowerCase() ===
+                              searchQuery.trim().toLowerCase(),
                           );
 
                           if (isValidEmail && !emailAlreadyExists) {
@@ -465,7 +506,7 @@ export function InstantIntroDialog({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium text-teal-700 dark:text-teal-300">
-                                    {t('compose.instantIntro.useEmail')}
+                                    {t("compose.instantIntro.useEmail")}
                                   </p>
                                   <p className="text-xs text-teal-600 dark:text-teal-400 truncate">
                                     {searchQuery.trim()}
@@ -482,16 +523,24 @@ export function InstantIntroDialog({
                           <div className="flex items-center justify-center py-8">
                             <CuteLoaderIcon className="w-5 h-5 animate-spin text-gray-400" />
                           </div>
-                        ) : availableContacts.length === 0 && !searchQuery.trim() ? (
+                        ) : availableContacts.length === 0 &&
+                          !searchQuery.trim() ? (
                           <div className="flex flex-col items-center justify-center py-8 text-gray-500">
                             <Mail className="w-8 h-8 mb-2 opacity-50" />
-                            <p className="text-sm">{t('compose.instantIntro.noContactsWithEmail')}</p>
+                            <p className="text-sm">
+                              {t("compose.instantIntro.noContactsWithEmail")}
+                            </p>
                           </div>
-                        ) : availableContacts.length === 0 && searchQuery.trim() ? (
+                        ) : availableContacts.length === 0 &&
+                          searchQuery.trim() ? (
                           <div className="flex flex-col items-center justify-center py-8 text-gray-500">
                             <Mail className="w-8 h-8 mb-2 opacity-50" />
-                            <p className="text-sm">{t('compose.instantIntro.noMatchingContacts')}</p>
-                            <p className="text-xs mt-1">{t('compose.instantIntro.typeEmailDirectly')}</p>
+                            <p className="text-sm">
+                              {t("compose.instantIntro.noMatchingContacts")}
+                            </p>
+                            <p className="text-xs mt-1">
+                              {t("compose.instantIntro.typeEmailDirectly")}
+                            </p>
                           </div>
                         ) : (
                           <div className="divide-y divide-gray-100 dark:divide-zinc-800">
@@ -502,20 +551,27 @@ export function InstantIntroDialog({
                                 className="w-full flex items-center gap-3 p-3 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors text-left"
                               >
                                 <Avatar className="h-9 w-9">
-                                  {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
+                                  {contact.avatarUrl && (
+                                    <AvatarImage
+                                      src={contact.avatarUrl}
+                                      alt={contact.name || ""}
+                                    />
+                                  )}
                                   <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
                                     {getInitials(contact.name, contact.email)}
                                   </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium text-gray-900 dark:text-zinc-100 truncate">
-                                    {contact.name || t('compose.instantIntro.unknown')}
+                                    {contact.name ||
+                                      t("compose.instantIntro.unknown")}
                                   </p>
                                   <p className="text-xs text-gray-500 dark:text-zinc-500 truncate">
                                     {contact.email}
                                   </p>
                                 </div>
-                                {(contact.metadata?.company || contact.metadata?.role) && (
+                                {(contact.metadata?.company ||
+                                  contact.metadata?.role) && (
                                   <div className="flex items-center gap-1 text-xs text-gray-400">
                                     {contact.metadata?.role && (
                                       <span className="flex items-center gap-0.5">
@@ -543,11 +599,11 @@ export function InstantIntroDialog({
                 {/* Next Button */}
                 <div className="flex justify-end pt-4">
                   <Button
-                    onClick={() => setStep('generate')}
+                    onClick={() => setStep("generate")}
                     disabled={!canGenerate}
                     className="gap-2"
                   >
-                    {t('compose.instantIntro.continue')}
+                    {t("compose.instantIntro.continue")}
                     <CuteArrowRightIcon className="w-4 h-4" />
                   </Button>
                 </div>
@@ -555,7 +611,7 @@ export function InstantIntroDialog({
             )}
 
             {/* Step 2: Generate Options */}
-            {step === 'generate' && (
+            {step === "generate" && (
               <motion.div
                 key="generate"
                 initial={{ opacity: 0, x: 20 }}
@@ -576,10 +632,12 @@ export function InstantIntroDialog({
                 {/* Context Input */}
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1.5 block">
-                    {t('compose.instantIntro.whyIntroducing')}
+                    {t("compose.instantIntro.whyIntroducing")}
                   </label>
                   <Textarea
-                    placeholder={t('compose.instantIntro.whyIntroducingPlaceholder')}
+                    placeholder={t(
+                      "compose.instantIntro.whyIntroducingPlaceholder",
+                    )}
                     value={context}
                     onChange={(e) => setContext(e.target.value)}
                     rows={3}
@@ -590,9 +648,12 @@ export function InstantIntroDialog({
                 {/* Tone Selection */}
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1.5 block">
-                    {t('compose.instantIntro.tone')}
+                    {t("compose.instantIntro.tone")}
                   </label>
-                  <Select value={tone} onValueChange={(v) => setTone(v as IntroTone)}>
+                  <Select
+                    value={tone}
+                    onValueChange={(v) => setTone(v as IntroTone)}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -601,7 +662,9 @@ export function InstantIntroDialog({
                         <SelectItem key={option.value} value={option.value}>
                           <div className="flex flex-col">
                             <span>{option.label}</span>
-                            <span className="text-xs text-gray-500">{option.description}</span>
+                            <span className="text-xs text-gray-500">
+                              {option.description}
+                            </span>
                           </div>
                         </SelectItem>
                       ))}
@@ -611,11 +674,8 @@ export function InstantIntroDialog({
 
                 {/* Actions */}
                 <div className="flex justify-between pt-4">
-                  <Button
-                    variant="outline"
-                    onClick={() => setStep('select')}
-                  >
-                    {t('compose.instantIntro.back')}
+                  <Button variant="outline" onClick={() => setStep("select")}>
+                    {t("compose.instantIntro.back")}
                   </Button>
                   <Button
                     onClick={handleGenerate}
@@ -625,12 +685,12 @@ export function InstantIntroDialog({
                     {isLoading ? (
                       <>
                         <CuteLoaderIcon className="w-4 h-4 animate-spin" />
-                        {t('compose.instantIntro.generating')}
+                        {t("compose.instantIntro.generating")}
                       </>
                     ) : (
                       <>
                         <CuteSparklesIcon className="w-4 h-4" />
-                        {t('compose.instantIntro.generateIntroduction')}
+                        {t("compose.instantIntro.generateIntroduction")}
                       </>
                     )}
                   </Button>
@@ -639,7 +699,7 @@ export function InstantIntroDialog({
             )}
 
             {/* Step 3: Preview */}
-            {step === 'preview' && intro && (
+            {step === "preview" && intro && (
               <motion.div
                 key="preview"
                 initial={{ opacity: 0, x: 20 }}
@@ -650,7 +710,7 @@ export function InstantIntroDialog({
                 {/* Recipients */}
                 <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-zinc-500">
                   <Mail className="w-4 h-4" />
-                  <span>{t('compose.instantIntro.toLabel')}</span>
+                  <span>{t("compose.instantIntro.toLabel")}</span>
                   <span className="text-gray-900 dark:text-zinc-100">
                     {contact1?.email}, {contact2?.email}
                   </span>
@@ -659,7 +719,7 @@ export function InstantIntroDialog({
                 {/* Subject */}
                 <div>
                   <label className="text-xs font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">
-                    {t('compose.instantIntro.subjectLabel')}
+                    {t("compose.instantIntro.subjectLabel")}
                   </label>
                   {isEditing ? (
                     <Input
@@ -678,7 +738,7 @@ export function InstantIntroDialog({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-medium text-gray-500 dark:text-zinc-500 uppercase tracking-wide">
-                      {t('compose.instantIntro.messageLabel')}
+                      {t("compose.instantIntro.messageLabel")}
                     </label>
                     {intro.confidence && (
                       <span className="text-xs text-gray-400">
@@ -705,7 +765,9 @@ export function InstantIntroDialog({
                 {/* Reasoning */}
                 {intro.reasoning && !isEditing && (
                   <p className="text-xs text-gray-500 dark:text-zinc-500 italic">
-                    {t('compose.instantIntro.aiReasoning', { reasoning: intro.reasoning })}
+                    {t("compose.instantIntro.aiReasoning", {
+                      reasoning: intro.reasoning,
+                    })}
                   </p>
                 )}
 
@@ -715,9 +777,9 @@ export function InstantIntroDialog({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setStep('generate')}
+                      onClick={() => setStep("generate")}
                     >
-                      {t('compose.instantIntro.back')}
+                      {t("compose.instantIntro.back")}
                     </Button>
                     <Button
                       variant="outline"
@@ -726,8 +788,13 @@ export function InstantIntroDialog({
                       disabled={isLoading}
                       className="gap-1.5"
                     >
-                      <CuteRefreshCwIcon className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
-                      {t('compose.instantIntro.regenerate')}
+                      <CuteRefreshCwIcon
+                        className={cn(
+                          "w-3.5 h-3.5",
+                          isLoading && "animate-spin",
+                        )}
+                      />
+                      {t("compose.instantIntro.regenerate")}
                     </Button>
                   </div>
 
@@ -741,12 +808,12 @@ export function InstantIntroDialog({
                       {copied ? (
                         <>
                           <CuteCheckIcon className="w-3.5 h-3.5 text-green-500" />
-                          {t('compose.instantIntro.copied')}
+                          {t("compose.instantIntro.copied")}
                         </>
                       ) : (
                         <>
                           <CuteCopyIcon className="w-3.5 h-3.5" />
-                          {t('compose.instantIntro.copy')}
+                          {t("compose.instantIntro.copy")}
                         </>
                       )}
                     </Button>
@@ -757,7 +824,9 @@ export function InstantIntroDialog({
                       className="gap-1.5"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      {isEditing ? t('compose.instantIntro.done') : t('compose.instantIntro.edit')}
+                      {isEditing
+                        ? t("compose.instantIntro.done")
+                        : t("compose.instantIntro.edit")}
                     </Button>
                     <Button
                       onClick={handleSend}
@@ -767,12 +836,12 @@ export function InstantIntroDialog({
                       {isSending ? (
                         <>
                           <CuteLoaderIcon className="w-4 h-4 animate-spin" />
-                          {t('compose.instantIntro.sending')}
+                          {t("compose.instantIntro.sending")}
                         </>
                       ) : (
                         <>
                           <CuteSendIcon className="w-4 h-4" />
-                          {t('compose.instantIntro.sendIntroduction')}
+                          {t("compose.instantIntro.sendIntroduction")}
                         </>
                       )}
                     </Button>
@@ -813,14 +882,16 @@ function ContactSelector({
       {contact ? (
         <div className="flex items-center gap-3 p-3 rounded-lg border border-teal-200 dark:border-teal-500/30 bg-teal-50/50 dark:bg-teal-500/10">
           <Avatar className="h-10 w-10">
-            {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
+            {contact.avatarUrl && (
+              <AvatarImage src={contact.avatarUrl} alt={contact.name || ""} />
+            )}
             <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400">
               {getInitials(contact.name, contact.email)}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900 dark:text-zinc-100 truncate">
-              {contact.name || 'Unknown'}
+              {contact.name || "Unknown"}
             </p>
             <p className="text-xs text-gray-500 dark:text-zinc-500 truncate">
               {contact.email}
@@ -837,10 +908,10 @@ function ContactSelector({
         <button
           onClick={onStartSelect}
           className={cn(
-            'w-full flex items-center justify-center gap-2 p-4 rounded-lg border-2 border-dashed transition-colors',
+            "w-full flex items-center justify-center gap-2 p-4 rounded-lg border-2 border-dashed transition-colors",
             isSelecting
-              ? 'border-teal-500 bg-teal-50/50 dark:bg-teal-500/10'
-              : 'border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600'
+              ? "border-teal-500 bg-teal-50/50 dark:bg-teal-500/10"
+              : "border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600",
           )}
         >
           <CuteUsersIcon className="w-5 h-5 text-gray-400" />
@@ -867,19 +938,21 @@ function ContactBadge({
   return (
     <div className="flex items-center gap-2">
       <Avatar className="h-8 w-8">
-        {contact.avatarUrl && <AvatarImage src={contact.avatarUrl} alt={contact.name || ''} />}
+        {contact.avatarUrl && (
+          <AvatarImage src={contact.avatarUrl} alt={contact.name || ""} />
+        )}
         <AvatarFallback className="bg-teal-100 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 text-xs">
           {getInitials(contact.name, contact.email)}
         </AvatarFallback>
       </Avatar>
       <div className="text-left">
         <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">
-          {contact.name || 'Unknown'}
+          {contact.name || "Unknown"}
         </p>
         {(contact.metadata?.company || contact.metadata?.role) && (
           <p className="text-xs text-gray-500 dark:text-zinc-500">
             {contact.metadata?.role}
-            {contact.metadata?.role && contact.metadata?.company && ' at '}
+            {contact.metadata?.role && contact.metadata?.company && " at "}
             {contact.metadata?.company}
           </p>
         )}
@@ -898,10 +971,13 @@ export function useInstantIntro() {
     contact2?: Contact;
   }>({});
 
-  const openIntroDialog = useCallback((contact1?: Contact, contact2?: Contact) => {
-    setSelectedContacts({ contact1, contact2 });
-    setIsOpen(true);
-  }, []);
+  const openIntroDialog = useCallback(
+    (contact1?: Contact, contact2?: Contact) => {
+      setSelectedContacts({ contact1, contact2 });
+      setIsOpen(true);
+    },
+    [],
+  );
 
   const closeIntroDialog = useCallback(() => {
     setIsOpen(false);

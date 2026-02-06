@@ -1,6 +1,6 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 /**
  * Read Tracking Module
@@ -18,7 +18,9 @@ const TOKEN_EXPIRATION_MS = 90 * 24 * 60 * 60 * 1000;
 function getSigningKey(): string {
   const key = process.env.ENCRYPTION_KEY;
   if (!key) {
-    throw new Error('ENCRYPTION_KEY environment variable is required for read tracking');
+    throw new Error(
+      "ENCRYPTION_KEY environment variable is required for read tracking",
+    );
   }
   return key;
 }
@@ -27,16 +29,16 @@ function getSigningKey(): string {
  * Generate HMAC signature for a message ID
  */
 function generateSignature(messageId: string, timestamp: number): string {
-  const hmac = createHmac('sha256', getSigningKey());
+  const hmac = createHmac("sha256", getSigningKey());
   hmac.update(`${messageId}:${timestamp}`);
-  return hmac.digest('hex').substring(0, 16); // Truncate for URL-friendliness
+  return hmac.digest("hex").substring(0, 16); // Truncate for URL-friendliness
 }
 
 /**
  * Generate a unique tracking ID
  */
 function generateTrackingId(): string {
-  return randomBytes(12).toString('hex');
+  return randomBytes(12).toString("hex");
 }
 
 /**
@@ -53,7 +55,7 @@ interface TokenParts {
  */
 function encodeToken(parts: TokenParts): string {
   const data = `${parts.trackingId}.${parts.timestamp}.${parts.signature}`;
-  return Buffer.from(data).toString('base64url');
+  return Buffer.from(data).toString("base64url");
 }
 
 /**
@@ -61,8 +63,8 @@ function encodeToken(parts: TokenParts): string {
  */
 function decodeToken(token: string): TokenParts | null {
   try {
-    const decoded = Buffer.from(token, 'base64url').toString('utf8');
-    const [trackingId, timestampStr, signature] = decoded.split('.');
+    const decoded = Buffer.from(token, "base64url").toString("utf8");
+    const [trackingId, timestampStr, signature] = decoded.split(".");
 
     if (!trackingId || !timestampStr || !signature) {
       return null;
@@ -82,7 +84,11 @@ function decodeToken(token: string): TokenParts | null {
 /**
  * Verify a token's signature
  */
-function verifySignature(trackingId: string, timestamp: number, providedSignature: string): boolean {
+function verifySignature(
+  trackingId: string,
+  timestamp: number,
+  providedSignature: string,
+): boolean {
   try {
     const expectedSignature = generateSignature(trackingId, timestamp);
     const expected = Buffer.from(expectedSignature);
@@ -126,7 +132,9 @@ export interface TrackingPixelResult {
  * @param messageId - The internal message ID to track
  * @returns TrackingPixelResult with URL and HTML snippet
  */
-export async function generateTrackingPixel(messageId: string): Promise<TrackingPixelResult> {
+export async function generateTrackingPixel(
+  messageId: string,
+): Promise<TrackingPixelResult> {
   const trackingId = generateTrackingId();
   const timestamp = Date.now();
   const signature = generateSignature(trackingId, timestamp);
@@ -136,7 +144,7 @@ export async function generateTrackingPixel(messageId: string): Promise<Tracking
   // Determine base URL
   const baseUrl = process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
-    : process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    : process.env.NEXTAUTH_URL || "http://localhost:3000";
 
   const pixelUrl = `${baseUrl}/api/track/open/${token}/pixel.gif`;
 
@@ -175,13 +183,15 @@ export function verifyTrackingToken(token: string): string | null {
 
   // Check expiration
   if (isTokenExpired(parts.timestamp)) {
-    console.log('[ReadTracking] Token expired:', { trackingId: parts.trackingId });
+    console.log("[ReadTracking] Token expired:", {
+      trackingId: parts.trackingId,
+    });
     return null;
   }
 
   // Verify signature
   if (!verifySignature(parts.trackingId, parts.timestamp, parts.signature)) {
-    console.log('[ReadTracking] Invalid signature');
+    console.log("[ReadTracking] Invalid signature");
     return null;
   }
 
@@ -207,7 +217,7 @@ export type OpenMetadata = z.infer<typeof openMetadataSchema>;
  */
 export async function recordOpen(
   messageId: string,
-  metadata: OpenMetadata = {}
+  metadata: OpenMetadata = {},
 ): Promise<void> {
   const { ip, userAgent, timestamp = new Date() } = metadata;
 
@@ -217,21 +227,24 @@ export async function recordOpen(
   });
 
   if (!tracking) {
-    console.log('[ReadTracking] No tracking record found for messageId:', messageId);
+    console.log(
+      "[ReadTracking] No tracking record found for messageId:",
+      messageId,
+    );
     return;
   }
 
   if (!tracking.isEnabled) {
-    console.log('[ReadTracking] Tracking disabled for messageId:', messageId);
+    console.log("[ReadTracking] Tracking disabled for messageId:", messageId);
     return;
   }
 
   // Hash IP for privacy
   let ipHash: string | null = null;
-  if (ip && ip !== 'unknown') {
-    const hmac = createHmac('sha256', getSigningKey());
+  if (ip && ip !== "unknown") {
+    const hmac = createHmac("sha256", getSigningKey());
     hmac.update(ip);
-    ipHash = hmac.digest('hex').substring(0, 16);
+    ipHash = hmac.digest("hex").substring(0, 16);
   }
 
   // Parse device info from user agent
@@ -260,7 +273,7 @@ export async function recordOpen(
     },
   });
 
-  console.log('[ReadTracking] Open recorded:', {
+  console.log("[ReadTracking] Open recorded:", {
     messageId,
     trackingId: tracking.trackingId,
     device,
@@ -293,7 +306,9 @@ export interface OpenStats {
  * @param messageId - The internal message ID
  * @returns Open statistics or null if not tracked
  */
-export async function getOpenStats(messageId: string): Promise<OpenStats | null> {
+export async function getOpenStats(
+  messageId: string,
+): Promise<OpenStats | null> {
   const tracking = await prisma.emailTracking.findUnique({
     where: { messageId },
   });
@@ -305,7 +320,7 @@ export async function getOpenStats(messageId: string): Promise<OpenStats | null>
   // Get all opens for this message
   const opens = await prisma.emailOpen.findMany({
     where: { messageId },
-    orderBy: { openedAt: 'desc' },
+    orderBy: { openedAt: "desc" },
     select: {
       id: true,
       openedAt: true,
@@ -317,7 +332,7 @@ export async function getOpenStats(messageId: string): Promise<OpenStats | null>
   });
 
   // Calculate unique opens (by IP hash)
-  const uniqueIps = new Set(opens.map(o => o.ipHash).filter(Boolean));
+  const uniqueIps = new Set(opens.map((o) => o.ipHash).filter(Boolean));
   const uniqueOpens = uniqueIps.size || (opens.length > 0 ? 1 : 0);
 
   return {
@@ -328,7 +343,7 @@ export async function getOpenStats(messageId: string): Promise<OpenStats | null>
     firstOpenAt: tracking.firstOpenAt,
     lastOpenAt: tracking.lastOpenAt,
     isEnabled: tracking.isEnabled,
-    opens: opens.map(o => ({
+    opens: opens.map((o) => ({
       id: o.id,
       openedAt: o.openedAt,
       device: o.device,
@@ -375,66 +390,96 @@ function parseDevice(userAgent: string | null | undefined): string | null {
   const ua = userAgent.toLowerCase();
 
   // Detect device type
-  let device = 'Desktop';
+  let device = "Desktop";
   if (/mobile|android|iphone|ipod/i.test(ua)) {
-    device = 'Mobile';
+    device = "Mobile";
   } else if (/tablet|ipad/i.test(ua)) {
-    device = 'Tablet';
+    device = "Tablet";
   }
 
   // Detect browser/client
-  let browser = '';
+  let browser = "";
   if (/outlook/i.test(ua)) {
-    browser = 'Outlook';
+    browser = "Outlook";
   } else if (/thunderbird/i.test(ua)) {
-    browser = 'Thunderbird';
+    browser = "Thunderbird";
   } else if (/googleimageproxy/i.test(ua)) {
-    browser = 'Gmail';
+    browser = "Gmail";
   } else if (/yahoo/i.test(ua)) {
-    browser = 'Yahoo Mail';
+    browser = "Yahoo Mail";
   } else if (/chrome/i.test(ua) && !/edg/i.test(ua)) {
-    browser = 'Chrome';
+    browser = "Chrome";
   } else if (/firefox/i.test(ua)) {
-    browser = 'Firefox';
+    browser = "Firefox";
   } else if (/safari/i.test(ua) && !/chrome/i.test(ua)) {
-    browser = 'Safari';
+    browser = "Safari";
   } else if (/edg/i.test(ua)) {
-    browser = 'Edge';
+    browser = "Edge";
   }
 
   // Detect OS
-  let os = '';
+  let os = "";
   if (/windows/i.test(ua)) {
-    os = 'Windows';
+    os = "Windows";
   } else if (/mac/i.test(ua)) {
-    os = 'macOS';
+    os = "macOS";
   } else if (/linux/i.test(ua)) {
-    os = 'Linux';
+    os = "Linux";
   } else if (/android/i.test(ua)) {
-    os = 'Android';
+    os = "Android";
   } else if (/iphone|ipad|ipod/i.test(ua)) {
-    os = 'iOS';
+    os = "iOS";
   }
 
   const parts = [device, browser, os].filter(Boolean);
-  return parts.join(' / ') || null;
+  return parts.join(" / ") || null;
 }
 
 /**
  * 1x1 transparent GIF as a Buffer (43 bytes)
  */
 export const TRANSPARENT_GIF = Buffer.from([
-  0x47, 0x49, 0x46, 0x38, 0x39, 0x61, // GIF89a
-  0x01, 0x00, 0x01, 0x00, // 1x1
-  0x80, 0x00, 0x00, // Global color table flag
-  0xff, 0xff, 0xff, // White
-  0x00, 0x00, 0x00, // Black
-  0x21, 0xf9, 0x04, // Graphics control extension
-  0x01, 0x00, 0x00, 0x00, 0x00, // Transparent
+  0x47,
+  0x49,
+  0x46,
+  0x38,
+  0x39,
+  0x61, // GIF89a
+  0x01,
+  0x00,
+  0x01,
+  0x00, // 1x1
+  0x80,
+  0x00,
+  0x00, // Global color table flag
+  0xff,
+  0xff,
+  0xff, // White
+  0x00,
+  0x00,
+  0x00, // Black
+  0x21,
+  0xf9,
+  0x04, // Graphics control extension
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x00, // Transparent
   0x2c, // Image descriptor
-  0x00, 0x00, 0x00, 0x00, // Position
-  0x01, 0x00, 0x01, 0x00, // 1x1 again
+  0x00,
+  0x00,
+  0x00,
+  0x00, // Position
+  0x01,
+  0x00,
+  0x01,
+  0x00, // 1x1 again
   0x00, // No local color table
-  0x02, 0x02, 0x44, 0x01, 0x00, // LZW minimum code size + data
+  0x02,
+  0x02,
+  0x44,
+  0x01,
+  0x00, // LZW minimum code size + data
   0x3b, // GIF trailer
 ]);
