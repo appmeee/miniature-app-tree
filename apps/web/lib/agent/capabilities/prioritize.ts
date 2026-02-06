@@ -8,25 +8,31 @@
  * - Message context and content type
  */
 
-import type { AgentAction } from '@prisma/client';
-import type { AgentContext, AgentEvent, AgentCapability } from '../core/types';
+import type { AgentAction } from "@prisma/client";
+import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 
 // Lazy-loaded Google AI SDK to reduce bundle size and memory during build
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+let modelInstance: import("@google/generative-ai").GenerativeModel | null =
+  null;
 
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+async function getModel(): Promise<
+  import("@google/generative-ai").GenerativeModel
+> {
   if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
+  const apiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GOOGLE_AI_API_KEY ||
+    "";
   const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
   return modelInstance;
 }
 
 /**
  * Priority levels with numeric values for comparison
  */
-export type PriorityLevel = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'DEFER';
+export type PriorityLevel = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "DEFER";
 
 export const PRIORITY_VALUES: Record<PriorityLevel, number> = {
   CRITICAL: 100,
@@ -57,12 +63,14 @@ export interface PrioritizeOutput {
 /**
  * PrioritizeCapability - analyzes message importance
  */
-export class PrioritizeCapability
-  implements AgentCapability<{ event: AgentEvent }, PrioritizeOutput>
-{
-  readonly name = 'Auto Prioritize';
-  readonly action: AgentAction = 'AUTO_PRIORITIZE';
-  readonly description = 'Analyzes messages to determine priority and extract key information';
+export class PrioritizeCapability implements AgentCapability<
+  { event: AgentEvent },
+  PrioritizeOutput
+> {
+  readonly name = "Auto Prioritize";
+  readonly action: AgentAction = "AUTO_PRIORITIZE";
+  readonly description =
+    "Analyzes messages to determine priority and extract key information";
 
   // Urgency keyword patterns
   private readonly URGENCY_PATTERNS = {
@@ -98,7 +106,7 @@ export class PrioritizeCapability
   canHandle(context: AgentContext, event: AgentEvent): boolean {
     // Only handle scheduled/background tasks via the decision engine
     // Message events are handled via runBackgroundAnalysis() which calls execute() directly
-    if (event.type !== 'scheduled') {
+    if (event.type !== "scheduled") {
       return false;
     }
 
@@ -121,7 +129,7 @@ export class PrioritizeCapability
    */
   async estimateConfidence(
     context: AgentContext,
-    event: AgentEvent
+    event: AgentEvent,
   ): Promise<number> {
     let confidence = 0.8; // Base high confidence for prioritization
 
@@ -137,7 +145,10 @@ export class PrioritizeCapability
     }
 
     // Boost for VIP/work contacts
-    if (context.contact?.ruleType === 'VIP' || context.contact?.ruleType === 'WORK') {
+    if (
+      context.contact?.ruleType === "VIP" ||
+      context.contact?.ruleType === "WORK"
+    ) {
       confidence += 0.05;
     }
 
@@ -149,7 +160,7 @@ export class PrioritizeCapability
    */
   async execute(
     input: { event: AgentEvent },
-    context: AgentContext
+    context: AgentContext,
   ): Promise<PrioritizeOutput> {
     const { event } = input;
     const content = event.payload.content;
@@ -163,7 +174,7 @@ export class PrioritizeCapability
       try {
         aiResult = await this.analyzeWithAI(content, context);
       } catch (error) {
-        console.error('[PrioritizeCapability] AI analysis failed:', error);
+        console.error("[PrioritizeCapability] AI analysis failed:", error);
       }
     }
 
@@ -212,7 +223,7 @@ export class PrioritizeCapability
    */
   private analyzeWithHeuristics(
     content: string,
-    context: AgentContext
+    context: AgentContext,
   ): {
     score: number;
     urgencyIndicators: string[];
@@ -260,25 +271,25 @@ export class PrioritizeCapability
     for (const pattern of datePatterns) {
       if (pattern.test(content)) {
         score += 10;
-        indicators.push('Contains date/deadline');
+        indicators.push("Contains date/deadline");
         break;
       }
     }
 
     // Boost for VIP contacts
-    if (context.contact?.ruleType === 'VIP') {
+    if (context.contact?.ruleType === "VIP") {
       score += 20;
-      indicators.push('VIP contact');
-    } else if (context.contact?.ruleType === 'WORK') {
+      indicators.push("VIP contact");
+    } else if (context.contact?.ruleType === "WORK") {
       score += 10;
-      indicators.push('Work contact');
+      indicators.push("Work contact");
     }
 
     // Check for mentions/direct address
     const userName = context.user.name?.toLowerCase();
     if (userName && content.toLowerCase().includes(`@${userName}`)) {
       score += 15;
-      indicators.push('Direct mention');
+      indicators.push("Direct mention");
     }
 
     // Clamp score
@@ -296,7 +307,7 @@ export class PrioritizeCapability
    */
   private async analyzeWithAI(
     content: string,
-    context: AgentContext
+    context: AgentContext,
   ): Promise<Partial<PrioritizeOutput>> {
     const prompt = `Analyze this message for priority and extract key information.
 
@@ -304,9 +315,9 @@ Message:
 "${content}"
 
 Context:
-- Sender: ${context.contact?.name || 'Unknown'}
+- Sender: ${context.contact?.name || "Unknown"}
 - Platform: ${context.conversation.platform}
-- Contact type: ${context.contact?.ruleType || 'Unknown'}
+- Contact type: ${context.contact?.ruleType || "Unknown"}
 
 Respond with JSON:
 {
@@ -333,11 +344,11 @@ Consider:
 
     const model = await getModel();
     const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.3,
         maxOutputTokens: 1024,
-        responseMimeType: 'application/json',
+        responseMimeType: "application/json",
       },
     });
 
@@ -345,7 +356,7 @@ Consider:
     try {
       return JSON.parse(responseText);
     } catch {
-      console.error('[PrioritizeCapability] Failed to parse AI response');
+      console.error("[PrioritizeCapability] Failed to parse AI response");
       return {};
     }
   }
@@ -354,11 +365,11 @@ Consider:
    * Convert numeric score to priority level
    */
   private scoreToPriority(score: number): PriorityLevel {
-    if (score >= 90) return 'CRITICAL';
-    if (score >= 70) return 'HIGH';
-    if (score >= 40) return 'MEDIUM';
-    if (score >= 20) return 'LOW';
-    return 'DEFER';
+    if (score >= 90) return "CRITICAL";
+    if (score >= 70) return "HIGH";
+    if (score >= 40) return "MEDIUM";
+    if (score >= 20) return "LOW";
+    return "DEFER";
   }
 }
 

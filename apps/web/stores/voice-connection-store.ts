@@ -1,6 +1,6 @@
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import type { Room, ConnectionState } from 'livekit-client'
+import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
+import type { Room, ConnectionState } from "livekit-client";
 
 // ============================================
 // Security Note: NO PERSISTENCE
@@ -15,57 +15,65 @@ import type { Room, ConnectionState } from 'livekit-client'
 // ============================================
 
 export interface VoiceParticipant {
-  id: string
-  name: string
-  isSpeaking: boolean
-  isMuted: boolean
-  isLocal: boolean
+  id: string;
+  name: string;
+  isSpeaking: boolean;
+  isMuted: boolean;
+  isLocal: boolean;
 }
 
 interface VoiceConnectionState {
   // Connection state
-  isConnected: boolean
-  isConnecting: boolean
-  connectionState: ConnectionState | null
-  sessionId: string | null
-  roomName: string | null
-  channelName: string | null
-  guildId: string | null
-  channelId: string | null
+  isConnected: boolean;
+  isConnecting: boolean;
+  connectionState: ConnectionState | null;
+  sessionId: string | null;
+  roomName: string | null;
+  channelName: string | null;
+  guildId: string | null;
+  channelId: string | null;
 
   // Participants
-  participants: VoiceParticipant[]
+  participants: VoiceParticipant[];
 
   // Local user state
-  localMuted: boolean
-  localDeafened: boolean
+  localMuted: boolean;
+  localDeafened: boolean;
 
   // Error state
-  error: string | null
+  error: string | null;
 }
 
 interface VoiceConnectionActions {
   // Room management (internal - room instance stored separately)
-  setRoom: (room: Room | null) => void
-  getRoom: () => Room | null
+  setRoom: (room: Room | null) => void;
+  getRoom: () => Room | null;
 
   // Connection state
-  setConnecting: (connecting: boolean) => void
-  setConnected: (connected: boolean, sessionId?: string, roomName?: string) => void
-  setConnectionState: (state: ConnectionState) => void
-  setChannelInfo: (guildId: string, channelId: string, channelName?: string) => void
-  setError: (error: string | null) => void
+  setConnecting: (connecting: boolean) => void;
+  setConnected: (
+    connected: boolean,
+    sessionId?: string,
+    roomName?: string,
+  ) => void;
+  setConnectionState: (state: ConnectionState) => void;
+  setChannelInfo: (
+    guildId: string,
+    channelId: string,
+    channelName?: string,
+  ) => void;
+  setError: (error: string | null) => void;
 
   // Participants
-  setParticipants: (participants: VoiceParticipant[]) => void
-  updateParticipantsFromRoom: () => void
+  setParticipants: (participants: VoiceParticipant[]) => void;
+  updateParticipantsFromRoom: () => void;
 
   // Local state
-  setLocalMuted: (muted: boolean) => void
-  setLocalDeafened: (deafened: boolean) => void
+  setLocalMuted: (muted: boolean) => void;
+  setLocalDeafened: (deafened: boolean) => void;
 
   // Reset (on disconnect)
-  reset: () => void
+  reset: () => void;
 }
 
 // ============================================
@@ -85,7 +93,7 @@ const initialState: VoiceConnectionState = {
   localMuted: false,
   localDeafened: false,
   error: null,
-}
+};
 
 // ============================================
 // Room Instance (stored outside Zustand for performance)
@@ -94,115 +102,116 @@ const initialState: VoiceConnectionState = {
 // 1. Room is a complex object with methods/event handlers
 // 2. Storing in Zustand would cause unnecessary re-renders
 // 3. We only need to track connection state in React
-let roomInstance: Room | null = null
+let roomInstance: Room | null = null;
 
 // ============================================
 // Audio element tracking (for cleanup)
 // ============================================
-const audioElements = new Map<string, HTMLAudioElement>()
+const audioElements = new Map<string, HTMLAudioElement>();
 
-export function attachAudioElement(participantId: string, trackSid: string, element: HTMLAudioElement): void {
-  const key = `${participantId}-${trackSid}`
-  audioElements.set(key, element)
+export function attachAudioElement(
+  participantId: string,
+  trackSid: string,
+  element: HTMLAudioElement,
+): void {
+  const key = `${participantId}-${trackSid}`;
+  audioElements.set(key, element);
 }
 
-export function detachAudioElement(participantId: string, trackSid: string): void {
-  const key = `${participantId}-${trackSid}`
-  const element = audioElements.get(key)
+export function detachAudioElement(
+  participantId: string,
+  trackSid: string,
+): void {
+  const key = `${participantId}-${trackSid}`;
+  const element = audioElements.get(key);
   if (element) {
-    element.remove()
-    audioElements.delete(key)
+    element.remove();
+    audioElements.delete(key);
   }
 }
 
 export function cleanupAllAudioElements(): void {
-  audioElements.forEach((element) => element.remove())
-  audioElements.clear()
+  audioElements.forEach((element) => element.remove());
+  audioElements.clear();
 }
 
 // ============================================
 // Store
 // ============================================
 
-export const useVoiceConnectionStore = create<VoiceConnectionState & VoiceConnectionActions>()(
-  (set, get) => ({
-    ...initialState,
+export const useVoiceConnectionStore = create<
+  VoiceConnectionState & VoiceConnectionActions
+>()((set, get) => ({
+  ...initialState,
 
-    setRoom: (room) => {
-      roomInstance = room
-    },
+  setRoom: (room) => {
+    roomInstance = room;
+  },
 
-    getRoom: () => roomInstance,
+  getRoom: () => roomInstance,
 
-    setConnecting: (connecting) =>
-      set({ isConnecting: connecting, error: null }),
+  setConnecting: (connecting) => set({ isConnecting: connecting, error: null }),
 
-    setConnected: (connected, sessionId, roomName) =>
-      set({
-        isConnected: connected,
-        isConnecting: false,
-        sessionId: sessionId ?? get().sessionId,
-        roomName: roomName ?? get().roomName,
-      }),
+  setConnected: (connected, sessionId, roomName) =>
+    set({
+      isConnected: connected,
+      isConnecting: false,
+      sessionId: sessionId ?? get().sessionId,
+      roomName: roomName ?? get().roomName,
+    }),
 
-    setConnectionState: (connectionState) =>
-      set({ connectionState }),
+  setConnectionState: (connectionState) => set({ connectionState }),
 
-    setChannelInfo: (guildId, channelId, channelName) =>
-      set({ guildId, channelId, channelName }),
+  setChannelInfo: (guildId, channelId, channelName) =>
+    set({ guildId, channelId, channelName }),
 
-    setError: (error) =>
-      set({ error, isConnecting: false }),
+  setError: (error) => set({ error, isConnecting: false }),
 
-    setParticipants: (participants) =>
-      set({ participants }),
+  setParticipants: (participants) => set({ participants }),
 
-    updateParticipantsFromRoom: () => {
-      const room = roomInstance
-      if (!room) return
+  updateParticipantsFromRoom: () => {
+    const room = roomInstance;
+    if (!room) return;
 
-      const participants: VoiceParticipant[] = []
+    const participants: VoiceParticipant[] = [];
 
-      // Add local participant
-      const local = room.localParticipant
+    // Add local participant
+    const local = room.localParticipant;
+    participants.push({
+      id: local.identity,
+      name: local.name || local.identity,
+      isSpeaking: local.isSpeaking,
+      isMuted: local.isMicrophoneEnabled === false,
+      isLocal: true,
+    });
+
+    // Add remote participants
+    for (const [, participant] of room.remoteParticipants) {
       participants.push({
-        id: local.identity,
-        name: local.name || local.identity,
-        isSpeaking: local.isSpeaking,
-        isMuted: local.isMicrophoneEnabled === false,
-        isLocal: true,
-      })
+        id: participant.identity,
+        name: participant.name || participant.identity,
+        isSpeaking: participant.isSpeaking,
+        isMuted: participant.isMicrophoneEnabled === false,
+        isLocal: false,
+      });
+    }
 
-      // Add remote participants
-      for (const [, participant] of room.remoteParticipants) {
-        participants.push({
-          id: participant.identity,
-          name: participant.name || participant.identity,
-          isSpeaking: participant.isSpeaking,
-          isMuted: participant.isMicrophoneEnabled === false,
-          isLocal: false,
-        })
-      }
+    set({ participants });
+  },
 
-      set({ participants })
-    },
+  setLocalMuted: (localMuted) => set({ localMuted }),
 
-    setLocalMuted: (localMuted) =>
-      set({ localMuted }),
+  setLocalDeafened: (localDeafened) => set({ localDeafened }),
 
-    setLocalDeafened: (localDeafened) =>
-      set({ localDeafened }),
-
-    reset: () => {
-      // Clean up audio elements
-      cleanupAllAudioElements()
-      // Clear room instance
-      roomInstance = null
-      // Reset state
-      set(initialState)
-    },
-  })
-)
+  reset: () => {
+    // Clean up audio elements
+    cleanupAllAudioElements();
+    // Clear room instance
+    roomInstance = null;
+    // Reset state
+    set(initialState);
+  },
+}));
 
 // ============================================
 // Selectors (optimized re-renders)
@@ -210,10 +219,10 @@ export const useVoiceConnectionStore = create<VoiceConnectionState & VoiceConnec
 
 // Connection status
 export const useVoiceConnected = () =>
-  useVoiceConnectionStore((s) => s.isConnected)
+  useVoiceConnectionStore((s) => s.isConnected);
 
 export const useVoiceConnecting = () =>
-  useVoiceConnectionStore((s) => s.isConnecting)
+  useVoiceConnectionStore((s) => s.isConnecting);
 
 export const useVoiceConnectionStatus = () =>
   useVoiceConnectionStore(
@@ -221,8 +230,8 @@ export const useVoiceConnectionStatus = () =>
       isConnected: s.isConnected,
       isConnecting: s.isConnecting,
       error: s.error,
-    }))
-  )
+    })),
+  );
 
 // Session info
 export const useVoiceSessionInfo = () =>
@@ -233,26 +242,26 @@ export const useVoiceSessionInfo = () =>
       channelName: s.channelName,
       guildId: s.guildId,
       channelId: s.channelId,
-    }))
-  )
+    })),
+  );
 
 // Participants
 export const useVoiceParticipants = () =>
-  useVoiceConnectionStore((s) => s.participants)
+  useVoiceConnectionStore((s) => s.participants);
 
 // Local participant (the current user)
 // Uses useShallow for stable reference when participant data hasn't changed
 export const useLocalParticipant = () =>
   useVoiceConnectionStore(
-    useShallow((s) => s.participants.find((p) => p.isLocal) ?? null)
-  )
+    useShallow((s) => s.participants.find((p) => p.isLocal) ?? null),
+  );
 
 // Remote participants (everyone else in the call)
 // Uses useShallow for shallow comparison to prevent re-renders when array contents are equal
 export const useRemoteParticipants = () =>
   useVoiceConnectionStore(
-    useShallow((s) => s.participants.filter((p) => !p.isLocal))
-  )
+    useShallow((s) => s.participants.filter((p) => !p.isLocal)),
+  );
 
 // Local state
 export const useVoiceLocalState = () =>
@@ -260,8 +269,8 @@ export const useVoiceLocalState = () =>
     useShallow((s) => ({
       localMuted: s.localMuted,
       localDeafened: s.localDeafened,
-    }))
-  )
+    })),
+  );
 
 // All state (for components that need everything)
 export const useVoiceState = () =>
@@ -279,8 +288,8 @@ export const useVoiceState = () =>
       localMuted: s.localMuted,
       localDeafened: s.localDeafened,
       error: s.error,
-    }))
-  )
+    })),
+  );
 
 // Actions (stable references)
 export const useVoiceConnectionActions = () =>
@@ -298,5 +307,5 @@ export const useVoiceConnectionActions = () =>
       setLocalMuted: s.setLocalMuted,
       setLocalDeafened: s.setLocalDeafened,
       reset: s.reset,
-    }))
-  )
+    })),
+  );

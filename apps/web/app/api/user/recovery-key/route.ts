@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 /**
  * Recovery Key API - Encrypted Blob Storage
@@ -20,8 +20,8 @@ import { z } from 'zod';
 // Schema for saving pre-encrypted recovery key
 const saveKeySchema = z.object({
   encryptedData: z.string().min(1), // Base64 encoded encrypted blob (IV + tag + ciphertext)
-  salt: z.string().min(1),          // Base64 encoded salt for key derivation
-  iterations: z.number().min(1),    // Scrypt N parameter
+  salt: z.string().min(1), // Base64 encoded salt for key derivation
+  iterations: z.number().min(1), // Scrypt N parameter
   matrixUserId: z.string().min(1),
 });
 
@@ -30,11 +30,11 @@ export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const includeEncrypted = searchParams.get('includeEncrypted') === 'true';
+    const includeEncrypted = searchParams.get("includeEncrypted") === "true";
 
     const recoveryKey = await prisma.userRecoveryKey.findUnique({
       where: { userId: session.user.id },
@@ -68,20 +68,22 @@ export async function GET(request: Request) {
     };
 
     // Include encrypted data for client-side decryption if requested
-    if (includeEncrypted && 'encryptedRecoveryKey' in recoveryKey) {
+    if (includeEncrypted && "encryptedRecoveryKey" in recoveryKey) {
       response.encryptedData = {
-        encrypted: (recoveryKey as { encryptedRecoveryKey: string }).encryptedRecoveryKey,
+        encrypted: (recoveryKey as { encryptedRecoveryKey: string })
+          .encryptedRecoveryKey,
         salt: (recoveryKey as { keyDerivationSalt: string }).keyDerivationSalt,
-        iterations: (recoveryKey as { keyDerivationIterations: number }).keyDerivationIterations,
+        iterations: (recoveryKey as { keyDerivationIterations: number })
+          .keyDerivationIterations,
       };
     }
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('[Recovery Key API] GET error:', error);
+    console.error("[Recovery Key API] GET error:", error);
     return NextResponse.json(
-      { error: 'Failed to check recovery key' },
-      { status: 500 }
+      { error: "Failed to check recovery key" },
+      { status: 500 },
     );
   }
 }
@@ -91,15 +93,15 @@ export async function POST(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
     const result = saveKeySchema.safeParse(body);
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -123,14 +125,16 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log(`[Recovery Key API] Stored encrypted recovery key for user ${session.user.id} (server cannot decrypt)`);
+    console.log(
+      `[Recovery Key API] Stored encrypted recovery key for user ${session.user.id} (server cannot decrypt)`,
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Recovery Key API] POST error:', error);
+    console.error("[Recovery Key API] POST error:", error);
     return NextResponse.json(
-      { error: 'Failed to save recovery key' },
-      { status: 500 }
+      { error: "Failed to save recovery key" },
+      { status: 500 },
     );
   }
 }
@@ -140,23 +144,27 @@ export async function DELETE() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await prisma.userRecoveryKey.delete({
-      where: { userId: session.user.id },
-    }).catch(() => {
-      // Ignore if not found
-    });
+    await prisma.userRecoveryKey
+      .delete({
+        where: { userId: session.user.id },
+      })
+      .catch(() => {
+        // Ignore if not found
+      });
 
-    console.log(`[Recovery Key API] Deleted recovery key for user ${session.user.id}`);
+    console.log(
+      `[Recovery Key API] Deleted recovery key for user ${session.user.id}`,
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Recovery Key API] DELETE error:', error);
+    console.error("[Recovery Key API] DELETE error:", error);
     return NextResponse.json(
-      { error: 'Failed to delete recovery key' },
-      { status: 500 }
+      { error: "Failed to delete recovery key" },
+      { status: 500 },
     );
   }
 }

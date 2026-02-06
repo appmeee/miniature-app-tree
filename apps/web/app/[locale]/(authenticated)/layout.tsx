@@ -1,9 +1,9 @@
-import { redirect } from 'next/navigation';
-import { auth } from '@/auth';
-import { LazyMatrixProviders } from '@/components/providers/lazy-matrix-providers';
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { LazyMatrixProviders } from "@/components/providers/lazy-matrix-providers";
 
 // Skip static generation for all authenticated routes - requires auth, always fresh data
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 interface AuthenticatedLayoutProps {
   children: React.ReactNode;

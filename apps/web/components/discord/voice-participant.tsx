@@ -1,10 +1,15 @@
-'use client';
+"use client";
 
-import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
-import type { VoiceParticipant as VoiceParticipantType } from '@/lib/integrations/discord/voice';
-import { useIsSpeaking } from '@/stores/discord-voice-store';
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
+import type { VoiceParticipant as VoiceParticipantType } from "@/lib/integrations/discord/voice";
+import { useIsSpeaking } from "@/stores/discord-voice-store";
 
 interface VoiceParticipantProps {
   participant: VoiceParticipantType;
@@ -30,16 +35,21 @@ export function VoiceParticipant({
     <TooltipProvider>
       <div
         className={cn(
-          'flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors',
-          'hover:bg-muted/50',
-          isSpeaking && 'bg-emerald-500/10',
-          className
+          "flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors",
+          "hover:bg-muted/50",
+          isSpeaking && "bg-emerald-500/10",
+          className,
         )}
       >
         {/* Avatar with speaking indicator */}
         <div className="relative">
-          <Avatar className={cn('h-6 w-6', isSpeaking && 'ring-2 ring-emerald-500')}>
-            <AvatarImage src={participant.avatar || undefined} alt={displayName} />
+          <Avatar
+            className={cn("h-6 w-6", isSpeaking && "ring-2 ring-emerald-500")}
+          >
+            <AvatarImage
+              src={participant.avatar || undefined}
+              alt={displayName}
+            />
             <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
           </Avatar>
 
@@ -54,9 +64,9 @@ export function VoiceParticipant({
           <div className="flex flex-1 items-center justify-between gap-1 overflow-hidden">
             <span
               className={cn(
-                'truncate text-xs',
-                selfDeaf && 'text-muted-foreground line-through',
-                selfMute && !selfDeaf && 'text-muted-foreground'
+                "truncate text-xs",
+                selfDeaf && "text-muted-foreground line-through",
+                selfMute && !selfDeaf && "text-muted-foreground",
               )}
             >
               {displayName}

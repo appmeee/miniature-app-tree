@@ -10,18 +10,24 @@
  * Works across ALL platforms - WhatsApp, Discord, Slack, iMessage, etc.
  */
 
-import type { AgentAction, ChannelType } from '@prisma/client';
-import type { AgentContext, AgentEvent, AgentCapability } from '../core/types';
+import type { AgentAction, ChannelType } from "@prisma/client";
+import type { AgentContext, AgentEvent, AgentCapability } from "../core/types";
 
 // Lazy-loaded Google AI SDK
-let modelInstance: import('@google/generative-ai').GenerativeModel | null = null;
+let modelInstance: import("@google/generative-ai").GenerativeModel | null =
+  null;
 
-async function getModel(): Promise<import('@google/generative-ai').GenerativeModel> {
+async function getModel(): Promise<
+  import("@google/generative-ai").GenerativeModel
+> {
   if (modelInstance) return modelInstance;
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
+  const apiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GOOGLE_AI_API_KEY ||
+    "";
   const genAI = new GoogleGenerativeAI(apiKey);
-  modelInstance = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  modelInstance = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
   return modelInstance;
 }
 
@@ -37,7 +43,7 @@ export interface DetectedMeeting {
   // Extracted meeting details
   title?: string;
   proposedDateTime?: {
-    type: 'relative' | 'absolute';
+    type: "relative" | "absolute";
     value: string; // e.g., "Friday at 3pm", "2024-01-20T15:00:00"
     parsed?: Date; // Parsed Date if absolute
     timezone?: string; // User's timezone for display
@@ -72,7 +78,7 @@ export interface MeetingCalendarEvent {
   end: Date;
   location?: string;
   attendees?: string[];
-  conferenceType?: 'hangoutsMeet' | 'none';
+  conferenceType?: "hangoutsMeet" | "none";
 }
 
 /**
@@ -94,12 +100,14 @@ export interface MeetingDetectionInput {
 /**
  * MeetingDetectorCapability - detects meeting requests from messages
  */
-export class MeetingDetectorCapability
-  implements AgentCapability<MeetingDetectionInput, DetectedMeeting>
-{
-  readonly name = 'Meeting Detection';
-  readonly action: AgentAction = 'AUTO_CALENDAR';
-  readonly description = 'Detects meeting requests in messages and extracts scheduling details';
+export class MeetingDetectorCapability implements AgentCapability<
+  MeetingDetectionInput,
+  DetectedMeeting
+> {
+  readonly name = "Meeting Detection";
+  readonly action: AgentAction = "AUTO_CALENDAR";
+  readonly description =
+    "Detects meeting requests in messages and extracts scheduling details";
 
   /**
    * Check if this capability should handle the event
@@ -107,49 +115,82 @@ export class MeetingDetectorCapability
   canHandle(context: AgentContext, event: AgentEvent): boolean {
     // Skip if user has calendar automation disabled
     const calendarSetting = context.settings?.featureSettings?.find(
-      f => f.action === 'AUTO_CALENDAR'
+      (f) => f.action === "AUTO_CALENDAR",
     );
     if (calendarSetting && !calendarSetting.enabled) {
       return false;
     }
 
     // Only handle message events
-    if (event.type !== 'message') {
+    if (event.type !== "message") {
       return false;
     }
 
     // Quick check: does the message contain time-related words?
     const content = event.payload.content.toLowerCase();
     const timeIndicators = [
-      'meet', 'meeting', 'call', 'sync', 'chat',
-      'tomorrow', 'today', 'friday', 'monday', 'tuesday', 'wednesday', 'thursday', 'saturday', 'sunday',
-      'next week', 'this week',
-      'am', 'pm', 'o\'clock', 'oclock',
-      'coffee', 'lunch', 'dinner', 'breakfast',
-      'schedule', 'calendar', 'book', 'slot',
-      'catch up', 'touch base', 'connect',
+      "meet",
+      "meeting",
+      "call",
+      "sync",
+      "chat",
+      "tomorrow",
+      "today",
+      "friday",
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "saturday",
+      "sunday",
+      "next week",
+      "this week",
+      "am",
+      "pm",
+      "o'clock",
+      "oclock",
+      "coffee",
+      "lunch",
+      "dinner",
+      "breakfast",
+      "schedule",
+      "calendar",
+      "book",
+      "slot",
+      "catch up",
+      "touch base",
+      "connect",
     ];
 
-    return timeIndicators.some(indicator => content.includes(indicator));
+    return timeIndicators.some((indicator) => content.includes(indicator));
   }
 
-  async estimateConfidence(context: AgentContext, event: AgentEvent): Promise<number> {
+  async estimateConfidence(
+    context: AgentContext,
+    event: AgentEvent,
+  ): Promise<number> {
     const content = event.payload.content.toLowerCase();
 
     let score = 0.3;
 
     // Strong indicators
-    if (content.includes('let\'s meet') || content.includes('lets meet')) score += 0.3;
-    if (content.includes('schedule a')) score += 0.2;
-    if (content.includes('can we meet')) score += 0.25;
-    if (content.includes('book a time')) score += 0.25;
+    if (content.includes("let's meet") || content.includes("lets meet"))
+      score += 0.3;
+    if (content.includes("schedule a")) score += 0.2;
+    if (content.includes("can we meet")) score += 0.25;
+    if (content.includes("book a time")) score += 0.25;
 
     // Time mentions
     if (/\d{1,2}(:\d{2})?\s*(am|pm)/i.test(content)) score += 0.2;
     if (/\d{1,2}\s*o'?clock/i.test(content)) score += 0.15;
 
     // Day mentions
-    if (/(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i.test(content)) score += 0.1;
+    if (
+      /(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i.test(
+        content,
+      )
+    )
+      score += 0.1;
     if (/(tomorrow|today|next week)/i.test(content)) score += 0.1;
 
     return Math.min(score, 1);
@@ -160,21 +201,21 @@ export class MeetingDetectorCapability
    */
   async execute(
     input: MeetingDetectionInput,
-    _context: AgentContext
+    _context: AgentContext,
   ): Promise<DetectedMeeting> {
     const model = await getModel();
 
     // Get current date for context
     const now = new Date();
-    const userTimezone = input.userTimezone || 'America/Los_Angeles';
+    const userTimezone = input.userTimezone || "America/Los_Angeles";
 
     const prompt = `Analyze this message for meeting/scheduling intent.
 
 Message: "${input.messageContent}"
 Sender: ${input.senderName}
 Platform: ${input.platform}
-Conversation: ${input.conversationTitle || 'Direct message'}
-Other participants: ${input.conversationParticipants?.join(', ') || 'None specified'}
+Conversation: ${input.conversationTitle || "Direct message"}
+Other participants: ${input.conversationParticipants?.join(", ") || "None specified"}
 Current date: ${now.toISOString()}
 User timezone: ${userTimezone}
 
@@ -208,11 +249,11 @@ Guidelines:
 
     try {
       const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 512,
-          responseMimeType: 'application/json',
+          responseMimeType: "application/json",
         },
       });
 
@@ -224,7 +265,11 @@ Guidelines:
         attendees.push(input.senderEmail);
       }
       if (input.conversationParticipants) {
-        attendees.push(...input.conversationParticipants.filter(p => p !== input.senderEmail));
+        attendees.push(
+          ...input.conversationParticipants.filter(
+            (p) => p !== input.senderEmail,
+          ),
+        );
       }
 
       return {
@@ -254,7 +299,7 @@ Guidelines:
         senderEmail: input.senderEmail,
       };
     } catch (error) {
-      console.error('[MeetingDetector] Detection failed:', error);
+      console.error("[MeetingDetector] Detection failed:", error);
 
       return {
         isMeetingRequest: false,
@@ -277,14 +322,14 @@ export const meetingDetectorCapability = new MeetingDetectorCapability();
  * Standalone function for direct API/hook use
  */
 export async function detectMeeting(
-  input: MeetingDetectionInput
+  input: MeetingDetectionInput,
 ): Promise<DetectedMeeting> {
   const capability = new MeetingDetectorCapability();
 
   // Create minimal context
   const mockContext = {
     settings: {} as any,
-    controlMode: 'MANUAL' as any,
+    controlMode: "MANUAL" as any,
     conversation: {
       id: input.conversationId,
       platform: input.platform,
@@ -318,7 +363,7 @@ export function mightContainMeeting(content: string): boolean {
     /\b(tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b.*\b(at|around)\b.*\b(am|pm|\d{1,2}:\d{2})\b/i,
   ];
 
-  return patterns.some(pattern => pattern.test(lower));
+  return patterns.some((pattern) => pattern.test(lower));
 }
 
 /**
@@ -331,30 +376,31 @@ export function toCalendarEvent(
     addVideoConference?: boolean;
     defaultDurationMinutes?: number;
     userEmail?: string;
-  }
+  },
 ): MeetingCalendarEvent | null {
   if (!meeting.isMeetingRequest || !meeting.proposedDateTime?.parsed) {
     return null;
   }
 
   const startDate = meeting.proposedDateTime.parsed;
-  const durationMinutes = meeting.duration?.minutes || options?.defaultDurationMinutes || 30;
+  const durationMinutes =
+    meeting.duration?.minutes || options?.defaultDurationMinutes || 30;
   const endDate = new Date(startDate.getTime() + durationMinutes * 60 * 1000);
 
   // Build description from context
   const descriptionParts: string[] = [];
   descriptionParts.push(`Meeting requested by ${meeting.senderName}`);
   if (meeting.originalMessage) {
-    descriptionParts.push('');
-    descriptionParts.push('Original message:');
+    descriptionParts.push("");
+    descriptionParts.push("Original message:");
     descriptionParts.push(`"${meeting.originalMessage}"`);
   }
-  descriptionParts.push('');
+  descriptionParts.push("");
   descriptionParts.push(`Platform: ${meeting.platform}`);
 
   // Filter attendees to valid emails
-  const validAttendees = meeting.attendees.filter(a =>
-    a && a.includes('@') && !a.includes(' ')
+  const validAttendees = meeting.attendees.filter(
+    (a) => a && a.includes("@") && !a.includes(" "),
   );
 
   // Add user's email if provided and not already in list
@@ -364,12 +410,15 @@ export function toCalendarEvent(
 
   return {
     title: meeting.title || `Meeting with ${meeting.senderName}`,
-    description: descriptionParts.join('\n'),
+    description: descriptionParts.join("\n"),
     start: startDate,
     end: endDate,
     location: meeting.isVirtual ? meeting.meetingLink : meeting.location,
     attendees: validAttendees.length > 0 ? validAttendees : undefined,
-    conferenceType: (meeting.isVirtual || options?.addVideoConference) ? 'hangoutsMeet' : 'none',
+    conferenceType:
+      meeting.isVirtual || options?.addVideoConference
+        ? "hangoutsMeet"
+        : "none",
   };
 }
 
@@ -379,22 +428,27 @@ export function toCalendarEvent(
  */
 export function parseRelativeTime(
   relativeTime: string,
-  timezone: string = 'America/Los_Angeles',
-  referenceDate: Date = new Date()
+  timezone: string = "America/Los_Angeles",
+  referenceDate: Date = new Date(),
 ): Date | null {
   const lower = relativeTime.toLowerCase().trim();
   const result = new Date(referenceDate);
 
   // Day parsing
   const dayMap: Record<string, number> = {
-    'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3,
-    'thursday': 4, 'friday': 5, 'saturday': 6,
+    sunday: 0,
+    monday: 1,
+    tuesday: 2,
+    wednesday: 3,
+    thursday: 4,
+    friday: 5,
+    saturday: 6,
   };
 
   // Check for "today" or "tomorrow"
-  if (lower.includes('today')) {
+  if (lower.includes("today")) {
     // Keep current date
-  } else if (lower.includes('tomorrow')) {
+  } else if (lower.includes("tomorrow")) {
     result.setDate(result.getDate() + 1);
   } else {
     // Check for day of week
@@ -416,8 +470,8 @@ export function parseRelativeTime(
     const minutes = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
     const period = timeMatch[3]?.toLowerCase();
 
-    if (period === 'pm' && hours < 12) hours += 12;
-    if (period === 'am' && hours === 12) hours = 0;
+    if (period === "pm" && hours < 12) hours += 12;
+    if (period === "am" && hours === 12) hours = 0;
 
     // Default to PM for business hours if no period specified
     if (!period && hours >= 1 && hours <= 6) {
@@ -425,13 +479,13 @@ export function parseRelativeTime(
     }
 
     result.setHours(hours, minutes, 0, 0);
-  } else if (lower.includes('morning')) {
+  } else if (lower.includes("morning")) {
     result.setHours(9, 0, 0, 0);
-  } else if (lower.includes('afternoon')) {
+  } else if (lower.includes("afternoon")) {
     result.setHours(14, 0, 0, 0);
-  } else if (lower.includes('evening')) {
+  } else if (lower.includes("evening")) {
     result.setHours(18, 0, 0, 0);
-  } else if (lower.includes('noon') || lower.includes('lunch')) {
+  } else if (lower.includes("noon") || lower.includes("lunch")) {
     result.setHours(12, 0, 0, 0);
   }
 

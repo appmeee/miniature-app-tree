@@ -54,17 +54,18 @@ pnpm db:studio              # Open Prisma Studio
 
 NextAuth.js 5.0 configured in `@auth.ts`:
 
-| Provider | Use Case |
-|----------|----------|
-| Google OAuth | Primary login |
-| Discord OAuth | Alternative login |
-| Credentials | Email/password (bcrypt) |
+| Provider      | Use Case                |
+| ------------- | ----------------------- |
+| Google OAuth  | Primary login           |
+| Discord OAuth | Alternative login       |
+| Credentials   | Email/password (bcrypt) |
 
 Session strategy: **JWT** (not database sessions)
 
 ### Protected Routes
 
 Middleware (`@middleware.ts`) enforces auth on all routes except:
+
 - `/` - Landing page
 - `/auth/*` - Login/signup
 - `/api/auth` - NextAuth endpoints
@@ -73,9 +74,9 @@ Middleware (`@middleware.ts`) enforces auth on all routes except:
 ### Auth Flow
 
 ```typescript
-import { auth } from '@/auth'
+import { auth } from "@/auth";
 
-const session = await auth()
+const session = await auth();
 if (!session?.user?.id) {
   // Not authenticated
 }
@@ -87,29 +88,32 @@ Prisma ORM with PostgreSQL. Schema: `@prisma/schema.prisma`
 
 ### Key Models
 
-| Model | Purpose |
-|-------|---------|
-| `User` | Authenticated user |
-| `Channel` | Connected platform (GMAIL, SLACK, DISCORD, IMESSAGE, MATRIX) |
-| `Conversation` | Unified thread across platforms |
-| `Message` | Individual message (INBOUND/OUTBOUND) |
-| `Contact` | Unified contact list |
-| `SmartReply` | AI-generated suggestions |
-| `AuditLog` | Security audit trail |
+| Model          | Purpose                                                      |
+| -------------- | ------------------------------------------------------------ |
+| `User`         | Authenticated user                                           |
+| `Channel`      | Connected platform (GMAIL, SLACK, DISCORD, IMESSAGE, MATRIX) |
+| `Conversation` | Unified thread across platforms                              |
+| `Message`      | Individual message (INBOUND/OUTBOUND)                        |
+| `Contact`      | Unified contact list                                         |
+| `SmartReply`   | AI-generated suggestions                                     |
+| `AuditLog`     | Security audit trail                                         |
 
 ### Credentials Storage
 
 OAuth tokens encrypted with AES-256-GCM before storing:
 
 ```typescript
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption'
+import {
+  encryptCredentials,
+  decryptCredentials,
+} from "@/lib/security/encryption";
 
 // Store
-const encrypted = encryptCredentials({ access_token, refresh_token })
-await prisma.channel.update({ data: { credentials: encrypted } })
+const encrypted = encryptCredentials({ access_token, refresh_token });
+await prisma.channel.update({ data: { credentials: encrypted } });
 
 // Retrieve
-const creds = decryptCredentials(channel.credentials)
+const creds = decryptCredentials(channel.credentials);
 ```
 
 ## API Patterns
@@ -117,51 +121,51 @@ const creds = decryptCredentials(channel.credentials)
 ### Route Handler Template
 
 ```typescript
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const schema = z.object({
   conversationId: z.string(),
   limit: z.number().min(1).max(100).default(50),
-})
+});
 
 export async function GET(request: Request) {
   // 1. Auth check
-  const session = await auth()
+  const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // 2. Input validation
-  const { searchParams } = new URL(request.url)
-  const result = schema.safeParse(Object.fromEntries(searchParams))
+  const { searchParams } = new URL(request.url);
+  const result = schema.safeParse(Object.fromEntries(searchParams));
   if (!result.success) {
-    return NextResponse.json({ error: result.error.message }, { status: 400 })
+    return NextResponse.json({ error: result.error.message }, { status: 400 });
   }
 
   // 3. Business logic
   const data = await prisma.message.findMany({
     where: { conversationId: result.data.conversationId },
     take: result.data.limit,
-  })
+  });
 
-  return NextResponse.json(data)
+  return NextResponse.json(data);
 }
 ```
 
 ### Rate Limiting
 
 ```typescript
-import { RateLimiter } from '@/lib/security/rate-limit'
+import { RateLimiter } from "@/lib/security/rate-limit";
 
-const limiter = new RateLimiter({ maxRequests: 100, windowMs: 60000 })
+const limiter = new RateLimiter({ maxRequests: 100, windowMs: 60000 });
 
 export async function POST(request: Request) {
-  const session = await auth()
+  const session = await auth();
   if (!limiter.check(session.user.id)) {
-    return NextResponse.json({ error: 'Rate limited' }, { status: 429 })
+    return NextResponse.json({ error: "Rate limited" }, { status: 429 });
   }
   // ...
 }
@@ -170,6 +174,7 @@ export async function POST(request: Request) {
 ### Error Response Shape
 
 Always return consistent error format:
+
 ```typescript
 { error: string, details?: any }
 ```
@@ -177,6 +182,7 @@ Always return consistent error format:
 ## Security
 
 ### Headers (via middleware)
+
 - `Content-Security-Policy` - XSS protection
 - `Strict-Transport-Security` - HTTPS enforcement
 - `X-Frame-Options: DENY` - Clickjacking protection
@@ -185,15 +191,16 @@ Always return consistent error format:
 ### Audit Logging
 
 All security events logged to `AuditLog` table:
+
 ```typescript
-import { logAuditEvent } from '@/lib/monitoring/audit'
+import { logAuditEvent } from "@/lib/monitoring/audit";
 
 await logAuditEvent({
   userId: session.user.id,
-  action: 'CHANNEL_CONNECTED',
-  level: 'INFO',
-  metadata: { channelType: 'DISCORD' },
-})
+  action: "CHANNEL_CONNECTED",
+  level: "INFO",
+  metadata: { channelType: "DISCORD" },
+});
 ```
 
 ## Integration Clients
@@ -201,11 +208,11 @@ await logAuditEvent({
 Each platform: `@lib/integrations/{platform}/client.ts`
 
 ```typescript
-import { getDiscordClient } from '@/lib/integrations/discord/client'
+import { getDiscordClient } from "@/lib/integrations/discord/client";
 
-const client = await getDiscordClient(channel)
-const messages = await client.getMessages(channelId, limit)
-await client.sendMessage(channelId, content)
+const client = await getDiscordClient(channel);
+const messages = await client.getMessages(channelId, limit);
+await client.sendMessage(channelId, content);
 ```
 
 ### Adding New Integration

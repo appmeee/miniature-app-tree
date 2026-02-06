@@ -1,11 +1,14 @@
-import React from 'react'
+import React from "react";
 
 interface IconProps {
-  className?: string
-  size?: number
+  className?: string;
+  size?: number;
 }
 
-export const PriorityPulseIcon = React.memo(function PriorityPulseIcon({ className, size = 24 }: IconProps) {
+export const PriorityPulseIcon = React.memo(function PriorityPulseIcon({
+  className,
+  size = 24,
+}: IconProps) {
   return (
     <svg
       width={size}
@@ -35,12 +38,12 @@ export const PriorityPulseIcon = React.memo(function PriorityPulseIcon({ classNa
           strokeWidth="1"
           opacity="0.3"
           className="animate-ping"
-          style={{ animationDelay: '0.5s' }}
+          style={{ animationDelay: "0.5s" }}
         />
       </g>
     </svg>
-  )
-})
+  );
+});
 
 export function ThreadConnectionIcon({ className, size = 24 }: IconProps) {
   return (
@@ -65,7 +68,7 @@ export function ThreadConnectionIcon({ className, size = 24 }: IconProps) {
         strokeDasharray="2 2"
       />
     </svg>
-  )
+  );
 }
 
 export function AmbientModeIcon({ className, size = 24 }: IconProps) {
@@ -90,7 +93,7 @@ export function AmbientModeIcon({ className, size = 24 }: IconProps) {
       <circle cx="12" cy="12" r="6" fill="url(#ambient-grad)" />
       <circle cx="12" cy="12" r="2" fill="currentColor" />
     </svg>
-  )
+  );
 }
 
 export function SmartReplyIcon({ className, size = 24 }: IconProps) {
@@ -115,7 +118,7 @@ export function SmartReplyIcon({ className, size = 24 }: IconProps) {
         <circle cx="16" cy="10" r="1" fill="currentColor" opacity="0.4" />
       </g>
     </svg>
-  )
+  );
 }
 
 export function WorkspaceFlowIcon({ className, size = 24 }: IconProps) {
@@ -144,5 +147,5 @@ export function WorkspaceFlowIcon({ className, size = 24 }: IconProps) {
       />
       <circle cx="12" cy="12" r="3" fill="currentColor" />
     </svg>
-  )
+  );
 }

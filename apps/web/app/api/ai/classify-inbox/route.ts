@@ -5,34 +5,41 @@
  * before auto-labeling was enabled.
  */
 
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
-import { NextResponse } from 'next/server'
-import { classifyEmail, isConfidentClassification, type EmailCategory } from '@/lib/ai/email-classifier'
-import { getUserLabels, createLabel } from '@/lib/labels'
-import { ChannelType, MessageDirection } from '@prisma/client'
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextResponse } from "next/server";
+import {
+  classifyEmail,
+  isConfidentClassification,
+  type EmailCategory,
+} from "@/lib/ai/email-classifier";
+import { getUserLabels, createLabel } from "@/lib/labels";
+import { ChannelType, MessageDirection } from "@prisma/client";
 
-const BATCH_SIZE = 10 // Process 10 emails at a time
+const BATCH_SIZE = 10; // Process 10 emails at a time
 
 export async function POST(request: Request) {
-  const session = await auth()
+  const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id
+  const userId = session.user.id;
 
   try {
     // Check user preferences
     const preferences = await prisma.userPreferences.findUnique({
       where: { userId },
-    })
+    });
 
     if (!preferences?.autoLabelsEnabled) {
-      return NextResponse.json({
-        error: 'Auto-labeling is not enabled',
-        hint: 'Enable auto-labeling in Settings → Automation'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: "Auto-labeling is not enabled",
+          hint: "Enable auto-labeling in Settings → Automation",
+        },
+        { status: 400 },
+      );
     }
 
     // Get enabled categories
@@ -41,13 +48,16 @@ export async function POST(request: Request) {
       News: preferences.autoLabelNews,
       Pitch: preferences.autoLabelPitch,
       Social: preferences.autoLabelSocial,
-    }
+    };
 
     if (!Object.values(enabledCategories).some(Boolean)) {
-      return NextResponse.json({
-        error: 'No label categories enabled',
-        hint: 'Enable at least one category (Marketing, News, Pitch, Social)'
-      }, { status: 400 })
+      return NextResponse.json(
+        {
+          error: "No label categories enabled",
+          hint: "Enable at least one category (Marketing, News, Pitch, Social)",
+        },
+        { status: 400 },
+      );
     }
 
     // Find unprocessed inbound messages
@@ -65,16 +75,16 @@ export async function POST(request: Request) {
         channel: true,
         conversation: true,
       },
-      orderBy: { sentAt: 'desc' },
+      orderBy: { sentAt: "desc" },
       take: BATCH_SIZE,
-    })
+    });
 
     if (unprocessedMessages.length === 0) {
       return NextResponse.json({
-        message: 'All emails have been processed',
+        message: "All emails have been processed",
         classified: 0,
         remaining: 0,
-      })
+      });
     }
 
     // Get total unprocessed count
@@ -88,83 +98,95 @@ export async function POST(request: Request) {
           isActive: true,
         },
       },
-    })
+    });
 
     // Prepare labels
     const labelColors: Record<EmailCategory, string> = {
-      Marketing: '#f59e0b',
-      News: '#3b82f6',
-      Pitch: '#8b5cf6',
-      Social: '#10b981',
-    }
+      Marketing: "#f59e0b",
+      News: "#3b82f6",
+      Pitch: "#8b5cf6",
+      Social: "#10b981",
+    };
 
-    const userLabels = await getUserLabels(userId)
-    const labelCache: Record<string, { id: string }> = {}
+    const userLabels = await getUserLabels(userId);
+    const labelCache: Record<string, { id: string }> = {};
 
     for (const [category, color] of Object.entries(labelColors)) {
-      let label = userLabels.find(l => l.name.toLowerCase() === category.toLowerCase())
+      let label = userLabels.find(
+        (l) => l.name.toLowerCase() === category.toLowerCase(),
+      );
       if (!label && enabledCategories[category as EmailCategory]) {
-        label = await createLabel(userId, { name: category, color })
+        label = await createLabel(userId, { name: category, color });
       }
       if (label) {
-        labelCache[category] = label
+        labelCache[category] = label;
       }
     }
 
     // Classify emails in parallel batches to improve throughput
-    const results: Array<{ subject: string; category: string | null; confidence: number }> = []
-    const messageUpdates: Array<{ id: string; aiCategory: string | null }> = []
-    const labelAssignments: Array<{ conversationId: string; labelId: string }> = []
-    const processedAt = new Date()
+    const results: Array<{
+      subject: string;
+      category: string | null;
+      confidence: number;
+    }> = [];
+    const messageUpdates: Array<{ id: string; aiCategory: string | null }> = [];
+    const labelAssignments: Array<{ conversationId: string; labelId: string }> =
+      [];
+    const processedAt = new Date();
 
     // Process in batches of 5 to respect API rate limits
-    const AI_BATCH_SIZE = 5
+    const AI_BATCH_SIZE = 5;
     for (let i = 0; i < unprocessedMessages.length; i += AI_BATCH_SIZE) {
-      const batch = unprocessedMessages.slice(i, i + AI_BATCH_SIZE)
+      const batch = unprocessedMessages.slice(i, i + AI_BATCH_SIZE);
 
       const batchResults = await Promise.all(
         batch.map(async (message) => {
-          const metadata = message.metadata as { subject?: string } | null
-          const subject = metadata?.subject || '(no subject)'
+          const metadata = message.metadata as { subject?: string } | null;
+          const subject = metadata?.subject || "(no subject)";
 
           try {
-            console.log(`[AI Classify] Processing: "${subject}"`)
+            console.log(`[AI Classify] Processing: "${subject}"`);
 
             const classification = await classifyEmail({
               subject,
-              body: message.content || '',
-              sender: message.from || 'unknown',
-            })
+              body: message.content || "",
+              sender: message.from || "unknown",
+            });
 
-            console.log(`[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`)
+            console.log(
+              `[AI Classify] Result: ${classification.category} (${(classification.confidence * 100).toFixed(0)}%)`,
+            );
 
             return {
               message,
               subject,
               classification,
               success: true as const,
-            }
+            };
           } catch (error) {
-            console.error(`[AI Classify] Error classifying "${subject}":`, error)
+            console.error(
+              `[AI Classify] Error classifying "${subject}":`,
+              error,
+            );
             return {
               message,
               subject,
               success: false as const,
-            }
+            };
           }
-        })
-      )
+        }),
+      );
 
       // Process batch results
       for (const result of batchResults) {
         if (result.success) {
-          const { message, subject, classification } = result
+          const { message, subject, classification } = result;
 
           // Collect update data
           messageUpdates.push({
             id: message.id,
             aiCategory: classification.category,
-          })
+          });
 
           // Collect label assignment if confident and category is enabled
           if (
@@ -177,26 +199,26 @@ export async function POST(request: Request) {
             labelAssignments.push({
               conversationId: message.conversationId,
               labelId: labelCache[classification.category].id,
-            })
+            });
           }
 
           results.push({
             subject,
             category: classification.category,
             confidence: classification.confidence,
-          })
+          });
         } else {
           // Collect failed message update (still mark as processed)
           messageUpdates.push({
             id: result.message.id,
             aiCategory: null,
-          })
+          });
 
           results.push({
             subject: result.subject,
             category: null,
             confidence: 0,
-          })
+          });
         }
       }
     }
@@ -212,22 +234,22 @@ export async function POST(request: Request) {
               aiProcessedAt: processedAt,
               aiCategory: update.aiCategory,
             },
-          })
-        )
-      )
+          }),
+        ),
+      );
 
       // Batch create label assignments (skip duplicates)
       if (labelAssignments.length > 0) {
         await tx.conversationLabel.createMany({
           data: labelAssignments,
           skipDuplicates: true,
-        })
+        });
       }
-    })
+    });
 
-    const classified = labelAssignments.length
+    const classified = labelAssignments.length;
 
-    const remaining = totalUnprocessed - unprocessedMessages.length
+    const remaining = totalUnprocessed - unprocessedMessages.length;
 
     return NextResponse.json({
       message: `Classified ${classified} of ${unprocessedMessages.length} emails`,
@@ -235,21 +257,21 @@ export async function POST(request: Request) {
       processed: unprocessedMessages.length,
       remaining,
       results,
-    })
+    });
   } catch (error) {
-    console.error('Failed to classify inbox:', error)
+    console.error("Failed to classify inbox:", error);
     return NextResponse.json(
-      { error: 'Failed to classify inbox' },
-      { status: 500 }
-    )
+      { error: "Failed to classify inbox" },
+      { status: 500 },
+    );
   }
 }
 
 // GET: Check how many unprocessed emails remain
 export async function GET() {
-  const session = await auth()
+  const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const count = await prisma.message.count({
@@ -262,7 +284,7 @@ export async function GET() {
         isActive: true,
       },
     },
-  })
+  });
 
-  return NextResponse.json({ unprocessedCount: count })
+  return NextResponse.json({ unprocessedCount: count });
 }

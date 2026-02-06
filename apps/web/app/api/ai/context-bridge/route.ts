@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import {
   executeContextBridge,
   type BridgeActionType,
   type BridgeablePlatform,
   BRIDGEABLE_PLATFORMS,
-} from '@/lib/agent/capabilities/context-bridge';
-import { z } from 'zod';
+} from "@/lib/agent/capabilities/context-bridge";
+import { z } from "zod";
 
 const bridgeSchema = z.object({
   query: z.string().min(1).max(500),
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -81,14 +81,14 @@ export async function POST(request: NextRequest) {
 
     if (!validationResult.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: validationResult.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: validationResult.error.errors },
+        { status: 400 },
       );
     }
 
     const { query, currentPlatform } = validationResult.data;
 
-    console.log('[Context Bridge] Processing request:', {
+    console.log("[Context Bridge] Processing request:", {
       query,
       userId: session.user.id,
       currentPlatform,
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
     const result = await executeContextBridge(
       query,
       session.user.id,
-      currentPlatform as BridgeablePlatform | undefined
+      currentPlatform as BridgeablePlatform | undefined,
     );
 
     // Transform response for API
@@ -131,12 +131,13 @@ export async function POST(request: NextRequest) {
                   senderEmail: result.sourceContent.message.senderEmail,
                   platform: result.sourceContent.message.platform,
                   conversationId: result.sourceContent.message.conversationId,
-                  conversationTitle: result.sourceContent.message.conversationTitle,
+                  conversationTitle:
+                    result.sourceContent.message.conversationTitle,
                   timestamp: result.sourceContent.message.timestamp,
                   threadId: result.sourceContent.message.threadId,
                 }
               : null,
-            threadContext: result.sourceContent.threadContext?.map(m => ({
+            threadContext: result.sourceContent.threadContext?.map((m) => ({
               id: m.id,
               content: m.content.substring(0, 200),
               sender: m.sender,
@@ -154,7 +155,7 @@ export async function POST(request: NextRequest) {
       summary: result.summary || null,
 
       // Suggested actions for the user
-      suggestedActions: result.suggestedActions.map(action => ({
+      suggestedActions: result.suggestedActions.map((action) => ({
         label: action.label,
         actionType: action.actionType,
         metadata: action.metadata,
@@ -167,7 +168,7 @@ export async function POST(request: NextRequest) {
       warnings: result.warnings || null,
 
       // Search results used (limited for API response)
-      searchResults: result.searchResults?.slice(0, 5).map(r => ({
+      searchResults: result.searchResults?.slice(0, 5).map((r) => ({
         id: r.id,
         sender: r.sender,
         platform: r.platform,
@@ -183,18 +184,20 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error('[Context Bridge] Error:', error);
+    console.error("[Context Bridge] Error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request', details: error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: error.errors },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Context bridge failed' },
-      { status: 500 }
+      {
+        error: error instanceof Error ? error.message : "Context bridge failed",
+      },
+      { status: 500 },
     );
   }
 }
@@ -212,34 +215,43 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q');
-    const platform = searchParams.get('platform');
+    const query = searchParams.get("q");
+    const platform = searchParams.get("platform");
 
     if (!query || query.length < 1) {
       return NextResponse.json(
         { error: 'Query parameter "q" is required' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (query.length > 500) {
       return NextResponse.json(
-        { error: 'Query too long (max 500 characters)' },
-        { status: 400 }
+        { error: "Query too long (max 500 characters)" },
+        { status: 400 },
       );
     }
 
     // Validate platform if provided
     let currentPlatform: BridgeablePlatform | undefined;
-    if (platform && (BRIDGEABLE_PLATFORMS as readonly string[]).includes(platform.toLowerCase())) {
+    if (
+      platform &&
+      (BRIDGEABLE_PLATFORMS as readonly string[]).includes(
+        platform.toLowerCase(),
+      )
+    ) {
       currentPlatform = platform.toLowerCase() as BridgeablePlatform;
     }
 
-    const result = await executeContextBridge(query, session.user.id, currentPlatform);
+    const result = await executeContextBridge(
+      query,
+      session.user.id,
+      currentPlatform,
+    );
 
     // Simplified response for GET
     return NextResponse.json({
@@ -251,7 +263,7 @@ export async function GET(request: NextRequest) {
       },
       composeData: result.composeData || null,
       summary: result.summary || null,
-      suggestedActions: result.suggestedActions.map(a => ({
+      suggestedActions: result.suggestedActions.map((a) => ({
         label: a.label,
         actionType: a.actionType,
       })),
@@ -259,7 +271,10 @@ export async function GET(request: NextRequest) {
       warnings: result.warnings || null,
     });
   } catch (error) {
-    console.error('[Context Bridge GET] Error:', error);
-    return NextResponse.json({ error: 'Context bridge failed' }, { status: 500 });
+    console.error("[Context Bridge GET] Error:", error);
+    return NextResponse.json(
+      { error: "Context bridge failed" },
+      { status: 500 },
+    );
   }
 }

@@ -9,7 +9,7 @@
  * has a configurable size limit to prevent unbounded memory growth.
  */
 
-import { LRUCache } from 'lru-cache';
+import { LRUCache } from "lru-cache";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -19,7 +19,13 @@ import { LRUCache } from 'lru-cache';
  * Parameters for generating a system prompt cache key
  */
 export interface PromptCacheKey {
-  type: 'smart-reply' | 'email-classifier' | 'instant-intro' | 'prioritize' | 'summarize' | 'categorize';
+  type:
+    | "smart-reply"
+    | "email-classifier"
+    | "instant-intro"
+    | "prioritize"
+    | "summarize"
+    | "categorize";
   params: Record<string, string | number | boolean | undefined | null>;
 }
 
@@ -103,7 +109,7 @@ function generateCacheKey(key: PromptCacheKey): string {
  */
 export function getCachedPrompt(
   key: PromptCacheKey,
-  generator: () => string
+  generator: () => string,
 ): string {
   const cacheKey = generateCacheKey(key);
   const cached = promptCache.get(cacheKey);
@@ -146,7 +152,7 @@ export function invalidatePrompt(key: PromptCacheKey): boolean {
 /**
  * Invalidate all cached prompts of a specific type.
  */
-export function invalidatePromptsByType(type: PromptCacheKey['type']): number {
+export function invalidatePromptsByType(type: PromptCacheKey["type"]): number {
   const prefix = `${type}:`;
   let invalidated = 0;
 
@@ -180,7 +186,10 @@ export function getPromptCacheStats(): PromptCacheStats {
     hits: cacheHits,
     misses: cacheMisses,
     hitRate: total > 0 ? cacheHits / total : 0,
-    totalHits: Array.from(promptCache.values()).reduce((sum, v) => sum + v.hitCount, 0),
+    totalHits: Array.from(promptCache.values()).reduce(
+      (sum, v) => sum + v.hitCount,
+      0,
+    ),
   };
 }
 
@@ -204,14 +213,14 @@ export function getCachedSmartReplyPrompt(
   platform: string,
   tone: string,
   length: string,
-  generator: () => string
+  generator: () => string,
 ): string {
   return getCachedPrompt(
     {
-      type: 'smart-reply',
+      type: "smart-reply",
       params: { platform, tone, length },
     },
-    generator
+    generator,
   );
 }
 
@@ -219,13 +228,15 @@ export function getCachedSmartReplyPrompt(
  * Get cached email classifier system prompt.
  * This prompt is static so it's cached with no parameters.
  */
-export function getCachedEmailClassifierPrompt(generator: () => string): string {
+export function getCachedEmailClassifierPrompt(
+  generator: () => string,
+): string {
   return getCachedPrompt(
     {
-      type: 'email-classifier',
+      type: "email-classifier",
       params: {},
     },
-    generator
+    generator,
   );
 }
 
@@ -235,14 +246,14 @@ export function getCachedEmailClassifierPrompt(generator: () => string): string 
  */
 export function getCachedInstantIntroPrompt(
   tone: string,
-  generator: () => string
+  generator: () => string,
 ): string {
   return getCachedPrompt(
     {
-      type: 'instant-intro',
+      type: "instant-intro",
       params: { tone },
     },
-    generator
+    generator,
   );
 }
 
@@ -253,10 +264,10 @@ export function getCachedInstantIntroPrompt(
 export function getCachedPrioritizePrompt(generator: () => string): string {
   return getCachedPrompt(
     {
-      type: 'prioritize',
+      type: "prioritize",
       params: {},
     },
-    generator
+    generator,
   );
 }
 
@@ -267,10 +278,10 @@ export function getCachedPrioritizePrompt(generator: () => string): string {
 export function getCachedSummarizePrompt(generator: () => string): string {
   return getCachedPrompt(
     {
-      type: 'summarize',
+      type: "summarize",
       params: {},
     },
-    generator
+    generator,
   );
 }
 
@@ -281,9 +292,9 @@ export function getCachedSummarizePrompt(generator: () => string): string {
 export function getCachedCategorizePrompt(generator: () => string): string {
   return getCachedPrompt(
     {
-      type: 'categorize',
+      type: "categorize",
       params: {},
     },
-    generator
+    generator,
   );
 }

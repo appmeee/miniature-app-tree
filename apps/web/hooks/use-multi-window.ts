@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Multi-Window Mode Hook
@@ -13,9 +13,9 @@
  * - Subscription tier checking
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useElectron } from './use-electron';
-import { useSubscription } from './use-subscription';
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useElectron } from "./use-electron";
+import { useSubscription } from "./use-subscription";
 
 export interface OpenConversationWindow {
   conversationId: string;
@@ -37,7 +37,10 @@ interface UseMultiWindowResult {
   /** Number of open conversation windows */
   windowCount: number;
   /** Open a conversation in a new window */
-  openConversationWindow: (conversationId: string, title: string) => Promise<{
+  openConversationWindow: (
+    conversationId: string,
+    title: string,
+  ) => Promise<{
     success: boolean;
     error?: string;
   }>;
@@ -77,7 +80,11 @@ interface UseMultiWindowResult {
  */
 export function useMultiWindow(): UseMultiWindowResult {
   const { isElectron, api } = useElectron();
-  const { isBusiness, isEnterprise, isLoading: subscriptionLoading } = useSubscription();
+  const {
+    isBusiness,
+    isEnterprise,
+    isLoading: subscriptionLoading,
+  } = useSubscription();
 
   const [openWindows, setOpenWindows] = useState<OpenConversationWindow[]>([]);
   const [windowCount, setWindowCount] = useState(0);
@@ -97,7 +104,7 @@ export function useMultiWindow(): UseMultiWindowResult {
       setOpenWindows(windows);
       setWindowCount(windows.length);
     } catch (error) {
-      console.error('[useMultiWindow] Failed to refresh open windows:', error);
+      console.error("[useMultiWindow] Failed to refresh open windows:", error);
     }
   }, [api]);
 
@@ -115,94 +122,131 @@ export function useMultiWindow(): UseMultiWindowResult {
   }, [isAvailable, refreshOpenWindows]);
 
   // Open a conversation in a new window
-  const openConversationWindow = useCallback(async (
-    conversationId: string,
-    title: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    if (!api?.windows) {
-      return { success: false, error: 'Window management API not available' };
-    }
-
-    if (!hasBusinessTier) {
-      return { success: false, error: 'Multi-window mode requires Business+ subscription' };
-    }
-
-    try {
-      const result = await api.windows.openConversation(conversationId, title);
-
-      if (result.success) {
-        // Refresh the window list
-        await refreshOpenWindows();
+  const openConversationWindow = useCallback(
+    async (
+      conversationId: string,
+      title: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      if (!api?.windows) {
+        return { success: false, error: "Window management API not available" };
       }
 
-      return result;
-    } catch (error) {
-      console.error('[useMultiWindow] Failed to open conversation window:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to open conversation window',
-      };
-    }
-  }, [api, hasBusinessTier, refreshOpenWindows]);
+      if (!hasBusinessTier) {
+        return {
+          success: false,
+          error: "Multi-window mode requires Business+ subscription",
+        };
+      }
+
+      try {
+        const result = await api.windows.openConversation(
+          conversationId,
+          title,
+        );
+
+        if (result.success) {
+          // Refresh the window list
+          await refreshOpenWindows();
+        }
+
+        return result;
+      } catch (error) {
+        console.error(
+          "[useMultiWindow] Failed to open conversation window:",
+          error,
+        );
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to open conversation window",
+        };
+      }
+    },
+    [api, hasBusinessTier, refreshOpenWindows],
+  );
 
   // Close a conversation window
-  const closeConversationWindow = useCallback(async (
-    conversationId: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    if (!api?.windows) {
-      return { success: false, error: 'Window management API not available' };
-    }
-
-    try {
-      const result = await api.windows.closeConversation(conversationId);
-
-      if (result.success) {
-        // Refresh the window list
-        await refreshOpenWindows();
+  const closeConversationWindow = useCallback(
+    async (
+      conversationId: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      if (!api?.windows) {
+        return { success: false, error: "Window management API not available" };
       }
 
-      return result;
-    } catch (error) {
-      console.error('[useMultiWindow] Failed to close conversation window:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to close conversation window',
-      };
-    }
-  }, [api, refreshOpenWindows]);
+      try {
+        const result = await api.windows.closeConversation(conversationId);
+
+        if (result.success) {
+          // Refresh the window list
+          await refreshOpenWindows();
+        }
+
+        return result;
+      } catch (error) {
+        console.error(
+          "[useMultiWindow] Failed to close conversation window:",
+          error,
+        );
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to close conversation window",
+        };
+      }
+    },
+    [api, refreshOpenWindows],
+  );
 
   // Focus an existing conversation window
-  const focusConversationWindow = useCallback(async (
-    conversationId: string
-  ): Promise<{ success: boolean; error?: string }> => {
-    if (!api?.windows) {
-      return { success: false, error: 'Window management API not available' };
-    }
+  const focusConversationWindow = useCallback(
+    async (
+      conversationId: string,
+    ): Promise<{ success: boolean; error?: string }> => {
+      if (!api?.windows) {
+        return { success: false, error: "Window management API not available" };
+      }
 
-    try {
-      return await api.windows.focusConversation(conversationId);
-    } catch (error) {
-      console.error('[useMultiWindow] Failed to focus conversation window:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to focus conversation window',
-      };
-    }
-  }, [api]);
+      try {
+        return await api.windows.focusConversation(conversationId);
+      } catch (error) {
+        console.error(
+          "[useMultiWindow] Failed to focus conversation window:",
+          error,
+        );
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to focus conversation window",
+        };
+      }
+    },
+    [api],
+  );
 
   // Check if a conversation window is already open
-  const isConversationWindowOpen = useCallback(async (
-    conversationId: string
-  ): Promise<boolean> => {
-    if (!api?.windows) return false;
+  const isConversationWindowOpen = useCallback(
+    async (conversationId: string): Promise<boolean> => {
+      if (!api?.windows) return false;
 
-    try {
-      return await api.windows.isOpen(conversationId);
-    } catch (error) {
-      console.error('[useMultiWindow] Failed to check if window is open:', error);
-      return false;
-    }
-  }, [api]);
+      try {
+        return await api.windows.isOpen(conversationId);
+      } catch (error) {
+        console.error(
+          "[useMultiWindow] Failed to check if window is open:",
+          error,
+        );
+        return false;
+      }
+    },
+    [api],
+  );
 
   // Close all conversation windows
   const closeAllWindows = useCallback(async (): Promise<{
@@ -210,7 +254,7 @@ export function useMultiWindow(): UseMultiWindowResult {
     error?: string;
   }> => {
     if (!api?.windows) {
-      return { success: false, error: 'Window management API not available' };
+      return { success: false, error: "Window management API not available" };
     }
 
     try {
@@ -223,10 +267,13 @@ export function useMultiWindow(): UseMultiWindowResult {
 
       return result;
     } catch (error) {
-      console.error('[useMultiWindow] Failed to close all windows:', error);
+      console.error("[useMultiWindow] Failed to close all windows:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to close all windows',
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to close all windows",
       };
     }
   }, [api]);
@@ -264,9 +311,9 @@ export function useCanPopOut(): {
   const canPopOut = isElectron && hasBusinessTier && !!api?.windows;
 
   const reason = useMemo(() => {
-    if (!isElectron) return 'Only available in desktop app';
-    if (!hasBusinessTier) return 'Requires Business+ subscription';
-    if (!api?.windows) return 'Window API not available';
+    if (!isElectron) return "Only available in desktop app";
+    if (!hasBusinessTier) return "Requires Business+ subscription";
+    if (!api?.windows) return "Window API not available";
     return undefined;
   }, [isElectron, hasBusinessTier, api]);
 

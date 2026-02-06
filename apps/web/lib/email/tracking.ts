@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto';
+import { randomBytes } from "crypto";
 
 /**
  * Email open tracking utilities.
@@ -14,7 +14,7 @@ import { randomBytes } from 'crypto';
  * Generate a cryptographically secure tracking ID
  */
 export function generateTrackingId(): string {
-  return randomBytes(16).toString('hex');
+  return randomBytes(16).toString("hex");
 }
 
 /**
@@ -26,7 +26,7 @@ export function getTrackingBaseUrl(): string {
     return `https://${process.env.VERCEL_URL}`;
   }
   // In development, use NEXTAUTH_URL or localhost
-  return process.env.NEXTAUTH_URL || 'http://localhost:3000';
+  return process.env.NEXTAUTH_URL || "http://localhost:3000";
 }
 
 /**
@@ -56,11 +56,14 @@ export function generateTrackingPixelHtml(trackingId: string): string {
  * Inject tracking pixel into HTML email body
  * Adds the pixel just before the closing body tag
  */
-export function injectTrackingPixel(htmlBody: string, trackingId: string): string {
+export function injectTrackingPixel(
+  htmlBody: string,
+  trackingId: string,
+): string {
   const pixel = generateTrackingPixelHtml(trackingId);
 
   // Try to inject before </body>
-  if (htmlBody.toLowerCase().includes('</body>')) {
+  if (htmlBody.toLowerCase().includes("</body>")) {
     return htmlBody.replace(/<\/body>/i, `${pixel}</body>`);
   }
 
@@ -86,39 +89,39 @@ export function parseUserAgent(userAgent: string | null): {
 
   // Detect device type
   if (/mobile/i.test(userAgent)) {
-    device = 'Mobile';
+    device = "Mobile";
   } else if (/tablet|ipad/i.test(userAgent)) {
-    device = 'Tablet';
+    device = "Tablet";
   } else {
-    device = 'Desktop';
+    device = "Desktop";
   }
 
   // Detect browser
   if (/chrome/i.test(userAgent) && !/edg/i.test(userAgent)) {
-    browser = 'Chrome';
+    browser = "Chrome";
   } else if (/firefox/i.test(userAgent)) {
-    browser = 'Firefox';
+    browser = "Firefox";
   } else if (/safari/i.test(userAgent) && !/chrome/i.test(userAgent)) {
-    browser = 'Safari';
+    browser = "Safari";
   } else if (/edg/i.test(userAgent)) {
-    browser = 'Edge';
+    browser = "Edge";
   } else if (/outlook/i.test(userAgent)) {
-    browser = 'Outlook';
+    browser = "Outlook";
   } else if (/thunderbird/i.test(userAgent)) {
-    browser = 'Thunderbird';
+    browser = "Thunderbird";
   }
 
   // Detect OS
   if (/windows/i.test(userAgent)) {
-    os = 'Windows';
+    os = "Windows";
   } else if (/mac/i.test(userAgent)) {
-    os = 'macOS';
+    os = "macOS";
   } else if (/linux/i.test(userAgent)) {
-    os = 'Linux';
+    os = "Linux";
   } else if (/android/i.test(userAgent)) {
-    os = 'Android';
+    os = "Android";
   } else if (/iphone|ipad|ipod/i.test(userAgent)) {
-    os = 'iOS';
+    os = "iOS";
   }
 
   return { device, browser, os };
@@ -129,12 +132,12 @@ export function parseUserAgent(userAgent: string | null): {
  * We store a hash instead of the actual IP
  */
 export function hashIp(ip: string): string {
-  const crypto = require('crypto');
-  const salt = process.env.ENCRYPTION_KEY || 'default-salt';
+  const crypto = require("crypto");
+  const salt = process.env.ENCRYPTION_KEY || "default-salt";
   return crypto
-    .createHash('sha256')
+    .createHash("sha256")
     .update(ip + salt)
-    .digest('hex')
+    .digest("hex")
     .substring(0, 16); // Truncate for storage efficiency
 }
 
@@ -143,17 +146,47 @@ export function hashIp(ip: string): string {
  * This is the smallest valid GIF file (43 bytes)
  */
 export const TRANSPARENT_GIF = Buffer.from([
-  0x47, 0x49, 0x46, 0x38, 0x39, 0x61, // GIF89a
-  0x01, 0x00, 0x01, 0x00, // 1x1
-  0x80, 0x00, 0x00, // Global color table flag
-  0xff, 0xff, 0xff, // White
-  0x00, 0x00, 0x00, // Black
-  0x21, 0xf9, 0x04, // Graphics control extension
-  0x01, 0x00, 0x00, 0x00, 0x00, // Transparent
+  0x47,
+  0x49,
+  0x46,
+  0x38,
+  0x39,
+  0x61, // GIF89a
+  0x01,
+  0x00,
+  0x01,
+  0x00, // 1x1
+  0x80,
+  0x00,
+  0x00, // Global color table flag
+  0xff,
+  0xff,
+  0xff, // White
+  0x00,
+  0x00,
+  0x00, // Black
+  0x21,
+  0xf9,
+  0x04, // Graphics control extension
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x00, // Transparent
   0x2c, // Image descriptor
-  0x00, 0x00, 0x00, 0x00, // Position
-  0x01, 0x00, 0x01, 0x00, // 1x1 again
+  0x00,
+  0x00,
+  0x00,
+  0x00, // Position
+  0x01,
+  0x00,
+  0x01,
+  0x00, // 1x1 again
   0x00, // No local color table
-  0x02, 0x02, 0x44, 0x01, 0x00, // LZW minimum code size + data
+  0x02,
+  0x02,
+  0x44,
+  0x01,
+  0x00, // LZW minimum code size + data
   0x3b, // GIF trailer
 ]);

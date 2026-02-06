@@ -1,7 +1,7 @@
 // Custom SVG icons for landing page feature grid
 // Distinctive, premium designs for AI communication assistant
 
-import { SVGProps } from 'react';
+import { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -64,7 +64,10 @@ export function StyleMatchIcon({ className, ...props }: IconProps) {
       <path d="M14 9v6" strokeWidth="2" />
       <path d="M16 11v2" strokeWidth="2.5" />
       {/* Small sparkle indicating AI */}
-      <path d="M18 6l.5-1M19 6.5l1-.5M18.5 8l.5 1M17 6.5l-1-.5" strokeWidth="1" />
+      <path
+        d="M18 6l.5-1M19 6.5l1-.5M18.5 8l.5 1M17 6.5l-1-.5"
+        strokeWidth="1"
+      />
     </svg>
   );
 }

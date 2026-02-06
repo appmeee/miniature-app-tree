@@ -5,18 +5,18 @@
  * POST - Get personalized send time suggestions based on recipient analysis
  */
 
-import { auth } from '@/auth';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { auth } from "@/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   getSmartSendSuggestions,
   getQuickSendSuggestion,
-} from '@/lib/email/smart-send';
+} from "@/lib/email/smart-send";
 
 // Schema for POST request
 const smartSendSchema = z.object({
   recipients: z.array(z.string().email()).min(1).max(20),
-  urgency: z.enum(['normal', 'urgent', 'low']).optional(),
+  urgency: z.enum(["normal", "urgent", "low"]).optional(),
   avoidWeekends: z.boolean().optional(),
   timezone: z.string().optional(),
 });
@@ -28,7 +28,7 @@ const smartSendSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -43,10 +43,10 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error('Smart send error:', error);
+    console.error("Smart send error:", error);
     return NextResponse.json(
-      { error: 'Failed to get suggestion' },
-      { status: 500 }
+      { error: "Failed to get suggestion" },
+      { status: 500 },
     );
   }
 }
@@ -58,7 +58,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -67,8 +67,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
         urgency,
         avoidWeekends,
         preferredTimezone: timezone,
-      }
+      },
     );
 
     return NextResponse.json({
@@ -90,15 +90,17 @@ export async function POST(request: Request) {
         confidence: suggestion.confidence,
         reason: suggestion.reason,
         engagementScore: suggestion.engagementScore,
-        alternativeTimes: suggestion.alternativeTimes.map((t) => t.toISOString()),
+        alternativeTimes: suggestion.alternativeTimes.map((t) =>
+          t.toISOString(),
+        ),
       },
       recipients: recipients.length,
     });
   } catch (error) {
-    console.error('Smart send error:', error);
+    console.error("Smart send error:", error);
     return NextResponse.json(
-      { error: 'Failed to analyze recipients' },
-      { status: 500 }
+      { error: "Failed to analyze recipients" },
+      { status: 500 },
     );
   }
 }

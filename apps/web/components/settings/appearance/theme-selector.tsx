@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
-import { usePremiumTheme } from '@/contexts/premium-theme-context';
-import { CuteLockIcon, CuteCheckIcon } from '@/components/icons/cute-icons';
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { usePremiumTheme } from "@/contexts/premium-theme-context";
+import { CuteLockIcon, CuteCheckIcon } from "@/components/icons/cute-icons";
 
 /**
  * Apple-style theme selector with bubble/pill selection UI
@@ -34,7 +34,7 @@ export function ThemeSelector() {
         {themes.map((theme) => {
           const isSelected = currentTheme.id === theme.id;
           const isHovered = hoveredTheme === theme.id;
-          const isLocked = !isPremium && theme.id !== 'default';
+          const isLocked = !isPremium && theme.id !== "default";
 
           return (
             <motion.button
@@ -44,10 +44,10 @@ export function ThemeSelector() {
               onMouseLeave={() => setHoveredTheme(null)}
               disabled={isLocked}
               className={cn(
-                'relative group flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all duration-200',
-                'hover:bg-black/5 dark:hover:bg-white/5',
-                isSelected && 'bg-black/5 dark:bg-white/5',
-                isLocked && 'opacity-60 cursor-not-allowed'
+                "relative group flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all duration-200",
+                "hover:bg-black/5 dark:hover:bg-white/5",
+                isSelected && "bg-black/5 dark:bg-white/5",
+                isLocked && "opacity-60 cursor-not-allowed",
               )}
               whileHover={{ scale: isLocked ? 1 : 1.02 }}
               whileTap={{ scale: isLocked ? 1 : 0.98 }}
@@ -55,11 +55,11 @@ export function ThemeSelector() {
               {/* Theme Preview Bubble */}
               <div
                 className={cn(
-                  'relative w-12 h-12 rounded-2xl overflow-hidden',
-                  'ring-2 ring-offset-2 ring-offset-background transition-all duration-300',
+                  "relative w-12 h-12 rounded-2xl overflow-hidden",
+                  "ring-2 ring-offset-2 ring-offset-background transition-all duration-300",
                   isSelected
-                    ? 'ring-primary shadow-lg shadow-primary/20'
-                    : 'ring-transparent hover:ring-muted-foreground/20'
+                    ? "ring-primary shadow-lg shadow-primary/20"
+                    : "ring-transparent hover:ring-muted-foreground/20",
                 )}
                 style={{
                   background: theme.preview.background,
@@ -91,7 +91,11 @@ export function ThemeSelector() {
                       initial={{ scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 500,
+                        damping: 30,
+                      }}
                       className="absolute inset-0 flex items-center justify-center bg-primary/90 backdrop-blur-sm"
                     >
                       <CuteCheckIcon className="w-5 h-5 text-primary-foreground" />
@@ -110,10 +114,10 @@ export function ThemeSelector() {
               {/* Theme name */}
               <span
                 className={cn(
-                  'text-[10px] font-medium transition-colors duration-200',
+                  "text-[10px] font-medium transition-colors duration-200",
                   isSelected
-                    ? 'text-foreground'
-                    : 'text-muted-foreground group-hover:text-foreground'
+                    ? "text-foreground"
+                    : "text-muted-foreground group-hover:text-foreground",
                 )}
               >
                 {theme.name}

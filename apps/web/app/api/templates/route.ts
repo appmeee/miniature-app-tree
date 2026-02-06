@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import {
   createTemplate,
   listTemplates,
   createTemplateSchema,
   listTemplatesSchema,
-} from '@/lib/email/templates';
+} from "@/lib/email/templates";
 
 /**
  * GET /api/templates
@@ -22,18 +22,18 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
     const rawParams = {
-      search: searchParams.get('search') ?? undefined,
-      category: searchParams.get('category') ?? undefined,
-      limit: searchParams.get('limit')
-        ? parseInt(searchParams.get('limit')!, 10)
+      search: searchParams.get("search") ?? undefined,
+      category: searchParams.get("category") ?? undefined,
+      limit: searchParams.get("limit")
+        ? parseInt(searchParams.get("limit")!, 10)
         : undefined,
-      offset: searchParams.get('offset')
-        ? parseInt(searchParams.get('offset')!, 10)
+      offset: searchParams.get("offset")
+        ? parseInt(searchParams.get("offset")!, 10)
         : undefined,
     };
 
@@ -41,14 +41,14 @@ export async function GET(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid parameters', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid parameters", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
     const { templates, total, categories } = await listTemplates(
       session.user.id,
-      result.data
+      result.data,
     );
 
     return NextResponse.json({
@@ -57,10 +57,10 @@ export async function GET(request: NextRequest) {
       categories,
     });
   } catch (error) {
-    console.error('[Templates] List error:', error);
+    console.error("[Templates] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to list templates' },
-      { status: 500 }
+      { error: "Failed to list templates" },
+      { status: 500 },
     );
   }
 }
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -91,8 +91,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -100,10 +100,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ template }, { status: 201 });
   } catch (error) {
-    console.error('[Templates] Create error:', error);
+    console.error("[Templates] Create error:", error);
     return NextResponse.json(
-      { error: 'Failed to create template' },
-      { status: 500 }
+      { error: "Failed to create template" },
+      { status: 500 },
     );
   }
 }

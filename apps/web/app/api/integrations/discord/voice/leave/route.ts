@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { z } from 'zod';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { z } from "zod";
 
 const leaveSchema = z.object({
   sessionId: z.string().min(1).optional(),
@@ -24,7 +24,10 @@ export async function POST(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 },
+      );
     }
 
     // Parse request body - sessionId is optional since we can use userId for user connections
@@ -33,8 +36,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { success: false, error: 'Invalid request' },
-        { status: 400 }
+        { success: false, error: "Invalid request" },
+        { status: 400 },
       );
     }
 
@@ -43,10 +46,10 @@ export async function POST(request: Request) {
     // Get voice server URL from environment
     const voiceServerUrl = process.env.VOICE_SERVER_URL;
     if (!voiceServerUrl) {
-      console.error('[Voice Leave] VOICE_SERVER_URL not configured');
+      console.error("[Voice Leave] VOICE_SERVER_URL not configured");
       return NextResponse.json(
-        { success: false, error: 'Voice server not configured' },
-        { status: 503 }
+        { success: false, error: "Voice server not configured" },
+        { status: 503 },
       );
     }
 
@@ -54,9 +57,9 @@ export async function POST(request: Request) {
     // This allows cleanup of both bot relay sessions and user token connections
     // forceCleanup=true cleans up all sessions for this user (used before joining to clear stale sessions)
     const voiceResponse = await fetch(`${voiceServerUrl}/api/voice/leave`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         sessionId,
@@ -69,17 +72,20 @@ export async function POST(request: Request) {
 
     if (!voiceResponse.ok) {
       return NextResponse.json(
-        { success: false, error: voiceData.error || 'Failed to leave voice channel' },
-        { status: voiceResponse.status || 500 }
+        {
+          success: false,
+          error: voiceData.error || "Failed to leave voice channel",
+        },
+        { status: voiceResponse.status || 500 },
       );
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[Voice Leave] Error:', error);
+    console.error("[Voice Leave] Error:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to leave voice channel' },
-      { status: 500 }
+      { success: false, error: "Failed to leave voice channel" },
+      { status: 500 },
     );
   }
 }

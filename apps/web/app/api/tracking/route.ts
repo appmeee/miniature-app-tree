@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
-import { generateTrackingId, getTrackingPixelUrl } from '@/lib/email/tracking';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
+import { generateTrackingId, getTrackingPixelUrl } from "@/lib/email/tracking";
 
 const createTrackingSchema = z.object({
   messageId: z.string(),
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -26,8 +26,8 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
@@ -44,10 +44,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!message) {
-      return NextResponse.json(
-        { error: 'Message not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
 
     // Check if tracking already exists
@@ -76,7 +73,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    console.log('[ReadTracking] Created tracking:', { messageId, trackingId });
+    console.log("[ReadTracking] Created tracking:", { messageId, trackingId });
 
     return NextResponse.json({
       trackingId: tracking.trackingId,
@@ -87,10 +84,10 @@ export async function POST(request: NextRequest) {
       lastOpenAt: null,
     });
   } catch (error) {
-    console.error('[ReadTracking] Create error:', error);
+    console.error("[ReadTracking] Create error:", error);
     return NextResponse.json(
-      { error: 'Failed to create tracking' },
-      { status: 500 }
+      { error: "Failed to create tracking" },
+      { status: 500 },
     );
   }
 }
@@ -108,12 +105,12 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100);
-    const cursor = searchParams.get('cursor');
+    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
+    const cursor = searchParams.get("cursor");
 
     // First get user's messages that have tracking with opens
     // Since EmailTracking doesn't have a direct relation, we need to join manually
@@ -122,7 +119,7 @@ export async function GET(request: NextRequest) {
         conversation: {
           userId: session.user.id,
         },
-        direction: 'OUTBOUND', // Only track outbound messages
+        direction: "OUTBOUND", // Only track outbound messages
       },
       select: {
         id: true,
@@ -146,7 +143,7 @@ export async function GET(request: NextRequest) {
         messageId: { in: messageIds },
         openCount: { gt: 0 }, // Only show emails that have been opened
       },
-      orderBy: { lastOpenAt: 'desc' },
+      orderBy: { lastOpenAt: "desc" },
       take: limit,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
@@ -158,7 +155,7 @@ export async function GET(request: NextRequest) {
           in: trackingRecords.slice(0, 10).map((t) => t.trackingId),
         },
       },
-      orderBy: { openedAt: 'desc' },
+      orderBy: { openedAt: "desc" },
       take: 50,
     });
 
@@ -173,8 +170,8 @@ export async function GET(request: NextRequest) {
         return {
           id: t.id,
           messageId: t.messageId,
-          subject: msg?.conversation?.title || 'No Subject',
-          preview: msg?.content?.substring(0, 100) || '',
+          subject: msg?.conversation?.title || "No Subject",
+          preview: msg?.content?.substring(0, 100) || "",
           sentAt: msg?.sentAt?.toISOString() || null,
           openCount: t.openCount,
           firstOpenAt: t.firstOpenAt?.toISOString() || null,
@@ -193,10 +190,10 @@ export async function GET(request: NextRequest) {
       nextCursor,
     });
   } catch (error) {
-    console.error('[ReadTracking] List error:', error);
+    console.error("[ReadTracking] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to get tracking data' },
-      { status: 500 }
+      { error: "Failed to get tracking data" },
+      { status: 500 },
     );
   }
 }

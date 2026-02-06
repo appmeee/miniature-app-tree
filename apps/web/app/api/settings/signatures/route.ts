@@ -5,21 +5,21 @@
  * POST - Create a new email signature
  */
 
-import { auth } from '@/auth';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import {
-  getSignatures,
-  createSignature,
-} from '@/lib/email/signatures';
+import { auth } from "@/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSignatures, createSignature } from "@/lib/email/signatures";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VALIDATION SCHEMAS
 // ═══════════════════════════════════════════════════════════════════════════
 
 const createSignatureSchema = z.object({
-  name: z.string().min(1, 'Signature name is required').max(100, 'Name too long'),
-  content: z.string().min(1, 'Signature content is required'),
+  name: z
+    .string()
+    .min(1, "Signature name is required")
+    .max(100, "Name too long"),
+  content: z.string().min(1, "Signature content is required"),
   isDefault: z.boolean().default(false),
   channelId: z.string().nullable().optional(),
 });
@@ -32,7 +32,7 @@ const createSignatureSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -43,10 +43,10 @@ export async function GET() {
       count: signatures.length,
     });
   } catch (error) {
-    console.error('Failed to get signatures:', error);
+    console.error("Failed to get signatures:", error);
     return NextResponse.json(
-      { error: 'Failed to retrieve signatures' },
-      { status: 500 }
+      { error: "Failed to retrieve signatures" },
+      { status: 500 },
     );
   }
 }
@@ -59,7 +59,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -68,8 +68,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -84,13 +84,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       signature,
-      message: 'Signature created successfully',
+      message: "Signature created successfully",
     });
   } catch (error) {
-    console.error('Failed to create signature:', error);
+    console.error("Failed to create signature:", error);
     return NextResponse.json(
-      { error: 'Failed to create signature' },
-      { status: 500 }
+      { error: "Failed to create signature" },
+      { status: 500 },
     );
   }
 }

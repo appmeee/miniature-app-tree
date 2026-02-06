@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useElectron } from './use-electron';
+import { useState, useEffect, useCallback } from "react";
+import { useElectron } from "./use-electron";
 
 export interface RecentContact {
   id: string;
@@ -12,7 +12,13 @@ export interface RecentContact {
   lastMessageAt?: string;
 }
 
-export type Platform = 'gmail' | 'slack' | 'discord' | 'imessage' | 'whatsapp' | 'matrix';
+export type Platform =
+  | "gmail"
+  | "slack"
+  | "discord"
+  | "imessage"
+  | "whatsapp"
+  | "matrix";
 
 export interface QuickComposeState {
   isOpen: boolean;
@@ -26,7 +32,7 @@ export interface QuickComposeState {
   error: string | null;
 }
 
-const RECENT_CONTACTS_STORAGE_KEY = 'appmeee:quick-compose:recent-contacts';
+const RECENT_CONTACTS_STORAGE_KEY = "appmeee:quick-compose:recent-contacts";
 const MAX_RECENT_CONTACTS = 10;
 
 /**
@@ -36,10 +42,10 @@ export function useQuickCompose() {
   const { api, isElectron } = useElectron();
   const [state, setState] = useState<QuickComposeState>({
     isOpen: false,
-    recipient: '',
+    recipient: "",
     platform: null,
-    message: '',
-    subject: '',
+    message: "",
+    subject: "",
     recentContacts: [],
     isLoading: false,
     isSending: false,
@@ -48,7 +54,7 @@ export function useQuickCompose() {
 
   // Load recent contacts from localStorage on mount
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     try {
       const stored = localStorage.getItem(RECENT_CONTACTS_STORAGE_KEY);
@@ -57,7 +63,7 @@ export function useQuickCompose() {
         setState((prev) => ({ ...prev, recentContacts: contacts }));
       }
     } catch (error) {
-      console.error('[useQuickCompose] Failed to load recent contacts:', error);
+      console.error("[useQuickCompose] Failed to load recent contacts:", error);
     }
   }, []);
 
@@ -66,14 +72,14 @@ export function useQuickCompose() {
     if (!isElectron || !api?.quickCompose?.onOpen) return;
 
     const cleanup = api.quickCompose.onOpen(() => {
-      console.log('[useQuickCompose] Quick compose open event received');
+      console.log("[useQuickCompose] Quick compose open event received");
       setState((prev) => ({
         ...prev,
         isOpen: true,
         error: null,
-        message: '',
-        recipient: '',
-        subject: '',
+        message: "",
+        recipient: "",
+        subject: "",
       }));
     });
 
@@ -86,9 +92,9 @@ export function useQuickCompose() {
       ...prev,
       isOpen: true,
       error: null,
-      message: '',
-      recipient: '',
-      subject: '',
+      message: "",
+      recipient: "",
+      subject: "",
     }));
   }, []);
 
@@ -142,9 +148,15 @@ export function useQuickCompose() {
 
       // Persist to localStorage
       try {
-        localStorage.setItem(RECENT_CONTACTS_STORAGE_KEY, JSON.stringify(updated));
+        localStorage.setItem(
+          RECENT_CONTACTS_STORAGE_KEY,
+          JSON.stringify(updated),
+        );
       } catch (error) {
-        console.error('[useQuickCompose] Failed to save recent contacts:', error);
+        console.error(
+          "[useQuickCompose] Failed to save recent contacts:",
+          error,
+        );
       }
 
       return { ...prev, recentContacts: updated };
@@ -152,30 +164,40 @@ export function useQuickCompose() {
   }, []);
 
   // Fetch contacts from API
-  const fetchContacts = useCallback(async (search?: string): Promise<RecentContact[]> => {
-    try {
-      const params = new URLSearchParams();
-      if (search) params.set('search', search);
-      params.set('sortBy', 'recent');
-      params.set('limit', '10');
+  const fetchContacts = useCallback(
+    async (search?: string): Promise<RecentContact[]> => {
+      try {
+        const params = new URLSearchParams();
+        if (search) params.set("search", search);
+        params.set("sortBy", "recent");
+        params.set("limit", "10");
 
-      const response = await fetch(`/api/contacts?${params}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch contacts');
+        const response = await fetch(`/api/contacts?${params}`);
+        if (!response.ok) {
+          throw new Error("Failed to fetch contacts");
+        }
+
+        const data = await response.json();
+        return data.contacts.map(
+          (c: {
+            id: string;
+            name: string;
+            email?: string;
+            avatarUrl?: string;
+          }) => ({
+            id: c.id,
+            name: c.name,
+            email: c.email,
+            avatarUrl: c.avatarUrl,
+          }),
+        );
+      } catch (error) {
+        console.error("[useQuickCompose] Failed to fetch contacts:", error);
+        return [];
       }
-
-      const data = await response.json();
-      return data.contacts.map((c: { id: string; name: string; email?: string; avatarUrl?: string }) => ({
-        id: c.id,
-        name: c.name,
-        email: c.email,
-        avatarUrl: c.avatarUrl,
-      }));
-    } catch (error) {
-      console.error('[useQuickCompose] Failed to fetch contacts:', error);
-      return [];
-    }
-  }, []);
+    },
+    [],
+  );
 
   // Send message
   const send = useCallback(async (): Promise<boolean> => {
@@ -184,7 +206,7 @@ export function useQuickCompose() {
     if (!recipient.trim() || !message.trim() || !platform) {
       setState((prev) => ({
         ...prev,
-        error: 'Please fill in all required fields',
+        error: "Please fill in all required fields",
       }));
       return false;
     }
@@ -192,27 +214,27 @@ export function useQuickCompose() {
     setState((prev) => ({ ...prev, isSending: true, error: null }));
 
     try {
-      const response = await fetch('/api/messages/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/messages/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           to: [recipient],
           body: message,
-          subject: platform === 'gmail' ? subject : undefined,
+          subject: platform === "gmail" ? subject : undefined,
           targetPlatform: platform,
         }),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to send message');
+        throw new Error(error.error || "Failed to send message");
       }
 
       // Add recipient to recent contacts
       addToRecent({
         id: recipient,
         name: recipient,
-        email: recipient.includes('@') ? recipient : undefined,
+        email: recipient.includes("@") ? recipient : undefined,
         platform,
       });
 
@@ -221,14 +243,15 @@ export function useQuickCompose() {
         ...prev,
         isOpen: false,
         isSending: false,
-        message: '',
-        recipient: '',
-        subject: '',
+        message: "",
+        recipient: "",
+        subject: "",
       }));
 
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to send message';
+      const message =
+        error instanceof Error ? error.message : "Failed to send message";
       setState((prev) => ({
         ...prev,
         error: message,

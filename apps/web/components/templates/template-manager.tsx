@@ -1,18 +1,21 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from "react";
 import {
   useTemplates,
   type Template,
   type CreateTemplateInput,
   type UpdateTemplateInput,
-} from '@/hooks/use-templates';
-import { extractVariables, previewTemplate } from '@/lib/templates/template-utils';
-import { useSubscription } from '@/hooks/use-subscription';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
+} from "@/hooks/use-templates";
+import {
+  extractVariables,
+  previewTemplate,
+} from "@/lib/templates/template-utils";
+import { useSubscription } from "@/hooks/use-subscription";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -20,8 +23,8 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface TemplateManagerProps {
   /** Callback when a template is selected for use */
@@ -30,7 +33,7 @@ interface TemplateManagerProps {
   className?: string;
 }
 
-type EditorMode = 'create' | 'edit' | null;
+type EditorMode = "create" | "edit" | null;
 
 interface EditorState {
   mode: EditorMode;
@@ -44,10 +47,10 @@ interface EditorState {
 const initialEditorState: EditorState = {
   mode: null,
   template: null,
-  name: '',
-  content: '',
-  shortcut: '',
-  category: '',
+  name: "",
+  content: "",
+  shortcut: "",
+  category: "",
 };
 
 /**
@@ -75,7 +78,7 @@ export function TemplateManager({
 
   const [editor, setEditor] = useState<EditorState>(initialEditorState);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<Template | null>(null);
 
   // Filter templates
@@ -96,24 +99,24 @@ export function TemplateManager({
   const handleCreate = useCallback(() => {
     if (!canCreate) return;
     setEditor({
-      mode: 'create',
+      mode: "create",
       template: null,
-      name: '',
-      content: '',
-      shortcut: '',
-      category: selectedCategory || '',
+      name: "",
+      content: "",
+      shortcut: "",
+      category: selectedCategory || "",
     });
   }, [canCreate, selectedCategory]);
 
   // Open edit dialog
   const handleEdit = useCallback((template: Template) => {
     setEditor({
-      mode: 'edit',
+      mode: "edit",
       template,
       name: template.name,
       content: template.content,
-      shortcut: template.shortcut || '',
-      category: template.category || '',
+      shortcut: template.shortcut || "",
+      category: template.category || "",
     });
   }, []);
 
@@ -127,7 +130,7 @@ export function TemplateManager({
     if (!editor.name.trim() || !editor.content.trim()) return;
 
     try {
-      if (editor.mode === 'create') {
+      if (editor.mode === "create") {
         const input: CreateTemplateInput = {
           name: editor.name.trim(),
           content: editor.content,
@@ -135,7 +138,7 @@ export function TemplateManager({
           category: editor.category.trim() || null,
         };
         await createTemplate(input);
-      } else if (editor.mode === 'edit' && editor.template) {
+      } else if (editor.mode === "edit" && editor.template) {
         const input: UpdateTemplateInput = {
           name: editor.name.trim(),
           content: editor.content,
@@ -166,14 +169,14 @@ export function TemplateManager({
   const editorPreview = previewTemplate(editor.content);
 
   return (
-    <div className={cn('flex flex-col h-full', className)}>
+    <div className={cn("flex flex-col h-full", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-semibold">Message Templates</h2>
           <p className="text-sm text-muted-foreground">
             {limit === -1 ? (
-              'Unlimited templates'
+              "Unlimited templates"
             ) : (
               <>
                 {count} / {limit} templates used
@@ -184,7 +187,11 @@ export function TemplateManager({
         <Button
           onClick={handleCreate}
           disabled={!canCreate}
-          title={!canCreate ? `Upgrade to create more templates (${tier} plan limit: ${limit})` : undefined}
+          title={
+            !canCreate
+              ? `Upgrade to create more templates (${tier} plan limit: ${limit})`
+              : undefined
+          }
         >
           New Template
         </Button>
@@ -193,8 +200,9 @@ export function TemplateManager({
       {/* Limit warning */}
       {!canCreate && (
         <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-sm">
-          You have reached your template limit ({limit}).
-          Upgrade to {tier === 'free' ? 'Pro' : tier === 'pro' ? 'Business' : 'Enterprise'} for more templates.
+          You have reached your template limit ({limit}). Upgrade to{" "}
+          {tier === "free" ? "Pro" : tier === "pro" ? "Business" : "Enterprise"}{" "}
+          for more templates.
         </div>
       )}
 
@@ -215,7 +223,7 @@ export function TemplateManager({
         />
         {categories.length > 0 && (
           <select
-            value={selectedCategory || ''}
+            value={selectedCategory || ""}
             onChange={(e) => setSelectedCategory(e.target.value || null)}
             className="px-3 py-2 rounded-md border border-input bg-background text-sm"
           >
@@ -232,10 +240,14 @@ export function TemplateManager({
       {/* Template list */}
       <div className="flex-1 overflow-y-auto space-y-2">
         {isLoading ? (
-          <div className="text-center text-muted-foreground py-8">Loading templates...</div>
+          <div className="text-center text-muted-foreground py-8">
+            Loading templates...
+          </div>
         ) : filteredTemplates.length === 0 ? (
           <div className="text-center text-muted-foreground py-8">
-            {searchQuery || selectedCategory ? 'No matching templates found' : 'No templates yet. Create your first one!'}
+            {searchQuery || selectedCategory
+              ? "No matching templates found"
+              : "No templates yet. Create your first one!"}
           </div>
         ) : (
           filteredTemplates.map((template) => (
@@ -251,14 +263,18 @@ export function TemplateManager({
       </div>
 
       {/* Create/Edit Dialog */}
-      <Dialog open={editor.mode !== null} onOpenChange={(open) => !open && handleCloseEditor()}>
+      <Dialog
+        open={editor.mode !== null}
+        onOpenChange={(open) => !open && handleCloseEditor()}
+      >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {editor.mode === 'create' ? 'Create Template' : 'Edit Template'}
+              {editor.mode === "create" ? "Create Template" : "Edit Template"}
             </DialogTitle>
             <DialogDescription>
-              Use {'{{variableName}}'} syntax for dynamic content that will be filled in when using the template.
+              Use {"{{variableName}}"} syntax for dynamic content that will be
+              filled in when using the template.
             </DialogDescription>
           </DialogHeader>
 
@@ -269,14 +285,19 @@ export function TemplateManager({
               <Input
                 placeholder="Template name"
                 value={editor.name}
-                onChange={(e) => setEditor((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) =>
+                  setEditor((prev) => ({ ...prev, name: e.target.value }))
+                }
               />
             </div>
 
             {/* Shortcut */}
             <div>
               <label className="text-sm font-medium block mb-1">
-                Shortcut <span className="text-muted-foreground font-normal">(optional)</span>
+                Shortcut{" "}
+                <span className="text-muted-foreground font-normal">
+                  (optional)
+                </span>
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">;</span>
@@ -286,26 +307,32 @@ export function TemplateManager({
                   onChange={(e) =>
                     setEditor((prev) => ({
                       ...prev,
-                      shortcut: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''),
+                      shortcut: e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""),
                     }))
                   }
                   className="flex-1"
                 />
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Type ;{editor.shortcut || 'shortcut'} in the composer to quickly insert this template
+                Type ;{editor.shortcut || "shortcut"} in the composer to quickly
+                insert this template
               </p>
             </div>
 
             {/* Category */}
             <div>
               <label className="text-sm font-medium block mb-1">
-                Category <span className="text-muted-foreground font-normal">(optional)</span>
+                Category{" "}
+                <span className="text-muted-foreground font-normal">
+                  (optional)
+                </span>
               </label>
               <Input
                 placeholder="e.g., Sales, Support, Personal"
                 value={editor.category}
-                onChange={(e) => setEditor((prev) => ({ ...prev, category: e.target.value }))}
+                onChange={(e) =>
+                  setEditor((prev) => ({ ...prev, category: e.target.value }))
+                }
                 list="category-suggestions"
               />
               {categories.length > 0 && (
@@ -323,7 +350,9 @@ export function TemplateManager({
               <Textarea
                 placeholder="Hi {{name}}, thank you for reaching out about {{topic}}..."
                 value={editor.content}
-                onChange={(e) => setEditor((prev) => ({ ...prev, content: e.target.value }))}
+                onChange={(e) =>
+                  setEditor((prev) => ({ ...prev, content: e.target.value }))
+                }
                 rows={6}
                 className="font-mono text-sm"
               />
@@ -332,7 +361,9 @@ export function TemplateManager({
             {/* Variables preview */}
             {editorVariables.length > 0 && (
               <div>
-                <label className="text-sm font-medium block mb-1">Variables</label>
+                <label className="text-sm font-medium block mb-1">
+                  Variables
+                </label>
                 <div className="flex flex-wrap gap-1">
                   {editorVariables.map((variable) => (
                     <Badge key={variable} variant="secondary">
@@ -346,7 +377,9 @@ export function TemplateManager({
             {/* Preview */}
             {editor.content && (
               <div>
-                <label className="text-sm font-medium block mb-1">Preview</label>
+                <label className="text-sm font-medium block mb-1">
+                  Preview
+                </label>
                 <div className="p-3 rounded-md bg-muted text-sm whitespace-pre-wrap">
                   {editorPreview}
                 </div>
@@ -355,34 +388,56 @@ export function TemplateManager({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={handleCloseEditor} disabled={isSaving}>
+            <Button
+              variant="outline"
+              onClick={handleCloseEditor}
+              disabled={isSaving}
+            >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
-              disabled={isSaving || !editor.name.trim() || !editor.content.trim()}
+              disabled={
+                isSaving || !editor.name.trim() || !editor.content.trim()
+              }
             >
-              {isSaving ? 'Saving...' : editor.mode === 'create' ? 'Create' : 'Save'}
+              {isSaving
+                ? "Saving..."
+                : editor.mode === "create"
+                  ? "Create"
+                  : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirm !== null} onOpenChange={(open) => !open && setDeleteConfirm(null)}>
+      <Dialog
+        open={deleteConfirm !== null}
+        onOpenChange={(open) => !open && setDeleteConfirm(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Template</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete &ldquo;{deleteConfirm?.name}&rdquo;? This action cannot be undone.
+              Are you sure you want to delete &ldquo;{deleteConfirm?.name}
+              &rdquo;? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteConfirm(null)} disabled={isSaving}>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteConfirm(null)}
+              disabled={isSaving}
+            >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isSaving}>
-              {isSaving ? 'Deleting...' : 'Delete'}
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isSaving}
+            >
+              {isSaving ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -399,11 +454,17 @@ interface TemplateCardProps {
   onDelete: (template: Template) => void;
 }
 
-function TemplateCard({ template, onSelect, onEdit, onDelete }: TemplateCardProps) {
+function TemplateCard({
+  template,
+  onSelect,
+  onEdit,
+  onDelete,
+}: TemplateCardProps) {
   const variables = extractVariables(template.content);
-  const preview = template.content.length > 100
-    ? template.content.substring(0, 100) + '...'
-    : template.content;
+  const preview =
+    template.content.length > 100
+      ? template.content.substring(0, 100) + "..."
+      : template.content;
 
   return (
     <div className="p-3 rounded-lg border border-border bg-card hover:border-primary/50 transition-colors">
@@ -422,7 +483,9 @@ function TemplateCard({ template, onSelect, onEdit, onDelete }: TemplateCardProp
               </Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground line-clamp-2">{preview}</p>
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {preview}
+          </p>
           {(template.category || variables.length > 0) && (
             <div className="flex items-center gap-2 mt-2">
               {template.category && (
@@ -432,7 +495,7 @@ function TemplateCard({ template, onSelect, onEdit, onDelete }: TemplateCardProp
               )}
               {variables.length > 0 && (
                 <span className="text-xs text-muted-foreground">
-                  {variables.length} variable{variables.length !== 1 ? 's' : ''}
+                  {variables.length} variable{variables.length !== 1 ? "s" : ""}
                 </span>
               )}
             </div>
@@ -440,7 +503,11 @@ function TemplateCard({ template, onSelect, onEdit, onDelete }: TemplateCardProp
         </div>
         <div className="flex items-center gap-1">
           {onSelect && (
-            <Button variant="ghost" size="sm" onClick={() => onSelect(template)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onSelect(template)}
+            >
               Use
             </Button>
           )}

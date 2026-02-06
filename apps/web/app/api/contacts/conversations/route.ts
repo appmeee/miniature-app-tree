@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/auth'
-import { prisma } from '@/lib/db/prisma'
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * GET /api/contacts/conversations?contactId=xxx
@@ -12,52 +12,58 @@ import { prisma } from '@/lib/db/prisma'
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth()
+    const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const contactId = request.nextUrl.searchParams.get('contactId')
+    const contactId = request.nextUrl.searchParams.get("contactId");
     if (!contactId) {
-      return NextResponse.json({ error: 'Contact ID required' }, { status: 400 })
+      return NextResponse.json(
+        { error: "Contact ID required" },
+        { status: 400 },
+      );
     }
 
     // Get the contact
     const contact = await prisma.contact.findUnique({
       where: { id: contactId, userId: session.user.id },
-    })
+    });
 
     if (!contact) {
-      return NextResponse.json({ error: 'Contact not found' }, { status: 404 })
+      return NextResponse.json({ error: "Contact not found" }, { status: 404 });
     }
 
-    const phone = (contact.metadata as Record<string, unknown>)?.phone as string | undefined
-    const platforms = (contact.metadata as Record<string, unknown>)?.platforms as string[] | undefined
-    const contactName = contact.name || ''
+    const phone = (contact.metadata as Record<string, unknown>)?.phone as
+      | string
+      | undefined;
+    const platforms = (contact.metadata as Record<string, unknown>)
+      ?.platforms as string[] | undefined;
+    const contactName = contact.name || "";
 
     // Build search conditions
-    const orConditions: Array<Record<string, unknown>> = []
+    const orConditions: Array<Record<string, unknown>> = [];
 
     // Search by phone number in title (multiple formats)
     if (phone) {
-      const phoneDigits = phone.replace(/\D/g, '')
+      const phoneDigits = phone.replace(/\D/g, "");
       // Try full phone number
-      orConditions.push({ title: { contains: phoneDigits } })
+      orConditions.push({ title: { contains: phoneDigits } });
       // Try with + prefix
-      orConditions.push({ title: { contains: `+${phoneDigits}` } })
+      orConditions.push({ title: { contains: `+${phoneDigits}` } });
       // Try last 10 digits (without country code)
       if (phoneDigits.length > 10) {
-        orConditions.push({ title: { contains: phoneDigits.slice(-10) } })
+        orConditions.push({ title: { contains: phoneDigits.slice(-10) } });
       }
     }
 
     // Extract phone from name if it looks like a phone number
-    const phoneInName = contactName.match(/\+?(\d{10,15})/)
+    const phoneInName = contactName.match(/\+?(\d{10,15})/);
     if (phoneInName) {
-      const digits = phoneInName[1]
-      orConditions.push({ title: { contains: digits } })
+      const digits = phoneInName[1];
+      orConditions.push({ title: { contains: digits } });
       if (digits.length > 10) {
-        orConditions.push({ title: { contains: digits.slice(-10) } })
+        orConditions.push({ title: { contains: digits.slice(-10) } });
       }
     }
 
@@ -65,44 +71,51 @@ export async function GET(request: NextRequest) {
     if (contactName && contactName.length >= 2) {
       // Clean name - remove platform suffixes like "(iMessage)", "(WA)", "(Discord)"
       const cleanName = contactName
-        .replace(/\s*\([^)]+\)\s*$/, '')
-        .replace(/^discord_\d+$/i, '') // Skip discord IDs as names
-        .trim()
+        .replace(/\s*\([^)]+\)\s*$/, "")
+        .replace(/^discord_\d+$/i, "") // Skip discord IDs as names
+        .trim();
 
       if (cleanName && cleanName.length >= 2 && !/^\d+$/.test(cleanName)) {
-        orConditions.push({ title: { contains: cleanName, mode: 'insensitive' } })
+        orConditions.push({
+          title: { contains: cleanName, mode: "insensitive" },
+        });
 
         // For Discord-style names, also search externalId
-        if (platforms?.includes('DISCORD')) {
-          orConditions.push({ externalId: { contains: cleanName, mode: 'insensitive' } })
+        if (platforms?.includes("DISCORD")) {
+          orConditions.push({
+            externalId: { contains: cleanName, mode: "insensitive" },
+          });
         }
       }
     }
 
     // For Discord contacts with ID-style names, search by the ID in metadata
     if (contactName.match(/^discord_\d+$/i)) {
-      const discordId = contactName.replace(/^discord_/i, '')
-      orConditions.push({ externalId: { contains: discordId } })
+      const discordId = contactName.replace(/^discord_/i, "");
+      orConditions.push({ externalId: { contains: discordId } });
     }
 
     if (orConditions.length === 0) {
-      return NextResponse.json({ conversations: [], contact })
+      return NextResponse.json({ conversations: [], contact });
     }
 
     // Build platform filter conditions at database level
-    const platformConditions: Array<Record<string, unknown>> = []
+    const platformConditions: Array<Record<string, unknown>> = [];
     if (platforms?.length) {
       // Include native platform matches (non-Matrix channels)
       platformConditions.push({
         channel: { type: { in: platforms } },
-      })
+      });
       // Include Matrix-bridged conversations with matching bridgeType in metadata
       // Use JSON path filtering for bridgeType
       for (const platform of platforms) {
         platformConditions.push({
-          channel: { type: 'MATRIX' },
-          metadata: { path: ['bridgeType'], string_contains: platform.toLowerCase() },
-        })
+          channel: { type: "MATRIX" },
+          metadata: {
+            path: ["bridgeType"],
+            string_contains: platform.toLowerCase(),
+          },
+        });
       }
     }
 
@@ -114,14 +127,18 @@ export async function GET(request: NextRequest) {
         // Exclude system/bot conversations at database level
         AND: [
           // Exclude bridge bot rooms
-          { NOT: { title: { contains: 'bridge bot', mode: 'insensitive' } } },
-          { NOT: { title: { contains: 'bridgebot', mode: 'insensitive' } } },
+          { NOT: { title: { contains: "bridge bot", mode: "insensitive" } } },
+          { NOT: { title: { contains: "bridgebot", mode: "insensitive" } } },
           // Exclude system room titles (exact matches, case-insensitive)
-          { NOT: { title: { equals: 'discord', mode: 'insensitive' } } },
-          { NOT: { title: { equals: 'direct messages', mode: 'insensitive' } } },
-          { NOT: { title: { equals: 'whatsapp', mode: 'insensitive' } } },
+          { NOT: { title: { equals: "discord", mode: "insensitive" } } },
+          {
+            NOT: { title: { equals: "direct messages", mode: "insensitive" } },
+          },
+          { NOT: { title: { equals: "whatsapp", mode: "insensitive" } } },
           // Apply platform filter if specified
-          ...(platformConditions.length > 0 ? [{ OR: platformConditions }] : []),
+          ...(platformConditions.length > 0
+            ? [{ OR: platformConditions }]
+            : []),
         ],
       },
       include: {
@@ -135,64 +152,67 @@ export async function GET(request: NextRequest) {
           select: { messages: true },
         },
       },
-      orderBy: { lastMessageAt: 'desc' },
+      orderBy: { lastMessageAt: "desc" },
       take: 10,
-    })
+    });
 
     // Helper to get effective platform (bridgeType for Matrix, channel type otherwise)
-    const getEffectivePlatform = (conv: typeof conversations[0]) => {
-      const meta = conv.metadata as Record<string, unknown> | null
+    const getEffectivePlatform = (conv: (typeof conversations)[0]) => {
+      const meta = conv.metadata as Record<string, unknown> | null;
       // For Matrix channels, check bridgeType in metadata
-      if (conv.channel.type === 'MATRIX') {
-        const bridgeType = meta?.bridgeType as string | undefined
-        return bridgeType?.toUpperCase() || 'MATRIX'
+      if (conv.channel.type === "MATRIX") {
+        const bridgeType = meta?.bridgeType as string | undefined;
+        return bridgeType?.toUpperCase() || "MATRIX";
       }
-      return conv.channel.type
-    }
+      return conv.channel.type;
+    };
 
     // Sort by platform priority if platforms specified
     // Sorting requires application-level logic for complex prioritization
     const sortedConversations = platforms?.length
       ? [...conversations].sort((a, b) => {
           // Prioritize native platform over bridged
-          const aIsNative = a.channel.type !== 'MATRIX' && platforms.includes(a.channel.type)
-          const bIsNative = b.channel.type !== 'MATRIX' && platforms.includes(b.channel.type)
+          const aIsNative =
+            a.channel.type !== "MATRIX" && platforms.includes(a.channel.type);
+          const bIsNative =
+            b.channel.type !== "MATRIX" && platforms.includes(b.channel.type);
 
-          if (aIsNative && !bIsNative) return -1
-          if (!aIsNative && bIsNative) return 1
+          if (aIsNative && !bIsNative) return -1;
+          if (!aIsNative && bIsNative) return 1;
 
           // Then by platform match
-          const aPlatform = getEffectivePlatform(a)
-          const bPlatform = getEffectivePlatform(b)
-          const aMatches = platforms.includes(aPlatform)
-          const bMatches = platforms.includes(bPlatform)
+          const aPlatform = getEffectivePlatform(a);
+          const bPlatform = getEffectivePlatform(b);
+          const aMatches = platforms.includes(aPlatform);
+          const bMatches = platforms.includes(bPlatform);
 
-          if (aMatches && !bMatches) return -1
-          if (!aMatches && bMatches) return 1
+          if (aMatches && !bMatches) return -1;
+          if (!aMatches && bMatches) return 1;
 
-          return 0
+          return 0;
         })
-      : conversations
+      : conversations;
 
     return NextResponse.json({
-      conversations: sortedConversations.map(conv => {
-        const meta = conv.metadata as Record<string, unknown> | null
-        const bridgeType = meta?.bridgeType as string | undefined
+      conversations: sortedConversations.map((conv) => {
+        const meta = conv.metadata as Record<string, unknown> | null;
+        const bridgeType = meta?.bridgeType as string | undefined;
         return {
           id: conv.id,
           title: conv.title,
           platform: conv.channel.type,
           // For Matrix rooms, include the bridge type (DISCORD, SLACK, etc.)
-          bridgeType: conv.channel.type === 'MATRIX' ? bridgeType : undefined,
+          bridgeType: conv.channel.type === "MATRIX" ? bridgeType : undefined,
           // Effective platform for display (native or bridged)
-          effectivePlatform: conv.channel.type === 'MATRIX' && bridgeType
-            ? bridgeType.toUpperCase()
-            : conv.channel.type,
+          effectivePlatform:
+            conv.channel.type === "MATRIX" && bridgeType
+              ? bridgeType.toUpperCase()
+              : conv.channel.type,
           channelName: conv.channel.name,
           messageCount: conv._count.messages,
           lastMessageAt: conv.lastMessageAt,
           metadata: conv.metadata,
-        }
+        };
       }),
       contact: {
         id: contact.id,
@@ -200,12 +220,12 @@ export async function GET(request: NextRequest) {
         phone,
         platforms,
       },
-    })
+    });
   } catch (error) {
-    console.error('Error finding contact conversations:', error)
+    console.error("Error finding contact conversations:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

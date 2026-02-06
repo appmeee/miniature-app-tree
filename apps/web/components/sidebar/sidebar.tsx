@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import React, { useMemo } from 'react'
+import React, { useMemo } from "react";
 import {
   CutePlusIcon,
   CuteSettingsIcon,
   CuteLogOutIcon,
   CuteLoaderIcon,
-} from '@/components/icons/cute-icons'
-import { signOut } from 'next-auth/react'
-import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { cn } from '@/lib/utils'
-import { useTranslation } from '@/lib/i18n'
+} from "@/components/icons/cute-icons";
+import { signOut } from "next-auth/react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import {
   GmailIcon,
   SlackIcon,
@@ -24,34 +24,37 @@ import {
   GoogleMessagesIcon,
   GoogleVoiceIcon,
   LinkedInIcon,
-} from '@/components/icons/channel-icons'
+} from "@/components/icons/channel-icons";
 import {
   PriorityPulseIcon,
-  WorkspaceFlowIcon
-} from '@/components/icons/custom-icons'
-import { DiscordSidebarSection, type DiscordFilter } from './discord-sidebar-section'
-import { SlackSidebarSection, type SlackFilter } from './slack-sidebar-section'
+  WorkspaceFlowIcon,
+} from "@/components/icons/custom-icons";
+import {
+  DiscordSidebarSection,
+  type DiscordFilter,
+} from "./discord-sidebar-section";
+import { SlackSidebarSection, type SlackFilter } from "./slack-sidebar-section";
 
 // Re-export for use by parent components
-export type { DiscordFilter } from './discord-sidebar-section'
-export type { SlackFilter } from './slack-sidebar-section'
+export type { DiscordFilter } from "./discord-sidebar-section";
+export type { SlackFilter } from "./slack-sidebar-section";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { Badge } from "@/components/ui/badge"
-import { SettingsModal } from '@/components/settings/settings-modal'
-import { SearchModal } from '@/components/search/search-modal'
-import { AddChannelModal } from '@/components/channels/add-channel-modal'
-import { IntegrationsModal } from '@/components/integrations/integrations-modal'
-import { useSession } from 'next-auth/react'
-import { useMatrixCore } from '@/components/providers/matrix/core-provider'
-import { useMatrixBridges } from '@/components/providers/matrix/providers/matrix-bridges-provider'
-import { useElectron } from '@/hooks/use-electron'
+} from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { SettingsModal } from "@/components/settings/settings-modal";
+import { SearchModal } from "@/components/search/search-modal";
+import { AddChannelModal } from "@/components/channels/add-channel-modal";
+import { IntegrationsModal } from "@/components/integrations/integrations-modal";
+import { useSession } from "next-auth/react";
+import { useMatrixCore } from "@/components/providers/matrix/core-provider";
+import { useMatrixBridges } from "@/components/providers/matrix/providers/matrix-bridges-provider";
+import { useElectron } from "@/hooks/use-electron";
 
-import type { BridgeType } from '@/lib/matrix/client';
+import type { BridgeType } from "@/lib/matrix/client";
 
 interface ChannelConfig {
   id: string;
@@ -65,169 +68,183 @@ interface ChannelConfig {
 
 const channels: ChannelConfig[] = [
   {
-    id: 'gmail',
-    name: 'Gmail',
+    id: "gmail",
+    name: "Gmail",
     icon: GmailIcon,
     count: 12,
     bridgeType: undefined,
     requiresAuth: true,
-    description: 'Personal and work emails'
+    description: "Personal and work emails",
   },
   {
-    id: 'outlook',
-    name: 'Outlook',
+    id: "outlook",
+    name: "Outlook",
     icon: OutlookIcon,
     count: 0,
     bridgeType: undefined,
     requiresAuth: true,
-    description: 'Microsoft Outlook emails'
+    description: "Microsoft Outlook emails",
   },
   {
-    id: 'slack',
-    name: 'Slack',
+    id: "slack",
+    name: "Slack",
     icon: SlackIcon,
     count: 5,
-    bridgeType: 'slack',
-    description: 'Team integration'
+    bridgeType: "slack",
+    description: "Team integration",
   },
   {
-    id: 'discord',
-    name: 'Discord',
+    id: "discord",
+    name: "Discord",
     icon: DiscordIcon,
     count: 3,
-    bridgeType: 'discord',
-    description: 'Discord integration'
+    bridgeType: "discord",
+    description: "Discord integration",
   },
   {
-    id: 'whatsapp',
-    name: 'WhatsApp',
+    id: "whatsapp",
+    name: "WhatsApp",
     icon: WhatsAppIcon,
     count: 0,
-    bridgeType: 'whatsapp',
-    description: 'WhatsApp integration'
+    bridgeType: "whatsapp",
+    description: "WhatsApp integration",
   },
   {
-    id: 'imessage',
-    name: 'iMessage',
+    id: "imessage",
+    name: "iMessage",
     icon: IMessageIcon,
     count: 14,
-    bridgeType: 'imessage',
-    description: 'iMessage integration'
+    bridgeType: "imessage",
+    description: "iMessage integration",
   },
   {
-    id: 'googlemessages',
-    name: 'Messages',
+    id: "googlemessages",
+    name: "Messages",
     icon: GoogleMessagesIcon,
     count: 0,
-    bridgeType: 'googlemessages',
-    description: 'Google Messages (RCS/SMS)'
+    bridgeType: "googlemessages",
+    description: "Google Messages (RCS/SMS)",
   },
   {
-    id: 'googlevoice',
-    name: 'Voice',
+    id: "googlevoice",
+    name: "Voice",
     icon: GoogleVoiceIcon,
     count: 0,
-    bridgeType: 'googlevoice',
-    description: 'Google Voice calls & texts'
+    bridgeType: "googlevoice",
+    description: "Google Voice calls & texts",
   },
   {
-    id: 'linkedin',
-    name: 'LinkedIn',
+    id: "linkedin",
+    name: "LinkedIn",
     icon: LinkedInIcon,
     count: 0,
-    bridgeType: 'linkedin',
-    description: 'LinkedIn messages'
+    bridgeType: "linkedin",
+    description: "LinkedIn messages",
   },
-]
+];
 
 interface SidebarProps {
-  className?: string
-  onSearchClick?: () => void
-  onChannelSelect?: (channelId: string, filter?: DiscordFilter | SlackFilter) => void
-  selectedChannel?: string
-  channelCounts?: Record<string, number>
-  onCollapsedChange?: (collapsed: boolean) => void
-  discordFilter?: DiscordFilter
-  slackFilter?: SlackFilter
+  className?: string;
+  onSearchClick?: () => void;
+  onChannelSelect?: (
+    channelId: string,
+    filter?: DiscordFilter | SlackFilter,
+  ) => void;
+  selectedChannel?: string;
+  channelCounts?: Record<string, number>;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  discordFilter?: DiscordFilter;
+  slackFilter?: SlackFilter;
 }
 
-export function Sidebar({ className, onChannelSelect, selectedChannel: selectedChannelProp = 'all', channelCounts = {}, onCollapsedChange, discordFilter: discordFilterProp, slackFilter: slackFilterProp }: SidebarProps) {
-  const { t } = useTranslation()
+export function Sidebar({
+  className,
+  onChannelSelect,
+  selectedChannel: selectedChannelProp = "all",
+  channelCounts = {},
+  onCollapsedChange,
+  discordFilter: discordFilterProp,
+  slackFilter: slackFilterProp,
+}: SidebarProps) {
+  const { t } = useTranslation();
   // Use props directly - parent controls state via app-store
-  const selectedChannel = selectedChannelProp
-  const currentDiscordFilter = discordFilterProp
-  const currentSlackFilter = slackFilterProp
-  const [collapsed, setCollapsed] = React.useState(false)
+  const selectedChannel = selectedChannelProp;
+  const currentDiscordFilter = discordFilterProp;
+  const currentSlackFilter = slackFilterProp;
+  const [collapsed, setCollapsed] = React.useState(false);
 
   // Notify parent when collapsed state changes
   React.useEffect(() => {
-    onCollapsedChange?.(collapsed)
-  }, [collapsed, onCollapsedChange])
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
-  const [searchOpen, setSearchOpen] = React.useState(false)
-  const [addChannelOpen, setAddChannelOpen] = React.useState(false)
-  const [integrationsOpen, setIntegrationsOpen] = React.useState(false)
-  const [selectedIntegration, setSelectedIntegration] = React.useState<string | undefined>()
+    onCollapsedChange?.(collapsed);
+  }, [collapsed, onCollapsedChange]);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [addChannelOpen, setAddChannelOpen] = React.useState(false);
+  const [integrationsOpen, setIntegrationsOpen] = React.useState(false);
+  const [selectedIntegration, setSelectedIntegration] = React.useState<
+    string | undefined
+  >();
 
   // Get authenticated user session
-  const { data: session } = useSession()
+  const { data: session } = useSession();
 
   // Get Matrix bridge statuses
-  const { isConnected: matrixConnected, isLoading: matrixLoading } = useMatrixCore()
-  const { bridgeStatuses } = useMatrixBridges()
+  const { isConnected: matrixConnected, isLoading: matrixLoading } =
+    useMatrixCore();
+  const { bridgeStatuses } = useMatrixBridges();
 
   // Gmail status (non-Matrix integration)
-  const [gmailConnected, setGmailConnected] = React.useState(false)
+  const [gmailConnected, setGmailConnected] = React.useState(false);
   // Outlook status (non-Matrix integration)
-  const [outlookConnected, setOutlookConnected] = React.useState(false)
+  const [outlookConnected, setOutlookConnected] = React.useState(false);
 
   // Fetch Gmail and Outlook status on mount
   React.useEffect(() => {
-    fetch('/api/integrations/gmail/status')
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (data) setGmailConnected(data.connected)
+    fetch("/api/integrations/gmail/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setGmailConnected(data.connected);
       })
-      .catch(() => {})
+      .catch(() => {});
 
-    fetch('/api/integrations/outlook/status')
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (data) setOutlookConnected(data.connected)
+    fetch("/api/integrations/outlook/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setOutlookConnected(data.connected);
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => {});
+  }, []);
 
   // Detect Electron for macOS traffic light padding
-  const { isElectron, platform } = useElectron()
-  const isMacElectron = isElectron && platform === 'darwin'
+  const { isElectron, platform } = useElectron();
+  const isMacElectron = isElectron && platform === "darwin";
 
   // Auto-open integrations modal when ?connect= param is present (fallback for redirect flow)
   React.useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === "undefined") return;
 
-    const params = new URLSearchParams(window.location.search)
-    const connectPlatform = params.get('connect')
+    const params = new URLSearchParams(window.location.search);
+    const connectPlatform = params.get("connect");
 
-    if (connectPlatform && ['slack', 'discord'].includes(connectPlatform)) {
+    if (connectPlatform && ["slack", "discord"].includes(connectPlatform)) {
       // Open the integrations modal with the specified platform
       // URL cleanup is handled by the platform login component (e.g., slack-login.tsx)
-      setSelectedIntegration(connectPlatform)
-      setIntegrationsOpen(true)
+      setSelectedIntegration(connectPlatform);
+      setIntegrationsOpen(true);
     }
-  }, [])
+  }, []);
 
   // Get connected channels (in real app, fetch from API)
   // Memoized since channels is a static array - avoids array recreation on every render
-  const connectedChannels = useMemo(() => channels.map(ch => ch.id), [])
+  const connectedChannels = useMemo(() => channels.map((ch) => ch.id), []);
 
   // Calculate total message count (excluding Gmail since emails are separate from messages)
   // Memoized to avoid O(n) recalculation on every render
   const totalCount = useMemo(() => {
     return Object.entries(channelCounts)
-      .filter(([key]) => key.toLowerCase() !== 'gmail')
-      .reduce((sum, [, count]) => sum + count, 0)
-  }, [channelCounts])
+      .filter(([key]) => key.toLowerCase() !== "gmail")
+      .reduce((sum, [, count]) => sum + count, 0);
+  }, [channelCounts]);
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -239,26 +256,32 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
           // Dark mode: rich dark tones matching inbox
           "dark:bg-gray-950 dark:border-gray-800 dark:text-gray-100",
           collapsed ? "w-16" : "w-64",
-          className
+          className,
         )}
-        aria-label={t('navigation.home')}
+        aria-label={t("navigation.home")}
       >
         {/* Logo and Brand - with macOS traffic light padding in Electron */}
-        <div className={cn(
-          "px-4 pb-4 border-b border-slate-200 dark:border-gray-800",
-          isMacElectron ? "pt-14" : "pt-4" // macOS traffic lights need ~56px safe zone (positioned at y:20 + 12px height + 24px buffer)
-        )}>
+        <div
+          className={cn(
+            "px-4 pb-4 border-b border-slate-200 dark:border-gray-800",
+            isMacElectron ? "pt-14" : "pt-4", // macOS traffic lights need ~56px safe zone (positioned at y:20 + 12px height + 24px buffer)
+          )}
+        >
           <div className="flex items-center justify-between">
-            <div className={cn(
-              "flex items-center gap-3",
-              collapsed && "justify-center",
-              isMacElectron && collapsed && "mt-4" // Extra margin when collapsed to clear traffic lights
-            )}>
+            <div
+              className={cn(
+                "flex items-center gap-3",
+                collapsed && "justify-center",
+                isMacElectron && collapsed && "mt-4", // Extra margin when collapsed to clear traffic lights
+              )}
+            >
               <AppMeeeIcon size={32} className="flex-shrink-0" />
               {!collapsed && (
                 <div className="animate-in slide-in-from-left duration-300">
-                  <h1 className="font-bold text-lg">{t('common.appName')}</h1>
-                  <p className="text-xs text-muted-foreground">{t('sidebar.unifiedMessaging')}</p>
+                  <h1 className="font-bold text-lg">{t("common.appName")}</h1>
+                  <p className="text-xs text-muted-foreground">
+                    {t("sidebar.unifiedMessaging")}
+                  </p>
                 </div>
               )}
             </div>
@@ -267,12 +290,24 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                 variant="ghost"
                 size="icon"
                 onClick={() => setCollapsed(true)}
-                aria-label={t('sidebar.collapseSidebar')}
+                aria-label={t("sidebar.collapseSidebar")}
                 aria-expanded={!collapsed}
                 className="animate-in fade-in duration-300"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10 4L6 8L10 12"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </Button>
             )}
@@ -280,16 +315,41 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
         </div>
 
         {/* User Profile Section */}
-        <div className={cn("p-4 border-b border-slate-200 dark:border-gray-800", collapsed && "border-b-0 pb-2")}>
-          <div className={cn("flex items-center gap-3", collapsed && "flex-col gap-2")}>
+        <div
+          className={cn(
+            "p-4 border-b border-slate-200 dark:border-gray-800",
+            collapsed && "border-b-0 pb-2",
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center gap-3",
+              collapsed && "flex-col gap-2",
+            )}
+          >
             <Avatar className="ring-2 ring-background">
-              {session?.user?.image && <AvatarImage src={session.user.image} alt={session?.user?.name || 'User'} />}
-              <AvatarFallback>{session?.user?.name?.charAt(0)?.toUpperCase() || session?.user?.email?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+              {session?.user?.image && (
+                <AvatarImage
+                  src={session.user.image}
+                  alt={session?.user?.name || "User"}
+                />
+              )}
+              <AvatarFallback>
+                {session?.user?.name?.charAt(0)?.toUpperCase() ||
+                  session?.user?.email?.charAt(0)?.toUpperCase() ||
+                  "U"}
+              </AvatarFallback>
             </Avatar>
             {!collapsed && (
               <div className="flex-1 animate-in slide-in-from-left duration-300">
-                <p className="text-sm font-medium text-slate-900 dark:text-gray-100">{session?.user?.name || session?.user?.email?.split('@')[0] || 'User'}</p>
-                <p className="text-xs text-slate-500 dark:text-gray-400">{session?.user?.email || 'Loading...'}</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-gray-100">
+                  {session?.user?.name ||
+                    session?.user?.email?.split("@")[0] ||
+                    "User"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-gray-400">
+                  {session?.user?.email || "Loading..."}
+                </p>
               </div>
             )}
             {!collapsed ? (
@@ -299,14 +359,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     variant="ghost"
                     size="icon"
                     className="ml-auto"
-                    aria-label={t('common.settings')}
+                    aria-label={t("common.settings")}
                     onClick={() => setSettingsOpen(true)}
                   >
                     <CuteSettingsIcon className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  <p>{t('common.settings')}</p>
+                  <p>{t("common.settings")}</p>
                 </TooltipContent>
               </Tooltip>
             ) : (
@@ -316,14 +376,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    aria-label={t('common.settings')}
+                    aria-label={t("common.settings")}
                     onClick={() => setSettingsOpen(true)}
                   >
                     <CuteSettingsIcon className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  <p>{t('common.settings')}</p>
+                  <p>{t("common.settings")}</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -337,11 +397,11 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               variant="ghost"
               size="sm"
               className="w-full justify-start text-muted-foreground hover:text-foreground"
-              aria-label={t('common.signOut')}
-              onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+              aria-label={t("common.signOut")}
+              onClick={() => signOut({ callbackUrl: "/auth/signin" })}
             >
               <CuteLogOutIcon className="h-4 w-4 mr-2" />
-              {t('common.signOut')}
+              {t("common.signOut")}
             </Button>
           </div>
         )}
@@ -352,9 +412,14 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
             {!collapsed && (
               <div className="flex items-center justify-between mb-4 animate-in slide-in-from-left duration-300">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                  {t('common.channels')}
+                  {t("common.channels")}
                 </h2>
-                <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t('common.addChannel')}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  aria-label={t("common.addChannel")}
+                >
                   <CutePlusIcon className="h-3 w-3" />
                 </Button>
               </div>
@@ -364,24 +429,24 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant={selectedChannel === 'all' ? 'secondary' : 'ghost'}
+                  variant={selectedChannel === "all" ? "secondary" : "ghost"}
                   className={cn(
                     "w-full justify-start mb-2 group relative",
                     collapsed && "justify-center px-0 h-10 w-10 mx-auto",
-                    collapsed && selectedChannel === 'all' && "bg-accent/50"
+                    collapsed && selectedChannel === "all" && "bg-accent/50",
                   )}
-                  onClick={() => onChannelSelect?.('all')}
-                  aria-label={t('navigation.allMessages')}
-                  aria-current={selectedChannel === 'all' ? 'page' : undefined}
+                  onClick={() => onChannelSelect?.("all")}
+                  aria-label={t("navigation.allMessages")}
+                  aria-current={selectedChannel === "all" ? "page" : undefined}
                 >
                   <WorkspaceFlowIcon className="h-4 w-4 flex-shrink-0" />
                   {!collapsed ? (
                     <>
-                      <span className="ml-2">{t('navigation.allMessages')}</span>
+                      <span className="ml-2">
+                        {t("navigation.allMessages")}
+                      </span>
                       {totalCount > 0 && (
-                        <Badge
-                          className="ml-auto bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400 border-0 font-medium tabular-nums"
-                        >
+                        <Badge className="ml-auto bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400 border-0 font-medium tabular-nums">
                           {totalCount}
                         </Badge>
                       )}
@@ -389,7 +454,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   ) : (
                     totalCount > 0 && (
                       <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
-                        {totalCount > 99 ? '99+' : totalCount}
+                        {totalCount > 99 ? "99+" : totalCount}
                       </span>
                     )
                   )}
@@ -397,7 +462,10 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right">
-                  <p>{t('navigation.allMessages')}{totalCount > 0 && ` (${totalCount})`}</p>
+                  <p>
+                    {t("navigation.allMessages")}
+                    {totalCount > 0 && ` (${totalCount})`}
+                  </p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -405,10 +473,10 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
             {/* Individual Channels */}
             {channels.map((channel) => {
               // Use custom Discord section for hierarchical display
-              if (channel.id === 'discord') {
-                const discordStatus = bridgeStatuses['discord'];
+              if (channel.id === "discord") {
+                const discordStatus = bridgeStatuses["discord"];
                 const isDiscordConnected = discordStatus?.connected ?? false;
-                const discordUnreadCount = channelCounts['discord'] || 0;
+                const discordUnreadCount = channelCounts["discord"] || 0;
 
                 return (
                   <DiscordSidebarSection
@@ -416,16 +484,16 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     isConnected={isDiscordConnected}
                     matrixLoading={matrixLoading}
                     collapsed={collapsed}
-                    isSelected={selectedChannel === 'discord'}
+                    isSelected={selectedChannel === "discord"}
                     unreadCount={discordUnreadCount}
                     selectedFilter={currentDiscordFilter}
                     onConnect={() => {
-                      setSelectedIntegration('discord');
+                      setSelectedIntegration("discord");
                       setIntegrationsOpen(true);
                     }}
-                    onSelect={(filter) => onChannelSelect?.('discord', filter)}
+                    onSelect={(filter) => onChannelSelect?.("discord", filter)}
                     onManageServers={() => {
-                      setSelectedIntegration('discord');
+                      setSelectedIntegration("discord");
                       setIntegrationsOpen(true);
                     }}
                   />
@@ -433,10 +501,10 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               }
 
               // Use custom Slack section for hierarchical workspace/channel display
-              if (channel.id === 'slack') {
-                const slackStatus = bridgeStatuses['slack'];
+              if (channel.id === "slack") {
+                const slackStatus = bridgeStatuses["slack"];
                 const isSlackConnected = slackStatus?.connected ?? false;
-                const slackUnreadCount = channelCounts['slack'] || 0;
+                const slackUnreadCount = channelCounts["slack"] || 0;
 
                 return (
                   <SlackSidebarSection
@@ -444,62 +512,66 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                     isConnected={isSlackConnected}
                     matrixLoading={matrixLoading}
                     collapsed={collapsed}
-                    isSelected={selectedChannel === 'slack'}
+                    isSelected={selectedChannel === "slack"}
                     unreadCount={slackUnreadCount}
                     selectedFilter={currentSlackFilter}
                     onConnect={() => {
-                      setSelectedIntegration('slack');
+                      setSelectedIntegration("slack");
                       setIntegrationsOpen(true);
                     }}
-                    onSelect={(filter) => onChannelSelect?.('slack', filter)}
+                    onSelect={(filter) => onChannelSelect?.("slack", filter)}
                     onAddWorkspace={() => {
-                      setSelectedIntegration('slack');
+                      setSelectedIntegration("slack");
                       setIntegrationsOpen(true);
                     }}
                   />
                 );
               }
 
-              const Icon = channel.icon
-              const isSelected = selectedChannel === channel.id
+              const Icon = channel.icon;
+              const isSelected = selectedChannel === channel.id;
               // Get connection status from Matrix bridge or OAuth status
-              const bridgeType = channel.bridgeType
-              const bridgeStatus = bridgeType ? bridgeStatuses[bridgeType] : null
+              const bridgeType = channel.bridgeType;
+              const bridgeStatus = bridgeType
+                ? bridgeStatuses[bridgeType]
+                : null;
               // Gmail/Outlook use separate status check (non-Matrix integrations)
-              const isChannelConnected = channel.id === 'gmail'
-                ? gmailConnected
-                : channel.id === 'outlook'
-                ? outlookConnected
-                : (bridgeStatus?.connected ?? false)
-              const isSyncing = bridgeStatus === null && bridgeType && matrixConnected
+              const isChannelConnected =
+                channel.id === "gmail"
+                  ? gmailConnected
+                  : channel.id === "outlook"
+                    ? outlookConnected
+                    : (bridgeStatus?.connected ?? false);
+              const isSyncing =
+                bridgeStatus === null && bridgeType && matrixConnected;
               // Check if channel needs connection (bridge or OAuth)
-              const needsConnection = bridgeType || channel.requiresAuth
+              const needsConnection = bridgeType || channel.requiresAuth;
 
-              const unreadCount = channelCounts[channel.id] || 0
+              const unreadCount = channelCounts[channel.id] || 0;
 
               return (
                 <Tooltip key={channel.id}>
                   <TooltipTrigger asChild>
                     <Button
-                      variant={isSelected ? 'secondary' : 'ghost'}
+                      variant={isSelected ? "secondary" : "ghost"}
                       className={cn(
                         "w-full justify-start mb-1 group relative",
                         collapsed && "justify-center px-0 h-10 w-10 mx-auto",
-                        collapsed && isSelected && "bg-accent/50"
+                        collapsed && isSelected && "bg-accent/50",
                       )}
                       onClick={() => {
                         // Don't allow action while Matrix is loading
-                        if (matrixLoading && bridgeType) return
+                        if (matrixLoading && bridgeType) return;
                         // If not connected and needs auth, open integrations modal
                         if (!isChannelConnected && needsConnection) {
-                          setSelectedIntegration(channel.id)
-                          setIntegrationsOpen(true)
+                          setSelectedIntegration(channel.id);
+                          setIntegrationsOpen(true);
                         } else {
-                          onChannelSelect?.(channel.id)
+                          onChannelSelect?.(channel.id);
                         }
                       }}
-                      aria-label={`${channel.name} - ${channel.description}${unreadCount > 0 ? ` - ${unreadCount} ${t('common.unread')}` : ''}`}
-                      aria-current={isSelected ? 'page' : undefined}
+                      aria-label={`${channel.name} - ${channel.description}${unreadCount > 0 ? ` - ${unreadCount} ${t("common.unread")}` : ""}`}
+                      aria-current={isSelected ? "page" : undefined}
                     >
                       <div className="relative flex items-center justify-center">
                         <Icon className="h-4 w-4 flex-shrink-0" />
@@ -523,28 +595,41 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                                   "ml-auto font-medium tabular-nums border-0",
                                   isSelected
                                     ? "bg-teal-500 text-white"
-                                    : "bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"
+                                    : "bg-teal-500/10 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400",
                                 )}
                               >
                                 {unreadCount}
                               </Badge>
                             )
                           ) : matrixLoading && bridgeType ? (
-                            <Badge variant="outline" className="ml-auto text-xs text-muted-foreground" aria-label="Connecting to messaging server">
-                              <CuteLoaderIcon className="h-3 w-3 mr-1 animate-spin" aria-hidden="true" />
+                            <Badge
+                              variant="outline"
+                              className="ml-auto text-xs text-muted-foreground"
+                              aria-label="Connecting to messaging server"
+                            >
+                              <CuteLoaderIcon
+                                className="h-3 w-3 mr-1 animate-spin"
+                                aria-hidden="true"
+                              />
                               Connecting...
                             </Badge>
-                          ) : needsConnection && (
-                            <Badge variant="outline" className="ml-auto text-xs text-muted-foreground">
-                              {t('common.connect')}
-                            </Badge>
+                          ) : (
+                            needsConnection && (
+                              <Badge
+                                variant="outline"
+                                className="ml-auto text-xs text-muted-foreground"
+                              >
+                                {t("common.connect")}
+                              </Badge>
+                            )
                           )}
                         </>
                       ) : (
                         /* Show badge in collapsed state */
-                        isChannelConnected && unreadCount > 0 && (
+                        isChannelConnected &&
+                        unreadCount > 0 && (
                           <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold rounded-full bg-teal-500 text-white tabular-nums">
-                            {unreadCount > 99 ? '99+' : unreadCount}
+                            {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         )
                       )}
@@ -552,20 +637,32 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   </TooltipTrigger>
                   {collapsed && (
                     <TooltipContent side="right">
-                      <p>{channel.name}{unreadCount > 0 && ` (${unreadCount})`}</p>
+                      <p>
+                        {channel.name}
+                        {unreadCount > 0 && ` (${unreadCount})`}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {isChannelConnected ? t('common.connected') : matrixLoading && bridgeType ? 'Connecting to messaging server...' : channel.description}
+                        {isChannelConnected
+                          ? t("common.connected")
+                          : matrixLoading && bridgeType
+                            ? "Connecting to messaging server..."
+                            : channel.description}
                       </p>
                     </TooltipContent>
                   )}
                 </Tooltip>
-              )
+              );
             })}
           </div>
         </ScrollArea>
 
         {/* Add Channel Button */}
-        <div className={cn("p-4 border-t", collapsed && "flex justify-center p-2 border-t-0")}>
+        <div
+          className={cn(
+            "p-4 border-t",
+            collapsed && "flex justify-center p-2 border-t-0",
+          )}
+        >
           {collapsed ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -573,17 +670,29 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
                   size="icon"
                   variant="ghost"
                   onClick={() => setCollapsed(false)}
-                  aria-label={t('sidebar.expandSidebar')}
+                  aria-label={t("sidebar.expandSidebar")}
                   aria-expanded={!collapsed}
                   className="h-10 w-10"
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M6 4L10 8L6 12"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <p>{t('sidebar.expandSidebar')}</p>
+                <p>{t("sidebar.expandSidebar")}</p>
               </TooltipContent>
             </Tooltip>
           ) : (
@@ -593,7 +702,7 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
               onClick={() => setAddChannelOpen(true)}
             >
               <CutePlusIcon className="h-4 w-4 mr-2" />
-              {t('common.addChannel')}
+              {t("common.addChannel")}
             </Button>
           )}
         </div>
@@ -616,11 +725,11 @@ export function Sidebar({ className, onChannelSelect, selectedChannel: selectedC
       <IntegrationsModal
         open={integrationsOpen}
         onOpenChange={(open) => {
-          setIntegrationsOpen(open)
-          if (!open) setSelectedIntegration(undefined)
+          setIntegrationsOpen(open);
+          if (!open) setSelectedIntegration(undefined);
         }}
         initialPlatform={selectedIntegration}
       />
     </TooltipProvider>
-  )
+  );
 }

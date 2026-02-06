@@ -1,15 +1,22 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { useCallback, useEffect, useRef, useState, useId, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n/context';
+import * as React from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useId,
+  useMemo,
+} from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
 import type {
   ValidatedCandidate,
   DropdownMode,
   AmbiguousEntity,
-} from '@/lib/autocomplete';
+} from "@/lib/autocomplete";
 
 // =============================================================================
 // TYPES
@@ -19,21 +26,37 @@ import type {
  * Telemetry event types for tracking dropdown interactions.
  */
 export type CompletionDropdownTelemetryEvent =
-  | { type: 'dropdown_shown'; variant: DropdownMode['variant']; candidateCount: number }
-  | { type: 'candidate_selected'; candidateId: string; index: number; method: 'click' | 'keyboard' }
-  | { type: 'disambiguation_selected'; entityId: string; surfaceForm: string }
-  | { type: 'dropdown_dismissed'; method: 'escape' | 'blur' | 'external' }
-  | { type: 'keyboard_navigation'; direction: 'up' | 'down' };
+  | {
+      type: "dropdown_shown";
+      variant: DropdownMode["variant"];
+      candidateCount: number;
+    }
+  | {
+      type: "candidate_selected";
+      candidateId: string;
+      index: number;
+      method: "click" | "keyboard";
+    }
+  | { type: "disambiguation_selected"; entityId: string; surfaceForm: string }
+  | { type: "dropdown_dismissed"; method: "escape" | "blur" | "external" }
+  | { type: "keyboard_navigation"; direction: "up" | "down" };
 
 /**
  * Callback for telemetry events.
  */
-export type TelemetryCallback = (event: CompletionDropdownTelemetryEvent) => void;
+export type TelemetryCallback = (
+  event: CompletionDropdownTelemetryEvent,
+) => void;
 
 /**
  * Tone indicator visual style.
  */
-export type ToneIndicator = 'formal' | 'casual' | 'friendly' | 'professional' | 'neutral';
+export type ToneIndicator =
+  | "formal"
+  | "casual"
+  | "friendly"
+  | "professional"
+  | "neutral";
 
 /**
  * Extended candidate with display metadata.
@@ -48,7 +71,7 @@ export interface DisplayCandidate {
  * Props for the options variant dropdown.
  */
 interface OptionsVariantProps {
-  variant: 'options';
+  variant: "options";
   candidates: DisplayCandidate[];
   ambiguousEntities?: never;
 }
@@ -57,7 +80,7 @@ interface OptionsVariantProps {
  * Props for the disambiguation variant dropdown.
  */
 interface DisambiguationVariantProps {
-  variant: 'disambiguation';
+  variant: "disambiguation";
   candidates?: DisplayCandidate[];
   ambiguousEntities: AmbiguousEntity[];
 }
@@ -106,19 +129,19 @@ function ConfidenceIndicator({
   const percentage = Math.round(confidence * 100);
 
   return (
-    <div className={cn('flex items-center gap-1.5', className)}>
+    <div className={cn("flex items-center gap-1.5", className)}>
       <div className="w-12 h-1.5 rounded-full bg-muted overflow-hidden">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${percentage}%` }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
           className={cn(
-            'h-full rounded-full',
+            "h-full rounded-full",
             percentage >= 75
-              ? 'bg-green-500'
+              ? "bg-green-500"
               : percentage >= 50
-                ? 'bg-yellow-500'
-                : 'bg-orange-500'
+                ? "bg-yellow-500"
+                : "bg-orange-500",
           )}
         />
       </div>
@@ -132,29 +155,35 @@ function ConfidenceIndicator({
 /**
  * Tone indicator badge.
  */
-function ToneBadge({ tone, className }: { tone: ToneIndicator; className?: string }) {
+function ToneBadge({
+  tone,
+  className,
+}: {
+  tone: ToneIndicator;
+  className?: string;
+}) {
   const toneStyles: Record<ToneIndicator, string> = {
-    formal: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    casual: 'bg-green-500/10 text-green-600 dark:text-green-400',
-    friendly: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
-    professional: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-    neutral: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
+    formal: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    casual: "bg-green-500/10 text-green-600 dark:text-green-400",
+    friendly: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
+    professional: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+    neutral: "bg-gray-500/10 text-gray-600 dark:text-gray-400",
   };
 
   const toneLabels: Record<ToneIndicator, string> = {
-    formal: 'Formal',
-    casual: 'Casual',
-    friendly: 'Friendly',
-    professional: 'Professional',
-    neutral: 'Neutral',
+    formal: "Formal",
+    casual: "Casual",
+    friendly: "Friendly",
+    professional: "Professional",
+    neutral: "Neutral",
   };
 
   return (
     <span
       className={cn(
-        'px-1.5 py-0.5 rounded text-[10px] font-medium',
+        "px-1.5 py-0.5 rounded text-[10px] font-medium",
         toneStyles[tone],
-        className
+        className,
       )}
     >
       {toneLabels[tone]}
@@ -165,13 +194,19 @@ function ToneBadge({ tone, className }: { tone: ToneIndicator; className?: strin
 /**
  * Intent label badge.
  */
-function IntentBadge({ label, className }: { label: string; className?: string }) {
+function IntentBadge({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        'px-1.5 py-0.5 rounded text-[10px] font-medium',
-        'bg-brand-500/10 text-brand-600 dark:text-brand-400',
-        className
+        "px-1.5 py-0.5 rounded text-[10px] font-medium",
+        "bg-brand-500/10 text-brand-600 dark:text-brand-400",
+        className,
       )}
     >
       {label}
@@ -182,13 +217,19 @@ function IntentBadge({ label, className }: { label: string; className?: string }
 /**
  * Keyboard hint badge.
  */
-function KeyHint({ children, className }: { children: React.ReactNode; className?: string }) {
+function KeyHint({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <kbd
       className={cn(
-        'px-1 py-0.5 rounded text-[10px] font-mono',
-        'bg-muted/50 text-muted-foreground border border-border/50',
-        className
+        "px-1 py-0.5 rounded text-[10px] font-mono",
+        "bg-muted/50 text-muted-foreground border border-border/50",
+        className,
       )}
     >
       {children}
@@ -220,7 +261,7 @@ function OptionItem({
   const text = candidate.original.text;
 
   // Truncate text for display
-  const displayText = text.length > 80 ? text.slice(0, 80) + '...' : text;
+  const displayText = text.length > 80 ? text.slice(0, 80) + "..." : text;
 
   return (
     <div
@@ -231,11 +272,9 @@ function OptionItem({
       onClick={onSelect}
       onMouseEnter={onHover}
       className={cn(
-        'px-3 py-2.5 cursor-pointer transition-colors',
-        'focus:outline-none',
-        isSelected
-          ? 'bg-accent text-accent-foreground'
-          : 'hover:bg-accent/50'
+        "px-3 py-2.5 cursor-pointer transition-colors",
+        "focus:outline-none",
+        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -254,9 +293,7 @@ function OptionItem({
         <div className="shrink-0 flex flex-col items-end gap-1">
           <ConfidenceIndicator confidence={confidence} />
           {isSelected && (
-            <span className="text-[10px] text-muted-foreground">
-              Enter
-            </span>
+            <span className="text-[10px] text-muted-foreground">Enter</span>
           )}
         </div>
       </div>
@@ -270,7 +307,7 @@ function OptionItem({
 
 interface DisambiguationItemProps {
   entity: AmbiguousEntity;
-  candidateOption: AmbiguousEntity['candidates'][number];
+  candidateOption: AmbiguousEntity["candidates"][number];
   isSelected: boolean;
   onSelect: () => void;
   onHover: () => void;
@@ -296,16 +333,16 @@ function DisambiguationItem({
       onClick={onSelect}
       onMouseEnter={onHover}
       className={cn(
-        'px-3 py-2 cursor-pointer transition-colors',
-        'focus:outline-none',
-        isSelected
-          ? 'bg-accent text-accent-foreground'
-          : 'hover:bg-accent/50'
+        "px-3 py-2 cursor-pointer transition-colors",
+        "focus:outline-none",
+        isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
       )}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium truncate">{candidateOption.label}</div>
+          <div className="text-sm font-medium truncate">
+            {candidateOption.label}
+          </div>
           <div className="text-xs text-muted-foreground truncate mt-0.5">
             {entity.entityType}
           </div>
@@ -315,9 +352,7 @@ function DisambiguationItem({
             {scorePercentage}%
           </span>
           {isSelected && (
-            <span className="text-[10px] text-muted-foreground">
-              Enter
-            </span>
+            <span className="text-[10px] text-muted-foreground">Enter</span>
           )}
         </div>
       </div>
@@ -389,22 +424,25 @@ export function CompletionDropdown({
 
   // Calculate displayed items based on variant (memoized to prevent useEffect dependency changes)
   const displayedCandidates = useMemo(
-    () => (variant === 'options' ? candidates?.slice(0, maxCandidates) ?? [] : []),
-    [variant, candidates, maxCandidates]
+    () =>
+      variant === "options" ? (candidates?.slice(0, maxCandidates) ?? []) : [],
+    [variant, candidates, maxCandidates],
   );
 
   const disambiguationOptions = useMemo(
     () =>
-      variant === 'disambiguation'
+      variant === "disambiguation"
         ? (ambiguousEntities ?? []).flatMap((entity) =>
-            entity.candidates.map((c) => ({ entity, candidate: c }))
+            entity.candidates.map((c) => ({ entity, candidate: c })),
           )
         : [],
-    [variant, ambiguousEntities]
+    [variant, ambiguousEntities],
   );
 
   const totalItems =
-    variant === 'options' ? displayedCandidates.length : disambiguationOptions.length;
+    variant === "options"
+      ? displayedCandidates.length
+      : disambiguationOptions.length;
 
   // Effective selected index (keyboard or hover)
   const effectiveIndex = hoveredIndex ?? selectedIndex;
@@ -412,7 +450,7 @@ export function CompletionDropdown({
   // Generate option IDs
   const getOptionId = useCallback(
     (index: number) => `${listboxId}-option-${index}`,
-    [listboxId]
+    [listboxId],
   );
 
   // Reset selection when dropdown opens
@@ -423,7 +461,7 @@ export function CompletionDropdown({
 
       // Emit telemetry
       onTelemetry?.({
-        type: 'dropdown_shown',
+        type: "dropdown_shown",
         variant,
         candidateCount: totalItems,
       });
@@ -436,58 +474,64 @@ export function CompletionDropdown({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       switch (e.key) {
-        case 'ArrowDown':
+        case "ArrowDown":
           e.preventDefault();
           setSelectedIndex((prev) => {
             const next = Math.min(prev + 1, totalItems - 1);
             setHoveredIndex(null);
-            onTelemetry?.({ type: 'keyboard_navigation', direction: 'down' });
+            onTelemetry?.({ type: "keyboard_navigation", direction: "down" });
             return next;
           });
           break;
 
-        case 'ArrowUp':
+        case "ArrowUp":
           e.preventDefault();
           setSelectedIndex((prev) => {
             const next = Math.max(prev - 1, 0);
             setHoveredIndex(null);
-            onTelemetry?.({ type: 'keyboard_navigation', direction: 'up' });
+            onTelemetry?.({ type: "keyboard_navigation", direction: "up" });
             return next;
           });
           break;
 
-        case 'Enter':
+        case "Enter":
           e.preventDefault();
-          if (variant === 'options' && displayedCandidates[effectiveIndex]) {
+          if (variant === "options" && displayedCandidates[effectiveIndex]) {
             const displayCandidate = displayedCandidates[effectiveIndex];
             onTelemetry?.({
-              type: 'candidate_selected',
+              type: "candidate_selected",
               candidateId: displayCandidate.candidate.candidateId,
               index: effectiveIndex,
-              method: 'keyboard',
+              method: "keyboard",
             });
             onSelect(displayCandidate.candidate, effectiveIndex);
-          } else if (variant === 'disambiguation' && disambiguationOptions[effectiveIndex]) {
+          } else if (
+            variant === "disambiguation" &&
+            disambiguationOptions[effectiveIndex]
+          ) {
             const option = disambiguationOptions[effectiveIndex];
             onTelemetry?.({
-              type: 'disambiguation_selected',
+              type: "disambiguation_selected",
               entityId: option.candidate.id,
               surfaceForm: option.entity.surfaceForm,
             });
-            onDisambiguationSelect?.(option.candidate.id, option.entity.surfaceForm);
+            onDisambiguationSelect?.(
+              option.candidate.id,
+              option.entity.surfaceForm,
+            );
           }
           break;
 
-        case 'Escape':
+        case "Escape":
           e.preventDefault();
-          onTelemetry?.({ type: 'dropdown_dismissed', method: 'escape' });
+          onTelemetry?.({ type: "dropdown_dismissed", method: "escape" });
           onClose();
           break;
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [
     isOpen,
     effectiveIndex,
@@ -506,11 +550,11 @@ export function CompletionDropdown({
     if (!isOpen || !dropdownRef.current) return;
 
     const selectedEl = dropdownRef.current.querySelector(
-      `[id="${getOptionId(effectiveIndex)}"]`
+      `[id="${getOptionId(effectiveIndex)}"]`,
     ) as HTMLElement | null;
 
     if (selectedEl) {
-      selectedEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      selectedEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [isOpen, effectiveIndex, getOptionId]);
 
@@ -525,40 +569,40 @@ export function CompletionDropdown({
         anchorRef?.current &&
         !anchorRef.current.contains(e.target as Node)
       ) {
-        onTelemetry?.({ type: 'dropdown_dismissed', method: 'blur' });
+        onTelemetry?.({ type: "dropdown_dismissed", method: "blur" });
         onClose();
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen, onClose, onTelemetry, anchorRef]);
 
   // Handle option click (options variant)
   const handleOptionSelect = useCallback(
     (displayCandidate: DisplayCandidate, index: number) => {
       onTelemetry?.({
-        type: 'candidate_selected',
+        type: "candidate_selected",
         candidateId: displayCandidate.candidate.candidateId,
         index,
-        method: 'click',
+        method: "click",
       });
       onSelect(displayCandidate.candidate, index);
     },
-    [onSelect, onTelemetry]
+    [onSelect, onTelemetry],
   );
 
   // Handle disambiguation select
   const handleDisambiguationOptionSelect = useCallback(
     (option: (typeof disambiguationOptions)[number]) => {
       onTelemetry?.({
-        type: 'disambiguation_selected',
+        type: "disambiguation_selected",
         entityId: option.candidate.id,
         surfaceForm: option.entity.surfaceForm,
       });
       onDisambiguationSelect?.(option.candidate.id, option.entity.surfaceForm);
     },
-    [onDisambiguationSelect, onTelemetry]
+    [onDisambiguationSelect, onTelemetry],
   );
 
   if (!isOpen || totalItems === 0) {
@@ -566,12 +610,12 @@ export function CompletionDropdown({
   }
 
   const headerText =
-    variant === 'options'
-      ? t('compose.completionDropdown.selectCompletion')
-      : t('compose.completionDropdown.disambiguate');
+    variant === "options"
+      ? t("compose.completionDropdown.selectCompletion")
+      : t("compose.completionDropdown.disambiguate");
 
   const headerSubtext =
-    variant === 'disambiguation' && ambiguousEntities?.[0]
+    variant === "disambiguation" && ambiguousEntities?.[0]
       ? `"${ambiguousEntities[0].surfaceForm}" could mean...`
       : undefined;
 
@@ -582,30 +626,30 @@ export function CompletionDropdown({
         initial={{ opacity: 0, y: -4, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -4, scale: 0.98 }}
-        transition={{ duration: 0.15, ease: 'easeOut' }}
+        transition={{ duration: 0.15, ease: "easeOut" }}
         role="listbox"
         id={listboxId}
         aria-label={headerText}
         aria-activedescendant={getOptionId(effectiveIndex)}
         tabIndex={0}
         className={cn(
-          'fixed z-[100] min-w-[320px] max-w-[450px] max-h-[300px]',
-          'overflow-hidden rounded-xl border border-border/50',
-          'bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/20',
-          'focus:outline-none',
-          className
+          "fixed z-[100] min-w-[320px] max-w-[450px] max-h-[300px]",
+          "overflow-hidden rounded-xl border border-border/50",
+          "bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/20",
+          "focus:outline-none",
+          className,
         )}
         style={
-          position
-            ? { top: position.top, left: position.left }
-            : undefined
+          position ? { top: position.top, left: position.left } : undefined
         }
       >
         {/* Header */}
         <div className="sticky top-0 px-3 py-2 border-b border-border/50 bg-popover/90 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs font-medium text-foreground">{headerText}</div>
+              <div className="text-xs font-medium text-foreground">
+                {headerText}
+              </div>
               {headerSubtext && (
                 <div className="text-[10px] text-muted-foreground mt-0.5">
                   {headerSubtext}
@@ -621,7 +665,7 @@ export function CompletionDropdown({
 
         {/* Options list */}
         <div className="overflow-y-auto max-h-[200px]">
-          {variant === 'options' &&
+          {variant === "options" &&
             displayedCandidates.map((displayCandidate, index) => (
               <OptionItem
                 key={displayCandidate.candidate.candidateId}
@@ -633,7 +677,7 @@ export function CompletionDropdown({
               />
             ))}
 
-          {variant === 'disambiguation' &&
+          {variant === "disambiguation" &&
             disambiguationOptions.map((option, index) => (
               <DisambiguationItem
                 key={`${option.entity.surfaceForm}-${option.candidate.id}`}
@@ -681,10 +725,10 @@ export function useDisplayCandidates(
   options?: {
     defaultIntent?: string;
     detectTone?: boolean;
-  }
+  },
 ): DisplayCandidate[] {
   return React.useMemo(() => {
-    const { defaultIntent = 'Reply', detectTone = true } = options ?? {};
+    const { defaultIntent = "Reply", detectTone = true } = options ?? {};
 
     return candidates.map((candidate) => {
       // Extract intent from candidate metadata if available
@@ -695,14 +739,22 @@ export function useDisplayCandidates(
       let toneIndicator: ToneIndicator | undefined;
       if (detectTone) {
         const text = candidate.original.text.toLowerCase();
-        if (text.includes('dear') || text.includes('sincerely') || text.includes('regards')) {
-          toneIndicator = 'formal';
-        } else if (text.includes('hey') || text.includes('!') || text.includes('awesome')) {
-          toneIndicator = 'casual';
-        } else if (text.includes('thank') || text.includes('appreciate')) {
-          toneIndicator = 'friendly';
-        } else if (text.includes('please') || text.includes('would be')) {
-          toneIndicator = 'professional';
+        if (
+          text.includes("dear") ||
+          text.includes("sincerely") ||
+          text.includes("regards")
+        ) {
+          toneIndicator = "formal";
+        } else if (
+          text.includes("hey") ||
+          text.includes("!") ||
+          text.includes("awesome")
+        ) {
+          toneIndicator = "casual";
+        } else if (text.includes("thank") || text.includes("appreciate")) {
+          toneIndicator = "friendly";
+        } else if (text.includes("please") || text.includes("would be")) {
+          toneIndicator = "professional";
         }
       }
 
@@ -722,7 +774,9 @@ export function useCompletionDropdown(options?: {
   onTelemetry?: TelemetryCallback;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [position, setPosition] = useState<{ top: number; left: number } | undefined>();
+  const [position, setPosition] = useState<
+    { top: number; left: number } | undefined
+  >();
   const { onTelemetry } = options ?? {};
 
   const open = useCallback((pos?: { top: number; left: number }) => {
@@ -732,7 +786,7 @@ export function useCompletionDropdown(options?: {
 
   const close = useCallback(() => {
     setIsOpen(false);
-    onTelemetry?.({ type: 'dropdown_dismissed', method: 'external' });
+    onTelemetry?.({ type: "dropdown_dismissed", method: "external" });
   }, [onTelemetry]);
 
   return {

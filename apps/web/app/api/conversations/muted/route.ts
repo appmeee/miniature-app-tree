@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { getMutedSenders, unmuteSender } from '@/lib/email/mute';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { getMutedSenders, unmuteSender } from "@/lib/email/mute";
+import { z } from "zod";
 
 /**
  * GET /api/conversations/muted
@@ -14,7 +14,7 @@ export async function GET(_request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const now = new Date();
@@ -46,11 +46,11 @@ export async function GET(_request: NextRequest) {
             from: true,
             sentAt: true,
           },
-          orderBy: { sentAt: 'desc' },
+          orderBy: { sentAt: "desc" },
           take: 1,
         },
       },
-      orderBy: { mutedAt: 'desc' },
+      orderBy: { mutedAt: "desc" },
     });
 
     // Get muted senders
@@ -61,7 +61,7 @@ export async function GET(_request: NextRequest) {
       const isPermanent =
         conv.mutedUntil &&
         (conv.mutedUntil.getFullYear() >= 9999 ||
-          conv.mutedUntil > new Date('2099-12-31'));
+          conv.mutedUntil > new Date("2099-12-31"));
 
       return {
         id: conv.id,
@@ -99,9 +99,9 @@ export async function GET(_request: NextRequest) {
     };
 
     for (const c of conversations) {
-      if (c.mutedType === 'SENDER') {
+      if (c.mutedType === "SENDER") {
         senderMutes.push(c);
-      } else if (c.mutedType === 'THREAD') {
+      } else if (c.mutedType === "THREAD") {
         threadMutes.push(c);
         if (c.isPermanent) {
           grouped.permanent.push(c);
@@ -126,10 +126,10 @@ export async function GET(_request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('[Muted] List error:', error);
+    console.error("[Muted] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to list muted conversations' },
-      { status: 500 }
+      { error: "Failed to list muted conversations" },
+      { status: 500 },
     );
   }
 }
@@ -150,7 +150,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -158,8 +158,8 @@ export async function DELETE(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.errors },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.errors },
+        { status: 400 },
       );
     }
 
@@ -167,8 +167,8 @@ export async function DELETE(request: NextRequest) {
 
     if (!senderEmail && !(senderHandle && senderPlatform)) {
       return NextResponse.json(
-        { error: 'Either senderEmail or senderHandle+senderPlatform required' },
-        { status: 400 }
+        { error: "Either senderEmail or senderHandle+senderPlatform required" },
+        { status: 400 },
       );
     }
 
@@ -176,10 +176,10 @@ export async function DELETE(request: NextRequest) {
       session.user.id,
       senderEmail,
       senderHandle,
-      senderPlatform
+      senderPlatform,
     );
 
-    console.log('[Muted] Sender unmuted:', {
+    console.log("[Muted] Sender unmuted:", {
       senderEmail,
       senderHandle,
       senderPlatform,
@@ -191,10 +191,10 @@ export async function DELETE(request: NextRequest) {
       unmuteCount: unmuteResult.unmuteCount,
     });
   } catch (error) {
-    console.error('[Muted] Unmute sender error:', error);
+    console.error("[Muted] Unmute sender error:", error);
     return NextResponse.json(
-      { error: 'Failed to unmute sender' },
-      { status: 500 }
+      { error: "Failed to unmute sender" },
+      { status: 500 },
     );
   }
 }

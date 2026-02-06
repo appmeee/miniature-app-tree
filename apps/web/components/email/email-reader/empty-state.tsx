@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * Email Reader Empty State - Priority Briefing
@@ -8,19 +8,19 @@
  * card is a "story" waiting to be read.
  */
 
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import { format } from 'date-fns'
-import { useSession } from 'next-auth/react'
-import { useTranslation } from '@/lib/i18n/context'
-import type { EmailThread } from './types'
-import { stripHtmlForPreview } from './utils'
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { format } from "date-fns";
+import { useSession } from "next-auth/react";
+import { useTranslation } from "@/lib/i18n/context";
+import type { EmailThread } from "./types";
+import { stripHtmlForPreview } from "./utils";
 
 export interface EmptyStateProps {
-  unreadCount?: number
-  starredCount?: number
-  emails?: EmailThread[]
-  onSelectEmail?: (index: number) => void
+  unreadCount?: number;
+  starredCount?: number;
+  emails?: EmailThread[];
+  onSelectEmail?: (index: number) => void;
 }
 
 export function EmailReaderEmptyState({
@@ -29,34 +29,38 @@ export function EmailReaderEmptyState({
   emails = [],
   onSelectEmail,
 }: EmptyStateProps) {
-  const { t } = useTranslation()
-  const { data: session } = useSession()
-  const [time, setTime] = useState<string>('')
-  const [greeting, setGreeting] = useState<string>('')
+  const { t } = useTranslation();
+  const { data: session } = useSession();
+  const [time, setTime] = useState<string>("");
+  const [greeting, setGreeting] = useState<string>("");
 
   // Extract first name from session (use name, not email)
-  const firstName = session?.user?.name?.split(' ')[0] || ''
+  const firstName = session?.user?.name?.split(" ")[0] || "";
 
   useEffect(() => {
     const updateTime = () => {
-      const now = new Date()
-      const hours = now.getHours()
+      const now = new Date();
+      const hours = now.getHours();
 
-      if (hours < 12) setGreeting(t('email.emptyState.goodMorning'))
-      else if (hours < 17) setGreeting(t('email.emptyState.goodAfternoon'))
-      else setGreeting(t('email.emptyState.goodEvening'))
+      if (hours < 12) setGreeting(t("email.emptyState.goodMorning"));
+      else if (hours < 17) setGreeting(t("email.emptyState.goodAfternoon"));
+      else setGreeting(t("email.emptyState.goodEvening"));
 
-      setTime(now.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
-      }).toLowerCase())
-    }
+      setTime(
+        now
+          .toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
+          .toLowerCase(),
+      );
+    };
 
-    updateTime()
-    const interval = setInterval(updateTime, 60000)
-    return () => clearInterval(interval)
-  }, [])
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Get priority emails: unread first, then starred, sorted by recency
   const priorityEmails = emails
@@ -64,18 +68,21 @@ export function EmailReaderEmptyState({
     .filter(({ email }) => !email.isRead || email.isStarred)
     .sort((a, b) => {
       // Unread first
-      if (!a.email.isRead && b.email.isRead) return -1
-      if (a.email.isRead && !b.email.isRead) return 1
+      if (!a.email.isRead && b.email.isRead) return -1;
+      if (a.email.isRead && !b.email.isRead) return 1;
       // Then starred
-      if (a.email.isStarred && !b.email.isStarred) return -1
-      if (!a.email.isStarred && b.email.isStarred) return 1
+      if (a.email.isStarred && !b.email.isStarred) return -1;
+      if (!a.email.isStarred && b.email.isStarred) return 1;
       // Then by date
-      return new Date(b.email.timestamp).getTime() - new Date(a.email.timestamp).getTime()
+      return (
+        new Date(b.email.timestamp).getTime() -
+        new Date(a.email.timestamp).getTime()
+      );
     })
-    .slice(0, 3)
+    .slice(0, 3);
 
-  const hasActivity = unreadCount > 0 || starredCount > 0
-  const hasPriorityEmails = priorityEmails.length > 0
+  const hasActivity = unreadCount > 0 || starredCount > 0;
+  const hasPriorityEmails = priorityEmails.length > 0;
 
   return (
     <div className="relative flex-1 h-full overflow-hidden">
@@ -111,9 +118,10 @@ export function EmailReaderEmptyState({
             {/* Greeting */}
             <h1
               className="text-4xl md:text-5xl font-light text-gray-900 dark:text-white tracking-tight mb-4"
-              style={{ fontFamily: 'IBM Plex Serif, Georgia, serif' }}
+              style={{ fontFamily: "IBM Plex Serif, Georgia, serif" }}
             >
-              {greeting}{firstName && `, ${firstName}`}
+              {greeting}
+              {firstName && `, ${firstName}`}
             </h1>
 
             {/* Status line */}
@@ -125,11 +133,15 @@ export function EmailReaderEmptyState({
                 transition={{ delay: 0.3, duration: 0.5 }}
               >
                 {unreadCount > 0 && (
-                  <span className="font-medium text-gray-700 dark:text-white/70">{t('email.emptyState.unread', { count: unreadCount })}</span>
+                  <span className="font-medium text-gray-700 dark:text-white/70">
+                    {t("email.emptyState.unread", { count: unreadCount })}
+                  </span>
                 )}
-                {unreadCount > 0 && starredCount > 0 && ' · '}
+                {unreadCount > 0 && starredCount > 0 && " · "}
                 {starredCount > 0 && (
-                  <span>{t('email.emptyState.starred', { count: starredCount })}</span>
+                  <span>
+                    {t("email.emptyState.starred", { count: starredCount })}
+                  </span>
                 )}
               </motion.p>
             )}
@@ -140,13 +152,17 @@ export function EmailReaderEmptyState({
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              transition={{
+                delay: 0.2,
+                duration: 0.6,
+                ease: [0.16, 1, 0.3, 1],
+              }}
             >
               {/* Section header */}
               <div className="flex items-center gap-3 mb-5">
                 <div className="h-px flex-1 bg-gradient-to-r from-gray-200 dark:from-white/10 to-transparent" />
                 <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-gray-400 dark:text-white/30">
-                  {t('email.emptyState.needsAttention')}
+                  {t("email.emptyState.needsAttention")}
                 </span>
                 <div className="h-px flex-1 bg-gradient-to-l from-gray-200 dark:from-white/10 to-transparent" />
               </div>
@@ -159,7 +175,11 @@ export function EmailReaderEmptyState({
                     onClick={() => onSelectEmail?.(originalIndex)}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3 + i * 0.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{
+                      delay: 0.3 + i * 0.1,
+                      duration: 0.5,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="w-full text-left group"
                   >
                     <div className="relative p-4 rounded-xl border border-gray-200/80 dark:border-white/5 bg-white/60 dark:bg-white/[0.02] backdrop-blur-sm hover:bg-white dark:hover:bg-white/[0.04] hover:border-amber-200 dark:hover:border-amber-500/20 transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/5">
@@ -193,7 +213,7 @@ export function EmailReaderEmptyState({
                             <span className="text-amber-500 text-sm">★</span>
                           )}
                           <span className="text-xs text-gray-400 dark:text-white/30 font-mono">
-                            {format(new Date(email.timestamp), 'h:mm a')}
+                            {format(new Date(email.timestamp), "h:mm a")}
                           </span>
                         </div>
                       </div>
@@ -216,8 +236,10 @@ export function EmailReaderEmptyState({
                               key={label.id}
                               className="px-1.5 py-0.5 rounded text-[10px] font-medium"
                               style={{
-                                backgroundColor: label.color ? `${label.color}15` : '#6b728015',
-                                color: label.color || '#6b7280',
+                                backgroundColor: label.color
+                                  ? `${label.color}15`
+                                  : "#6b728015",
+                                color: label.color || "#6b7280",
                               }}
                             >
                               {label.name}
@@ -231,14 +253,16 @@ export function EmailReaderEmptyState({
               </div>
 
               {/* View all hint */}
-              {emails.filter(e => !e.isRead).length > 3 && (
+              {emails.filter((e) => !e.isRead).length > 3 && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.6, duration: 0.4 }}
                   className="text-center text-xs text-gray-400 dark:text-white/30 mt-4"
                 >
-                  {t('email.emptyState.moreUnread', { count: emails.filter(e => !e.isRead).length - 3 })}
+                  {t("email.emptyState.moreUnread", {
+                    count: emails.filter((e) => !e.isRead).length - 3,
+                  })}
                 </motion.p>
               )}
             </motion.section>
@@ -256,17 +280,17 @@ export function EmailReaderEmptyState({
                 <span className="text-3xl">✨</span>
               </div>
               <p className="text-gray-500 dark:text-white/40 text-lg">
-                {t('email.emptyState.allCaughtUp')}
+                {t("email.emptyState.allCaughtUp")}
               </p>
               <p className="text-gray-400 dark:text-white/20 text-sm mt-1">
-                {t('email.emptyState.noUnreadOrStarred')}
+                {t("email.emptyState.noUnreadOrStarred")}
               </p>
             </motion.div>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default EmailReaderEmptyState
+export default EmailReaderEmptyState;

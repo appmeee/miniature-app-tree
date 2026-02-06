@@ -5,10 +5,10 @@
  * POST - Create a new shared draft
  */
 
-import { auth } from '@/auth';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { getSharedDrafts, createSharedDraft } from '@/lib/email/shared-drafts';
+import { auth } from "@/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getSharedDrafts, createSharedDraft } from "@/lib/email/shared-drafts";
 
 // Schema for creating a new shared draft
 const createDraftSchema = z.object({
@@ -27,7 +27,7 @@ const createDraftSchema = z.object({
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -44,10 +44,10 @@ export async function GET() {
       total: drafts.length,
     });
   } catch (error) {
-    console.error('Failed to get shared drafts:', error);
+    console.error("Failed to get shared drafts:", error);
     return NextResponse.json(
-      { error: 'Failed to get drafts' },
-      { status: 500 }
+      { error: "Failed to get drafts" },
+      { status: 500 },
     );
   }
 }
@@ -59,7 +59,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -68,8 +68,8 @@ export async function POST(request: Request) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: result.error.format() },
-        { status: 400 }
+        { error: "Invalid request", details: result.error.format() },
+        { status: 400 },
       );
     }
 
@@ -82,18 +82,18 @@ export async function POST(request: Request) {
         to: result.data.to,
         cc: result.data.cc,
         reviewers: result.data.reviewers,
-      }
+      },
     );
 
     return NextResponse.json({
       draft,
-      message: 'Draft created successfully',
+      message: "Draft created successfully",
     });
   } catch (error) {
-    console.error('Failed to create shared draft:', error);
+    console.error("Failed to create shared draft:", error);
     return NextResponse.json(
-      { error: 'Failed to create draft' },
-      { status: 500 }
+      { error: "Failed to create draft" },
+      { status: 500 },
     );
   }
 }

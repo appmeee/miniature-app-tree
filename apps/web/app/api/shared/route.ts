@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * GET /api/shared
@@ -16,13 +16,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const limit = Math.min(parseInt(searchParams.get('limit') || '20'), 100);
-    const cursor = searchParams.get('cursor');
-    const includeExpired = searchParams.get('includeExpired') === 'true';
+    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+    const cursor = searchParams.get("cursor");
+    const includeExpired = searchParams.get("includeExpired") === "true";
 
     const now = new Date();
 
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
           select: { comments: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: limit,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
@@ -73,9 +73,9 @@ export async function GET(request: NextRequest) {
           id: s.id,
           shareUrl: s.shareUrl,
           conversationId: s.conversationId,
-          title: conv?.title || 'Unknown',
-          platform: conv?.channel.type.toLowerCase() || 'unknown',
-          channelName: conv?.channel.name || 'Unknown',
+          title: conv?.title || "Unknown",
+          platform: conv?.channel.type.toLowerCase() || "unknown",
+          channelName: conv?.channel.name || "Unknown",
           allowComments: s.allowComments,
           allowEdits: s.allowEdits,
           commentCount: s._count.comments,
@@ -87,10 +87,10 @@ export async function GET(request: NextRequest) {
       nextCursor,
     });
   } catch (error) {
-    console.error('[SharedConversation] List error:', error);
+    console.error("[SharedConversation] List error:", error);
     return NextResponse.json(
-      { error: 'Failed to list shared conversations' },
-      { status: 500 }
+      { error: "Failed to list shared conversations" },
+      { status: 500 },
     );
   }
 }

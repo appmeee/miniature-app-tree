@@ -7,10 +7,10 @@
  * Authentication: API Key (X-API-Key header)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { prisma } from '@/lib/db/prisma';
-import { withApiKey } from '@/lib/api/middleware/with-api-key';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/db/prisma";
+import { withApiKey } from "@/lib/api/middleware/with-api-key";
 
 // Rate limiting per API key
 const rateLimits = new Map<string, { count: number; resetTime: number }>();
@@ -35,7 +35,9 @@ function checkRateLimit(keyId: string, maxRequests = 100): boolean {
 
 const listMessagesSchema = z.object({
   conversationId: z.string().optional(),
-  channelType: z.enum(['GMAIL', 'SLACK', 'DISCORD', 'IMESSAGE', 'MATRIX']).optional(),
+  channelType: z
+    .enum(["GMAIL", "SLACK", "DISCORD", "IMESSAGE", "MATRIX"])
+    .optional(),
   since: z.string().datetime().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().optional(),
@@ -45,7 +47,9 @@ const listMessagesSchema = z.object({
 const sendMessageSchema = z.object({
   conversationId: z.string(),
   content: z.string().min(1).max(10000),
-  channelType: z.enum(['GMAIL', 'SLACK', 'DISCORD', 'IMESSAGE', 'MATRIX']).optional(),
+  channelType: z
+    .enum(["GMAIL", "SLACK", "DISCORD", "IMESSAGE", "MATRIX"])
+    .optional(),
 });
 
 /**
@@ -57,26 +61,26 @@ export const GET = withApiKey(
     // Rate limit check
     if (!checkRateLimit(context.keyId)) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded. Max 100 requests per minute.' },
-        { status: 429, headers: { 'Retry-After': '60' } }
+        { error: "Rate limit exceeded. Max 100 requests per minute." },
+        { status: 429, headers: { "Retry-After": "60" } },
       );
     }
 
     const { searchParams } = new URL(request.url);
 
     const parseResult = listMessagesSchema.safeParse({
-      conversationId: searchParams.get('conversationId') || undefined,
-      channelType: searchParams.get('channelType') || undefined,
-      since: searchParams.get('since') || undefined,
-      limit: searchParams.get('limit') || undefined,
-      cursor: searchParams.get('cursor') || undefined,
-      unreadOnly: searchParams.get('unreadOnly') || undefined,
+      conversationId: searchParams.get("conversationId") || undefined,
+      channelType: searchParams.get("channelType") || undefined,
+      since: searchParams.get("since") || undefined,
+      limit: searchParams.get("limit") || undefined,
+      cursor: searchParams.get("cursor") || undefined,
+      unreadOnly: searchParams.get("unreadOnly") || undefined,
     });
 
     if (!parseResult.success) {
       return NextResponse.json(
-        { error: 'Invalid parameters', details: parseResult.error.flatten() },
-        { status: 400 }
+        { error: "Invalid parameters", details: parseResult.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -86,7 +90,9 @@ export const GET = withApiKey(
       const messages = await prisma.message.findMany({
         where: {
           userId: context.userId,
-          ...(params.conversationId && { conversationId: params.conversationId }),
+          ...(params.conversationId && {
+            conversationId: params.conversationId,
+          }),
           ...(params.channelType && {
             channel: { type: params.channelType },
           }),
@@ -100,7 +106,7 @@ export const GET = withApiKey(
           cursor: { id: params.cursor },
           skip: 1,
         }),
-        orderBy: { sentAt: 'desc' },
+        orderBy: { sentAt: "desc" },
         select: {
           id: true,
           from: true,
@@ -115,9 +121,10 @@ export const GET = withApiKey(
         },
       });
 
-      const nextCursor = messages.length === params.limit
-        ? messages[messages.length - 1]?.id
-        : null;
+      const nextCursor =
+        messages.length === params.limit
+          ? messages[messages.length - 1]?.id
+          : null;
 
       return NextResponse.json({
         data: messages,
@@ -127,14 +134,14 @@ export const GET = withApiKey(
         },
       });
     } catch (error) {
-      console.error('[API v1] Messages list error:', error);
+      console.error("[API v1] Messages list error:", error);
       return NextResponse.json(
-        { error: 'Failed to fetch messages' },
-        { status: 500 }
+        { error: "Failed to fetch messages" },
+        { status: 500 },
       );
     }
   },
-  ['messages:read']
+  ["messages:read"],
 );
 
 /**
@@ -146,8 +153,8 @@ export const POST = withApiKey(
     // Stricter rate limit for writes
     if (!checkRateLimit(context.keyId, 20)) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded. Max 20 write requests per minute.' },
-        { status: 429, headers: { 'Retry-After': '60' } }
+        { error: "Rate limit exceeded. Max 20 write requests per minute." },
+        { status: 429, headers: { "Retry-After": "60" } },
       );
     }
 
@@ -155,17 +162,14 @@ export const POST = withApiKey(
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json(
-        { error: 'Invalid JSON body' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
     const parseResult = sendMessageSchema.safeParse(body);
     if (!parseResult.success) {
       return NextResponse.json(
-        { error: 'Invalid request body', details: parseResult.error.flatten() },
-        { status: 400 }
+        { error: "Invalid request body", details: parseResult.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -185,8 +189,8 @@ export const POST = withApiKey(
 
       if (!conversation) {
         return NextResponse.json(
-          { error: 'Conversation not found' },
-          { status: 404 }
+          { error: "Conversation not found" },
+          { status: 404 },
         );
       }
 
@@ -198,9 +202,9 @@ export const POST = withApiKey(
           channelId: conversation.channelId,
           conversationId: conversation.id,
           externalId,
-          from: context.user.email || context.user.name || 'User',
+          from: context.user.email || context.user.name || "User",
           content,
-          direction: 'OUTBOUND',
+          direction: "OUTBOUND",
           sentAt: new Date(),
           isRead: true,
         },
@@ -221,18 +225,18 @@ export const POST = withApiKey(
       return NextResponse.json(
         {
           data: message,
-          status: 'queued',
-          message: 'Message recorded. Platform delivery pending integration.',
+          status: "queued",
+          message: "Message recorded. Platform delivery pending integration.",
         },
-        { status: 201 }
+        { status: 201 },
       );
     } catch (error) {
-      console.error('[API v1] Send message error:', error);
+      console.error("[API v1] Send message error:", error);
       return NextResponse.json(
-        { error: 'Failed to send message' },
-        { status: 500 }
+        { error: "Failed to send message" },
+        { status: 500 },
       );
     }
   },
-  ['messages:write']
+  ["messages:write"],
 );

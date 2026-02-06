@@ -7,12 +7,15 @@ AppMeee will use Matrix as the underlying protocol for all messaging services. T
 ## Architecture Components
 
 ### 1. Matrix Homeserver
+
 - **Synapse** or **Dendrite** for the Matrix server
 - Handles user accounts, rooms, and message federation
 - Can be self-hosted or use existing Matrix servers
 
 ### 2. Bridge Services
+
 Using mautrix bridges for each platform:
+
 - **mautrix-imessage**: iMessage bridge (uses our Swift native bindings)
 - **mautrix-whatsapp**: WhatsApp bridge
 - **mautrix-discord**: Discord bridge
@@ -20,6 +23,7 @@ Using mautrix bridges for each platform:
 - **mautrix-telegram**: Telegram bridge
 
 ### 3. Client Applications
+
 - **Desktop App**: Matrix client + native iMessage registration provider
 - **Web App**: Matrix web client with custom UI
 
@@ -35,23 +39,27 @@ Using mautrix bridges for each platform:
 ## Implementation Plan
 
 ### Phase 1: Matrix Foundation
+
 1. Set up Matrix homeserver (Synapse/Dendrite)
 2. Implement Matrix client in desktop app using matrix-js-sdk
 3. Adapt web UI to display Matrix rooms as conversations
 
 ### Phase 2: iMessage Bridge Integration
+
 1. Fork mautrix-imessage
 2. Integrate our Swift native bindings for registration
 3. Implement registration sharing through Matrix rooms
 4. Deploy bridge as a service
 
 ### Phase 3: Additional Bridges
+
 1. Deploy mautrix-whatsapp
 2. Deploy mautrix-discord
 3. Deploy mautrix-slack
 4. Configure bridge management UI
 
 ### Phase 4: Enhanced Features
+
 1. Custom room metadata for channel info
 2. Bridge status monitoring
 3. Unified search across all platforms
@@ -60,6 +68,7 @@ Using mautrix bridges for each platform:
 ## Technical Details
 
 ### Matrix Room Structure
+
 ```
 !roomid:server.com (Matrix room)
 ├── m.bridge: imessage
@@ -69,13 +78,16 @@ Using mautrix bridges for each platform:
 ```
 
 ### Bridge Bot Architecture
+
 Each bridge runs as a Matrix bot that:
+
 1. Creates rooms for each conversation
 2. Puppets users from the bridged platform
 3. Syncs messages bidirectionally
 4. Handles media uploads/downloads
 
 ### Registration Sharing (iMessage)
+
 ```
 !registration-pool:server.com (Matrix room)
 ├── Registration Provider (Mac user)

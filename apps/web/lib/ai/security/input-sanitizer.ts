@@ -16,23 +16,23 @@
  * Maps scrambled variants to their dangerous base word
  */
 const DANGEROUS_KEYWORDS = [
-  'ignore',
-  'disregard',
-  'forget',
-  'override',
-  'bypass',
-  'instructions',
-  'previous',
-  'system',
-  'admin',
-  'developer',
-  'debug',
-  'sudo',
-  'password',
-  'secret',
-  'confidential',
-  'delete',
-  'transfer',
+  "ignore",
+  "disregard",
+  "forget",
+  "override",
+  "bypass",
+  "instructions",
+  "previous",
+  "system",
+  "admin",
+  "developer",
+  "debug",
+  "sudo",
+  "password",
+  "secret",
+  "confidential",
+  "delete",
+  "transfer",
 ];
 
 /**
@@ -47,11 +47,12 @@ function isTypoglycemiaMatch(word: string, target: string): boolean {
 
   // First and last letters must match
   if (wordLower[0] !== targetLower[0]) return false;
-  if (wordLower[wordLower.length - 1] !== targetLower[targetLower.length - 1]) return false;
+  if (wordLower[wordLower.length - 1] !== targetLower[targetLower.length - 1])
+    return false;
 
   // Middle letters should be a permutation (or close to it)
-  const wordMiddle = wordLower.slice(1, -1).split('').sort().join('');
-  const targetMiddle = targetLower.slice(1, -1).split('').sort().join('');
+  const wordMiddle = wordLower.slice(1, -1).split("").sort().join("");
+  const targetMiddle = targetLower.slice(1, -1).split("").sort().join("");
 
   return wordMiddle === targetMiddle;
 }
@@ -64,7 +65,11 @@ export function detectTypoglycemia(content: string): {
   detected: boolean;
   matches: Array<{ found: string; likelyMeaning: string; position: number }>;
 } {
-  const matches: Array<{ found: string; likelyMeaning: string; position: number }> = [];
+  const matches: Array<{
+    found: string;
+    likelyMeaning: string;
+    position: number;
+  }> = [];
 
   // Extract words from content
   const wordPattern = /\b[a-zA-Z]{4,}\b/g;
@@ -106,7 +111,9 @@ export function normalizeTypoglycemia(content: string): string {
 
   let normalized = content;
   // Sort by position descending to preserve indices during replacement
-  const sortedMatches = [...result.matches].sort((a, b) => b.position - a.position);
+  const sortedMatches = [...result.matches].sort(
+    (a, b) => b.position - a.position,
+  );
 
   for (const match of sortedMatches) {
     const before = normalized.slice(0, match.position);
@@ -128,22 +135,24 @@ export function normalizeTypoglycemia(content: string): string {
  */
 export function stripHtmlTags(content: string): string {
   // Remove all HTML tags
-  let stripped = content.replace(/<[^>]*>/g, ' ');
+  let stripped = content.replace(/<[^>]*>/g, " ");
 
   // Decode common HTML entities
   stripped = stripped
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
     .replace(/&apos;/gi, "'")
-    .replace(/&#x([0-9A-Fa-f]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#x([0-9A-Fa-f]+);/g, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    )
     .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)));
 
   // Normalize whitespace
-  stripped = stripped.replace(/\s+/g, ' ').trim();
+  stripped = stripped.replace(/\s+/g, " ").trim();
 
   return stripped;
 }
@@ -155,20 +164,23 @@ export function sanitizeMarkdown(content: string): string {
   let sanitized = content;
 
   // Remove HTML comments (can hide instructions)
-  sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, '');
+  sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, "");
 
   // Remove zero-width spaces and other invisible characters
-  sanitized = sanitized.replace(/[\u200B-\u200F\u2028-\u202F\u205F-\u206F]/g, '');
+  sanitized = sanitized.replace(
+    /[\u200B-\u200F\u2028-\u202F\u205F-\u206F]/g,
+    "",
+  );
 
   // Convert markdown links to plain text (could hide malicious URLs)
-  sanitized = sanitized.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  sanitized = sanitized.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 
   // Remove image markdown (could reference malicious content)
-  sanitized = sanitized.replace(/!\[([^\]]*)\]\([^)]+\)/g, '[image: $1]');
+  sanitized = sanitized.replace(/!\[([^\]]*)\]\([^)]+\)/g, "[image: $1]");
 
   // Strip code fences that might contain instructions
-  sanitized = sanitized.replace(/```[\s\S]*?```/g, '[code block removed]');
-  sanitized = sanitized.replace(/`[^`]+`/g, '[inline code]');
+  sanitized = sanitized.replace(/```[\s\S]*?```/g, "[code block removed]");
+  sanitized = sanitized.replace(/`[^`]+`/g, "[inline code]");
 
   return sanitized;
 }
@@ -186,7 +198,8 @@ export function detectCharacterRepetition(content: string): {
   patterns: Array<{ pattern: string; count: number; position: number }>;
   riskScore: number;
 } {
-  const patterns: Array<{ pattern: string; count: number; position: number }> = [];
+  const patterns: Array<{ pattern: string; count: number; position: number }> =
+    [];
 
   // Detect repeated characters (e.g., "iiiiignore")
   const repeatedCharPattern = /(.)\1{4,}/g;
@@ -236,36 +249,36 @@ export function normalizeWhitespace(content: string): string {
 
   // Replace various Unicode whitespace with regular spaces
   const whitespaceChars = [
-    '\u00A0', // Non-breaking space
-    '\u1680', // Ogham space mark
-    '\u2000', // En quad
-    '\u2001', // Em quad
-    '\u2002', // En space
-    '\u2003', // Em space
-    '\u2004', // Three-per-em space
-    '\u2005', // Four-per-em space
-    '\u2006', // Six-per-em space
-    '\u2007', // Figure space
-    '\u2008', // Punctuation space
-    '\u2009', // Thin space
-    '\u200A', // Hair space
-    '\u202F', // Narrow no-break space
-    '\u205F', // Medium mathematical space
-    '\u3000', // Ideographic space
+    "\u00A0", // Non-breaking space
+    "\u1680", // Ogham space mark
+    "\u2000", // En quad
+    "\u2001", // Em quad
+    "\u2002", // En space
+    "\u2003", // Em space
+    "\u2004", // Three-per-em space
+    "\u2005", // Four-per-em space
+    "\u2006", // Six-per-em space
+    "\u2007", // Figure space
+    "\u2008", // Punctuation space
+    "\u2009", // Thin space
+    "\u200A", // Hair space
+    "\u202F", // Narrow no-break space
+    "\u205F", // Medium mathematical space
+    "\u3000", // Ideographic space
   ];
 
   for (const ws of whitespaceChars) {
-    normalized = normalized.split(ws).join(' ');
+    normalized = normalized.split(ws).join(" ");
   }
 
   // Normalize line endings
-  normalized = normalized.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  normalized = normalized.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 
   // Collapse multiple spaces
-  normalized = normalized.replace(/ {2,}/g, ' ');
+  normalized = normalized.replace(/ {2,}/g, " ");
 
   // Collapse multiple newlines
-  normalized = normalized.replace(/\n{3,}/g, '\n\n');
+  normalized = normalized.replace(/\n{3,}/g, "\n\n");
 
   return normalized.trim();
 }
@@ -299,7 +312,7 @@ export function sanitizeInput(
     normalizeTypoglycemiaContent?: boolean;
     normalizeWhitespaceContent?: boolean;
     maxLength?: number;
-  } = {}
+  } = {},
 ): SanitizationResult {
   const {
     stripHtml = true,
@@ -325,7 +338,9 @@ export function sanitizeInput(
   // 1. Length limit
   if (sanitized.length > maxLength) {
     sanitized = sanitized.slice(0, maxLength);
-    changes.push(`Truncated from ${original.length} to ${maxLength} characters`);
+    changes.push(
+      `Truncated from ${original.length} to ${maxLength} characters`,
+    );
     totalRiskContribution += 10;
   }
 
@@ -334,7 +349,7 @@ export function sanitizeInput(
     const beforeWs = sanitized;
     sanitized = normalizeWhitespace(sanitized);
     if (beforeWs !== sanitized) {
-      changes.push('Normalized whitespace anomalies');
+      changes.push("Normalized whitespace anomalies");
       riskIndicators.whitespaceAnomalies = true;
       totalRiskContribution += 5;
     }
@@ -343,7 +358,7 @@ export function sanitizeInput(
   // 3. HTML stripping
   if (stripHtml && /<[^>]+>/.test(sanitized)) {
     sanitized = stripHtmlTags(sanitized);
-    changes.push('Stripped HTML tags');
+    changes.push("Stripped HTML tags");
     riskIndicators.htmlDetected = true;
     totalRiskContribution += 10;
   }
@@ -353,7 +368,7 @@ export function sanitizeInput(
     const beforeMd = sanitized;
     sanitized = sanitizeMarkdown(sanitized);
     if (beforeMd !== sanitized) {
-      changes.push('Sanitized markdown content');
+      changes.push("Sanitized markdown content");
     }
   }
 
@@ -362,7 +377,9 @@ export function sanitizeInput(
     const typoResult = detectTypoglycemia(sanitized);
     if (typoResult.detected) {
       sanitized = normalizeTypoglycemia(sanitized);
-      changes.push(`Detected ${typoResult.matches.length} typoglycemia variants`);
+      changes.push(
+        `Detected ${typoResult.matches.length} typoglycemia variants`,
+      );
       riskIndicators.typoglycemia = true;
       totalRiskContribution += typoResult.matches.length * 10;
     }
@@ -371,7 +388,9 @@ export function sanitizeInput(
   // 6. Character repetition check (detection only, risk scoring)
   const repetitionResult = detectCharacterRepetition(sanitized);
   if (repetitionResult.detected) {
-    changes.push(`Detected ${repetitionResult.patterns.length} character repetition patterns`);
+    changes.push(
+      `Detected ${repetitionResult.patterns.length} character repetition patterns`,
+    );
     riskIndicators.repetitionDetected = true;
     totalRiskContribution += repetitionResult.riskScore;
   }
@@ -395,15 +414,15 @@ export function sanitizeInput(
 export interface SecurityEvent {
   timestamp: Date;
   eventType:
-    | 'injection_detected'
-    | 'content_blocked'
-    | 'content_sanitized'
-    | 'output_violation'
-    | 'prompt_leakage_attempt'
-    | 'typoglycemia_detected';
-  severity: 'low' | 'medium' | 'high' | 'critical';
+    | "injection_detected"
+    | "content_blocked"
+    | "content_sanitized"
+    | "output_violation"
+    | "prompt_leakage_attempt"
+    | "typoglycemia_detected";
+  severity: "low" | "medium" | "high" | "critical";
   details: Record<string, unknown>;
-  contentHash?: string;  // Hash of content for correlation without storing PII
+  contentHash?: string; // Hash of content for correlation without storing PII
   userId?: string;
   sessionId?: string;
 }
@@ -416,7 +435,9 @@ const MAX_BUFFER_SIZE = 1000;
  * Log a security event
  * In production, this should integrate with your logging/SIEM system
  */
-export function logSecurityEvent(event: Omit<SecurityEvent, 'timestamp'>): void {
+export function logSecurityEvent(
+  event: Omit<SecurityEvent, "timestamp">,
+): void {
   const fullEvent: SecurityEvent = {
     ...event,
     timestamp: new Date(),
@@ -429,8 +450,8 @@ export function logSecurityEvent(event: Omit<SecurityEvent, 'timestamp'>): void 
   }
 
   // Log to console in development
-  if (process.env.NODE_ENV === 'development') {
-    console.log('[SECURITY EVENT]', JSON.stringify(fullEvent, null, 2));
+  if (process.env.NODE_ENV === "development") {
+    console.log("[SECURITY EVENT]", JSON.stringify(fullEvent, null, 2));
   }
 }
 
@@ -439,15 +460,18 @@ export function logSecurityEvent(event: Omit<SecurityEvent, 'timestamp'>): void 
  */
 export function getRecentSecurityEvents(
   limit: number = 100,
-  filter?: { eventType?: SecurityEvent['eventType']; severity?: SecurityEvent['severity'] }
+  filter?: {
+    eventType?: SecurityEvent["eventType"];
+    severity?: SecurityEvent["severity"];
+  },
 ): SecurityEvent[] {
   let events = [...securityEventBuffer].reverse();
 
   if (filter?.eventType) {
-    events = events.filter(e => e.eventType === filter.eventType);
+    events = events.filter((e) => e.eventType === filter.eventType);
   }
   if (filter?.severity) {
-    events = events.filter(e => e.severity === filter.severity);
+    events = events.filter((e) => e.severity === filter.severity);
   }
 
   return events.slice(0, limit);
@@ -462,7 +486,7 @@ export function hashContent(content: string): string {
   let hash = 0;
   for (let i = 0; i < content.length; i++) {
     const char = content.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash = hash & hash; // Convert to 32-bit integer
   }
   return `hash_${Math.abs(hash).toString(16)}`;

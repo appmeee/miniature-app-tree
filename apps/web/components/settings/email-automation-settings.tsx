@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from "@/components/ui/dialog";
 import {
   CuteSettingsIcon,
   CuteMailIcon,
@@ -24,39 +24,66 @@ import {
   CuteLoaderIcon,
   CuteTrashIcon,
   CuteSparklesIcon,
-} from '@/components/icons/cute-icons'
-import { toast } from 'sonner'
-import { usePreferences, type CustomLabel } from '@/hooks/use-preferences'
-import { useSignatures } from '@/hooks/use-signatures'
-import { useTranslation } from '@/lib/i18n'
+} from "@/components/icons/cute-icons";
+import { toast } from "sonner";
+import { usePreferences, type CustomLabel } from "@/hooks/use-preferences";
+import { useSignatures } from "@/hooks/use-signatures";
+import { useTranslation } from "@/lib/i18n";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface EmailAutomationSettingsProps {
-  isOpen: boolean
-  onClose: () => void
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-type Tab = 'auto-bcc' | 'auto-labels' | 'auto-reminders' | 'auto-drafts'
+type Tab = "auto-bcc" | "auto-labels" | "auto-reminders" | "auto-drafts";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TABS CONFIGURATION
 // ═══════════════════════════════════════════════════════════════════════════
 
 const TABS_CONFIG = [
-  { id: 'auto-bcc' as const, labelKey: 'autoBcc', icon: CuteMailIcon, color: 'text-blue-400' },
-  { id: 'auto-labels' as const, labelKey: 'autoLabels', icon: CuteTagIcon, color: 'text-purple-400' },
-  { id: 'auto-reminders' as const, labelKey: 'autoReminders', icon: CuteBellIcon, color: 'text-amber-400' },
-  { id: 'auto-drafts' as const, labelKey: 'autoDrafts', icon: CuteEditIcon, color: 'text-teal-400' },
-]
+  {
+    id: "auto-bcc" as const,
+    labelKey: "autoBcc",
+    icon: CuteMailIcon,
+    color: "text-blue-400",
+  },
+  {
+    id: "auto-labels" as const,
+    labelKey: "autoLabels",
+    icon: CuteTagIcon,
+    color: "text-purple-400",
+  },
+  {
+    id: "auto-reminders" as const,
+    labelKey: "autoReminders",
+    icon: CuteBellIcon,
+    color: "text-amber-400",
+  },
+  {
+    id: "auto-drafts" as const,
+    labelKey: "autoDrafts",
+    icon: CuteEditIcon,
+    color: "text-teal-400",
+  },
+];
 
 const LABEL_COLORS = [
-  '#ef4444', '#f97316', '#eab308', '#22c55e',
-  '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6',
-  '#ec4899', '#6b7280',
-]
+  "#ef4444",
+  "#f97316",
+  "#eab308",
+  "#22c55e",
+  "#14b8a6",
+  "#06b6d4",
+  "#3b82f6",
+  "#8b5cf6",
+  "#ec4899",
+  "#6b7280",
+];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TOGGLE SWITCH COMPONENT
@@ -67,9 +94,9 @@ function ToggleSwitch({
   onToggle,
   disabled,
 }: {
-  enabled: boolean
-  onToggle: () => void
-  disabled?: boolean
+  enabled: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -79,7 +106,7 @@ function ToggleSwitch({
       className={cn(
         "relative w-11 h-6 rounded-full transition-colors",
         enabled ? "bg-teal-500" : "bg-muted/50",
-        disabled && "opacity-50 cursor-not-allowed"
+        disabled && "opacity-50 cursor-not-allowed",
       )}
     >
       <motion.div
@@ -87,11 +114,11 @@ function ToggleSwitch({
         transition={{ type: "spring", stiffness: 500, damping: 30 }}
         className={cn(
           "absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm",
-          enabled ? "left-6" : "left-1"
+          enabled ? "left-6" : "left-1",
         )}
       />
     </button>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -103,64 +130,70 @@ function AutoBccTab({
   isSaving,
   onUpdate,
 }: {
-  preferences: ReturnType<typeof usePreferences>['preferences']
-  isSaving: boolean
-  onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
+  preferences: ReturnType<typeof usePreferences>["preferences"];
+  isSaving: boolean;
+  onUpdate: (
+    updates: Parameters<
+      ReturnType<typeof usePreferences>["updatePreferences"]
+    >[0],
+  ) => Promise<void>;
 }) {
-  const { t } = useTranslation()
-  const [newDomain, setNewDomain] = useState('')
-  const [newEmail, setNewEmail] = useState('')
+  const { t } = useTranslation();
+  const [newDomain, setNewDomain] = useState("");
+  const [newEmail, setNewEmail] = useState("");
 
   const handleAddDomain = () => {
-    if (!newDomain.trim()) return
-    const domain = newDomain.trim().toLowerCase().replace(/^@/, '')
-    if (!domain.includes('.')) {
-      toast.error(t('settings.autoBcc.toast.validDomain'))
-      return
+    if (!newDomain.trim()) return;
+    const domain = newDomain.trim().toLowerCase().replace(/^@/, "");
+    if (!domain.includes(".")) {
+      toast.error(t("settings.autoBcc.toast.validDomain"));
+      return;
     }
-    const current = preferences?.autoBccExcludeDomains || []
+    const current = preferences?.autoBccExcludeDomains || [];
     if (current.includes(domain)) {
-      toast.error(t('settings.autoBcc.toast.domainAdded'))
-      return
+      toast.error(t("settings.autoBcc.toast.domainAdded"));
+      return;
     }
-    onUpdate({ autoBccExcludeDomains: [...current, domain] })
-    setNewDomain('')
-  }
+    onUpdate({ autoBccExcludeDomains: [...current, domain] });
+    setNewDomain("");
+  };
 
   const handleRemoveDomain = (domain: string) => {
-    const current = preferences?.autoBccExcludeDomains || []
-    onUpdate({ autoBccExcludeDomains: current.filter(d => d !== domain) })
-  }
+    const current = preferences?.autoBccExcludeDomains || [];
+    onUpdate({ autoBccExcludeDomains: current.filter((d) => d !== domain) });
+  };
 
   const handleAddEmail = () => {
-    if (!newEmail.trim() || !newEmail.includes('@')) return
-    const email = newEmail.trim().toLowerCase()
-    const current = preferences?.autoBccExcludeEmails || []
+    if (!newEmail.trim() || !newEmail.includes("@")) return;
+    const email = newEmail.trim().toLowerCase();
+    const current = preferences?.autoBccExcludeEmails || [];
     if (current.includes(email)) {
-      toast.error(t('settings.autoBcc.toast.emailAdded'))
-      return
+      toast.error(t("settings.autoBcc.toast.emailAdded"));
+      return;
     }
-    onUpdate({ autoBccExcludeEmails: [...current, email] })
-    setNewEmail('')
-  }
+    onUpdate({ autoBccExcludeEmails: [...current, email] });
+    setNewEmail("");
+  };
 
   const handleRemoveEmail = (email: string) => {
-    const current = preferences?.autoBccExcludeEmails || []
-    onUpdate({ autoBccExcludeEmails: current.filter(e => e !== email) })
-  }
+    const current = preferences?.autoBccExcludeEmails || [];
+    onUpdate({ autoBccExcludeEmails: current.filter((e) => e !== email) });
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">{t('settings.autoBcc.enableAutoBcc')}</h3>
+          <h3 className="font-medium">{t("settings.autoBcc.enableAutoBcc")}</h3>
           <p className="text-sm text-muted-foreground">
-            {t('settings.autoBcc.fullDescription')}
+            {t("settings.autoBcc.fullDescription")}
           </p>
         </div>
         <ToggleSwitch
           enabled={preferences?.autoBccEnabled ?? false}
-          onToggle={() => onUpdate({ autoBccEnabled: !preferences?.autoBccEnabled })}
+          onToggle={() =>
+            onUpdate({ autoBccEnabled: !preferences?.autoBccEnabled })
+          }
           disabled={isSaving}
         />
       </div>
@@ -169,38 +202,40 @@ function AutoBccTab({
         {preferences?.autoBccEnabled && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="space-y-5 overflow-hidden"
           >
             {/* CRM Email */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                {t('settings.autoBcc.crmEmailAddress')}
+                {t("settings.autoBcc.crmEmailAddress")}
               </label>
               <Input
                 type="email"
-                placeholder={t('settings.autoBcc.crmEmailPlaceholder')}
-                value={preferences?.autoBccEmail || ''}
-                onChange={(e) => onUpdate({ autoBccEmail: e.target.value || null })}
+                placeholder={t("settings.autoBcc.crmEmailPlaceholder")}
+                value={preferences?.autoBccEmail || ""}
+                onChange={(e) =>
+                  onUpdate({ autoBccEmail: e.target.value || null })
+                }
                 className="bg-transparent border-border/30 focus:border-teal-500/50"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                {t('settings.autoBcc.allOutgoingBcc')}
+                {t("settings.autoBcc.allOutgoingBcc")}
               </p>
             </div>
 
             {/* Exclude Domains */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                {t('settings.autoBcc.excludeDomains')}
+                {t("settings.autoBcc.excludeDomains")}
               </label>
               <div className="flex gap-2">
                 <Input
-                  placeholder={t('settings.autoBcc.excludeDomainsPlaceholder')}
+                  placeholder={t("settings.autoBcc.excludeDomainsPlaceholder")}
                   value={newDomain}
                   onChange={(e) => setNewDomain(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddDomain()}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddDomain()}
                   className="bg-transparent border-border/30 focus:border-teal-500/50"
                 />
                 <Button
@@ -236,22 +271,22 @@ function AutoBccTab({
             {/* Exclude Emails */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                {t('settings.autoBcc.excludeEmails')}
+                {t("settings.autoBcc.excludeEmails")}
               </label>
               <div className="flex gap-2">
                 <Input
                   type="email"
-                  placeholder={t('settings.autoBcc.excludeEmailsPlaceholder')}
+                  placeholder={t("settings.autoBcc.excludeEmailsPlaceholder")}
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddEmail()}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddEmail()}
                   className="bg-transparent border-border/30 focus:border-teal-500/50"
                 />
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={handleAddEmail}
-                  disabled={!newEmail.includes('@')}
+                  disabled={!newEmail.includes("@")}
                 >
                   <CutePlusIcon className="h-4 w-4" />
                 </Button>
@@ -280,7 +315,7 @@ function AutoBccTab({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -292,59 +327,78 @@ function AutoLabelsTab({
   isSaving,
   onUpdate,
 }: {
-  preferences: ReturnType<typeof usePreferences>['preferences']
-  isSaving: boolean
-  onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
+  preferences: ReturnType<typeof usePreferences>["preferences"];
+  isSaving: boolean;
+  onUpdate: (
+    updates: Parameters<
+      ReturnType<typeof usePreferences>["updatePreferences"]
+    >[0],
+  ) => Promise<void>;
 }) {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
   const [newLabel, setNewLabel] = useState<Partial<CustomLabel>>({
-    name: '',
-    prompt: '',
+    name: "",
+    prompt: "",
     color: LABEL_COLORS[0],
-  })
-  const [showNewLabel, setShowNewLabel] = useState(false)
+  });
+  const [showNewLabel, setShowNewLabel] = useState(false);
 
   const builtInLabels = [
-    { key: 'autoLabelMarketing' as const, nameKey: 'marketing', descKey: 'marketingDesc' },
-    { key: 'autoLabelNews' as const, nameKey: 'news', descKey: 'newsDesc' },
-    { key: 'autoLabelPitch' as const, nameKey: 'pitch', descKey: 'pitchDesc' },
-    { key: 'autoLabelSocial' as const, nameKey: 'social', descKey: 'socialDesc' },
-  ]
+    {
+      key: "autoLabelMarketing" as const,
+      nameKey: "marketing",
+      descKey: "marketingDesc",
+    },
+    { key: "autoLabelNews" as const, nameKey: "news", descKey: "newsDesc" },
+    { key: "autoLabelPitch" as const, nameKey: "pitch", descKey: "pitchDesc" },
+    {
+      key: "autoLabelSocial" as const,
+      nameKey: "social",
+      descKey: "socialDesc",
+    },
+  ];
 
   const handleAddCustomLabel = () => {
     if (!newLabel.name?.trim() || !newLabel.prompt?.trim()) {
-      toast.error(t('settings.autoLabels.toast.fillAllFields'))
-      return
+      toast.error(t("settings.autoLabels.toast.fillAllFields"));
+      return;
     }
-    const current = (preferences?.customLabels as CustomLabel[] | null) || []
+    const current = (preferences?.customLabels as CustomLabel[] | null) || [];
     onUpdate({
-      customLabels: [...current, {
-        name: newLabel.name.trim(),
-        prompt: newLabel.prompt.trim(),
-        color: newLabel.color || LABEL_COLORS[0],
-      }],
-    })
-    setNewLabel({ name: '', prompt: '', color: LABEL_COLORS[0] })
-    setShowNewLabel(false)
-  }
+      customLabels: [
+        ...current,
+        {
+          name: newLabel.name.trim(),
+          prompt: newLabel.prompt.trim(),
+          color: newLabel.color || LABEL_COLORS[0],
+        },
+      ],
+    });
+    setNewLabel({ name: "", prompt: "", color: LABEL_COLORS[0] });
+    setShowNewLabel(false);
+  };
 
   const handleRemoveCustomLabel = (index: number) => {
-    const current = (preferences?.customLabels as CustomLabel[] | null) || []
-    onUpdate({ customLabels: current.filter((_, i) => i !== index) })
-  }
+    const current = (preferences?.customLabels as CustomLabel[] | null) || [];
+    onUpdate({ customLabels: current.filter((_, i) => i !== index) });
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">{t('settings.autoLabels.enableAutoLabels')}</h3>
+          <h3 className="font-medium">
+            {t("settings.autoLabels.enableAutoLabels")}
+          </h3>
           <p className="text-sm text-muted-foreground">
-            {t('settings.autoLabels.fullDescription')}
+            {t("settings.autoLabels.fullDescription")}
           </p>
         </div>
         <ToggleSwitch
           enabled={preferences?.autoLabelsEnabled ?? true}
-          onToggle={() => onUpdate({ autoLabelsEnabled: !preferences?.autoLabelsEnabled })}
+          onToggle={() =>
+            onUpdate({ autoLabelsEnabled: !preferences?.autoLabelsEnabled })
+          }
           disabled={isSaving}
         />
       </div>
@@ -353,14 +407,14 @@ function AutoLabelsTab({
         {preferences?.autoLabelsEnabled && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="space-y-5 overflow-hidden"
           >
             {/* Built-in Labels */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-3 block">
-                {t('settings.autoLabels.builtInLabels')}
+                {t("settings.autoLabels.builtInLabels")}
               </label>
               <div className="space-y-2">
                 {builtInLabels.map((label) => (
@@ -369,12 +423,18 @@ function AutoLabelsTab({
                     className="flex items-center justify-between p-3 rounded-lg bg-muted/20"
                   >
                     <div>
-                      <span className="font-medium text-sm">{t(`settings.autoLabels.labels.${label.nameKey}`)}</span>
-                      <p className="text-xs text-muted-foreground">{t(`settings.autoLabels.labels.${label.descKey}`)}</p>
+                      <span className="font-medium text-sm">
+                        {t(`settings.autoLabels.labels.${label.nameKey}`)}
+                      </span>
+                      <p className="text-xs text-muted-foreground">
+                        {t(`settings.autoLabels.labels.${label.descKey}`)}
+                      </p>
                     </div>
                     <ToggleSwitch
                       enabled={preferences?.[label.key] ?? true}
-                      onToggle={() => onUpdate({ [label.key]: !preferences?.[label.key] })}
+                      onToggle={() =>
+                        onUpdate({ [label.key]: !preferences?.[label.key] })
+                      }
                       disabled={isSaving}
                     />
                   </div>
@@ -387,7 +447,7 @@ function AutoLabelsTab({
               <div className="flex items-center justify-between mb-3">
                 <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium flex items-center gap-1">
                   <CuteSparklesIcon className="h-3 w-3" />
-                  {t('settings.autoLabels.customAiLabels')}
+                  {t("settings.autoLabels.customAiLabels")}
                 </label>
                 <Button
                   variant="ghost"
@@ -396,12 +456,14 @@ function AutoLabelsTab({
                   className="text-xs"
                 >
                   <CutePlusIcon className="h-3 w-3 mr-1" />
-                  {t('settings.autoLabels.addLabel')}
+                  {t("settings.autoLabels.addLabel")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                {((preferences?.customLabels as CustomLabel[] | null) || []).map((label, index) => (
+                {(
+                  (preferences?.customLabels as CustomLabel[] | null) || []
+                ).map((label, index) => (
                   <div
                     key={index}
                     className="flex items-start justify-between p-3 rounded-lg bg-muted/20"
@@ -412,7 +474,9 @@ function AutoLabelsTab({
                         style={{ backgroundColor: label.color }}
                       />
                       <div>
-                        <span className="font-medium text-sm">{label.name}</span>
+                        <span className="font-medium text-sm">
+                          {label.name}
+                        </span>
                         <p className="text-xs text-muted-foreground line-clamp-2">
                           {label.prompt}
                         </p>
@@ -438,9 +502,13 @@ function AutoLabelsTab({
                     <div className="flex gap-3">
                       <div className="flex-1">
                         <Input
-                          placeholder={t('settings.autoLabels.labelNamePlaceholder')}
+                          placeholder={t(
+                            "settings.autoLabels.labelNamePlaceholder",
+                          )}
                           value={newLabel.name}
-                          onChange={(e) => setNewLabel({ ...newLabel, name: e.target.value })}
+                          onChange={(e) =>
+                            setNewLabel({ ...newLabel, name: e.target.value })
+                          }
                           className="bg-transparent border-border/30"
                         />
                       </div>
@@ -452,7 +520,8 @@ function AutoLabelsTab({
                             onClick={() => setNewLabel({ ...newLabel, color })}
                             className={cn(
                               "w-6 h-6 rounded-full transition-transform",
-                              newLabel.color === color && "ring-2 ring-white ring-offset-2 ring-offset-background scale-110"
+                              newLabel.color === color &&
+                                "ring-2 ring-white ring-offset-2 ring-offset-background scale-110",
                             )}
                             style={{ backgroundColor: color }}
                           />
@@ -460,9 +529,11 @@ function AutoLabelsTab({
                       </div>
                     </div>
                     <Textarea
-                      placeholder={t('settings.autoLabels.aiPromptPlaceholder')}
+                      placeholder={t("settings.autoLabels.aiPromptPlaceholder")}
                       value={newLabel.prompt}
-                      onChange={(e) => setNewLabel({ ...newLabel, prompt: e.target.value })}
+                      onChange={(e) =>
+                        setNewLabel({ ...newLabel, prompt: e.target.value })
+                      }
                       rows={2}
                       className="bg-transparent border-border/30 resize-none"
                     />
@@ -472,14 +543,14 @@ function AutoLabelsTab({
                         size="sm"
                         onClick={() => setShowNewLabel(false)}
                       >
-                        {t('common.cancel')}
+                        {t("common.cancel")}
                       </Button>
                       <Button
                         size="sm"
                         onClick={handleAddCustomLabel}
                         className="bg-teal-500 hover:bg-teal-600"
                       >
-                        {t('settings.autoLabels.addLabel')}
+                        {t("settings.autoLabels.addLabel")}
                       </Button>
                     </div>
                   </motion.div>
@@ -490,7 +561,7 @@ function AutoLabelsTab({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -502,23 +573,33 @@ function AutoRemindersTab({
   isSaving,
   onUpdate,
 }: {
-  preferences: ReturnType<typeof usePreferences>['preferences']
-  isSaving: boolean
-  onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
+  preferences: ReturnType<typeof usePreferences>["preferences"];
+  isSaving: boolean;
+  onUpdate: (
+    updates: Parameters<
+      ReturnType<typeof usePreferences>["updatePreferences"]
+    >[0],
+  ) => Promise<void>;
 }) {
-  const { t } = useTranslation()
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">{t('settings.autoReminders.enableAutoReminders')}</h3>
+          <h3 className="font-medium">
+            {t("settings.autoReminders.enableAutoReminders")}
+          </h3>
           <p className="text-sm text-muted-foreground">
-            {t('settings.autoReminders.fullDescription')}
+            {t("settings.autoReminders.fullDescription")}
           </p>
         </div>
         <ToggleSwitch
           enabled={preferences?.autoRemindersEnabled ?? true}
-          onToggle={() => onUpdate({ autoRemindersEnabled: !preferences?.autoRemindersEnabled })}
+          onToggle={() =>
+            onUpdate({
+              autoRemindersEnabled: !preferences?.autoRemindersEnabled,
+            })
+          }
           disabled={isSaving}
         />
       </div>
@@ -527,13 +608,13 @@ function AutoRemindersTab({
         {preferences?.autoRemindersEnabled && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="space-y-5 overflow-hidden"
           >
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 block">
-                {t('settings.autoReminders.defaultReminderTime')}
+                {t("settings.autoReminders.defaultReminderTime")}
               </label>
               <div className="flex items-center gap-3">
                 <Input
@@ -541,26 +622,33 @@ function AutoRemindersTab({
                   min={1}
                   max={30}
                   value={preferences?.defaultReminderDays ?? 3}
-                  onChange={(e) => onUpdate({ defaultReminderDays: parseInt(e.target.value) || 3 })}
+                  onChange={(e) =>
+                    onUpdate({
+                      defaultReminderDays: parseInt(e.target.value) || 3,
+                    })
+                  }
                   className="w-20 bg-transparent border-border/30 focus:border-teal-500/50"
                 />
-                <span className="text-sm text-muted-foreground">{t('settings.autoReminders.daysAfterSending')}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("settings.autoReminders.daysAfterSending")}
+                </span>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                {t('settings.autoReminders.reminderExplanation')}
+                {t("settings.autoReminders.reminderExplanation")}
               </p>
             </div>
 
             <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
               <p className="text-sm text-amber-200">
-                <strong>{t('settings.autoReminders.proTip')}</strong> {t('settings.autoReminders.proTipText')}
+                <strong>{t("settings.autoReminders.proTip")}</strong>{" "}
+                {t("settings.autoReminders.proTipText")}
               </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -572,59 +660,69 @@ function AutoDraftsTab({
   isSaving,
   onUpdate,
 }: {
-  preferences: ReturnType<typeof usePreferences>['preferences']
-  isSaving: boolean
-  onUpdate: (updates: Parameters<ReturnType<typeof usePreferences>['updatePreferences']>[0]) => Promise<void>
+  preferences: ReturnType<typeof usePreferences>["preferences"];
+  isSaving: boolean;
+  onUpdate: (
+    updates: Parameters<
+      ReturnType<typeof usePreferences>["updatePreferences"]
+    >[0],
+  ) => Promise<void>;
 }) {
-  const { t } = useTranslation()
-  const { signatures, isLoading: signaturesLoading } = useSignatures()
+  const { t } = useTranslation();
+  const { signatures, isLoading: signaturesLoading } = useSignatures();
   const [selectedSignatureId, setSelectedSignatureId] = useState<string | null>(
-    preferences?.autoDraftSignatureId || null
-  )
+    preferences?.autoDraftSignatureId || null,
+  );
 
   // Sync selected signature when preferences load
   useEffect(() => {
     if (preferences?.autoDraftSignatureId !== undefined) {
-      setSelectedSignatureId(preferences.autoDraftSignatureId || null)
+      setSelectedSignatureId(preferences.autoDraftSignatureId || null);
     }
-  }, [preferences?.autoDraftSignatureId])
+  }, [preferences?.autoDraftSignatureId]);
 
   // Auto-select default signature if none selected and signatures exist
   useEffect(() => {
     if (!selectedSignatureId && signatures.length > 0) {
-      const defaultSig = signatures.find(s => s.isDefault)
+      const defaultSig = signatures.find((s) => s.isDefault);
       if (defaultSig) {
-        setSelectedSignatureId(defaultSig.id)
-        onUpdate({ autoDraftSignatureId: defaultSig.id })
+        setSelectedSignatureId(defaultSig.id);
+        onUpdate({ autoDraftSignatureId: defaultSig.id });
       }
     }
-  }, [signatures, selectedSignatureId, onUpdate])
+  }, [signatures, selectedSignatureId, onUpdate]);
 
   const handleSignatureSelect = (signatureId: string | null) => {
-    setSelectedSignatureId(signatureId)
-    onUpdate({ autoDraftSignatureId: signatureId })
-  }
+    setSelectedSignatureId(signatureId);
+    onUpdate({ autoDraftSignatureId: signatureId });
+  };
 
-  const selectedSignature = signatures.find(s => s.id === selectedSignatureId)
+  const selectedSignature = signatures.find(
+    (s) => s.id === selectedSignatureId,
+  );
 
   const writingStyles = [
-    { value: 'professional' as const, labelKey: 'professional' },
-    { value: 'casual' as const, labelKey: 'casual' },
-    { value: 'formal' as const, labelKey: 'formal' },
-  ]
+    { value: "professional" as const, labelKey: "professional" },
+    { value: "casual" as const, labelKey: "casual" },
+    { value: "formal" as const, labelKey: "formal" },
+  ];
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-medium">{t('settings.autoDrafts.enableAutoDrafts')}</h3>
+          <h3 className="font-medium">
+            {t("settings.autoDrafts.enableAutoDrafts")}
+          </h3>
           <p className="text-sm text-muted-foreground">
-            {t('settings.autoDrafts.description')}
+            {t("settings.autoDrafts.description")}
           </p>
         </div>
         <ToggleSwitch
           enabled={preferences?.autoDraftsEnabled ?? false}
-          onToggle={() => onUpdate({ autoDraftsEnabled: !preferences?.autoDraftsEnabled })}
+          onToggle={() =>
+            onUpdate({ autoDraftsEnabled: !preferences?.autoDraftsEnabled })
+          }
           disabled={isSaving}
         />
       </div>
@@ -633,14 +731,14 @@ function AutoDraftsTab({
         {preferences?.autoDraftsEnabled && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="space-y-5 overflow-hidden"
           >
             {/* Writing Style */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-3 block">
-                {t('settings.autoDrafts.writingStyle')}
+                {t("settings.autoDrafts.writingStyle")}
               </label>
               <div className="flex gap-2">
                 {writingStyles.map((style) => (
@@ -652,7 +750,7 @@ function AutoDraftsTab({
                       "flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
                       preferences?.autoDraftStyle === style.value
                         ? "bg-foreground text-background"
-                        : "bg-muted/30 text-foreground hover:bg-muted/50"
+                        : "bg-muted/30 text-foreground hover:bg-muted/50",
                     )}
                   >
                     {t(`settings.autoDrafts.styles.${style.labelKey}`)}
@@ -664,13 +762,15 @@ function AutoDraftsTab({
             {/* Signature Selector */}
             <div>
               <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                {t('settings.autoDrafts.emailSignature')}
+                {t("settings.autoDrafts.emailSignature")}
               </label>
 
               {signaturesLoading ? (
                 <div className="flex items-center gap-2 py-3 text-muted-foreground">
                   <CuteLoaderIcon className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">{t('settings.autoDrafts.loadingSignatures')}</span>
+                  <span className="text-sm">
+                    {t("settings.autoDrafts.loadingSignatures")}
+                  </span>
                 </div>
               ) : signatures.length === 0 ? (
                 <div className="p-4 rounded-lg border border-dashed border-border/50 bg-muted/10">
@@ -679,9 +779,11 @@ function AutoDraftsTab({
                       <CuteEditIcon className="w-5 h-5 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground">{t('settings.autoDrafts.noSignaturesYet')}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {t("settings.autoDrafts.noSignaturesYet")}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {t('settings.autoDrafts.noSignaturesDescription')}
+                        {t("settings.autoDrafts.noSignaturesDescription")}
                       </p>
                     </div>
                   </div>
@@ -697,10 +799,10 @@ function AutoDraftsTab({
                         "px-3 py-2 rounded-lg text-sm font-medium transition-all",
                         !selectedSignatureId
                           ? "bg-foreground text-background"
-                          : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                          : "bg-muted/30 text-muted-foreground hover:bg-muted/50",
                       )}
                     >
-                      {t('settings.autoDrafts.noSignature')}
+                      {t("settings.autoDrafts.noSignature")}
                     </button>
                     {signatures.map((sig) => (
                       <button
@@ -711,13 +813,13 @@ function AutoDraftsTab({
                           "px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2",
                           selectedSignatureId === sig.id
                             ? "bg-foreground text-background"
-                            : "bg-muted/30 text-muted-foreground hover:bg-muted/50"
+                            : "bg-muted/30 text-muted-foreground hover:bg-muted/50",
                         )}
                       >
                         {sig.name}
                         {sig.isDefault && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400">
-                            {t('settings.signatures.default')}
+                            {t("settings.signatures.default")}
                           </span>
                         )}
                       </button>
@@ -732,7 +834,7 @@ function AutoDraftsTab({
                       className="p-4 rounded-lg bg-muted/20 border border-border/30"
                     >
                       <label className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
-                        {t('settings.signatures.preview')}
+                        {t("settings.signatures.preview")}
                       </label>
                       <div className="text-sm text-foreground whitespace-pre-wrap">
                         {selectedSignature.content}
@@ -745,14 +847,15 @@ function AutoDraftsTab({
 
             <div className="p-4 rounded-lg bg-teal-500/10 border border-teal-500/20">
               <p className="text-sm text-teal-300">
-                <strong>{t('settings.autoDrafts.howItWorks')}</strong> {t('settings.autoDrafts.howItWorksText')}
+                <strong>{t("settings.autoDrafts.howItWorks")}</strong>{" "}
+                {t("settings.autoDrafts.howItWorksText")}
               </p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -763,18 +866,21 @@ export function EmailAutomationSettings({
   isOpen,
   onClose,
 }: EmailAutomationSettingsProps) {
-  const { t } = useTranslation()
-  const { preferences, isLoading, isSaving, updatePreferences } = usePreferences()
-  const [activeTab, setActiveTab] = useState<Tab>('auto-bcc')
+  const { t } = useTranslation();
+  const { preferences, isLoading, isSaving, updatePreferences } =
+    usePreferences();
+  const [activeTab, setActiveTab] = useState<Tab>("auto-bcc");
 
-  const handleUpdate = async (updates: Parameters<typeof updatePreferences>[0]) => {
+  const handleUpdate = async (
+    updates: Parameters<typeof updatePreferences>[0],
+  ) => {
     try {
-      await updatePreferences(updates)
-      toast.success(t('settings.toast.settingsSaved'))
+      await updatePreferences(updates);
+      toast.success(t("settings.toast.settingsSaved"));
     } catch {
-      toast.error(t('settings.toast.failedToSave'))
+      toast.error(t("settings.toast.failedToSave"));
     }
-  }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -782,10 +888,10 @@ export function EmailAutomationSettings({
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/30">
           <DialogTitle className="flex items-center gap-2 text-lg">
             <CuteSettingsIcon className="h-5 w-5 text-teal-500" />
-            {t('settings.emailAutomation.title')}
+            {t("settings.emailAutomation.title")}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {t('settings.emailAutomation.description')}
+            {t("settings.emailAutomation.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -800,7 +906,7 @@ export function EmailAutomationSettings({
                   "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors text-left",
                   activeTab === tab.id
                     ? "bg-muted/50 text-foreground"
-                    : "text-muted-foreground hover:bg-muted/30"
+                    : "text-muted-foreground hover:bg-muted/30",
                 )}
               >
                 <tab.icon className={cn("h-4 w-4", tab.color)} />
@@ -817,28 +923,28 @@ export function EmailAutomationSettings({
               </div>
             ) : (
               <>
-                {activeTab === 'auto-bcc' && (
+                {activeTab === "auto-bcc" && (
                   <AutoBccTab
                     preferences={preferences}
                     isSaving={isSaving}
                     onUpdate={handleUpdate}
                   />
                 )}
-                {activeTab === 'auto-labels' && (
+                {activeTab === "auto-labels" && (
                   <AutoLabelsTab
                     preferences={preferences}
                     isSaving={isSaving}
                     onUpdate={handleUpdate}
                   />
                 )}
-                {activeTab === 'auto-reminders' && (
+                {activeTab === "auto-reminders" && (
                   <AutoRemindersTab
                     preferences={preferences}
                     isSaving={isSaving}
                     onUpdate={handleUpdate}
                   />
                 )}
-                {activeTab === 'auto-drafts' && (
+                {activeTab === "auto-drafts" && (
                   <AutoDraftsTab
                     preferences={preferences}
                     isSaving={isSaving}
@@ -851,5 +957,5 @@ export function EmailAutomationSettings({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

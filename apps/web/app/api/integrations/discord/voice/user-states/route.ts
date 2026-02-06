@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { ChannelType } from '@prisma/client';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { ChannelType } from "@prisma/client";
 
 interface VoiceParticipant {
   memberId: string;
@@ -53,16 +53,23 @@ export async function GET() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 },
+      );
     }
 
     // Get voice server URL from environment
     const voiceServerUrl = process.env.VOICE_SERVER_URL;
     if (!voiceServerUrl) {
-      console.error('[Voice User States] VOICE_SERVER_URL not configured');
+      console.error("[Voice User States] VOICE_SERVER_URL not configured");
       return NextResponse.json(
-        { success: false, error: 'Voice server not configured', voiceStates: [] },
-        { status: 503 }
+        {
+          success: false,
+          error: "Voice server not configured",
+          voiceStates: [],
+        },
+        { status: 503 },
       );
     }
 
@@ -82,11 +89,11 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
-          error: 'Matrix not connected',
-          message: 'Please connect your Matrix account first',
+          error: "Matrix not connected",
+          message: "Please connect your Matrix account first",
           voiceStates: [],
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -94,11 +101,11 @@ export async function GET() {
     const voiceResponse = await fetch(
       `${voiceServerUrl}/api/voice/user/states?userId=${encodeURIComponent(session.user.id)}&matrixUserId=${encodeURIComponent(matrixChannel.matrixUserId)}`,
       {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-      }
+      },
     );
 
     const data: UserVoiceStatesResponse = await voiceResponse.json();
@@ -107,11 +114,11 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
-          error: data.error || 'Failed to fetch voice states',
+          error: data.error || "Failed to fetch voice states",
           message: data.message,
           voiceStates: [],
         },
-        { status: voiceResponse.status || 500 }
+        { status: voiceResponse.status || 500 },
       );
     }
 
@@ -121,10 +128,14 @@ export async function GET() {
       fetchedAt: data.fetchedAt,
     });
   } catch (error) {
-    console.error('[Voice User States] Error:', error);
+    console.error("[Voice User States] Error:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to fetch voice states', voiceStates: [] },
-      { status: 500 }
+      {
+        success: false,
+        error: "Failed to fetch voice states",
+        voiceStates: [],
+      },
+      { status: 500 },
     );
   }
 }

@@ -1,11 +1,11 @@
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { orchestrator } from '@/lib/agent/core/orchestrator';
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { orchestrator } from "@/lib/agent/core/orchestrator";
 
 const processActionSchema = z.object({
-  status: z.enum(['APPROVED', 'REJECTED']),
+  status: z.enum(["APPROVED", "REJECTED"]),
   editedContent: z.string().optional(),
   reason: z.string().optional(),
 });
@@ -13,11 +13,11 @@ const processActionSchema = z.object({
 // PUT - Process a single pending action (approve/reject)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -27,8 +27,8 @@ export async function PUT(
 
     if (!result.success) {
       return NextResponse.json(
-        { error: 'Invalid input', details: result.error.flatten() },
-        { status: 400 }
+        { error: "Invalid input", details: result.error.flatten() },
+        { status: 400 },
       );
     }
 
@@ -39,37 +39,37 @@ export async function PUT(
       where: {
         id,
         agentSettings: { userId: session.user.id },
-        status: 'PENDING',
+        status: "PENDING",
       },
     });
 
     if (!pendingAction) {
       return NextResponse.json(
-        { error: 'Pending action not found or already processed' },
-        { status: 404 }
+        { error: "Pending action not found or already processed" },
+        { status: 404 },
       );
     }
 
-    if (status === 'APPROVED') {
+    if (status === "APPROVED") {
       // Execute the approved action via orchestrator
       // Note: orchestrator.executeApproved -> actionExecutor.execute -> logExecution
       // handles history creation, so we don't create it here to avoid duplicates
-      console.log('[Agent API] Executing approved action:', id);
+      console.log("[Agent API] Executing approved action:", id);
       const executeResult = await orchestrator.executeApproved(
         id,
         session.user.id,
-        editedContent
+        editedContent,
       );
 
       if (!executeResult) {
         return NextResponse.json(
-          { error: 'Failed to execute action - action may have expired' },
-          { status: 400 }
+          { error: "Failed to execute action - action may have expired" },
+          { status: 400 },
         );
       }
 
       return NextResponse.json({
-        action: { id, status: 'APPROVED' },
+        action: { id, status: "APPROVED" },
         executed: executeResult.success,
         messageId: executeResult.platformMessageId,
         error: executeResult.error,
@@ -79,7 +79,7 @@ export async function PUT(
       const updated = await prisma.agentPendingAction.update({
         where: { id },
         data: {
-          status: 'REJECTED',
+          status: "REJECTED",
           processedAt: new Date(),
         },
       });
@@ -89,7 +89,7 @@ export async function PUT(
         data: {
           agentSettingsId: pendingAction.agentSettingsId,
           action: pendingAction.action,
-          status: 'REJECTED',
+          status: "REJECTED",
           proposedContent: pendingAction.proposedContent,
           executedContent: null,
           reasoning: reason
@@ -108,10 +108,10 @@ export async function PUT(
       return NextResponse.json({ action: updated });
     }
   } catch (error) {
-    console.error('Failed to process pending action:', error);
+    console.error("Failed to process pending action:", error);
     return NextResponse.json(
-      { error: 'Failed to process pending action' },
-      { status: 500 }
+      { error: "Failed to process pending action" },
+      { status: 500 },
     );
   }
 }
@@ -119,11 +119,11 @@ export async function PUT(
 // GET - Get a single pending action
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -138,17 +138,17 @@ export async function GET(
 
     if (!action) {
       return NextResponse.json(
-        { error: 'Pending action not found' },
-        { status: 404 }
+        { error: "Pending action not found" },
+        { status: 404 },
       );
     }
 
     return NextResponse.json({ action });
   } catch (error) {
-    console.error('Failed to get pending action:', error);
+    console.error("Failed to get pending action:", error);
     return NextResponse.json(
-      { error: 'Failed to get pending action' },
-      { status: 500 }
+      { error: "Failed to get pending action" },
+      { status: 500 },
     );
   }
 }

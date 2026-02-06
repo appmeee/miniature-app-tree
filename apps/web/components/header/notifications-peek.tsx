@@ -1,14 +1,14 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover'
+} from "@/components/ui/popover";
 import {
   CuteChevronRightIcon,
   CuteLoaderIcon,
@@ -19,68 +19,71 @@ import {
   CuteClockIcon,
   CuteBellIcon,
   CuteSettingsIcon,
-} from '@/components/icons/cute-icons'
+} from "@/components/icons/cute-icons";
 import {
   GmailIcon,
   SlackIcon,
   DiscordIcon,
   IMessageIcon,
-} from '@/components/icons/channel-icons'
-import { NotificationIcon } from '@/components/icons/feature-icons'
-import { useTranslation } from '@/lib/i18n/context'
-import { useInboxStore } from '@/stores/inbox-store'
+} from "@/components/icons/channel-icons";
+import { NotificationIcon } from "@/components/icons/feature-icons";
+import { useTranslation } from "@/lib/i18n/context";
+import { useInboxStore } from "@/stores/inbox-store";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface Notification {
-  id: string
-  type: 'message' | 'mention' | 'reply' | 'system'
-  title: string
-  description: string
-  platform?: string
-  timestamp: Date
-  isRead: boolean
-  conversationId?: string
+  id: string;
+  type: "message" | "mention" | "reply" | "system";
+  title: string;
+  description: string;
+  platform?: string;
+  timestamp: Date;
+  isRead: boolean;
+  conversationId?: string;
 }
 
 interface NotificationsPeekProps {
-  onOpenSettings?: () => void
-  onSelectNotification?: (notification: Notification) => void
-  className?: string
+  onOpenSettings?: () => void;
+  onSelectNotification?: (notification: Notification) => void;
+  className?: string;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPERS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const platformIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+const platformIcons: Record<
+  string,
+  React.ComponentType<{ className?: string }>
+> = {
   gmail: GmailIcon,
   slack: SlackIcon,
   discord: DiscordIcon,
   imessage: IMessageIcon,
-}
+};
 
 const platformColors: Record<string, string> = {
-  gmail: '#ea4335',
-  slack: '#4a154b',
-  discord: '#5865f2',
-  imessage: '#34c759',
-}
+  gmail: "#ea4335",
+  slack: "#4a154b",
+  discord: "#5865f2",
+  imessage: "#34c759",
+};
 
 function getTimeAgo(date: Date): string {
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
-  const diffMins = Math.floor(diffMs / 60000)
-  const diffHours = Math.floor(diffMs / 3600000)
-  const diffDays = Math.floor(diffMs / 86400000)
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  if (diffHours < 24) return `${diffHours}h ago`
-  if (diffDays < 7) return `${diffDays}d ago`
-  return date.toLocaleDateString()
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -92,21 +95,24 @@ function NotificationItem({
   index,
   onClick,
 }: {
-  notification: Notification
-  index: number
-  onClick?: () => void
+  notification: Notification;
+  index: number;
+  onClick?: () => void;
 }) {
-  const platform = notification.platform?.toLowerCase()
-  const PlatformIcon = platform ? platformIcons[platform] : CuteMessageIcon
-  const platformColor = platform ? platformColors[platform] : '#888'
+  const platform = notification.platform?.toLowerCase();
+  const PlatformIcon = platform ? platformIcons[platform] : CuteMessageIcon;
+  const platformColor = platform ? platformColors[platform] : "#888";
 
-  const typeIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+  const typeIcons: Record<
+    string,
+    React.ComponentType<{ className?: string }>
+  > = {
     message: CuteMessageIcon,
     mention: CuteSparklesIcon,
     reply: CuteMailIcon,
     system: CuteBellIcon,
-  }
-  const TypeIcon = typeIcons[notification.type] || CuteBellIcon
+  };
+  const TypeIcon = typeIcons[notification.type] || CuteBellIcon;
 
   return (
     <motion.button
@@ -118,7 +124,7 @@ function NotificationItem({
         "w-full flex items-start gap-3 p-2.5 rounded-xl text-left group",
         "hover:bg-gradient-to-r hover:from-teal-500/10 hover:to-transparent",
         "transition-all duration-200",
-        !notification.isRead && "bg-teal-500/5"
+        !notification.isRead && "bg-teal-500/5",
       )}
     >
       {/* Icon with platform indicator */}
@@ -126,7 +132,7 @@ function NotificationItem({
         <div
           className={cn(
             "w-9 h-9 rounded-full flex items-center justify-center",
-            "bg-muted"
+            "bg-muted",
           )}
         >
           <TypeIcon className="h-4 w-4 text-muted-foreground" />
@@ -145,10 +151,12 @@ function NotificationItem({
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className={cn(
-            "text-sm truncate",
-            notification.isRead ? "text-muted-foreground" : "font-medium"
-          )}>
+          <p
+            className={cn(
+              "text-sm truncate",
+              notification.isRead ? "text-muted-foreground" : "font-medium",
+            )}
+          >
             {notification.title}
           </p>
           {!notification.isRead && (
@@ -169,7 +177,7 @@ function NotificationItem({
       {/* Action hint */}
       <CuteChevronRightIcon className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-2" />
     </motion.button>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -181,78 +189,83 @@ export function NotificationsPeek({
   onSelectNotification,
   className,
 }: NotificationsPeekProps) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Get unread messages from inbox store to create notifications
-  const messages = useInboxStore((state) => state.messages)
+  const messages = useInboxStore((state) => state.messages);
 
   // Generate notifications from recent unread messages
   const generateNotifications = useCallback(() => {
-    setIsLoading(true)
+    setIsLoading(true);
 
     // Convert recent unread messages to notifications
     const unreadMessages = messages
-      .filter(m => !m.isRead)
+      .filter((m) => !m.isRead)
       .slice(0, 10)
-      .map((msg): Notification => ({
-        id: msg.id,
-        type: 'message',
-        title: msg.from?.name || 'New message',
-        description: msg.subject || msg.content?.substring(0, 100) || 'New message received',
-        platform: msg.platform,
-        timestamp: new Date(msg.timestamp),
-        isRead: false,
-        conversationId: msg.conversationId || msg.id,
-      }))
+      .map(
+        (msg): Notification => ({
+          id: msg.id,
+          type: "message",
+          title: msg.from?.name || "New message",
+          description:
+            msg.subject ||
+            msg.content?.substring(0, 100) ||
+            "New message received",
+          platform: msg.platform,
+          timestamp: new Date(msg.timestamp),
+          isRead: false,
+          conversationId: msg.conversationId || msg.id,
+        }),
+      );
 
-    setNotifications(unreadMessages)
-    setIsLoading(false)
-  }, [messages])
+    setNotifications(unreadMessages);
+    setIsLoading(false);
+  }, [messages]);
 
   useEffect(() => {
     if (open) {
-      generateNotifications()
+      generateNotifications();
     }
-  }, [open, generateNotifications])
+  }, [open, generateNotifications]);
 
   const handleNotificationClick = (notification: Notification) => {
-    setOpen(false)
-    onSelectNotification?.(notification)
-  }
+    setOpen(false);
+    onSelectNotification?.(notification);
+  };
 
-  const updateMessage = useInboxStore((state) => state.updateMessage)
+  const updateMessage = useInboxStore((state) => state.updateMessage);
 
   const handleMarkAllRead = useCallback(async () => {
     // Get all unread notification IDs
-    const unreadNotifications = notifications.filter(n => !n.isRead)
+    const unreadNotifications = notifications.filter((n) => !n.isRead);
 
     // Update local state immediately for responsiveness
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
 
     // Update inbox store and persist to database
     await Promise.all(
       unreadNotifications.map(async (notification) => {
         // Update the inbox store
-        updateMessage(notification.id, { isRead: true })
+        updateMessage(notification.id, { isRead: true });
 
         // Persist to database
         try {
           await fetch(`/api/messages/${notification.id}/read`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ isRead: true }),
-          })
+          });
         } catch (error) {
-          console.error('Failed to mark message as read:', error)
+          console.error("Failed to mark message as read:", error);
         }
-      })
-    )
-  }, [notifications, updateMessage])
+      }),
+    );
+  }, [notifications, updateMessage]);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -261,12 +274,12 @@ export function NotificationsPeek({
           variant="ghost"
           size="icon"
           className={cn("hidden sm:flex h-9 w-9 relative", className)}
-          aria-label={t('common.notifications')}
+          aria-label={t("common.notifications")}
         >
           <NotificationIcon size={20} />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-xs font-bold rounded-full bg-teal-500 text-white tabular-nums">
-              {unreadCount > 9 ? '9+' : unreadCount}
+              {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
         </Button>
@@ -280,7 +293,7 @@ export function NotificationsPeek({
           "bg-background/95 backdrop-blur-xl",
           "border border-border/50",
           "shadow-2xl shadow-black/20",
-          "rounded-2xl"
+          "rounded-2xl",
         )}
       >
         <motion.div
@@ -298,7 +311,7 @@ export function NotificationsPeek({
                 <div className="flex items-center gap-2">
                   <CuteBellIcon className="h-4 w-4 text-teal-400" />
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {t('common.notifications')}
+                    {t("common.notifications")}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -310,7 +323,7 @@ export function NotificationsPeek({
                       onClick={handleMarkAllRead}
                     >
                       <CuteCheckIcon className="h-3 w-3 mr-1" />
-                      {t('notifications.markAllRead') || 'Mark all read'}
+                      {t("notifications.markAllRead") || "Mark all read"}
                     </Button>
                   )}
                 </div>
@@ -330,10 +343,10 @@ export function NotificationsPeek({
                   <CuteBellIcon className="h-5 w-5 text-teal-400" />
                 </div>
                 <p className="text-sm font-medium">
-                  {t('notifications.empty') || 'All caught up!'}
+                  {t("notifications.empty") || "All caught up!"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('notifications.emptySubtitle') || 'No new notifications'}
+                  {t("notifications.emptySubtitle") || "No new notifications"}
                 </p>
               </div>
             ) : (
@@ -360,16 +373,16 @@ export function NotificationsPeek({
                   "w-full h-9 justify-between text-xs",
                   "text-muted-foreground hover:text-foreground",
                   "bg-muted/30 hover:bg-muted/50",
-                  "rounded-xl"
+                  "rounded-xl",
                 )}
                 onClick={() => {
-                  setOpen(false)
-                  onOpenSettings()
+                  setOpen(false);
+                  onOpenSettings();
                 }}
               >
                 <span className="flex items-center gap-2">
                   <CuteSettingsIcon className="h-3.5 w-3.5" />
-                  {t('notifications.settings') || 'Notification settings'}
+                  {t("notifications.settings") || "Notification settings"}
                 </span>
                 <CuteChevronRightIcon className="h-3.5 w-3.5" />
               </Button>
@@ -378,5 +391,5 @@ export function NotificationsPeek({
         </motion.div>
       </PopoverContent>
     </Popover>
-  )
+  );
 }

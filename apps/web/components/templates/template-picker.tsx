@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { useTemplates, type Template } from '@/hooks/use-templates';
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
+import { useTemplates, type Template } from "@/hooks/use-templates";
 import {
   extractVariables,
   applyVariables,
   hasVariables,
-} from '@/lib/templates/template-utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+} from "@/lib/templates/template-utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -17,13 +17,13 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface TemplatePickerProps {
   /**
@@ -83,9 +83,10 @@ export function TemplatePicker({
   const { templates, trackUsage, isLoading } = useTemplates();
 
   const [internalOpen, setInternalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [variableInput, setVariableInput] = useState<VariableInputState>(initialVariableState);
+  const [variableInput, setVariableInput] =
+    useState<VariableInputState>(initialVariableState);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -99,11 +100,11 @@ export function TemplatePicker({
         setInternalOpen(open);
       }
       if (!open) {
-        setSearchQuery('');
+        setSearchQuery("");
         setSelectedCategory(null);
       }
     },
-    [onOpenChange]
+    [onOpenChange],
   );
 
   // Focus search input when popover opens
@@ -115,8 +116,11 @@ export function TemplatePicker({
 
   // Get unique categories - memoized to avoid recalculation on every render
   const categories = useMemo(
-    () => [...new Set(templates.map((t) => t.category).filter(Boolean))] as string[],
-    [templates]
+    () =>
+      [
+        ...new Set(templates.map((t) => t.category).filter(Boolean)),
+      ] as string[],
+    [templates],
   );
 
   // Filter templates - memoized to avoid recalculation on every render
@@ -134,7 +138,7 @@ export function TemplatePicker({
         }
         return true;
       }),
-    [templates, selectedCategory, searchQuery]
+    [templates, selectedCategory, searchQuery],
   );
 
   // Handle template selection
@@ -155,8 +159,13 @@ export function TemplatePicker({
         if (autoFillContext) {
           const now = new Date();
           autoFillValues.date = now.toLocaleDateString();
-          autoFillValues.time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          autoFillValues.dayOfWeek = now.toLocaleDateString([], { weekday: 'long' });
+          autoFillValues.time = now.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          autoFillValues.dayOfWeek = now.toLocaleDateString([], {
+            weekday: "long",
+          });
 
           if (autoFillContext.userName) {
             autoFillValues.userName = autoFillContext.userName;
@@ -193,28 +202,31 @@ export function TemplatePicker({
         setOpen(false);
       }
     },
-    [autoFillContext, onInsert, setOpen, trackUsage]
+    [autoFillContext, onInsert, setOpen, trackUsage],
   );
 
   // Handle variable form submission
   const handleVariableSubmit = useCallback(() => {
     if (!variableInput.template) return;
 
-    const content = applyVariables(variableInput.template.content, variableInput.values);
+    const content = applyVariables(
+      variableInput.template.content,
+      variableInput.values,
+    );
     trackUsage(variableInput.template.id);
     onInsert(content, variableInput.template);
     setVariableInput(initialVariableState);
   }, [variableInput, onInsert, trackUsage]);
 
   // Check if all required variables are filled
-  const allVariablesFilled = variableInput.variables.every(
-    (v) => variableInput.values[v]?.trim()
+  const allVariablesFilled = variableInput.variables.every((v) =>
+    variableInput.values[v]?.trim(),
   );
 
   // Preview with current variable values
   const previewContent = variableInput.template
     ? applyVariables(variableInput.template.content, variableInput.values)
-    : '';
+    : "";
 
   return (
     <>
@@ -241,7 +253,7 @@ export function TemplatePicker({
           {categories.length > 0 && (
             <div className="p-2 border-b flex flex-wrap gap-1">
               <Badge
-                variant={selectedCategory === null ? 'default' : 'outline'}
+                variant={selectedCategory === null ? "default" : "outline"}
                 className="cursor-pointer"
                 onClick={() => setSelectedCategory(null)}
               >
@@ -250,7 +262,7 @@ export function TemplatePicker({
               {categories.map((cat) => (
                 <Badge
                   key={cat}
-                  variant={selectedCategory === cat ? 'default' : 'outline'}
+                  variant={selectedCategory === cat ? "default" : "outline"}
                   className="cursor-pointer"
                   onClick={() => setSelectedCategory(cat)}
                 >
@@ -268,7 +280,9 @@ export function TemplatePicker({
               </div>
             ) : filteredTemplates.length === 0 ? (
               <div className="p-4 text-center text-muted-foreground text-sm">
-                {searchQuery ? 'No matching templates' : 'No templates available'}
+                {searchQuery
+                  ? "No matching templates"
+                  : "No templates available"}
               </div>
             ) : (
               filteredTemplates.map((template) => (
@@ -300,11 +314,11 @@ export function TemplatePicker({
             {variableInput.variables.map((variable) => (
               <div key={variable}>
                 <label className="text-sm font-medium block mb-1 capitalize">
-                  {variable.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                  {variable.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
                 </label>
                 <Input
                   placeholder={`Enter ${variable}`}
-                  value={variableInput.values[variable] || ''}
+                  value={variableInput.values[variable] || ""}
                   onChange={(e) =>
                     setVariableInput((prev) => ({
                       ...prev,
@@ -332,7 +346,10 @@ export function TemplatePicker({
             >
               Cancel
             </Button>
-            <Button onClick={handleVariableSubmit} disabled={!allVariablesFilled}>
+            <Button
+              onClick={handleVariableSubmit}
+              disabled={!allVariablesFilled}
+            >
               Insert
             </Button>
           </DialogFooter>
@@ -352,14 +369,14 @@ function TemplateListItem({ template, onSelect }: TemplateListItemProps) {
   const hasVars = hasVariables(template.content);
   const preview =
     template.content.length > 60
-      ? template.content.substring(0, 60) + '...'
+      ? template.content.substring(0, 60) + "..."
       : template.content;
 
   return (
     <button
       className={cn(
-        'w-full text-left p-2 hover:bg-accent transition-colors',
-        'border-b border-border/50 last:border-0'
+        "w-full text-left p-2 hover:bg-accent transition-colors",
+        "border-b border-border/50 last:border-0",
       )}
       onClick={() => onSelect(template)}
     >
@@ -393,13 +410,13 @@ interface InlineTemplatePickerProps {
   /** The trigger prefix (default: ";") */
   triggerPrefix?: string;
   /** Auto-fill context */
-  autoFillContext?: TemplatePickerProps['autoFillContext'];
+  autoFillContext?: TemplatePickerProps["autoFillContext"];
 }
 
 export function useInlineTemplatePicker({
   typedText,
   onInsert,
-  triggerPrefix = ';',
+  triggerPrefix = ";",
   autoFillContext,
 }: InlineTemplatePickerProps) {
   const { getByShortcut, trackUsage } = useTemplates();
@@ -430,7 +447,8 @@ export function useInlineTemplatePicker({
         if (variables.length === 0) {
           // No variables, can expand directly
           trackUsage(template.id);
-          const newText = typedText.slice(0, -lastWord.length) + template.content;
+          const newText =
+            typedText.slice(0, -lastWord.length) + template.content;
           onInsert(newText, template);
           return template;
         } else {

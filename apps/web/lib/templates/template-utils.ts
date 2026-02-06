@@ -51,9 +51,9 @@ export function extractVariables(content: string): string[] {
  */
 export function applyVariables(
   content: string,
-  values: Record<string, string>
+  values: Record<string, string>,
 ): string {
-  if (!content) return '';
+  if (!content) return "";
 
   return content.replace(VARIABLE_REGEX, (match, variableName) => {
     // If we have a value for this variable, use it; otherwise keep the placeholder
@@ -81,11 +81,11 @@ export function hasVariables(content: string): boolean {
  */
 export function getMissingVariables(
   content: string,
-  values: Record<string, string>
+  values: Record<string, string>,
 ): string[] {
   const required = extractVariables(content);
   return required.filter(
-    (name) => values[name] === undefined || values[name] === ''
+    (name) => values[name] === undefined || values[name] === "",
   );
 }
 
@@ -99,12 +99,12 @@ export function getMissingVariables(
  */
 export function previewTemplate(
   content: string,
-  values: Record<string, string> = {}
+  values: Record<string, string> = {},
 ): string {
-  if (!content) return '';
+  if (!content) return "";
 
   return content.replace(VARIABLE_REGEX, (match, variableName) => {
-    if (values[variableName] !== undefined && values[variableName] !== '') {
+    if (values[variableName] !== undefined && values[variableName] !== "") {
       return values[variableName];
     }
     // Show placeholder for missing values
@@ -138,14 +138,19 @@ export interface AutoFillContext {
  * @param context - Context with user and recipient info
  * @returns Record of variable names to values
  */
-export function getAutoFillValues(context: AutoFillContext): Record<string, string> {
+export function getAutoFillValues(
+  context: AutoFillContext,
+): Record<string, string> {
   const now = new Date();
   const values: Record<string, string> = {};
 
   // Date/time variables
   values.date = now.toLocaleDateString();
-  values.time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  values.dayOfWeek = now.toLocaleDateString([], { weekday: 'long' });
+  values.time = now.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  values.dayOfWeek = now.toLocaleDateString([], { weekday: "long" });
 
   // User variables
   if (context.userName) {
@@ -179,9 +184,12 @@ export function getAutoFillValues(context: AutoFillContext): Record<string, stri
  * @returns Normalized shortcut
  */
 export function normalizeShortcut(shortcut: string): string {
-  if (!shortcut) return '';
+  if (!shortcut) return "";
   // Remove common trigger prefixes and normalize
-  return shortcut.replace(/^[;:/!]/, '').toLowerCase().trim();
+  return shortcut
+    .replace(/^[;:/!]/, "")
+    .toLowerCase()
+    .trim();
 }
 
 /**
@@ -196,7 +204,7 @@ export function normalizeShortcut(shortcut: string): string {
 export function matchesShortcut(
   typed: string,
   shortcut: string,
-  triggerPrefix: string = ';'
+  triggerPrefix: string = ";",
 ): boolean {
   if (!typed || !shortcut) return false;
 

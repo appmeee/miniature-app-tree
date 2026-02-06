@@ -5,4 +5,4 @@ export {
   type NotificationOptions,
   type NotificationAction,
   type NotificationPreferences,
-} from './notification-service'
+} from "./notification-service";

@@ -6,10 +6,10 @@
  * Authentication: API Key (X-API-Key header)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { prisma } from '@/lib/db/prisma';
-import { validateApiKey, hasScopes } from '@/lib/api/api-keys';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/db/prisma";
+import { validateApiKey, hasScopes } from "@/lib/api/api-keys";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -26,15 +26,15 @@ const querySchema = z.object({
  */
 export async function GET(
   request: NextRequest,
-  routeContext: RouteContext
+  routeContext: RouteContext,
 ): Promise<NextResponse> {
   // Validate API key
-  const apiKey = request.headers.get('x-api-key');
+  const apiKey = request.headers.get("x-api-key");
 
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'Missing API key. Include X-API-Key header.' },
-      { status: 401 }
+      { error: "Missing API key. Include X-API-Key header." },
+      { status: 401 },
     );
   }
 
@@ -42,38 +42,42 @@ export async function GET(
 
   if (!keyData) {
     return NextResponse.json(
-      { error: 'Invalid or expired API key' },
-      { status: 401 }
+      { error: "Invalid or expired API key" },
+      { status: 401 },
     );
   }
 
   // Check for both conversation and message scopes if including messages
   const { searchParams } = new URL(request.url);
-  const includeMessages = searchParams.get('includeMessages') !== 'false';
+  const includeMessages = searchParams.get("includeMessages") !== "false";
 
-  const requiredScopes: ('conversations:read' | 'messages:read')[] = ['conversations:read'];
+  const requiredScopes: ("conversations:read" | "messages:read")[] = [
+    "conversations:read",
+  ];
   if (includeMessages) {
-    requiredScopes.push('messages:read');
+    requiredScopes.push("messages:read");
   }
 
   if (!hasScopes(keyData.scopes, requiredScopes)) {
     const missing = requiredScopes.filter((s) => !keyData.scopes.includes(s));
     return NextResponse.json(
-      { error: `Insufficient permissions. Missing scopes: ${missing.join(', ')}` },
-      { status: 403 }
+      {
+        error: `Insufficient permissions. Missing scopes: ${missing.join(", ")}`,
+      },
+      { status: 403 },
     );
   }
 
   // Parse query params
   const parseResult = querySchema.safeParse({
-    includeMessages: searchParams.get('includeMessages') || undefined,
-    messageLimit: searchParams.get('messageLimit') || undefined,
+    includeMessages: searchParams.get("includeMessages") || undefined,
+    messageLimit: searchParams.get("messageLimit") || undefined,
   });
 
   if (!parseResult.success) {
     return NextResponse.json(
-      { error: 'Invalid parameters', details: parseResult.error.flatten() },
-      { status: 400 }
+      { error: "Invalid parameters", details: parseResult.error.flatten() },
+      { status: 400 },
     );
   }
 
@@ -103,8 +107,8 @@ export async function GET(
 
     if (!conversation) {
       return NextResponse.json(
-        { error: 'Conversation not found' },
-        { status: 404 }
+        { error: "Conversation not found" },
+        { status: 404 },
       );
     }
 
@@ -123,7 +127,7 @@ export async function GET(
       messages = await prisma.message.findMany({
         where: { conversationId: conversation.id },
         take: params.messageLimit,
-        orderBy: { sentAt: 'desc' },
+        orderBy: { sentAt: "desc" },
         select: {
           id: true,
           from: true,
@@ -140,7 +144,7 @@ export async function GET(
       // Only fetch last message for preview when messages aren't included
       const lastMessage = await prisma.message.findFirst({
         where: { conversationId: conversation.id },
-        orderBy: { sentAt: 'desc' },
+        orderBy: { sentAt: "desc" },
         select: { content: true },
       });
       lastMessageContent = lastMessage?.content ?? null;
@@ -162,10 +166,10 @@ export async function GET(
 
     return NextResponse.json({ data });
   } catch (error) {
-    console.error('[API v1] Get conversation error:', error);
+    console.error("[API v1] Get conversation error:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch conversation' },
-      { status: 500 }
+      { error: "Failed to fetch conversation" },
+      { status: 500 },
     );
   }
 }

@@ -28,7 +28,10 @@ export const GmailIcon = React.memo(function GmailIcon({
       />
       <path d="M4 24V8C4 6.895 4.895 6 6 6H10V14L4 9.5V24Z" fill="#7DD3FC" />
       {/* Right side - Green */}
-      <path d="M22 26H26C27.105 26 28 25.105 28 24V9.5L22 14V26Z" fill="#34D399" />
+      <path
+        d="M22 26H26C27.105 26 28 25.105 28 24V9.5L22 14V26Z"
+        fill="#34D399"
+      />
       {/* Top right corner - Yellow */}
       <path d="M28 9.5V8C28 6.895 27.105 6 26 6H22V14L28 9.5Z" fill="#FBBF24" />
       {/* Top left corner - Coral/Salmon */}
@@ -149,7 +152,7 @@ export function SignalIcon({ className, size = 24 }: IconProps) {
 
 export function OutlookIcon({ className, size = 24 }: IconProps) {
   const id = useId();
-  const gradientId = `outlook-grad-${id.replace(/:/g, '')}`;
+  const gradientId = `outlook-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
       width={size}
@@ -161,15 +164,33 @@ export function OutlookIcon({ className, size = 24 }: IconProps) {
       aria-label="Outlook"
     >
       <defs>
-        <linearGradient id={`${gradientId}-1`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id={`${gradientId}-1`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="#52D4FF" />
           <stop offset="100%" stopColor="#0078D4" />
         </linearGradient>
-        <linearGradient id={`${gradientId}-2`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id={`${gradientId}-2`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="#8B5CF6" />
           <stop offset="100%" stopColor="#3B82F6" />
         </linearGradient>
-        <linearGradient id={`${gradientId}-3`} x1="100%" y1="0%" x2="0%" y2="100%">
+        <linearGradient
+          id={`${gradientId}-3`}
+          x1="100%"
+          y1="0%"
+          x2="0%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="#0EA5E9" />
           <stop offset="100%" stopColor="#2563EB" />
         </linearGradient>
@@ -187,14 +208,21 @@ export function OutlookIcon({ className, size = 24 }: IconProps) {
       {/* O badge background */}
       <rect x="1" y="11" width="9" height="9" rx="2.5" fill="#1D4ED8" />
       {/* O letter */}
-      <circle cx="5.5" cy="15.5" r="2.5" stroke="white" strokeWidth="1.5" fill="none" />
+      <circle
+        cx="5.5"
+        cy="15.5"
+        r="2.5"
+        stroke="white"
+        strokeWidth="1.5"
+        fill="none"
+      />
     </svg>
   );
 }
 
 export function TeamsIcon({ className, size = 24 }: IconProps) {
   const id = useId();
-  const gradientId = `teams-grad-${id.replace(/:/g, '')}`;
+  const gradientId = `teams-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
       width={size}
@@ -206,27 +234,58 @@ export function TeamsIcon({ className, size = 24 }: IconProps) {
       aria-label="Microsoft Teams"
     >
       <defs>
-        <linearGradient id={`${gradientId}-1`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id={`${gradientId}-1`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="#7B83EB" />
           <stop offset="100%" stopColor="#5059C9" />
         </linearGradient>
-        <linearGradient id={`${gradientId}-2`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id={`${gradientId}-2`}
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="#5059C9" />
           <stop offset="100%" stopColor="#464EB8" />
         </linearGradient>
       </defs>
       {/* Main Teams shape */}
-      <rect x="2" y="4" width="16" height="14" rx="2" fill={`url(#${gradientId}-1)`} />
+      <rect
+        x="2"
+        y="4"
+        width="16"
+        height="14"
+        rx="2"
+        fill={`url(#${gradientId}-1)`}
+      />
       {/* T letter */}
       <path d="M6 7H14V9H11V15H9V9H6V7Z" fill="white" />
       {/* Person circle (top right) */}
       <circle cx="18" cy="6" r="3" fill={`url(#${gradientId}-2)`} />
       <circle cx="18" cy="5.5" r="1" fill="white" />
-      <path d="M16.5 7.5C16.5 7.5 17 8.5 18 8.5C19 8.5 19.5 7.5 19.5 7.5" stroke="white" strokeWidth="0.8" strokeLinecap="round" fill="none" />
+      <path
+        d="M16.5 7.5C16.5 7.5 17 8.5 18 8.5C19 8.5 19.5 7.5 19.5 7.5"
+        stroke="white"
+        strokeWidth="0.8"
+        strokeLinecap="round"
+        fill="none"
+      />
       {/* Second person (behind, lighter) */}
       <circle cx="20" cy="10" r="2.5" fill="#8B8CC7" />
       <circle cx="20" cy="9.5" r="0.8" fill="white" />
-      <path d="M18.8 11C18.8 11 19.2 11.8 20 11.8C20.8 11.8 21.2 11 21.2 11" stroke="white" strokeWidth="0.6" strokeLinecap="round" fill="none" />
+      <path
+        d="M18.8 11C18.8 11 19.2 11.8 20 11.8C20.8 11.8 21.2 11 21.2 11"
+        stroke="white"
+        strokeWidth="0.6"
+        strokeLinecap="round"
+        fill="none"
+      />
     </svg>
   );
 }
@@ -257,7 +316,7 @@ export function AppMeeeIcon({ className, size = 32 }: IconProps) {
       alt="AppMeee"
       width={size}
       height={size}
-      className={`rounded-[22%] ${className || ''}`}
+      className={`rounded-[22%] ${className || ""}`}
       unoptimized
     />
   );
@@ -265,7 +324,7 @@ export function AppMeeeIcon({ className, size = 32 }: IconProps) {
 
 export function GoogleMessagesIcon({ className, size = 24 }: IconProps) {
   const id = useId();
-  const gradientId = `gmessages-grad-${id.replace(/:/g, '')}`;
+  const gradientId = `gmessages-grad-${id.replace(/:/g, "")}`;
   return (
     <svg
       width={size}
@@ -313,7 +372,16 @@ export function GoogleVoiceIcon({ className, size = 24 }: IconProps) {
       />
       {/* Small G badge */}
       <circle cx="18" cy="6" r="4" fill="#4285F4" />
-      <text x="18" y="8" fontSize="6" fill="white" textAnchor="middle" fontWeight="bold">G</text>
+      <text
+        x="18"
+        y="8"
+        fontSize="6"
+        fill="white"
+        textAnchor="middle"
+        fontWeight="bold"
+      >
+        G
+      </text>
     </svg>
   );
 }
@@ -389,7 +457,14 @@ export function GoogleCalendarIcon({ className, size = 24 }: IconProps) {
       <line x1="5" y1="13" x2="19" y2="13" stroke="#E8EAED" strokeWidth="0.5" />
       <line x1="5" y1="16" x2="19" y2="16" stroke="#E8EAED" strokeWidth="0.5" />
       <line x1="9" y1="10" x2="9" y2="19" stroke="#E8EAED" strokeWidth="0.5" />
-      <line x1="14" y1="10" x2="14" y2="19" stroke="#E8EAED" strokeWidth="0.5" />
+      <line
+        x1="14"
+        y1="10"
+        x2="14"
+        y2="19"
+        stroke="#E8EAED"
+        strokeWidth="0.5"
+      />
       {/* Accent dot */}
       <circle cx="12" cy="14.5" r="2" fill="#EA4335" />
     </svg>

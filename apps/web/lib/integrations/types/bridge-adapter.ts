@@ -11,16 +11,16 @@
  * - Uses Matrix rooms for conversations
  */
 
-import type { MatrixClient } from 'matrix-js-sdk';
-import type { BridgeType } from '../../matrix/client';
-import type { Result } from './result';
-import type { RateLimitState } from './status';
-import type { SyncOptions, SyncResult, SendResult } from './adapter';
+import type { MatrixClient } from "matrix-js-sdk";
+import type { BridgeType } from "../../matrix/client";
+import type { Result } from "./result";
+import type { RateLimitState } from "./status";
+import type { SyncOptions, SyncResult, SendResult } from "./adapter";
 
 /**
  * Login methods supported by different bridges.
  */
-export type BridgeLoginMethod = 'qr' | 'oauth' | 'token' | 'phone' | 'native';
+export type BridgeLoginMethod = "qr" | "oauth" | "token" | "phone" | "native";
 
 /**
  * Result of starting a login flow.
@@ -192,7 +192,7 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
       return {
         bridge: this.bridgeType,
         connected: false,
-        error: 'Not initialized',
+        error: "Not initialized",
       };
     }
 
@@ -208,7 +208,7 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
       return {
         bridge: this.bridgeType,
         connected: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -216,7 +216,7 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
   async ping(): Promise<Result<{ latencyMs: number }>> {
     const start = Date.now();
     try {
-      const result = await this.sendCommand('ping');
+      const result = await this.sendCommand("ping");
       if (!result.success) {
         return result as Result<{ latencyMs: number }>;
       }
@@ -225,8 +225,8 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
       return {
         success: false,
         error: {
-          code: 'NETWORK_ERROR',
-          message: error instanceof Error ? error.message : 'Ping failed',
+          code: "NETWORK_ERROR",
+          message: error instanceof Error ? error.message : "Ping failed",
           retryable: true,
         },
       };
@@ -243,7 +243,7 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
 
   protected ensureInitialized(): void {
     if (!this.initialized || !this.matrixClient) {
-      throw new Error('Adapter not initialized. Call initialize() first.');
+      throw new Error("Adapter not initialized. Call initialize() first.");
     }
   }
 
@@ -257,7 +257,7 @@ export abstract class BaseBridgeAdapter implements BridgeAdapter {
  * Predefined capabilities for each bridge type.
  */
 export const WHATSAPP_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['qr'],
+  loginMethods: ["qr"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: true,
@@ -270,7 +270,7 @@ export const WHATSAPP_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const SIGNAL_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['qr', 'phone'],
+  loginMethods: ["qr", "phone"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: true,
@@ -283,7 +283,7 @@ export const SIGNAL_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const DISCORD_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['token'],
+  loginMethods: ["token"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: false,
@@ -296,7 +296,7 @@ export const DISCORD_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const SLACK_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['oauth'],
+  loginMethods: ["oauth"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: false,
@@ -309,7 +309,7 @@ export const SLACK_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const IMESSAGE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['native'],
+  loginMethods: ["native"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: true,
@@ -322,7 +322,7 @@ export const IMESSAGE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const LINKEDIN_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['oauth'],
+  loginMethods: ["oauth"],
   supportsGroups: true,
   supportsReactions: false, // LinkedIn Messaging doesn't support reactions
   supportsReadReceipts: true,
@@ -335,7 +335,7 @@ export const LINKEDIN_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const GOOGLEMESSAGES_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['qr'],
+  loginMethods: ["qr"],
   supportsGroups: true,
   supportsReactions: true,
   supportsReadReceipts: true,
@@ -348,7 +348,7 @@ export const GOOGLEMESSAGES_BRIDGE_CAPABILITIES: BridgeCapabilities = {
 };
 
 export const GOOGLEVOICE_BRIDGE_CAPABILITIES: BridgeCapabilities = {
-  loginMethods: ['oauth'],
+  loginMethods: ["oauth"],
   supportsGroups: false, // Google Voice is primarily 1:1
   supportsReactions: false,
   supportsReadReceipts: false,

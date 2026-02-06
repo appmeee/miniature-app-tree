@@ -1,17 +1,23 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { MATRIX_CONFIG, getCfAccessHeaders } from '@/lib/matrix/client';
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
-import crypto from 'crypto';
-import type { ClientType } from '@prisma/client';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { MATRIX_CONFIG, getCfAccessHeaders } from "@/lib/matrix/client";
+import {
+  encryptCredentials,
+  decryptCredentials,
+} from "@/lib/security/encryption";
+import crypto from "crypto";
+import type { ClientType } from "@prisma/client";
 
 // CRITICAL: Server-side rate limiting for device creation
 // Client-side cooldown can be bypassed, so we MUST enforce on server
 const deviceCreationCooldown = new Map<string, number>();
 const DEVICE_COOLDOWN_MS = 60000; // 60 seconds between device creations
 
-function checkDeviceCreationCooldown(userId: string): { allowed: boolean; waitSeconds?: number } {
+function checkDeviceCreationCooldown(userId: string): {
+  allowed: boolean;
+  waitSeconds?: number;
+} {
   const lastCreation = deviceCreationCooldown.get(userId);
   const now = Date.now();
 
@@ -42,19 +48,19 @@ function recordDeviceCreation(userId: string): void {
 
 // Valid client types (matches Prisma enum)
 const VALID_CLIENT_TYPES: ClientType[] = [
-  'DESKTOP',
-  'WEB',
-  'WEB_CHROME',
-  'WEB_FIREFOX',
-  'WEB_SAFARI',
-  'WEB_EDGE',
-  'WEB_OPERA',
-  'WEB_BRAVE',
-  'WEB_ARC',
-  'WEB_OTHER',
-  'MOBILE',
-  'MOBILE_IOS',
-  'MOBILE_ANDROID',
+  "DESKTOP",
+  "WEB",
+  "WEB_CHROME",
+  "WEB_FIREFOX",
+  "WEB_SAFARI",
+  "WEB_EDGE",
+  "WEB_OPERA",
+  "WEB_BRAVE",
+  "WEB_ARC",
+  "WEB_OTHER",
+  "MOBILE",
+  "MOBILE_IOS",
+  "MOBILE_ANDROID",
 ];
 
 // Device info stored per client type
@@ -72,29 +78,35 @@ interface StoredCredentials {
 
 // Generate a secure random password
 function generatePassword(): string {
-  return crypto.randomBytes(32).toString('base64');
+  return crypto.randomBytes(32).toString("base64");
 }
 
 // Generate device ID with client type prefix
 function generateDeviceId(clientType: ClientType): string {
-  const randomPart = crypto.randomBytes(4).toString('hex').toUpperCase();
+  const randomPart = crypto.randomBytes(4).toString("hex").toUpperCase();
   return `${clientType}_${randomPart}`;
 }
 
 // Generate Matrix username from user ID (deterministic - NEVER changes for a given user)
 function generateMatrixUsername(userId: string): string {
-  const hash = crypto.createHash('sha256').update(userId).digest('hex').slice(0, 12);
+  const hash = crypto
+    .createHash("sha256")
+    .update(userId)
+    .digest("hex")
+    .slice(0, 12);
   return `appmeee_${hash}`;
 }
 
 // Parse and validate client type from request
 function getClientType(request: Request): ClientType {
   const { searchParams } = new URL(request.url);
-  const clientType = searchParams.get('clientType')?.toUpperCase() as ClientType;
+  const clientType = searchParams
+    .get("clientType")
+    ?.toUpperCase() as ClientType;
   if (clientType && VALID_CLIENT_TYPES.includes(clientType)) {
     return clientType;
   }
-  return 'WEB'; // Default
+  return "WEB"; // Default
 }
 
 // Login to Matrix and get access token for a specific device
@@ -102,29 +114,29 @@ async function matrixLogin(
   username: string,
   password: string,
   deviceId: string,
-  clientType: ClientType
+  clientType: ClientType,
 ): Promise<{ accessToken: string; deviceId: string; userId: string }> {
   const loginResponse = await fetch(
     `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/login`,
     {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...getCfAccessHeaders(),
       },
       body: JSON.stringify({
-        type: 'm.login.password',
-        identifier: { type: 'm.id.user', user: username },
+        type: "m.login.password",
+        identifier: { type: "m.id.user", user: username },
         password,
         device_id: deviceId,
-        initial_device_display_name: `AppMeee ${clientType} (${new Date().toISOString().split('T')[0]})`,
+        initial_device_display_name: `AppMeee ${clientType} (${new Date().toISOString().split("T")[0]})`,
       }),
-    }
+    },
   );
 
   if (!loginResponse.ok) {
     const error = await loginResponse.json().catch(() => ({}));
-    throw new Error(error.error || 'Matrix login failed');
+    throw new Error(error.error || "Matrix login failed");
   }
 
   const data = await loginResponse.json();
@@ -142,10 +154,10 @@ async function validateToken(accessToken: string): Promise<boolean> {
       `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/account/whoami`,
       {
         headers: {
-          'Authorization': `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
           ...getCfAccessHeaders(),
         },
-      }
+      },
     );
     return response.ok;
   } catch {
@@ -160,43 +172,50 @@ async function validateToken(accessToken: string): Promise<boolean> {
  */
 async function atomicCredentialUpdate(
   channelId: string,
-  updateFn: (current: StoredCredentials) => StoredCredentials | Promise<StoredCredentials>
+  updateFn: (
+    current: StoredCredentials,
+  ) => StoredCredentials | Promise<StoredCredentials>,
 ): Promise<StoredCredentials> {
-  return await prisma.$transaction(async (tx) => {
-    // Read current credentials within transaction (gets a lock)
-    const channel = await tx.channel.findUnique({
-      where: { id: channelId },
-      select: { credentials: true },
-    });
+  return await prisma.$transaction(
+    async (tx) => {
+      // Read current credentials within transaction (gets a lock)
+      const channel = await tx.channel.findUnique({
+        where: { id: channelId },
+        select: { credentials: true },
+      });
 
-    if (!channel) {
-      throw new Error('Channel not found');
-    }
+      if (!channel) {
+        throw new Error("Channel not found");
+      }
 
-    // Decrypt
-    let storedCreds: StoredCredentials;
-    try {
-      storedCreds = await decryptCredentials(channel.credentials as string) as StoredCredentials;
-    } catch {
-      const legacy = channel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || '' };
-    }
+      // Decrypt
+      let storedCreds: StoredCredentials;
+      try {
+        storedCreds = (await decryptCredentials(
+          channel.credentials as string,
+        )) as StoredCredentials;
+      } catch {
+        const legacy = channel.credentials as { password?: string };
+        storedCreds = { password: legacy?.password || "" };
+      }
 
-    // Apply update
-    const updatedCreds = await updateFn(storedCreds);
+      // Apply update
+      const updatedCreds = await updateFn(storedCreds);
 
-    // Encrypt and write back (still within transaction)
-    await tx.channel.update({
-      where: { id: channelId },
-      data: { credentials: await encryptCredentials(updatedCreds) },
-    });
+      // Encrypt and write back (still within transaction)
+      await tx.channel.update({
+        where: { id: channelId },
+        data: { credentials: await encryptCredentials(updatedCreds) },
+      });
 
-    return updatedCreds;
-  }, {
-    // Use serializable isolation to prevent concurrent modifications
-    isolationLevel: 'Serializable',
-    timeout: 10000, // 10 second timeout
-  });
+      return updatedCreds;
+    },
+    {
+      // Use serializable isolation to prevent concurrent modifications
+      isolationLevel: "Serializable",
+      timeout: 10000, // 10 second timeout
+    },
+  );
 }
 
 // Track device in UserDevice table (fire and forget - don't block on this)
@@ -204,7 +223,7 @@ async function trackDevice(
   userId: string,
   deviceId: string,
   clientType: ClientType,
-  matrixUserId: string
+  matrixUserId: string,
 ): Promise<void> {
   try {
     await prisma.userDevice.upsert({
@@ -227,7 +246,7 @@ async function trackDevice(
     });
   } catch (err) {
     // Don't fail the request if tracking fails
-    console.warn('[Matrix API] Failed to track device:', err);
+    console.warn("[Matrix API] Failed to track device:", err);
   }
 }
 
@@ -238,7 +257,7 @@ export async function GET(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -246,7 +265,7 @@ export async function GET(request: Request) {
     const matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: session.user.id,
-        type: 'MATRIX',
+        type: "MATRIX",
       },
       select: {
         id: true,
@@ -258,10 +277,13 @@ export async function GET(request: Request) {
 
     // No channel exists - need to provision
     if (!matrixChannel) {
-      console.log('[Matrix API] No channel found, provisioning...');
+      console.log("[Matrix API] No channel found, provisioning...");
       const result = await provisionMatrixAccount(session.user.id, clientType);
       if (result.error || !result.credentials) {
-        return NextResponse.json({ error: result.error || 'Provisioning failed' }, { status: result.status || 500 });
+        return NextResponse.json(
+          { error: result.error || "Provisioning failed" },
+          { status: result.status || 500 },
+        );
       }
       return NextResponse.json(result.credentials);
     }
@@ -269,11 +291,13 @@ export async function GET(request: Request) {
     // Decrypt stored credentials
     let storedCreds: StoredCredentials;
     try {
-      storedCreds = await decryptCredentials(matrixChannel.credentials as string) as StoredCredentials;
+      storedCreds = (await decryptCredentials(
+        matrixChannel.credentials as string,
+      )) as StoredCredentials;
     } catch {
       // Legacy format - just password
       const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || '' };
+      storedCreds = { password: legacy?.password || "" };
     }
 
     if (!storedCreds.password) {
@@ -281,23 +305,33 @@ export async function GET(request: Request) {
       await prisma.channel.delete({ where: { id: matrixChannel.id } });
       const result = await provisionMatrixAccount(session.user.id, clientType);
       if (result.error || !result.credentials) {
-        return NextResponse.json({ error: result.error || 'Provisioning failed' }, { status: result.status || 500 });
+        return NextResponse.json(
+          { error: result.error || "Provisioning failed" },
+          { status: result.status || 500 },
+        );
       }
       return NextResponse.json(result.credentials);
     }
 
     // Check if we have a device for this client type
     const deviceInfo = storedCreds.devices?.[clientType];
-    const username = matrixChannel.matrixUserId!.split(':')[0].replace('@', '');
+    const username = matrixChannel.matrixUserId!.split(":")[0].replace("@", "");
 
     if (deviceInfo) {
       // Validate existing token
       const isValid = await validateToken(deviceInfo.accessToken);
       if (isValid) {
-        console.log(`[Matrix API] Returning existing ${clientType} device: ${deviceInfo.deviceId}`);
+        console.log(
+          `[Matrix API] Returning existing ${clientType} device: ${deviceInfo.deviceId}`,
+        );
 
         // Track device usage (async, don't wait)
-        trackDevice(session.user.id, deviceInfo.deviceId, clientType, matrixChannel.matrixUserId!);
+        trackDevice(
+          session.user.id,
+          deviceInfo.deviceId,
+          clientType,
+          matrixChannel.matrixUserId!,
+        );
 
         return NextResponse.json({
           provisioned: true,
@@ -311,12 +345,20 @@ export async function GET(request: Request) {
       }
 
       // Token expired - re-login with same device ID
-      console.log(`[Matrix API] Token expired for ${clientType}, re-logging in...`);
+      console.log(
+        `[Matrix API] Token expired for ${clientType}, re-logging in...`,
+      );
       try {
-        const loginResult = await matrixLogin(username, storedCreds.password, deviceInfo.deviceId, clientType);
+        const loginResult = await matrixLogin(
+          username,
+          storedCreds.password,
+          deviceInfo.deviceId,
+          clientType,
+        );
 
         // Update stored credentials
-        storedCreds.devices = storedCreds.devices || {} as Record<ClientType, DeviceInfo>;
+        storedCreds.devices =
+          storedCreds.devices || ({} as Record<ClientType, DeviceInfo>);
         storedCreds.devices[clientType] = {
           deviceId: loginResult.deviceId,
           accessToken: loginResult.accessToken,
@@ -329,7 +371,12 @@ export async function GET(request: Request) {
         });
 
         // Track device usage
-        trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+        trackDevice(
+          session.user.id,
+          loginResult.deviceId,
+          clientType,
+          matrixChannel.matrixUserId!,
+        );
 
         return NextResponse.json({
           provisioned: true,
@@ -341,14 +388,20 @@ export async function GET(request: Request) {
           password: storedCreds.password,
         });
       } catch (loginErr) {
-        console.error(`[Matrix API] Re-login failed for ${clientType}:`, loginErr);
+        console.error(
+          `[Matrix API] Re-login failed for ${clientType}:`,
+          loginErr,
+        );
         // Don't silently create a new device - return error so user can explicitly reset
-        return NextResponse.json({
-          error: 'DEVICE_REAUTH_FAILED',
-          errorMessage: `Failed to re-authenticate ${clientType} device. Use forceNewDevice=true to create a new device.`,
-          deviceId: deviceInfo.deviceId,
-          clientType,
-        }, { status: 401 });
+        return NextResponse.json(
+          {
+            error: "DEVICE_REAUTH_FAILED",
+            errorMessage: `Failed to re-authenticate ${clientType} device. Use forceNewDevice=true to create a new device.`,
+            deviceId: deviceInfo.deviceId,
+            clientType,
+          },
+          { status: 401 },
+        );
       }
     }
 
@@ -357,10 +410,16 @@ export async function GET(request: Request) {
     const newDeviceId = generateDeviceId(clientType);
 
     try {
-      const loginResult = await matrixLogin(username, storedCreds.password, newDeviceId, clientType);
+      const loginResult = await matrixLogin(
+        username,
+        storedCreds.password,
+        newDeviceId,
+        clientType,
+      );
 
       // Update stored credentials with new device
-      storedCreds.devices = storedCreds.devices || {} as Record<ClientType, DeviceInfo>;
+      storedCreds.devices =
+        storedCreds.devices || ({} as Record<ClientType, DeviceInfo>);
       storedCreds.devices[clientType] = {
         deviceId: loginResult.deviceId,
         accessToken: loginResult.accessToken,
@@ -373,9 +432,16 @@ export async function GET(request: Request) {
       });
 
       // Track new device
-      trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+      trackDevice(
+        session.user.id,
+        loginResult.deviceId,
+        clientType,
+        matrixChannel.matrixUserId!,
+      );
 
-      console.log(`[Matrix API] Created ${clientType} device: ${loginResult.deviceId}`);
+      console.log(
+        `[Matrix API] Created ${clientType} device: ${loginResult.deviceId}`,
+      );
 
       return NextResponse.json({
         provisioned: true,
@@ -388,11 +454,17 @@ export async function GET(request: Request) {
       });
     } catch (err) {
       console.error(`[Matrix API] Failed to create ${clientType} device:`, err);
-      return NextResponse.json({ error: 'Failed to create device' }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to create device" },
+        { status: 500 },
+      );
     }
   } catch (error) {
-    console.error('[Matrix API] Error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error("[Matrix API] Error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }
 
@@ -400,11 +472,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const clientType = getClientType(request);
   const { searchParams } = new URL(request.url);
-  const forceNewDevice = searchParams.get('forceNewDevice') === 'true';
-  const resetDevice = searchParams.get('resetDevice') === 'true';
+  const forceNewDevice = searchParams.get("forceNewDevice") === "true";
+  const resetDevice = searchParams.get("resetDevice") === "true";
 
   if (!forceNewDevice && !resetDevice) {
-    return NextResponse.json({ error: 'Missing forceNewDevice or resetDevice parameter' }, { status: 400 });
+    return NextResponse.json(
+      { error: "Missing forceNewDevice or resetDevice parameter" },
+      { status: 400 },
+    );
   }
 
   // If resetDevice is requested, use the reset logic (keeps same device ID)
@@ -416,26 +491,31 @@ export async function POST(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // CRITICAL: Server-side rate limiting for device creation
   // This prevents device proliferation even if client-side cooldown is bypassed
   const cooldownResult = checkDeviceCreationCooldown(session.user.id);
   if (!cooldownResult.allowed) {
-    console.warn(`[Matrix API] Device creation rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`);
-    return NextResponse.json({
-      error: 'RATE_LIMITED',
-      errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before creating a new device`,
-      waitSeconds: cooldownResult.waitSeconds,
-    }, { status: 429 });
+    console.warn(
+      `[Matrix API] Device creation rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`,
+    );
+    return NextResponse.json(
+      {
+        error: "RATE_LIMITED",
+        errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before creating a new device`,
+        waitSeconds: cooldownResult.waitSeconds,
+      },
+      { status: 429 },
+    );
   }
 
   try {
     const matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: session.user.id,
-        type: 'MATRIX',
+        type: "MATRIX",
       },
       select: {
         id: true,
@@ -446,23 +526,31 @@ export async function POST(request: Request) {
     });
 
     if (!matrixChannel) {
-      return NextResponse.json({ error: 'No Matrix account found' }, { status: 404 });
+      return NextResponse.json(
+        { error: "No Matrix account found" },
+        { status: 404 },
+      );
     }
 
     // Decrypt credentials
     let storedCreds: StoredCredentials;
     try {
-      storedCreds = await decryptCredentials(matrixChannel.credentials as string) as StoredCredentials;
+      storedCreds = (await decryptCredentials(
+        matrixChannel.credentials as string,
+      )) as StoredCredentials;
     } catch {
       const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || '' };
+      storedCreds = { password: legacy?.password || "" };
     }
 
     if (!storedCreds.password) {
-      return NextResponse.json({ error: 'No password stored' }, { status: 400 });
+      return NextResponse.json(
+        { error: "No password stored" },
+        { status: 400 },
+      );
     }
 
-    const username = matrixChannel.matrixUserId!.split(':')[0].replace('@', '');
+    const username = matrixChannel.matrixUserId!.split(":")[0].replace("@", "");
 
     // Mark old device as inactive in tracking table
     const oldDevice = storedCreds.devices?.[clientType];
@@ -481,35 +569,45 @@ export async function POST(request: Request) {
         await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/devices/${oldDevice.deviceId}`,
           {
-            method: 'DELETE',
+            method: "DELETE",
             headers: {
-              'Authorization': `Bearer ${oldDevice.accessToken}`,
-              'Content-Type': 'application/json',
+              Authorization: `Bearer ${oldDevice.accessToken}`,
+              "Content-Type": "application/json",
               ...getCfAccessHeaders(),
             },
             body: JSON.stringify({
               auth: {
-                type: 'm.login.password',
-                identifier: { type: 'm.id.user', user: username },
+                type: "m.login.password",
+                identifier: { type: "m.id.user", user: username },
                 password: storedCreds.password,
               },
             }),
-          }
+          },
         );
-        console.log(`[Matrix API] Deleted old ${clientType} device: ${oldDevice.deviceId}`);
+        console.log(
+          `[Matrix API] Deleted old ${clientType} device: ${oldDevice.deviceId}`,
+        );
       } catch (err) {
-        console.warn(`[Matrix API] Failed to delete old device (continuing):`, err);
+        console.warn(
+          `[Matrix API] Failed to delete old device (continuing):`,
+          err,
+        );
       }
     }
 
     // Create new device
     const newDeviceId = generateDeviceId(clientType);
-    const loginResult = await matrixLogin(username, storedCreds.password, newDeviceId, clientType);
+    const loginResult = await matrixLogin(
+      username,
+      storedCreds.password,
+      newDeviceId,
+      clientType,
+    );
 
     // ATOMIC: Update stored credentials using transaction
     // This prevents race conditions if two requests update simultaneously
     await atomicCredentialUpdate(matrixChannel.id, (creds) => {
-      creds.devices = creds.devices || {} as Record<ClientType, DeviceInfo>;
+      creds.devices = creds.devices || ({} as Record<ClientType, DeviceInfo>);
       creds.devices[clientType] = {
         deviceId: loginResult.deviceId,
         accessToken: loginResult.accessToken,
@@ -519,12 +617,19 @@ export async function POST(request: Request) {
     });
 
     // Track new device
-    trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+    trackDevice(
+      session.user.id,
+      loginResult.deviceId,
+      clientType,
+      matrixChannel.matrixUserId!,
+    );
 
     // CRITICAL: Record device creation for rate limiting
     recordDeviceCreation(session.user.id);
 
-    console.log(`[Matrix API] Created new ${clientType} device: ${loginResult.deviceId}`);
+    console.log(
+      `[Matrix API] Created new ${clientType} device: ${loginResult.deviceId}`,
+    );
 
     return NextResponse.json({
       provisioned: true,
@@ -536,8 +641,11 @@ export async function POST(request: Request) {
       password: storedCreds.password,
     });
   } catch (error) {
-    console.error('[Matrix API] Error creating new device:', error);
-    return NextResponse.json({ error: 'Failed to create new device' }, { status: 500 });
+    console.error("[Matrix API] Error creating new device:", error);
+    return NextResponse.json(
+      { error: "Failed to create new device" },
+      { status: 500 },
+    );
   }
 }
 
@@ -548,26 +656,31 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // CRITICAL: Server-side rate limiting for device reset (same as creation)
   // Reset re-registers the device, so it counts as a device change
   const cooldownResult = checkDeviceCreationCooldown(session.user.id);
   if (!cooldownResult.allowed) {
-    console.warn(`[Matrix API] Device reset rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`);
-    return NextResponse.json({
-      error: 'RATE_LIMITED',
-      errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before resetting device`,
-      waitSeconds: cooldownResult.waitSeconds,
-    }, { status: 429 });
+    console.warn(
+      `[Matrix API] Device reset rate limited for user ${session.user.id} - wait ${cooldownResult.waitSeconds}s`,
+    );
+    return NextResponse.json(
+      {
+        error: "RATE_LIMITED",
+        errorMessage: `Please wait ${cooldownResult.waitSeconds} seconds before resetting device`,
+        waitSeconds: cooldownResult.waitSeconds,
+      },
+      { status: 429 },
+    );
   }
 
   try {
     const matrixChannel = await prisma.channel.findFirst({
       where: {
         userId: session.user.id,
-        type: 'MATRIX',
+        type: "MATRIX",
       },
       select: {
         id: true,
@@ -578,27 +691,38 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
     });
 
     if (!matrixChannel) {
-      return NextResponse.json({ error: 'No Matrix account found' }, { status: 404 });
+      return NextResponse.json(
+        { error: "No Matrix account found" },
+        { status: 404 },
+      );
     }
 
     // Decrypt credentials
     let storedCreds: StoredCredentials;
     try {
-      storedCreds = await decryptCredentials(matrixChannel.credentials as string) as StoredCredentials;
+      storedCreds = (await decryptCredentials(
+        matrixChannel.credentials as string,
+      )) as StoredCredentials;
     } catch {
       const legacy = matrixChannel.credentials as { password?: string };
-      storedCreds = { password: legacy?.password || '' };
+      storedCreds = { password: legacy?.password || "" };
     }
 
     if (!storedCreds.password) {
-      return NextResponse.json({ error: 'No password stored' }, { status: 400 });
+      return NextResponse.json(
+        { error: "No password stored" },
+        { status: 400 },
+      );
     }
 
-    const username = matrixChannel.matrixUserId!.split(':')[0].replace('@', '');
+    const username = matrixChannel.matrixUserId!.split(":")[0].replace("@", "");
     const existingDevice = storedCreds.devices?.[clientType];
 
     if (!existingDevice) {
-      return NextResponse.json({ error: 'No device found for this client type' }, { status: 404 });
+      return NextResponse.json(
+        { error: "No device found for this client type" },
+        { status: 404 },
+      );
     }
 
     const deviceIdToReset = existingDevice.deviceId;
@@ -609,42 +733,55 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
       const deleteResponse = await fetch(
         `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/devices/${deviceIdToReset}`,
         {
-          method: 'DELETE',
+          method: "DELETE",
           headers: {
-            'Authorization': `Bearer ${existingDevice.accessToken}`,
-            'Content-Type': 'application/json',
+            Authorization: `Bearer ${existingDevice.accessToken}`,
+            "Content-Type": "application/json",
             ...getCfAccessHeaders(),
           },
           body: JSON.stringify({
             auth: {
-              type: 'm.login.password',
-              identifier: { type: 'm.id.user', user: username },
+              type: "m.login.password",
+              identifier: { type: "m.id.user", user: username },
               password: storedCreds.password,
             },
           }),
-        }
+        },
       );
 
       if (deleteResponse.ok) {
-        console.log(`[Matrix API] Deleted device from server: ${deviceIdToReset}`);
+        console.log(
+          `[Matrix API] Deleted device from server: ${deviceIdToReset}`,
+        );
       } else {
         const deleteError = await deleteResponse.json().catch(() => ({}));
-        console.warn(`[Matrix API] Delete device returned ${deleteResponse.status}:`, deleteError);
+        console.warn(
+          `[Matrix API] Delete device returned ${deleteResponse.status}:`,
+          deleteError,
+        );
         // Continue anyway - the device might already be deleted or in bad state
       }
     } catch (deleteErr) {
-      console.warn(`[Matrix API] Delete device failed (continuing):`, deleteErr);
+      console.warn(
+        `[Matrix API] Delete device failed (continuing):`,
+        deleteErr,
+      );
       // Continue anyway - we'll try to re-register
     }
 
     // Step 2: Re-login with the SAME device ID (fresh registration on server)
     try {
-      const loginResult = await matrixLogin(username, storedCreds.password, deviceIdToReset, clientType);
+      const loginResult = await matrixLogin(
+        username,
+        storedCreds.password,
+        deviceIdToReset,
+        clientType,
+      );
 
       // ATOMIC: Update stored credentials using transaction
       // This prevents race conditions if two requests update simultaneously
       await atomicCredentialUpdate(matrixChannel.id, (creds) => {
-        creds.devices = creds.devices || {} as Record<ClientType, DeviceInfo>;
+        creds.devices = creds.devices || ({} as Record<ClientType, DeviceInfo>);
         creds.devices[clientType] = {
           deviceId: loginResult.deviceId,
           accessToken: loginResult.accessToken,
@@ -654,12 +791,19 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
       });
 
       // Track device
-      trackDevice(session.user.id, loginResult.deviceId, clientType, matrixChannel.matrixUserId!);
+      trackDevice(
+        session.user.id,
+        loginResult.deviceId,
+        clientType,
+        matrixChannel.matrixUserId!,
+      );
 
       // CRITICAL: Record device reset for rate limiting
       recordDeviceCreation(session.user.id);
 
-      console.log(`[Matrix API] Reset device complete: ${loginResult.deviceId}`);
+      console.log(
+        `[Matrix API] Reset device complete: ${loginResult.deviceId}`,
+      );
 
       return NextResponse.json({
         provisioned: true,
@@ -673,15 +817,21 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
       });
     } catch (loginErr) {
       console.error(`[Matrix API] Re-login after reset failed:`, loginErr);
-      return NextResponse.json({
-        error: 'DEVICE_RESET_FAILED',
-        errorMessage: 'Failed to re-register device after reset',
-        deviceId: deviceIdToReset,
-      }, { status: 500 });
+      return NextResponse.json(
+        {
+          error: "DEVICE_RESET_FAILED",
+          errorMessage: "Failed to re-register device after reset",
+          deviceId: deviceIdToReset,
+        },
+        { status: 500 },
+      );
     }
   } catch (error) {
-    console.error('[Matrix API] Error resetting device:', error);
-    return NextResponse.json({ error: 'Failed to reset device' }, { status: 500 });
+    console.error("[Matrix API] Error resetting device:", error);
+    return NextResponse.json(
+      { error: "Failed to reset device" },
+      { status: 500 },
+    );
   }
 }
 
@@ -689,7 +839,7 @@ async function handleResetDevice(request: Request, clientType: ClientType) {
 async function provisionMatrixAccount(userId: string, clientType: ClientType) {
   // Clean up any existing channels
   await prisma.channel.deleteMany({
-    where: { userId, type: 'MATRIX' },
+    where: { userId, type: "MATRIX" },
   });
 
   const username = generateMatrixUsername(userId);
@@ -702,18 +852,18 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
     const registerResponse = await fetch(
       `${MATRIX_CONFIG.homeserverUrl}/_matrix/client/v3/register`,
       {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           ...getCfAccessHeaders(),
         },
         body: JSON.stringify({
           username,
           password,
           initial_device_display_name: `AppMeee ${clientType}`,
-          auth: { type: 'm.login.dummy' },
+          auth: { type: "m.login.dummy" },
         }),
-      }
+      },
     );
 
     let data;
@@ -721,42 +871,47 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
     if (!registerResponse.ok) {
       const error = await registerResponse.json().catch(() => ({}));
 
-      if (error.errcode === 'M_USER_IN_USE') {
+      if (error.errcode === "M_USER_IN_USE") {
         // User exists - reset password and login
         console.log(`[Matrix Provision] User exists, recovering...`);
         const adminProxyKey = process.env.MATRIX_ADMIN_PROXY_KEY;
         if (!adminProxyKey) {
-          return { error: 'MATRIX_ACCOUNT_CONFLICT', status: 409 };
+          return { error: "MATRIX_ACCOUNT_CONFLICT", status: 409 };
         }
 
         const matrixUserId = `@${username}:${MATRIX_CONFIG.serverName}`;
         const resetResponse = await fetch(
           `${MATRIX_CONFIG.homeserverUrl}/_appmeee/admin/reset-password`,
           {
-            method: 'POST',
+            method: "POST",
             headers: {
-              'Content-Type': 'application/json',
-              'X-API-Key': adminProxyKey,
+              "Content-Type": "application/json",
+              "X-API-Key": adminProxyKey,
               ...getCfAccessHeaders(),
             },
             body: JSON.stringify({ userId: matrixUserId, password }),
-          }
+          },
         );
 
         if (!resetResponse.ok) {
-          return { error: 'Failed to recover account', status: 500 };
+          return { error: "Failed to recover account", status: 500 };
         }
 
         // Login after password reset
         const deviceId = generateDeviceId(clientType);
-        const loginResult = await matrixLogin(username, password, deviceId, clientType);
+        const loginResult = await matrixLogin(
+          username,
+          password,
+          deviceId,
+          clientType,
+        );
         data = {
           user_id: loginResult.userId,
           access_token: loginResult.accessToken,
           device_id: loginResult.deviceId,
         };
       } else {
-        return { error: error.error || 'Registration failed', status: 500 };
+        return { error: error.error || "Registration failed", status: 500 };
       }
     } else {
       data = await registerResponse.json();
@@ -777,8 +932,8 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
     await prisma.channel.create({
       data: {
         userId,
-        type: 'MATRIX',
-        name: 'Matrix',
+        type: "MATRIX",
+        name: "Matrix",
         accountId: data.user_id,
         matrixUserId: data.user_id,
         matrixHomeserver: MATRIX_CONFIG.homeserverUrl,
@@ -789,7 +944,9 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
     // Track new device
     trackDevice(userId, data.device_id, clientType, data.user_id);
 
-    console.log(`[Matrix Provision] Created account with ${clientType} device: ${data.device_id}`);
+    console.log(
+      `[Matrix Provision] Created account with ${clientType} device: ${data.device_id}`,
+    );
 
     return {
       credentials: {
@@ -803,7 +960,7 @@ async function provisionMatrixAccount(userId: string, clientType: ClientType) {
       },
     };
   } catch (error) {
-    console.error('[Matrix Provision] Error:', error);
-    return { error: 'Provisioning failed', status: 500 };
+    console.error("[Matrix Provision] Error:", error);
+    return { error: "Provisioning failed", status: 500 };
   }
 }

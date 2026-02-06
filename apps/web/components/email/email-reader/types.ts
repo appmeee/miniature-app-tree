@@ -7,95 +7,99 @@
 
 // Individual email message within a thread
 export interface EmailMessage {
-  id: string
+  id: string;
   from: {
-    name: string
-    email: string
-    avatar?: string
-  }
-  to?: string[]
-  cc?: string[]
-  htmlContent?: string
-  content?: string
-  timestamp: Date
-  isRead: boolean
+    name: string;
+    email: string;
+    avatar?: string;
+  };
+  to?: string[];
+  cc?: string[];
+  htmlContent?: string;
+  content?: string;
+  timestamp: Date;
+  isRead: boolean;
 }
 
 // Label attached to an email/conversation
 export interface EmailLabel {
-  id: string
-  name: string
-  color: string | null
-  icon?: string | null
+  id: string;
+  name: string;
+  color: string | null;
+  icon?: string | null;
 }
 
 export interface EmailThread {
-  id: string
-  conversationId?: string
+  id: string;
+  conversationId?: string;
   // Platform-specific IDs for API calls
-  threadId?: string      // Gmail thread ID
-  messageId?: string     // Outlook message ID / Gmail message ID
-  externalId?: string    // Generic external platform ID
+  threadId?: string; // Gmail thread ID
+  messageId?: string; // Outlook message ID / Gmail message ID
+  externalId?: string; // Generic external platform ID
   from: {
-    name: string
-    email: string
-    avatar?: string
-  }
-  to?: string[]
-  cc?: string[]
-  subject: string
-  preview: string
-  htmlContent?: string
-  content?: string
-  timestamp: Date
-  isRead: boolean
-  isStarred: boolean
-  labels?: EmailLabel[]
+    name: string;
+    email: string;
+    avatar?: string;
+  };
+  to?: string[];
+  cc?: string[];
+  subject: string;
+  preview: string;
+  htmlContent?: string;
+  content?: string;
+  timestamp: Date;
+  isRead: boolean;
+  isStarred: boolean;
+  labels?: EmailLabel[];
   // Extended fields for our concept
-  platform?: 'gmail' | 'outlook' | 'icloud'
-  aiPriority?: 'critical' | 'high' | 'normal' | 'low'
-  aiSummary?: string
+  platform?: "gmail" | "outlook" | "icloud";
+  aiPriority?: "critical" | "high" | "normal" | "low";
+  aiSummary?: string;
   // Threading support - all messages in this thread
-  messages?: EmailMessage[]
-  messageCount?: number
+  messages?: EmailMessage[];
+  messageCount?: number;
 }
 
 export interface SendReplyParams {
-  emailId: string
-  threadId?: string
-  messageId?: string
-  platform?: 'gmail' | 'outlook' | 'icloud'
-  body: string
+  emailId: string;
+  threadId?: string;
+  messageId?: string;
+  platform?: "gmail" | "outlook" | "icloud";
+  body: string;
   // HTML body for rich content (signatures with formatting)
-  htmlBody?: string
-  mode: 'reply' | 'reply-all' | 'forward'
-  forwardTo?: string
+  htmlBody?: string;
+  mode: "reply" | "reply-all" | "forward";
+  forwardTo?: string;
 }
 
 export interface SendNewEmailParams {
-  to: string
-  cc?: string
-  bcc?: string
-  subject: string
-  body: string
+  to: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  body: string;
   // HTML body for rich content (signatures with formatting)
-  htmlBody?: string
-  platform?: 'gmail' | 'outlook' | 'icloud'
+  htmlBody?: string;
+  platform?: "gmail" | "outlook" | "icloud";
   // Template support
-  templateId?: string
+  templateId?: string;
   // Signature support
-  signatureId?: string
+  signatureId?: string;
 }
 
 export interface EmailReaderConceptProps {
-  emails: EmailThread[]
-  selectedEmailId?: string
-  onStarEmail: (id: string) => void
-  onArchiveEmail: (id: string) => void
-  onDeleteEmail: (id: string) => void
-  onMarkAsRead?: (id: string) => void
-  onMarkUnread?: (id: string) => Promise<void>
-  onSendReply?: (params: SendReplyParams) => Promise<{ success: boolean; error?: string }>
-  onSendNewEmail?: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
-  className?: string
+  emails: EmailThread[];
+  selectedEmailId?: string;
+  onStarEmail: (id: string) => void;
+  onArchiveEmail: (id: string) => void;
+  onDeleteEmail: (id: string) => void;
+  onMarkAsRead?: (id: string) => void;
+  onMarkUnread?: (id: string) => Promise<void>;
+  onSendReply?: (
+    params: SendReplyParams,
+  ) => Promise<{ success: boolean; error?: string }>;
+  onSendNewEmail?: (
+    params: SendNewEmailParams,
+  ) => Promise<{ success: boolean; error?: string }>;
+  className?: string;
 }

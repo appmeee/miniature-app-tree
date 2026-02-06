@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import type { PlanId, PlanLimits } from '@/lib/billing/plans';
+import { useState, useEffect, useCallback } from "react";
+import type { PlanId, PlanLimits } from "@/lib/billing/plans";
 
 export interface SubscriptionInfo {
   planId: PlanId;
@@ -13,7 +13,7 @@ export interface SubscriptionInfo {
   isPro: boolean;
   isBusiness: boolean;
   isEnterprise: boolean;
-  desktop: PlanLimits['desktop'];
+  desktop: PlanLimits["desktop"];
   /** Max Discord servers allowed on current plan (-1 = unlimited) */
   discordGuildsAllowed: number;
 }
@@ -28,7 +28,7 @@ interface UseSubscriptionResult {
   /** Whether user has Enterprise tier */
   isEnterprise: boolean;
   /** Desktop premium feature flags */
-  desktop: PlanLimits['desktop'] | null;
+  desktop: PlanLimits["desktop"] | null;
   /** Max Discord servers allowed on current plan (-1 = unlimited) */
   discordGuildsAllowed: number;
   /** Full subscription info */
@@ -54,7 +54,9 @@ interface UseSubscriptionResult {
  * }
  */
 export function useSubscription(): UseSubscriptionResult {
-  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,17 +65,19 @@ export function useSubscription(): UseSubscriptionResult {
     setError(null);
 
     try {
-      const response = await fetch('/api/billing/subscription');
+      const response = await fetch("/api/billing/subscription");
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to fetch subscription');
+        throw new Error(data.error || "Failed to fetch subscription");
       }
 
       setSubscription(data);
     } catch (err) {
-      console.error('[useSubscription] Error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch subscription');
+      console.error("[useSubscription] Error:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to fetch subscription",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +88,7 @@ export function useSubscription(): UseSubscriptionResult {
   }, [fetchSubscription]);
 
   return {
-    tier: subscription?.planId ?? 'free',
+    tier: subscription?.planId ?? "free",
     isPro: subscription?.isPro ?? false,
     isBusiness: subscription?.isBusiness ?? false,
     isEnterprise: subscription?.isEnterprise ?? false,

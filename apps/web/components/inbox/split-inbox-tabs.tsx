@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import { motion, Reorder, AnimatePresence } from 'framer-motion';
+import { useState, useCallback } from "react";
+import { motion, Reorder, AnimatePresence } from "framer-motion";
 import {
   Star,
   Mail,
@@ -14,29 +14,29 @@ import {
   Eye,
   EyeOff,
   Trash2,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { useTranslation } from '@/lib/i18n';
+} from "@/components/ui/tooltip";
+import { useTranslation } from "@/lib/i18n";
 
 // Icon mapping for section icons
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   star: Star,
   mail: Mail,
   users: Users,
-  'message-circle': MessageCircle,
+  "message-circle": MessageCircle,
   inbox: Inbox,
 };
 
@@ -83,41 +83,41 @@ export function SplitInboxTabs({
       const hiddenSections = sections.filter((s) => s.isVisible === false);
       onReorder?.([...newOrder, ...hiddenSections]);
     },
-    [sections, onReorder]
+    [sections, onReorder],
   );
 
   return (
     <TooltipProvider delayDuration={300}>
       <div
         className={cn(
-          'flex items-center gap-1 px-2 py-1.5',
-          'bg-zinc-900/50 backdrop-blur-sm',
-          'border-b border-zinc-800/60',
-          'overflow-x-auto scrollbar-none',
-          className
+          "flex items-center gap-1 px-2 py-1.5",
+          "bg-zinc-900/50 backdrop-blur-sm",
+          "border-b border-zinc-800/60",
+          "overflow-x-auto scrollbar-none",
+          className,
         )}
       >
         {/* All Inbox tab */}
         <motion.button
           onClick={() => onSectionChange(null)}
           className={cn(
-            'relative flex items-center gap-2 px-3 py-1.5 rounded-md',
-            'text-sm font-medium transition-all duration-200',
-            'whitespace-nowrap select-none',
+            "relative flex items-center gap-2 px-3 py-1.5 rounded-md",
+            "text-sm font-medium transition-all duration-200",
+            "whitespace-nowrap select-none",
             activeSection === null
-              ? 'bg-brand-500/20 text-brand-300 shadow-[0_0_12px_rgba(20,184,166,0.15)]'
-              : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
+              ? "bg-brand-500/20 text-brand-300 shadow-[0_0_12px_rgba(20,184,166,0.15)]"
+              : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50",
           )}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
           <Inbox className="w-4 h-4" aria-hidden="true" />
-          <span>{t('inbox.sections.all')}</span>
+          <span>{t("inbox.sections.all")}</span>
           {activeSection === null && (
             <motion.div
               layoutId="activeTab"
               className="absolute inset-0 rounded-md bg-brand-500/10 border border-brand-500/30"
-              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              transition={{ type: "spring", stiffness: 500, damping: 30 }}
             />
           )}
         </motion.button>
@@ -159,11 +159,11 @@ export function SplitInboxTabs({
               <TooltipTrigger asChild>
                 <motion.button
                   onClick={onAddSection}
-                  aria-label={t('inbox.sections.addSection')}
+                  aria-label={t("inbox.sections.addSection")}
                   className={cn(
-                    'flex items-center justify-center w-7 h-7 rounded-md',
-                    'text-zinc-500 hover:text-zinc-300',
-                    'hover:bg-zinc-800/50 transition-colors'
+                    "flex items-center justify-center w-7 h-7 rounded-md",
+                    "text-zinc-500 hover:text-zinc-300",
+                    "hover:bg-zinc-800/50 transition-colors",
                   )}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
@@ -172,7 +172,7 @@ export function SplitInboxTabs({
                 </motion.button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p>{t('inbox.sections.addSection')}</p>
+                <p>{t("inbox.sections.addSection")}</p>
               </TooltipContent>
             </Tooltip>
           </>
@@ -183,7 +183,10 @@ export function SplitInboxTabs({
 }
 
 // Translation function type
-type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
+type TranslationFn = (
+  key: string,
+  params?: Record<string, string | number>,
+) => string;
 
 interface SectionTabProps {
   section: InboxSection;
@@ -220,7 +223,7 @@ function SectionTab({
       className="relative"
       whileDrag={{
         scale: 1.05,
-        boxShadow: '0 8px 20px rgba(0,0,0,0.3)',
+        boxShadow: "0 8px 20px rgba(0,0,0,0.3)",
         zIndex: 50,
       }}
     >
@@ -229,9 +232,9 @@ function SectionTab({
           {/* Drag handle - visible on hover */}
           <motion.div
             className={cn(
-              'absolute -left-1 opacity-0 group-hover:opacity-100',
-              'cursor-grab active:cursor-grabbing transition-opacity',
-              isDragging && 'opacity-100'
+              "absolute -left-1 opacity-0 group-hover:opacity-100",
+              "cursor-grab active:cursor-grabbing transition-opacity",
+              isDragging && "opacity-100",
             )}
           >
             <GripVertical className="w-3 h-3 text-zinc-600" />
@@ -241,12 +244,12 @@ function SectionTab({
           <motion.button
             onClick={onSelect}
             className={cn(
-              'relative flex items-center gap-2 px-3 py-1.5 rounded-md ml-2',
-              'text-sm font-medium transition-all duration-200',
-              'whitespace-nowrap select-none',
+              "relative flex items-center gap-2 px-3 py-1.5 rounded-md ml-2",
+              "text-sm font-medium transition-all duration-200",
+              "whitespace-nowrap select-none",
               isActive
-                ? 'text-white'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
+                ? "text-white"
+                : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50",
             )}
             style={{
               backgroundColor: isActive ? `${section.color}20` : undefined,
@@ -264,16 +267,16 @@ function SectionTab({
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 className={cn(
-                  'flex items-center justify-center min-w-[18px] h-[18px] px-1',
-                  'text-[10px] font-bold rounded-full',
-                  'bg-zinc-700 text-zinc-300'
+                  "flex items-center justify-center min-w-[18px] h-[18px] px-1",
+                  "text-[10px] font-bold rounded-full",
+                  "bg-zinc-700 text-zinc-300",
                 )}
                 style={{
                   backgroundColor: isActive ? section.color : undefined,
-                  color: isActive ? '#fff' : undefined,
+                  color: isActive ? "#fff" : undefined,
                 }}
               >
-                {section.unreadCount > 99 ? '99+' : section.unreadCount}
+                {section.unreadCount > 99 ? "99+" : section.unreadCount}
               </motion.span>
             )}
 
@@ -286,7 +289,7 @@ function SectionTab({
                   borderColor: `${section.color}50`,
                   boxShadow: `0 0 12px ${section.color}20`,
                 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
               />
             )}
           </motion.button>
@@ -295,11 +298,11 @@ function SectionTab({
           <DropdownMenuTrigger asChild>
             <motion.button
               className={cn(
-                'absolute -right-1 top-1/2 -translate-y-1/2',
-                'opacity-0 group-hover:opacity-100',
-                'w-5 h-5 flex items-center justify-center rounded',
-                'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50',
-                'transition-opacity'
+                "absolute -right-1 top-1/2 -translate-y-1/2",
+                "opacity-0 group-hover:opacity-100",
+                "w-5 h-5 flex items-center justify-center rounded",
+                "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/50",
+                "transition-opacity",
               )}
               onClick={(e) => e.stopPropagation()}
             >
@@ -312,7 +315,7 @@ function SectionTab({
           {onEdit && (
             <DropdownMenuItem onClick={() => onEdit(section.id)}>
               <Settings2 className="w-4 h-4 mr-2" aria-hidden="true" />
-              {t('inbox.sections.editSection')}
+              {t("inbox.sections.editSection")}
             </DropdownMenuItem>
           )}
           {onToggleVisibility && (
@@ -320,12 +323,12 @@ function SectionTab({
               {section.isVisible === false ? (
                 <>
                   <Eye className="w-4 h-4 mr-2" aria-hidden="true" />
-                  {t('inbox.sections.showSection')}
+                  {t("inbox.sections.showSection")}
                 </>
               ) : (
                 <>
                   <EyeOff className="w-4 h-4 mr-2" aria-hidden="true" />
-                  {t('inbox.sections.hideSection')}
+                  {t("inbox.sections.hideSection")}
                 </>
               )}
             </DropdownMenuItem>
@@ -338,7 +341,7 @@ function SectionTab({
                 className="text-red-400 focus:text-red-400"
               >
                 <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                {t('inbox.sections.deleteSection')}
+                {t("inbox.sections.deleteSection")}
               </DropdownMenuItem>
             </>
           )}
@@ -356,13 +359,13 @@ export function useSplitInbox() {
 
   const fetchSections = useCallback(async () => {
     try {
-      const res = await fetch('/api/inbox/sections');
+      const res = await fetch("/api/inbox/sections");
       if (res.ok) {
         const data = await res.json();
         setSections(data.sections || []);
       }
     } catch (error) {
-      console.error('Failed to fetch sections:', error);
+      console.error("Failed to fetch sections:", error);
     } finally {
       setIsLoading(false);
     }
@@ -370,15 +373,15 @@ export function useSplitInbox() {
 
   const initializeSections = useCallback(async () => {
     try {
-      const res = await fetch('/api/inbox/sections/initialize', {
-        method: 'POST',
+      const res = await fetch("/api/inbox/sections/initialize", {
+        method: "POST",
       });
       if (res.ok) {
         const data = await res.json();
         setSections(data.sections || []);
       }
     } catch (error) {
-      console.error('Failed to initialize sections:', error);
+      console.error("Failed to initialize sections:", error);
     }
   }, []);
 
@@ -389,14 +392,14 @@ export function useSplitInbox() {
       await Promise.all(
         newSections.map((section, index) =>
           fetch(`/api/inbox/sections/${section.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ order: index }),
-          })
-        )
+          }),
+        ),
       );
     } catch (error) {
-      console.error('Failed to reorder sections:', error);
+      console.error("Failed to reorder sections:", error);
     }
   }, []);
 
@@ -408,31 +411,31 @@ export function useSplitInbox() {
       const newVisibility = section.isVisible === false;
       setSections((prev) =>
         prev.map((s) =>
-          s.id === sectionId ? { ...s, isVisible: newVisibility } : s
-        )
+          s.id === sectionId ? { ...s, isVisible: newVisibility } : s,
+        ),
       );
 
       try {
         await fetch(`/api/inbox/sections/${sectionId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ isVisible: newVisibility }),
         });
       } catch (error) {
-        console.error('Failed to toggle visibility:', error);
+        console.error("Failed to toggle visibility:", error);
       }
     },
-    [sections]
+    [sections],
   );
 
   const deleteSection = useCallback(async (sectionId: string) => {
     setSections((prev) => prev.filter((s) => s.id !== sectionId));
     try {
       await fetch(`/api/inbox/sections/${sectionId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
     } catch (error) {
-      console.error('Failed to delete section:', error);
+      console.error("Failed to delete section:", error);
     }
   }, []);
 

@@ -1,18 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 const querySchema = z.object({
   limit: z.coerce.number().min(1).max(100).default(20),
-  status: z.enum(['all', 'active', 'resolved']).default('all'),
+  status: z.enum(["all", "active", "resolved"]).default("all"),
 });
 
 const createIncidentSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().optional(),
-  severity: z.enum(['MINOR', 'MAJOR', 'CRITICAL']),
-  status: z.enum(['INVESTIGATING', 'IDENTIFIED', 'MONITORING', 'RESOLVED']),
+  severity: z.enum(["MINOR", "MAJOR", "CRITICAL"]),
+  status: z.enum(["INVESTIGATING", "IDENTIFIED", "MONITORING", "RESOLVED"]),
   services: z.array(z.string()).min(1),
   startedAt: z.string().datetime().optional(),
 });
@@ -20,7 +20,7 @@ const createIncidentSchema = z.object({
 const updateIncidentSchema = z.object({
   id: z.string(),
   message: z.string().min(1),
-  status: z.enum(['INVESTIGATING', 'IDENTIFIED', 'MONITORING', 'RESOLVED']),
+  status: z.enum(["INVESTIGATING", "IDENTIFIED", "MONITORING", "RESOLVED"]),
 });
 
 // GET /api/status/incidents - Public endpoint for incident history
@@ -28,36 +28,40 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const result = querySchema.safeParse({
-      limit: searchParams.get('limit') || 20,
-      status: searchParams.get('status') || 'all',
+      limit: searchParams.get("limit") || 20,
+      status: searchParams.get("status") || "all",
     });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: result.error.message },
+        { status: 400 },
+      );
     }
 
     const { limit, status } = result.data;
 
-    const where = status === 'all'
-      ? {}
-      : status === 'active'
-        ? { status: { not: 'RESOLVED' as const } }
-        : { status: 'RESOLVED' as const };
+    const where =
+      status === "all"
+        ? {}
+        : status === "active"
+          ? { status: { not: "RESOLVED" as const } }
+          : { status: "RESOLVED" as const };
 
     const incidents = await prisma.incident.findMany({
       where,
-      orderBy: { startedAt: 'desc' },
+      orderBy: { startedAt: "desc" },
       take: limit,
       include: {
         updates: {
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: "desc" },
           take: 5,
         },
       },
     });
 
     return NextResponse.json({
-      incidents: incidents.map(incident => ({
+      incidents: incidents.map((incident) => ({
         id: incident.id,
         title: incident.title,
         description: incident.description,
@@ -67,9 +71,12 @@ export async function GET(request: NextRequest) {
         startedAt: incident.startedAt.toISOString(),
         resolvedAt: incident.resolvedAt?.toISOString() || null,
         duration: incident.resolvedAt
-          ? Math.round((incident.resolvedAt.getTime() - incident.startedAt.getTime()) / 60000)
+          ? Math.round(
+              (incident.resolvedAt.getTime() - incident.startedAt.getTime()) /
+                60000,
+            )
           : null,
-        updates: incident.updates.map(update => ({
+        updates: incident.updates.map((update) => ({
           id: update.id,
           message: update.message,
           status: update.status.toLowerCase(),
@@ -78,10 +85,13 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error('Incidents fetch error:', error);
+    console.error("Incidents fetch error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to fetch incidents' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to fetch incidents",
+      },
+      { status: 500 },
     );
   }
 }
@@ -92,7 +102,7 @@ export async function POST(request: NextRequest) {
     // Require authentication for creating/updating incidents
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // TODO: Add admin role check when role system is implemented
@@ -104,7 +114,10 @@ export async function POST(request: NextRequest) {
     if (body.id && body.message) {
       const result = updateIncidentSchema.safeParse(body);
       if (!result.success) {
-        return NextResponse.json({ error: result.error.message }, { status: 400 });
+        return NextResponse.json(
+          { error: result.error.message },
+          { status: 400 },
+        );
       }
 
       const { id, message, status } = result.data;
@@ -123,9 +136,9 @@ export async function POST(request: NextRequest) {
         where: { id },
         data: {
           status,
-          resolvedAt: status === 'RESOLVED' ? new Date() : undefined,
+          resolvedAt: status === "RESOLVED" ? new Date() : undefined,
         },
-        include: { updates: { orderBy: { createdAt: 'desc' } } },
+        include: { updates: { orderBy: { createdAt: "desc" } } },
       });
 
       // TODO: Notify subscribers when status changes
@@ -148,10 +161,14 @@ export async function POST(request: NextRequest) {
       // Create new incident
       const result = createIncidentSchema.safeParse(body);
       if (!result.success) {
-        return NextResponse.json({ error: result.error.message }, { status: 400 });
+        return NextResponse.json(
+          { error: result.error.message },
+          { status: 400 },
+        );
       }
 
-      const { title, description, severity, status, services, startedAt } = result.data;
+      const { title, description, severity, status, services, startedAt } =
+        result.data;
 
       const incident = await prisma.incident.create({
         data: {
@@ -173,24 +190,30 @@ export async function POST(request: NextRequest) {
 
       // TODO: Notify subscribers of new incident
 
-      return NextResponse.json({
-        incident: {
-          id: incident.id,
-          title: incident.title,
-          description: incident.description,
-          severity: incident.severity.toLowerCase(),
-          status: incident.status.toLowerCase(),
-          services: incident.services,
-          startedAt: incident.startedAt.toISOString(),
-          createdAt: incident.createdAt.toISOString(),
+      return NextResponse.json(
+        {
+          incident: {
+            id: incident.id,
+            title: incident.title,
+            description: incident.description,
+            severity: incident.severity.toLowerCase(),
+            status: incident.status.toLowerCase(),
+            services: incident.services,
+            startedAt: incident.startedAt.toISOString(),
+            createdAt: incident.createdAt.toISOString(),
+          },
         },
-      }, { status: 201 });
+        { status: 201 },
+      );
     }
   } catch (error) {
-    console.error('Incident creation error:', error);
+    console.error("Incident creation error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to create incident' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Failed to create incident",
+      },
+      { status: 500 },
     );
   }
 }

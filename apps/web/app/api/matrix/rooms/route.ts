@@ -1,19 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { z } from "zod";
 
 // GET - List all Matrix room mappings for the current user
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Find the user's Matrix channel
     const matrixChannel = await prisma.channel.findFirst({
-      where: { userId: session.user.id, type: 'MATRIX' },
+      where: { userId: session.user.id, type: "MATRIX" },
     });
 
     if (!matrixChannel) {
@@ -32,8 +32,8 @@ export async function GET(request: NextRequest) {
     });
 
     const rooms = conversations
-      .filter(c => c.matrixRoomMapping)
-      .map(c => ({
+      .filter((c) => c.matrixRoomMapping)
+      .map((c) => ({
         conversationId: c.id,
         matrixRoomId: c.matrixRoomMapping!.matrixRoomId,
         title: c.title,
@@ -45,10 +45,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ rooms });
   } catch (error) {
-    console.error('[Matrix Rooms] Error:', error);
+    console.error("[Matrix Rooms] Error:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -63,7 +63,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -75,7 +75,7 @@ export async function DELETE(request: NextRequest) {
 
     // Find the user's Matrix channel to ensure we only delete their rooms
     const matrixChannel = await prisma.channel.findFirst({
-      where: { userId: session.user.id, type: 'MATRIX' },
+      where: { userId: session.user.id, type: "MATRIX" },
     });
 
     if (!matrixChannel) {
@@ -94,16 +94,17 @@ export async function DELETE(request: NextRequest) {
 
     // Filter to only mappings belonging to this user
     const userMappings = mappings.filter(
-      m => m.conversation.userId === session.user.id &&
-           m.conversation.channelId === matrixChannel.id
+      (m) =>
+        m.conversation.userId === session.user.id &&
+        m.conversation.channelId === matrixChannel.id,
     );
 
     if (userMappings.length === 0) {
       return NextResponse.json({ deleted: 0 });
     }
 
-    const conversationIds = userMappings.map(m => m.conversationId);
-    const mappingIds = userMappings.map(m => m.id);
+    const conversationIds = userMappings.map((m) => m.conversationId);
+    const mappingIds = userMappings.map((m) => m.id);
 
     // Delete in transaction: messages, event syncs, room mappings, then conversations
     await prisma.$transaction(async (tx) => {
@@ -130,23 +131,25 @@ export async function DELETE(request: NextRequest) {
       });
     });
 
-    console.log(`[Matrix Rooms] Deleted ${userMappings.length} stale room mappings for user ${session.user.id}`);
+    console.log(
+      `[Matrix Rooms] Deleted ${userMappings.length} stale room mappings for user ${session.user.id}`,
+    );
 
     return NextResponse.json({
       deleted: userMappings.length,
-      deletedRoomIds: userMappings.map(m => m.matrixRoomId),
+      deletedRoomIds: userMappings.map((m) => m.matrixRoomId),
     });
   } catch (error) {
-    console.error('[Matrix Rooms] Delete error:', error);
+    console.error("[Matrix Rooms] Delete error:", error);
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
-        { status: 400 }
+        { error: "Invalid request data", details: error.errors },
+        { status: 400 },
       );
     }
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }

@@ -5,10 +5,10 @@
  * Handles deduplication, merging, and enrichment of contact data.
  */
 
-import { prisma } from '@/lib/db/prisma'
-import { ChannelType, Prisma } from '@prisma/client'
-import { SlackClient } from '@/lib/integrations/slack/client'
-import { z } from 'zod'
+import { prisma } from "@/lib/db/prisma";
+import { ChannelType, Prisma } from "@prisma/client";
+import { SlackClient } from "@/lib/integrations/slack/client";
+import { z } from "zod";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES & SCHEMAS
@@ -20,38 +20,38 @@ export const ContactSourceSchema = z.object({
   name: z.string().min(1),
   avatar: z.string().url().nullable(),
   lastInteraction: z.date().nullable(),
-})
+});
 
-export type ContactSource = z.infer<typeof ContactSourceSchema>
+export type ContactSource = z.infer<typeof ContactSourceSchema>;
 
 export interface ContactSyncResult {
-  created: number
-  updated: number
-  skipped: number
-  errors: number
-  total: number
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: number;
+  total: number;
 }
 
 export interface ContactSyncStatus {
-  platform: ChannelType
-  lastSyncAt: Date | null
-  contactCount: number
-  isConnected: boolean
-  isSyncing: boolean
+  platform: ChannelType;
+  lastSyncAt: Date | null;
+  contactCount: number;
+  isConnected: boolean;
+  isSyncing: boolean;
 }
 
 export interface MergedContact {
-  name: string
-  email: string | null
-  phone: string | null
-  avatar: string | null
-  platforms: Set<ChannelType>
-  lastInteraction: Date | null
-  metadata: Record<string, unknown>
+  name: string;
+  email: string | null;
+  phone: string | null;
+  avatar: string | null;
+  platforms: Set<ChannelType>;
+  lastInteraction: Date | null;
+  metadata: Record<string, unknown>;
 }
 
 // In-memory sync state tracking
-const syncingPlatforms = new Map<string, Set<ChannelType>>()
+const syncingPlatforms = new Map<string, Set<ChannelType>>();
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CORE SYNC FUNCTIONS
@@ -62,7 +62,7 @@ const syncingPlatforms = new Map<string, Set<ChannelType>>()
  */
 export async function syncContactsFromPlatform(
   userId: string,
-  platform: ChannelType
+  platform: ChannelType,
 ): Promise<ContactSyncResult> {
   const result: ContactSyncResult = {
     created: 0,
@@ -70,52 +70,52 @@ export async function syncContactsFromPlatform(
     skipped: 0,
     errors: 0,
     total: 0,
-  }
+  };
 
   // Track syncing state
   if (!syncingPlatforms.has(userId)) {
-    syncingPlatforms.set(userId, new Set())
+    syncingPlatforms.set(userId, new Set());
   }
-  syncingPlatforms.get(userId)!.add(platform)
+  syncingPlatforms.get(userId)!.add(platform);
 
   try {
     // Get contacts based on platform type
-    let contacts: ContactSource[] = []
+    let contacts: ContactSource[] = [];
 
     switch (platform) {
       case ChannelType.SLACK:
-        contacts = await extractSlackContacts(userId)
-        break
+        contacts = await extractSlackContacts(userId);
+        break;
       case ChannelType.DISCORD:
-        contacts = await extractDiscordContacts(userId)
-        break
+        contacts = await extractDiscordContacts(userId);
+        break;
       case ChannelType.GMAIL:
-        contacts = await extractGmailContacts(userId)
-        break
+        contacts = await extractGmailContacts(userId);
+        break;
       case ChannelType.IMESSAGE:
-        contacts = await extractIMessageContacts(userId)
-        break
+        contacts = await extractIMessageContacts(userId);
+        break;
       case ChannelType.MATRIX:
-        contacts = await extractMatrixContacts(userId)
-        break
+        contacts = await extractMatrixContacts(userId);
+        break;
       default:
         // Generic extraction from conversations and messages
-        contacts = await extractGenericContacts(userId, platform)
+        contacts = await extractGenericContacts(userId, platform);
     }
 
-    result.total = contacts.length
+    result.total = contacts.length;
 
     // Merge and deduplicate
-    const merged = mergeContacts(contacts)
+    const merged = mergeContacts(contacts);
 
     // Save contacts using batched operations to avoid N+1
     // Was: 2-3 queries per contact (findUnique + findFirst + upsert)
     // Now: 2 batch queries + 1 transaction
-    const saveResults = await batchSaveContacts(userId, merged)
-    result.created = saveResults.created
-    result.updated = saveResults.updated
-    result.skipped = saveResults.skipped
-    result.errors = saveResults.errors
+    const saveResults = await batchSaveContacts(userId, merged);
+    result.created = saveResults.created;
+    result.updated = saveResults.updated;
+    result.skipped = saveResults.skipped;
+    result.errors = saveResults.errors;
 
     // Update channel last sync timestamp
     await prisma.channel.updateMany({
@@ -127,20 +127,22 @@ export async function syncContactsFromPlatform(
       data: {
         lastSyncAt: new Date(),
       },
-    })
+    });
 
-    return result
+    return result;
   } finally {
     // Clear syncing state
-    syncingPlatforms.get(userId)?.delete(platform)
+    syncingPlatforms.get(userId)?.delete(platform);
   }
 }
 
 /**
  * Sync contacts from all connected platforms
  */
-export async function syncAllPlatforms(userId: string): Promise<Record<ChannelType, ContactSyncResult>> {
-  const results: Partial<Record<ChannelType, ContactSyncResult>> = {}
+export async function syncAllPlatforms(
+  userId: string,
+): Promise<Record<ChannelType, ContactSyncResult>> {
+  const results: Partial<Record<ChannelType, ContactSyncResult>> = {};
 
   // Get all active channels
   const channels = await prisma.channel.findMany({
@@ -151,59 +153,64 @@ export async function syncAllPlatforms(userId: string): Promise<Record<ChannelTy
     select: {
       type: true,
     },
-    distinct: ['type'],
-  })
+    distinct: ["type"],
+  });
 
   // Sync each platform in parallel
   const syncPromises = channels.map(async (channel) => {
     try {
-      results[channel.type] = await syncContactsFromPlatform(userId, channel.type)
+      results[channel.type] = await syncContactsFromPlatform(
+        userId,
+        channel.type,
+      );
     } catch (error) {
-      console.error(`Failed to sync ${channel.type}:`, error)
+      console.error(`Failed to sync ${channel.type}:`, error);
       results[channel.type] = {
         created: 0,
         updated: 0,
         skipped: 0,
         errors: 1,
         total: 0,
-      }
+      };
     }
-  })
+  });
 
-  await Promise.all(syncPromises)
-  return results as Record<ChannelType, ContactSyncResult>
+  await Promise.all(syncPromises);
+  return results as Record<ChannelType, ContactSyncResult>;
 }
 
 /**
  * Merge contacts by email or name to remove duplicates
  */
 export function mergeContacts(contacts: ContactSource[]): MergedContact[] {
-  const contactMap = new Map<string, MergedContact>()
+  const contactMap = new Map<string, MergedContact>();
 
   for (const contact of contacts) {
     // Create a unique key - prefer email, fallback to normalized name
-    const key = contact.email?.toLowerCase() || contact.name.toLowerCase().trim()
+    const key =
+      contact.email?.toLowerCase() || contact.name.toLowerCase().trim();
 
     if (contactMap.has(key)) {
       // Merge with existing contact
-      const existing = contactMap.get(key)!
-      existing.platforms.add(contact.platform)
+      const existing = contactMap.get(key)!;
+      existing.platforms.add(contact.platform);
 
       // Update fields if better data available
       if (contact.name.length > (existing.name?.length || 0)) {
-        existing.name = contact.name
+        existing.name = contact.name;
       }
       if (contact.email && !existing.email) {
-        existing.email = contact.email
+        existing.email = contact.email;
       }
       if (contact.avatar && !existing.avatar) {
-        existing.avatar = contact.avatar
+        existing.avatar = contact.avatar;
       }
       if (
         contact.lastInteraction &&
-        (!existing.lastInteraction || contact.lastInteraction > existing.lastInteraction)
+        (!existing.lastInteraction ||
+          contact.lastInteraction > existing.lastInteraction)
       ) {
-        existing.lastInteraction = contact.lastInteraction
+        existing.lastInteraction = contact.lastInteraction;
       }
     } else {
       // Create new merged contact
@@ -215,11 +222,11 @@ export function mergeContacts(contacts: ContactSource[]): MergedContact[] {
         platforms: new Set([contact.platform]),
         lastInteraction: contact.lastInteraction,
         metadata: {},
-      })
+      });
     }
   }
 
-  return Array.from(contactMap.values())
+  return Array.from(contactMap.values());
 }
 
 /**
@@ -227,13 +234,13 @@ export function mergeContacts(contacts: ContactSource[]): MergedContact[] {
  */
 export async function enrichContact(
   userId: string,
-  contactId: string
+  contactId: string,
 ): Promise<{
-  messageCount: number
-  conversationCount: number
-  lastMessageAt: Date | null
-  frequentTopics: string[]
-  responseRate: number
+  messageCount: number;
+  conversationCount: number;
+  lastMessageAt: Date | null;
+  frequentTopics: string[];
+  responseRate: number;
 }> {
   // Get contact
   const contact = await prisma.contact.findFirst({
@@ -244,7 +251,7 @@ export async function enrichContact(
           conversation: {
             include: {
               messages: {
-                orderBy: { sentAt: 'desc' },
+                orderBy: { sentAt: "desc" },
                 take: 100,
               },
             },
@@ -252,42 +259,43 @@ export async function enrichContact(
         },
       },
     },
-  })
+  });
 
   if (!contact) {
-    throw new Error('Contact not found')
+    throw new Error("Contact not found");
   }
 
-  let messageCount = 0
-  let lastMessageAt: Date | null = null
-  let inboundCount = 0
-  let outboundCount = 0
+  let messageCount = 0;
+  let lastMessageAt: Date | null = null;
+  let inboundCount = 0;
+  let outboundCount = 0;
 
   for (const cc of contact.conversations) {
-    const conv = cc.conversation
-    messageCount += conv.messages.length
+    const conv = cc.conversation;
+    messageCount += conv.messages.length;
 
     for (const msg of conv.messages) {
       if (!lastMessageAt || msg.sentAt > lastMessageAt) {
-        lastMessageAt = msg.sentAt
+        lastMessageAt = msg.sentAt;
       }
-      if (msg.direction === 'INBOUND') {
-        inboundCount++
+      if (msg.direction === "INBOUND") {
+        inboundCount++;
       } else {
-        outboundCount++
+        outboundCount++;
       }
     }
   }
 
   // Calculate response rate (how often we respond to their messages)
-  const responseRate = inboundCount > 0 ? Math.round((outboundCount / inboundCount) * 100) : 0
+  const responseRate =
+    inboundCount > 0 ? Math.round((outboundCount / inboundCount) * 100) : 0;
 
   // Update contact metadata with enrichment data
   await prisma.contact.update({
     where: { id: contactId },
     data: {
       metadata: {
-        ...(contact.metadata as Record<string, unknown> || {}),
+        ...((contact.metadata as Record<string, unknown>) || {}),
         messageCount,
         conversationCount: contact.conversations.length,
         lastMessageAt: lastMessageAt?.toISOString(),
@@ -295,7 +303,7 @@ export async function enrichContact(
         enrichedAt: new Date().toISOString(),
       },
     },
-  })
+  });
 
   return {
     messageCount,
@@ -303,13 +311,15 @@ export async function enrichContact(
     lastMessageAt,
     frequentTopics: [], // TODO: Extract topics using AI
     responseRate,
-  }
+  };
 }
 
 /**
  * Get sync status for all platforms
  */
-export async function getSyncStatus(userId: string): Promise<ContactSyncStatus[]> {
+export async function getSyncStatus(
+  userId: string,
+): Promise<ContactSyncStatus[]> {
   // Get all channel types with their last sync info
   const channels = await prisma.channel.findMany({
     where: { userId },
@@ -318,7 +328,7 @@ export async function getSyncStatus(userId: string): Promise<ContactSyncStatus[]
       lastSyncAt: true,
       isActive: true,
     },
-  })
+  });
 
   // Get contact counts per platform
   const contacts = await prisma.contact.findMany({
@@ -326,21 +336,21 @@ export async function getSyncStatus(userId: string): Promise<ContactSyncStatus[]
     select: {
       metadata: true,
     },
-  })
+  });
 
   // Count contacts per platform
-  const platformCounts = new Map<ChannelType, number>()
+  const platformCounts = new Map<ChannelType, number>();
   for (const contact of contacts) {
-    const metadata = contact.metadata as Record<string, unknown> | null
-    const platforms = (metadata?.platforms as string[]) || []
+    const metadata = contact.metadata as Record<string, unknown> | null;
+    const platforms = (metadata?.platforms as string[]) || [];
     for (const platform of platforms) {
-      const count = platformCounts.get(platform as ChannelType) || 0
-      platformCounts.set(platform as ChannelType, count + 1)
+      const count = platformCounts.get(platform as ChannelType) || 0;
+      platformCounts.set(platform as ChannelType, count + 1);
     }
   }
 
   // Build status array
-  const syncingSet = syncingPlatforms.get(userId) || new Set()
+  const syncingSet = syncingPlatforms.get(userId) || new Set();
 
   return channels.map((channel) => ({
     platform: channel.type,
@@ -348,14 +358,17 @@ export async function getSyncStatus(userId: string): Promise<ContactSyncStatus[]
     contactCount: platformCounts.get(channel.type) || 0,
     isConnected: channel.isActive,
     isSyncing: syncingSet.has(channel.type),
-  }))
+  }));
 }
 
 /**
  * Check if a specific platform is currently syncing
  */
-export function isPlatformSyncing(userId: string, platform: ChannelType): boolean {
-  return syncingPlatforms.get(userId)?.has(platform) || false
+export function isPlatformSyncing(
+  userId: string,
+  platform: ChannelType,
+): boolean {
+  return syncingPlatforms.get(userId)?.has(platform) || false;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -363,7 +376,7 @@ export function isPlatformSyncing(userId: string, platform: ChannelType): boolea
 // ═══════════════════════════════════════════════════════════════════════════
 
 async function extractSlackContacts(userId: string): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
+  const contacts: ContactSource[] = [];
 
   try {
     const slackChannel = await prisma.channel.findFirst({
@@ -372,30 +385,30 @@ async function extractSlackContacts(userId: string): Promise<ContactSource[]> {
         type: ChannelType.SLACK,
         isActive: true,
       },
-    })
+    });
 
-    if (!slackChannel) return contacts
+    if (!slackChannel) return contacts;
 
-    const client = new SlackClient(userId)
-    await client.initialize()
+    const client = new SlackClient(userId);
+    await client.initialize();
 
     // Get DM channels (these represent actual contacts)
-    const channels = await client.listChannels()
-    const dmChannels = channels.filter((c) => c.is_im)
+    const channels = await client.listChannels();
+    const dmChannels = channels.filter((c) => c.is_im);
 
     // Get user info for DM contacts
     const userIds = dmChannels
       .map((c) => (c as unknown as { user?: string }).user)
-      .filter(Boolean) as string[]
+      .filter(Boolean) as string[];
 
     if (userIds.length > 0) {
-      const userInfo = await client.getUsersInfo(userIds)
+      const userInfo = await client.getUsersInfo(userIds);
 
       for (const [, user] of Object.entries(userInfo)) {
-        if (!user || user.is_bot) continue
+        if (!user || user.is_bot) continue;
 
-        const name = user.real_name || user.name || user.profile?.real_name
-        if (!name) continue
+        const name = user.real_name || user.name || user.profile?.real_name;
+        if (!name) continue;
 
         contacts.push({
           platform: ChannelType.SLACK,
@@ -403,18 +416,20 @@ async function extractSlackContacts(userId: string): Promise<ContactSource[]> {
           name,
           avatar: user.profile?.image_72 || user.profile?.image_48 || null,
           lastInteraction: null, // Could be enriched from message history
-        })
+        });
       }
     }
   } catch (error) {
-    console.error('Failed to extract Slack contacts:', error)
+    console.error("Failed to extract Slack contacts:", error);
   }
 
-  return contacts
+  return contacts;
 }
 
-async function extractDiscordContacts(userId: string): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
+async function extractDiscordContacts(
+  userId: string,
+): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = [];
 
   try {
     // Extract from Discord conversations (DMs only - not servers or groups)
@@ -431,34 +446,34 @@ async function extractDiscordContacts(userId: string): Promise<ContactSource[]> 
         metadata: true,
         lastMessageAt: true,
       },
-    })
+    });
 
     for (const conv of conversations) {
-      if (!conv.title) continue
+      if (!conv.title) continue;
 
-      const metadata = conv.metadata as Record<string, unknown> | null
-      const title = conv.title.trim()
+      const metadata = conv.metadata as Record<string, unknown> | null;
+      const title = conv.title.trim();
 
       // Skip guild channels and text channels
-      if (metadata?.type === 'guild' || metadata?.type === 'text') continue
+      if (metadata?.type === "guild" || metadata?.type === "text") continue;
 
       // Skip if metadata indicates this is NOT a DM
-      if (metadata?.isDirect === false) continue
+      if (metadata?.isDirect === false) continue;
 
       // Skip channel-style names (start with #)
-      if (title.startsWith('#')) continue
+      if (title.startsWith("#")) continue;
 
       // Skip group DMs (usually have metadata indicating multiple members)
-      const memberCount = metadata?.memberCount as number | undefined
-      if (memberCount && memberCount > 2) continue
+      const memberCount = metadata?.memberCount as number | undefined;
+      if (memberCount && memberCount > 2) continue;
 
       // Skip server/guild-like names - these typically have:
       // - Emojis in the name (servers often have decorative names)
       // - Common server naming patterns
-      if (isLikelyServerOrGroup(title)) continue
+      if (isLikelyServerOrGroup(title)) continue;
 
       // Skip bridge admin/bot rooms
-      if (isBridgeAdminRoom(title)) continue
+      if (isBridgeAdminRoom(title)) continue;
 
       contacts.push({
         platform: ChannelType.DISCORD,
@@ -466,24 +481,24 @@ async function extractDiscordContacts(userId: string): Promise<ContactSource[]> 
         name: title,
         avatar: (metadata?.avatarUrl as string) || null,
         lastInteraction: conv.lastMessageAt,
-      })
+      });
     }
   } catch (error) {
-    console.error('Failed to extract Discord contacts:', error)
+    console.error("Failed to extract Discord contacts:", error);
   }
 
-  return contacts
+  return contacts;
 }
 
 async function extractGmailContacts(userId: string): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
+  const contacts: ContactSource[] = [];
 
   try {
     // Extract unique senders from Gmail messages
     const messages = await prisma.message.findMany({
       where: {
         userId,
-        direction: 'INBOUND',
+        direction: "INBOUND",
         channel: {
           type: ChannelType.GMAIL,
           isActive: true,
@@ -493,37 +508,39 @@ async function extractGmailContacts(userId: string): Promise<ContactSource[]> {
         from: true,
         sentAt: true,
       },
-      distinct: ['from'],
+      distinct: ["from"],
       orderBy: {
-        sentAt: 'desc',
+        sentAt: "desc",
       },
       take: 500, // Limit to recent senders
-    })
+    });
 
     // Parse email addresses and names
     for (const msg of messages) {
-      const { name, email } = parseEmailAddress(msg.from)
+      const { name, email } = parseEmailAddress(msg.from);
 
       // Skip newsletters, automated emails, etc.
-      if (isAutomatedEmail(email, name)) continue
+      if (isAutomatedEmail(email, name)) continue;
 
       contacts.push({
         platform: ChannelType.GMAIL,
         email,
-        name: name || email.split('@')[0],
+        name: name || email.split("@")[0],
         avatar: null,
         lastInteraction: msg.sentAt,
-      })
+      });
     }
   } catch (error) {
-    console.error('Failed to extract Gmail contacts:', error)
+    console.error("Failed to extract Gmail contacts:", error);
   }
 
-  return contacts
+  return contacts;
 }
 
-async function extractIMessageContacts(userId: string): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
+async function extractIMessageContacts(
+  userId: string,
+): Promise<ContactSource[]> {
+  const contacts: ContactSource[] = [];
 
   try {
     const conversations = await prisma.conversation.findMany({
@@ -539,41 +556,43 @@ async function extractIMessageContacts(userId: string): Promise<ContactSource[]>
         metadata: true,
         lastMessageAt: true,
       },
-    })
+    });
 
     for (const conv of conversations) {
-      if (!conv.title) continue
+      if (!conv.title) continue;
 
-      const metadata = conv.metadata as Record<string, unknown> | null
+      const metadata = conv.metadata as Record<string, unknown> | null;
 
       contacts.push({
         platform: ChannelType.IMESSAGE,
         email: null,
-        name: conv.title.replace(/\s*\([^)]+\)\s*$/, '').trim(),
+        name: conv.title.replace(/\s*\([^)]+\)\s*$/, "").trim(),
         avatar: (metadata?.avatarUrl as string) || null,
         lastInteraction: conv.lastMessageAt,
-      })
+      });
     }
   } catch (error) {
-    console.error('Failed to extract iMessage contacts:', error)
+    console.error("Failed to extract iMessage contacts:", error);
   }
 
-  return contacts
+  return contacts;
 }
 
-async function extractMatrixContacts(_userId: string): Promise<ContactSource[]> {
+async function extractMatrixContacts(
+  _userId: string,
+): Promise<ContactSource[]> {
   // Matrix is the underlying transport protocol for bridges (Discord, WhatsApp, etc.)
   // Contacts from bridged platforms are already synced under their respective platforms.
   // We don't sync "Matrix contacts" separately as it would create duplicates
   // and Matrix rooms don't represent direct user relationships in this context.
-  return []
+  return [];
 }
 
 async function extractGenericContacts(
   userId: string,
-  platform: ChannelType
+  platform: ChannelType,
 ): Promise<ContactSource[]> {
-  const contacts: ContactSource[] = []
+  const contacts: ContactSource[] = [];
 
   try {
     // Extract from conversations
@@ -590,27 +609,27 @@ async function extractGenericContacts(
         metadata: true,
         lastMessageAt: true,
       },
-    })
+    });
 
     for (const conv of conversations) {
-      if (!conv.title) continue
+      if (!conv.title) continue;
 
-      const metadata = conv.metadata as Record<string, unknown> | null
-      const title = conv.title.trim()
+      const metadata = conv.metadata as Record<string, unknown> | null;
+      const title = conv.title.trim();
 
       // Skip channel-style names
-      if (title.startsWith('#')) continue
+      if (title.startsWith("#")) continue;
 
       // Only include direct messages
-      if (metadata?.isDirect === false) continue
+      if (metadata?.isDirect === false) continue;
 
       // Skip groups with multiple members
-      const memberCount = metadata?.memberCount as number | undefined
-      if (memberCount && memberCount > 2) continue
+      const memberCount = metadata?.memberCount as number | undefined;
+      if (memberCount && memberCount > 2) continue;
 
       // Skip server/group-like names and bridge admin rooms
-      if (isLikelyServerOrGroup(title)) continue
-      if (isBridgeAdminRoom(title)) continue
+      if (isLikelyServerOrGroup(title)) continue;
+      if (isBridgeAdminRoom(title)) continue;
 
       contacts.push({
         platform,
@@ -618,13 +637,13 @@ async function extractGenericContacts(
         name: title,
         avatar: (metadata?.avatarUrl as string) || null,
         lastInteraction: conv.lastMessageAt,
-      })
+      });
     }
   } catch (error) {
-    console.error(`Failed to extract ${platform} contacts:`, error)
+    console.error(`Failed to extract ${platform} contacts:`, error);
   }
 
-  return contacts
+  return contacts;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -637,29 +656,30 @@ async function extractGenericContacts(
  */
 function isLikelyServerOrGroup(name: string): boolean {
   // Skip names that are too short (likely not valid contact names anyway)
-  if (name.length < 2) return true
+  if (name.length < 2) return true;
 
   // Names with multiple emojis are likely servers (decorative names)
-  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu
-  const emojiMatches = name.match(emojiRegex)
-  if (emojiMatches && emojiMatches.length >= 2) return true
+  const emojiRegex =
+    /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojiMatches = name.match(emojiRegex);
+  if (emojiMatches && emojiMatches.length >= 2) return true;
 
   // Common server/group naming patterns (case insensitive)
   const serverPatterns = [
     /\b(server|guild|community|club|group|team|squad|gang|crew)\b/i,
     /\b(official|hub|lounge|cafe|zone|central|hq)\b/i,
     /\b(discord|chat|room|channel)\b/i,
-    /\|\s*\w+/i,           // "Name | Something" format common in servers
-    /『.*』/,              // Japanese-style brackets often used in server names
-    /【.*】/,              // Chinese-style brackets
-    /\[.*\]/,              // Bracketed tags like "[EN]" or "[Gaming]"
-  ]
+    /\|\s*\w+/i, // "Name | Something" format common in servers
+    /『.*』/, // Japanese-style brackets often used in server names
+    /【.*】/, // Chinese-style brackets
+    /\[.*\]/, // Bracketed tags like "[EN]" or "[Gaming]"
+  ];
 
   for (const pattern of serverPatterns) {
-    if (pattern.test(name)) return true
+    if (pattern.test(name)) return true;
   }
 
-  return false
+  return false;
 }
 
 /**
@@ -672,15 +692,15 @@ function isBridgeAdminRoom(name: string): boolean {
     /\b(admin|system|status|bot)\s*(room|chat)?\b/i,
     /^(whatsapp|telegram|signal|slack|discord)\s+bridge/i,
     /management\s*room/i,
-    /^\s*@?[a-z]+bot\s*$/i,                    // Names like "whatsappbot" or "@telegrambot"
+    /^\s*@?[a-z]+bot\s*$/i, // Names like "whatsappbot" or "@telegrambot"
     /^(matrix|element|synapse)\s+(admin|help)/i,
-  ]
+  ];
 
   for (const pattern of adminPatterns) {
-    if (pattern.test(name)) return true
+    if (pattern.test(name)) return true;
   }
 
-  return false
+  return false;
 }
 
 /**
@@ -690,72 +710,101 @@ function isBridgeAdminRoom(name: string): boolean {
  */
 async function batchSaveContacts(
   userId: string,
-  contacts: MergedContact[]
-): Promise<{ created: number; updated: number; skipped: number; errors: number }> {
-  const result = { created: 0, updated: 0, skipped: 0, errors: 0 }
+  contacts: MergedContact[],
+): Promise<{
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: number;
+}> {
+  const result = { created: 0, updated: 0, skipped: 0, errors: 0 };
 
   // Filter out invalid contacts first
-  const validContacts = contacts.filter((c) => c.name && c.name.length >= 2)
-  result.skipped = contacts.length - validContacts.length
+  const validContacts = contacts.filter((c) => c.name && c.name.length >= 2);
+  result.skipped = contacts.length - validContacts.length;
 
   if (validContacts.length === 0) {
-    return result
+    return result;
   }
 
   try {
     // Step 1: Batch fetch existing contacts by email (O(1) lookup per email)
     const emailsToFind = validContacts
       .map((c) => c.email)
-      .filter((e): e is string => !!e)
+      .filter((e): e is string => !!e);
 
-    const existingByEmail = new Map<string, { id: string; name: string | null; metadata: unknown; avatarUrl: string | null }>()
+    const existingByEmail = new Map<
+      string,
+      {
+        id: string;
+        name: string | null;
+        metadata: unknown;
+        avatarUrl: string | null;
+      }
+    >();
     if (emailsToFind.length > 0) {
       const emailMatches = await prisma.contact.findMany({
         where: {
           userId,
           email: { in: emailsToFind },
         },
-        select: { id: true, name: true, email: true, metadata: true, avatarUrl: true },
-      })
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          metadata: true,
+          avatarUrl: true,
+        },
+      });
       for (const match of emailMatches) {
         if (match.email) {
-          existingByEmail.set(match.email.toLowerCase(), match)
+          existingByEmail.set(match.email.toLowerCase(), match);
         }
       }
     }
 
     // Step 2: Batch fetch existing contacts by name for those not found by email
     const contactsNeedingNameLookup = validContacts.filter(
-      (c) => !c.email || !existingByEmail.has(c.email.toLowerCase())
-    )
-    const namesToFind = contactsNeedingNameLookup.map((c) => c.name.toLowerCase())
+      (c) => !c.email || !existingByEmail.has(c.email.toLowerCase()),
+    );
+    const namesToFind = contactsNeedingNameLookup.map((c) =>
+      c.name.toLowerCase(),
+    );
 
-    const existingByName = new Map<string, { id: string; name: string | null; metadata: unknown; avatarUrl: string | null }>()
+    const existingByName = new Map<
+      string,
+      {
+        id: string;
+        name: string | null;
+        metadata: unknown;
+        avatarUrl: string | null;
+      }
+    >();
     if (namesToFind.length > 0) {
       // Use raw query for case-insensitive matching in batch
       const nameMatches = await prisma.contact.findMany({
         where: {
           userId,
-          name: { in: namesToFind, mode: 'insensitive' },
+          name: { in: namesToFind, mode: "insensitive" },
         },
         select: { id: true, name: true, metadata: true, avatarUrl: true },
-      })
+      });
       for (const match of nameMatches) {
         if (match.name) {
-          existingByName.set(match.name.toLowerCase(), match)
+          existingByName.set(match.name.toLowerCase(), match);
         }
       }
     }
 
     // Step 3: Categorize contacts into creates and updates
-    const toCreate: Array<Prisma.ContactCreateManyInput> = []
+    const toCreate: Array<Prisma.ContactCreateManyInput> = [];
 
     const toUpdate: Array<{
-      id: string
-      name: string
-      avatarUrl: string | null
-      metadata: Prisma.InputJsonValue
-    }> = []
+      id: string;
+      name: string;
+      avatarUrl: string | null;
+      metadata: Prisma.InputJsonValue;
+    }> = [];
 
     for (const contact of validContacts) {
       const metadata = {
@@ -764,34 +813,40 @@ async function batchSaveContacts(
         lastInteraction: contact.lastInteraction?.toISOString(),
         autoCreated: true,
         syncedAt: new Date().toISOString(),
-      }
+      };
 
       // Check if exists by email first
       let existing = contact.email
         ? existingByEmail.get(contact.email.toLowerCase())
-        : undefined
+        : undefined;
 
       // Then check by name
       if (!existing) {
-        existing = existingByName.get(contact.name.toLowerCase())
+        existing = existingByName.get(contact.name.toLowerCase());
       }
 
       if (existing) {
         // Merge platforms and prepare update
-        const existingMeta = (existing.metadata as Record<string, unknown>) || {}
-        const existingPlatforms = new Set<string>((existingMeta.platforms as string[]) || [])
-        contact.platforms.forEach((p) => existingPlatforms.add(p))
+        const existingMeta =
+          (existing.metadata as Record<string, unknown>) || {};
+        const existingPlatforms = new Set<string>(
+          (existingMeta.platforms as string[]) || [],
+        );
+        contact.platforms.forEach((p) => existingPlatforms.add(p));
 
         toUpdate.push({
           id: existing.id,
-          name: contact.name.length > (existing.name?.length || 0) ? contact.name : existing.name!,
+          name:
+            contact.name.length > (existing.name?.length || 0)
+              ? contact.name
+              : existing.name!,
           avatarUrl: contact.avatar || existing.avatarUrl,
           metadata: {
             ...existingMeta,
             platforms: Array.from(existingPlatforms),
             lastSyncedAt: new Date().toISOString(),
           } as Prisma.InputJsonValue,
-        })
+        });
       } else {
         toCreate.push({
           userId,
@@ -799,7 +854,7 @@ async function batchSaveContacts(
           email: contact.email,
           avatarUrl: contact.avatar,
           metadata: metadata as Prisma.InputJsonValue,
-        })
+        });
       }
     }
 
@@ -810,7 +865,7 @@ async function batchSaveContacts(
         await tx.contact.createMany({
           data: toCreate,
           skipDuplicates: true,
-        })
+        });
       }
 
       // Updates must be done individually (Prisma doesn't support batch update with different values)
@@ -823,35 +878,38 @@ async function batchSaveContacts(
             avatarUrl: update.avatarUrl,
             metadata: update.metadata,
           },
-        })
+        });
       }
-    })
+    });
 
-    result.created = toCreate.length
-    result.updated = toUpdate.length
+    result.created = toCreate.length;
+    result.updated = toUpdate.length;
   } catch (error) {
-    console.error('Failed to batch save contacts:', error)
-    result.errors = validContacts.length
+    console.error("Failed to batch save contacts:", error);
+    result.errors = validContacts.length;
   }
 
-  return result
+  return result;
 }
 
-function parseEmailAddress(from: string): { name: string | null; email: string } {
+function parseEmailAddress(from: string): {
+  name: string | null;
+  email: string;
+} {
   // Parse "Name <email@example.com>" format
-  const match = from.match(/^(.+?)\s*<(.+?)>$/)
+  const match = from.match(/^(.+?)\s*<(.+?)>$/);
   if (match) {
     return {
-      name: match[1].replace(/^["']|["']$/g, '').trim(),
+      name: match[1].replace(/^["']|["']$/g, "").trim(),
       email: match[2].toLowerCase(),
-    }
+    };
   }
 
   // Plain email address
   return {
     name: null,
     email: from.toLowerCase().trim(),
-  }
+  };
 }
 
 function isAutomatedEmail(email: string, name: string | null): boolean {
@@ -869,19 +927,25 @@ function isAutomatedEmail(email: string, name: string | null): boolean {
     /info@/i,
     /hello@/i,
     /team@/i,
-  ]
+  ];
 
-  const namePatterns = [/newsletter/i, /digest/i, /update/i, /notification/i, /team$/i]
+  const namePatterns = [
+    /newsletter/i,
+    /digest/i,
+    /update/i,
+    /notification/i,
+    /team$/i,
+  ];
 
   for (const pattern of automatedPatterns) {
-    if (pattern.test(email)) return true
+    if (pattern.test(email)) return true;
   }
 
   if (name) {
     for (const pattern of namePatterns) {
-      if (pattern.test(name)) return true
+      if (pattern.test(name)) return true;
     }
   }
 
-  return false
+  return false;
 }

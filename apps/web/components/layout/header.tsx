@@ -1,49 +1,64 @@
-"use client"
+"use client";
 
 import {
   CuteSearchIcon,
   CuteCommandIcon,
   CuteMoreVerticalIcon,
   CuteTargetIcon,
-} from '@/components/icons/cute-icons'
-import { useTheme } from 'next-themes'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { useTranslation } from '@/lib/i18n'
-import { AppMeeeIcon } from '@/components/icons/channel-icons'
-import { useElectron } from '@/hooks/use-electron'
-import { NotificationIcon, AgentIcon, ThemeIcon } from '@/components/icons/feature-icons'
-import { NotificationsPeek } from '@/components/header/notifications-peek'
-import { useFocusMode } from '@/contexts/focus-mode-context'
-import { CalendarPeek } from '@/components/header/calendar-peek'
-import { ContactsPeek } from '@/components/header/contacts-peek'
+} from "@/components/icons/cute-icons";
+import { useTheme } from "next-themes";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
+import { AppMeeeIcon } from "@/components/icons/channel-icons";
+import { useElectron } from "@/hooks/use-electron";
+import {
+  NotificationIcon,
+  AgentIcon,
+  ThemeIcon,
+} from "@/components/icons/feature-icons";
+import { NotificationsPeek } from "@/components/header/notifications-peek";
+import { useFocusMode } from "@/contexts/focus-mode-context";
+import { CalendarPeek } from "@/components/header/calendar-peek";
+import { ContactsPeek } from "@/components/header/contacts-peek";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 
 interface HeaderProps {
-  className?: string
-  title?: string
-  subtitle?: string
-  agentActive?: boolean
-  agentProcessing?: boolean
-  pendingActionsCount?: number
-  showMobileMenu?: boolean
-  onSearchClick?: () => void
-  onCommandPaletteClick?: () => void
-  onAgentClick?: () => void
-  onNotificationsClick?: () => void
-  onOpenNotificationSettings?: () => void
-  onSelectNotification?: (notification: { id: string; conversationId?: string }) => void
+  className?: string;
+  title?: string;
+  subtitle?: string;
+  agentActive?: boolean;
+  agentProcessing?: boolean;
+  pendingActionsCount?: number;
+  showMobileMenu?: boolean;
+  onSearchClick?: () => void;
+  onCommandPaletteClick?: () => void;
+  onAgentClick?: () => void;
+  onNotificationsClick?: () => void;
+  onOpenNotificationSettings?: () => void;
+  onSelectNotification?: (notification: {
+    id: string;
+    conversationId?: string;
+  }) => void;
   // Full panel openers (optional - for "View All" in peek cards)
-  onOpenFullCalendar?: () => void
-  onOpenFullContacts?: () => void
-  onSelectContact?: (contact: { id: string; name: string | null; email: string | null; avatarUrl: string | null; metadata: { platforms?: string[]; phone?: string } | null; conversationCount: number; updatedAt: string }) => void
+  onOpenFullCalendar?: () => void;
+  onOpenFullContacts?: () => void;
+  onSelectContact?: (contact: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    avatarUrl: string | null;
+    metadata: { platforms?: string[]; phone?: string } | null;
+    conversationCount: number;
+    updatedAt: string;
+  }) => void;
 }
 
 export function Header({
@@ -64,11 +79,11 @@ export function Header({
   onOpenFullContacts,
   onSelectContact,
 }: HeaderProps) {
-  const { t } = useTranslation()
-  const { setTheme, resolvedTheme } = useTheme()
-  const { isElectron, platform } = useElectron()
-  const { isFocusMode, toggleFocusMode } = useFocusMode()
-  const isMacElectron = isElectron && platform === 'darwin'
+  const { t } = useTranslation();
+  const { setTheme, resolvedTheme } = useTheme();
+  const { isElectron, platform } = useElectron();
+  const { isFocusMode, toggleFocusMode } = useFocusMode();
+  const isMacElectron = isElectron && platform === "darwin";
 
   return (
     <header
@@ -76,23 +91,25 @@ export function Header({
         "flex items-center justify-between h-14 px-4 border-b",
         "bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl",
         "border-slate-200 dark:border-gray-800",
-        className
+        className,
       )}
     >
       {/* Left: Logo + Title */}
       <div className="flex items-center gap-3 min-w-0">
         {/* Logo - always visible on desktop, adds traffic light space on Mac Electron */}
-        <div className={cn(
-          "hidden lg:flex items-center justify-center w-12 h-10 flex-shrink-0",
-          isMacElectron && "ml-16" // Space for macOS traffic lights
-        )}>
+        <div
+          className={cn(
+            "hidden lg:flex items-center justify-center w-12 h-10 flex-shrink-0",
+            isMacElectron && "ml-16", // Space for macOS traffic lights
+          )}
+        >
           <AppMeeeIcon size={28} className="text-brand-500" />
         </div>
 
         {/* Mobile Logo */}
         <div className="lg:hidden flex items-center gap-2">
           <AppMeeeIcon size={24} className="text-brand-500 flex-shrink-0" />
-          <span className="font-semibold text-sm">{t('common.appName')}</span>
+          <span className="font-semibold text-sm">{t("common.appName")}</span>
         </div>
 
         {/* Desktop Title */}
@@ -100,7 +117,9 @@ export function Header({
           <div className="hidden lg:block min-w-0">
             <h1 className="font-semibold text-sm truncate">{title}</h1>
             {subtitle && (
-              <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {subtitle}
+              </p>
             )}
           </div>
         )}
@@ -111,17 +130,20 @@ export function Header({
         <Button
           variant="ghost"
           onClick={onSearchClick}
-          aria-label={t('accessibility.searchAndCommands')}
+          aria-label={t("accessibility.searchAndCommands")}
           className={cn(
             "flex items-center gap-2 w-full px-3 py-2 rounded-lg h-auto",
             "bg-slate-100 dark:bg-gray-800/50",
             "text-slate-500 dark:text-gray-400 text-sm",
-            "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors"
+            "hover:bg-slate-200 dark:hover:bg-gray-800 transition-colors",
           )}
         >
           <CuteSearchIcon className="h-4 w-4" aria-hidden="true" />
-          <span className="flex-1 text-left">{t('common.search')}</span>
-          <kbd className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700" aria-hidden="true">
+          <span className="flex-1 text-left">{t("common.search")}</span>
+          <kbd
+            className="hidden lg:flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-white dark:bg-gray-900 rounded border border-slate-200 dark:border-gray-700"
+            aria-hidden="true"
+          >
             <CuteCommandIcon className="h-2.5 w-2.5" />K
           </kbd>
         </Button>
@@ -135,7 +157,7 @@ export function Header({
           size="icon"
           className="md:hidden h-9 w-9"
           onClick={onSearchClick}
-          aria-label={t('common.search')}
+          aria-label={t("common.search")}
         >
           <CuteSearchIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
@@ -153,9 +175,7 @@ export function Header({
         />
 
         {/* Calendar Peek - compact popover instead of full panel */}
-        <CalendarPeek
-          onOpenFullCalendar={onOpenFullCalendar}
-        />
+        <CalendarPeek onOpenFullCalendar={onOpenFullCalendar} />
 
         {/* Agent Status */}
         <Button
@@ -163,18 +183,15 @@ export function Header({
           size="icon"
           className={cn(
             "hidden sm:flex h-9 w-9 relative",
-            agentActive && "text-brand-500"
+            agentActive && "text-brand-500",
           )}
           onClick={onAgentClick}
-          aria-label={agentActive ? t('agent.active') : t('agent.title')}
+          aria-label={agentActive ? t("agent.active") : t("agent.title")}
         >
-          <AgentStatusIcon
-            active={agentActive}
-            processing={agentProcessing}
-          />
+          <AgentStatusIcon active={agentActive} processing={agentProcessing} />
           {pendingActionsCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 text-[9px] font-bold rounded-full bg-brand-500 text-white tabular-nums">
-              {pendingActionsCount > 9 ? '9+' : pendingActionsCount}
+              {pendingActionsCount > 9 ? "9+" : pendingActionsCount}
             </span>
           )}
         </Button>
@@ -185,11 +202,15 @@ export function Header({
           size="icon"
           className={cn(
             "hidden sm:flex h-9 w-9",
-            isFocusMode && "bg-brand-500/10 text-brand-500"
+            isFocusMode && "bg-brand-500/10 text-brand-500",
           )}
           onClick={toggleFocusMode}
-          aria-label={t('common.focusMode') || 'Focus Mode'}
-          title={isFocusMode ? t('common.exitFocusMode') || 'Exit Focus Mode' : t('common.enterFocusMode') || 'Enter Focus Mode'}
+          aria-label={t("common.focusMode") || "Focus Mode"}
+          title={
+            isFocusMode
+              ? t("common.exitFocusMode") || "Exit Focus Mode"
+              : t("common.enterFocusMode") || "Enter Focus Mode"
+          }
         >
           <CuteTargetIcon className="h-5 w-5" aria-hidden="true" />
         </Button>
@@ -199,8 +220,8 @@ export function Header({
           variant="ghost"
           size="icon"
           className="hidden sm:flex h-9 w-9"
-          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-          aria-label={t('common.toggleTheme')}
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          aria-label={t("common.toggleTheme")}
         >
           {/* Both icons rendered, CSS shows/hides based on dark class */}
           <ThemeIcon size={20} isDark className="hidden dark:block" />
@@ -222,25 +243,37 @@ export function Header({
         {showMobileMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="sm:hidden h-9 w-9" aria-label={t('common.menu')}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="sm:hidden h-9 w-9"
+                aria-label={t("common.menu")}
+              >
                 <CuteMoreVerticalIcon className="h-5 w-5" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={onAgentClick}>
                 <AgentIcon size={16} className="mr-2" />
-                {t('agent.title')}
+                {t("agent.title")}
                 {pendingActionsCount > 0 && (
-                  <span className="ml-auto text-xs text-brand-500">{pendingActionsCount}</span>
+                  <span className="ml-auto text-xs text-brand-500">
+                    {pendingActionsCount}
+                  </span>
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onNotificationsClick}>
                 <NotificationIcon size={16} className="mr-2" />
-                {t('common.notifications')}
+                {t("common.notifications")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={toggleFocusMode}>
-                <CuteTargetIcon className={cn("h-4 w-4 mr-2", isFocusMode && "text-brand-500")} />
-                {t('common.focusMode') || 'Focus Mode'}
+                <CuteTargetIcon
+                  className={cn(
+                    "h-4 w-4 mr-2",
+                    isFocusMode && "text-brand-500",
+                  )}
+                />
+                {t("common.focusMode") || "Focus Mode"}
                 {isFocusMode && (
                   <span className="ml-auto text-xs text-brand-500">ON</span>
                 )}
@@ -248,7 +281,7 @@ export function Header({
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={onCommandPaletteClick}>
                 <CuteCommandIcon className="h-4 w-4 mr-2" />
-                {t('common.commandPalette')}
+                {t("common.commandPalette")}
                 <kbd className="ml-auto text-[10px] text-muted-foreground">
                   <CuteCommandIcon className="h-2.5 w-2.5 inline" />K
                 </kbd>
@@ -258,16 +291,20 @@ export function Header({
         )}
       </div>
     </header>
-  )
+  );
 }
 
 interface AgentStatusIconProps {
-  active?: boolean
-  processing?: boolean
-  className?: string
+  active?: boolean;
+  processing?: boolean;
+  className?: string;
 }
 
-function AgentStatusIcon({ active, processing, className }: AgentStatusIconProps) {
+function AgentStatusIcon({
+  active,
+  processing,
+  className,
+}: AgentStatusIconProps) {
   return (
     <div className={cn("relative", className)}>
       <AgentIcon size={20} />
@@ -291,5 +328,5 @@ function AgentStatusIcon({ active, processing, className }: AgentStatusIconProps
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }

@@ -5,44 +5,47 @@
  * for external integrations (n8n, Zapier, etc.)
  */
 
-import { randomBytes, createHmac } from 'crypto';
-import { prisma } from '@/lib/db/prisma';
+import { randomBytes, createHmac } from "crypto";
+import { prisma } from "@/lib/db/prisma";
 
 /**
  * Server-side secret for HMAC key hashing.
  * This adds an additional layer of security (pepper) to API key storage.
  * Even if the database is compromised, keys cannot be verified without this secret.
  */
-const API_KEY_SECRET = process.env.API_KEY_HMAC_SECRET || process.env.ENCRYPTION_KEY || 'default-dev-secret';
+const API_KEY_SECRET =
+  process.env.API_KEY_HMAC_SECRET ||
+  process.env.ENCRYPTION_KEY ||
+  "default-dev-secret";
 
 /**
  * Available API scopes for granular permissions
  */
 export const API_SCOPES = {
   // Messages
-  'messages:read': 'Read messages and conversations',
-  'messages:write': 'Send messages',
-  'messages:delete': 'Delete messages',
+  "messages:read": "Read messages and conversations",
+  "messages:write": "Send messages",
+  "messages:delete": "Delete messages",
 
   // Conversations
-  'conversations:read': 'List and view conversations',
-  'conversations:write': 'Create conversations',
+  "conversations:read": "List and view conversations",
+  "conversations:write": "Create conversations",
 
   // Contacts
-  'contacts:read': 'List and view contacts',
-  'contacts:write': 'Create and update contacts',
+  "contacts:read": "List and view contacts",
+  "contacts:write": "Create and update contacts",
 
   // Agent
-  'agent:read': 'View pending actions and history',
-  'agent:approve': 'Approve pending actions',
-  'agent:reject': 'Reject pending actions',
-  'agent:settings': 'Modify agent settings',
+  "agent:read": "View pending actions and history",
+  "agent:approve": "Approve pending actions",
+  "agent:reject": "Reject pending actions",
+  "agent:settings": "Modify agent settings",
 
   // Sync
-  'sync:trigger': 'Trigger platform sync',
+  "sync:trigger": "Trigger platform sync",
 
   // Webhooks
-  'webhooks:manage': 'Create and manage webhook subscriptions',
+  "webhooks:manage": "Create and manage webhook subscriptions",
 } as const;
 
 export type ApiScope = keyof typeof API_SCOPES;
@@ -60,7 +63,7 @@ export function generateApiKey(): {
   const keyBytes = randomBytes(32);
 
   // Create the raw key with prefix for identification
-  const rawKey = `apk_${keyBytes.toString('base64url')}`;
+  const rawKey = `apk_${keyBytes.toString("base64url")}`;
 
   // Hash the key for storage (we never store the raw key)
   const keyHash = hashApiKey(rawKey);
@@ -82,7 +85,7 @@ export function generateApiKey(): {
  * need bcrypt/argon2 which are designed for low-entropy user passwords.
  */
 export function hashApiKey(rawKey: string): string {
-  return createHmac('sha256', API_KEY_SECRET).update(rawKey).digest('hex');
+  return createHmac("sha256", API_KEY_SECRET).update(rawKey).digest("hex");
 }
 
 /**
@@ -95,7 +98,7 @@ export async function validateApiKey(rawKey: string): Promise<{
   scopes: string[];
   user: { id: string; email: string | null; name: string | null };
 } | null> {
-  if (!rawKey || !rawKey.startsWith('apk_')) {
+  if (!rawKey || !rawKey.startsWith("apk_")) {
     return null;
   }
 
@@ -150,7 +153,10 @@ export async function validateApiKey(rawKey: string): Promise<{
 /**
  * Check if an API key has the required scopes
  */
-export function hasScopes(keyScopes: string[], requiredScopes: ApiScope[]): boolean {
+export function hasScopes(
+  keyScopes: string[],
+  requiredScopes: ApiScope[],
+): boolean {
   return requiredScopes.every((scope) => keyScopes.includes(scope));
 }
 
@@ -161,7 +167,7 @@ export async function createApiKey(
   userId: string,
   name: string,
   scopes: ApiScope[],
-  expiresAt?: Date
+  expiresAt?: Date,
 ): Promise<{
   id: string;
   rawKey: string;
@@ -213,14 +219,17 @@ export async function listApiKeys(userId: string) {
       expiresAt: true,
       createdAt: true,
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: { createdAt: "desc" },
   });
 }
 
 /**
  * Revoke an API key
  */
-export async function revokeApiKey(keyId: string, userId: string): Promise<boolean> {
+export async function revokeApiKey(
+  keyId: string,
+  userId: string,
+): Promise<boolean> {
   const result = await prisma.apiKey.updateMany({
     where: {
       id: keyId,
@@ -238,7 +247,10 @@ export async function revokeApiKey(keyId: string, userId: string): Promise<boole
 /**
  * Delete an API key permanently
  */
-export async function deleteApiKey(keyId: string, userId: string): Promise<boolean> {
+export async function deleteApiKey(
+  keyId: string,
+  userId: string,
+): Promise<boolean> {
   const result = await prisma.apiKey.deleteMany({
     where: {
       id: keyId,

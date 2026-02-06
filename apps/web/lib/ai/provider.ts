@@ -26,10 +26,10 @@
  * For faster local dev, set: OLLAMA_MODEL=qwen2.5:7b
  */
 
-import OpenAI from 'openai';
+import OpenAI from "openai";
 
 // Provider types
-export type AIProviderType = 'ollama' | 'gemini' | 'openai';
+export type AIProviderType = "ollama" | "gemini" | "openai";
 
 export interface AICompletionOptions {
   temperature?: number;
@@ -45,11 +45,13 @@ export interface AICompletionResult {
 // Lazy-loaded clients to reduce bundle size
 // Note: Ollama uses native fetch API in generateWithOllama, not OpenAI SDK
 let openaiClient: OpenAI | null = null;
-let geminiClient: import('@google/generative-ai').GoogleGenerativeAI | null = null;
-let geminiModel: import('@google/generative-ai').GenerativeModel | null = null;
+let geminiClient: import("@google/generative-ai").GoogleGenerativeAI | null =
+  null;
+let geminiModel: import("@google/generative-ai").GenerativeModel | null = null;
 
 // Ollama availability cache (30-second TTL)
-let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null = null;
+let ollamaAvailabilityCache: { available: boolean; timestamp: number } | null =
+  null;
 const OLLAMA_CACHE_TTL_MS = 30000;
 
 // Retry configuration
@@ -65,16 +67,28 @@ function isRetryableError(error: unknown): boolean {
   const message = error.message.toLowerCase();
 
   // Rate limit errors
-  if (message.includes('rate limit') || message.includes('429')) return true;
+  if (message.includes("rate limit") || message.includes("429")) return true;
 
   // Network errors
-  if (message.includes('network') || message.includes('timeout') || message.includes('econnreset')) return true;
+  if (
+    message.includes("network") ||
+    message.includes("timeout") ||
+    message.includes("econnreset")
+  )
+    return true;
 
   // Server errors (5xx)
-  if (message.includes('500') || message.includes('502') || message.includes('503') || message.includes('504')) return true;
+  if (
+    message.includes("500") ||
+    message.includes("502") ||
+    message.includes("503") ||
+    message.includes("504")
+  )
+    return true;
 
   // Specific provider transient errors
-  if (message.includes('overloaded') || message.includes('capacity')) return true;
+  if (message.includes("overloaded") || message.includes("capacity"))
+    return true;
 
   return false;
 }
@@ -85,7 +99,7 @@ function isRetryableError(error: unknown): boolean {
 async function withRetry<T>(
   fn: () => Promise<T>,
   provider: string,
-  maxRetries: number = MAX_RETRIES
+  maxRetries: number = MAX_RETRIES,
 ): Promise<T> {
   let lastError: Error | null = null;
 
@@ -102,12 +116,15 @@ async function withRetry<T>(
 
       // Exponential backoff: 1s, 2s, 4s...
       const delay = INITIAL_RETRY_DELAY_MS * Math.pow(2, attempt);
-      console.log(`[AI Provider] ${provider} attempt ${attempt + 1} failed, retrying in ${delay}ms:`, lastError.message);
-      await new Promise(resolve => setTimeout(resolve, delay));
+      console.log(
+        `[AI Provider] ${provider} attempt ${attempt + 1} failed, retrying in ${delay}ms:`,
+        lastError.message,
+      );
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 
-  throw lastError || new Error('Retry failed');
+  throw lastError || new Error("Retry failed");
 }
 
 /**
@@ -123,10 +140,10 @@ async function isOllamaAvailable(): Promise<boolean> {
     return ollamaAvailabilityCache.available;
   }
 
-  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
+  const baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434/v1";
   try {
-    const response = await fetch(baseUrl.replace('/v1', '/api/tags'), {
-      method: 'GET',
+    const response = await fetch(baseUrl.replace("/v1", "/api/tags"), {
+      method: "GET",
       signal: AbortSignal.timeout(2000), // 2 second timeout
     });
     const available = response.ok;
@@ -155,12 +172,15 @@ function getOpenAIClient(): OpenAI | null {
 /**
  * Get Gemini client (lazy-loaded singleton)
  */
-async function getGeminiClient(): Promise<import('@google/generative-ai').GoogleGenerativeAI | null> {
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+async function getGeminiClient(): Promise<
+  import("@google/generative-ai").GoogleGenerativeAI | null
+> {
+  const apiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY;
   if (!apiKey) return null;
   if (geminiClient) return geminiClient;
 
-  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  const { GoogleGenerativeAI } = await import("@google/generative-ai");
   geminiClient = new GoogleGenerativeAI(apiKey);
 
   return geminiClient;
@@ -170,13 +190,15 @@ async function getGeminiClient(): Promise<import('@google/generative-ai').Google
  * Get Gemini model (lazy-loaded singleton)
  * Uses cached client and model instances to avoid re-creation on each request
  */
-async function getGeminiModel(): Promise<import('@google/generative-ai').GenerativeModel | null> {
+async function getGeminiModel(): Promise<
+  import("@google/generative-ai").GenerativeModel | null
+> {
   if (geminiModel) return geminiModel;
 
   const client = await getGeminiClient();
   if (!client) return null;
 
-  geminiModel = client.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  geminiModel = client.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   return geminiModel;
 }
@@ -193,11 +215,11 @@ const OLLAMA_GENERATION_TIMEOUT_MS = 120000;
  */
 async function generateWithOllama(
   prompt: string,
-  options: AICompletionOptions = {}
+  options: AICompletionOptions = {},
 ): Promise<string> {
-  const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
-  const ollamaUrl = baseUrl.replace('/v1', '');
-  const model = process.env.OLLAMA_MODEL || 'qwen3-vl:30b';
+  const baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434/v1";
+  const ollamaUrl = baseUrl.replace("/v1", "");
+  const model = process.env.OLLAMA_MODEL || "qwen3-vl:30b";
 
   // Create abort controller for timeout
   const abortController = new AbortController();
@@ -208,8 +230,8 @@ async function generateWithOllama(
   try {
     // Use native Ollama API to access thinking field for reasoning models
     const response = await fetch(`${ollamaUrl}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         prompt,
@@ -218,7 +240,7 @@ async function generateWithOllama(
           temperature: options.temperature ?? 0.7,
           num_predict: options.maxTokens ?? 2048,
         },
-        ...(options.jsonMode && { format: 'json' }),
+        ...(options.jsonMode && { format: "json" }),
       }),
       signal: abortController.signal,
     });
@@ -231,7 +253,7 @@ async function generateWithOllama(
 
     // qwen3-vl and other thinking models put response in "thinking" field
     // Check both fields to handle different model behaviors
-    const content = data.response || data.thinking || '';
+    const content = data.response || data.thinking || "";
 
     console.log(`[AI Provider] Ollama response (model: ${model}):`, {
       hasResponse: !!data.response,
@@ -241,8 +263,10 @@ async function generateWithOllama(
 
     return content;
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error(`Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`);
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(
+        `Ollama generation timed out after ${OLLAMA_GENERATION_TIMEOUT_MS / 1000}s`,
+      );
     }
     throw error;
   } finally {
@@ -255,17 +279,17 @@ async function generateWithOllama(
  */
 async function generateWithGemini(
   prompt: string,
-  options: AICompletionOptions = {}
+  options: AICompletionOptions = {},
 ): Promise<string> {
   const model = await getGeminiModel();
-  if (!model) throw new Error('Gemini not configured');
+  if (!model) throw new Error("Gemini not configured");
 
   const result = await model.generateContent({
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
       temperature: options.temperature ?? 0.7,
       maxOutputTokens: options.maxTokens ?? 2048,
-      ...(options.jsonMode && { responseMimeType: 'application/json' }),
+      ...(options.jsonMode && { responseMimeType: "application/json" }),
     },
   });
 
@@ -277,20 +301,20 @@ async function generateWithGemini(
  */
 async function generateWithOpenAI(
   prompt: string,
-  options: AICompletionOptions = {}
+  options: AICompletionOptions = {},
 ): Promise<string> {
   const client = getOpenAIClient();
-  if (!client) throw new Error('OpenAI not configured');
+  if (!client) throw new Error("OpenAI not configured");
 
   const response = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [{ role: 'user', content: prompt }],
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: prompt }],
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxTokens ?? 2048,
-    ...(options.jsonMode && { response_format: { type: 'json_object' } }),
+    ...(options.jsonMode && { response_format: { type: "json_object" } }),
   });
 
-  return response.choices[0]?.message?.content || '';
+  return response.choices[0]?.message?.content || "";
 }
 
 /**
@@ -298,26 +322,29 @@ async function generateWithOpenAI(
  */
 export async function getActiveProvider(): Promise<AIProviderType> {
   // Check if Ollama is explicitly disabled
-  if (process.env.AI_PROVIDER === 'gemini') return 'gemini';
-  if (process.env.AI_PROVIDER === 'openai') return 'openai';
+  if (process.env.AI_PROVIDER === "gemini") return "gemini";
+  if (process.env.AI_PROVIDER === "openai") return "openai";
 
   // Check if Ollama is available (primary)
   if (await isOllamaAvailable()) {
-    return 'ollama';
+    return "ollama";
   }
 
   // Fallback to Gemini if configured
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY) {
-    return 'gemini';
+  if (
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    process.env.GOOGLE_AI_API_KEY
+  ) {
+    return "gemini";
   }
 
   // Fallback to OpenAI if configured
   if (process.env.OPENAI_API_KEY) {
-    return 'openai';
+    return "openai";
   }
 
   // Default to Ollama (will fail if not available, but gives clear error)
-  return 'ollama';
+  return "ollama";
 }
 
 /**
@@ -327,18 +354,20 @@ export async function getActiveProvider(): Promise<AIProviderType> {
  */
 export async function generateCompletion(
   prompt: string,
-  options: AICompletionOptions = {}
+  options: AICompletionOptions = {},
 ): Promise<AICompletionResult> {
   const providers: AIProviderType[] = [];
 
   // Build provider order based on configuration
-  const explicitProvider = process.env.AI_PROVIDER as AIProviderType | undefined;
+  const explicitProvider = process.env.AI_PROVIDER as
+    | AIProviderType
+    | undefined;
 
   if (explicitProvider) {
     providers.push(explicitProvider);
   } else {
     // Default order: Ollama first, then cloud providers
-    providers.push('ollama', 'gemini', 'openai');
+    providers.push("ollama", "gemini", "openai");
   }
 
   let lastError: Error | null = null;
@@ -348,27 +377,27 @@ export async function generateCompletion(
       let text: string;
 
       switch (provider) {
-        case 'ollama':
+        case "ollama":
           if (!(await isOllamaAvailable())) {
-            throw new Error('Ollama not available');
+            throw new Error("Ollama not available");
           }
           text = await withRetry(
             () => generateWithOllama(prompt, options),
-            'ollama'
+            "ollama",
           );
           break;
 
-        case 'gemini':
+        case "gemini":
           text = await withRetry(
             () => generateWithGemini(prompt, options),
-            'gemini'
+            "gemini",
           );
           break;
 
-        case 'openai':
+        case "openai":
           text = await withRetry(
             () => generateWithOpenAI(prompt, options),
-            'openai'
+            "openai",
           );
           break;
 
@@ -379,12 +408,15 @@ export async function generateCompletion(
       return { text, provider };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      console.warn(`[AI Provider] ${provider} failed after retries:`, lastError.message);
+      console.warn(
+        `[AI Provider] ${provider} failed after retries:`,
+        lastError.message,
+      );
       // Continue to next provider
     }
   }
 
-  throw lastError || new Error('No AI provider available');
+  throw lastError || new Error("No AI provider available");
 }
 
 /**
@@ -392,7 +424,7 @@ export async function generateCompletion(
  */
 export async function complete(
   prompt: string,
-  options: AICompletionOptions = {}
+  options: AICompletionOptions = {},
 ): Promise<string> {
   const result = await generateCompletion(prompt, options);
   return result.text;

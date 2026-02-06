@@ -1,47 +1,52 @@
-'use client'
+"use client";
 
-import { useState, useCallback, useEffect } from 'react'
-import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
+import { useState, useCallback, useEffect } from "react";
+import {
+  startRegistration,
+  startAuthentication,
+} from "@simplewebauthn/browser";
 import type {
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
   AuthenticationResponseJSON,
-} from '@simplewebauthn/types'
+} from "@simplewebauthn/types";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 export interface AuthenticatorInfo {
-  id: string
-  name: string
-  credentialDeviceType: string
-  transports: string[] | null
-  createdAt: string
+  id: string;
+  name: string;
+  credentialDeviceType: string;
+  transports: string[] | null;
+  createdAt: string;
 }
 
 export interface RegisterResult {
-  authenticator: AuthenticatorInfo
+  authenticator: AuthenticatorInfo;
 }
 
 export interface AuthenticateResult {
-  ok: boolean
+  ok: boolean;
 }
 
 export interface UseWebAuthnReturn {
   /** Register a new passkey for the current user */
-  registerPasskey: (name?: string) => Promise<RegisterResult | null>
+  registerPasskey: (name?: string) => Promise<RegisterResult | null>;
   /** Authenticate with a passkey (sign in) */
-  authenticateWithPasskey: (email?: string) => Promise<AuthenticateResult | null>
+  authenticateWithPasskey: (
+    email?: string,
+  ) => Promise<AuthenticateResult | null>;
   /** Whether WebAuthn is supported in the current browser */
-  isSupported: boolean
+  isSupported: boolean;
   /** Whether a WebAuthn operation is in progress */
-  isLoading: boolean
+  isLoading: boolean;
   /** Error message from the last operation, if any */
-  error: string | null
+  error: string | null;
   /** Clear the current error */
-  clearError: () => void
+  clearError: () => void;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -53,58 +58,61 @@ export interface UseWebAuthnReturn {
  */
 function parseWebAuthnError(error: unknown): string {
   if (error instanceof Error) {
-    const message = error.message.toLowerCase()
-    const name = error.name.toLowerCase()
+    const message = error.message.toLowerCase();
+    const name = error.name.toLowerCase();
 
     // User cancelled the operation
     if (
-      name === 'notallowederror' ||
-      message.includes('cancelled') ||
-      message.includes('canceled') ||
-      message.includes('user refused') ||
-      message.includes('not allowed')
+      name === "notallowederror" ||
+      message.includes("cancelled") ||
+      message.includes("canceled") ||
+      message.includes("user refused") ||
+      message.includes("not allowed")
     ) {
-      return 'Passkey operation was cancelled'
+      return "Passkey operation was cancelled";
     }
 
     // No credentials available
     if (
-      message.includes('no credentials') ||
-      message.includes('no authenticator')
+      message.includes("no credentials") ||
+      message.includes("no authenticator")
     ) {
-      return 'No passkey found for this account'
+      return "No passkey found for this account";
     }
 
     // Security key not supported
-    if (message.includes('not supported') || name === 'notsupportederror') {
-      return 'Passkeys are not supported on this device'
+    if (message.includes("not supported") || name === "notsupportederror") {
+      return "Passkeys are not supported on this device";
     }
 
     // Timeout
-    if (name === 'timeouterror' || message.includes('timeout')) {
-      return 'The operation timed out. Please try again.'
+    if (name === "timeouterror" || message.includes("timeout")) {
+      return "The operation timed out. Please try again.";
     }
 
     // Invalid state (e.g., trying to register same authenticator twice)
-    if (name === 'invalidstateerror') {
-      return 'This passkey is already registered'
+    if (name === "invalidstateerror") {
+      return "This passkey is already registered";
     }
 
     // Security error - usually means origin mismatch or non-HTTPS
-    if (name === 'securityerror') {
+    if (name === "securityerror") {
       // Check if we're on HTTPS
-      if (typeof window !== 'undefined' && window.location.protocol !== 'https:') {
-        return 'Passkeys require HTTPS. Please use a secure connection.'
+      if (
+        typeof window !== "undefined" &&
+        window.location.protocol !== "https:"
+      ) {
+        return "Passkeys require HTTPS. Please use a secure connection.";
       }
       // Otherwise it's likely an RP ID mismatch
-      return 'Security error. The domain may not match the configured passkey settings.'
+      return "Security error. The domain may not match the configured passkey settings.";
     }
 
     // Return the original message if we don't have a specific handler
-    return error.message
+    return error.message;
   }
 
-  return 'An unexpected error occurred'
+  return "An unexpected error occurred";
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -112,26 +120,26 @@ function parseWebAuthnError(error: unknown): string {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function useWebAuthn(): UseWebAuthnReturn {
-  const [isSupported, setIsSupported] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [isSupported, setIsSupported] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Check WebAuthn support on mount
   useEffect(() => {
     const checkSupport = () => {
-      if (typeof window !== 'undefined' && window.PublicKeyCredential) {
-        setIsSupported(true)
+      if (typeof window !== "undefined" && window.PublicKeyCredential) {
+        setIsSupported(true);
       }
-    }
-    checkSupport()
-  }, [])
+    };
+    checkSupport();
+  }, []);
 
   /**
    * Clear the current error
    */
   const clearError = useCallback(() => {
-    setError(null)
-  }, [])
+    setError(null);
+  }, []);
 
   /**
    * Register a new passkey for the current user
@@ -142,64 +150,72 @@ export function useWebAuthn(): UseWebAuthnReturn {
   const registerPasskey = useCallback(
     async (name?: string): Promise<RegisterResult | null> => {
       if (!isSupported) {
-        setError('Passkeys are not supported on this device')
-        return null
+        setError("Passkeys are not supported on this device");
+        return null;
       }
 
-      setIsLoading(true)
-      setError(null)
+      setIsLoading(true);
+      setError(null);
 
       try {
         // Step 1: Get registration options from the server
-        const optionsResponse = await fetch('/api/auth/webauthn/register/options', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name }),
-        })
+        const optionsResponse = await fetch(
+          "/api/auth/webauthn/register/options",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+          },
+        );
 
         if (!optionsResponse.ok) {
-          const errorData = await optionsResponse.json().catch(() => ({}))
-          throw new Error(errorData.error || 'Failed to get registration options')
+          const errorData = await optionsResponse.json().catch(() => ({}));
+          throw new Error(
+            errorData.error || "Failed to get registration options",
+          );
         }
 
         const optionsJSON: PublicKeyCredentialCreationOptionsJSON =
-          await optionsResponse.json()
+          await optionsResponse.json();
 
         // Step 2: Start the WebAuthn registration ceremony
-        let registrationResponse: RegistrationResponseJSON
+        let registrationResponse: RegistrationResponseJSON;
         try {
-          registrationResponse = await startRegistration({ optionsJSON })
+          registrationResponse = await startRegistration({ optionsJSON });
         } catch (webauthnError) {
-          throw webauthnError
+          throw webauthnError;
         }
 
         // Step 3: Verify the registration with the server
-        const verifyResponse = await fetch('/api/auth/webauthn/register/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            response: registrationResponse,
-            name,
-          }),
-        })
+        const verifyResponse = await fetch(
+          "/api/auth/webauthn/register/verify",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              response: registrationResponse,
+              name,
+            }),
+          },
+        );
 
         if (!verifyResponse.ok) {
-          const errorData = await verifyResponse.json().catch(() => ({}))
-          throw new Error(errorData.error || 'Failed to verify registration')
+          const errorData = await verifyResponse.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to verify registration");
         }
 
-        const result: RegisterResult = await verifyResponse.json()
-        return result
+        const result: RegisterResult = await verifyResponse.json();
+        return result;
       } catch (err) {
-        const errorMessage = parseWebAuthnError(err)
-        setError(errorMessage)
-        return null
+        const errorMessage = parseWebAuthnError(err);
+        setError(errorMessage);
+        return null;
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
     },
-    [isSupported]
-  )
+    [isSupported],
+  );
 
   /**
    * Authenticate with a passkey
@@ -211,72 +227,72 @@ export function useWebAuthn(): UseWebAuthnReturn {
   const authenticateWithPasskey = useCallback(
     async (email?: string): Promise<AuthenticateResult | null> => {
       if (!isSupported) {
-        setError('Passkeys are not supported on this device')
-        return null
+        setError("Passkeys are not supported on this device");
+        return null;
       }
 
-      setIsLoading(true)
-      setError(null)
+      setIsLoading(true);
+      setError(null);
 
       try {
         // Step 1: Get authentication options from the server
         const optionsResponse = await fetch(
-          '/api/auth/webauthn/authenticate/options',
+          "/api/auth/webauthn/authenticate/options",
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email }),
-          }
-        )
+          },
+        );
 
         if (!optionsResponse.ok) {
-          const errorData = await optionsResponse.json().catch(() => ({}))
+          const errorData = await optionsResponse.json().catch(() => ({}));
           throw new Error(
-            errorData.error || 'Failed to get authentication options'
-          )
+            errorData.error || "Failed to get authentication options",
+          );
         }
 
         const optionsJSON: PublicKeyCredentialRequestOptionsJSON =
-          await optionsResponse.json()
+          await optionsResponse.json();
 
         // Step 2: Start the WebAuthn authentication ceremony
-        let authenticationResponse: AuthenticationResponseJSON
+        let authenticationResponse: AuthenticationResponseJSON;
         try {
-          authenticationResponse = await startAuthentication({ optionsJSON })
+          authenticationResponse = await startAuthentication({ optionsJSON });
         } catch (webauthnError) {
-          throw webauthnError
+          throw webauthnError;
         }
 
         // Step 3: Verify the authentication with the server
         const verifyResponse = await fetch(
-          '/api/auth/webauthn/authenticate/verify',
+          "/api/auth/webauthn/authenticate/verify",
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               response: authenticationResponse,
             }),
-          }
-        )
+          },
+        );
 
         if (!verifyResponse.ok) {
-          const errorData = await verifyResponse.json().catch(() => ({}))
-          throw new Error(errorData.error || 'Failed to verify authentication')
+          const errorData = await verifyResponse.json().catch(() => ({}));
+          throw new Error(errorData.error || "Failed to verify authentication");
         }
 
         // Step 4: Return success - the server has set the session cookie
         // The caller component should handle navigation to the callback URL
-        return { ok: true }
+        return { ok: true };
       } catch (err) {
-        const errorMessage = parseWebAuthnError(err)
-        setError(errorMessage)
-        return null
+        const errorMessage = parseWebAuthnError(err);
+        setError(errorMessage);
+        return null;
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
     },
-    [isSupported]
-  )
+    [isSupported],
+  );
 
   return {
     registerPasskey,
@@ -285,5 +301,5 @@ export function useWebAuthn(): UseWebAuthnReturn {
     isLoading,
     error,
     clearError,
-  }
+  };
 }

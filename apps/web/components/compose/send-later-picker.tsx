@@ -1,10 +1,17 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { format, addHours, addDays, setHours, setMinutes, nextMonday } from 'date-fns';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { useTranslation } from '@/lib/i18n/context';
+import * as React from "react";
+import {
+  format,
+  addHours,
+  addDays,
+  setHours,
+  setMinutes,
+  nextMonday,
+} from "date-fns";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
 
 // Icons
 function ClockIcon({ className }: { className?: string }) {
@@ -105,11 +112,11 @@ function CheckIcon({ className }: { className?: string }) {
 
 // Schedule preset types
 export type SchedulePresetId =
-  | '1h'
-  | '2h'
-  | 'tomorrow_8am'
-  | 'tomorrow_9am'
-  | 'monday_9am';
+  | "1h"
+  | "2h"
+  | "tomorrow_8am"
+  | "tomorrow_9am"
+  | "monday_9am";
 
 export interface SchedulePreset {
   id: SchedulePresetId;
@@ -128,23 +135,23 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
 
   return [
     {
-      id: '1h',
-      label: t('compose.sendLater.presets.in1Hour'),
-      sublabel: format(addHours(now, 1), 'h:mm a'),
+      id: "1h",
+      label: t("compose.sendLater.presets.in1Hour"),
+      sublabel: format(addHours(now, 1), "h:mm a"),
       getTime: () => addHours(new Date(), 1),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
-      id: '2h',
-      label: t('compose.sendLater.presets.in2Hours'),
-      sublabel: format(addHours(now, 2), 'h:mm a'),
+      id: "2h",
+      label: t("compose.sendLater.presets.in2Hours"),
+      sublabel: format(addHours(now, 2), "h:mm a"),
       getTime: () => addHours(new Date(), 2),
       icon: <ClockIcon className="w-4 h-4" />,
     },
     {
-      id: 'tomorrow_8am',
-      label: t('compose.sendLater.presets.tomorrow8AM'),
-      sublabel: format(tomorrow8am, 'EEE, MMM d'),
+      id: "tomorrow_8am",
+      label: t("compose.sendLater.presets.tomorrow8AM"),
+      sublabel: format(tomorrow8am, "EEE, MMM d"),
       getTime: () => {
         const t = new Date();
         t.setDate(t.getDate() + 1);
@@ -154,9 +161,9 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
       icon: <SunIcon className="w-4 h-4" />,
     },
     {
-      id: 'tomorrow_9am',
-      label: t('compose.sendLater.presets.tomorrow9AM'),
-      sublabel: format(tomorrow9am, 'EEE, MMM d'),
+      id: "tomorrow_9am",
+      label: t("compose.sendLater.presets.tomorrow9AM"),
+      sublabel: format(tomorrow9am, "EEE, MMM d"),
       getTime: () => {
         const t = new Date();
         t.setDate(t.getDate() + 1);
@@ -166,9 +173,9 @@ function getSchedulePresets(t: (key: string) => string): SchedulePreset[] {
       icon: <CoffeeIcon className="w-4 h-4" />,
     },
     {
-      id: 'monday_9am',
-      label: t('compose.sendLater.presets.monday9AM'),
-      sublabel: format(nextMon9am, 'EEE, MMM d'),
+      id: "monday_9am",
+      label: t("compose.sendLater.presets.monday9AM"),
+      sublabel: format(nextMon9am, "EEE, MMM d"),
       getTime: () => {
         const tm = nextMonday(new Date());
         tm.setHours(9, 0, 0, 0);
@@ -217,8 +224,8 @@ export function SendLaterPicker({
 }: SendLaterPickerProps) {
   const { t } = useTranslation();
   const [showCustom, setShowCustom] = React.useState(false);
-  const [customDate, setCustomDate] = React.useState('');
-  const [customTime, setCustomTime] = React.useState('09:00');
+  const [customDate, setCustomDate] = React.useState("");
+  const [customTime, setCustomTime] = React.useState("09:00");
   const [activePreset, setActivePreset] = React.useState<string | null>(null);
 
   const presets = React.useMemo(() => getSchedulePresets(t), [t]);
@@ -226,8 +233,8 @@ export function SendLaterPicker({
   // Initialize custom date/time from selectedTime if provided
   React.useEffect(() => {
     if (selectedTime) {
-      setCustomDate(format(selectedTime, 'yyyy-MM-dd'));
-      setCustomTime(format(selectedTime, 'HH:mm'));
+      setCustomDate(format(selectedTime, "yyyy-MM-dd"));
+      setCustomTime(format(selectedTime, "HH:mm"));
     }
   }, [selectedTime]);
 
@@ -239,7 +246,7 @@ export function SendLaterPicker({
   const handleCustomSelect = () => {
     if (!customDate || !customTime) return;
 
-    const [hours, minutes] = customTime.split(':').map(Number);
+    const [hours, minutes] = customTime.split(":").map(Number);
     const date = new Date(customDate);
     date.setHours(hours, minutes, 0, 0);
 
@@ -248,20 +255,20 @@ export function SendLaterPicker({
       return; // Could add error state here
     }
 
-    setActivePreset('custom');
+    setActivePreset("custom");
     onSelect(date);
   };
 
   const isCustomTimeValid = React.useMemo(() => {
     if (!customDate || !customTime) return false;
-    const [hours, minutes] = customTime.split(':').map(Number);
+    const [hours, minutes] = customTime.split(":").map(Number);
     const date = new Date(customDate);
     date.setHours(hours, minutes, 0, 0);
     return date > new Date();
   }, [customDate, customTime]);
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className={cn("space-y-2", className)}>
       {/* Preset Options */}
       <div className="space-y-1">
         {presets.map((preset) => (
@@ -270,28 +277,31 @@ export function SendLaterPicker({
             onClick={() => handlePresetSelect(preset)}
             disabled={loading}
             className={cn(
-              'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
-              'text-left transition-all duration-150',
-              'hover:bg-accent/50 active:scale-[0.99]',
-              'focus:outline-none focus:ring-2 focus:ring-brand-500/30',
-              'disabled:opacity-50 disabled:pointer-events-none',
-              'group',
-              activePreset === preset.id && 'bg-brand-500/10 ring-1 ring-brand-500/30'
+              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+              "text-left transition-all duration-150",
+              "hover:bg-accent/50 active:scale-[0.99]",
+              "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+              "disabled:opacity-50 disabled:pointer-events-none",
+              "group",
+              activePreset === preset.id &&
+                "bg-brand-500/10 ring-1 ring-brand-500/30",
             )}
           >
             <div
               className={cn(
-                'p-2 rounded-lg transition-colors',
-                'bg-muted/50 group-hover:bg-brand-500/10',
-                'text-muted-foreground group-hover:text-brand-500',
-                activePreset === preset.id && 'bg-brand-500/20 text-brand-500'
+                "p-2 rounded-lg transition-colors",
+                "bg-muted/50 group-hover:bg-brand-500/10",
+                "text-muted-foreground group-hover:text-brand-500",
+                activePreset === preset.id && "bg-brand-500/20 text-brand-500",
               )}
             >
               {preset.icon}
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium">{preset.label}</div>
-              <div className="text-xs text-muted-foreground">{preset.sublabel}</div>
+              <div className="text-xs text-muted-foreground">
+                {preset.sublabel}
+              </div>
             </div>
             {activePreset === preset.id && loading && (
               <div className="w-4 h-4 border-2 border-brand-500/30 border-t-brand-500 rounded-full animate-spin" />
@@ -312,19 +322,23 @@ export function SendLaterPicker({
             <button
               onClick={() => setShowCustom(true)}
               className={cn(
-                'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg',
-                'text-left transition-all duration-150',
-                'hover:bg-accent/50 active:scale-[0.99]',
-                'focus:outline-none focus:ring-2 focus:ring-brand-500/30',
-                'group'
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg",
+                "text-left transition-all duration-150",
+                "hover:bg-accent/50 active:scale-[0.99]",
+                "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                "group",
               )}
             >
               <div className="p-2 rounded-lg bg-muted/50 group-hover:bg-accent text-muted-foreground">
                 <CalendarIcon className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium">{t('compose.reminder.pickDateTime')}</div>
-                <div className="text-xs text-muted-foreground">{t('compose.reminder.chooseCustomTime')}</div>
+                <div className="text-sm font-medium">
+                  {t("compose.reminder.pickDateTime")}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {t("compose.reminder.chooseCustomTime")}
+                </div>
               </div>
               <svg
                 className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors"
@@ -339,47 +353,49 @@ export function SendLaterPicker({
           ) : (
             <div className="space-y-4 p-3 rounded-lg bg-muted/30 border border-border/50">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{t('compose.sendLater.customTime')}</span>
+                <span className="text-sm font-medium">
+                  {t("compose.sendLater.customTime")}
+                </span>
                 <button
                   onClick={() => setShowCustom(false)}
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >
-                  {t('compose.sendLater.cancel')}
+                  {t("compose.sendLater.cancel")}
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t('compose.reminder.dateLabel')}
+                    {t("compose.reminder.dateLabel")}
                   </label>
                   <input
                     type="date"
                     value={customDate}
                     onChange={(e) => setCustomDate(e.target.value)}
-                    min={format(new Date(), 'yyyy-MM-dd')}
+                    min={format(new Date(), "yyyy-MM-dd")}
                     className={cn(
-                      'mt-1.5 w-full px-3 py-2 rounded-lg',
-                      'bg-background border border-border/50',
-                      'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30',
-                      'transition-colors'
+                      "mt-1.5 w-full px-3 py-2 rounded-lg",
+                      "bg-background border border-border/50",
+                      "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                      "transition-colors",
                     )}
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    {t('compose.reminder.timeLabel')}
+                    {t("compose.reminder.timeLabel")}
                   </label>
                   <input
                     type="time"
                     value={customTime}
                     onChange={(e) => setCustomTime(e.target.value)}
                     className={cn(
-                      'mt-1.5 w-full px-3 py-2 rounded-lg',
-                      'bg-background border border-border/50',
-                      'text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30',
-                      'transition-colors'
+                      "mt-1.5 w-full px-3 py-2 rounded-lg",
+                      "bg-background border border-border/50",
+                      "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                      "transition-colors",
                     )}
                   />
                 </div>
@@ -389,25 +405,27 @@ export function SendLaterPicker({
               {customDate && customTime && (
                 <div
                   className={cn(
-                    'p-3 rounded-lg border',
+                    "p-3 rounded-lg border",
                     isCustomTimeValid
-                      ? 'bg-brand-500/5 border-brand-500/20'
-                      : 'bg-destructive/5 border-destructive/20'
+                      ? "bg-brand-500/5 border-brand-500/20"
+                      : "bg-destructive/5 border-destructive/20",
                   )}
                 >
                   {isCustomTimeValid ? (
                     <>
-                      <div className="text-xs text-brand-500 font-medium">{t('compose.sendLater.sendAt')}</div>
+                      <div className="text-xs text-brand-500 font-medium">
+                        {t("compose.sendLater.sendAt")}
+                      </div>
                       <div className="text-sm font-medium mt-0.5">
                         {format(
                           new Date(`${customDate}T${customTime}`),
-                          'EEEE, MMMM d, yyyy at h:mm a'
+                          "EEEE, MMMM d, yyyy at h:mm a",
                         )}
                       </div>
                     </>
                   ) : (
                     <div className="text-xs text-destructive font-medium">
-                      {t('compose.sendLater.validation.selectFutureTime')}
+                      {t("compose.sendLater.validation.selectFutureTime")}
                     </div>
                   )}
                 </div>
@@ -418,12 +436,12 @@ export function SendLaterPicker({
                 disabled={!isCustomTimeValid || loading}
                 className="w-full"
               >
-                {loading && activePreset === 'custom' ? (
+                {loading && activePreset === "custom" ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
                   <>
                     <ClockIcon className="w-4 h-4 mr-2" />
-                    {t('compose.sendLater.scheduleForThisTime')}
+                    {t("compose.sendLater.scheduleForThisTime")}
                   </>
                 )}
               </Button>
@@ -458,9 +476,9 @@ export function useScheduledMessages() {
       setError(null);
 
       try {
-        const response = await fetch('/api/messages/scheduled', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/messages/scheduled", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...payload,
             scheduledAt: payload.scheduledAt.toISOString(),
@@ -469,19 +487,20 @@ export function useScheduledMessages() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || 'Failed to schedule message');
+          throw new Error(data.error || "Failed to schedule message");
         }
 
         return response.json();
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to schedule message';
+        const message =
+          err instanceof Error ? err.message : "Failed to schedule message";
         setError(message);
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    []
+    [],
   );
 
   const updateScheduledMessage = React.useCallback(
@@ -495,15 +514,15 @@ export function useScheduledMessages() {
         body?: string;
         htmlBody?: string | null;
         scheduledAt?: Date;
-      }
+      },
     ) => {
       setLoading(true);
       setError(null);
 
       try {
         const response = await fetch(`/api/messages/scheduled/${messageId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...updates,
             scheduledAt: updates.scheduledAt?.toISOString(),
@@ -512,72 +531,83 @@ export function useScheduledMessages() {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || 'Failed to update scheduled message');
-        }
-
-        return response.json();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to update scheduled message';
-        setError(message);
-        throw err;
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
-
-  const cancelScheduledMessage = React.useCallback(async (messageId: string) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/messages/scheduled/${messageId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to cancel scheduled message');
-      }
-
-      return response.json();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to cancel scheduled message';
-      setError(message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const getScheduledMessages = React.useCallback(
-    async (status?: 'PENDING' | 'SENT' | 'CANCELLED' | 'FAILED') => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const params = new URLSearchParams();
-        if (status) params.set('status', status);
-
-        const response = await fetch(`/api/messages/scheduled?${params}`);
-
-        if (!response.ok) {
-          const data = await response.json();
-          throw new Error(data.error || 'Failed to fetch scheduled messages');
+          throw new Error(data.error || "Failed to update scheduled message");
         }
 
         return response.json();
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Failed to fetch scheduled messages';
+          err instanceof Error
+            ? err.message
+            : "Failed to update scheduled message";
         setError(message);
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    []
+    [],
+  );
+
+  const cancelScheduledMessage = React.useCallback(
+    async (messageId: string) => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await fetch(`/api/messages/scheduled/${messageId}`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || "Failed to cancel scheduled message");
+        }
+
+        return response.json();
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to cancel scheduled message";
+        setError(message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
+  const getScheduledMessages = React.useCallback(
+    async (status?: "PENDING" | "SENT" | "CANCELLED" | "FAILED") => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const params = new URLSearchParams();
+        if (status) params.set("status", status);
+
+        const response = await fetch(`/api/messages/scheduled?${params}`);
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || "Failed to fetch scheduled messages");
+        }
+
+        return response.json();
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Failed to fetch scheduled messages";
+        setError(message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
   );
 
   const getScheduledMessage = React.useCallback(async (messageId: string) => {
@@ -589,12 +619,15 @@ export function useScheduledMessages() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to fetch scheduled message');
+        throw new Error(data.error || "Failed to fetch scheduled message");
       }
 
       return response.json();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to fetch scheduled message';
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to fetch scheduled message";
       setError(message);
       throw err;
     } finally {

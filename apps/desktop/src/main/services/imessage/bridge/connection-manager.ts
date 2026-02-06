@@ -1,6 +1,6 @@
-import { EventEmitter } from 'events';
-import { getIMessageNative, RegistrationData } from '../native';
-import { BridgeConnectionState, BridgeConnectionStatus } from './types';
+import { EventEmitter } from "events";
+import { getIMessageNative, RegistrationData } from "../native";
+import { BridgeConnectionState, BridgeConnectionStatus } from "./types";
 
 export interface ConnectionManagerOptions {
   autoReconnect?: boolean;
@@ -40,7 +40,7 @@ export class ConnectionManager extends EventEmitter {
     try {
       this.native = getIMessageNative();
     } catch (error) {
-      throw new Error('Failed to initialize native binding');
+      throw new Error("Failed to initialize native binding");
     }
   }
 
@@ -65,14 +65,14 @@ export class ConnectionManager extends EventEmitter {
         this.setState(BridgeConnectionState.CONNECTED);
         this.startHeartbeat();
         this.startMessagePolling();
-        this.emit('connected');
+        this.emit("connected");
       } else {
-        throw new Error('Connection failed');
+        throw new Error("Connection failed");
       }
     } catch (error: any) {
       this.lastError = error.message;
       this.setState(BridgeConnectionState.ERROR);
-      this.emit('error', error);
+      this.emit("error", error);
 
       if (this.options.autoReconnect) {
         this.scheduleReconnect();
@@ -89,12 +89,12 @@ export class ConnectionManager extends EventEmitter {
       try {
         await this.native.disconnect();
       } catch (error) {
-        console.error('Error during disconnect:', error);
+        console.error("Error during disconnect:", error);
       }
     }
 
     this.setState(BridgeConnectionState.DISCONNECTED);
-    this.emit('disconnected');
+    this.emit("disconnected");
   }
 
   isConnected(): boolean {
@@ -118,7 +118,9 @@ export class ConnectionManager extends EventEmitter {
       state: this.state,
       connectedAt: this.connectedAt,
       lastError: this.lastError,
-      registrationValid: !!this.registration && new Date(this.registration.expiresAt) > new Date(),
+      registrationValid:
+        !!this.registration &&
+        new Date(this.registration.expiresAt) > new Date(),
       messagesProcessed: this.messagesProcessed,
       uptime,
     };
@@ -131,7 +133,7 @@ export class ConnectionManager extends EventEmitter {
   private setState(state: BridgeConnectionState): void {
     if (this.state !== state) {
       this.state = state;
-      this.emit('stateChange', state);
+      this.emit("stateChange", state);
     }
   }
 
@@ -140,7 +142,7 @@ export class ConnectionManager extends EventEmitter {
 
     this.heartbeatTimer = setInterval(() => {
       if (!this.isConnected()) {
-        this.emit('connection:lost');
+        this.emit("connection:lost");
         if (this.options.autoReconnect) {
           this.scheduleReconnect();
         }
@@ -158,7 +160,11 @@ export class ConnectionManager extends EventEmitter {
   private startMessagePolling(): void {
     this.stopMessagePolling();
 
-    console.log('[iMessage] Starting message polling every', this.options.messagePollInterval, 'ms');
+    console.log(
+      "[iMessage] Starting message polling every",
+      this.options.messagePollInterval,
+      "ms",
+    );
 
     // Do an initial poll immediately
     this.pollMessages();
@@ -172,7 +178,7 @@ export class ConnectionManager extends EventEmitter {
     if (this.messagePollTimer) {
       clearInterval(this.messagePollTimer);
       this.messagePollTimer = undefined;
-      console.log('[iMessage] Stopped message polling');
+      console.log("[iMessage] Stopped message polling");
     }
   }
 
@@ -196,9 +202,10 @@ export class ConnectionManager extends EventEmitter {
         if (newMessages.length > 0) {
           // Update last message timestamp
           const latestTimestamp = Math.max(
-            ...newMessages.map((msg: { timestamp?: number; date?: number }) =>
-              msg.timestamp || msg.date || 0
-            )
+            ...newMessages.map(
+              (msg: { timestamp?: number; date?: number }) =>
+                msg.timestamp || msg.date || 0,
+            ),
           );
           if (latestTimestamp > 0) {
             this.lastMessageTimestamp = latestTimestamp;
@@ -206,15 +213,17 @@ export class ConnectionManager extends EventEmitter {
 
           // Emit each new message
           for (const message of newMessages) {
-            this.emit('message:received', message);
+            this.emit("message:received", message);
             this.messagesProcessed++;
           }
 
-          console.log(`[iMessage] Received ${newMessages.length} new message(s)`);
+          console.log(
+            `[iMessage] Received ${newMessages.length} new message(s)`,
+          );
         }
       }
     } catch (error) {
-      console.error('[iMessage] Error polling messages:', error);
+      console.error("[iMessage] Error polling messages:", error);
       // Don't emit error here to avoid triggering reconnect for polling failures
     }
   }
@@ -225,14 +234,15 @@ export class ConnectionManager extends EventEmitter {
     }
 
     if (this.reconnectAttempts >= this.options.maxReconnectAttempts) {
-      this.emit('reconnect:failed', 'Max reconnect attempts reached');
+      this.emit("reconnect:failed", "Max reconnect attempts reached");
       return;
     }
 
     this.reconnectAttempts++;
     this.setState(BridgeConnectionState.RECONNECTING);
 
-    const delay = this.options.reconnectInterval * Math.min(this.reconnectAttempts, 5);
+    const delay =
+      this.options.reconnectInterval * Math.min(this.reconnectAttempts, 5);
 
     this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = undefined;
@@ -244,7 +254,10 @@ export class ConnectionManager extends EventEmitter {
       }
     }, delay);
 
-    this.emit('reconnect:scheduled', { attempt: this.reconnectAttempts, delay });
+    this.emit("reconnect:scheduled", {
+      attempt: this.reconnectAttempts,
+      delay,
+    });
   }
 
   private stopReconnect(): void {

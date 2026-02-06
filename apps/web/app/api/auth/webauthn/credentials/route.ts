@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
-import { prisma } from '@/lib/db/prisma';
-import { getDeviceTypeLabel, parseTransports } from '@/lib/auth/webauthn';
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { getDeviceTypeLabel, parseTransports } from "@/lib/auth/webauthn";
 
 /**
  * GET /api/auth/webauthn/credentials
@@ -14,7 +14,7 @@ export async function GET() {
     // 1. Require authentication
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -30,7 +30,7 @@ export async function GET() {
         credentialBackedUp: true,
         transports: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     // 3. Transform to response format
@@ -40,17 +40,17 @@ export async function GET() {
       createdAt: auth.createdAt.toISOString(),
       deviceType: getDeviceTypeLabel(
         auth.credentialDeviceType,
-        parseTransports(auth.transports)
+        parseTransports(auth.transports),
       ),
       isBackedUp: auth.credentialBackedUp,
     }));
 
     return NextResponse.json({ credentials });
   } catch (error) {
-    console.error('Error fetching passkeys:', error);
+    console.error("Error fetching passkeys:", error);
     return NextResponse.json(
-      { error: 'Failed to fetch passkeys' },
-      { status: 500 }
+      { error: "Failed to fetch passkeys" },
+      { status: 500 },
     );
   }
 }

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
-import { usePremiumTheme } from '@/contexts/premium-theme-context';
-import { accentColorPresets } from '@/lib/themes/premium-themes';
-import { CuteCheckIcon, CuteLockIcon } from '@/components/icons/cute-icons';
+import { useState, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { usePremiumTheme } from "@/contexts/premium-theme-context";
+import { accentColorPresets } from "@/lib/themes/premium-themes";
+import { CuteCheckIcon, CuteLockIcon } from "@/components/icons/cute-icons";
 
 /**
  * Apple-style accent color picker with preset palette
@@ -13,7 +13,7 @@ import { CuteCheckIcon, CuteLockIcon } from '@/components/icons/cute-icons';
  */
 export function AccentColorPicker() {
   const { accentColor, setAccentColor, isPremium } = usePremiumTheme();
-  const [customColor, setCustomColor] = useState('#14b8a6');
+  const [customColor, setCustomColor] = useState("#14b8a6");
   const colorInputRef = useRef<HTMLInputElement>(null);
 
   const handlePresetClick = (colorValue: string) => {
@@ -72,12 +72,16 @@ export function AccentColorPicker() {
               onClick={() => handlePresetClick(preset.value)}
               disabled={!isPremium}
               className={cn(
-                'relative group',
-                !isPremium && 'opacity-60 cursor-not-allowed'
+                "relative group",
+                !isPremium && "opacity-60 cursor-not-allowed",
               )}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.03, type: 'spring', stiffness: 400 }}
+              transition={{
+                delay: index * 0.03,
+                type: "spring",
+                stiffness: 400,
+              }}
               whileHover={{ scale: isPremium ? 1.1 : 1 }}
               whileTap={{ scale: isPremium ? 0.95 : 1 }}
               title={preset.name}
@@ -85,11 +89,11 @@ export function AccentColorPicker() {
               {/* Color swatch */}
               <div
                 className={cn(
-                  'w-7 h-7 rounded-full transition-all duration-200',
-                  'ring-2 ring-offset-2 ring-offset-background',
+                  "w-7 h-7 rounded-full transition-all duration-200",
+                  "ring-2 ring-offset-2 ring-offset-background",
                   selected
-                    ? 'ring-foreground/50 scale-110'
-                    : 'ring-transparent hover:ring-muted-foreground/30'
+                    ? "ring-foreground/50 scale-110"
+                    : "ring-transparent hover:ring-muted-foreground/30",
                 )}
                 style={{ backgroundColor: preset.hex }}
               >
@@ -100,15 +104,19 @@ export function AccentColorPicker() {
                       initial={{ scale: 0, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
-                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 500,
+                        damping: 30,
+                      }}
                       className="absolute inset-0 flex items-center justify-center"
                     >
                       <CuteCheckIcon
                         className={cn(
-                          'w-3.5 h-3.5',
+                          "w-3.5 h-3.5",
                           isLightColor(preset.hex)
-                            ? 'text-gray-800'
-                            : 'text-white'
+                            ? "text-gray-800"
+                            : "text-white",
                         )}
                       />
                     </motion.div>
@@ -139,7 +147,7 @@ export function AccentColorPicker() {
               className="w-4 h-4 rounded-full"
               style={{
                 background:
-                  'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
+                  "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)",
               }}
             />
             <input
@@ -158,7 +166,7 @@ export function AccentColorPicker() {
         {accentColor && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >

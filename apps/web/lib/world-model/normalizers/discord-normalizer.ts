@@ -5,7 +5,7 @@
  * Handles Discord's unique features like embeds, reactions, mentions, attachments, and message types.
  */
 
-import type { MessageNormalizer, NormalizedMessage } from './index';
+import type { MessageNormalizer, NormalizedMessage } from "./index";
 
 // =============================================================================
 // DISCORD-SPECIFIC TYPES
@@ -46,7 +46,7 @@ interface DiscordAttachment {
 
 interface DiscordEmbed {
   title?: string;
-  type?: 'rich' | 'image' | 'video' | 'gifv' | 'article' | 'link';
+  type?: "rich" | "image" | "video" | "gifv" | "article" | "link";
   description?: string;
   url?: string;
   timestamp?: string;
@@ -218,12 +218,20 @@ export class DiscordNormalizer implements MessageNormalizer {
    */
   private parseDiscordContent(
     content: string,
-    mentions: DiscordMention[]
+    mentions: DiscordMention[],
   ): {
     cleanText: string;
-    parsedMentions: Array<{ type: 'user' | 'channel' | 'role' | 'emoji'; id: string; name?: string }>;
+    parsedMentions: Array<{
+      type: "user" | "channel" | "role" | "emoji";
+      id: string;
+      name?: string;
+    }>;
   } {
-    const parsedMentions: Array<{ type: 'user' | 'channel' | 'role' | 'emoji'; id: string; name?: string }> = [];
+    const parsedMentions: Array<{
+      type: "user" | "channel" | "role" | "emoji";
+      id: string;
+      name?: string;
+    }> = [];
     let cleanText = content;
 
     // Create a map of user IDs to usernames for replacement
@@ -239,7 +247,7 @@ export class DiscordNormalizer implements MessageNormalizer {
       const userId = match[1];
       const userName = userMap.get(userId);
       parsedMentions.push({
-        type: 'user',
+        type: "user",
         id: userId,
         name: userName,
       });
@@ -253,32 +261,32 @@ export class DiscordNormalizer implements MessageNormalizer {
     const channelMentionRegex = /<#(\d+)>/g;
     while ((match = channelMentionRegex.exec(content)) !== null) {
       parsedMentions.push({
-        type: 'channel',
+        type: "channel",
         id: match[1],
       });
     }
-    cleanText = cleanText.replace(channelMentionRegex, '#channel:$1');
+    cleanText = cleanText.replace(channelMentionRegex, "#channel:$1");
 
     // Parse role mentions: <@&123456789>
     const roleMentionRegex = /<@&(\d+)>/g;
     while ((match = roleMentionRegex.exec(content)) !== null) {
       parsedMentions.push({
-        type: 'role',
+        type: "role",
         id: match[1],
       });
     }
-    cleanText = cleanText.replace(roleMentionRegex, '@role:$1');
+    cleanText = cleanText.replace(roleMentionRegex, "@role:$1");
 
     // Parse custom emojis: <:name:123456789> or <a:name:123456789> (animated)
     const emojiRegex = /<a?:(\w+):(\d+)>/g;
     while ((match = emojiRegex.exec(content)) !== null) {
       parsedMentions.push({
-        type: 'emoji',
+        type: "emoji",
         id: match[2],
         name: match[1],
       });
     }
-    cleanText = cleanText.replace(emojiRegex, ':$1:');
+    cleanText = cleanText.replace(emojiRegex, ":$1:");
 
     return { cleanText, parsedMentions };
   }
@@ -289,9 +297,9 @@ export class DiscordNormalizer implements MessageNormalizer {
   private toDiscordContent(text: string): string {
     // Convert @mentions back to Discord format
     return text
-      .replace(/@user:(\d+)/g, '<@$1>')
-      .replace(/#channel:(\d+)/g, '<#$1>')
-      .replace(/@role:(\d+)/g, '<@&$1>');
+      .replace(/@user:(\d+)/g, "<@$1>")
+      .replace(/#channel:(\d+)/g, "<#$1>")
+      .replace(/@role:(\d+)/g, "<@&$1>");
   }
 
   /**
@@ -314,7 +322,7 @@ export class DiscordNormalizer implements MessageNormalizer {
       }
     }
 
-    return parts.join('\n');
+    return parts.join("\n");
   }
 
   /**
@@ -343,7 +351,9 @@ export class DiscordNormalizer implements MessageNormalizer {
 
     // Validate required fields
     if (!msg.id || !msg.channel_id || !msg.author) {
-      throw new Error('Invalid Discord message: missing required fields (id, channel_id, author)');
+      throw new Error(
+        "Invalid Discord message: missing required fields (id, channel_id, author)",
+      );
     }
 
     // Parse and clean the message content
@@ -362,25 +372,31 @@ export class DiscordNormalizer implements MessageNormalizer {
     const from = {
       id: msg.author.id,
       name: msg.member?.nick || msg.author.global_name || msg.author.username,
-      handle: msg.author.username + (msg.author.discriminator ? `#${msg.author.discriminator}` : ''),
+      handle:
+        msg.author.username +
+        (msg.author.discriminator ? `#${msg.author.discriminator}` : ""),
       email: msg.author.email,
     };
 
     // Build recipient list from mentions
-    const to: NormalizedMessage['to'] = msg.mentions.map((mention) => ({
+    const to: NormalizedMessage["to"] = msg.mentions.map((mention) => ({
       id: mention.id,
       name: mention.global_name || mention.username,
-      handle: mention.username + (mention.discriminator ? `#${mention.discriminator}` : ''),
+      handle:
+        mention.username +
+        (mention.discriminator ? `#${mention.discriminator}` : ""),
     }));
 
     // Normalize attachments
-    const attachments: NormalizedMessage['attachments'] = msg.attachments.map((att) => ({
-      id: att.id,
-      name: att.filename,
-      mimeType: att.content_type || 'application/octet-stream',
-      size: att.size,
-      url: att.url,
-    }));
+    const attachments: NormalizedMessage["attachments"] = msg.attachments.map(
+      (att) => ({
+        id: att.id,
+        name: att.filename,
+        mimeType: att.content_type || "application/octet-stream",
+        size: att.size,
+        url: att.url,
+      }),
+    );
 
     // Build metadata with Discord-specific fields
     const metadata: Record<string, unknown> = {
@@ -392,7 +408,8 @@ export class DiscordNormalizer implements MessageNormalizer {
       pinned: msg.pinned,
       tts: msg.tts,
       mentionEveryone: msg.mention_everyone,
-      mentionRoles: msg.mention_roles.length > 0 ? msg.mention_roles : undefined,
+      mentionRoles:
+        msg.mention_roles.length > 0 ? msg.mention_roles : undefined,
       mentionChannels: msg.mention_channels,
       editedTimestamp: msg.edited_timestamp,
       messageReference: msg.message_reference,
@@ -420,7 +437,7 @@ export class DiscordNormalizer implements MessageNormalizer {
     return {
       id: `discord_${msg.id}`,
       threadId: this.getThreadId(msg),
-      channel: 'discord',
+      channel: "discord",
       from,
       to,
       content: {

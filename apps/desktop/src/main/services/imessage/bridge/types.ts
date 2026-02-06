@@ -11,7 +11,7 @@ export interface BridgeMessage {
     url: string;
     size: number;
   }>;
-  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+  status?: "sending" | "sent" | "delivered" | "read" | "failed";
   metadata?: Record<string, any>;
 }
 
@@ -26,11 +26,11 @@ export interface BridgeConversation {
 }
 
 export enum BridgeConnectionState {
-  DISCONNECTED = 'disconnected',
-  CONNECTING = 'connecting',
-  CONNECTED = 'connected',
-  RECONNECTING = 'reconnecting',
-  ERROR = 'error',
+  DISCONNECTED = "disconnected",
+  CONNECTING = "connecting",
+  CONNECTED = "connected",
+  RECONNECTING = "reconnecting",
+  ERROR = "error",
 }
 
 export interface BridgeConnectionStatus {

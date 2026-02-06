@@ -1,14 +1,17 @@
-import { google, gmail_v1 } from 'googleapis';
-import { prisma } from '@/lib/db/prisma';
-import { encryptCredentials, decryptCredentials } from '@/lib/security/encryption';
-import { ChannelType } from '@prisma/client';
+import { google, gmail_v1 } from "googleapis";
+import { prisma } from "@/lib/db/prisma";
+import {
+  encryptCredentials,
+  decryptCredentials,
+} from "@/lib/security/encryption";
+import { ChannelType } from "@prisma/client";
 
 export interface GmailMessage {
   id: string;
   threadId: string;
   from: string;
   to: string;
-  cc?: string;     // CC recipients
+  cc?: string; // CC recipients
   subject: string;
   snippet: string;
   body: string;
@@ -25,8 +28,11 @@ export interface GmailMessage {
 // Gmail OAuth configuration
 const GMAIL_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GMAIL_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-const GMAIL_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI ||
-  (process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth` : 'https://localhost:3000/api/integrations/gmail/auth');
+const GMAIL_REDIRECT_URI =
+  process.env.GOOGLE_REDIRECT_URI ||
+  (process.env.NEXTAUTH_URL
+    ? `${process.env.NEXTAUTH_URL}/api/integrations/gmail/auth`
+    : "https://localhost:3000/api/integrations/gmail/auth");
 
 // Type for OAuth2Client to avoid version mismatches between google-auth-library versions
 type OAuth2ClientType = InstanceType<typeof google.auth.OAuth2>;
@@ -40,13 +46,15 @@ export class GmailClient {
     this.userId = userId;
 
     if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET) {
-      throw new Error('Gmail OAuth credentials not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.');
+      throw new Error(
+        "Gmail OAuth credentials not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.",
+      );
     }
 
     this.oauth2Client = new google.auth.OAuth2(
       GMAIL_CLIENT_ID,
       GMAIL_CLIENT_SECRET,
-      GMAIL_REDIRECT_URI
+      GMAIL_REDIRECT_URI,
     );
   }
 
@@ -61,7 +69,7 @@ export class GmailClient {
     });
 
     if (!channel || !channel.credentials) {
-      throw new Error('Gmail channel not found or not active');
+      throw new Error("Gmail channel not found or not active");
     }
 
     // Decrypt stored tokens
@@ -69,7 +77,7 @@ export class GmailClient {
     this.oauth2Client.setCredentials(tokens);
 
     // Initialize Gmail API
-    this.gmail = google.gmail({ version: 'v1', auth: this.oauth2Client });
+    this.gmail = google.gmail({ version: "v1", auth: this.oauth2Client });
 
     // Refresh token if needed
     if (this.isTokenExpired(tokens)) {
@@ -87,8 +95,12 @@ export class GmailClient {
       // Check if we have a refresh token before attempting refresh
       const currentCreds = this.oauth2Client.credentials;
       if (!currentCreds.refresh_token) {
-        console.error('[Gmail] No refresh token available - user needs to reconnect');
-        throw new Error('Gmail authorization expired. Please disconnect and reconnect your Gmail account to grant offline access.');
+        console.error(
+          "[Gmail] No refresh token available - user needs to reconnect",
+        );
+        throw new Error(
+          "Gmail authorization expired. Please disconnect and reconnect your Gmail account to grant offline access.",
+        );
       }
 
       const { credentials } = await this.oauth2Client.refreshAccessToken();
@@ -107,17 +119,28 @@ export class GmailClient {
         },
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error('[Gmail] Token refresh failed:', errorMessage);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      console.error("[Gmail] Token refresh failed:", errorMessage);
 
       // Check for common OAuth errors
-      if (errorMessage.includes('invalid_grant') || errorMessage.includes('Token has been expired or revoked')) {
-        throw new Error('Gmail authorization expired. Please reconnect your Gmail account.');
+      if (
+        errorMessage.includes("invalid_grant") ||
+        errorMessage.includes("Token has been expired or revoked")
+      ) {
+        throw new Error(
+          "Gmail authorization expired. Please reconnect your Gmail account.",
+        );
       }
 
       // Check for no refresh token error
-      if (errorMessage.includes('No refresh token') || errorMessage.includes('refresh_token')) {
-        throw new Error('Gmail authorization expired. Please disconnect and reconnect your Gmail account.');
+      if (
+        errorMessage.includes("No refresh token") ||
+        errorMessage.includes("refresh_token")
+      ) {
+        throw new Error(
+          "Gmail authorization expired. Please disconnect and reconnect your Gmail account.",
+        );
       }
 
       throw new Error(`Failed to refresh Gmail access token: ${errorMessage}`);
@@ -127,42 +150,42 @@ export class GmailClient {
   async getAuthUrl(state: string): Promise<string> {
     const scopes = [
       // OpenID / UserInfo
-      'openid',
-      'https://www.googleapis.com/auth/userinfo.email',
-      'https://www.googleapis.com/auth/userinfo.profile',
+      "openid",
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile",
 
       // Gmail Scopes
-      'https://www.googleapis.com/auth/gmail.readonly',
-      'https://www.googleapis.com/auth/gmail.send',
-      'https://www.googleapis.com/auth/gmail.compose',
-      'https://www.googleapis.com/auth/gmail.modify',
-      'https://www.googleapis.com/auth/gmail.labels',
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.send",
+      "https://www.googleapis.com/auth/gmail.compose",
+      "https://www.googleapis.com/auth/gmail.modify",
+      "https://www.googleapis.com/auth/gmail.labels",
 
       // Calendar Scopes (Comprehensive List to match Console)
-      'https://www.googleapis.com/auth/calendar',
-      'https://www.googleapis.com/auth/calendar.events',
-      'https://www.googleapis.com/auth/calendar.events.readonly',
-      'https://www.googleapis.com/auth/calendar.events.owned',
-      'https://www.googleapis.com/auth/calendar.events.owned.readonly',
-      'https://www.googleapis.com/auth/calendar.events.public.readonly',
-      'https://www.googleapis.com/auth/calendar.events.freebusy',
-      'https://www.googleapis.com/auth/calendar.freebusy',
-      'https://www.googleapis.com/auth/calendar.calendarlist',
-      'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-      'https://www.googleapis.com/auth/calendar.calendars',
-      'https://www.googleapis.com/auth/calendar.calendars.readonly',
-      'https://www.googleapis.com/auth/calendar.settings.readonly',
-      'https://www.googleapis.com/auth/calendar.app.created',
+      "https://www.googleapis.com/auth/calendar",
+      "https://www.googleapis.com/auth/calendar.events",
+      "https://www.googleapis.com/auth/calendar.events.readonly",
+      "https://www.googleapis.com/auth/calendar.events.owned",
+      "https://www.googleapis.com/auth/calendar.events.owned.readonly",
+      "https://www.googleapis.com/auth/calendar.events.public.readonly",
+      "https://www.googleapis.com/auth/calendar.events.freebusy",
+      "https://www.googleapis.com/auth/calendar.freebusy",
+      "https://www.googleapis.com/auth/calendar.calendarlist",
+      "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+      "https://www.googleapis.com/auth/calendar.calendars",
+      "https://www.googleapis.com/auth/calendar.calendars.readonly",
+      "https://www.googleapis.com/auth/calendar.settings.readonly",
+      "https://www.googleapis.com/auth/calendar.app.created",
     ];
 
     return this.oauth2Client.generateAuthUrl({
-      access_type: 'offline',
+      access_type: "offline",
       scope: scopes,
       state,
       include_granted_scopes: true,
       // Force consent screen to always get a new refresh token
       // Without this, Google only returns refresh_token on first auth
-      prompt: 'consent',
+      prompt: "consent",
     });
   }
 
@@ -193,7 +216,7 @@ export class GmailClient {
 
   private getGmail(): gmail_v1.Gmail {
     if (!this.gmail) {
-      throw new Error('Gmail client not initialized. Call initialize() first.');
+      throw new Error("Gmail client not initialized. Call initialize() first.");
     }
     return this.gmail;
   }
@@ -202,13 +225,16 @@ export class GmailClient {
    * List message IDs only (no full content fetch)
    * Use this for efficient sync - check DB first, then fetch only new messages
    */
-  async listMessageIds(query = 'in:inbox', maxResults = 50): Promise<Array<{ id: string; threadId: string }>> {
+  async listMessageIds(
+    query = "in:inbox",
+    maxResults = 50,
+  ): Promise<Array<{ id: string; threadId: string }>> {
     await this.initialize();
     const gmail = this.getGmail();
 
     try {
       const response = await gmail.users.messages.list({
-        userId: 'me',
+        userId: "me",
         q: query,
         maxResults,
       });
@@ -222,7 +248,7 @@ export class GmailClient {
         threadId: m.threadId,
       }));
     } catch (error) {
-      console.error('Error listing Gmail message IDs:', error);
+      console.error("Error listing Gmail message IDs:", error);
       throw error;
     }
   }
@@ -231,7 +257,10 @@ export class GmailClient {
    * Fetch multiple messages by ID in parallel (with concurrency limit)
    * Only call this for messages that don't exist in your database
    */
-  async getMessagesBatch(messageIds: string[], concurrency = 10): Promise<GmailMessage[]> {
+  async getMessagesBatch(
+    messageIds: string[],
+    concurrency = 10,
+  ): Promise<GmailMessage[]> {
     if (messageIds.length === 0) return [];
 
     const results: GmailMessage[] = [];
@@ -240,12 +269,16 @@ export class GmailClient {
     for (let i = 0; i < messageIds.length; i += concurrency) {
       const batch = messageIds.slice(i, i + concurrency);
       const batchResults = await Promise.all(
-        batch.map(id => this.getMessage(id).catch(err => {
-          console.error(`Error fetching message ${id}:`, err);
-          return null;
-        }))
+        batch.map((id) =>
+          this.getMessage(id).catch((err) => {
+            console.error(`Error fetching message ${id}:`, err);
+            return null;
+          }),
+        ),
       );
-      results.push(...batchResults.filter((m): m is GmailMessage => m !== null));
+      results.push(
+        ...batchResults.filter((m): m is GmailMessage => m !== null),
+      );
     }
 
     return results;
@@ -255,10 +288,15 @@ export class GmailClient {
    * @deprecated Use listMessageIds + getMessagesBatch for efficient sync
    * This method fetches EVERY message individually (N+1 pattern)
    */
-  async listMessages(query = 'in:inbox', maxResults = 50): Promise<GmailMessage[]> {
-    console.warn('[Gmail] listMessages is deprecated - use listMessageIds + getMessagesBatch instead');
+  async listMessages(
+    query = "in:inbox",
+    maxResults = 50,
+  ): Promise<GmailMessage[]> {
+    console.warn(
+      "[Gmail] listMessages is deprecated - use listMessageIds + getMessagesBatch instead",
+    );
     const ids = await this.listMessageIds(query, maxResults);
-    return this.getMessagesBatch(ids.map(m => m.id));
+    return this.getMessagesBatch(ids.map((m) => m.id));
   }
 
   async getMessage(messageId: string): Promise<GmailMessage> {
@@ -266,16 +304,16 @@ export class GmailClient {
 
     try {
       const response = await gmail.users.messages.get({
-        userId: 'me',
+        userId: "me",
         id: messageId,
-        format: 'full',
+        format: "full",
       });
 
       const message = response.data;
       const headers = message.payload?.headers || [];
 
       const getHeader = (name: string) =>
-        headers.find((h) => h.name === name)?.value || '';
+        headers.find((h) => h.name === name)?.value || "";
 
       // Parse message body
       const body = this.extractBody(message.payload);
@@ -284,34 +322,38 @@ export class GmailClient {
       const attachments = this.extractAttachments(message.payload);
 
       return {
-        id: message.id || '',
-        threadId: message.threadId || '',
-        from: getHeader('From'),
-        to: getHeader('To'),
-        cc: getHeader('Cc') || undefined,  // Extract CC recipients
-        subject: getHeader('Subject'),
-        snippet: message.snippet || '',
+        id: message.id || "",
+        threadId: message.threadId || "",
+        from: getHeader("From"),
+        to: getHeader("To"),
+        cc: getHeader("Cc") || undefined, // Extract CC recipients
+        subject: getHeader("Subject"),
+        snippet: message.snippet || "",
         body,
-        date: new Date(parseInt(message.internalDate || '0')),
+        date: new Date(parseInt(message.internalDate || "0")),
         attachments,
         labels: message.labelIds || [],
       };
     } catch (error) {
-      console.error('Error getting Gmail message:', error);
+      console.error("Error getting Gmail message:", error);
       throw error;
     }
   }
 
   private extractBody(payload: any): string {
-    let plainText = '';
-    let htmlContent = '';
+    let plainText = "";
+    let htmlContent = "";
 
     const extractFromPart = (part: any) => {
-      if (part.mimeType === 'text/plain' && part.body?.data && !plainText) {
+      if (part.mimeType === "text/plain" && part.body?.data && !plainText) {
         plainText = this.decodeBase64(part.body.data);
-      } else if (part.mimeType === 'text/html' && part.body?.data && !htmlContent) {
+      } else if (
+        part.mimeType === "text/html" &&
+        part.body?.data &&
+        !htmlContent
+      ) {
         htmlContent = this.decodeBase64(part.body.data);
-      } else if (part.mimeType === 'multipart/alternative' && part.parts) {
+      } else if (part.mimeType === "multipart/alternative" && part.parts) {
         // Recursively check nested parts (common in emails)
         for (const nestedPart of part.parts) {
           extractFromPart(nestedPart);
@@ -326,8 +368,8 @@ export class GmailClient {
 
     if (payload.body?.data) {
       // Simple message with body directly on payload
-      const mimeType = payload.mimeType || '';
-      if (mimeType.includes('html')) {
+      const mimeType = payload.mimeType || "";
+      if (mimeType.includes("html")) {
         htmlContent = this.decodeBase64(payload.body.data);
       } else {
         plainText = this.decodeBase64(payload.body.data);
@@ -368,14 +410,14 @@ export class GmailClient {
   }
 
   private decodeBase64(data: string): string {
-    return Buffer.from(data, 'base64url').toString('utf-8');
+    return Buffer.from(data, "base64url").toString("utf-8");
   }
 
   async sendMessage(
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string }
+    options?: { cc?: string; bcc?: string; htmlBody?: string },
   ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
@@ -384,15 +426,15 @@ export class GmailClient {
 
     try {
       const response = await gmail.users.messages.send({
-        userId: 'me',
+        userId: "me",
         requestBody: {
           raw: encodedMessage,
         },
       });
 
-      return response.data.id || '';
+      return response.data.id || "";
     } catch (error) {
-      console.error('Error sending Gmail message:', error);
+      console.error("Error sending Gmail message:", error);
       throw error;
     }
   }
@@ -407,30 +449,31 @@ export class GmailClient {
     try {
       // Get the thread to find the last message
       const threadResponse = await gmail.users.threads.get({
-        userId: 'me',
+        userId: "me",
         id: threadId,
-        format: 'metadata',
-        metadataHeaders: ['From', 'To', 'Subject', 'Message-ID', 'References'],
+        format: "metadata",
+        metadataHeaders: ["From", "To", "Subject", "Message-ID", "References"],
       });
 
       const messages = threadResponse.data.messages || [];
       if (messages.length === 0) {
-        throw new Error('No messages in thread');
+        throw new Error("No messages in thread");
       }
 
       const lastMessage = messages[messages.length - 1];
       const headers = lastMessage.payload?.headers || [];
 
       const getHeader = (name: string) =>
-        headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value || '';
+        headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())
+          ?.value || "";
 
-      const originalFrom = getHeader('From');
-      const originalSubject = getHeader('Subject');
-      const messageId = getHeader('Message-ID');
-      const existingReferences = getHeader('References');
+      const originalFrom = getHeader("From");
+      const originalSubject = getHeader("Subject");
+      const messageId = getHeader("Message-ID");
+      const existingReferences = getHeader("References");
 
       // Build reply subject
-      const replySubject = originalSubject.startsWith('Re:')
+      const replySubject = originalSubject.startsWith("Re:")
         ? originalSubject
         : `Re: ${originalSubject}`;
 
@@ -441,8 +484,8 @@ export class GmailClient {
 
       // Construct the reply message
       const messageParts = [
-        'Content-Type: text/plain; charset=utf-8',
-        'MIME-Version: 1.0',
+        "Content-Type: text/plain; charset=utf-8",
+        "MIME-Version: 1.0",
         `To: ${originalFrom}`,
         `Subject: ${replySubject}`,
       ];
@@ -454,26 +497,26 @@ export class GmailClient {
         messageParts.push(`References: ${references.trim()}`);
       }
 
-      messageParts.push('', body);
+      messageParts.push("", body);
 
-      const rawMessage = messageParts.join('\r\n');
+      const rawMessage = messageParts.join("\r\n");
       const encodedMessage = Buffer.from(rawMessage)
-        .toString('base64')
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
+        .toString("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
 
       const response = await gmail.users.messages.send({
-        userId: 'me',
+        userId: "me",
         requestBody: {
           raw: encodedMessage,
           threadId: threadId,
         },
       });
 
-      return response.data.id || '';
+      return response.data.id || "";
     } catch (error) {
-      console.error('Error replying to Gmail thread:', error);
+      console.error("Error replying to Gmail thread:", error);
       throw error;
     }
   }
@@ -484,7 +527,9 @@ export class GmailClient {
    * Background sync is handled by frontend polling (useBackgroundSync hook)
    */
   async watchForNewMessages(_callback: (message: GmailMessage) => void) {
-    console.warn('[Gmail] watchForNewMessages is deprecated - use frontend polling or Pub/Sub');
+    console.warn(
+      "[Gmail] watchForNewMessages is deprecated - use frontend polling or Pub/Sub",
+    );
     // Removed: setInterval polling loop
     // Gmail Push Notifications (Pub/Sub) should be used for production real-time updates
   }
@@ -495,14 +540,14 @@ export class GmailClient {
 
     try {
       await gmail.users.messages.modify({
-        userId: 'me',
+        userId: "me",
         id: messageId,
         requestBody: {
-          removeLabelIds: ['UNREAD'],
+          removeLabelIds: ["UNREAD"],
         },
       });
     } catch (error) {
-      console.error('Error marking message as read:', error);
+      console.error("Error marking message as read:", error);
       throw error;
     }
   }
@@ -513,14 +558,14 @@ export class GmailClient {
 
     try {
       await gmail.users.messages.modify({
-        userId: 'me',
+        userId: "me",
         id: messageId,
         requestBody: {
-          addLabelIds: ['UNREAD'],
+          addLabelIds: ["UNREAD"],
         },
       });
     } catch (error) {
-      console.error('Error marking message as unread:', error);
+      console.error("Error marking message as unread:", error);
       throw error;
     }
   }
@@ -552,7 +597,7 @@ export class GmailClient {
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string }
+    options?: { cc?: string; bcc?: string; htmlBody?: string },
   ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
@@ -561,15 +606,15 @@ export class GmailClient {
 
     try {
       const response = await gmail.users.drafts.create({
-        userId: 'me',
+        userId: "me",
         requestBody: {
           message: { raw: encodedMessage },
         },
       });
 
-      return response.data.id || '';
+      return response.data.id || "";
     } catch (error) {
-      console.error('Error creating Gmail draft:', error);
+      console.error("Error creating Gmail draft:", error);
       throw error;
     }
   }
@@ -579,13 +624,15 @@ export class GmailClient {
    * @param maxResults Maximum number of drafts to return (default 20)
    * @returns Array of draft summaries
    */
-  async listDrafts(maxResults = 20): Promise<Array<{ id: string; messageId: string }>> {
+  async listDrafts(
+    maxResults = 20,
+  ): Promise<Array<{ id: string; messageId: string }>> {
     await this.initialize();
     const gmail = this.getGmail();
 
     try {
       const response = await gmail.users.drafts.list({
-        userId: 'me',
+        userId: "me",
         maxResults,
       });
 
@@ -594,11 +641,11 @@ export class GmailClient {
       }
 
       return response.data.drafts.map((d) => ({
-        id: d.id || '',
-        messageId: d.message?.id || '',
+        id: d.id || "",
+        messageId: d.message?.id || "",
       }));
     } catch (error) {
-      console.error('Error listing Gmail drafts:', error);
+      console.error("Error listing Gmail drafts:", error);
       throw error;
     }
   }
@@ -608,15 +655,17 @@ export class GmailClient {
    * @param draftId Draft ID
    * @returns Draft with message content
    */
-  async getDraft(draftId: string): Promise<{ id: string; message: GmailMessage }> {
+  async getDraft(
+    draftId: string,
+  ): Promise<{ id: string; message: GmailMessage }> {
     await this.initialize();
     const gmail = this.getGmail();
 
     try {
       const response = await gmail.users.drafts.get({
-        userId: 'me',
+        userId: "me",
         id: draftId,
-        format: 'full',
+        format: "full",
       });
 
       const draft = response.data;
@@ -624,29 +673,29 @@ export class GmailClient {
       const headers = message?.payload?.headers || [];
 
       const getHeader = (name: string) =>
-        headers.find((h) => h.name === name)?.value || '';
+        headers.find((h) => h.name === name)?.value || "";
 
       const body = this.extractBody(message?.payload);
       const attachments = this.extractAttachments(message?.payload);
 
       return {
-        id: draft.id || '',
+        id: draft.id || "",
         message: {
-          id: message?.id || '',
-          threadId: message?.threadId || '',
-          from: getHeader('From'),
-          to: getHeader('To'),
-          cc: getHeader('Cc') || undefined,
-          subject: getHeader('Subject'),
-          snippet: message?.snippet || '',
+          id: message?.id || "",
+          threadId: message?.threadId || "",
+          from: getHeader("From"),
+          to: getHeader("To"),
+          cc: getHeader("Cc") || undefined,
+          subject: getHeader("Subject"),
+          snippet: message?.snippet || "",
           body,
-          date: new Date(parseInt(message?.internalDate || '0')),
+          date: new Date(parseInt(message?.internalDate || "0")),
           attachments,
           labels: message?.labelIds || [],
         },
       };
     } catch (error) {
-      console.error('Error getting Gmail draft:', error);
+      console.error("Error getting Gmail draft:", error);
       throw error;
     }
   }
@@ -665,7 +714,7 @@ export class GmailClient {
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string }
+    options?: { cc?: string; bcc?: string; htmlBody?: string },
   ): Promise<string> {
     await this.initialize();
     const gmail = this.getGmail();
@@ -674,16 +723,16 @@ export class GmailClient {
 
     try {
       const response = await gmail.users.drafts.update({
-        userId: 'me',
+        userId: "me",
         id: draftId,
         requestBody: {
           message: { raw: encodedMessage },
         },
       });
 
-      return response.data.id || '';
+      return response.data.id || "";
     } catch (error) {
-      console.error('Error updating Gmail draft:', error);
+      console.error("Error updating Gmail draft:", error);
       throw error;
     }
   }
@@ -698,11 +747,11 @@ export class GmailClient {
 
     try {
       await gmail.users.drafts.delete({
-        userId: 'me',
+        userId: "me",
         id: draftId,
       });
     } catch (error) {
-      console.error('Error deleting Gmail draft:', error);
+      console.error("Error deleting Gmail draft:", error);
       throw error;
     }
   }
@@ -718,15 +767,15 @@ export class GmailClient {
 
     try {
       const response = await gmail.users.drafts.send({
-        userId: 'me',
+        userId: "me",
         requestBody: {
           id: draftId,
         },
       });
 
-      return response.data.id || '';
+      return response.data.id || "";
     } catch (error) {
-      console.error('Error sending Gmail draft:', error);
+      console.error("Error sending Gmail draft:", error);
       throw error;
     }
   }
@@ -739,7 +788,7 @@ export class GmailClient {
     to: string,
     subject: string,
     body: string,
-    options?: { cc?: string; bcc?: string; htmlBody?: string }
+    options?: { cc?: string; bcc?: string; htmlBody?: string },
   ): string {
     let message: string;
 
@@ -747,7 +796,7 @@ export class GmailClient {
       const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).substring(2)}`;
 
       const headers = [
-        'MIME-Version: 1.0',
+        "MIME-Version: 1.0",
         `Content-Type: multipart/alternative; boundary="${boundary}"`,
         `To: ${to}`,
       ];
@@ -762,28 +811,28 @@ export class GmailClient {
       headers.push(`Subject: ${subject}`);
 
       const multipartBody = [
-        '',
+        "",
         `--${boundary}`,
-        'Content-Type: text/plain; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        '',
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: 8bit",
+        "",
         body,
-        '',
+        "",
         `--${boundary}`,
-        'Content-Type: text/html; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        '',
+        "Content-Type: text/html; charset=utf-8",
+        "Content-Transfer-Encoding: 8bit",
+        "",
         options.htmlBody,
-        '',
+        "",
         `--${boundary}--`,
-      ].join('\r\n');
+      ].join("\r\n");
 
-      message = [...headers, multipartBody].join('\r\n');
+      message = [...headers, multipartBody].join("\r\n");
     } else {
       const headers = [
-        'Content-Type: text/plain; charset=utf-8',
-        'Content-Transfer-Encoding: 8bit',
-        'MIME-Version: 1.0',
+        "Content-Type: text/plain; charset=utf-8",
+        "Content-Transfer-Encoding: 8bit",
+        "MIME-Version: 1.0",
         `To: ${to}`,
       ];
 
@@ -796,14 +845,14 @@ export class GmailClient {
 
       headers.push(`Subject: ${subject}`);
 
-      message = [...headers, '', body].join('\r\n');
+      message = [...headers, "", body].join("\r\n");
     }
 
     return Buffer.from(message)
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
   }
 
   async disconnect(): Promise<void> {
@@ -823,16 +872,19 @@ export class GmailClient {
 
         if (tokenToRevoke) {
           // Revoke token using Google's OAuth revoke endpoint
-          await fetch(`https://oauth2.googleapis.com/revoke?token=${tokenToRevoke}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
+          await fetch(
+            `https://oauth2.googleapis.com/revoke?token=${tokenToRevoke}`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
             },
-          });
+          );
         }
       } catch (error) {
         // Log but don't fail - we still want to clean up locally even if revoke fails
-        console.error('Failed to revoke Google OAuth token:', error);
+        console.error("Failed to revoke Google OAuth token:", error);
       }
     }
 

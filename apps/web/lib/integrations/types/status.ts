@@ -4,7 +4,7 @@
  * token expiration, and rate limiting.
  */
 
-import type { IntegrationError } from './result';
+import type { IntegrationError } from "./result";
 
 /**
  * Comprehensive status for an integration connection.
@@ -42,23 +42,23 @@ export interface IntegrationStatus {
  * Connection state machine states.
  */
 export type ConnectionState =
-  | 'connected'
-  | 'disconnected'
-  | 'connecting'
-  | 'reconnecting'
-  | 'error'
-  | 'rate_limited'
-  | 'token_expired';
+  | "connected"
+  | "disconnected"
+  | "connecting"
+  | "reconnecting"
+  | "error"
+  | "rate_limited"
+  | "token_expired";
 
 /**
  * OAuth token validity status.
  */
 export type TokenStatus =
-  | 'valid'
-  | 'expiring_soon' // < 24 hours remaining
-  | 'expired'
-  | 'revoked'
-  | 'unknown';
+  | "valid"
+  | "expiring_soon" // < 24 hours remaining
+  | "expired"
+  | "revoked"
+  | "unknown";
 
 /**
  * Rate limit tracking per bucket/endpoint.
@@ -85,7 +85,7 @@ export interface SyncProgress {
   /** Messages synced so far */
   messagesSynced?: number;
   /** Current operation phase */
-  phase?: 'fetching' | 'processing' | 'storing';
+  phase?: "fetching" | "processing" | "storing";
   /** Estimated completion time */
   estimatedCompletionAt?: Date;
 }
@@ -127,7 +127,7 @@ export const DEFAULT_TOKEN_REFRESH_STRATEGY: TokenRefreshStrategy = {
  */
 export interface StatusIndicator {
   /** Visual color for the status */
-  color: 'green' | 'yellow' | 'red' | 'gray';
+  color: "green" | "yellow" | "red" | "gray";
   /** Human-readable label */
   label: string;
   /** Whether user action is required */
@@ -141,85 +141,90 @@ export interface StatusIndicator {
  */
 export function getStatusIndicator(status: IntegrationStatus): StatusIndicator {
   // Happy path
-  if (status.state === 'connected' && status.tokenStatus === 'valid') {
+  if (status.state === "connected" && status.tokenStatus === "valid") {
     return {
-      color: 'green',
-      label: 'Connected',
+      color: "green",
+      label: "Connected",
       actionRequired: false,
     };
   }
 
   // Connecting states
-  if (status.state === 'connecting') {
+  if (status.state === "connecting") {
     return {
-      color: 'gray',
-      label: 'Connecting...',
+      color: "gray",
+      label: "Connecting...",
       actionRequired: false,
     };
   }
 
-  if (status.state === 'reconnecting') {
+  if (status.state === "reconnecting") {
     return {
-      color: 'yellow',
-      label: 'Reconnecting...',
+      color: "yellow",
+      label: "Reconnecting...",
       actionRequired: false,
     };
   }
 
   // Token issues
-  if (status.tokenStatus === 'expiring_soon') {
+  if (status.tokenStatus === "expiring_soon") {
     return {
-      color: 'yellow',
-      label: 'Token expiring soon',
+      color: "yellow",
+      label: "Token expiring soon",
       actionRequired: true,
-      actionText: 'Refresh token',
+      actionText: "Refresh token",
     };
   }
 
-  if (status.tokenStatus === 'expired') {
+  if (status.tokenStatus === "expired") {
     return {
-      color: 'red',
-      label: 'Token expired',
+      color: "red",
+      label: "Token expired",
       actionRequired: true,
-      actionText: 'Reconnect',
+      actionText: "Reconnect",
     };
   }
 
-  if (status.tokenStatus === 'revoked') {
+  if (status.tokenStatus === "revoked") {
     return {
-      color: 'red',
-      label: 'Access revoked',
+      color: "red",
+      label: "Access revoked",
       actionRequired: true,
-      actionText: 'Reconnect',
+      actionText: "Reconnect",
     };
   }
 
   // Rate limited
-  if (status.state === 'rate_limited') {
+  if (status.state === "rate_limited") {
     const resetIn = status.rateLimits?.resetAt
-      ? Math.max(0, Math.ceil((status.rateLimits.resetAt.getTime() - Date.now()) / 1000 / 60))
+      ? Math.max(
+          0,
+          Math.ceil(
+            (status.rateLimits.resetAt.getTime() - Date.now()) / 1000 / 60,
+          ),
+        )
       : null;
     return {
-      color: 'yellow',
-      label: resetIn ? `Rate limited (${resetIn}m)` : 'Rate limited',
+      color: "yellow",
+      label: resetIn ? `Rate limited (${resetIn}m)` : "Rate limited",
       actionRequired: false,
     };
   }
 
   // Error state
-  if (status.state === 'error') {
+  if (status.state === "error") {
     return {
-      color: 'red',
-      label: 'Error',
+      color: "red",
+      label: "Error",
       actionRequired: true,
-      actionText: 'View details',
+      actionText: "View details",
     };
   }
 
   // Disconnected
   return {
-    color: 'gray',
-    label: 'Disconnected',
+    color: "gray",
+    label: "Disconnected",
     actionRequired: false,
   };
 }
@@ -229,9 +234,9 @@ export function getStatusIndicator(status: IntegrationStatus): StatusIndicator {
  */
 export function shouldRefreshToken(
   status: IntegrationStatus,
-  strategy: TokenRefreshStrategy = DEFAULT_TOKEN_REFRESH_STRATEGY
+  strategy: TokenRefreshStrategy = DEFAULT_TOKEN_REFRESH_STRATEGY,
 ): boolean {
-  if (status.tokenStatus === 'expired' || status.tokenStatus === 'revoked') {
+  if (status.tokenStatus === "expired" || status.tokenStatus === "revoked") {
     return true;
   }
 
@@ -248,10 +253,12 @@ export function shouldRefreshToken(
  */
 export function getRetryDelay(
   attempt: number,
-  strategy: TokenRefreshStrategy = DEFAULT_TOKEN_REFRESH_STRATEGY
+  strategy: TokenRefreshStrategy = DEFAULT_TOKEN_REFRESH_STRATEGY,
 ): number | null {
   if (attempt >= strategy.maxRetries) {
     return null; // No more retries
   }
-  return strategy.retryBackoffMs[Math.min(attempt, strategy.retryBackoffMs.length - 1)];
+  return strategy.retryBackoffMs[
+    Math.min(attempt, strategy.retryBackoffMs.length - 1)
+  ];
 }

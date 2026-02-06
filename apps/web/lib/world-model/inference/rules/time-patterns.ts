@@ -13,11 +13,11 @@
  * Types of time expressions that can be extracted
  */
 export type TimeExpressionType =
-  | 'absolute_date'
-  | 'relative_date'
-  | 'time'
-  | 'duration'
-  | 'range';
+  | "absolute_date"
+  | "relative_date"
+  | "time"
+  | "duration"
+  | "range";
 
 /**
  * A time pattern definition with its extraction logic
@@ -28,7 +28,10 @@ export interface TimePattern {
   /** The type of time expression this pattern detects */
   type: TimeExpressionType;
   /** Extract the semantic value from a regex match */
-  extractValue: (match: RegExpMatchArray, referenceTime: Date) => TimeExpressionValue;
+  extractValue: (
+    match: RegExpMatchArray,
+    referenceTime: Date,
+  ) => TimeExpressionValue;
 }
 
 /**
@@ -70,22 +73,46 @@ export interface TimeExpression {
 // =============================================================================
 
 const MONTH_NAMES = [
-  'january', 'february', 'march', 'april', 'may', 'june',
-  'july', 'august', 'september', 'october', 'november', 'december',
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
 ];
 
 const MONTH_ABBREVS = [
-  'jan', 'feb', 'mar', 'apr', 'may', 'jun',
-  'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ];
 
 const DAY_NAMES = [
-  'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
 ];
 
-const DAY_ABBREVS = [
-  'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat',
-];
+const DAY_ABBREVS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * Parse month name or abbreviation to month index (0-11)
@@ -131,13 +158,13 @@ function parse12HourTime(
   hours: number,
   minutes: number,
   ampm: string | undefined,
-  reference: Date
+  reference: Date,
 ): Date {
   const result = new Date(reference);
   let adjustedHours = hours;
 
   if (ampm) {
-    const isAm = ampm.toLowerCase().startsWith('a');
+    const isAm = ampm.toLowerCase().startsWith("a");
     if (isAm && hours === 12) {
       adjustedHours = 0;
     } else if (!isAm && hours !== 12) {
@@ -160,23 +187,23 @@ function parseSpecialTime(word: string, reference: Date): Date {
   result.setSeconds(0, 0);
 
   switch (word.toLowerCase()) {
-    case 'noon':
-    case 'midday':
+    case "noon":
+    case "midday":
       result.setHours(12, 0);
       break;
-    case 'midnight':
+    case "midnight":
       result.setHours(0, 0);
       break;
-    case 'morning':
+    case "morning":
       result.setHours(9, 0);
       break;
-    case 'afternoon':
+    case "afternoon":
       result.setHours(14, 0);
       break;
-    case 'evening':
+    case "evening":
       result.setHours(18, 0);
       break;
-    case 'night':
+    case "night":
       result.setHours(20, 0);
       break;
     default:
@@ -201,10 +228,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Full month name with day: "January 15" or "January 15th"
   {
     pattern: new RegExp(
-      `\\b(${MONTH_NAMES.join('|')})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`,
-      'i'
+      `\\b(${MONTH_NAMES.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`,
+      "i",
     ),
-    type: 'absolute_date',
+    type: "absolute_date",
     extractValue: (match, reference) => {
       const month = parseMonth(match[1]);
       const day = parseInt(match[2], 10);
@@ -227,10 +254,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Abbreviated month with day: "Jan 15" or "Jan 15th"
   {
     pattern: new RegExp(
-      `\\b(${MONTH_ABBREVS.join('|')})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`,
-      'i'
+      `\\b(${MONTH_ABBREVS.join("|")})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`,
+      "i",
     ),
-    type: 'absolute_date',
+    type: "absolute_date",
     extractValue: (match, reference) => {
       const month = parseMonth(match[1]);
       const day = parseInt(match[2], 10);
@@ -252,7 +279,7 @@ export const TIME_PATTERNS: TimePattern[] = [
   // US date format: "01/15/2024" or "1/15/24"
   {
     pattern: /\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/,
-    type: 'absolute_date',
+    type: "absolute_date",
     extractValue: (match) => {
       const month = parseInt(match[1], 10) - 1;
       const day = parseInt(match[2], 10);
@@ -273,7 +300,7 @@ export const TIME_PATTERNS: TimePattern[] = [
   // ISO date format: "2024-01-15"
   {
     pattern: /\b(\d{4})-(\d{2})-(\d{2})\b/,
-    type: 'absolute_date',
+    type: "absolute_date",
     extractValue: (match) => {
       const year = parseInt(match[1], 10);
       const month = parseInt(match[2], 10) - 1;
@@ -291,10 +318,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Day with ordinal: "the 15th" or "15th of January"
   {
     pattern: new RegExp(
-      `\\bthe\\s+(\\d{1,2})(?:st|nd|rd|th)(?:\\s+of\\s+(${MONTH_NAMES.join('|')}))?\\b`,
-      'i'
+      `\\bthe\\s+(\\d{1,2})(?:st|nd|rd|th)(?:\\s+of\\s+(${MONTH_NAMES.join("|")}))?\\b`,
+      "i",
     ),
-    type: 'absolute_date',
+    type: "absolute_date",
     extractValue: (match, reference) => {
       const day = parseInt(match[1], 10);
       const month = match[2] ? parseMonth(match[2]) : reference.getMonth();
@@ -319,20 +346,20 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Today, tomorrow, yesterday
   {
     pattern: /\b(today|tonight|tomorrow|yesterday)\b/i,
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const word = match[1].toLowerCase();
       const date = new Date(reference);
       date.setHours(0, 0, 0, 0);
 
       switch (word) {
-        case 'tomorrow':
+        case "tomorrow":
           date.setDate(date.getDate() + 1);
           break;
-        case 'yesterday':
+        case "yesterday":
           date.setDate(date.getDate() - 1);
           break;
-        case 'tonight':
+        case "tonight":
           date.setHours(20, 0, 0, 0);
           break;
         // 'today' - no change needed
@@ -349,10 +376,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Next [day/week/month]: "next week", "next Monday"
   {
     pattern: new RegExp(
-      `\\bnext\\s+(${DAY_NAMES.join('|')}|week|month|year)\\b`,
-      'i'
+      `\\bnext\\s+(${DAY_NAMES.join("|")}|week|month|year)\\b`,
+      "i",
     ),
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const unit = match[1].toLowerCase();
       const date = new Date(reference);
@@ -370,13 +397,13 @@ export const TIME_PATTERNS: TimePattern[] = [
       }
 
       switch (unit) {
-        case 'week':
+        case "week":
           date.setDate(date.getDate() + 7);
           break;
-        case 'month':
+        case "month":
           date.setMonth(date.getMonth() + 1);
           break;
-        case 'year':
+        case "year":
           date.setFullYear(date.getFullYear() + 1);
           break;
       }
@@ -392,10 +419,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // This [day/week]: "this week", "this Friday"
   {
     pattern: new RegExp(
-      `\\bthis\\s+(${DAY_NAMES.join('|')}|week|weekend|month)\\b`,
-      'i'
+      `\\bthis\\s+(${DAY_NAMES.join("|")}|week|weekend|month)\\b`,
+      "i",
     ),
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const unit = match[1].toLowerCase();
       const date = new Date(reference);
@@ -419,20 +446,20 @@ export const TIME_PATTERNS: TimePattern[] = [
         };
       }
 
-      if (unit === 'weekend') {
+      if (unit === "weekend") {
         // Get this Saturday
         const saturday = getNextDayOfWeek(6, date);
         if (date.getDay() === 6 || date.getDay() === 0) {
           // Already weekend
           return {
             start: date,
-            interpretation: 'this weekend',
+            interpretation: "this weekend",
             raw: match[0],
           };
         }
         return {
           start: saturday,
-          interpretation: 'this weekend',
+          interpretation: "this weekend",
           raw: match[0],
         };
       }
@@ -448,31 +475,31 @@ export const TIME_PATTERNS: TimePattern[] = [
   // In X days/weeks/months: "in 3 days", "in 2 weeks"
   {
     pattern: /\bin\s+(\d+)\s+(day|days|week|weeks|month|months|year|years)\b/i,
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const amount = parseInt(match[1], 10);
-      const unit = match[2].toLowerCase().replace(/s$/, '');
+      const unit = match[2].toLowerCase().replace(/s$/, "");
       const date = new Date(reference);
       date.setHours(0, 0, 0, 0);
 
       switch (unit) {
-        case 'day':
+        case "day":
           date.setDate(date.getDate() + amount);
           break;
-        case 'week':
+        case "week":
           date.setDate(date.getDate() + amount * 7);
           break;
-        case 'month':
+        case "month":
           date.setMonth(date.getMonth() + amount);
           break;
-        case 'year':
+        case "year":
           date.setFullYear(date.getFullYear() + amount);
           break;
       }
 
       return {
         start: date,
-        interpretation: `in ${amount} ${unit}${amount > 1 ? 's' : ''}`,
+        interpretation: `in ${amount} ${unit}${amount > 1 ? "s" : ""}`,
         raw: match[0],
       };
     },
@@ -481,28 +508,28 @@ export const TIME_PATTERNS: TimePattern[] = [
   // X days/weeks from now: "3 days from now"
   {
     pattern: /\b(\d+)\s+(day|days|week|weeks|month|months)\s+from\s+now\b/i,
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const amount = parseInt(match[1], 10);
-      const unit = match[2].toLowerCase().replace(/s$/, '');
+      const unit = match[2].toLowerCase().replace(/s$/, "");
       const date = new Date(reference);
       date.setHours(0, 0, 0, 0);
 
       switch (unit) {
-        case 'day':
+        case "day":
           date.setDate(date.getDate() + amount);
           break;
-        case 'week':
+        case "week":
           date.setDate(date.getDate() + amount * 7);
           break;
-        case 'month':
+        case "month":
           date.setMonth(date.getMonth() + amount);
           break;
       }
 
       return {
         start: date,
-        interpretation: `${amount} ${unit}${amount > 1 ? 's' : ''} from now`,
+        interpretation: `${amount} ${unit}${amount > 1 ? "s" : ""} from now`,
         raw: match[0],
       };
     },
@@ -511,25 +538,26 @@ export const TIME_PATTERNS: TimePattern[] = [
   // End of week/month/day: "end of week", "EOD", "EOW"
   {
     pattern: /\b(?:end\s+of\s+(?:the\s+)?(day|week|month)|eod|eow|eom)\b/i,
-    type: 'relative_date',
+    type: "relative_date",
     extractValue: (match, reference) => {
       const full = match[0].toLowerCase();
-      const unit = match[1]?.toLowerCase() ||
-        (full === 'eod' ? 'day' : full === 'eow' ? 'week' : 'month');
+      const unit =
+        match[1]?.toLowerCase() ||
+        (full === "eod" ? "day" : full === "eow" ? "week" : "month");
       const date = new Date(reference);
 
       switch (unit) {
-        case 'day':
+        case "day":
           date.setHours(17, 0, 0, 0); // 5 PM
           break;
-        case 'week': {
+        case "week": {
           // Friday end of business
           const daysUntilFriday = (5 - date.getDay() + 7) % 7 || 7;
           date.setDate(date.getDate() + daysUntilFriday);
           date.setHours(17, 0, 0, 0);
           break;
         }
-        case 'month':
+        case "month":
           date.setMonth(date.getMonth() + 1, 0);
           date.setHours(17, 0, 0, 0);
           break;
@@ -550,7 +578,7 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Standard time: "3pm", "3:30pm", "3:30 PM"
   {
     pattern: /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)\b/i,
-    type: 'time',
+    type: "time",
     extractValue: (match, reference) => {
       const hours = parseInt(match[1], 10);
       const minutes = match[2] ? parseInt(match[2], 10) : 0;
@@ -559,9 +587,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
       return {
         start: time,
-        interpretation: time.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: minutes > 0 ? '2-digit' : undefined,
+        interpretation: time.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: minutes > 0 ? "2-digit" : undefined,
           hour12: true,
         }),
         raw: match[0],
@@ -572,7 +600,7 @@ export const TIME_PATTERNS: TimePattern[] = [
   // 24-hour time: "15:00", "15:30"
   {
     pattern: /\b([01]?\d|2[0-3]):([0-5]\d)\b/,
-    type: 'time',
+    type: "time",
     extractValue: (match, reference) => {
       const hours = parseInt(match[1], 10);
       const minutes = parseInt(match[2], 10);
@@ -581,9 +609,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
       return {
         start: time,
-        interpretation: time.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
+        interpretation: time.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
           hour12: true,
         }),
         raw: match[0],
@@ -593,12 +621,23 @@ export const TIME_PATTERNS: TimePattern[] = [
 
   // O'clock: "3 o'clock", "three o'clock"
   {
-    pattern: /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*o['']?clock\b/i,
-    type: 'time',
+    pattern:
+      /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*o['']?clock\b/i,
+    type: "time",
     extractValue: (match, reference) => {
       const wordToNum: Record<string, number> = {
-        one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
-        seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+        one: 1,
+        two: 2,
+        three: 3,
+        four: 4,
+        five: 5,
+        six: 6,
+        seven: 7,
+        eight: 8,
+        nine: 9,
+        ten: 10,
+        eleven: 11,
+        twelve: 12,
       };
       const hours = wordToNum[match[1].toLowerCase()] || parseInt(match[1], 10);
       const time = parse12HourTime(hours, 0, undefined, reference);
@@ -614,7 +653,7 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Special times: "noon", "midnight", "morning", "afternoon", "evening"
   {
     pattern: /\b(noon|midday|midnight|morning|afternoon|evening|night)\b/i,
-    type: 'time',
+    type: "time",
     extractValue: (match, reference) => {
       const time = parseSpecialTime(match[1], reference);
 
@@ -628,8 +667,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
   // At time: "at 3", "at 3pm"
   {
-    pattern: /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?!\s*(?:\d|am|pm))/i,
-    type: 'time',
+    pattern:
+      /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?!\s*(?:\d|am|pm))/i,
+    type: "time",
     extractValue: (match, reference) => {
       const hours = parseInt(match[1], 10);
       const minutes = match[2] ? parseInt(match[2], 10) : 0;
@@ -638,9 +678,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
       return {
         start: time,
-        interpretation: time.toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: minutes > 0 ? '2-digit' : undefined,
+        interpretation: time.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: minutes > 0 ? "2-digit" : undefined,
           hour12: true,
         }),
         raw: match[0],
@@ -654,25 +694,26 @@ export const TIME_PATTERNS: TimePattern[] = [
 
   // Simple duration: "30 minutes", "2 hours", "1 hour"
   {
-    pattern: /\b(\d+(?:\.\d+)?)\s*(minute|minutes|min|mins|hour|hours|hr|hrs|day|days|week|weeks)\b/i,
-    type: 'duration',
+    pattern:
+      /\b(\d+(?:\.\d+)?)\s*(minute|minutes|min|mins|hour|hours|hr|hrs|day|days|week|weeks)\b/i,
+    type: "duration",
     extractValue: (match) => {
       const amount = parseFloat(match[1]);
       const unitRaw = match[2].toLowerCase();
 
       const unitMap: Record<string, { ms: number; label: string }> = {
-        minute: { ms: 60 * 1000, label: 'minute' },
-        minutes: { ms: 60 * 1000, label: 'minute' },
-        min: { ms: 60 * 1000, label: 'minute' },
-        mins: { ms: 60 * 1000, label: 'minute' },
-        hour: { ms: 60 * 60 * 1000, label: 'hour' },
-        hours: { ms: 60 * 60 * 1000, label: 'hour' },
-        hr: { ms: 60 * 60 * 1000, label: 'hour' },
-        hrs: { ms: 60 * 60 * 1000, label: 'hour' },
-        day: { ms: 24 * 60 * 60 * 1000, label: 'day' },
-        days: { ms: 24 * 60 * 60 * 1000, label: 'day' },
-        week: { ms: 7 * 24 * 60 * 60 * 1000, label: 'week' },
-        weeks: { ms: 7 * 24 * 60 * 60 * 1000, label: 'week' },
+        minute: { ms: 60 * 1000, label: "minute" },
+        minutes: { ms: 60 * 1000, label: "minute" },
+        min: { ms: 60 * 1000, label: "minute" },
+        mins: { ms: 60 * 1000, label: "minute" },
+        hour: { ms: 60 * 60 * 1000, label: "hour" },
+        hours: { ms: 60 * 60 * 1000, label: "hour" },
+        hr: { ms: 60 * 60 * 1000, label: "hour" },
+        hrs: { ms: 60 * 60 * 1000, label: "hour" },
+        day: { ms: 24 * 60 * 60 * 1000, label: "day" },
+        days: { ms: 24 * 60 * 60 * 1000, label: "day" },
+        week: { ms: 7 * 24 * 60 * 60 * 1000, label: "week" },
+        weeks: { ms: 7 * 24 * 60 * 60 * 1000, label: "week" },
       };
 
       const unit = unitMap[unitRaw];
@@ -680,7 +721,7 @@ export const TIME_PATTERNS: TimePattern[] = [
 
       return {
         durationMs,
-        interpretation: `${amount} ${unit.label}${amount !== 1 ? 's' : ''}`,
+        interpretation: `${amount} ${unit.label}${amount !== 1 ? "s" : ""}`,
         raw: match[0],
       };
     },
@@ -688,8 +729,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
   // Compound duration: "1 hour and 30 minutes", "2 hours 15 minutes"
   {
-    pattern: /\b(\d+)\s*(?:hour|hours|hr|hrs)(?:\s+and\s+|\s+)(\d+)\s*(?:minute|minutes|min|mins)\b/i,
-    type: 'duration',
+    pattern:
+      /\b(\d+)\s*(?:hour|hours|hr|hrs)(?:\s+and\s+|\s+)(\d+)\s*(?:minute|minutes|min|mins)\b/i,
+    type: "duration",
     extractValue: (match) => {
       const hours = parseInt(match[1], 10);
       const minutes = parseInt(match[2], 10);
@@ -697,7 +739,7 @@ export const TIME_PATTERNS: TimePattern[] = [
 
       return {
         durationMs,
-        interpretation: `${hours} hour${hours !== 1 ? 's' : ''} ${minutes} minute${minutes !== 1 ? 's' : ''}`,
+        interpretation: `${hours} hour${hours !== 1 ? "s" : ""} ${minutes} minute${minutes !== 1 ? "s" : ""}`,
         raw: match[0],
       };
     },
@@ -706,10 +748,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Half hour: "half an hour", "half hour"
   {
     pattern: /\bhalf\s+(?:an?\s+)?hour\b/i,
-    type: 'duration',
+    type: "duration",
     extractValue: (match) => ({
       durationMs: 30 * 60 * 1000,
-      interpretation: 'half an hour',
+      interpretation: "half an hour",
       raw: match[0],
     }),
   },
@@ -717,10 +759,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Quarter hour: "quarter of an hour", "15 minutes"
   {
     pattern: /\b(?:a\s+)?quarter\s+(?:of\s+)?(?:an?\s+)?hour\b/i,
-    type: 'duration',
+    type: "duration",
     extractValue: (match) => ({
       durationMs: 15 * 60 * 1000,
-      interpretation: 'quarter of an hour',
+      interpretation: "quarter of an hour",
       raw: match[0],
     }),
   },
@@ -731,8 +773,9 @@ export const TIME_PATTERNS: TimePattern[] = [
 
   // Time range with "to"/"until": "from 3 to 5pm", "3pm to 5pm"
   {
-    pattern: /\b(?:from\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:to|until|-)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i,
-    type: 'range',
+    pattern:
+      /\b(?:from\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:to|until|-)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i,
+    type: "range",
     extractValue: (match, reference) => {
       const startHour = parseInt(match[1], 10);
       const startMin = match[2] ? parseInt(match[2], 10) : 0;
@@ -742,13 +785,18 @@ export const TIME_PATTERNS: TimePattern[] = [
       const endAmPm = match[6];
 
       // If start doesn't have AM/PM, infer from end
-      const startTime = parse12HourTime(startHour, startMin, startAmPm || endAmPm, reference);
+      const startTime = parse12HourTime(
+        startHour,
+        startMin,
+        startAmPm || endAmPm,
+        reference,
+      );
       const endTime = parse12HourTime(endHour, endMin, endAmPm, reference);
 
       // Handle case where end is before start (crosses midnight or AM/PM)
       if (endTime <= startTime && !startAmPm) {
         // Start might be AM if end is PM
-        if (endAmPm.toLowerCase().startsWith('p') && startHour <= 12) {
+        if (endAmPm.toLowerCase().startsWith("p") && startHour <= 12) {
           startTime.setHours(startHour);
         }
       }
@@ -756,7 +804,7 @@ export const TIME_PATTERNS: TimePattern[] = [
       return {
         start: startTime,
         end: endTime,
-        interpretation: `${startTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: startMin ? '2-digit' : undefined, hour12: true })} to ${endTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: endMin ? '2-digit' : undefined, hour12: true })}`,
+        interpretation: `${startTime.toLocaleTimeString("en-US", { hour: "numeric", minute: startMin ? "2-digit" : undefined, hour12: true })} to ${endTime.toLocaleTimeString("en-US", { hour: "numeric", minute: endMin ? "2-digit" : undefined, hour12: true })}`,
         raw: match[0],
       };
     },
@@ -765,10 +813,10 @@ export const TIME_PATTERNS: TimePattern[] = [
   // Date range with "to"/"through": "Monday to Friday", "between Monday and Friday"
   {
     pattern: new RegExp(
-      `\\b(?:from\\s+|between\\s+)?(${DAY_NAMES.join('|')})\\s+(?:to|through|and|-|until)\\s+(${DAY_NAMES.join('|')})\\b`,
-      'i'
+      `\\b(?:from\\s+|between\\s+)?(${DAY_NAMES.join("|")})\\s+(?:to|through|and|-|until)\\s+(${DAY_NAMES.join("|")})\\b`,
+      "i",
     ),
-    type: 'range',
+    type: "range",
     extractValue: (match, reference) => {
       const startDayIndex = parseDayName(match[1]);
       const endDayIndex = parseDayName(match[2]);
@@ -814,7 +862,7 @@ export const TIME_PATTERNS: TimePattern[] = [
  */
 export function extractTimeExpressions(
   text: string,
-  referenceTime: Date = new Date()
+  referenceTime: Date = new Date(),
 ): TimeExpression[] {
   const expressions: TimeExpression[] = [];
   const usedRanges: Array<{ start: number; end: number }> = [];
@@ -822,17 +870,17 @@ export function extractTimeExpressions(
   // Helper to check if a range overlaps with already extracted expressions
   const overlapsWithExisting = (start: number, end: number): boolean => {
     return usedRanges.some(
-      (range) => !(end <= range.start || start >= range.end)
+      (range) => !(end <= range.start || start >= range.end),
     );
   };
 
   // Sort patterns by specificity (longer matches first)
   const sortedPatterns = [...TIME_PATTERNS].sort((a, b) => {
     // Ranges should be checked first (they're more specific)
-    if (a.type === 'range' && b.type !== 'range') return -1;
-    if (b.type === 'range' && a.type !== 'range') return 1;
+    if (a.type === "range" && b.type !== "range") return -1;
+    if (b.type === "range" && a.type !== "range") return 1;
     // Duration patterns with compound times should be checked before simple
-    if (a.type === 'duration' && b.type === 'duration') {
+    if (a.type === "duration" && b.type === "duration") {
       return b.pattern.source.length - a.pattern.source.length;
     }
     return 0;
@@ -840,7 +888,7 @@ export function extractTimeExpressions(
 
   for (const pattern of sortedPatterns) {
     // Create a new regex with global flag for iterating
-    const globalPattern = new RegExp(pattern.pattern.source, 'gi');
+    const globalPattern = new RegExp(pattern.pattern.source, "gi");
     let match;
 
     while ((match = globalPattern.exec(text)) !== null) {
@@ -881,7 +929,10 @@ export function extractTimeExpressions(
 /**
  * Compute confidence score for a time expression
  */
-function computeConfidence(type: TimeExpressionType, value: TimeExpressionValue): number {
+function computeConfidence(
+  type: TimeExpressionType,
+  value: TimeExpressionValue,
+): number {
   // Base confidence by type
   const baseConfidence: Record<TimeExpressionType, number> = {
     absolute_date: 0.95,
@@ -894,12 +945,18 @@ function computeConfidence(type: TimeExpressionType, value: TimeExpressionValue)
   let confidence = baseConfidence[type];
 
   // Reduce confidence for ambiguous times (no AM/PM specified)
-  if (type === 'time' && value.interpretation.match(/^\d+$/)) {
+  if (type === "time" && value.interpretation.match(/^\d+$/)) {
     confidence *= 0.8;
   }
 
   // Reduce confidence for relative dates without specific day
-  if (type === 'relative_date' && value.interpretation.includes('week') && !value.interpretation.match(/monday|tuesday|wednesday|thursday|friday|saturday|sunday/i)) {
+  if (
+    type === "relative_date" &&
+    value.interpretation.includes("week") &&
+    !value.interpretation.match(
+      /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i,
+    )
+  ) {
     confidence *= 0.9;
   }
 
@@ -921,13 +978,13 @@ function computeConfidence(type: TimeExpressionType, value: TimeExpressionValue)
  */
 export function parseRelativeTime(
   expression: string,
-  referenceTime: Date = new Date()
+  referenceTime: Date = new Date(),
 ): Date | null {
   const expressions = extractTimeExpressions(expression, referenceTime);
 
   // Find the first relative date or time expression
   const relevant = expressions.find(
-    (e) => e.type === 'relative_date' || e.type === 'time'
+    (e) => e.type === "relative_date" || e.type === "time",
   );
 
   return relevant?.value.start ?? null;
@@ -942,7 +999,7 @@ export function parseRelativeTime(
  */
 export function combineDateAndTime(
   dateExpression: TimeExpression,
-  timeExpression: TimeExpression
+  timeExpression: TimeExpression,
 ): Date | null {
   if (!dateExpression.value.start || !timeExpression.value.start) {
     return null;
@@ -953,7 +1010,7 @@ export function combineDateAndTime(
     timeExpression.value.start.getHours(),
     timeExpression.value.start.getMinutes(),
     timeExpression.value.start.getSeconds(),
-    timeExpression.value.start.getMilliseconds()
+    timeExpression.value.start.getMilliseconds(),
   );
 
   return combined;

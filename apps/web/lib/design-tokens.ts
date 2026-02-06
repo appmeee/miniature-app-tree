@@ -11,7 +11,13 @@
  * - Brand colors: `bg-brand-500`, `text-brand-600`
  */
 
-import { colors, typography, borders, shadows, animation } from './design-system'
+import {
+  colors,
+  typography,
+  borders,
+  shadows,
+  animation,
+} from "./design-system";
 
 // ============================================
 // PLATFORM COLORS
@@ -30,7 +36,7 @@ export const platformColors = {
   whatsapp: colors.platforms.whatsapp.base,
   signal: colors.platforms.signal.base,
   matrix: colors.platforms.matrix.base,
-} as const
+} as const;
 
 /**
  * Platform background colors (subtle, for badges/indicators)
@@ -44,7 +50,7 @@ export const platformBgColors = {
   whatsapp: colors.platforms.whatsapp.bg,
   signal: colors.platforms.signal.bg,
   matrix: colors.platforms.matrix.bg,
-} as const
+} as const;
 
 // ============================================
 // SEMANTIC COLORS
@@ -57,18 +63,18 @@ export const platformBgColors = {
  */
 export const semanticColors = {
   success: colors.semantic.success.base,
-  'success-light': colors.semantic.success.light,
-  'success-dark': colors.semantic.success.dark,
+  "success-light": colors.semantic.success.light,
+  "success-dark": colors.semantic.success.dark,
   warning: colors.semantic.warning.base,
-  'warning-light': colors.semantic.warning.light,
-  'warning-dark': colors.semantic.warning.dark,
+  "warning-light": colors.semantic.warning.light,
+  "warning-dark": colors.semantic.warning.dark,
   error: colors.semantic.error.base,
-  'error-light': colors.semantic.error.light,
-  'error-dark': colors.semantic.error.dark,
+  "error-light": colors.semantic.error.light,
+  "error-dark": colors.semantic.error.dark,
   info: colors.semantic.info.base,
-  'info-light': colors.semantic.info.light,
-  'info-dark': colors.semantic.info.dark,
-} as const
+  "info-light": colors.semantic.info.light,
+  "info-dark": colors.semantic.info.dark,
+} as const;
 
 // ============================================
 // BRAND COLORS
@@ -91,15 +97,15 @@ export const brandColors = {
   800: colors.brand[800],
   900: colors.brand[900],
   950: colors.brand[950],
-} as const
+} as const;
 
 // ============================================
 // NEUTRAL COLORS
 // Gray and slate palettes
 // ============================================
 
-export const grayColors = colors.gray
-export const slateColors = colors.slate
+export const grayColors = colors.gray;
+export const slateColors = colors.slate;
 
 // ============================================
 // DARK THEME COLORS
@@ -112,20 +118,20 @@ export const slateColors = colors.slate
  */
 export const darkThemeColors = {
   bg: {
-    base: colors.theme.dark.bg.primary,       // #0a1a1a
+    base: colors.theme.dark.bg.primary, // #0a1a1a
     elevated: colors.theme.dark.surface.elevated, // #27272a
     surface: colors.theme.dark.surface.secondary, // #18181b
   },
   text: {
-    primary: colors.theme.dark.text.primary,   // #ffffff
+    primary: colors.theme.dark.text.primary, // #ffffff
     secondary: colors.theme.dark.text.secondary, // #d4d4d8
-    muted: colors.theme.dark.text.muted,       // #71717a
+    muted: colors.theme.dark.text.muted, // #71717a
   },
   border: {
     DEFAULT: colors.theme.dark.border.primary,
     muted: colors.theme.dark.border.muted,
   },
-} as const
+} as const;
 
 // ============================================
 // TYPOGRAPHY TOKENS
@@ -137,10 +143,33 @@ export const darkThemeColors = {
  * These reference CSS variables set in layout.tsx with comprehensive accessibility fallbacks
  */
 export const fontFamily = {
-  sans: ['var(--font-geist-sans)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'sans-serif'],
-  mono: ['var(--font-geist-mono)', 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', 'Fira Mono', 'Roboto Mono', 'Courier New', 'monospace'],
-  display: typography.fonts.display.split(',').map(f => f.trim()),
-}
+  sans: [
+    "var(--font-geist-sans)",
+    "-apple-system",
+    "BlinkMacSystemFont",
+    "Segoe UI",
+    "Roboto",
+    "Oxygen",
+    "Ubuntu",
+    "Cantarell",
+    "Fira Sans",
+    "Droid Sans",
+    "Helvetica Neue",
+    "sans-serif",
+  ],
+  mono: [
+    "var(--font-geist-mono)",
+    "SF Mono",
+    "Monaco",
+    "Inconsolata",
+    "Fira Code",
+    "Fira Mono",
+    "Roboto Mono",
+    "Courier New",
+    "monospace",
+  ],
+  display: typography.fonts.display.split(",").map((f) => f.trim()),
+};
 
 // ============================================
 // ANIMATION TOKENS
@@ -156,7 +185,7 @@ export const transitionTimingFunction = {
   sharp: animation.timing.sharp,
   elastic: animation.timing.elastic,
   overshoot: animation.timing.overshoot,
-} as const
+} as const;
 
 /**
  * Animation durations for Tailwind
@@ -168,7 +197,7 @@ export const transitionDuration = {
   slow: animation.duration.slow,
   slower: animation.duration.slower,
   lazy: animation.duration.lazy,
-} as const
+} as const;
 
 // ============================================
 // SHADOW TOKENS
@@ -182,7 +211,7 @@ export const glowShadows = {
   sm: shadows.glow.sm,
   DEFAULT: shadows.glow.base,
   lg: shadows.glow.lg,
-} as const
+} as const;
 
 /**
  * Brutal (hard-edge) shadows for Tailwind
@@ -193,7 +222,7 @@ export const brutalShadows = {
   md: shadows.brutal.md,
   lg: shadows.brutal.lg,
   xl: shadows.brutal.xl,
-} as const
+} as const;
 
 // ============================================
 // BORDER RADIUS TOKENS
@@ -208,12 +237,12 @@ export const borderRadius = {
   md: borders.radius.md,
   lg: borders.radius.lg,
   xl: borders.radius.xl,
-  '2xl': borders.radius['2xl'],
-  '3xl': borders.radius['3xl'],
+  "2xl": borders.radius["2xl"],
+  "3xl": borders.radius["3xl"],
   full: borders.radius.full,
   blob: borders.radius.blob,
   squircle: borders.radius.squircle,
-} as const
+} as const;
 
 // ============================================
 // COMPLETE TAILWIND EXTENSION
@@ -227,7 +256,7 @@ export const borderRadius = {
 export const tailwindExtension = {
   colors: {
     platform: platformColors,
-    'platform-bg': platformBgColors,
+    "platform-bg": platformBgColors,
     semantic: semanticColors,
     brand: brandColors,
   },
@@ -236,20 +265,20 @@ export const tailwindExtension = {
   transitionDuration,
   boxShadow: {
     glow: glowShadows.DEFAULT,
-    'glow-sm': glowShadows.sm,
-    'glow-lg': glowShadows.lg,
+    "glow-sm": glowShadows.sm,
+    "glow-lg": glowShadows.lg,
     brutal: brutalShadows.DEFAULT,
-    'brutal-sm': brutalShadows.sm,
-    'brutal-md': brutalShadows.md,
-    'brutal-lg': brutalShadows.lg,
-    'brutal-xl': brutalShadows.xl,
+    "brutal-sm": brutalShadows.sm,
+    "brutal-md": brutalShadows.md,
+    "brutal-lg": brutalShadows.lg,
+    "brutal-xl": brutalShadows.xl,
   },
-} as const
+} as const;
 
 // ============================================
 // TYPE EXPORTS
 // ============================================
 
-export type PlatformName = keyof typeof platformColors
-export type SemanticColorName = keyof typeof semanticColors
-export type BrandColorScale = keyof typeof brandColors
+export type PlatformName = keyof typeof platformColors;
+export type SemanticColorName = keyof typeof semanticColors;
+export type BrandColorScale = keyof typeof brandColors;

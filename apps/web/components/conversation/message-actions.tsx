@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Message Actions Component
@@ -10,15 +10,15 @@
  * - Unsend/Delete (own messages only)
  */
 
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { useTranslation } from '@/lib/i18n';
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
+} from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,9 +29,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Reply, SmilePlus, Pencil, Trash2 } from 'lucide-react';
-import { ReactionPicker } from './reaction-picker';
+} from "@/components/ui/alert-dialog";
+import { Reply, SmilePlus, Pencil, Trash2 } from "lucide-react";
+import { ReactionPicker } from "./reaction-picker";
 
 interface MessageActionsProps {
   isOwnMessage: boolean;
@@ -40,7 +40,7 @@ interface MessageActionsProps {
   onEdit?: () => void;
   onUnsend?: () => void;
   className?: string;
-  position?: 'left' | 'right';
+  position?: "left" | "right";
 }
 
 export function MessageActions({
@@ -50,7 +50,7 @@ export function MessageActions({
   onEdit,
   onUnsend,
   className,
-  position = 'right',
+  position = "right",
 }: MessageActionsProps) {
   const { t } = useTranslation();
 
@@ -58,13 +58,15 @@ export function MessageActions({
     <TooltipProvider delayDuration={300}>
       <div
         className={cn(
-          'flex items-center gap-0.5 p-0.5 rounded-lg',
-          'bg-background/95 backdrop-blur shadow-lg border',
-          'supports-[backdrop-filter]:bg-background/80',
-          'opacity-0 group-hover:opacity-100 transition-opacity',
-          'absolute top-0 z-10',
-          position === 'right' ? '-right-2 -translate-y-1/2' : '-left-2 -translate-y-1/2',
-          className
+          "flex items-center gap-0.5 p-0.5 rounded-lg",
+          "bg-background/95 backdrop-blur shadow-lg border",
+          "supports-[backdrop-filter]:bg-background/80",
+          "opacity-0 group-hover:opacity-100 transition-opacity",
+          "absolute top-0 z-10",
+          position === "right"
+            ? "-right-2 -translate-y-1/2"
+            : "-left-2 -translate-y-1/2",
+          className,
         )}
       >
         {/* Reply */}
@@ -79,7 +81,9 @@ export function MessageActions({
               <Reply className="h-4 w-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="top">{t('conversation.messageActions.reply')}</TooltipContent>
+          <TooltipContent side="top">
+            {t("conversation.messageActions.reply")}
+          </TooltipContent>
         </Tooltip>
 
         {/* React */}
@@ -88,11 +92,18 @@ export function MessageActions({
           trigger={
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('conversation.messageActions.addReaction')}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  aria-label={t("conversation.messageActions.addReaction")}
+                >
                   <SmilePlus className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="top">{t('conversation.messageActions.addReaction')}</TooltipContent>
+              <TooltipContent side="top">
+                {t("conversation.messageActions.addReaction")}
+              </TooltipContent>
             </Tooltip>
           }
         />
@@ -106,12 +117,14 @@ export function MessageActions({
                 size="icon"
                 className="h-7 w-7"
                 onClick={onEdit}
-                aria-label={t('conversation.messageActions.edit')}
+                aria-label={t("conversation.messageActions.edit")}
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="top">{t('conversation.messageActions.edit')}</TooltipContent>
+            <TooltipContent side="top">
+              {t("conversation.messageActions.edit")}
+            </TooltipContent>
           </Tooltip>
         )}
 
@@ -125,28 +138,32 @@ export function MessageActions({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-destructive hover:text-destructive"
-                    aria-label={t('conversation.messageActions.unsend')}
+                    aria-label={t("conversation.messageActions.unsend")}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </AlertDialogTrigger>
               </TooltipTrigger>
-              <TooltipContent side="top">{t('conversation.messageActions.unsend')}</TooltipContent>
+              <TooltipContent side="top">
+                {t("conversation.messageActions.unsend")}
+              </TooltipContent>
             </Tooltip>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>{t('conversation.messageActions.unsendTitle')}</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {t("conversation.messageActions.unsendTitle")}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {t('conversation.messageActions.unsendDescription')}
+                  {t("conversation.messageActions.unsendDescription")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={onUnsend}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  {t('conversation.messageActions.unsend')}
+                  {t("conversation.messageActions.unsend")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -182,8 +199,8 @@ export function CompactMessageActions({
   return (
     <div
       className={cn(
-        'flex items-center justify-around p-2 border-t bg-muted/50',
-        className
+        "flex items-center justify-around p-2 border-t bg-muted/50",
+        className,
       )}
     >
       <button
@@ -191,7 +208,9 @@ export function CompactMessageActions({
         className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted"
       >
         <Reply className="h-5 w-5" />
-        <span className="text-xs text-muted-foreground">{t('conversation.messageActions.reply')}</span>
+        <span className="text-xs text-muted-foreground">
+          {t("conversation.messageActions.reply")}
+        </span>
       </button>
 
       <ReactionPicker
@@ -200,7 +219,9 @@ export function CompactMessageActions({
         trigger={
           <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted">
             <SmilePlus className="h-5 w-5" />
-            <span className="text-xs text-muted-foreground">{t('conversation.messageActions.react')}</span>
+            <span className="text-xs text-muted-foreground">
+              {t("conversation.messageActions.react")}
+            </span>
           </button>
         }
       />
@@ -211,7 +232,9 @@ export function CompactMessageActions({
           className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted"
         >
           <Pencil className="h-5 w-5" />
-          <span className="text-xs text-muted-foreground">{t('conversation.messageActions.edit')}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("conversation.messageActions.edit")}
+          </span>
         </button>
       )}
 
@@ -220,23 +243,27 @@ export function CompactMessageActions({
           <AlertDialogTrigger asChild>
             <button className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted text-destructive">
               <Trash2 className="h-5 w-5" />
-              <span className="text-xs">{t('conversation.messageActions.unsend')}</span>
+              <span className="text-xs">
+                {t("conversation.messageActions.unsend")}
+              </span>
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{t('conversation.messageActions.unsendTitle')}</AlertDialogTitle>
+              <AlertDialogTitle>
+                {t("conversation.messageActions.unsendTitle")}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                {t('conversation.messageActions.unsendDescriptionShort')}
+                {t("conversation.messageActions.unsendDescriptionShort")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={onUnsend}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                {t('conversation.messageActions.unsend')}
+                {t("conversation.messageActions.unsend")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

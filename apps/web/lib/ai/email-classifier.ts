@@ -12,15 +12,19 @@
  * - null: no clear category / personal communication
  */
 
-import { complete } from './provider';
-import { getCachedEmailClassifierPrompt } from './system-prompt-cache';
-import { scanContent, validateOutput, type ContentScanResult } from './security';
+import { complete } from "./provider";
+import { getCachedEmailClassifierPrompt } from "./system-prompt-cache";
+import {
+  scanContent,
+  validateOutput,
+  type ContentScanResult,
+} from "./security";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
 // ═══════════════════════════════════════════════════════════════════════════
 
-export type EmailCategory = 'Marketing' | 'News' | 'Pitch' | 'Social';
+export type EmailCategory = "Marketing" | "News" | "Pitch" | "Social";
 
 export interface EmailInput {
   subject: string;
@@ -51,12 +55,11 @@ export interface BatchClassificationResult {
 const CATEGORY_DEFINITIONS: Record<EmailCategory, string> = {
   Marketing:
     'Promotional campaigns trying to SELL you something, discount offers, limited-time deals, "act now" language, product launches with purchase CTAs, sponsored content',
-  News:
-    'Newsletters, digests, curated content roundups, industry news, weekly/daily updates, changelogs, release notes - informational content NOT trying to sell',
+  News: "Newsletters, digests, curated content roundups, industry news, weekly/daily updates, changelogs, release notes - informational content NOT trying to sell",
   Pitch:
     'Cold outreach from strangers, sales pitches, partnership requests, recruitment emails, vendor solicitations, "I noticed your company..." style emails',
   Social:
-    'Social media notifications (LinkedIn, Twitter, Facebook), community forum activity, friend requests, mentions, comments on your posts',
+    "Social media notifications (LinkedIn, Twitter, Facebook), community forum activity, friend requests, mentions, comments on your posts",
 };
 
 const MAX_BODY_LENGTH = 2000;
@@ -72,7 +75,7 @@ function buildSystemPrompt(): string {
   return getCachedEmailClassifierPrompt(() => {
     const categoryList = Object.entries(CATEGORY_DEFINITIONS)
       .map(([cat, desc]) => `- ${cat}: ${desc}`)
-      .join('\n');
+      .join("\n");
 
     return `You are an email classification assistant. Categorize emails ONLY if they clearly fit a category. When in doubt, return null.
 
@@ -103,7 +106,7 @@ Response: JSON {"category": "Marketing"|"News"|"Pitch"|"Social"|null, "confidenc
 function buildClassificationPrompt(email: EmailInput): string {
   const truncatedBody =
     email.body.length > MAX_BODY_LENGTH
-      ? email.body.substring(0, MAX_BODY_LENGTH) + '...[truncated]'
+      ? email.body.substring(0, MAX_BODY_LENGTH) + "...[truncated]"
       : email.body;
 
   return `Classify this email:
@@ -122,7 +125,7 @@ function buildBatchClassificationPrompt(emails: EmailInput[]): string {
     .map((email, index) => {
       const truncatedBody =
         email.body.length > MAX_BODY_LENGTH
-          ? email.body.substring(0, MAX_BODY_LENGTH) + '...[truncated]'
+          ? email.body.substring(0, MAX_BODY_LENGTH) + "...[truncated]"
           : email.body;
 
       return `--- Email ${index + 1} ---
@@ -130,7 +133,7 @@ Sender: ${email.sender}
 Subject: ${email.subject}
 Body: ${truncatedBody}`;
     })
-    .join('\n\n');
+    .join("\n\n");
 
   return `Classify these ${emails.length} emails:
 
@@ -151,7 +154,7 @@ Provide exactly ${emails.length} results in order.`;
  * @returns Classification result with category and confidence
  */
 export async function classifyEmail(
-  email: EmailInput
+  email: EmailInput,
 ): Promise<ClassificationResult> {
   try {
     // ═══════════════════════════════════════════════════════════════════════
@@ -162,19 +165,22 @@ export async function classifyEmail(
       body: email.body,
       sender: {
         email: email.sender,
-        name: email.sender.split('@')[0], // Extract name portion
+        name: email.sender.split("@")[0], // Extract name portion
       },
-      platform: 'gmail', // Email classification is primarily for email
+      platform: "gmail", // Email classification is primarily for email
     });
 
     // If high-risk content detected, return null classification with security flag
     if (scanResult.riskScore >= 80) {
-      console.warn('[SECURITY] Blocked email classification - high risk content detected', {
-        sender: email.sender,
-        subject: email.subject?.substring(0, 50),
-        riskScore: scanResult.riskScore,
-        threats: scanResult.threats.map(t => t.category),
-      });
+      console.warn(
+        "[SECURITY] Blocked email classification - high risk content detected",
+        {
+          sender: email.sender,
+          subject: email.subject?.substring(0, 50),
+          riskScore: scanResult.riskScore,
+          threats: scanResult.threats.map((t) => t.category),
+        },
+      );
       return {
         category: null,
         confidence: 0,
@@ -209,15 +215,15 @@ export async function classifyEmail(
     const outputValidation = validateOutput(responseText, email.body);
 
     if (!outputValidation.isValid && !outputValidation.sanitizedOutput) {
-      console.warn('[SECURITY] Email classifier output validation failed', {
-        violations: outputValidation.violations.map(v => v.type),
+      console.warn("[SECURITY] Email classifier output validation failed", {
+        violations: outputValidation.violations.map((v) => v.type),
       });
       return {
         category: null,
         confidence: 0,
         securityFlags: {
           riskScore: scanResult.riskScore,
-          warnings: ['AI output failed security validation'],
+          warnings: ["AI output failed security validation"],
           blocked: true,
         },
       };
@@ -237,7 +243,7 @@ export async function classifyEmail(
 
     return result;
   } catch (error) {
-    console.error('Error classifying email:', error);
+    console.error("Error classifying email:", error);
     return { category: null, confidence: 0 };
   }
 }
@@ -252,7 +258,7 @@ export async function classifyEmail(
  * @returns Batch classification results
  */
 export async function classifyEmailBatch(
-  emails: EmailInput[]
+  emails: EmailInput[],
 ): Promise<BatchClassificationResult> {
   if (emails.length === 0) {
     return { results: [], processedCount: 0, failedCount: 0 };
@@ -287,7 +293,7 @@ export async function classifyEmailBatch(
  * Process a chunk of emails in a single API call
  */
 async function processChunk(
-  emails: EmailInput[]
+  emails: EmailInput[],
 ): Promise<ClassificationResult[]> {
   try {
     // ═══════════════════════════════════════════════════════════════════════
@@ -304,16 +310,16 @@ async function processChunk(
         body: email.body,
         sender: {
           email: email.sender,
-          name: email.sender.split('@')[0],
+          name: email.sender.split("@")[0],
         },
-        platform: 'gmail',
+        platform: "gmail",
       });
       scanResults.push(scanResult);
 
       if (scanResult.riskScore >= 80) {
         // Mark as blocked, use placeholder
         blockedIndices.add(i);
-        console.warn('[SECURITY] Blocked email in batch - high risk', {
+        console.warn("[SECURITY] Blocked email in batch - high risk", {
           index: i,
           sender: email.sender,
           riskScore: scanResult.riskScore,
@@ -360,7 +366,10 @@ async function processChunk(
     const outputValidation = validateOutput(responseText);
     const safeResponseText = outputValidation.sanitizedOutput || responseText;
 
-    const processedResults = parseBatchClassificationResponse(safeResponseText, emailsToProcess.length);
+    const processedResults = parseBatchClassificationResponse(
+      safeResponseText,
+      emailsToProcess.length,
+    );
 
     // Reconstruct full results array, inserting blocked results
     const fullResults: ClassificationResult[] = [];
@@ -393,7 +402,7 @@ async function processChunk(
 
     return fullResults;
   } catch (error) {
-    console.error('Error processing email batch:', error);
+    console.error("Error processing email batch:", error);
     // Fall back to individual classification
     return await fallbackToIndividualClassification(emails);
   }
@@ -403,7 +412,7 @@ async function processChunk(
  * Fall back to classifying emails individually if batch fails
  */
 async function fallbackToIndividualClassification(
-  emails: EmailInput[]
+  emails: EmailInput[],
 ): Promise<ClassificationResult[]> {
   const results: ClassificationResult[] = [];
 
@@ -423,7 +432,9 @@ async function fallbackToIndividualClassification(
 // Response Parsing
 // ═══════════════════════════════════════════════════════════════════════════
 
-function parseClassificationResponse(responseText: string): ClassificationResult {
+function parseClassificationResponse(
+  responseText: string,
+): ClassificationResult {
   try {
     const parsed = JSON.parse(responseText);
     return normalizeResult(parsed);
@@ -435,7 +446,7 @@ function parseClassificationResponse(responseText: string): ClassificationResult
 
 function parseBatchClassificationResponse(
   responseText: string,
-  expectedCount: number
+  expectedCount: number,
 ): ClassificationResult[] {
   try {
     const parsed = JSON.parse(responseText);
@@ -456,23 +467,35 @@ function parseBatchClassificationResponse(
 }
 
 function normalizeResult(raw: unknown): ClassificationResult {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== "object") {
     return { category: null, confidence: 0 };
   }
 
   const obj = raw as Record<string, unknown>;
 
   // Validate category
-  const validCategories: EmailCategory[] = ['Marketing', 'News', 'Pitch', 'Social'];
+  const validCategories: EmailCategory[] = [
+    "Marketing",
+    "News",
+    "Pitch",
+    "Social",
+  ];
   let category: EmailCategory | null = null;
 
-  if (typeof obj.category === 'string' && validCategories.includes(obj.category as EmailCategory)) {
+  if (
+    typeof obj.category === "string" &&
+    validCategories.includes(obj.category as EmailCategory)
+  ) {
     category = obj.category as EmailCategory;
   }
 
   // Validate confidence
   let confidence = 0;
-  if (typeof obj.confidence === 'number' && obj.confidence >= 0 && obj.confidence <= 1) {
+  if (
+    typeof obj.confidence === "number" &&
+    obj.confidence >= 0 &&
+    obj.confidence <= 1
+  ) {
     confidence = obj.confidence;
   }
 
@@ -487,15 +510,20 @@ function extractFallbackResult(responseText: string): ClassificationResult {
   try {
     // Try to find category in the response
     const categoryMatch = responseText.match(
-      /"category"\s*:\s*"?(Marketing|News|Pitch|Social|null)"?/i
+      /"category"\s*:\s*"?(Marketing|News|Pitch|Social|null)"?/i,
     );
     const confidenceMatch = responseText.match(/"confidence"\s*:\s*([\d.]+)/);
 
     let category: EmailCategory | null = null;
-    if (categoryMatch && categoryMatch[1] && categoryMatch[1].toLowerCase() !== 'null') {
+    if (
+      categoryMatch &&
+      categoryMatch[1] &&
+      categoryMatch[1].toLowerCase() !== "null"
+    ) {
       const matched = categoryMatch[1];
       // Normalize case
-      category = (matched.charAt(0).toUpperCase() + matched.slice(1).toLowerCase()) as EmailCategory;
+      category = (matched.charAt(0).toUpperCase() +
+        matched.slice(1).toLowerCase()) as EmailCategory;
     }
 
     let confidence = 0.5;
@@ -518,7 +546,7 @@ function extractFallbackResult(responseText: string): ClassificationResult {
  */
 export function isConfidentClassification(
   result: ClassificationResult,
-  threshold: number = DEFAULT_CONFIDENCE_THRESHOLD
+  threshold: number = DEFAULT_CONFIDENCE_THRESHOLD,
 ): boolean {
   return result.category !== null && result.confidence >= threshold;
 }
@@ -535,17 +563,17 @@ export function getCategoryDisplay(category: EmailCategory | null): {
     EmailCategory,
     { name: string; emoji: string; color: string }
   > = {
-    Marketing: { name: 'Marketing', emoji: '📢', color: '#f59e0b' },
-    News: { name: 'News', emoji: '📰', color: '#3b82f6' },
-    Pitch: { name: 'Pitch', emoji: '💼', color: '#8b5cf6' },
-    Social: { name: 'Social', emoji: '👥', color: '#10b981' },
+    Marketing: { name: "Marketing", emoji: "📢", color: "#f59e0b" },
+    News: { name: "News", emoji: "📰", color: "#3b82f6" },
+    Pitch: { name: "Pitch", emoji: "💼", color: "#8b5cf6" },
+    Social: { name: "Social", emoji: "👥", color: "#10b981" },
   };
 
   if (category && displays[category]) {
     return displays[category];
   }
 
-  return { name: 'Uncategorized', emoji: '📧', color: '#6b7280' };
+  return { name: "Uncategorized", emoji: "📧", color: "#6b7280" };
 }
 
 /**
@@ -556,9 +584,11 @@ export function getCategories(): Array<{
   definition: string;
   display: { name: string; emoji: string; color: string };
 }> {
-  return (Object.keys(CATEGORY_DEFINITIONS) as EmailCategory[]).map((category) => ({
-    category,
-    definition: CATEGORY_DEFINITIONS[category],
-    display: getCategoryDisplay(category),
-  }));
+  return (Object.keys(CATEGORY_DEFINITIONS) as EmailCategory[]).map(
+    (category) => ({
+      category,
+      definition: CATEGORY_DEFINITIONS[category],
+      display: getCategoryDisplay(category),
+    }),
+  );
 }

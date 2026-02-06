@@ -18,7 +18,7 @@
  * @module autocomplete/learning
  */
 
-import type { UIModeType } from './mode-selector';
+import type { UIModeType } from "./mode-selector";
 
 // =============================================================================
 // TYPES AND INTERFACES
@@ -59,16 +59,16 @@ export interface CompletionFeedback {
 /**
  * Possible tone classifications for completions.
  */
-export type ToneType = 'formal' | 'casual' | 'neutral';
+export type ToneType = "formal" | "casual" | "neutral";
 
 /**
  * User's learned preferences derived from feedback patterns.
  */
 export interface LearnedPreferences {
   /** Preferred tone style for completions */
-  preferredTone: 'formal' | 'casual' | 'match_recipient';
+  preferredTone: "formal" | "casual" | "match_recipient";
   /** Preferred completion length */
-  preferredLength: 'short' | 'medium' | 'long';
+  preferredLength: "short" | "medium" | "long";
   /** Acceptance rate breakdown by UI mode */
   acceptanceRateByMode: Record<UIModeType, number>;
   /** Adjustment to base confidence threshold (-0.2 to +0.2) */
@@ -228,11 +228,11 @@ export interface RecipientModelSummary {
   /** Preferred tone */
   preferredTone: ToneType;
   /** Average completion length bucket */
-  lengthBucket: 'short' | 'medium' | 'long';
+  lengthBucket: "short" | "medium" | "long";
   /** Acceptance rate bucket */
-  acceptanceRateBucket: 'low' | 'medium' | 'high';
+  acceptanceRateBucket: "low" | "medium" | "high";
   /** Interaction count bucket */
-  interactionBucket: 'few' | 'moderate' | 'many';
+  interactionBucket: "few" | "moderate" | "many";
 }
 
 /**
@@ -300,18 +300,19 @@ export interface LearningEngineConfig {
 /**
  * Default configuration values.
  */
-export const DEFAULT_LEARNING_CONFIG: Readonly<LearningEngineConfig> = Object.freeze({
-  minSamplesForReliability: 20,
-  metricsWindowMs: 7 * 24 * 60 * 60 * 1000, // 7 days
-  maxFeedbackHistoryPerUser: 1000,
-  maxRecipientModelsPerUser: 100,
-  maxConfidenceAdjustment: 0.2,
-  temporalDecayFactor: 0.95,
-  goodAcceptanceRateThreshold: 0.6,
-  poorAcceptanceRateThreshold: 0.3,
-  enableAutoThresholdAdjustment: true,
-  thresholdRecalculationIntervalMs: 60 * 60 * 1000, // 1 hour
-});
+export const DEFAULT_LEARNING_CONFIG: Readonly<LearningEngineConfig> =
+  Object.freeze({
+    minSamplesForReliability: 20,
+    metricsWindowMs: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxFeedbackHistoryPerUser: 1000,
+    maxRecipientModelsPerUser: 100,
+    maxConfidenceAdjustment: 0.2,
+    temporalDecayFactor: 0.95,
+    goodAcceptanceRateThreshold: 0.6,
+    poorAcceptanceRateThreshold: 0.3,
+    enableAutoThresholdAdjustment: true,
+    thresholdRecalculationIntervalMs: 60 * 60 * 1000, // 1 hour
+  });
 
 /**
  * Default base thresholds.
@@ -334,8 +335,8 @@ const DEFAULT_BASE_THRESHOLDS: AdaptiveThresholds = {
  * Default learned preferences for new users.
  */
 const DEFAULT_LEARNED_PREFERENCES: LearnedPreferences = {
-  preferredTone: 'match_recipient',
-  preferredLength: 'medium',
+  preferredTone: "match_recipient",
+  preferredLength: "medium",
   acceptanceRateByMode: {
     ghost_text: 0,
     dropdown: 0,
@@ -418,7 +419,7 @@ export function calculateEditDistance(str1: string, str2: string): number {
       matrix[i][j] = Math.min(
         matrix[i - 1][j] + 1, // deletion
         matrix[i][j - 1] + 1, // insertion
-        matrix[i - 1][j - 1] + cost // substitution
+        matrix[i - 1][j - 1] + cost, // substitution
       );
     }
   }
@@ -429,10 +430,10 @@ export function calculateEditDistance(str1: string, str2: string): number {
 /**
  * Determine length category from character count.
  */
-function getLengthCategory(length: number): 'short' | 'medium' | 'long' {
-  if (length < 50) return 'short';
-  if (length < 150) return 'medium';
-  return 'long';
+function getLengthCategory(length: number): "short" | "medium" | "long" {
+  if (length < 50) return "short";
+  if (length < 150) return "medium";
+  return "long";
 }
 
 /**
@@ -460,7 +461,7 @@ export function applyTemporalDecay(
   value: number,
   age: number,
   windowMs: number,
-  decayFactor: number
+  decayFactor: number,
 ): number {
   const ageRatio = Math.min(age / windowMs, 1);
   const decay = Math.pow(decayFactor, ageRatio * 10); // Scale decay over the window
@@ -524,7 +525,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
    * @param feedback - The completion feedback to process
    */
   processFeedback(feedback: CompletionFeedback): void {
-    const userId = feedback.userId ?? 'default';
+    const userId = feedback.userId ?? "default";
 
     // Store feedback in history
     this.storeFeedback(userId, feedback);
@@ -591,7 +592,9 @@ export class AutocompleteLearningEngine implements LearningEngine {
    * @param feedback - The completion feedback
    */
   updateUserPreferences(userId: string, feedback: CompletionFeedback): void {
-    const prefs = this.userPreferences.get(userId) ?? { ...DEFAULT_LEARNED_PREFERENCES };
+    const prefs = this.userPreferences.get(userId) ?? {
+      ...DEFAULT_LEARNED_PREFERENCES,
+    };
     const history = this.feedbackHistory.get(userId) ?? [];
 
     // Increment total completions
@@ -602,7 +605,8 @@ export class AutocompleteLearningEngine implements LearningEngine {
     const modeHistory = history.filter((f) => f.mode === feedback.mode);
     const modeAccepted = modeHistory.filter((f) => f.accepted).length;
     if (modeHistory.length > 0) {
-      prefs.acceptanceRateByMode[feedback.mode] = modeAccepted / modeHistory.length;
+      prefs.acceptanceRateByMode[feedback.mode] =
+        modeAccepted / modeHistory.length;
     }
 
     // Determine preferred tone from accepted completions
@@ -624,7 +628,10 @@ export class AutocompleteLearningEngine implements LearningEngine {
   /**
    * Update preferred tone based on accepted completion history.
    */
-  private updatePreferredTone(prefs: LearnedPreferences, history: CompletionFeedback[]): void {
+  private updatePreferredTone(
+    prefs: LearnedPreferences,
+    history: CompletionFeedback[],
+  ): void {
     const accepted = history.filter((f) => f.accepted && f.detectedTone);
     if (accepted.length < this.config.minSamplesForReliability) {
       return;
@@ -643,29 +650,33 @@ export class AutocompleteLearningEngine implements LearningEngine {
     }
 
     const maxTone = Object.entries(toneCounts).reduce((a, b) =>
-      (b[1] > a[1] ? b : a)
+      b[1] > a[1] ? b : a,
     );
 
     // If there's a clear preference (>60% of one tone), use it
     const totalToned = Object.values(toneCounts).reduce((a, b) => a + b, 0);
     if (totalToned > 0 && maxTone[1] / totalToned > 0.6) {
-      prefs.preferredTone = maxTone[0] as 'formal' | 'casual';
+      prefs.preferredTone = maxTone[0] as "formal" | "casual";
     } else {
-      prefs.preferredTone = 'match_recipient';
+      prefs.preferredTone = "match_recipient";
     }
   }
 
   /**
    * Update preferred length based on accepted completion history.
    */
-  private updatePreferredLength(prefs: LearnedPreferences, history: CompletionFeedback[]): void {
+  private updatePreferredLength(
+    prefs: LearnedPreferences,
+    history: CompletionFeedback[],
+  ): void {
     const accepted = history.filter((f) => f.accepted && f.completionLength);
     if (accepted.length < this.config.minSamplesForReliability) {
       return;
     }
 
     const avgLength =
-      accepted.reduce((sum, f) => sum + (f.completionLength ?? 0), 0) / accepted.length;
+      accepted.reduce((sum, f) => sum + (f.completionLength ?? 0), 0) /
+      accepted.length;
 
     prefs.preferredLength = getLengthCategory(avgLength);
   }
@@ -675,7 +686,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
    */
   private updateConfidenceAdjustment(
     prefs: LearnedPreferences,
-    history: CompletionFeedback[]
+    history: CompletionFeedback[],
   ): void {
     if (history.length < this.config.minSamplesForReliability) {
       return;
@@ -687,7 +698,8 @@ export class AutocompleteLearningEngine implements LearningEngine {
       return;
     }
 
-    const overallAcceptanceRate = recent.filter((f) => f.accepted).length / recent.length;
+    const overallAcceptanceRate =
+      recent.filter((f) => f.accepted).length / recent.length;
 
     // If user accepts more than expected, lower threshold (negative adjustment)
     // If user accepts less than expected, raise threshold (positive adjustment)
@@ -698,7 +710,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
     const adjustment = clamp(
       deviation * 0.4, // Scale factor
       -this.config.maxConfidenceAdjustment,
-      this.config.maxConfidenceAdjustment
+      this.config.maxConfidenceAdjustment,
     );
 
     // Apply smoothing (don't change too abruptly)
@@ -721,7 +733,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
     if (!model) {
       return {
         recipientId,
-        preferredTone: 'neutral',
+        preferredTone: "neutral",
         avgAcceptedLength: 100,
         acceptanceRate: 0,
         totalInteractions: 0,
@@ -740,10 +752,13 @@ export class AutocompleteLearningEngine implements LearningEngine {
    * @param recipientId - The recipient identifier
    * @param feedback - The completion feedback
    */
-  updateRecipientModel(recipientId: string, feedback: CompletionFeedback): void {
+  updateRecipientModel(
+    recipientId: string,
+    feedback: CompletionFeedback,
+  ): void {
     const model = this.recipientModels.get(recipientId) ?? {
       recipientId,
-      preferredTone: 'neutral' as ToneType,
+      preferredTone: "neutral" as ToneType,
       avgAcceptedLength: 100,
       acceptanceRate: 0,
       totalInteractions: 0,
@@ -773,13 +788,19 @@ export class AutocompleteLearningEngine implements LearningEngine {
       }
 
       // Track edit distance if modified
-      if (feedback.modifiedAfterAccept && feedback.finalText && feedback.completionLength) {
+      if (
+        feedback.modifiedAfterAccept &&
+        feedback.finalText &&
+        feedback.completionLength
+      ) {
         // We don't have the original text, so estimate based on length change
         const lengthRatio = Math.abs(
-          (feedback.finalText.length - feedback.completionLength) / feedback.completionLength
+          (feedback.finalText.length - feedback.completionLength) /
+            feedback.completionLength,
         );
         const prevTotal = model.avgEditDistance * (model.acceptedCount - 1);
-        model.avgEditDistance = (prevTotal + Math.min(lengthRatio, 1)) / model.acceptedCount;
+        model.avgEditDistance =
+          (prevTotal + Math.min(lengthRatio, 1)) / model.acceptedCount;
       }
     }
 
@@ -797,7 +818,10 @@ export class AutocompleteLearningEngine implements LearningEngine {
    */
   private pruneRecipientModels(): void {
     // Group by user (using a simple approach since we don't track user per model)
-    if (this.recipientModels.size > this.config.maxRecipientModelsPerUser * 10) {
+    if (
+      this.recipientModels.size >
+      this.config.maxRecipientModelsPerUser * 10
+    ) {
       // Convert to array and sort by last interaction
       const entries = Array.from(this.recipientModels.entries());
       entries.sort((a, b) => a[1].lastInteraction - b[1].lastInteraction);
@@ -846,7 +870,9 @@ export class AutocompleteLearningEngine implements LearningEngine {
     this.adaptiveThresholds.lastUpdated = Date.now();
 
     // Record threshold change in history
-    if (this.hasThresholdsChanged(previousThresholds, this.adaptiveThresholds)) {
+    if (
+      this.hasThresholdsChanged(previousThresholds, this.adaptiveThresholds)
+    ) {
       this.thresholdHistory.push({
         timestamp: Date.now(),
         previousThresholds,
@@ -871,11 +897,13 @@ export class AutocompleteLearningEngine implements LearningEngine {
    */
   private hasThresholdsChanged(
     prev: AdaptiveThresholds,
-    curr: AdaptiveThresholds
+    curr: AdaptiveThresholds,
   ): boolean {
     const epsilon = 0.01;
-    if (Math.abs(prev.ghostTextThreshold - curr.ghostTextThreshold) > epsilon) return true;
-    if (Math.abs(prev.dropdownThreshold - curr.dropdownThreshold) > epsilon) return true;
+    if (Math.abs(prev.ghostTextThreshold - curr.ghostTextThreshold) > epsilon)
+      return true;
+    if (Math.abs(prev.dropdownThreshold - curr.dropdownThreshold) > epsilon)
+      return true;
     if (Math.abs(prev.globalBias - curr.globalBias) > epsilon) return true;
     return false;
   }
@@ -884,19 +912,23 @@ export class AutocompleteLearningEngine implements LearningEngine {
    * Get reason for threshold adjustment.
    */
   private getAdjustmentReason(metrics: AcceptanceMetrics): string {
-    if (metrics.overallAcceptanceRate > this.config.goodAcceptanceRateThreshold) {
-      return 'High acceptance rate - lowering thresholds';
+    if (
+      metrics.overallAcceptanceRate > this.config.goodAcceptanceRateThreshold
+    ) {
+      return "High acceptance rate - lowering thresholds";
     }
-    if (metrics.overallAcceptanceRate < this.config.poorAcceptanceRateThreshold) {
-      return 'Low acceptance rate - raising thresholds';
+    if (
+      metrics.overallAcceptanceRate < this.config.poorAcceptanceRateThreshold
+    ) {
+      return "Low acceptance rate - raising thresholds";
     }
     if (metrics.recentTrend > 0.1) {
-      return 'Improving trend - slight threshold adjustment';
+      return "Improving trend - slight threshold adjustment";
     }
     if (metrics.recentTrend < -0.1) {
-      return 'Declining trend - slight threshold adjustment';
+      return "Declining trend - slight threshold adjustment";
     }
-    return 'Regular recalculation';
+    return "Regular recalculation";
   }
 
   /**
@@ -915,7 +947,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
     const newBias = clamp(
       -deviation * 0.2, // Scale factor
       -this.config.maxConfidenceAdjustment,
-      this.config.maxConfidenceAdjustment
+      this.config.maxConfidenceAdjustment,
     );
 
     // Smooth the change
@@ -932,14 +964,15 @@ export class AutocompleteLearningEngine implements LearningEngine {
         continue;
       }
 
-      const deviation = channelMetrics.acceptanceRate - metrics.overallAcceptanceRate;
+      const deviation =
+        channelMetrics.acceptanceRate - metrics.overallAcceptanceRate;
 
       // If this channel has lower acceptance, raise threshold
       // If higher acceptance, lower threshold
       const adjustment = clamp(
         -deviation * 0.15,
         -this.config.maxConfidenceAdjustment,
-        this.config.maxConfidenceAdjustment
+        this.config.maxConfidenceAdjustment,
       );
 
       const current = this.adaptiveThresholds.channelAdjustments[channel] ?? 0;
@@ -957,14 +990,15 @@ export class AutocompleteLearningEngine implements LearningEngine {
         continue;
       }
 
-      const deviation = modeMetrics.acceptanceRate - metrics.overallAcceptanceRate;
+      const deviation =
+        modeMetrics.acceptanceRate - metrics.overallAcceptanceRate;
 
       // Ghost text should be more conservative, so adjust more aggressively
-      const scaleFactor = mode === 'ghost_text' ? 0.2 : 0.1;
+      const scaleFactor = mode === "ghost_text" ? 0.2 : 0.1;
       const adjustment = clamp(
         -deviation * scaleFactor,
         -this.config.maxConfidenceAdjustment,
-        this.config.maxConfidenceAdjustment
+        this.config.maxConfidenceAdjustment,
       );
 
       const modeKey = mode as UIModeType;
@@ -980,7 +1014,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
   private updateBaseThresholds(metrics: AcceptanceMetrics): void {
     // Find the confidence level where acceptance rate crosses 50%
     const sortedBuckets = [...metrics.byConfidenceBucket].sort(
-      (a, b) => a.minConfidence - b.minConfidence
+      (a, b) => a.minConfidence - b.minConfidence,
     );
 
     let ghostTextOptimal = 0.75;
@@ -990,12 +1024,18 @@ export class AutocompleteLearningEngine implements LearningEngine {
       if (bucket.sampleCount < 5) continue;
 
       // Ghost text threshold: where acceptance exceeds 60%
-      if (bucket.acceptanceRate >= 0.6 && bucket.minConfidence < ghostTextOptimal) {
+      if (
+        bucket.acceptanceRate >= 0.6 &&
+        bucket.minConfidence < ghostTextOptimal
+      ) {
         ghostTextOptimal = bucket.minConfidence;
       }
 
       // Dropdown threshold: where acceptance exceeds 40%
-      if (bucket.acceptanceRate >= 0.4 && bucket.minConfidence < dropdownOptimal) {
+      if (
+        bucket.acceptanceRate >= 0.4 &&
+        bucket.minConfidence < dropdownOptimal
+      ) {
         dropdownOptimal = bucket.minConfidence;
       }
     }
@@ -1007,8 +1047,12 @@ export class AutocompleteLearningEngine implements LearningEngine {
       this.adaptiveThresholds.dropdownThreshold * 0.9 + dropdownOptimal * 0.1;
 
     // Ensure ghost text threshold is always higher than dropdown
-    if (this.adaptiveThresholds.ghostTextThreshold < this.adaptiveThresholds.dropdownThreshold + 0.1) {
-      this.adaptiveThresholds.ghostTextThreshold = this.adaptiveThresholds.dropdownThreshold + 0.1;
+    if (
+      this.adaptiveThresholds.ghostTextThreshold <
+      this.adaptiveThresholds.dropdownThreshold + 0.1
+    ) {
+      this.adaptiveThresholds.ghostTextThreshold =
+        this.adaptiveThresholds.dropdownThreshold + 0.1;
     }
   }
 
@@ -1017,7 +1061,10 @@ export class AutocompleteLearningEngine implements LearningEngine {
    */
   private maybeRecalculateThresholds(userId: string): void {
     const now = Date.now();
-    if (now - this.lastThresholdUpdate < this.config.thresholdRecalculationIntervalMs) {
+    if (
+      now - this.lastThresholdUpdate <
+      this.config.thresholdRecalculationIntervalMs
+    ) {
       return;
     }
 
@@ -1044,18 +1091,68 @@ export class AutocompleteLearningEngine implements LearningEngine {
       overallAcceptanceRate: 0,
       byChannel: {},
       byMode: {
-        ghost_text: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        dropdown: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        nudge: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        none: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
+        ghost_text: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        dropdown: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        nudge: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        none: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
       },
       byConfidenceBucket: [
-        { minConfidence: 0, maxConfidence: 0.5, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.5, maxConfidence: 0.6, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.6, maxConfidence: 0.7, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.7, maxConfidence: 0.8, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.8, maxConfidence: 0.9, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.9, maxConfidence: 1.0, acceptanceRate: 0, sampleCount: 0 },
+        {
+          minConfidence: 0,
+          maxConfidence: 0.5,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.5,
+          maxConfidence: 0.6,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.6,
+          maxConfidence: 0.7,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.7,
+          maxConfidence: 0.8,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.8,
+          maxConfidence: 0.9,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.9,
+          maxConfidence: 1.0,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
       ],
       recentTrend: 0,
       sampleCount: recent.length,
@@ -1071,19 +1168,28 @@ export class AutocompleteLearningEngine implements LearningEngine {
     metrics.overallAcceptanceRate = accepted.length / recent.length;
 
     // Calculate by channel
-    const byChannel = new Map<string, { accepted: number; total: number; responseTimes: number[] }>();
+    const byChannel = new Map<
+      string,
+      { accepted: number; total: number; responseTimes: number[] }
+    >();
     for (const f of recent) {
-      const channelData = byChannel.get(f.channel) ?? { accepted: 0, total: 0, responseTimes: [] };
+      const channelData = byChannel.get(f.channel) ?? {
+        accepted: 0,
+        total: 0,
+        responseTimes: [],
+      };
       channelData.total++;
       if (f.accepted) channelData.accepted++;
-      if (f.displayDurationMs) channelData.responseTimes.push(f.displayDurationMs);
+      if (f.displayDurationMs)
+        channelData.responseTimes.push(f.displayDurationMs);
       byChannel.set(f.channel, channelData);
     }
 
     for (const [channel, data] of byChannel) {
       const avgResponseTime =
         data.responseTimes.length > 0
-          ? data.responseTimes.reduce((a, b) => a + b, 0) / data.responseTimes.length
+          ? data.responseTimes.reduce((a, b) => a + b, 0) /
+            data.responseTimes.length
           : 0;
 
       metrics.byChannel[channel] = {
@@ -1174,7 +1280,7 @@ export class AutocompleteLearningEngine implements LearningEngine {
     const featureImportance = this.computeFeatureImportance();
 
     return {
-      version: '1.0.0',
+      version: "1.0.0",
       exportedAt: Date.now(),
       aggregatedPreferences,
       recipientModelSummaries,
@@ -1220,7 +1326,9 @@ export class AutocompleteLearningEngine implements LearningEngine {
       totalConfidenceAdjustment += prefs.confidenceAdjustment;
       userCount++;
 
-      for (const mode of Object.keys(prefs.acceptanceRateByMode) as UIModeType[]) {
+      for (const mode of Object.keys(
+        prefs.acceptanceRateByMode,
+      ) as UIModeType[]) {
         const rate = prefs.acceptanceRateByMode[mode];
         if (rate > 0) {
           modeAcceptanceRates[mode].push(rate);
@@ -1253,7 +1361,8 @@ export class AutocompleteLearningEngine implements LearningEngine {
     return {
       toneDistribution,
       lengthDistribution,
-      avgConfidenceAdjustment: userCount > 0 ? totalConfidenceAdjustment / userCount : 0,
+      avgConfidenceAdjustment:
+        userCount > 0 ? totalConfidenceAdjustment / userCount : 0,
       modePreferenceRanking: modeRanking,
     };
   }
@@ -1275,16 +1384,16 @@ export class AutocompleteLearningEngine implements LearningEngine {
         lengthBucket: getLengthCategory(model.avgAcceptedLength),
         acceptanceRateBucket:
           model.acceptanceRate >= 0.6
-            ? 'high'
+            ? "high"
             : model.acceptanceRate >= 0.3
-              ? 'medium'
-              : 'low',
+              ? "medium"
+              : "low",
         interactionBucket:
           model.totalInteractions >= 50
-            ? 'many'
+            ? "many"
             : model.totalInteractions >= 10
-              ? 'moderate'
-              : 'few',
+              ? "moderate"
+              : "few",
       });
     }
 
@@ -1309,18 +1418,68 @@ export class AutocompleteLearningEngine implements LearningEngine {
       overallAcceptanceRate: 0,
       byChannel: {},
       byMode: {
-        ghost_text: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        dropdown: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        nudge: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
-        none: { acceptanceRate: 0, totalShown: 0, totalAccepted: 0, modificationRate: 0 },
+        ghost_text: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        dropdown: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        nudge: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
+        none: {
+          acceptanceRate: 0,
+          totalShown: 0,
+          totalAccepted: 0,
+          modificationRate: 0,
+        },
       },
       byConfidenceBucket: [
-        { minConfidence: 0, maxConfidence: 0.5, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.5, maxConfidence: 0.6, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.6, maxConfidence: 0.7, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.7, maxConfidence: 0.8, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.8, maxConfidence: 0.9, acceptanceRate: 0, sampleCount: 0 },
-        { minConfidence: 0.9, maxConfidence: 1.0, acceptanceRate: 0, sampleCount: 0 },
+        {
+          minConfidence: 0,
+          maxConfidence: 0.5,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.5,
+          maxConfidence: 0.6,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.6,
+          maxConfidence: 0.7,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.7,
+          maxConfidence: 0.8,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.8,
+          maxConfidence: 0.9,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
+        {
+          minConfidence: 0.9,
+          maxConfidence: 1.0,
+          acceptanceRate: 0,
+          sampleCount: 0,
+        },
       ],
       recentTrend: 0,
       sampleCount: allFeedback.length,
@@ -1381,11 +1540,16 @@ export class AutocompleteLearningEngine implements LearningEngine {
     }
 
     // If channel makes a big difference, increase its importance
-    const channelRates = Object.values(globalMetrics.byChannel).map((c) => c.acceptanceRate);
+    const channelRates = Object.values(globalMetrics.byChannel).map(
+      (c) => c.acceptanceRate,
+    );
     if (channelRates.length > 1) {
       const channelVariance = this.calculateVariance(channelRates);
       if (channelVariance > 0.05) {
-        importance.channelType = Math.min(0.2, importance.channelType + channelVariance);
+        importance.channelType = Math.min(
+          0.2,
+          importance.channelType + channelVariance,
+        );
       }
     }
 
@@ -1489,7 +1653,7 @@ export const learningEngine = new AutocompleteLearningEngine();
  * @returns A new AutocompleteLearningEngine instance
  */
 export function createLearningEngine(
-  config?: Partial<LearningEngineConfig>
+  config?: Partial<LearningEngineConfig>,
 ): AutocompleteLearningEngine {
   return new AutocompleteLearningEngine(config);
 }
@@ -1524,12 +1688,14 @@ export function createTestLearningEngine(): AutocompleteLearningEngine {
  */
 export function getEffectiveThreshold(
   thresholds: AdaptiveThresholds,
-  mode: 'ghost_text' | 'dropdown',
+  mode: "ghost_text" | "dropdown",
   channel?: string,
-  userAdjustment?: number
+  userAdjustment?: number,
 ): number {
   const baseThreshold =
-    mode === 'ghost_text' ? thresholds.ghostTextThreshold : thresholds.dropdownThreshold;
+    mode === "ghost_text"
+      ? thresholds.ghostTextThreshold
+      : thresholds.dropdownThreshold;
 
   let adjustment = thresholds.globalBias;
   adjustment += thresholds.modeAdjustments[mode] ?? 0;
@@ -1552,14 +1718,15 @@ export function getEffectiveThreshold(
  * @returns CompletionFeedback object
  */
 export function createCompletionFeedback(
-  data: Partial<CompletionFeedback> & Pick<CompletionFeedback, 'candidateId' | 'accepted' | 'mode'>
+  data: Partial<CompletionFeedback> &
+    Pick<CompletionFeedback, "candidateId" | "accepted" | "mode">,
 ): CompletionFeedback {
   return {
     candidateId: data.candidateId,
     accepted: data.accepted,
     modifiedAfterAccept: data.modifiedAfterAccept ?? false,
     finalText: data.finalText,
-    channel: data.channel ?? 'unknown',
+    channel: data.channel ?? "unknown",
     recipientId: data.recipientId,
     mode: data.mode,
     timestamp: data.timestamp ?? Date.now(),
