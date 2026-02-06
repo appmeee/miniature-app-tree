@@ -78,12 +78,24 @@ interface Draft {
   updatedAt: string;
 }
 
+interface ReplyContext {
+  mode: "reply" | "reply-all" | "forward";
+  threadId: string;
+  messageId?: string;
+  from: string;
+  to?: string[];
+  cc?: string[];
+  subject: string;
+  body: string;
+}
+
 interface ComposeEmailModalProps {
   onClose: () => void;
   onSend: (
     params: SendNewEmailParams,
   ) => Promise<{ success: boolean; error?: string }>;
   initialDraft?: Draft | null;
+  replyContext?: ReplyContext | null;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -551,17 +563,37 @@ export function ComposeEmailModal({
   onClose,
   onSend,
   initialDraft,
+  replyContext,
 }: ComposeEmailModalProps) {
   const { t } = useTranslation();
-  const [to, setTo] = useState(initialDraft?.to || "");
-  const [cc, setCc] = useState(initialDraft?.cc || "");
+
+  // Derive initial values from reply context or draft
+  const replyDefaults = useMemo(() => {
+    if (!replyContext) return null;
+    const { mode, from, to: originalTo, subject: originalSubject, body: originalBody } = replyContext;
+    const subjectPrefix = mode === "forward" ? "Fwd: " : "Re: ";
+    const prefixedSubject = originalSubject.startsWith(subjectPrefix) ? originalSubject : `${subjectPrefix}${originalSubject}`;
+    const quotedBody = `\n\n---------- Original message ----------\nFrom: ${from}\nSubject: ${originalSubject}\n\n${originalBody}`;
+
+    if (mode === "forward") {
+      return { to: "", cc: "", subject: prefixedSubject, body: quotedBody };
+    }
+    if (mode === "reply-all") {
+      const allRecipients = [...(originalTo || []), from].filter(Boolean);
+      return { to: from, cc: allRecipients.filter(r => r !== from).join(", "), subject: prefixedSubject, body: quotedBody };
+    }
+    return { to: from, cc: "", subject: prefixedSubject, body: quotedBody };
+  }, [replyContext]);
+
+  const [to, setTo] = useState(initialDraft?.to || replyDefaults?.to || "");
+  const [cc, setCc] = useState(initialDraft?.cc || replyDefaults?.cc || "");
   const [bcc, setBcc] = useState(initialDraft?.bcc || "");
   const [showCcBcc, setShowCcBcc] = useState(
-    Boolean(initialDraft?.cc || initialDraft?.bcc),
+    Boolean(initialDraft?.cc || initialDraft?.bcc || replyDefaults?.cc),
   );
-  const [subject, setSubject] = useState(initialDraft?.subject || "");
+  const [subject, setSubject] = useState(initialDraft?.subject || replyDefaults?.subject || "");
   const [body, setBody] = useState(
-    initialDraft?.htmlBody || initialDraft?.body || "",
+    initialDraft?.htmlBody || initialDraft?.body || replyDefaults?.body || "",
   );
   const [selectedSignature, setSelectedSignature] = useState<Signature | null>(
     null,
@@ -1024,7 +1056,7 @@ export function ComposeEmailModal({
               {/* Header */}
               <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {t("email.compose.newMessage")}
+                  {replyContext?.mode === "reply" ? "Reply" : replyContext?.mode === "reply-all" ? "Reply All" : replyContext?.mode === "forward" ? "Forward" : t("email.compose.newMessage")}
                 </h2>
                 <button
                   onClick={onClose}

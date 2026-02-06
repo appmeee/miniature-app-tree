@@ -6,6 +6,7 @@ import {
   CuteSettingsIcon,
   CuteLogOutIcon,
   CuteLoaderIcon,
+  CuteStarIcon,
 } from "@/components/icons/cute-icons";
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
@@ -466,6 +467,33 @@ export function Sidebar({
                     {t("navigation.allMessages")}
                     {totalCount > 0 && ` (${totalCount})`}
                   </p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+
+            {/* Starred / Favorites */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={selectedChannel === "starred" ? "secondary" : "ghost"}
+                  className={cn(
+                    "w-full justify-start mb-2 group relative",
+                    collapsed && "justify-center px-0 h-10 w-10 mx-auto",
+                    collapsed && selectedChannel === "starred" && "bg-accent/50",
+                  )}
+                  onClick={() => onChannelSelect?.("starred")}
+                  aria-label={t("navigation.starred")}
+                  aria-current={selectedChannel === "starred" ? "page" : undefined}
+                >
+                  <CuteStarIcon className="h-4 w-4 flex-shrink-0 text-amber-500" />
+                  {!collapsed && (
+                    <span className="ml-2">{t("navigation.starred")}</span>
+                  )}
+                </Button>
+              </TooltipTrigger>
+              {collapsed && (
+                <TooltipContent side="right">
+                  <p>{t("navigation.starred")}</p>
                 </TooltipContent>
               )}
             </Tooltip>

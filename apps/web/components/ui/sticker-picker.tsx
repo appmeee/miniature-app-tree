@@ -12,40 +12,28 @@ import {
   CuteLoaderIcon,
 } from "@/components/icons/cute-icons";
 
-// Feature flag - set to true when sticker packs are ready
-const STICKERS_ENABLED = false;
+// Feature flag - sticker packs enabled with emoji fallback for missing assets
+const STICKERS_ENABLED = true;
 
-// Built-in sticker packs (to be populated with real images later)
+// Built-in sticker packs with emoji fallbacks for when image assets aren't available
 const BUILTIN_PACKS: StickerPack[] = [
   {
     id: "reactions",
     name: "Reactions",
     icon: "👍",
     stickers: [
-      {
-        id: "thumbs-up",
-        url: "/stickers/reactions/thumbs-up.webp",
-        name: "Thumbs Up",
-      },
-      {
-        id: "thumbs-down",
-        url: "/stickers/reactions/thumbs-down.webp",
-        name: "Thumbs Down",
-      },
-      { id: "clap", url: "/stickers/reactions/clap.webp", name: "Clap" },
-      { id: "fire", url: "/stickers/reactions/fire.webp", name: "Fire" },
-      { id: "heart", url: "/stickers/reactions/heart.webp", name: "Heart" },
-      { id: "laugh", url: "/stickers/reactions/laugh.webp", name: "Laugh" },
-      { id: "cry", url: "/stickers/reactions/cry.webp", name: "Cry" },
-      { id: "angry", url: "/stickers/reactions/angry.webp", name: "Angry" },
-      { id: "wow", url: "/stickers/reactions/wow.webp", name: "Wow" },
-      {
-        id: "thinking",
-        url: "/stickers/reactions/thinking.webp",
-        name: "Thinking",
-      },
-      { id: "party", url: "/stickers/reactions/party.webp", name: "Party" },
-      { id: "cool", url: "/stickers/reactions/cool.webp", name: "Cool" },
+      { id: "thumbs-up", url: "/stickers/reactions/thumbs-up.webp", emoji: "👍", name: "Thumbs Up" },
+      { id: "thumbs-down", url: "/stickers/reactions/thumbs-down.webp", emoji: "👎", name: "Thumbs Down" },
+      { id: "clap", url: "/stickers/reactions/clap.webp", emoji: "👏", name: "Clap" },
+      { id: "fire", url: "/stickers/reactions/fire.webp", emoji: "🔥", name: "Fire" },
+      { id: "heart", url: "/stickers/reactions/heart.webp", emoji: "❤️", name: "Heart" },
+      { id: "laugh", url: "/stickers/reactions/laugh.webp", emoji: "😂", name: "Laugh" },
+      { id: "cry", url: "/stickers/reactions/cry.webp", emoji: "😢", name: "Cry" },
+      { id: "angry", url: "/stickers/reactions/angry.webp", emoji: "😠", name: "Angry" },
+      { id: "wow", url: "/stickers/reactions/wow.webp", emoji: "😮", name: "Wow" },
+      { id: "thinking", url: "/stickers/reactions/thinking.webp", emoji: "🤔", name: "Thinking" },
+      { id: "party", url: "/stickers/reactions/party.webp", emoji: "🥳", name: "Party" },
+      { id: "cool", url: "/stickers/reactions/cool.webp", emoji: "😎", name: "Cool" },
     ],
   },
   {
@@ -53,30 +41,14 @@ const BUILTIN_PACKS: StickerPack[] = [
     name: "Cute Animals",
     icon: "🐱",
     stickers: [
-      {
-        id: "cat-happy",
-        url: "/stickers/cute-animals/cat-happy.webp",
-        name: "Happy Cat",
-      },
-      {
-        id: "cat-sad",
-        url: "/stickers/cute-animals/cat-sad.webp",
-        name: "Sad Cat",
-      },
-      {
-        id: "dog-happy",
-        url: "/stickers/cute-animals/dog-happy.webp",
-        name: "Happy Dog",
-      },
-      {
-        id: "dog-excited",
-        url: "/stickers/cute-animals/dog-excited.webp",
-        name: "Excited Dog",
-      },
-      { id: "bunny", url: "/stickers/cute-animals/bunny.webp", name: "Bunny" },
-      { id: "bear", url: "/stickers/cute-animals/bear.webp", name: "Bear" },
-      { id: "panda", url: "/stickers/cute-animals/panda.webp", name: "Panda" },
-      { id: "fox", url: "/stickers/cute-animals/fox.webp", name: "Fox" },
+      { id: "cat-happy", url: "/stickers/cute-animals/cat-happy.webp", emoji: "😺", name: "Happy Cat" },
+      { id: "cat-sad", url: "/stickers/cute-animals/cat-sad.webp", emoji: "😿", name: "Sad Cat" },
+      { id: "dog-happy", url: "/stickers/cute-animals/dog-happy.webp", emoji: "🐶", name: "Happy Dog" },
+      { id: "dog-excited", url: "/stickers/cute-animals/dog-excited.webp", emoji: "🐕", name: "Excited Dog" },
+      { id: "bunny", url: "/stickers/cute-animals/bunny.webp", emoji: "🐰", name: "Bunny" },
+      { id: "bear", url: "/stickers/cute-animals/bear.webp", emoji: "🐻", name: "Bear" },
+      { id: "panda", url: "/stickers/cute-animals/panda.webp", emoji: "🐼", name: "Panda" },
+      { id: "fox", url: "/stickers/cute-animals/fox.webp", emoji: "🦊", name: "Fox" },
     ],
   },
   {
@@ -84,22 +56,14 @@ const BUILTIN_PACKS: StickerPack[] = [
     name: "Work Life",
     icon: "💼",
     stickers: [
-      { id: "coffee", url: "/stickers/work-life/coffee.webp", name: "Coffee" },
-      {
-        id: "deadline",
-        url: "/stickers/work-life/deadline.webp",
-        name: "Deadline",
-      },
-      {
-        id: "meeting",
-        url: "/stickers/work-life/meeting.webp",
-        name: "Meeting",
-      },
-      { id: "done", url: "/stickers/work-life/done.webp", name: "Done" },
-      { id: "busy", url: "/stickers/work-life/busy.webp", name: "Busy" },
-      { id: "break", url: "/stickers/work-life/break.webp", name: "Break" },
-      { id: "idea", url: "/stickers/work-life/idea.webp", name: "Idea" },
-      { id: "stress", url: "/stickers/work-life/stress.webp", name: "Stress" },
+      { id: "coffee", url: "/stickers/work-life/coffee.webp", emoji: "☕", name: "Coffee" },
+      { id: "deadline", url: "/stickers/work-life/deadline.webp", emoji: "⏰", name: "Deadline" },
+      { id: "meeting", url: "/stickers/work-life/meeting.webp", emoji: "🤝", name: "Meeting" },
+      { id: "done", url: "/stickers/work-life/done.webp", emoji: "✅", name: "Done" },
+      { id: "busy", url: "/stickers/work-life/busy.webp", emoji: "🏃", name: "Busy" },
+      { id: "break", url: "/stickers/work-life/break.webp", emoji: "🧘", name: "Break" },
+      { id: "idea", url: "/stickers/work-life/idea.webp", emoji: "💡", name: "Idea" },
+      { id: "stress", url: "/stickers/work-life/stress.webp", emoji: "😩", name: "Stress" },
     ],
   },
   {
@@ -107,38 +71,14 @@ const BUILTIN_PACKS: StickerPack[] = [
     name: "Celebrations",
     icon: "🎉",
     stickers: [
-      {
-        id: "party-popper",
-        url: "/stickers/celebrations/party-popper.webp",
-        name: "Party Popper",
-      },
-      { id: "cake", url: "/stickers/celebrations/cake.webp", name: "Cake" },
-      {
-        id: "balloon",
-        url: "/stickers/celebrations/balloon.webp",
-        name: "Balloon",
-      },
-      {
-        id: "confetti",
-        url: "/stickers/celebrations/confetti.webp",
-        name: "Confetti",
-      },
-      {
-        id: "trophy",
-        url: "/stickers/celebrations/trophy.webp",
-        name: "Trophy",
-      },
-      {
-        id: "champagne",
-        url: "/stickers/celebrations/champagne.webp",
-        name: "Champagne",
-      },
-      {
-        id: "fireworks",
-        url: "/stickers/celebrations/fireworks.webp",
-        name: "Fireworks",
-      },
-      { id: "gift", url: "/stickers/celebrations/gift.webp", name: "Gift" },
+      { id: "party-popper", url: "/stickers/celebrations/party-popper.webp", emoji: "🎉", name: "Party Popper" },
+      { id: "cake", url: "/stickers/celebrations/cake.webp", emoji: "🎂", name: "Cake" },
+      { id: "balloon", url: "/stickers/celebrations/balloon.webp", emoji: "🎈", name: "Balloon" },
+      { id: "confetti", url: "/stickers/celebrations/confetti.webp", emoji: "🎊", name: "Confetti" },
+      { id: "trophy", url: "/stickers/celebrations/trophy.webp", emoji: "🏆", name: "Trophy" },
+      { id: "champagne", url: "/stickers/celebrations/champagne.webp", emoji: "🍾", name: "Champagne" },
+      { id: "fireworks", url: "/stickers/celebrations/fireworks.webp", emoji: "🎆", name: "Fireworks" },
+      { id: "gift", url: "/stickers/celebrations/gift.webp", emoji: "🎁", name: "Gift" },
     ],
   },
 ];
@@ -146,6 +86,7 @@ const BUILTIN_PACKS: StickerPack[] = [
 interface Sticker {
   id: string;
   url: string;
+  emoji?: string;
   name: string;
 }
 
@@ -377,8 +318,8 @@ export function StickerPicker({
                 aria-label={`Send ${sticker.name} sticker`}
               >
                 {imageErrors.has(sticker.id) ? (
-                  <div className="w-full h-full flex items-center justify-center text-2xl bg-slate-100 dark:bg-gray-800 rounded">
-                    🖼️
+                  <div className="w-full h-full flex items-center justify-center text-4xl bg-slate-100 dark:bg-gray-800 rounded select-none">
+                    {sticker.emoji || "🖼️"}
                   </div>
                 ) : (
                   <img

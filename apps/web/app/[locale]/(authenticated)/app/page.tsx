@@ -677,38 +677,13 @@ export default function Home() {
                   : undefined
               }
               onReply={() => {
-                // For now, just log - in future this could open a reply composer
-                const thread = gmailEmailThreads.find(
-                  (t) =>
-                    t.conversationId === selectedConversation ||
-                    t.id === selectedConversation,
-                );
-                if (thread) {
-                  console.log("Reply to:", thread.subject);
-                  toast.info("Reply functionality coming soon");
-                }
+                toast.info("Press R in the email reader to reply");
               }}
               onReplyAll={() => {
-                const thread = gmailEmailThreads.find(
-                  (t) =>
-                    t.conversationId === selectedConversation ||
-                    t.id === selectedConversation,
-                );
-                if (thread) {
-                  console.log("Reply all to:", thread.subject);
-                  toast.info("Reply All functionality coming soon");
-                }
+                toast.info("Press A in the email reader to reply all");
               }}
               onForward={() => {
-                const thread = gmailEmailThreads.find(
-                  (t) =>
-                    t.conversationId === selectedConversation ||
-                    t.id === selectedConversation,
-                );
-                if (thread) {
-                  console.log("Forward:", thread.subject);
-                  toast.info("Forward functionality coming soon");
-                }
+                toast.info("Press F in the email reader to forward");
               }}
               onArchive={() => {
                 if (selectedConversation) {
@@ -731,16 +706,7 @@ export default function Home() {
                 }
               }}
               onAddLabel={() => {
-                // Label functionality requires modal - for now just log
-                const thread = gmailEmailThreads.find(
-                  (t) =>
-                    t.conversationId === selectedConversation ||
-                    t.id === selectedConversation,
-                );
-                if (thread) {
-                  console.log("Add label to:", thread.subject);
-                  toast.info("Label functionality coming soon");
-                }
+                toast.info("Press L in the email reader to add a label");
               }}
             />
 

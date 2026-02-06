@@ -21,7 +21,8 @@ export type SettingsTab =
   | "security"
   | "passkeys"
   | "automation"
-  | "agent";
+  | "agent"
+  | "shortcuts";
 
 export interface ChannelConfig {
   id: string;

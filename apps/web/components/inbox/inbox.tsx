@@ -1194,7 +1194,9 @@ export const Inbox = React.memo(function Inbox({
     }
 
     // Channel filter
-    if (selectedChannel !== "all") {
+    if (selectedChannel === "starred") {
+      filtered = filtered.filter((m) => m.isStarred);
+    } else if (selectedChannel !== "all") {
       filtered = filtered.filter((m) => m.platform === selectedChannel);
     } else {
       // Exclude emails from "All Messages" - emails are conceptually different from messages
