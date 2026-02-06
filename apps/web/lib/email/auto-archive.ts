@@ -8,17 +8,17 @@
  * - Domain-based (archive from specific domains)
  */
 
-import { prisma } from '@/lib/db/prisma';
-import { ChannelType } from '@prisma/client';
+import { prisma } from "@/lib/db/prisma";
+import { ChannelType } from "@prisma/client";
 
 export interface AutoArchiveRule {
   id: string;
   name: string;
   isEnabled: boolean;
   conditions: AutoArchiveCondition[];
-  action: 'archive' | 'delete' | 'mark_read';
-  applyTo: ChannelType[] | 'all';
-  runSchedule: 'realtime' | 'hourly' | 'daily';
+  action: "archive" | "delete" | "mark_read";
+  applyTo: ChannelType[] | "all";
+  runSchedule: "realtime" | "hourly" | "daily";
   createdAt: Date;
   updatedAt: Date;
   lastRunAt?: Date;
@@ -26,36 +26,87 @@ export interface AutoArchiveRule {
 }
 
 export interface AutoArchiveCondition {
-  field: 'age' | 'sender' | 'subject' | 'domain' | 'label' | 'is_read' | 'has_attachment' | 'is_starred';
-  operator: 'equals' | 'contains' | 'greater_than' | 'less_than' | 'matches' | 'is';
+  field:
+    | "age"
+    | "sender"
+    | "subject"
+    | "domain"
+    | "label"
+    | "is_read"
+    | "has_attachment"
+    | "is_starred";
+  operator:
+    | "equals"
+    | "contains"
+    | "greater_than"
+    | "less_than"
+    | "matches"
+    | "is";
   value: string | number | boolean;
-  unit?: 'days' | 'hours' | 'weeks';
+  unit?: "days" | "hours" | "weeks";
 }
 
-// Rules are stored as JSON in UserPreferences customLabels field (we'll use metadata)
-// Since there's no dedicated autoArchiveRules field, we store in localStorage on client
-// and pass rules to the API for execution
+export async function getAutoArchiveRules(
+  userId: string,
+): Promise<AutoArchiveRule[]> {
+  const rows = await prisma.autoArchiveRule.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
 
-/**
- * Get all auto-archive rules for a user
- * Note: Rules are stored client-side and passed to API for execution
- */
-export async function getAutoArchiveRules(_userId: string): Promise<AutoArchiveRule[]> {
-  // Rules are stored client-side in localStorage
-  // This function is a placeholder for API-based storage if needed later
-  return [];
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    isEnabled: row.isEnabled,
+    conditions: row.conditions as unknown as AutoArchiveCondition[],
+    action: row.action as AutoArchiveRule["action"],
+    applyTo: parseApplyTo(row.applyTo),
+    runSchedule: row.runSchedule as AutoArchiveRule["runSchedule"],
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    lastRunAt: row.lastRunAt ?? undefined,
+    archivedCount: row.archivedCount,
+  }));
 }
 
-/**
- * Save auto-archive rules for a user
- * Note: Rules are stored client-side and passed to API for execution
- */
+function parseApplyTo(value: unknown): ChannelType[] | "all" {
+  if (value === "all" || value === '"all"') return "all";
+  if (Array.isArray(value)) return value as ChannelType[];
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed === "all") return "all";
+      if (Array.isArray(parsed)) return parsed as ChannelType[];
+    } catch {
+      // fall through
+    }
+  }
+  return "all";
+}
+
 export async function saveAutoArchiveRules(
-  _userId: string,
-  _rules: AutoArchiveRule[]
+  userId: string,
+  rules: AutoArchiveRule[],
 ): Promise<void> {
-  // Rules are stored client-side in localStorage
-  // This function is a placeholder for API-based storage if needed later
+  await prisma.$transaction(async (tx) => {
+    await tx.autoArchiveRule.deleteMany({ where: { userId } });
+    if (rules.length > 0) {
+      await tx.autoArchiveRule.createMany({
+        data: rules.map((rule) => ({
+          id: rule.id,
+          userId,
+          name: rule.name,
+          isEnabled: rule.isEnabled,
+          conditions: rule.conditions as any,
+          action: rule.action,
+          applyTo: rule.applyTo === "all" ? '"all"' : (rule.applyTo as any),
+          runSchedule: rule.runSchedule,
+          archivedCount: rule.archivedCount,
+          lastRunAt: rule.lastRunAt ?? null,
+        })),
+      });
+    }
+  });
 }
 
 /**
@@ -64,11 +115,12 @@ export async function saveAutoArchiveRules(
  */
 export async function runAutoArchiveRules(
   userId: string,
-  schedule: 'realtime' | 'hourly' | 'daily' = 'realtime'
+  schedule: "realtime" | "hourly" | "daily" = "realtime",
 ): Promise<{ archived: number; deleted: number; markedRead: number }> {
   const rules = await getAutoArchiveRules(userId);
   const activeRules = rules.filter(
-    (r) => r.isEnabled && (r.runSchedule === schedule || schedule === 'realtime')
+    (r) =>
+      r.isEnabled && (r.runSchedule === schedule || schedule === "realtime"),
   );
 
   let archived = 0;
@@ -81,13 +133,17 @@ export async function runAutoArchiveRules(
     deleted += result.deleted;
     markedRead += result.markedRead;
 
-    // Update rule stats
-    rule.lastRunAt = new Date();
-    rule.archivedCount += result.archived + result.deleted + result.markedRead;
+    const affected = result.archived + result.deleted + result.markedRead;
+    if (affected > 0) {
+      await prisma.autoArchiveRule.update({
+        where: { id: rule.id },
+        data: {
+          lastRunAt: new Date(),
+          archivedCount: { increment: affected },
+        },
+      });
+    }
   }
-
-  // Save updated rule stats
-  await saveAutoArchiveRules(userId, rules);
 
   return { archived, deleted, markedRead };
 }
@@ -97,7 +153,7 @@ export async function runAutoArchiveRules(
  */
 async function executeRule(
   userId: string,
-  rule: AutoArchiveRule
+  rule: AutoArchiveRule,
 ): Promise<{ archived: number; deleted: number; markedRead: number }> {
   // Build the Prisma where clause from conditions
   const whereClause = buildWhereClause(userId, rule);
@@ -117,14 +173,14 @@ async function executeRule(
 
   // Execute the action
   switch (rule.action) {
-    case 'archive':
+    case "archive":
       await prisma.conversation.updateMany({
         where: { id: { in: conversationIds } },
         data: { isArchived: true },
       });
       return { archived: conversationIds.length, deleted: 0, markedRead: 0 };
 
-    case 'delete':
+    case "delete":
       // Soft delete by archiving - actual deletion handled separately
       await prisma.conversation.updateMany({
         where: { id: { in: conversationIds } },
@@ -132,7 +188,7 @@ async function executeRule(
       });
       return { archived: 0, deleted: conversationIds.length, markedRead: 0 };
 
-    case 'mark_read':
+    case "mark_read":
       await prisma.conversation.updateMany({
         where: { id: { in: conversationIds } },
         data: { isRead: true },
@@ -156,7 +212,7 @@ function buildWhereClause(userId: string, rule: AutoArchiveRule): any {
   ];
 
   // Apply channel type filter
-  if (rule.applyTo !== 'all') {
+  if (rule.applyTo !== "all") {
     conditions.push({
       channel: {
         type: { in: rule.applyTo },
@@ -180,42 +236,44 @@ function buildWhereClause(userId: string, rule: AutoArchiveRule): any {
  */
 function buildConditionClause(condition: AutoArchiveCondition): any {
   switch (condition.field) {
-    case 'age': {
+    case "age": {
       const value = Number(condition.value);
-      const unit = condition.unit || 'days';
-      const multiplier = unit === 'hours' ? 1 : unit === 'days' ? 24 : 168;
+      const unit = condition.unit || "days";
+      const multiplier = unit === "hours" ? 1 : unit === "days" ? 24 : 168;
       const hoursAgo = value * multiplier;
       const cutoff = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
 
-      if (condition.operator === 'greater_than') {
+      if (condition.operator === "greater_than") {
         return { lastMessageAt: { lt: cutoff } };
-      } else if (condition.operator === 'less_than') {
+      } else if (condition.operator === "less_than") {
         return { lastMessageAt: { gt: cutoff } };
       }
       break;
     }
 
-    case 'subject': {
+    case "subject": {
       const value = String(condition.value);
-      if (condition.operator === 'contains') {
+      if (condition.operator === "contains") {
         return {
-          title: { contains: value, mode: 'insensitive' },
+          title: { contains: value, mode: "insensitive" },
         };
       }
       break;
     }
 
-    case 'is_read': {
-      return { isRead: condition.value === true || condition.value === 'true' };
+    case "is_read": {
+      return { isRead: condition.value === true || condition.value === "true" };
     }
 
-    case 'is_starred': {
-      return { isStarred: condition.value === true || condition.value === 'true' };
+    case "is_starred": {
+      return {
+        isStarred: condition.value === true || condition.value === "true",
+      };
     }
 
-    case 'sender':
-    case 'domain':
-    case 'has_attachment': {
+    case "sender":
+    case "domain":
+    case "has_attachment": {
       // These require joining to messages or checking metadata
       // For now, filter on metadata if available
       const value = String(condition.value);
@@ -240,8 +298,8 @@ function buildConditionClause(condition: AutoArchiveCondition): any {
 export function createAutoArchiveRule(
   name: string,
   conditions: AutoArchiveCondition[],
-  action: 'archive' | 'delete' | 'mark_read' = 'archive',
-  applyTo: ChannelType[] | 'all' = 'all'
+  action: "archive" | "delete" | "mark_read" = "archive",
+  applyTo: ChannelType[] | "all" = "all",
 ): AutoArchiveRule {
   return {
     id: crypto.randomUUID(),
@@ -250,7 +308,7 @@ export function createAutoArchiveRule(
     conditions,
     action,
     applyTo,
-    runSchedule: 'daily',
+    runSchedule: "daily",
     createdAt: new Date(),
     updatedAt: new Date(),
     archivedCount: 0,
@@ -266,46 +324,51 @@ export const PRESET_ARCHIVE_RULES = {
     createAutoArchiveRule(
       `Archive read messages older than ${daysOld} days`,
       [
-        { field: 'is_read', operator: 'is', value: true },
-        { field: 'age', operator: 'greater_than', value: daysOld, unit: 'days' },
+        { field: "is_read", operator: "is", value: true },
+        {
+          field: "age",
+          operator: "greater_than",
+          value: daysOld,
+          unit: "days",
+        },
       ],
-      'archive'
+      "archive",
     ),
 
   // Archive newsletters
   newsletters: (): AutoArchiveRule =>
     createAutoArchiveRule(
-      'Archive newsletters',
+      "Archive newsletters",
       [
-        { field: 'subject', operator: 'contains', value: 'unsubscribe' },
-        { field: 'is_read', operator: 'is', value: true },
-        { field: 'age', operator: 'greater_than', value: 7, unit: 'days' },
+        { field: "subject", operator: "contains", value: "unsubscribe" },
+        { field: "is_read", operator: "is", value: true },
+        { field: "age", operator: "greater_than", value: 7, unit: "days" },
       ],
-      'archive'
+      "archive",
     ),
 
   // Archive notifications
   notifications: (domains: string[]): AutoArchiveRule =>
     createAutoArchiveRule(
-      'Archive notification emails',
+      "Archive notification emails",
       domains.map((domain) => ({
-        field: 'domain' as const,
-        operator: 'equals' as const,
+        field: "domain" as const,
+        operator: "equals" as const,
         value: domain,
       })),
-      'archive'
+      "archive",
     ),
 
   // Mark promotional emails as read
   promotionalEmails: (): AutoArchiveRule => ({
     ...createAutoArchiveRule(
-      'Mark promotional emails as read',
+      "Mark promotional emails as read",
       [
-        { field: 'subject', operator: 'contains', value: '% off' },
-        { field: 'age', operator: 'greater_than', value: 1, unit: 'days' },
+        { field: "subject", operator: "contains", value: "% off" },
+        { field: "age", operator: "greater_than", value: 1, unit: "days" },
       ],
-      'mark_read'
+      "mark_read",
     ),
-    runSchedule: 'hourly',
+    runSchedule: "hourly",
   }),
 };

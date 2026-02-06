@@ -60,6 +60,7 @@ model User {
   mutedSenders         MutedSender[]
   autoReminders        AutoReminder[]
   autoBccRules         AutoBccRule[]
+  autoArchiveRules     AutoArchiveRule[]
   emailTemplates       EmailTemplate[]
   emailSignatures      EmailSignature[]
 
@@ -1532,6 +1533,30 @@ model AutoBccRule {
 
   @@index([userId])
   @@index([userId, enabled])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTO ARCHIVE RULES - Automatic conversation archiving
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AutoArchiveRule {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  isEnabled     Boolean  @default(true)
+  conditions    Json     // Array of AutoArchiveCondition
+  action        String   @default("archive") // 'archive' | 'delete' | 'mark_read'
+  applyTo       Json     @default("\"all\"") // Array of ChannelType or '"all"'
+  runSchedule   String   @default("daily") // 'realtime' | 'hourly' | 'daily'
+  archivedCount Int      @default(0)
+  lastRunAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isEnabled])
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

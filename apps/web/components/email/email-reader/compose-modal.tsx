@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * Compose Email Modal
@@ -12,13 +12,13 @@
  * Security: All HTML content is sanitized with DOMPurify before rendering.
  */
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { createPortal } from 'react-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import { format } from 'date-fns'
-import DOMPurify from 'dompurify'
-import { cn } from '@/lib/utils'
-import { useTranslation } from '@/lib/i18n/context'
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { format } from "date-fns";
+import DOMPurify from "dompurify";
+import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/context";
 import {
   CuteFileTextIcon,
   CuteChevronLeftIcon,
@@ -26,92 +26,64 @@ import {
   CuteBellIcon,
   CuteCalendarIcon,
   CuteUsersIcon,
-} from '@/components/icons'
-import { CutePencilIcon } from '@/components/icons/cute-icons-core'
-import { applyTemplate } from '@/lib/email/templates.shared'
-import { SendLaterPicker } from '@/components/compose/send-later-picker'
-import { SmartSendSuggestion } from '@/components/compose/smart-send-suggestion'
-import { AutoReminderPicker } from '@/components/compose/auto-reminder-picker'
-import { ShareAvailability } from '@/components/compose/share-availability'
-import { InstantIntroDialog } from '@/components/compose/instant-intro-dialog'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import type { SendNewEmailParams } from './types'
-
-// ═══════════════════════════════════════════════════════════════════════════
-// UTILITIES
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Escape HTML entities to prevent XSS when inserting user text into HTML
- */
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-/**
- * Strip HTML tags and convert to plain text for email plain text parts
- */
-function stripHtmlToPlainText(html: string): string {
-  return html
-    // Replace <br> and <br/> with newlines
-    .replace(/<br\s*\/?>/gi, '\n')
-    // Replace </p> and </div> with double newlines (paragraph breaks)
-    .replace(/<\/(p|div)>/gi, '\n\n')
-    // Remove all remaining HTML tags
-    .replace(/<[^>]*>/g, '')
-    // Decode common HTML entities
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    // Collapse multiple newlines into max 2
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
+} from "@/components/icons";
+import { CutePencilIcon } from "@/components/icons/cute-icons-core";
+import { applyTemplate } from "@/lib/email/templates.shared";
+import {
+  extractBodyAndSignature,
+  buildPlainTextWithSignature,
+  buildHtmlBody,
+} from "@/lib/email/signature-helpers";
+import { SendLaterPicker } from "@/components/compose/send-later-picker";
+import { SmartSendSuggestion } from "@/components/compose/smart-send-suggestion";
+import { AutoReminderPicker } from "@/components/compose/auto-reminder-picker";
+import { ShareAvailability } from "@/components/compose/share-availability";
+import { InstantIntroDialog } from "@/components/compose/instant-intro-dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import type { SendNewEmailParams } from "./types";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface Signature {
-  id: string
-  name: string
-  content: string
-  isDefault: boolean
+  id: string;
+  name: string;
+  content: string;
+  isDefault: boolean;
 }
 
 interface EmailTemplate {
-  id: string
-  name: string
-  subject: string
-  body: string
-  variables: string[]
-  category: string | null
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  variables: string[];
+  category: string | null;
 }
 
 interface Draft {
-  id: string
-  to: string
-  cc?: string
-  bcc?: string
-  subject: string
-  body: string
-  htmlBody?: string
-  createdAt: string
-  updatedAt: string
+  id: string;
+  to: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  body: string;
+  htmlBody?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface ComposeEmailModalProps {
-  onClose: () => void
-  onSend: (params: SendNewEmailParams) => Promise<{ success: boolean; error?: string }>
-  initialDraft?: Draft | null
+  onClose: () => void;
+  onSend: (
+    params: SendNewEmailParams,
+  ) => Promise<{ success: boolean; error?: string }>;
+  initialDraft?: Draft | null;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -119,75 +91,77 @@ interface ComposeEmailModalProps {
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface SignatureSelectorProps {
-  selectedId: string | null
-  onSelect: (signature: Signature | null) => void
+  selectedId: string | null;
+  onSelect: (signature: Signature | null) => void;
 }
 
 function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
-  const { t } = useTranslation()
-  const [signatures, setSignatures] = useState<Signature[]>([])
-  const [isOpen, setIsOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(true) // Start as loading
-  const hasAutoSelected = useRef(false)
-  const hasFetched = useRef(false)
+  const { t } = useTranslation();
+  const [signatures, setSignatures] = useState<Signature[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start as loading
+  const hasAutoSelected = useRef(false);
+  const hasFetched = useRef(false);
 
   // Stable refs for callbacks to avoid stale closures
-  const onSelectRef = useRef(onSelect)
-  onSelectRef.current = onSelect
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
 
   // Fetch signatures on mount only
   useEffect(() => {
     // Prevent double-fetch in StrictMode
-    if (hasFetched.current) return
-    hasFetched.current = true
+    if (hasFetched.current) return;
+    hasFetched.current = true;
 
-    let isMounted = true
-    const controller = new AbortController()
+    let isMounted = true;
+    const controller = new AbortController();
 
     async function fetchSignatures() {
       try {
-        const response = await fetch('/api/settings/signatures', {
+        const response = await fetch("/api/settings/signatures", {
           signal: controller.signal,
-        })
+        });
         if (response.ok && isMounted) {
-          const data = await response.json()
-          const fetchedSignatures = data.signatures || []
-          setSignatures(fetchedSignatures)
+          const data = await response.json();
+          const fetchedSignatures = data.signatures || [];
+          setSignatures(fetchedSignatures);
 
           // Auto-select default signature only once
           if (!hasAutoSelected.current && fetchedSignatures.length > 0) {
-            hasAutoSelected.current = true
-            const defaultSig = fetchedSignatures.find((s: Signature) => s.isDefault)
+            hasAutoSelected.current = true;
+            const defaultSig = fetchedSignatures.find(
+              (s: Signature) => s.isDefault,
+            );
             if (defaultSig) {
               // Use setTimeout to ensure state update happens after render
               setTimeout(() => {
-                onSelectRef.current(defaultSig)
-              }, 0)
+                onSelectRef.current(defaultSig);
+              }, 0);
             }
           }
         }
       } catch (error) {
-        if (error instanceof Error && error.name !== 'AbortError') {
-          console.error('Failed to fetch signatures:', error)
+        if (error instanceof Error && error.name !== "AbortError") {
+          console.error("Failed to fetch signatures:", error);
         }
       } finally {
         if (isMounted) {
-          setIsLoading(false)
+          setIsLoading(false);
         }
       }
     }
-    fetchSignatures()
+    fetchSignatures();
 
     return () => {
-      isMounted = false
-      controller.abort()
-    }
-  }, []) // Only run on mount
+      isMounted = false;
+      controller.abort();
+    };
+  }, []); // Only run on mount
 
-  const selectedSignature = signatures.find(s => s.id === selectedId)
+  const selectedSignature = signatures.find((s) => s.id === selectedId);
 
   if (signatures.length === 0 && !isLoading) {
-    return null // Don't show if no signatures configured
+    return null; // Don't show if no signatures configured
   }
 
   return (
@@ -198,9 +172,23 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
         className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
       >
         <CutePencilIcon className="w-4 h-4" />
-        <span>{selectedSignature ? selectedSignature.name : t('email.signature.title')}</span>
-        <svg className={cn("w-3 h-3 transition-transform", isOpen && "rotate-180")} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        <span>
+          {selectedSignature
+            ? selectedSignature.name
+            : t("email.signature.title")}
+        </span>
+        <svg
+          className={cn("w-3 h-3 transition-transform", isOpen && "rotate-180")}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
 
@@ -213,32 +201,32 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
           <div className="absolute bottom-full left-0 mb-1 w-48 py-1 bg-white dark:bg-[#1a1a1c] border border-gray-200 dark:border-white/10 rounded-lg shadow-lg z-20">
             <button
               onClick={() => {
-                onSelect(null)
-                setIsOpen(false)
+                onSelect(null);
+                setIsOpen(false);
               }}
               className={cn(
                 "w-full px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-colors",
-                !selectedId && "bg-gray-50 dark:bg-white/5"
+                !selectedId && "bg-gray-50 dark:bg-white/5",
               )}
             >
-              {t('email.signature.noSignature')}
+              {t("email.signature.noSignature")}
             </button>
-            {signatures.map(sig => (
+            {signatures.map((sig) => (
               <button
                 key={sig.id}
                 onClick={() => {
-                  onSelect(sig)
-                  setIsOpen(false)
+                  onSelect(sig);
+                  setIsOpen(false);
                 }}
                 className={cn(
                   "w-full px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-colors flex items-center justify-between",
-                  selectedId === sig.id && "bg-gray-50 dark:bg-white/5"
+                  selectedId === sig.id && "bg-gray-50 dark:bg-white/5",
                 )}
               >
                 <span>{sig.name}</span>
                 {sig.isDefault && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-500">
-                    {t('email.signature.default')}
+                    {t("email.signature.default")}
                   </span>
                 )}
               </button>
@@ -247,7 +235,7 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
         </>
       )}
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -255,94 +243,102 @@ function SignatureSelector({ selectedId, onSelect }: SignatureSelectorProps) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface InlineTemplatePickerProps {
-  onSelect: (subject: string, body: string) => void
-  onClose: () => void
+  onSelect: (subject: string, body: string) => void;
+  onClose: () => void;
 }
 
-function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) {
-  const { t } = useTranslation()
-  const [templates, setTemplates] = useState<EmailTemplate[]>([])
-  const [categories, setCategories] = useState<string[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('all')
-  const [selectedTemplate, setSelectedTemplate] = useState<EmailTemplate | null>(null)
-  const [variableValues, setVariableValues] = useState<Record<string, string>>({})
+function InlineTemplatePicker({
+  onSelect,
+  onClose,
+}: InlineTemplatePickerProps) {
+  const { t } = useTranslation();
+  const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<EmailTemplate | null>(null);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>(
+    {},
+  );
 
   // Fetch templates when search or category changes
   useEffect(() => {
-    let isMounted = true
-    const controller = new AbortController()
+    let isMounted = true;
+    const controller = new AbortController();
 
     async function fetchTemplates() {
       try {
-        const params = new URLSearchParams()
-        if (search) params.set('search', search)
-        if (activeCategory !== 'all') params.set('category', activeCategory)
+        const params = new URLSearchParams();
+        if (search) params.set("search", search);
+        if (activeCategory !== "all") params.set("category", activeCategory);
 
         const response = await fetch(`/api/templates?${params}`, {
           signal: controller.signal,
-        })
-        if (!response.ok) throw new Error('Failed to fetch templates')
+        });
+        if (!response.ok) throw new Error("Failed to fetch templates");
 
-        const data = await response.json()
+        const data = await response.json();
         if (isMounted) {
-          setTemplates(data.templates || [])
-          setCategories(data.categories || [])
+          setTemplates(data.templates || []);
+          setCategories(data.categories || []);
         }
       } catch (err) {
-        if (err instanceof Error && err.name !== 'AbortError') {
-          console.error('Failed to fetch templates:', err)
+        if (err instanceof Error && err.name !== "AbortError") {
+          console.error("Failed to fetch templates:", err);
           if (isMounted) {
-            setError(t('email.templates.failedToLoad'))
+            setError(t("email.templates.failedToLoad"));
           }
         }
       } finally {
         if (isMounted) {
-          setIsLoading(false)
+          setIsLoading(false);
         }
       }
     }
-    fetchTemplates()
+    fetchTemplates();
 
     return () => {
-      isMounted = false
-      controller.abort()
-    }
-  }, [search, activeCategory, t])
+      isMounted = false;
+      controller.abort();
+    };
+  }, [search, activeCategory, t]);
 
   // Initialize variable values when template is selected
   useEffect(() => {
     if (selectedTemplate) {
-      const initial: Record<string, string> = {}
-      selectedTemplate.variables.forEach(v => {
-        initial[v] = ''
-      })
-      setVariableValues(initial)
+      const initial: Record<string, string> = {};
+      selectedTemplate.variables.forEach((v) => {
+        initial[v] = "";
+      });
+      setVariableValues(initial);
     }
-  }, [selectedTemplate])
+  }, [selectedTemplate]);
 
   const handleApply = () => {
-    if (!selectedTemplate) return
-    const result = applyTemplate(selectedTemplate, variableValues)
-    onSelect(result.subject, result.body)
-  }
+    if (!selectedTemplate) return;
+    const result = applyTemplate(selectedTemplate, variableValues);
+    onSelect(result.subject, result.body);
+  };
 
-  const filteredTemplates = templates.filter(t => {
-    if (!search) return true
-    const lowerSearch = search.toLowerCase()
+  const filteredTemplates = templates.filter((t) => {
+    if (!search) return true;
+    const lowerSearch = search.toLowerCase();
     return (
       t.name.toLowerCase().includes(lowerSearch) ||
       t.subject.toLowerCase().includes(lowerSearch)
-    )
-  })
+    );
+  });
 
   return (
     <div className="h-full flex flex-col bg-gray-50 dark:bg-[#141415] border-r border-gray-200 dark:border-white/10">
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
-        <h3 className="font-medium text-sm text-gray-900 dark:text-white">{t('email.templates.title')}</h3>
+        <h3 className="font-medium text-sm text-gray-900 dark:text-white">
+          {t("email.templates.title")}
+        </h3>
         <button
           onClick={onClose}
           className="p-1 rounded hover:bg-gray-200 dark:hover:bg-white/10 text-gray-500 dark:text-white/50"
@@ -355,7 +351,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
       <div className="p-3 border-b border-gray-200 dark:border-white/10">
         <input
           type="text"
-          placeholder={t('email.templates.searchPlaceholder')}
+          placeholder={t("email.templates.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500"
@@ -365,17 +361,17 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
       {/* Category tabs */}
       <div className="px-3 py-2 border-b border-gray-200 dark:border-white/10 flex gap-1 overflow-x-auto">
         <button
-          onClick={() => setActiveCategory('all')}
+          onClick={() => setActiveCategory("all")}
           className={cn(
             "px-2 py-1 text-xs rounded-md whitespace-nowrap transition-colors",
-            activeCategory === 'all'
+            activeCategory === "all"
               ? "bg-teal-500 text-white"
-              : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10"
+              : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10",
           )}
         >
-          {t('email.templates.all')}
+          {t("email.templates.all")}
         </button>
-        {categories.map(cat => (
+        {categories.map((cat) => (
           <button
             key={cat}
             onClick={() => setActiveCategory(cat)}
@@ -383,7 +379,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
               "px-2 py-1 text-xs rounded-md whitespace-nowrap capitalize transition-colors",
               activeCategory === cat
                 ? "bg-teal-500 text-white"
-                : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10"
+                : "text-gray-600 dark:text-white/50 hover:bg-gray-200 dark:hover:bg-white/10",
             )}
           >
             {cat}
@@ -401,11 +397,13 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
           <div className="text-center py-8 text-sm text-red-500">{error}</div>
         ) : filteredTemplates.length === 0 ? (
           <div className="text-center py-8 text-sm text-gray-500 dark:text-white/40">
-            {search ? t('email.templates.noTemplatesMatch') : t('email.templates.noTemplatesYet')}
+            {search
+              ? t("email.templates.noTemplatesMatch")
+              : t("email.templates.noTemplatesYet")}
           </div>
         ) : (
           <div className="p-2 space-y-1">
-            {filteredTemplates.map(template => (
+            {filteredTemplates.map((template) => (
               <button
                 key={template.id}
                 onClick={() => setSelectedTemplate(template)}
@@ -413,7 +411,7 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
                   "w-full px-3 py-2 text-left rounded-lg transition-colors",
                   selectedTemplate?.id === template.id
                     ? "bg-teal-500/10 border border-teal-500/30"
-                    : "hover:bg-gray-200 dark:hover:bg-white/5"
+                    : "hover:bg-gray-200 dark:hover:bg-white/5",
                 )}
               >
                 <div className="font-medium text-sm text-gray-900 dark:text-white truncate">
@@ -433,14 +431,21 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
       {/* Variable inputs (when template selected) */}
       {selectedTemplate && selectedTemplate.variables.length > 0 && (
         <div className="border-t border-gray-200 dark:border-white/10 p-3 space-y-2 max-h-40 overflow-y-auto">
-          <div className="text-xs font-medium text-gray-500 dark:text-white/40">{t('email.templates.fillInVariables')}</div>
-          {selectedTemplate.variables.map(variable => (
+          <div className="text-xs font-medium text-gray-500 dark:text-white/40">
+            {t("email.templates.fillInVariables")}
+          </div>
+          {selectedTemplate.variables.map((variable) => (
             <div key={variable} className="flex items-center gap-2">
               <span className="text-xs text-gray-500 dark:text-white/40 w-20 truncate">{`{${variable}}`}</span>
               <input
                 type="text"
-                value={variableValues[variable] || ''}
-                onChange={(e) => setVariableValues(prev => ({ ...prev, [variable]: e.target.value }))}
+                value={variableValues[variable] || ""}
+                onChange={(e) =>
+                  setVariableValues((prev) => ({
+                    ...prev,
+                    [variable]: e.target.value,
+                  }))
+                }
                 placeholder={variable}
                 className="flex-1 px-2 py-1 text-xs rounded border border-gray-200 dark:border-white/10 bg-white dark:bg-white/5 text-gray-900 dark:text-white outline-none focus:border-teal-500"
               />
@@ -456,41 +461,47 @@ function InlineTemplatePicker({ onSelect, onClose }: InlineTemplatePickerProps) 
             onClick={handleApply}
             className="w-full py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-white text-sm font-medium transition-colors"
           >
-            {t('email.templates.useTemplate')}
+            {t("email.templates.useTemplate")}
           </button>
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SANITIZED HTML RENDERER
 // ═══════════════════════════════════════════════════════════════════════════
 
-function SanitizedHtml({ html, className }: { html: string; className?: string }) {
-  const containerRef = useRef<HTMLDivElement>(null)
+function SanitizedHtml({
+  html,
+  className,
+}: {
+  html: string;
+  className?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Sanitize HTML content with DOMPurify to prevent XSS attacks
   const sanitizedHtml = DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'a', 'span', 'div'],
-    ALLOWED_ATTR: ['href', 'target', 'style', 'rel'],
-  })
+    ALLOWED_TAGS: ["p", "br", "strong", "em", "a", "span", "div"],
+    ALLOWED_ATTR: ["href", "target", "style", "rel"],
+  });
 
   // Force all links to open in new tab and prevent navigation within the app
   useEffect(() => {
-    if (!containerRef.current) return
+    if (!containerRef.current) return;
 
-    const links = containerRef.current.querySelectorAll('a')
-    links.forEach(link => {
-      link.setAttribute('target', '_blank')
-      link.setAttribute('rel', 'noopener noreferrer')
+    const links = containerRef.current.querySelectorAll("a");
+    links.forEach((link) => {
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener noreferrer");
       // Prevent click from bubbling up and causing navigation issues
-      link.addEventListener('click', (e) => {
-        e.stopPropagation()
-      })
-    })
-  }, [sanitizedHtml])
+      link.addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+    });
+  }, [sanitizedHtml]);
 
   return (
     <div
@@ -498,7 +509,7 @@ function SanitizedHtml({ html, className }: { html: string; className?: string }
       className={className}
       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
-  )
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -507,466 +518,461 @@ function SanitizedHtml({ html, className }: { html: string; className?: string }
 
 // Email validation helper
 function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  return emailRegex.test(email.trim())
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email.trim());
 }
 
 // Parse and validate comma-separated emails
-function parseAndValidateEmails(input: string): { valid: string[]; invalid: string[] } {
-  if (!input.trim()) return { valid: [], invalid: [] }
+function parseAndValidateEmails(input: string): {
+  valid: string[];
+  invalid: string[];
+} {
+  if (!input.trim()) return { valid: [], invalid: [] };
 
-  const emails = input.split(',').map(e => e.trim()).filter(e => e.length > 0)
-  const valid: string[] = []
-  const invalid: string[] = []
+  const emails = input
+    .split(",")
+    .map((e) => e.trim())
+    .filter((e) => e.length > 0);
+  const valid: string[] = [];
+  const invalid: string[] = [];
 
-  emails.forEach(email => {
+  emails.forEach((email) => {
     if (isValidEmail(email)) {
-      valid.push(email)
+      valid.push(email);
     } else {
-      invalid.push(email)
+      invalid.push(email);
     }
-  })
+  });
 
-  return { valid, invalid }
+  return { valid, invalid };
 }
 
-export function ComposeEmailModal({ onClose, onSend, initialDraft }: ComposeEmailModalProps) {
-  const { t } = useTranslation()
-  const [to, setTo] = useState(initialDraft?.to || '')
-  const [cc, setCc] = useState(initialDraft?.cc || '')
-  const [bcc, setBcc] = useState(initialDraft?.bcc || '')
-  const [showCcBcc, setShowCcBcc] = useState(Boolean(initialDraft?.cc || initialDraft?.bcc))
-  const [subject, setSubject] = useState(initialDraft?.subject || '')
-  const [body, setBody] = useState(initialDraft?.htmlBody || initialDraft?.body || '')
-  const [selectedSignature, setSelectedSignature] = useState<Signature | null>(null)
-  const previousSignatureRef = useRef<string | null>(null) // Track previously inserted signature content
-  const [isSending, setIsSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [showTemplates, setShowTemplates] = useState(false)
-  const toInputRef = useRef<HTMLInputElement>(null)
+export function ComposeEmailModal({
+  onClose,
+  onSend,
+  initialDraft,
+}: ComposeEmailModalProps) {
+  const { t } = useTranslation();
+  const [to, setTo] = useState(initialDraft?.to || "");
+  const [cc, setCc] = useState(initialDraft?.cc || "");
+  const [bcc, setBcc] = useState(initialDraft?.bcc || "");
+  const [showCcBcc, setShowCcBcc] = useState(
+    Boolean(initialDraft?.cc || initialDraft?.bcc),
+  );
+  const [subject, setSubject] = useState(initialDraft?.subject || "");
+  const [body, setBody] = useState(
+    initialDraft?.htmlBody || initialDraft?.body || "",
+  );
+  const [selectedSignature, setSelectedSignature] = useState<Signature | null>(
+    null,
+  );
+  const previousSignatureRef = useRef<string | null>(null); // Track previously inserted signature content
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const toInputRef = useRef<HTMLInputElement>(null);
 
   // Email validation state
-  const [toError, setToError] = useState<string | null>(null)
-  const [ccError, setCcError] = useState<string | null>(null)
-  const [bccError, setBccError] = useState<string | null>(null)
+  const [toError, setToError] = useState<string | null>(null);
+  const [ccError, setCcError] = useState<string | null>(null);
+  const [bccError, setBccError] = useState<string | null>(null);
 
   // New feature states
-  const [scheduledAt, setScheduledAt] = useState<Date | null>(null)
-  const [reminderAt, setReminderAt] = useState<Date | null>(null)
-  const [showSendLater, setShowSendLater] = useState(false)
-  const [showInstantIntro, setShowInstantIntro] = useState(false)
-  const [isScheduling, setIsScheduling] = useState(false)
-  const [gmailChannelId, setGmailChannelId] = useState<string | null>(null)
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
+  const [reminderAt, setReminderAt] = useState<Date | null>(null);
+  const [showSendLater, setShowSendLater] = useState(false);
+  const [showInstantIntro, setShowInstantIntro] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [gmailChannelId, setGmailChannelId] = useState<string | null>(null);
 
   // Draft state
-  const [isSavingDraft, setIsSavingDraft] = useState(false)
-  const [draftId, setDraftId] = useState<string | null>(initialDraft?.id || null)
-  const [draftSaved, setDraftSaved] = useState(Boolean(initialDraft))
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(
+    initialDraft?.id || null,
+  );
+  const [draftSaved, setDraftSaved] = useState(Boolean(initialDraft));
 
   // Validate email fields on blur
   const validateToField = useCallback(() => {
     if (!to.trim()) {
-      setToError(null)
-      return
+      setToError(null);
+      return;
     }
-    const { invalid } = parseAndValidateEmails(to)
+    const { invalid } = parseAndValidateEmails(to);
     if (invalid.length > 0) {
-      setToError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+      setToError(
+        t("email.compose.invalidEmails", { emails: invalid.join(", ") }),
+      );
     } else {
-      setToError(null)
+      setToError(null);
     }
-  }, [to, t])
+  }, [to, t]);
 
   const validateCcField = useCallback(() => {
     if (!cc.trim()) {
-      setCcError(null)
-      return
+      setCcError(null);
+      return;
     }
-    const { invalid } = parseAndValidateEmails(cc)
+    const { invalid } = parseAndValidateEmails(cc);
     if (invalid.length > 0) {
-      setCcError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+      setCcError(
+        t("email.compose.invalidEmails", { emails: invalid.join(", ") }),
+      );
     } else {
-      setCcError(null)
+      setCcError(null);
     }
-  }, [cc, t])
+  }, [cc, t]);
 
   const validateBccField = useCallback(() => {
     if (!bcc.trim()) {
-      setBccError(null)
-      return
+      setBccError(null);
+      return;
     }
-    const { invalid } = parseAndValidateEmails(bcc)
+    const { invalid } = parseAndValidateEmails(bcc);
     if (invalid.length > 0) {
-      setBccError(t('email.compose.invalidEmails', { emails: invalid.join(', ') }))
+      setBccError(
+        t("email.compose.invalidEmails", { emails: invalid.join(", ") }),
+      );
     } else {
-      setBccError(null)
+      setBccError(null);
     }
-  }, [bcc, t])
+  }, [bcc, t]);
 
   // Parse recipient emails for Smart Send Time
   const recipientEmails = useMemo(() => {
-    const { valid } = parseAndValidateEmails(to)
-    return valid
-  }, [to])
+    const { valid } = parseAndValidateEmails(to);
+    return valid;
+  }, [to]);
 
   // Auto-focus the To field on mount
   useEffect(() => {
-    setTimeout(() => toInputRef.current?.focus(), 50)
-  }, [])
+    setTimeout(() => toInputRef.current?.focus(), 50);
+  }, []);
 
   // Fetch Gmail channel ID for scheduled messages
   useEffect(() => {
-    let isMounted = true
-    const controller = new AbortController()
+    let isMounted = true;
+    const controller = new AbortController();
 
-    fetch('/api/integrations/gmail/status', { signal: controller.signal })
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
+    fetch("/api/integrations/gmail/status", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
         if (isMounted && data?.channelId) {
-          setGmailChannelId(data.channelId)
+          setGmailChannelId(data.channelId);
         }
       })
       .catch((error) => {
         // Ignore abort errors
-        if (error?.name !== 'AbortError') {
-          console.error('Failed to fetch Gmail status:', error)
+        if (error?.name !== "AbortError") {
+          console.error("Failed to fetch Gmail status:", error);
         }
-      })
+      });
 
     return () => {
-      isMounted = false
-      controller.abort()
-    }
-  }, [])
+      isMounted = false;
+      controller.abort();
+    };
+  }, []);
 
   // Auto-insert signature into body when signature is selected or changed
   // Uses single setBody call to avoid state batching race conditions
   useEffect(() => {
-    const SIGNATURE_SEPARATOR = '\n\n--\n'
-    const previousContent = previousSignatureRef.current
-    const newContent = selectedSignature?.content ?? null
+    const SIGNATURE_SEPARATOR = "\n\n--\n";
+    const previousContent = previousSignatureRef.current;
+    const newContent = selectedSignature?.content ?? null;
 
     // Update ref first
-    previousSignatureRef.current = newContent
+    previousSignatureRef.current = newContent;
 
     // Single atomic update to handle both removal and addition
-    setBody(currentBody => {
-      let workingBody = currentBody
+    setBody((currentBody) => {
+      let workingBody = currentBody;
 
       // Step 1: Remove previous signature only if we can verify it's there
       if (previousContent) {
-        const previousSignatureBlock = SIGNATURE_SEPARATOR + previousContent
+        const previousSignatureBlock = SIGNATURE_SEPARATOR + previousContent;
         // Only remove if the exact previous signature block is at the end
         if (workingBody.endsWith(previousSignatureBlock)) {
-          workingBody = workingBody.slice(0, -previousSignatureBlock.length)
+          workingBody = workingBody.slice(0, -previousSignatureBlock.length);
         }
         // Don't use lastIndexOf fallback - it destroys user content
       }
 
       // Step 2: Add new signature if one is selected
       if (newContent) {
-        const trimmedBody = workingBody.trim()
+        const trimmedBody = workingBody.trim();
         // Don't add if this exact signature is already at the end
         if (!trimmedBody.endsWith(newContent)) {
-          workingBody = trimmedBody + SIGNATURE_SEPARATOR + newContent
+          workingBody = trimmedBody + SIGNATURE_SEPARATOR + newContent;
         }
       }
 
-      return workingBody
-    })
-  }, [selectedSignature])
+      return workingBody;
+    });
+  }, [selectedSignature]);
 
   // Handle template selection - include signature if one is selected
-  const handleTemplateSelect = useCallback((templateSubject: string, templateBody: string) => {
-    setSubject(templateSubject)
-    // If a signature is selected, append it to the template body
-    if (selectedSignature) {
-      setBody(templateBody.trim() + '\n\n--\n' + selectedSignature.content)
-    } else {
-      setBody(templateBody)
-    }
-    setShowTemplates(false)
-  }, [selectedSignature])
+  const handleTemplateSelect = useCallback(
+    (templateSubject: string, templateBody: string) => {
+      setSubject(templateSubject);
+      // If a signature is selected, append it to the template body
+      if (selectedSignature) {
+        setBody(templateBody.trim() + "\n\n--\n" + selectedSignature.content);
+      } else {
+        setBody(templateBody);
+      }
+      setShowTemplates(false);
+    },
+    [selectedSignature],
+  );
 
-  // Check if signature contains HTML tags
-  const signatureHasHtml = useCallback((content: string): boolean => {
-    return /<[a-z][\s\S]*>/i.test(content)
-  }, [])
-
-  // Get final body for plain text email part
-  // If signature contains HTML, convert it to plain text to avoid raw HTML in plain text email
+  // Extract body text without signature, then build plain text and HTML parts separately.
+  // This prevents the duplication bug where signature was left in body AND re-appended.
   const getBodyWithSignature = useCallback(() => {
-    const trimmedBody = body.trim()
+    const trimmedBody = body.trim();
+    if (!selectedSignature) return trimmedBody;
 
-    // If no HTML signature, return as-is
-    if (!selectedSignature || !signatureHasHtml(selectedSignature.content)) {
-      return trimmedBody
-    }
+    const { body: messageBody } = extractBodyAndSignature(
+      trimmedBody,
+      selectedSignature.content,
+    );
+    return buildPlainTextWithSignature(messageBody, selectedSignature.content);
+  }, [body, selectedSignature]);
 
-    // Replace HTML signature with plain text version
-    const SIGNATURE_SEPARATOR = '\n\n--\n'
-    const htmlSignatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
-    const plainTextSignature = stripHtmlToPlainText(selectedSignature.content)
-
-    if (trimmedBody.endsWith(htmlSignatureBlock)) {
-      // Full match with separator
-      const bodyWithoutSignature = trimmedBody.slice(0, -htmlSignatureBlock.length).trim()
-      return bodyWithoutSignature + SIGNATURE_SEPARATOR + plainTextSignature
-    } else if (trimmedBody.endsWith(selectedSignature.content)) {
-      // Fallback: match just the signature content
-      let bodyWithoutSignature = trimmedBody.slice(0, -selectedSignature.content.length).trim()
-      // Also remove trailing separator if present
-      if (bodyWithoutSignature.endsWith('\n--') || bodyWithoutSignature.endsWith('\n\n--')) {
-        const sepIndex = bodyWithoutSignature.lastIndexOf('\n--')
-        if (sepIndex !== -1) {
-          bodyWithoutSignature = bodyWithoutSignature.slice(0, sepIndex).trim()
-        }
-      }
-      return bodyWithoutSignature + SIGNATURE_SEPARATOR + plainTextSignature
-    }
-
-    // Last resort: if we detect raw HTML in the body, try to extract and convert it
-    // This handles edge cases where the signature format differs slightly
-    if (/<[a-z][\s\S]*>/i.test(trimmedBody)) {
-      const sepIndex = trimmedBody.lastIndexOf('\n--')
-      if (sepIndex !== -1) {
-        const bodyPart = trimmedBody.slice(0, sepIndex).trim()
-        return bodyPart + SIGNATURE_SEPARATOR + plainTextSignature
-      }
-    }
-
-    return trimmedBody
-  }, [body, selectedSignature, signatureHasHtml])
-
-  // Generate HTML body for emails with HTML signatures
   const generateHtmlBody = useCallback(() => {
-    if (!selectedSignature || !signatureHasHtml(selectedSignature.content)) {
-      return undefined // No HTML needed
-    }
+    if (!selectedSignature) return undefined;
 
-    const SIGNATURE_SEPARATOR = '\n\n--\n'
-    const plainBody = body.trim()
-
-    // Split body from signature in plain text
-    // The signature was auto-inserted as: body + separator + content
-    let bodyWithoutSignature = plainBody
-    const signatureBlock = SIGNATURE_SEPARATOR + selectedSignature.content
-
-    if (plainBody.endsWith(signatureBlock)) {
-      // Full match with separator
-      bodyWithoutSignature = plainBody.slice(0, -signatureBlock.length).trim()
-    } else if (plainBody.endsWith(selectedSignature.content)) {
-      // Fallback: match just the signature content (in case separator format differs)
-      bodyWithoutSignature = plainBody.slice(0, -selectedSignature.content.length).trim()
-      // Also remove trailing separator if present
-      if (bodyWithoutSignature.endsWith('\n--') || bodyWithoutSignature.endsWith('\n\n--')) {
-        const sepIndex = bodyWithoutSignature.lastIndexOf('\n--')
-        if (sepIndex !== -1) {
-          bodyWithoutSignature = bodyWithoutSignature.slice(0, sepIndex).trim()
-        }
-      }
-    }
-
-    // Convert plain text body to HTML (preserve line breaks)
-    // Escape HTML entities in user content to prevent injection
-    const htmlContent = bodyWithoutSignature
-      .split('\n\n')
-      .map(paragraph => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br>')}</p>`)
-      .join('')
-
-    // Combine with HTML signature
-    return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: #333;">
-${htmlContent}
-<br>
-<div style="border-top: 1px solid #e5e5e5; padding-top: 16px; margin-top: 16px;">
-${selectedSignature.content}
-</div>
-</body>
-</html>`
-  }, [body, selectedSignature, signatureHasHtml])
+    const trimmedBody = body.trim();
+    const { body: messageBody } = extractBodyAndSignature(
+      trimmedBody,
+      selectedSignature.content,
+    );
+    return buildHtmlBody(messageBody, selectedSignature.content);
+  }, [body, selectedSignature]);
 
   const handleSend = async () => {
-    if (!to.trim() || !subject.trim() || !body.trim() || isSending) return
+    if (!to.trim() || !subject.trim() || !body.trim() || isSending) return;
 
     // Validate all email fields before sending
-    const toValidation = parseAndValidateEmails(to)
-    const ccValidation = parseAndValidateEmails(cc)
-    const bccValidation = parseAndValidateEmails(bcc)
+    const toValidation = parseAndValidateEmails(to);
+    const ccValidation = parseAndValidateEmails(cc);
+    const bccValidation = parseAndValidateEmails(bcc);
 
     // Check for invalid emails
     if (toValidation.invalid.length > 0) {
-      setToError(t('email.compose.invalidEmails', { emails: toValidation.invalid.join(', ') }))
-      return
+      setToError(
+        t("email.compose.invalidEmails", {
+          emails: toValidation.invalid.join(", "),
+        }),
+      );
+      return;
     }
     if (ccValidation.invalid.length > 0) {
-      setCcError(t('email.compose.invalidEmails', { emails: ccValidation.invalid.join(', ') }))
-      return
+      setCcError(
+        t("email.compose.invalidEmails", {
+          emails: ccValidation.invalid.join(", "),
+        }),
+      );
+      return;
     }
     if (bccValidation.invalid.length > 0) {
-      setBccError(t('email.compose.invalidEmails', { emails: bccValidation.invalid.join(', ') }))
-      return
+      setBccError(
+        t("email.compose.invalidEmails", {
+          emails: bccValidation.invalid.join(", "),
+        }),
+      );
+      return;
     }
 
     // Check that we have at least one valid recipient
     if (toValidation.valid.length === 0) {
-      setToError(t('email.compose.noValidRecipients'))
-      return
+      setToError(t("email.compose.noValidRecipients"));
+      return;
     }
 
-    setError(null)
-    setToError(null)
-    setCcError(null)
-    setBccError(null)
-    setIsSending(true)
+    setError(null);
+    setToError(null);
+    setCcError(null);
+    setBccError(null);
+    setIsSending(true);
 
     try {
       const result = await onSend({
-        to: toValidation.valid.join(', '),
-        cc: ccValidation.valid.length > 0 ? ccValidation.valid.join(', ') : undefined,
-        bcc: bccValidation.valid.length > 0 ? bccValidation.valid.join(', ') : undefined,
+        to: toValidation.valid.join(", "),
+        cc:
+          ccValidation.valid.length > 0
+            ? ccValidation.valid.join(", ")
+            : undefined,
+        bcc:
+          bccValidation.valid.length > 0
+            ? bccValidation.valid.join(", ")
+            : undefined,
         subject: subject.trim(),
         body: getBodyWithSignature(),
         htmlBody: generateHtmlBody(),
-        platform: 'gmail', // Default to Gmail for now
+        platform: "gmail", // Default to Gmail for now
         signatureId: selectedSignature?.id,
-      })
+      });
 
       if (result.success) {
-        onClose()
+        onClose();
       } else {
-        setError(result.error || t('email.compose.failedToSend'))
+        setError(result.error || t("email.compose.failedToSend"));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('email.compose.failedToSend'))
+      setError(
+        err instanceof Error ? err.message : t("email.compose.failedToSend"),
+      );
     } finally {
-      setIsSending(false)
+      setIsSending(false);
     }
-  }
+  };
 
   // Handle scheduled send
   const handleScheduleSend = async (scheduledTime: Date) => {
-    if (!to.trim() || !subject.trim() || !body.trim()) return
+    if (!to.trim() || !subject.trim() || !body.trim()) return;
 
     if (!gmailChannelId) {
-      setError(t('email.compose.noEmailChannel'))
-      return
+      setError(t("email.compose.noEmailChannel"));
+      return;
     }
 
-    setError(null)
-    setIsScheduling(true)
+    setError(null);
+    setIsScheduling(true);
 
     try {
-      const response = await fetch('/api/messages/scheduled', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/messages/scheduled", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           channelId: gmailChannelId,
-          to: to.split(',').map(e => e.trim()).filter(e => e.includes('@')),
-          cc: cc ? cc.split(',').map(e => e.trim()).filter(e => e.includes('@')) : [],
-          bcc: bcc ? bcc.split(',').map(e => e.trim()).filter(e => e.includes('@')) : [],
+          to: to
+            .split(",")
+            .map((e) => e.trim())
+            .filter((e) => e.includes("@")),
+          cc: cc
+            ? cc
+                .split(",")
+                .map((e) => e.trim())
+                .filter((e) => e.includes("@"))
+            : [],
+          bcc: bcc
+            ? bcc
+                .split(",")
+                .map((e) => e.trim())
+                .filter((e) => e.includes("@"))
+            : [],
           subject: subject.trim(),
           body: getBodyWithSignature(),
           htmlBody: generateHtmlBody(),
           scheduledAt: scheduledTime.toISOString(),
         }),
-      })
+      });
 
       if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || t('email.compose.failedToSchedule'))
+        const data = await response.json();
+        throw new Error(data.error || t("email.compose.failedToSchedule"));
       }
 
-      setScheduledAt(scheduledTime)
-      setShowSendLater(false)
-      onClose()
+      setScheduledAt(scheduledTime);
+      setShowSendLater(false);
+      onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('email.compose.failedToSchedule'))
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("email.compose.failedToSchedule"),
+      );
     } finally {
-      setIsScheduling(false)
+      setIsScheduling(false);
     }
-  }
+  };
 
   // Handle Smart Send Time suggestion
   const handleSmartSendSchedule = async (suggestedTime: Date) => {
-    await handleScheduleSend(suggestedTime)
-  }
+    await handleScheduleSend(suggestedTime);
+  };
 
   // Handle saving draft
   const handleSaveDraft = async () => {
-    if (isSavingDraft) return
-    setIsSavingDraft(true)
-    setError(null)
+    if (isSavingDraft) return;
+    setIsSavingDraft(true);
+    setError(null);
     try {
-      const response = await fetch(draftId ? `/api/drafts/${draftId}` : '/api/drafts', {
-        method: draftId ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to,
-          cc: cc || undefined,
-          bcc: bcc || undefined,
-          subject,
-          body: getBodyWithSignature(),
-          htmlBody: generateHtmlBody(),
-        }),
-      })
+      const response = await fetch(
+        draftId ? `/api/drafts/${draftId}` : "/api/drafts",
+        {
+          method: draftId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to,
+            cc: cc || undefined,
+            bcc: bcc || undefined,
+            subject,
+            body: getBodyWithSignature(),
+            htmlBody: generateHtmlBody(),
+          }),
+        },
+      );
       if (response.ok) {
-        const data = await response.json()
-        setDraftId(data.draftId)
-        setDraftSaved(true)
-        setTimeout(() => setDraftSaved(false), 2000)
+        const data = await response.json();
+        setDraftId(data.draftId);
+        setDraftSaved(true);
+        setTimeout(() => setDraftSaved(false), 2000);
       } else {
-        const data = await response.json().catch(() => ({}))
-        setError(data.error || t('email.compose.failedToSaveDraft'))
+        const data = await response.json().catch(() => ({}));
+        setError(data.error || t("email.compose.failedToSaveDraft"));
       }
     } catch (err) {
-      console.error('Failed to save draft:', err)
-      setError(err instanceof Error ? err.message : t('email.compose.failedToSaveDraft'))
+      console.error("Failed to save draft:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("email.compose.failedToSaveDraft"),
+      );
     } finally {
-      setIsSavingDraft(false)
+      setIsSavingDraft(false);
     }
-  }
+  };
 
   // Insert availability text into body (before signature if present)
   const handleInsertAvailability = (text: string) => {
-    const SIGNATURE_SEPARATOR = '\n\n--\n'
-    setBody(prev => {
-      if (!prev) return text
+    const SIGNATURE_SEPARATOR = "\n\n--\n";
+    setBody((prev) => {
+      if (!prev) return text;
 
       // Check if there's a signature at the end
-      const signatureContent = previousSignatureRef.current
+      const signatureContent = previousSignatureRef.current;
       if (signatureContent) {
-        const signatureBlock = SIGNATURE_SEPARATOR + signatureContent
+        const signatureBlock = SIGNATURE_SEPARATOR + signatureContent;
         if (prev.endsWith(signatureBlock)) {
           // Insert availability before the signature
-          const bodyWithoutSignature = prev.slice(0, -signatureBlock.length).trim()
-          return bodyWithoutSignature + '\n\n' + text + signatureBlock
+          const bodyWithoutSignature = prev
+            .slice(0, -signatureBlock.length)
+            .trim();
+          return bodyWithoutSignature + "\n\n" + text + signatureBlock;
         }
       }
 
       // No signature found, just append
-      return `${prev}\n\n${text}`
-    })
-  }
+      return `${prev}\n\n${text}`;
+    });
+  };
 
   // Handle keyboard shortcuts
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
+    if (e.key === "Escape") {
+      e.preventDefault();
       if (showTemplates) {
-        setShowTemplates(false)
+        setShowTemplates(false);
       } else {
-        onClose()
+        onClose();
       }
-    } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      handleSend()
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      handleSend();
     }
-  }
+  };
 
   return createPortal(
     <>
@@ -984,14 +990,16 @@ ${selectedSignature.content}
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
         className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none"
         onKeyDown={handleKeyDown}
       >
-        <div className={cn(
-          "pointer-events-auto transition-all duration-300",
-          showTemplates ? "w-full max-w-4xl" : "w-full max-w-2xl"
-        )}>
+        <div
+          className={cn(
+            "pointer-events-auto transition-all duration-300",
+            showTemplates ? "w-full max-w-4xl" : "w-full max-w-2xl",
+          )}
+        >
           <div className="bg-white dark:bg-[#1a1a1c] border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden flex">
             {/* Template picker panel (slides in from left) */}
             <AnimatePresence>
@@ -1015,13 +1023,25 @@ ${selectedSignature.content}
             <div className="flex-1 flex flex-col min-w-0">
               {/* Header */}
               <div className="px-6 py-4 border-b border-gray-200 dark:border-white/5 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t('email.compose.newMessage')}</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  {t("email.compose.newMessage")}
+                </h2>
                 <button
                   onClick={onClose}
                   className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 text-gray-500 dark:text-white/40 transition-colors"
                 >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
                   </svg>
                 </button>
               </div>
@@ -1032,7 +1052,7 @@ ${selectedSignature.content}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider">
-                      {t('email.compose.to')}
+                      {t("email.compose.to")}
                     </label>
                     {!showCcBcc && (
                       <button
@@ -1040,7 +1060,7 @@ ${selectedSignature.content}
                         onClick={() => setShowCcBcc(true)}
                         className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
                       >
-                        {t('email.compose.ccBcc')}
+                        {t("email.compose.ccBcc")}
                       </button>
                     )}
                   </div>
@@ -1049,20 +1069,22 @@ ${selectedSignature.content}
                     type="text"
                     value={to}
                     onChange={(e) => {
-                      setTo(e.target.value)
-                      if (toError) setToError(null) // Clear error on change
+                      setTo(e.target.value);
+                      if (toError) setToError(null); // Clear error on change
                     }}
                     onBlur={validateToField}
-                    placeholder={t('email.compose.recipientPlaceholder')}
+                    placeholder={t("email.compose.recipientPlaceholder")}
                     className={cn(
                       "w-full px-4 py-2.5 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors",
                       toError
                         ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                        : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                        : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
                     )}
                   />
                   {toError && (
-                    <p className="mt-1 text-xs text-red-500 dark:text-red-400">{toError}</p>
+                    <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+                      {toError}
+                    </p>
                   )}
                 </div>
 
@@ -1071,9 +1093,9 @@ ${selectedSignature.content}
                   {showCcBcc && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
+                      animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
                       className="overflow-hidden"
                     >
                       <div className="space-y-2">
@@ -1081,44 +1103,44 @@ ${selectedSignature.content}
                           {/* CC Field */}
                           <div className="flex-1 min-w-0">
                             <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
-                              {t('email.compose.cc')}
+                              {t("email.compose.cc")}
                             </label>
                             <input
                               type="text"
                               value={cc}
                               onChange={(e) => {
-                                setCc(e.target.value)
-                                if (ccError) setCcError(null)
+                                setCc(e.target.value);
+                                if (ccError) setCcError(null);
                               }}
                               onBlur={validateCcField}
-                              placeholder={t('email.compose.ccPlaceholder')}
+                              placeholder={t("email.compose.ccPlaceholder")}
                               className={cn(
                                 "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
                                 ccError
                                   ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
                               )}
                             />
                           </div>
                           {/* BCC Field */}
                           <div className="flex-1 min-w-0">
                             <label className="block text-xs font-medium text-gray-500 dark:text-white/40 font-mono uppercase tracking-wider mb-1.5">
-                              {t('email.compose.bcc')}
+                              {t("email.compose.bcc")}
                             </label>
                             <input
                               type="text"
                               value={bcc}
                               onChange={(e) => {
-                                setBcc(e.target.value)
-                                if (bccError) setBccError(null)
+                                setBcc(e.target.value);
+                                if (bccError) setBccError(null);
                               }}
                               onBlur={validateBccField}
-                              placeholder={t('email.compose.bccPlaceholder')}
+                              placeholder={t("email.compose.bccPlaceholder")}
                               className={cn(
                                 "w-full px-3 py-2 rounded-lg border bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none transition-colors text-sm",
                                 bccError
                                   ? "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/20"
-                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20"
+                                  : "border-gray-200 dark:border-white/10 focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20",
                               )}
                             />
                           </div>
@@ -1129,8 +1151,18 @@ ${selectedSignature.content}
                             className="self-end mb-0.5 p-2 text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/50 transition-colors"
                             title="Hide Cc/Bcc"
                           >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M6 18L18 6M6 6l12 12"
+                              />
                             </svg>
                           </button>
                         </div>
@@ -1138,12 +1170,21 @@ ${selectedSignature.content}
                         {(ccError || bccError) && (
                           <div className="flex gap-3">
                             <div className="flex-1 min-w-0">
-                              {ccError && <p className="text-xs text-red-500 dark:text-red-400">{ccError}</p>}
+                              {ccError && (
+                                <p className="text-xs text-red-500 dark:text-red-400">
+                                  {ccError}
+                                </p>
+                              )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              {bccError && <p className="text-xs text-red-500 dark:text-red-400">{bccError}</p>}
+                              {bccError && (
+                                <p className="text-xs text-red-500 dark:text-red-400">
+                                  {bccError}
+                                </p>
+                              )}
                             </div>
-                            <div className="w-10" /> {/* Spacer for close button */}
+                            <div className="w-10" />{" "}
+                            {/* Spacer for close button */}
                           </div>
                         )}
                       </div>
@@ -1154,13 +1195,13 @@ ${selectedSignature.content}
                 {/* Subject field */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                    {t('email.compose.subject')}
+                    {t("email.compose.subject")}
                   </label>
                   <input
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder={t('email.compose.whatsThisAbout')}
+                    placeholder={t("email.compose.whatsThisAbout")}
                     className="w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors"
                   />
                 </div>
@@ -1168,12 +1209,12 @@ ${selectedSignature.content}
                 {/* Body field */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
-                    {t('email.compose.message')}
+                    {t("email.compose.message")}
                   </label>
                   <textarea
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder={t('email.compose.writeYourMessage')}
+                    placeholder={t("email.compose.writeYourMessage")}
                     rows={8}
                     className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
                     style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
@@ -1184,7 +1225,7 @@ ${selectedSignature.content}
                 {selectedSignature && (
                   <div className="p-3 rounded-lg bg-gray-50 dark:bg-white/[0.02] border border-gray-200 dark:border-white/10">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-gray-400 dark:text-white/30 mb-2">
-                      {t('email.signature.preview')}
+                      {t("email.signature.preview")}
                     </div>
                     <SanitizedHtml
                       html={selectedSignature.content}
@@ -1223,14 +1264,17 @@ ${selectedSignature.content}
                       "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors",
                       showTemplates
                         ? "bg-teal-500/10 text-teal-600 dark:text-teal-400"
-                        : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
+                        : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5",
                     )}
-                    title={t('email.compose.useTemplate')}
-                    aria-label={t('email.compose.useTemplate')}
+                    title={t("email.compose.useTemplate")}
+                    aria-label={t("email.compose.useTemplate")}
                     aria-expanded={showTemplates}
                   >
-                    <CuteFileTextIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t('email.compose.templates')}</span>
+                    <CuteFileTextIcon
+                      className="w-3.5 h-3.5"
+                      aria-hidden="true"
+                    />
+                    <span>{t("email.compose.templates")}</span>
                   </button>
 
                   {/* Signature selector */}
@@ -1253,13 +1297,20 @@ ${selectedSignature.content}
                           "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors",
                           reminderAt
                             ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5"
+                            : "text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5",
                         )}
-                        title={t('email.compose.setReminder')}
-                        aria-label={t('email.compose.setReminder')}
+                        title={t("email.compose.setReminder")}
+                        aria-label={t("email.compose.setReminder")}
                       >
-                        <CuteBellIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{reminderAt ? format(reminderAt, 'MMM d') : t('email.compose.remind')}</span>
+                        <CuteBellIcon
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {reminderAt
+                            ? format(reminderAt, "MMM d")
+                            : t("email.compose.remind")}
+                        </span>
                       </button>
                     }
                   />
@@ -1271,11 +1322,14 @@ ${selectedSignature.content}
                       <button
                         type="button"
                         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                        title={t('email.compose.shareAvailability')}
-                        aria-label={t('email.compose.shareAvailability')}
+                        title={t("email.compose.shareAvailability")}
+                        aria-label={t("email.compose.shareAvailability")}
                       >
-                        <CuteCalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{t('email.compose.availability')}</span>
+                        <CuteCalendarIcon
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>{t("email.compose.availability")}</span>
                       </button>
                     }
                   />
@@ -1285,11 +1339,11 @@ ${selectedSignature.content}
                     type="button"
                     onClick={() => setShowInstantIntro(true)}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-gray-600 dark:text-white/50 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
-                    title={t('email.compose.makeIntro')}
-                    aria-label={t('email.compose.makeIntro')}
+                    title={t("email.compose.makeIntro")}
+                    aria-label={t("email.compose.makeIntro")}
                   >
                     <CuteUsersIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t('email.compose.intro')}</span>
+                    <span>{t("email.compose.intro")}</span>
                   </button>
                 </div>
 
@@ -1299,48 +1353,66 @@ ${selectedSignature.content}
                     <kbd className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-white/40 font-mono">
                       ⌘ Enter
                     </kbd>
-                    <span>{t('email.compose.toSend')}</span>
+                    <span>{t("email.compose.toSend")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {/* Save Draft Button */}
                     <button
                       onClick={handleSaveDraft}
-                      disabled={isSavingDraft || (!to.trim() && !subject.trim() && !body.trim())}
+                      disabled={
+                        isSavingDraft ||
+                        (!to.trim() && !subject.trim() && !body.trim())
+                      }
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/50 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
                     >
-                      {isSavingDraft ? 'Saving...' : draftSaved ? 'Saved!' : t('email.compose.saveDraft')}
+                      {isSavingDraft
+                        ? "Saving..."
+                        : draftSaved
+                          ? "Saved!"
+                          : t("email.compose.saveDraft")}
                     </button>
 
                     <button
                       onClick={onClose}
                       disabled={isSending || isScheduling}
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-white/50 hover:text-gray-800 dark:hover:text-white/70 transition-colors disabled:opacity-50"
-                      title={t('email.compose.discardDraft')}
-                      aria-label={t('email.compose.discardDraft')}
+                      title={t("email.compose.discardDraft")}
+                      aria-label={t("email.compose.discardDraft")}
                     >
-                      {t('email.compose.discard')}
+                      {t("email.compose.discard")}
                     </button>
 
                     {/* Send Later Popover */}
-                    <Popover open={showSendLater} onOpenChange={setShowSendLater}>
+                    <Popover
+                      open={showSendLater}
+                      onOpenChange={setShowSendLater}
+                    >
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          disabled={!to.trim() || !subject.trim() || !body.trim()}
+                          disabled={
+                            !to.trim() || !subject.trim() || !body.trim()
+                          }
                           className={cn(
                             "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors",
                             !to.trim() || !subject.trim() || !body.trim()
                               ? "bg-gray-100 dark:bg-white/5 text-gray-400 dark:text-white/30 cursor-not-allowed"
-                              : "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-white/70 hover:bg-gray-200 dark:hover:bg-white/15"
+                              : "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-white/70 hover:bg-gray-200 dark:hover:bg-white/15",
                           )}
-                          title={t('email.compose.scheduleSend')}
-                          aria-label={t('email.compose.scheduleSend')}
+                          title={t("email.compose.scheduleSend")}
+                          aria-label={t("email.compose.scheduleSend")}
                         >
-                          <CuteClockIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{t('email.compose.later')}</span>
+                          <CuteClockIcon
+                            className="w-3.5 h-3.5"
+                            aria-hidden="true"
+                          />
+                          <span>{t("email.compose.later")}</span>
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-80 p-0 z-[10000]">
+                      <PopoverContent
+                        align="end"
+                        className="w-80 p-0 z-[10000]"
+                      >
                         <div className="p-2">
                           <SendLaterPicker
                             onSelect={handleScheduleSend}
@@ -1354,27 +1426,52 @@ ${selectedSignature.content}
                     {/* Send Button */}
                     <button
                       onClick={handleSend}
-                      disabled={isSending || isScheduling || !to.trim() || !subject.trim() || !body.trim()}
+                      disabled={
+                        isSending ||
+                        isScheduling ||
+                        !to.trim() ||
+                        !subject.trim() ||
+                        !body.trim()
+                      }
                       className={cn(
                         "px-5 py-1.5 rounded-lg text-white text-sm font-medium transition-colors",
-                        isSending || isScheduling || !to.trim() || !subject.trim() || !body.trim()
+                        isSending ||
+                          isScheduling ||
+                          !to.trim() ||
+                          !subject.trim() ||
+                          !body.trim()
                           ? "bg-teal-500/50 cursor-not-allowed"
-                          : "bg-teal-500 hover:bg-teal-400"
+                          : "bg-teal-500 hover:bg-teal-400",
                       )}
-                      title={t('email.compose.sendEmail')}
-                      aria-label={t('email.compose.sendEmail')}
+                      title={t("email.compose.sendEmail")}
+                      aria-label={t("email.compose.sendEmail")}
                       aria-busy={isSending}
                     >
                       {isSending ? (
                         <span className="flex items-center gap-2">
-                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                          <svg
+                            className="animate-spin h-4 w-4"
+                            viewBox="0 0 24 24"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              fill="none"
+                            />
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                            />
                           </svg>
-                          {t('email.compose.sending')}
+                          {t("email.compose.sending")}
                         </span>
                       ) : (
-                        t('email.compose.send')
+                        t("email.compose.send")
                       )}
                     </button>
                   </div>
@@ -1391,6 +1488,6 @@ ${selectedSignature.content}
         </div>
       </motion.div>
     </>,
-    document.body
-  )
+    document.body,
+  );
 }
