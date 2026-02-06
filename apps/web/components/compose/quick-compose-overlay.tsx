@@ -9,6 +9,7 @@ import {
   Platform,
   RecentContact,
 } from "@/hooks/use-quick-compose";
+import { SnippetAutocomplete } from "@/components/compose/snippet-autocomplete";
 
 // Platform configuration
 const PLATFORMS: { value: Platform; label: string; color: string }[] = [
@@ -509,23 +510,31 @@ export function QuickComposeOverlay({ className }: QuickComposeOverlayProps) {
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Message
                   </label>
-                  <textarea
-                    ref={messageInputRef}
+                  <SnippetAutocomplete
                     value={message}
-                    onChange={(e) => {
-                      setMessage(e.target.value);
+                    onChange={(val) => {
+                      setMessage(val);
                       clearError();
                     }}
-                    placeholder="Type your message..."
-                    rows={4}
-                    className={cn(
-                      "mt-1 w-full px-3 py-2.5 rounded-lg resize-none",
-                      "bg-muted/50 border border-border/50",
-                      "text-sm placeholder:text-muted-foreground",
-                      "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
-                      "transition-all",
-                    )}
-                  />
+                  >
+                    <textarea
+                      ref={messageInputRef}
+                      value={message}
+                      onChange={(e) => {
+                        setMessage(e.target.value);
+                        clearError();
+                      }}
+                      placeholder="Type ; for snippets..."
+                      rows={4}
+                      className={cn(
+                        "mt-1 w-full px-3 py-2.5 rounded-lg resize-none",
+                        "bg-muted/50 border border-border/50",
+                        "text-sm placeholder:text-muted-foreground",
+                        "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/50",
+                        "transition-all",
+                      )}
+                    />
+                  </SnippetAutocomplete>
                 </div>
               </div>
 

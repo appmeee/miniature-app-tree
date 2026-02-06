@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/context";
+import { SnippetAutocomplete } from "@/components/compose/snippet-autocomplete";
 
 // Platform icon component
 function PlatformIcon({
@@ -675,16 +676,22 @@ export function CrossPlatformCompose({
                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       {t("compose.crossPlatform.messageLabel")}
                     </label>
-                    <textarea
+                    <SnippetAutocomplete
                       value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      rows={5}
-                      className={cn(
-                        "mt-1 w-full px-3 py-2 rounded-lg resize-none",
-                        "bg-muted/50 border border-border/50",
-                        "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                      )}
-                    />
+                      onChange={setBody}
+                    >
+                      <textarea
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        rows={5}
+                        placeholder="Type ; for snippets..."
+                        className={cn(
+                          "mt-1 w-full px-3 py-2 rounded-lg resize-none",
+                          "bg-muted/50 border border-border/50",
+                          "text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30",
+                        )}
+                      />
+                    </SnippetAutocomplete>
                   </div>
 
                   {/* Attachments */}

@@ -28,6 +28,7 @@ import {
   CuteUsersIcon,
 } from "@/components/icons";
 import { CutePencilIcon } from "@/components/icons/cute-icons-core";
+import { SnippetAutocomplete } from "@/components/compose/snippet-autocomplete";
 import { applyTemplate } from "@/lib/email/templates.shared";
 import {
   extractBodyAndSignature,
@@ -1243,14 +1244,19 @@ export function ComposeEmailModal({
                   <label className="block text-xs font-medium text-gray-500 dark:text-white/40 mb-1.5 font-mono uppercase tracking-wider">
                     {t("email.compose.message")}
                   </label>
-                  <textarea
+                  <SnippetAutocomplete
                     value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    placeholder={t("email.compose.writeYourMessage")}
-                    rows={8}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
-                    style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
-                  />
+                    onChange={setBody}
+                  >
+                    <textarea
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      placeholder={t("email.compose.writeYourMessage")}
+                      rows={8}
+                      className="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.02] text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/30 outline-none focus:border-teal-500 dark:focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/20 transition-colors resize-none leading-relaxed"
+                      style={{ fontFamily: "'IBM Plex Serif', Georgia, serif" }}
+                    />
+                  </SnippetAutocomplete>
                 </div>
 
                 {/* Signature preview (if selected) */}
